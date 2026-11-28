@@ -50,7 +50,9 @@ or an event).
   To build without the tests and start the game, from a desktop shortcut or
   PowerShell, run `.\play-opengoldbox.cmd`.
 - macOS (bash): `./build.sh`, then `open mac-package/OpenGoldBox.app`. `./build.sh`
-  builds the game and re-exports the app without running tests.
+  builds the game and re-exports the app without running tests. To build and
+  start the game in one step, from a desktop shortcut or Finder, open
+  `play-opengoldbox.command`.
 - Linux (bash): `./build.sh`, then `./linux-package/opengoldbox.x86_64`. The game
   needs a GCC with the static libstdc++, such as Homebrew's (see
   [INSTALL.md](docs/INSTALL.md#linux-bazzite-and-ubuntu)). The package for players,
