@@ -39,9 +39,21 @@ worktree's claim and messages fall to its session.
     tools/session_board.py wait --timeout 10m      (until a message arrives)
     tools/session_board.py close 301
 
+Files a session makes that are not committed (outputs, saves, screenshots,
+copies) live in its claim's folder in .agent-files/ at the main checkout's
+root (ignored by git), with a WHY.md saying who made them and why; files that
+must live elsewhere are recorded there too. Once the claim is released they
+may be deleted, unless the WHY.md says to keep them.
+
+    tools/session_board.py files new --why "Screenshots before and after"
+    tools/session_board.py files record ~/opengold-compare --why "Base build to compare"
+    tools/session_board.py files                   (every folder: in use, kept or deletable)
+    tools/session_board.py files --sweep --yes     (deletable ones go to the Trash)
+
 Claude Code runs `hook` at session start and on each prompt
 (.claude/settings.json): it shows the other sessions' claims when they change,
-shows new messages for this session and keeps its claim fresh. Uses only
+shows new messages for this session, keeps its claim fresh and names untracked
+files in the main checkout that no claim records. Uses only
 Python's standard library and gh.
 """
 import argparse
@@ -52,6 +64,7 @@ import os
 from pathlib import Path
 import platform
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -754,6 +767,9 @@ def hook_command(_args):
         if not mine:
             print("This session has no claim on the session board for this worktree. Before starting work, "
                   "run tools/session_board.py claim --task ... --areas ... from its worktree (CLAUDE.md §9).")
+        strays = files_hook_text(cwd, folder, session_id, event.get("hook_event_name"))
+        if strays:
+            print(strays)
         conversations = read_conversations(folder, cwd, fresh=False)
         unread = unread_messages(conversations, readers(session_id, conversations), folder)
         if unread:
@@ -892,6 +908,229 @@ def close_command(args):
     print(f"Closed conversation #{conversation['number']}.")
 
 
+# Files the sessions keep
+
+AGENT_FILES = ".agent-files"
+WHY_FILE = "WHY.md"
+ELSEWHERE = "## Kept elsewhere"
+RECORD_FIELDS = ("claim", "by", "session", "made", "why", "keep")
+
+
+def main_checkout(cwd=None):
+    """The main checkout's root, beside the common git directory, where
+    .agent-files/ lives. OPENGOLD_MAIN_CHECKOUT overrides it for tests."""
+    if os.environ.get("OPENGOLD_MAIN_CHECKOUT"):
+        return Path(os.environ["OPENGOLD_MAIN_CHECKOUT"])
+    common = git("rev-parse", "--path-format=absolute", "--git-common-dir", cwd=cwd)
+    return Path(common).parent if common else None
+
+
+def slug(text):
+    return re.sub(r"[^a-z0-9]+", "-", (text or "").lower()).strip("-")[:40] or "files"
+
+
+def read_record(folder):
+    """A claim folder's WHY.md: its fields and the paths it keeps elsewhere,
+    or None when the folder has no WHY.md the tool can read."""
+    try:
+        text = (folder / WHY_FILE).read_text(encoding="utf-8")
+    except OSError:
+        return None
+    record = {"elsewhere": []}
+    head, _, tail = text.partition(ELSEWHERE)
+    for line in head.splitlines():
+        match = re.match(r"- (\w+): (.*)$", line)
+        if match and match.group(1) in RECORD_FIELDS:
+            record[match.group(1)] = match.group(2).strip()
+    for line in tail.splitlines():
+        match = re.match(r"- `(.+)` \((\d{4}-\d\d-\d\d)\): (.*)$", line)
+        if match:
+            record["elsewhere"].append({"path": match.group(1), "made": match.group(2), "why": match.group(3)})
+    return record if record.get("claim", "").isdigit() else None
+
+
+def write_record(folder, record):
+    lines = [f"# Files of claim #{record['claim']} ({record.get('by', '?')})", "",
+             "Written by tools/session_board.py files; the fields below are read back by it.", ""]
+    lines += [f"- {field}: {record[field]}" for field in RECORD_FIELDS if record.get(field)]
+    if record["elsewhere"]:
+        lines += ["", ELSEWHERE, ""]
+        lines += [f"- `{entry['path']}` ({entry['made']}): {entry['why']}" for entry in record["elsewhere"]]
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / WHY_FILE).write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def claim_folders(root):
+    """Every folder in .agent-files/, with its record (None when it has none)."""
+    base = root / AGENT_FILES
+    if not base.is_dir():
+        return []
+    return [(folder, read_record(folder)) for folder in sorted(base.iterdir())
+            if folder.is_dir() and not folder.name.startswith(".")]
+
+
+def own_claim_folder(args):
+    """This session's claim and its folder in .agent-files/, made with its
+    WHY.md when it does not exist yet."""
+    root = main_checkout()
+    if not root:
+        raise SystemExit("Not in a git checkout.")
+    claims, _ = read_claims(board_folder())
+    session_id = own_id(args.id)
+    claim = next((c for c in claims if c["id"] == session_id), None)
+    if not claim:
+        raise SystemExit("This session has no claim; claim its task first (tools/session_board.py claim).")
+    if not claim.get("number"):
+        raise SystemExit("The claim has not reached GitHub yet; its files need its issue number.")
+    existing = [folder for folder, record in claim_folders(root)
+                if record and record["claim"] == str(claim["number"])]
+    folder = existing[0] if existing else \
+        root / AGENT_FILES / f"{claim['number']}-{slug(claim.get('name') or claim.get('task'))}"
+    record = read_record(folder) or {"claim": str(claim["number"]), "session": session_id,
+                                     "by": session_label(session_id, claim),
+                                     "made": time.strftime("%Y-%m-%d"), "elsewhere": []}
+    return root, folder, record
+
+
+def files_new_command(args):
+    _, folder, record = own_claim_folder(args)
+    record["why"] = args.why
+    if args.keep:
+        record["keep"] = args.keep
+    write_record(folder, record)
+    print(folder)
+
+
+def files_record_command(args):
+    _, folder, record = own_claim_folder(args)
+    path = str(Path(args.path).expanduser().resolve())
+    record["elsewhere"] = [entry for entry in record["elsewhere"] if entry["path"] != path]
+    record["elsewhere"].append({"path": path, "made": time.strftime("%Y-%m-%d"), "why": args.why})
+    record.setdefault("why", "files this claim keeps elsewhere")
+    if args.keep:
+        record["keep"] = args.keep
+    write_record(folder, record)
+    print(f"Recorded {path} in {folder / WHY_FILE}.")
+
+
+def stray_files(root, folders=None):
+    """Untracked files in the main checkout that no claim folder records."""
+    status = git("-C", str(root), "status", "--porcelain", "--untracked-files=normal")
+    recorded = {entry["path"].rstrip("/") for _, record in (folders or []) if record
+                for entry in record["elsewhere"]}
+    found = []
+    for line in status.splitlines():
+        if line.startswith("?? "):
+            name = line[3:].strip('"').rstrip("/")
+            if str(root.resolve() / name) not in recorded:
+                found.append(name)
+    return found
+
+
+def folder_state(record, open_numbers, offline):
+    """What may happen to a claim folder: in use, kept, deletable, or unknown."""
+    if record is None:
+        return "unrecorded (no WHY.md the tool can read; never swept)"
+    if record.get("keep"):
+        return "kept: " + record["keep"]
+    if offline:
+        return "unknown (GitHub unreachable; never swept)"
+    return "in use" if int(record["claim"]) in open_numbers else "deletable (its claim is released)"
+
+
+def trash(path):
+    """Moves a file or folder to this machine's Trash (Recycle Bin on
+    Windows); OPENGOLD_TRASH names another folder for tests."""
+    if os.name == "nt" and not os.environ.get("OPENGOLD_TRASH"):
+        kind = "DeleteDirectory" if path.is_dir() else "DeleteFile"
+        quoted = str(path).replace("'", "''")
+        subprocess.run(["powershell", "-NoProfile", "-Command",
+                        "Add-Type -AssemblyName Microsoft.VisualBasic; [Microsoft.VisualBasic.FileIO.FileSystem]::"
+                        f"{kind}('{quoted}', 'OnlyErrorDialogs', 'SendToRecycleBin')"], check=True)
+        return
+    if os.environ.get("OPENGOLD_TRASH"):
+        bin_folder, info = Path(os.environ["OPENGOLD_TRASH"]), None
+    elif sys.platform == "darwin":
+        bin_folder, info = Path.home() / ".Trash", None
+    else:
+        trash_root = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share")) / "Trash"
+        bin_folder, info = trash_root / "files", trash_root / "info"
+    bin_folder.mkdir(parents=True, exist_ok=True)
+    target = bin_folder / path.name
+    if target.exists() or (info and (info / (path.name + ".trashinfo")).exists()):
+        target = bin_folder / f"{path.name} {time.strftime('%Y%m%d-%H%M%S')}"
+    if info:
+        from urllib.parse import quote
+        info.mkdir(parents=True, exist_ok=True)
+        (info / (target.name + ".trashinfo")).write_text(
+            f"[Trash Info]\nPath={quote(str(path))}\nDeletionDate={time.strftime('%Y-%m-%dT%H:%M:%S')}\n",
+            encoding="utf-8")
+    shutil.move(str(path), str(target))
+
+
+def files_command(args):
+    root = main_checkout()
+    if not root:
+        raise SystemExit("Not in a git checkout.")
+    claims, note = read_claims(board_folder())
+    if note:
+        print(note)
+    open_numbers = {c["number"] for c in claims if c.get("number")}
+    folders = claim_folders(root)
+    deletable = []
+    if not folders:
+        print(f"No claim folders in {root / AGENT_FILES}.")
+    for folder, record in folders:
+        state = folder_state(record, open_numbers, bool(note))
+        print(f"- {folder.relative_to(root)}: {state}")
+        if record:
+            print(f"    by {record.get('by', '?')}, {record.get('made', '?')}: {record.get('why', '?')}")
+            for entry in record["elsewhere"]:
+                gone = "" if Path(entry["path"]).exists() else " (already gone)"
+                print(f"    elsewhere: {entry['path']}{gone} ({entry['made']}): {entry['why']}")
+        if state.startswith("deletable"):
+            deletable.append((folder, record))
+    strays = stray_files(root, folders)
+    if strays:
+        print("Untracked in the main checkout and recorded by no claim: " + ", ".join(strays))
+    if not args.sweep:
+        return
+    if not deletable:
+        print("Nothing to sweep.")
+        return
+    paths = [Path(entry["path"]) for _, record in deletable for entry in record["elsewhere"]
+             if Path(entry["path"]).exists()] + [folder for folder, _ in deletable]
+    if not args.yes:
+        print("Would move to the Trash:\n" + "\n".join(f"  {path}" for path in paths)
+              + "\nRun again with --sweep --yes to move them.")
+        return
+    for path in paths:
+        trash(path)
+        print(f"Moved to the Trash: {path}")
+    git("-C", str(root), "worktree", "prune")
+
+
+def files_hook_text(cwd, folder, session_id, event):
+    """The hook's note on untracked files in the main checkout that no claim
+    records, shown when that set changes (and at session start)."""
+    root = main_checkout(cwd)
+    if not root:
+        return ""
+    strays = stray_files(root, claim_folders(root))
+    seen = folder / (".strays-seen-" + safe_name(session_id))
+    signature = "\n".join(strays)
+    shown = seen.read_text(encoding="utf-8") if seen.exists() else ""
+    if event != "SessionStart" and signature == shown:
+        return ""
+    folder.mkdir(parents=True, exist_ok=True)
+    seen.write_text(signature, encoding="utf-8")
+    if not strays:
+        return ""
+    return ("Untracked in the main checkout and recorded by no claim: " + ", ".join(strays)
+            + ". Whoever made them: move them into your claim's .agent-files/ folder, or record them with "
+              "tools/session_board.py files record <path> --why \"...\" (CLAUDE.md §9).")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -932,6 +1171,22 @@ def main():
     close.add_argument("conversation", help="the conversation's issue number")
     close.add_argument("text", nargs="?", help="a last message")
     close.set_defaults(run=close_command)
+    files = commands.add_parser("files", help="the files sessions keep, and which may be deleted")
+    files.add_argument("--sweep", action="store_true", help="list what may go to the Trash (with --yes, move it)")
+    files.add_argument("--yes", action="store_true", help="with --sweep: move the deletable files to the Trash")
+    files.set_defaults(run=files_command)
+    files_actions = files.add_subparsers(dest="files_action")
+    new = files_actions.add_parser("new", help="make this claim's folder in .agent-files/ and say why")
+    new.add_argument("--why", required=True, help="why the claim keeps files")
+    new.add_argument("--keep", help="keep the folder after the claim is released, and why")
+    new.set_defaults(run=files_new_command)
+    record = files_actions.add_parser("record", help="record a file kept outside .agent-files/")
+    record.add_argument("path")
+    record.add_argument("--why", required=True, help="why the file exists")
+    record.add_argument("--keep", help="keep the claim's files after it is released, and why")
+    record.set_defaults(run=files_record_command)
+    for command in (new, record):
+        command.add_argument("--id", help=argparse.SUPPRESS)
     for command in (send, reply, inbox, wait, close):
         command.add_argument("--id", help=argparse.SUPPRESS)
         command.add_argument("--agent", help="claude or codex, for a session with no claim")

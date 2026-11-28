@@ -33,6 +33,8 @@ dev_tools/tile_art_viewer/godot/icon.png.import
 # The session board: what each Claude or Codex session is working on now
 # (tools/session_board.py)
 /.sessions/
+# Files each session keeps, with why (tools/session_board.py files)
+/.agent-files/
 
 # Local user data and derived original-game assets
 /user-data/
