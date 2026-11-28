@@ -214,7 +214,7 @@ The notice does not take focus and is excluded from the next capture.
 
 Default folders:
 
-- macOS: `~/Library/Application Support/Godot/app_userdata/OpenGold/screenshots`
+- macOS: `~/Library/Application Support/OpenGold/screenshots`
 - Windows: `%APPDATA%\OpenGold\screenshots`
 
 For agent inspection while the game is running, from the repository root:

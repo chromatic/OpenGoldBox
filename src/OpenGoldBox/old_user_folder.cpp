@@ -50,14 +50,12 @@ void merge_folder(const String &old_folder, const String &new_folder)
 void move_old_user_folder()
 {
     auto *os = OS::get_singleton(); // borrowed engine singleton
-    if (os->get_name() != "Windows")
-    {
-        return;
-    }
-
-    // The new folder is <APPDATA>\OpenGold, so the old one sits beside it.
+    // The new folder is <system data folder>/OpenGold, so the old one sits
+    // beside it; Godot names its own folder in lower case on Linux and BSD.
+    const auto godot_folder = os->has_feature("linuxbsd") ? "godot" : "Godot";
     const auto new_folder = os->get_user_data_dir();
-    const auto app_userdata = new_folder.get_base_dir().path_join("Godot/app_userdata");
+    const auto app_userdata =
+        new_folder.get_base_dir().path_join(godot_folder).path_join("app_userdata");
     const auto old_folder = app_userdata.path_join("OpenGold");
     if (!DirAccess::dir_exists_absolute(old_folder))
     {
@@ -66,7 +64,7 @@ void move_old_user_folder()
 
     merge_folder(old_folder, new_folder);
     // Each removal only succeeds on an empty folder; other Godot programs may
-    // still keep theirs under Godot\app_userdata.
+    // still keep theirs under app_userdata.
     DirAccess::remove_absolute(old_folder);
     DirAccess::remove_absolute(app_userdata);
     DirAccess::remove_absolute(app_userdata.get_base_dir());

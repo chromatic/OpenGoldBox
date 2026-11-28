@@ -368,15 +368,13 @@ if(OPENGOLD_BUILD_TESTS)
     opengold_godot_test(party_advance_layout party_advance_layout_tests "Party advance layout passed")
     opengold_godot_test(window_layout window_layout_scene_tests "Window layout scene passed")
     opengold_godot_test(screenshots screenshot_tests "Screenshot checks passed")
-    if(WIN32)
-        add_test(NAME opengold_godot_old_user_folder COMMAND "${CMAKE_COMMAND}"
-            "-DGODOT=${OPENGOLDBOX_CHECK_GODOT}" "-DPROJECT=${game_project}"
-            "-DSCRIPT=${PROJECT_SOURCE_DIR}/tests/old_user_folder_tests.gd"
-            "-DWORK=${CMAKE_BINARY_DIR}/godot-home/old_user_folder"
-            -P "${PROJECT_SOURCE_DIR}/tests/old_user_folder.cmake")
-        set_tests_properties(opengold_godot_old_user_folder PROPERTIES FIXTURES_REQUIRED godot_project
-            TIMEOUT 80 LABELS godot PASS_REGULAR_EXPRESSION "Old user folder moved")
-    endif()
+    add_test(NAME opengold_godot_old_user_folder COMMAND "${CMAKE_COMMAND}"
+        "-DGODOT=${OPENGOLDBOX_CHECK_GODOT}" "-DPROJECT=${game_project}"
+        "-DSCRIPT=${PROJECT_SOURCE_DIR}/tests/old_user_folder_tests.gd"
+        "-DWORK=${CMAKE_BINARY_DIR}/godot-home/old_user_folder"
+        -P "${PROJECT_SOURCE_DIR}/tests/old_user_folder.cmake")
+    set_tests_properties(opengold_godot_old_user_folder PROPERTIES FIXTURES_REQUIRED godot_project
+        TIMEOUT 80 LABELS godot PASS_REGULAR_EXPRESSION "Old user folder moved")
     opengold_godot_test(shutdown_key shutdown_tests "Shutdown check passed" --reset-game-path --shutdown-key)
     opengold_godot_test(shutdown_close shutdown_tests "Shutdown check passed" --reset-game-path --shutdown-close)
     opengold_godot_test(shutdown_dialog_paused shutdown_tests "Shutdown check passed"

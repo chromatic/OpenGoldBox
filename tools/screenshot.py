@@ -20,10 +20,10 @@ def default_directory():
     if sys.platform == "darwin":
         base = Path.home() / "Library/Application Support"
     elif os.name == "nt":
-        return Path(os.environ["APPDATA"]) / "OpenGold/screenshots"
+        base = Path(os.environ["APPDATA"])
     else:
         base = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share"))
-    return base / ("godot" if sys.platform.startswith("linux") else "Godot") / "app_userdata/OpenGold/screenshots"
+    return base / "OpenGold/screenshots"
 
 
 def capture(directory, timeout):

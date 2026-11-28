@@ -17,7 +17,7 @@ set(original "$ENV{OPENGOLD_GAME_DIR}")
 set(install "${WORK}/Programme Prüfung 冒険/OpenGoldBox")
 set(game_files "${WORK}/Pool of Radiance Daten ü 冒険/POOLRAD")
 set(home "${WORK}/home")
-set(user_data "${home}/.local/share/godot/app_userdata/OpenGold")
+set(user_data "${home}/.local/share/OpenGold")
 
 function(run_or_stop)
     execute_process(COMMAND ${ARGN} RESULT_VARIABLE result ERROR_VARIABLE errors OUTPUT_QUIET)

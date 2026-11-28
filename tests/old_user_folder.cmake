@@ -1,10 +1,20 @@
-# Windows: the game moves %APPDATA%\Godot\app_userdata\OpenGold into
-# %APPDATA%\OpenGold at startup, keeping any file the new folder already has,
-# and removes the old folder once it is empty. APPDATA is WORK's own.
+# The game moves Godot's app_userdata/OpenGold into the system data folder's
+# OpenGold at startup, keeping any file the new folder already has, and removes
+# the old folder once it is empty. The system data folder is WORK's own.
 file(REMOVE_RECURSE "${WORK}")
 set(home "${WORK}/home")
-set(old "${home}/Godot/app_userdata/OpenGold")
-set(new "${home}/OpenGold")
+if(CMAKE_HOST_APPLE)
+    set(data "${home}/Library/Application Support")
+else()
+    set(data "${home}") # %APPDATA% on Windows, XDG_DATA_HOME on Linux
+endif()
+if(CMAKE_HOST_WIN32 OR CMAKE_HOST_APPLE)
+    set(godot "${data}/Godot")
+else()
+    set(godot "${data}/godot")
+endif()
+set(old "${godot}/app_userdata/OpenGold")
+set(new "${data}/OpenGold")
 foreach(variable HOME APPDATA XDG_DATA_HOME)
     set(ENV{${variable}} "${home}")
 endforeach()
@@ -50,7 +60,7 @@ endif()
 
 file(REMOVE "${old}/both.txt")
 run_game()
-if(EXISTS "${home}/Godot")
+if(EXISTS "${godot}")
     message(FATAL_ERROR "The empty old folder was not removed")
 endif()
 message("Old user folder moved")
