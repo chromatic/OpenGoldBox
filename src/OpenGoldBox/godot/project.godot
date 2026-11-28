@@ -15,10 +15,8 @@ config/icon="res://bin/splashes/OpenGoldBoxIcon.png"
 boot_splash/show_image=false
 ; Keep existing saves accessible after the display-name change.
 config/use_custom_user_dir=true
-config/custom_user_dir_name="Godot/app_userdata/OpenGold"
-config/custom_user_dir_name.linuxbsd="godot/app_userdata/OpenGold"
-; On Windows the folder is %APPDATA%\OpenGold; the game moves the old one there.
-config/custom_user_dir_name.windows="OpenGold"
+; The system data folder's OpenGold; the game moves Godot's old app_userdata/OpenGold there.
+config/custom_user_dir_name="OpenGold"
 run/main_scene="res://scenes/startup.tscn"
 config/features=PackedStringArray("4.7")
 

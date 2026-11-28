@@ -13,10 +13,8 @@ config_version=5
 config/name="OpenGoldBox"
 ; Keep existing saves accessible after the display-name change.
 config/use_custom_user_dir=true
-config/custom_user_dir_name="Godot/app_userdata/OpenGold"
-config/custom_user_dir_name.linuxbsd="godot/app_userdata/OpenGold"
-; The game's folder on Windows, where the game moved the review files.
-config/custom_user_dir_name.windows="OpenGold"
+; The game's folder, where the game moved the review files.
+config/custom_user_dir_name="OpenGold"
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.7")
 
