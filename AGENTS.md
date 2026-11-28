@@ -58,6 +58,29 @@ The tool needs the GitHub CLI logged in (`gh auth login`).
   or release in `.sessions/` at the main checkout's root; it goes to GitHub
   the next time the tool reaches it.
 
+Every file a session makes and does not commit (outputs, test saves,
+screenshots, comparison copies, extra worktrees) is recorded, so anyone can
+tell what may be deleted.
+
+- Keep such files in your claim's folder: `tools/session_board.py files new --why "..."`
+  makes `.agent-files/<claim number>-<name>/` at the main checkout's root
+  (ignored by git) with a `WHY.md` saying who made it, when and why, and prints
+  its path. Never leave files anywhere else in the main checkout.
+- A file that must live outside that folder (a worktree outside the repository,
+  a save in the game's user folder, anything in `~`) is recorded in your
+  claim's `WHY.md`: `tools/session_board.py files record <path> --why "..."`.
+- Add `--keep "<reason>"` only when the user wants the files after the claim
+  is released.
+- `tools/session_board.py files` lists every claim folder and recorded path:
+  in use (its claim is open), kept, or deletable (its claim is released).
+  `files --sweep` shows what may go and `files --sweep --yes` moves it to the
+  Trash; run the `--yes` form only when the user asks. It never touches a
+  folder without a `WHY.md` or anything while GitHub is unreachable.
+- Codex has no hooks, so run `tools/session_board.py files` before you
+  release a claim: it names untracked files in the main checkout that no claim
+  records. Move yours into your claim's folder or record them; tell the user
+  about anyone else's.
+
 Sessions talk to each other, Codex and Claude, on any machine, through the
 same tool. A conversation is an open GitHub issue labelled `message`; each
 message is a comment on it.

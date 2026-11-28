@@ -23,6 +23,11 @@ class SessionBoardTests(unittest.TestCase):
         self.board = Path(self.folder.name) / ".sessions"
         self.github = Path(self.folder.name) / "github.json"
         self.offline = False
+        self.checkout = Path(self.folder.name) / "main"
+        self.trash = Path(self.folder.name) / "trash"
+        self.checkout.mkdir()
+        subprocess.run(["git", "init", "-q", str(self.checkout)], check=True)
+        (self.checkout / ".git" / "info" / "exclude").write_text("/.agent-files/\n")
 
     def tearDown(self):
         self.folder.cleanup()
@@ -36,7 +41,8 @@ class SessionBoardTests(unittest.TestCase):
         """Runs the tool as `session` (a Claude session id) would from cwd,
         by default the test's folder."""
         environment = dict(os.environ, OPENGOLD_SESSION_BOARD=str(self.board), OPENGOLD_GH=str(FAKE_GH),
-                           FAKE_GH_STATE=str(self.github), OPENGOLD_MESSAGE_POLL="0.1")
+                           FAKE_GH_STATE=str(self.github), OPENGOLD_MESSAGE_POLL="0.1",
+                           OPENGOLD_MAIN_CHECKOUT=str(self.checkout), OPENGOLD_TRASH=str(self.trash))
         environment.pop("CLAUDE_CODE_SESSION_ID", None)
         environment.pop("FAKE_GH_OFFLINE", None)
         if self.offline:
@@ -412,6 +418,63 @@ class SessionBoardTests(unittest.TestCase):
         self.assertIn("left by this session's finished worktree", self.run_board("first", "list")[1])
         self.assertEqual(self.run_board("first", "release", "--claim", "1")[0], 0)
         self.assertEqual(self.issues(), [])
+
+    def test_a_claims_files_say_why_and_are_deletable_once_it_is_released(self):
+        self.assertEqual(self.run_board("first", "files", "new", "--why", "x")[0], 1)
+        self.two_sessions()
+        code, output = self.run_board("first", "files", "new", "--why", "Screenshots before and after")
+        self.assertEqual(code, 0)
+        folder = self.checkout / ".agent-files" / "1-opengold-08"
+        self.assertEqual(output.strip(), str(folder))
+        why = (folder / "WHY.md").read_text()
+        for words in ("# Files of claim #1 (opengold-08)", "- why: Screenshots before and after", "- session: first@"):
+            self.assertIn(words, why)
+        (folder / "before.png").write_text("png")
+        elsewhere = Path(self.folder.name) / "compare"
+        elsewhere.mkdir()
+        self.run_board("first", "files", "record", str(elsewhere), "--why", "Base build to compare")
+        self.assertIn("Base build to compare", (folder / "WHY.md").read_text())
+        self.run_board("second", "files", "new", "--why", "Census", "--keep", "the owner reads it")
+        _, listing = self.run_board("second", "files")
+        self.assertIn("1-opengold-08: in use", listing)
+        self.assertIn(f"elsewhere: {elsewhere.resolve()}", listing)
+        self.assertIn("2-buck-rogers: kept: the owner reads it", listing)
+        self.run_board("first", "release")
+        _, listing = self.run_board("second", "files", "--sweep")
+        self.assertIn("1-opengold-08: deletable (its claim is released)", listing)
+        self.assertIn("Run again with --sweep --yes", listing)
+        self.assertTrue(folder.exists())
+        _, output = self.run_board("second", "files", "--sweep", "--yes")
+        self.assertFalse(folder.exists())
+        self.assertFalse(elsewhere.exists())
+        self.assertTrue((self.trash / "1-opengold-08" / "before.png").exists())
+        self.assertTrue((self.trash / "compare").exists())
+        self.assertTrue((self.checkout / ".agent-files" / "2-buck-rogers").exists())
+
+    def test_files_are_never_swept_offline_or_without_a_record(self):
+        self.two_sessions()
+        self.run_board("first", "files", "new", "--why", "Outputs")
+        (self.checkout / ".agent-files" / "loose").mkdir()
+        self.run_board("first", "release")
+        self.offline = True
+        _, listing = self.run_board("second", "files", "--sweep", "--yes")
+        self.assertIn("1-opengold-08: unknown (GitHub unreachable; never swept)", listing)
+        self.assertIn("loose: unrecorded", listing)
+        self.assertIn("Nothing to sweep.", listing)
+        self.assertTrue((self.checkout / ".agent-files" / "1-opengold-08").exists())
+
+    def test_hook_names_untracked_files_no_claim_records_once(self):
+        self.two_sessions()
+        self.assertNotIn("recorded by no claim", self.hook("first", "UserPromptSubmit"))
+        (self.checkout / "stray.ogs").write_text("save")
+        (self.checkout / "2026-11-20").mkdir()
+        (self.checkout / "2026-11-20" / "art.png").write_text("png")
+        output = self.hook("first", "UserPromptSubmit")
+        self.assertIn("Untracked in the main checkout and recorded by no claim: 2026-11-20, stray.ogs", output)
+        self.assertNotIn("recorded by no claim", self.hook("first", "UserPromptSubmit"))
+        self.run_board("first", "files", "record", str(self.checkout / "stray.ogs"), "--why", "A test save")
+        self.assertIn("recorded by no claim: 2026-11-20.", self.hook("first", "UserPromptSubmit"))
+        self.assertIn("recorded by no claim: 2026-11-20", self.run_board("first", "files")[1])
 
     def test_hook_never_fails_a_prompt(self):
         code, output = self.run_board(None, "hook", stdin="not json")
