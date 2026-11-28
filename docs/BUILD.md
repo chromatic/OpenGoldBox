@@ -229,6 +229,13 @@ Install the Godot macOS export templates matching your editor, then:
 open mac-package/OpenGoldBox.app
 ```
 
+To build without the tests and start the game in one step, open
+`play-opengoldbox.command`. It is meant for a desktop shortcut: make one with
+`ln -s "$PWD/play-opengoldbox.command" ~/Desktop/OpenGoldBox` in the checkout,
+then double-click it. Terminal shows the build and closes once the game
+starts (the first time, macOS asks whether Terminal may control Terminal, to
+close its window); it stays open only when something goes wrong.
+
 Quit the game before building again. The export stops with "The game is
 running from ..." while it runs, because Godot reads each scene from the
 game's `.pck` when it needs one: a running game handed a rewritten `.pck` can
