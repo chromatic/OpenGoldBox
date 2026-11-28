@@ -16,7 +16,7 @@ failed() {
     exit 1
 }
 
-if pgrep -f "$PWD/mac-package/OpenGoldBox.app/Contents/MacOS/" >/dev/null; then
+if pgrep -f "^$PWD/mac-package/OpenGoldBox.app/Contents/MacOS/" >/dev/null; then
     failed "OpenGoldBox is running. Quit it first: a rebuilt game under a running one breaks it."
 fi
 command -v cmake >/dev/null 2>&1 || failed "cmake was not found. See docs/INSTALL.md."
