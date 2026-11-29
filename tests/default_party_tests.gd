@@ -9,13 +9,15 @@ extends SceneTree
 # game, and a second run with --load-save=<that save>, as Continue starts it,
 # must reach exploring with the same six. --menu=<folder> instead begins the
 # game as a player does: OpenGoldBox's title, Pick game, the game's title,
-# its menu's Play with Default Party and the original rules.
+# its menu's Play with Default Party and the original rules. --fight then
+# requires the opening's text to lead into its fight.
 
 var folder := ""
 var opening := ""
 var save_name := ""
 var loading := false
 var from_menu := false
+var fight := false
 # A failed requirement ends the check: the steps after it must not report it
 # passed, which quit(1) alone does not stop.
 var failed := false
@@ -29,6 +31,7 @@ func _initialize() -> void:
 		if arg.begins_with("--opening="): opening = arg.trim_prefix("--opening=")
 		if arg.begins_with("--save-as="): save_name = arg.trim_prefix("--save-as=")
 		if arg.begins_with("--load-save="): loading = true
+		if arg == "--fight": fight = true
 	call_deferred("run_checks")
 
 func require(condition: bool, message: String) -> void:
@@ -106,7 +109,18 @@ func play_default_party_from_menu() -> void:
 	dialog.get_node("Rows/Begin").pressed.emit()
 	await settle()
 
-# Plays the opening on until it shows `opening`, as the player's Continue would.
+func press_enter() -> void:
+	for down in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = KEY_ENTER
+		event.pressed = down
+		Input.parse_input_event(event)
+		await process_frame
+	await settle()
+
+# Plays the opening on until it shows `opening`, as a player does with Enter:
+# a window the opening opens (a rest's spell choices) takes the key first, as
+# it takes the player's, and the text behind it waits.
 func see_opening() -> String:
 	var shown := ""
 	for wait in range(600):
@@ -115,9 +129,18 @@ func see_opening() -> String:
 		if shown.contains(opening): return shown
 		var continue_button: Button = town().get_node("%Continue")
 		if continue_button.visible and not continue_button.disabled:
-			continue_button.pressed.emit()
-			await settle()
+			await press_enter()
 	return shown
+
+# The opening's text goes on into its fight, as a player's Enter takes it.
+func begin_fight() -> void:
+	var combat: Control = null
+	for attempt in range(20):
+		await press_enter()
+		combat = current_scene.get_node_or_null("CampaignCombat")
+		if combat and combat.visible: break
+	var shown: String = town().find_child("Dialogue", true, false).get_parsed_text()
+	require(combat != null and combat.visible, folder + "'s opening must begin its fight: " + shown)
 
 # Saves from exploring once the opening's text allows it (the save screen
 # does not open during an event), continuing the text until then.
@@ -160,6 +183,8 @@ func run_checks() -> void:
 		return
 	var shown := await see_opening()
 	require(shown.contains(opening), folder + "'s opening must play: " + shown)
+	if failed: return
+	if fight: await begin_fight()
 	if failed: return
 	if not save_name.is_empty():
 		await save_as(save_name)
