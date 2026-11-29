@@ -53,7 +53,7 @@ func run_checks() -> void:
     require(not current_scene.get_node("Save").visible and not current_scene.get_node("Load").visible, "No player combat saving")
     for name in ["level1", "cleric", "available", "level3", "level4", "pending"]:
         await load_fixture(name)
-        var surge: Button = current_scene.get_node("ActionSurge")
+        var surge: Button = current_scene.get_node("SurgeAndSpells/ActionSurge")
         var entitled: bool = name not in ["level1", "cleric"]
         require(surge.visible == entitled, "Button appears only for entitled Fighters")
         if entitled:
@@ -65,15 +65,15 @@ func run_checks() -> void:
         await settle()
         current_scene.set_process(false)
         await load_fixture("level4")
-        var surge: Button = current_scene.get_node("ActionSurge")
+        var surge: Button = current_scene.get_node("SurgeAndSpells/ActionSurge")
         require(surge.text == ("Action Surge (1/1)" if locale == "en" else "Oleada de acción (1/1)"), "Translated resource label")
         for size in [Vector2i(1120, 800), Vector2i(1920, 1080)]:
             root.size = size
             await settle()
             var rush: Button = current_scene.get_node("AdrenalineRush")
-            require(surge.position.y == rush.position.y and surge.position.x > rush.get_rect().end.x, "Surge is beside Adrenaline Rush")
-            require(surge.get_rect().end.x < root.size.x - 300, "Translated control fits before party sidebar")
-            require(surge.get_rect().end.y <= current_scene.get_node("LogStack/Log").global_position.y, "Log does not overlap the control row")
+            require(surge.global_position.y == rush.global_position.y and surge.global_position.x > rush.get_global_rect().end.x, "Surge is beside Adrenaline Rush")
+            require(surge.get_global_rect().end.x < root.size.x - 300, "Translated control fits before party sidebar")
+            require(surge.get_global_rect().end.y <= current_scene.get_node("LogStack/Log").global_position.y, "Log does not overlap the control row")
             require(surge.focus_mode == Control.FOCUS_ALL, "Button supports keyboard focus")
             if not captures.is_empty():
                 DirAccess.make_dir_recursive_absolute(captures)
@@ -83,12 +83,34 @@ func run_checks() -> void:
         await key(KEY_ENTER)
         require(surge.visible and surge.disabled and surge.text.ends_with("(0/1)"), "Focused Enter spends exactly one use and retains the disabled button")
         require(current_scene.get_node("LogStack/LogHeader").text.contains("Action Surge action ready" if locale == "en" else "Acción de Oleada de acción disponible"), "Focused Enter activates without ending the turn")
+    # A Fighter with Magic Initiate cantrips sees Action Surge and the spell row
+    # side by side, none covering another, in both languages and window sizes.
+    for locale in ["en", "es"]:
+        TranslationServer.set_locale(locale)
+        change_scene_to_file("res://scenes/combat_demo.tscn")
+        await settle()
+        current_scene.set_process(false)
+        await load_fixture("initiate")
+        var row := ["SurgeAndSpells/ActionSurge", "SurgeAndSpells/CantripLabel", "SurgeAndSpells/Cantrip", "SurgeAndSpells/CastCantrip"]
+        for size in [Vector2i(1120, 800), Vector2i(1920, 1080)]:
+            root.size = size
+            await settle()
+            for i in row.size():
+                var control: Control = current_scene.get_node(row[i])
+                require(control.visible, "Shown for a Fighter with cantrips: " + row[i])
+                require(control.get_global_rect().end.y <= current_scene.get_node("LogStack/Log").global_position.y, "Log does not overlap " + row[i])
+                for other in row.slice(i + 1):
+                    require(not control.get_global_rect().intersects(current_scene.get_node(other).get_global_rect()), row[i] + " does not overlap " + other)
+            if not captures.is_empty():
+                DirAccess.make_dir_recursive_absolute(captures)
+                await RenderingServer.frame_post_draw
+                require(root.get_texture().get_image().save_png(captures.path_join("surge-spells-" + locale + "-" + str(size.x) + ".png")) == OK, "Rendered row capture")
     TranslationServer.set_locale("en")
     change_scene_to_file("res://scenes/combat_demo.tscn")
     await settle()
     current_scene.set_process(false)
     await load_fixture("available")
-    var surge: Button = current_scene.get_node("ActionSurge")
+    var surge: Button = current_scene.get_node("SurgeAndSpells/ActionSurge")
     for down in [true, false]:
         var event := InputEventMouseButton.new()
         event.button_index = MOUSE_BUTTON_LEFT; event.pressed = down

@@ -9,7 +9,6 @@ var base_tile := 0.0
 
 
 func _ready() -> void:
-    _view().get_node("Cantrip").resized.connect(_follow_cantrip)
     _view().get_node("React").minimum_size_changed.connect(_keep_decline_clear)
     _view().get_node("Decline").visibility_changed.connect(_keep_decline_clear)
 
@@ -42,8 +41,8 @@ func controls_height(show_controls: bool) -> float:
     var row := _metric("combat_action_row_step")
     var weapon_height := row if view.get_node("Weapons").visible else 0.0
     var rush: bool = view.get_node("AdrenalineRush").visible
-    var spells: bool = view.get_node("Cantrip").visible
-    var surge: bool = view.get_node("ActionSurge").visible
+    var spells: bool = view.get_node("SurgeAndSpells/Cantrip").visible
+    var surge: bool = view.get_node("SurgeAndSpells/ActionSurge").visible
     var cunning: bool = view.get_node("CunningAction").visible
     var aid: bool = view.get_node("Stabilize").visible
     var standing: bool = view.get_node("StandUp").visible
@@ -135,21 +134,10 @@ func layout_reaction_controls(show_controls: bool) -> void:
         if child is Control and child.has_meta("action_items"):
             child.position.y = item_y
     _keep_decline_clear()
-    _follow_cantrip()
     var cunning_layout: AnimationPlayer = view.get_node("CunningLayout")
     cunning_layout.play("aid" if view.get_node("Stabilize").visible else "normal")
     cunning_layout.advance(0)
     layout_log()
-
-
-# A translated spell name widens the dropdown, so Cast keeps its authored gap
-# after the dropdown's edge rather than its authored position.
-func _follow_cantrip() -> void:
-    var view := _view()
-    var cantrip: Control = view.get_node("Cantrip")
-    var cast: Control = view.get_node("CastCantrip")
-    var gap: float = _authored(cast)[0] - _authored(cantrip)[2]
-    cast.position.x = cantrip.position.x + cantrip.size.x + gap
 
 
 func layout_log() -> void:

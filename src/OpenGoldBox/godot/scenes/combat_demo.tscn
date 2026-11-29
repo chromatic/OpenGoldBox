@@ -133,38 +133,37 @@ offset_top = 370
 offset_bottom = 406
 metadata/layout_reference = Rect2(1782, 370, 114, 36)
 text = "Ranged"
-[node name="CantripLabel" type="Label" parent="."]
+[node name="SurgeAndSpells" type="HBoxContainer" parent="."]
 anchor_top = 0.85
 anchor_bottom = 0.85
 offset_left = 394
-offset_right = 458
-offset_top = -77
-offset_bottom = -41
-metadata/layout_reference = Rect2(394, 841, 64, 36)
-metadata/action_row = true
-text = "Spell"
-visible = false
-vertical_alignment = 1
-[node name="Cantrip" type="OptionButton" parent="."]
-anchor_top = 0.85
-anchor_bottom = 0.85
-offset_left = 464
-offset_right = 664
-offset_top = -77
-offset_bottom = -41
-metadata/layout_reference = Rect2(464, 841, 200, 36)
-metadata/action_row = true
-visible = false
-focus_mode = 2
-[node name="CastCantrip" type="Button" parent="."]
-anchor_top = 0.85
-anchor_bottom = 0.85
-offset_left = 674
 offset_right = 754
 offset_top = -77
 offset_bottom = -41
-metadata/layout_reference = Rect2(674, 841, 80, 36)
+metadata/layout_reference = Rect2(394, 841, 360, 36)
 metadata/action_row = true
+mouse_filter = 2
+theme_type_variation = &"HBoxContainerGap10"
+
+[node name="ActionSurge" type="Button" parent="SurgeAndSpells"]
+custom_minimum_size = Vector2(260, 36)
+text = "Action Surge"
+visible = false
+tooltip_text = "Action Surge: one additional action, except Magic, on your turn. One use per Short or Long Rest."
+
+[node name="CantripLabel" type="Label" parent="SurgeAndSpells"]
+custom_minimum_size = Vector2(60, 36)
+text = "Spell"
+visible = false
+vertical_alignment = 1
+
+[node name="Cantrip" type="OptionButton" parent="SurgeAndSpells"]
+custom_minimum_size = Vector2(200, 36)
+visible = false
+focus_mode = 2
+
+[node name="CastCantrip" type="Button" parent="SurgeAndSpells"]
+custom_minimum_size = Vector2(80, 36)
 text = "Cast"
 visible = false
 
@@ -537,19 +536,6 @@ metadata/action_row = true
 text = "Adrenaline Rush"
 visible = false
 tooltip_text = "Bonus Action: Dash and gain Temporary HP equal to proficiency bonus. All uses return after a Short or Long Rest."
-
-[node name="ActionSurge" type="Button" parent="."]
-anchor_top = 0.85
-anchor_bottom = 0.85
-offset_left = 394
-offset_right = 654
-offset_top = -77
-offset_bottom = -41
-metadata/layout_reference = Rect2(394, 841, 260, 36)
-metadata/action_row = true
-text = "Action Surge"
-visible = false
-tooltip_text = "Action Surge: one additional action, except Magic, on your turn. One use per Short or Long Rest."
 
 [node name="TemporaryHP" type="Window" parent="."]
 title = "Temporary HP"

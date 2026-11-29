@@ -57,6 +57,9 @@ The approved combat button appears beside Adrenaline Rush for eligible Fighters,
 shows remaining uses and stays visible but disabled while unavailable. Mouse,
 focused Enter/Space and the existing A/Space action cycle activate the same native
 command immediately. Its tooltip explains the Magic restriction and recharge.
+The button and the spell controls (Spell, the dropdown, Cast) share one row
+container, so a Fighter with cantrips (Magic Initiate) sees the spell controls
+after the button rather than under it.
 [The Godot check](../tests/action_surge_view_tests.gd) verifies levels 1–4, another
 class, spent uses, pending damage decisions, mouse and keyboard activation, two
 Dash actions and English/Spanish layouts at 1120 × 800 and 1920 × 1080. The UI

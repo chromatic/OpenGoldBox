@@ -51,7 +51,7 @@ func run_checks() -> void:
     for caster in ["cleric", "wizard"]:
         for shield in [true, false]:
             await load_fixture(caster + ("-shield" if shield else "-free"))
-            var spells := [("FireBolt" if legacy else "CastCantrip"), "MagicMissile", "ScorchingRay"] if caster == "wizard" else ["CureWounds"]
+            var spells := [("FireBolt" if legacy else "SurgeAndSpells/CastCantrip"), "MagicMissile", "ScorchingRay"] if caster == "wizard" else ["CureWounds"]
             for button in spells:
                 require(not combat.get_node(button).disabled, "Full hands never disable casting: " + button)
             if not legacy:
