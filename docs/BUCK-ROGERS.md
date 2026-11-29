@@ -775,7 +775,7 @@ These carry over from the other games, per game:
   games), made by the game's own creation rules
   (`data/default_parties/<folder>.json`,
   [DEFAULT-PARTIES.md](DEFAULT-PARTIES.md)): level 2 in *Countdown*, level 7
-  in *Matrix Cubed*;
+  in *Matrix Cubed*; both teams are ready;
 - the options for any of the original's behaviours the user makes optional;
 - the Spanish text for every new screen and message;
 - the ending films.

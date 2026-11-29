@@ -1,0 +1,219 @@
+{
+  "format": "opengold-default-party-v1",
+  "members": [
+    {
+      "name": "Bertrand Halloway",
+      "gender": "male",
+      "portrait": {"head": 0, "body": 26},
+      "combat_icon": {
+        "head": 5,
+        "body": 10,
+        "colors": [
+          [7, 9, 6, 15, 9, 9],
+          [15, 1, 14, 9, 1, 1]
+        ]
+      },
+      "original": {
+        "race": "krynn_human",
+        "class": "knight",
+        "alignment": "lawful_good",
+        "scores": [18, 13, 17, 10, 14, 15],
+        "items": [],
+        "spells": []
+      }
+    },
+    {
+      "name": "Oriane Westmarch",
+      "gender": "female",
+      "portrait": {"head": 68, "body": 4},
+      "combat_icon": {
+        "head": 8,
+        "body": 20,
+        "colors": [
+          [7, 1, 6, 9, 1, 9],
+          [15, 9, 14, 1, 9, 1]
+        ]
+      },
+      "original": {
+        "race": "krynn_human",
+        "class": "cleric",
+        "alignment": "neutral",
+        "deity": "shinare",
+        "scores": [13, 12, 15, 12, 18, 13],
+        "items": [],
+        "spells": [
+          "cleric:bless",
+          "cleric:bless",
+          "cleric:cure_light_wounds",
+          "cleric:cure_light_wounds",
+          "cleric:cure_light_wounds",
+          "cleric:cure_light_wounds",
+          "cleric:hold_person",
+          "cleric:hold_person",
+          "cleric:hold_person",
+          "cleric:silence_15_radius",
+          "cleric:spiritual_hammer",
+          "cleric:spiritual_hammer",
+          "cleric:dispel_magic",
+          "cleric:prayer",
+          "cleric:prayer",
+          "cleric:cure_disease",
+          "cleric:cure_serious_wounds",
+          "cleric:cure_serious_wounds",
+          "deity:charm_person"
+        ]
+      }
+    },
+    {
+      "name": "Sylvar Nightbloom",
+      "gender": "male",
+      "portrait": {"head": 13, "body": 13},
+      "combat_icon": {
+        "head": 10,
+        "body": 14,
+        "colors": [
+          [7, 15, 6, 15, 15, 7],
+          [15, 7, 14, 7, 7, 15]
+        ]
+      },
+      "original": {
+        "race": "silvanesti_elf",
+        "class": "cleric_fighter_magic_user",
+        "alignment": "neutral_good",
+        "deity": "majere",
+        "scores": [16, 17, 14, 17, 15, 12],
+        "items": [],
+        "spells": [
+          "cleric:bless",
+          "cleric:cure_light_wounds",
+          "cleric:cure_light_wounds",
+          "cleric:cure_light_wounds",
+          "cleric:cure_light_wounds",
+          "cleric:hold_person",
+          "cleric:hold_person",
+          "cleric:spiritual_hammer",
+          "cleric:silence_15_radius",
+          "cleric:dispel_magic",
+          "cleric:prayer",
+          "magic_user:magic_missile",
+          "magic_user:magic_missile",
+          "magic_user:magic_missile",
+          "magic_user:shield",
+          "magic_user:stinking_cloud",
+          "magic_user:stinking_cloud",
+          "magic_user:fireball",
+          "magic_user:lightning_bolt",
+          "deity:silence_15_radius"
+        ]
+      }
+    },
+    {
+      "name": "Kaelin Thornbrook",
+      "gender": "female",
+      "portrait": {"head": 18, "body": 37},
+      "combat_icon": {
+        "head": 12,
+        "body": 24,
+        "colors": [
+          [7, 4, 6, 4, 4, 12],
+          [15, 12, 14, 12, 12, 4]
+        ]
+      },
+      "original": {
+        "race": "qualinesti_elf",
+        "class": "fighter_magic_user",
+        "alignment": "neutral",
+        "scores": [16, 18, 14, 17, 11, 12],
+        "items": [],
+        "spells": [
+          "magic_user:magic_missile",
+          "magic_user:magic_missile",
+          "magic_user:magic_missile",
+          "magic_user:shield",
+          "magic_user:mirror_image",
+          "magic_user:mirror_image",
+          "magic_user:invisibility",
+          "magic_user:haste",
+          "magic_user:hold_person",
+          "magic_user:ice_storm"
+        ]
+      }
+    },
+    {
+      "name": "Renna Larkspur",
+      "gender": "female",
+      "portrait": {"head": 11, "body": 30},
+      "combat_icon": {
+        "head": 4,
+        "body": 20,
+        "colors": [
+          [7, 2, 6, 2, 2, 6],
+          [15, 10, 14, 10, 10, 2]
+        ]
+      },
+      "original": {
+        "race": "krynn_half_elf",
+        "class": "cleric_ranger",
+        "alignment": "neutral_good",
+        "deity": "majere",
+        "scores": [17, 15, 16, 13, 16, 12],
+        "items": [],
+        "spells": [
+          "cleric:bless",
+          "cleric:cure_light_wounds",
+          "cleric:cure_light_wounds",
+          "cleric:cure_light_wounds",
+          "cleric:cure_light_wounds",
+          "cleric:hold_person",
+          "cleric:hold_person",
+          "cleric:hold_person",
+          "cleric:spiritual_hammer",
+          "cleric:silence_15_radius",
+          "cleric:dispel_magic",
+          "cleric:prayer",
+          "cleric:cure_serious_wounds",
+          "deity:silence_15_radius"
+        ]
+      }
+    },
+    {
+      "name": "Fidget Applethorn",
+      "gender": "male",
+      "portrait": {"head": 8, "body": 8},
+      "combat_icon": {
+        "head": 9,
+        "body": 7,
+        "colors": [
+          [7, 6, 6, 6, 6, 8],
+          [15, 14, 14, 14, 14, 6]
+        ]
+      },
+      "original": {
+        "race": "kender",
+        "class": "cleric_thief",
+        "alignment": "neutral_good",
+        "deity": "mishakal",
+        "scores": [12, 18, 15, 12, 16, 11],
+        "items": [],
+        "spells": [
+          "cleric:bless",
+          "cleric:cure_light_wounds",
+          "cleric:cure_light_wounds",
+          "cleric:cure_light_wounds",
+          "cleric:cure_light_wounds",
+          "cleric:hold_person",
+          "cleric:hold_person",
+          "cleric:spiritual_hammer",
+          "cleric:spiritual_hammer",
+          "cleric:silence_15_radius",
+          "cleric:prayer",
+          "cleric:remove_curse",
+          "cleric:cure_serious_wounds",
+          "deity:remove_curse",
+          "deity:bless",
+          "deity:charm_person"
+        ]
+      }
+    }
+  ]
+}

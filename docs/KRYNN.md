@@ -218,7 +218,10 @@ Knights*, sets `game_won`.
 These carry over from the Realms games, per game:
 
 - the difficulty levels (Normal is the original);
-- the default parties, one per ruleset, made by the game's own creation rules;
+- a default party for the original rules only (no SRD rules for these
+  games), made by the game's own creation rules
+  (`data/default_parties/<folder>.json`,
+  [DEFAULT-PARTIES.md](DEFAULT-PARTIES.md)): each game's party is ready;
 - the options for any of the original's behaviours the user makes optional;
 - the Spanish text;
 - the ending films.

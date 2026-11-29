@@ -1,0 +1,93 @@
+{
+  "format": "opengold-default-party-v1",
+  "members": [
+    {
+      "name": "Varga Stroud",
+      "gender": "male",
+      "original": {
+        "race": "desert_runner",
+        "class": "warrior",
+        "scores": [20, 16, 19, 9, 10, 8],
+        "tech": 9,
+        "body_icon": 23,
+        "specializations": [
+          {"name": "Needle Gun", "type": 6},
+          {"name": "Needle Gun", "type": 6},
+          {"name": "Needle Gun", "type": 6}
+        ],
+        "items": [],
+        "spells": []
+      }
+    },
+    {
+      "name": "Kesh Talon",
+      "gender": "female",
+      "original": {
+        "race": "desert_runner",
+        "class": "warrior",
+        "scores": [19, 17, 18, 10, 11, 7],
+        "tech": 8,
+        "body_icon": 31,
+        "specializations": [
+          {"name": "Needle Gun", "type": 6},
+          {"name": "Needle Gun", "type": 6},
+          {"name": "Needle Gun", "type": 6}
+        ],
+        "items": [],
+        "spells": []
+      }
+    },
+    {
+      "name": "Orla Quint",
+      "gender": "female",
+      "original": {
+        "race": "desert_runner",
+        "class": "rocket_jock",
+        "scores": [15, 18, 16, 13, 11, 12],
+        "tech": 10,
+        "body_icon": 16,
+        "items": [],
+        "spells": []
+      }
+    },
+    {
+      "name": "Fizz Coggle",
+      "gender": "male",
+      "original": {
+        "race": "tinker",
+        "class": "medic",
+        "scores": [10, 18, 13, 16, 17, 9],
+        "tech": 16,
+        "body_icon": 17,
+        "items": [],
+        "spells": []
+      }
+    },
+    {
+      "name": "Tock Ratchet",
+      "gender": "female",
+      "original": {
+        "race": "tinker",
+        "class": "engineer",
+        "scores": [12, 18, 14, 15, 10, 10],
+        "tech": 20,
+        "body_icon": 17,
+        "items": [],
+        "spells": []
+      }
+    },
+    {
+      "name": "Lyse Marrin",
+      "gender": "female",
+      "original": {
+        "race": "martian",
+        "class": "rogue",
+        "scores": [11, 19, 13, 14, 12, 17],
+        "tech": 12,
+        "body_icon": 25,
+        "items": [],
+        "spells": []
+      }
+    }
+  ]
+}

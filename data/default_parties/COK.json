@@ -1,0 +1,157 @@
+{
+  "format": "opengold-default-party-v1",
+  "members": [
+    {
+      "name": "Corwen Ashdown",
+      "gender": "male",
+      "portrait": {"head": 54, "body": 1},
+      "combat_icon": {
+        "head": 0,
+        "body": 10,
+        "colors": [
+          [7, 9, 6, 15, 9, 9],
+          [15, 1, 14, 9, 1, 1]
+        ]
+      },
+      "original": {
+        "race": "krynn_human",
+        "class": "knight",
+        "alignment": "lawful_good",
+        "scores": [18, 14, 17, 10, 13, 15],
+        "items": [],
+        "spells": []
+      }
+    },
+    {
+      "name": "Elsabet Marrow",
+      "gender": "female",
+      "portrait": {"head": 45, "body": 7},
+      "combat_icon": {
+        "head": 6,
+        "body": 14,
+        "colors": [
+          [7, 9, 6, 15, 9, 9],
+          [15, 1, 14, 9, 1, 1]
+        ]
+      },
+      "original": {
+        "race": "krynn_human",
+        "class": "knight",
+        "alignment": "lawful_good",
+        "scores": [17, 13, 16, 11, 14, 14],
+        "items": [],
+        "spells": []
+      }
+    },
+    {
+      "name": "Thalindra Vael",
+      "gender": "female",
+      "portrait": {"head": 67, "body": 33},
+      "combat_icon": {
+        "head": 12,
+        "body": 21,
+        "colors": [
+          [7, 2, 6, 2, 2, 6],
+          [15, 10, 14, 10, 10, 2]
+        ]
+      },
+      "original": {
+        "race": "silvanesti_elf",
+        "class": "cleric_ranger",
+        "alignment": "neutral_good",
+        "deity": "kiri_jolith",
+        "scores": [16, 17, 15, 13, 16, 12],
+        "items": [],
+        "spells": [
+          "cleric:bless",
+          "cleric:cure_light_wounds",
+          "cleric:cure_light_wounds",
+          "deity:detect_magic"
+        ]
+      }
+    },
+    {
+      "name": "Ilyan Sorrowind",
+      "gender": "male",
+      "portrait": {"head": 59, "body": 2},
+      "combat_icon": {
+        "head": 11,
+        "body": 21,
+        "colors": [
+          [7, 15, 6, 15, 15, 7],
+          [15, 7, 14, 7, 7, 15]
+        ]
+      },
+      "original": {
+        "race": "qualinesti_elf",
+        "class": "cleric_magic_user",
+        "alignment": "lawful_good",
+        "deity": "majere",
+        "scores": [12, 16, 14, 17, 16, 11],
+        "items": [],
+        "spells": [
+          "cleric:bless",
+          "cleric:cure_light_wounds",
+          "cleric:cure_light_wounds",
+          "cleric:protection_from_evil",
+          "magic_user:magic_missile",
+          "magic_user:sleep",
+          "deity:silence_15_radius"
+        ]
+      }
+    },
+    {
+      "name": "Faelar Quinn",
+      "gender": "male",
+      "portrait": {"head": 34, "body": 30},
+      "combat_icon": {
+        "head": 1,
+        "body": 21,
+        "colors": [
+          [7, 4, 6, 4, 4, 12],
+          [15, 12, 14, 12, 12, 4]
+        ]
+      },
+      "original": {
+        "race": "qualinesti_elf",
+        "class": "fighter_magic_user",
+        "alignment": "neutral",
+        "scores": [17, 17, 15, 17, 10, 11],
+        "items": [],
+        "spells": [
+          "magic_user:magic_missile",
+          "magic_user:sleep"
+        ]
+      }
+    },
+    {
+      "name": "Pip Thistledown",
+      "gender": "male",
+      "portrait": {"head": 14, "body": 8},
+      "combat_icon": {
+        "head": 9,
+        "body": 7,
+        "colors": [
+          [7, 6, 6, 6, 6, 8],
+          [15, 14, 14, 14, 14, 6]
+        ]
+      },
+      "original": {
+        "race": "kender",
+        "class": "cleric_thief",
+        "alignment": "neutral_good",
+        "deity": "mishakal",
+        "scores": [12, 18, 15, 11, 16, 12],
+        "items": [],
+        "spells": [
+          "cleric:bless",
+          "cleric:cure_light_wounds",
+          "cleric:cure_light_wounds",
+          "deity:remove_curse",
+          "deity:bless",
+          "deity:charm_person"
+        ]
+      }
+    }
+  ]
+}
