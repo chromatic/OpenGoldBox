@@ -2417,6 +2417,35 @@ on the way; Blade Barrier and Cloudkill as the caster's own new cloud, though
 the rules weigh an older one's caster; and the clouds' later rounds, and
 what a Stinking Cloud's cough costs one that saves.
 
+## Readying items
+
+Each class has a usability bit, and each item type a class byte (byte 13 of
+its `ITEMS` record). A character may ready an item when the two share a bit,
+so a multi-class character may ready anything one of its classes may: a
+cleric/fighter/magic-user readies a dagger, which a cleric alone may not,
+and wears chain mail. Shops check only money and weight, never class; an
+item none of the buyer's classes may use is shown in red.
+
+- **The bits** are each game's own table (Pool of Radiance's `usabilityBit`,
+  Curse's `classItemMasks`, the kit's `class_mask_bits`). From *Curse* on,
+  except in the *Krynn* games, a ranger holds the paladin's bit. The *Krynn*
+  games give a knight bit 10h; *Dark Queen* keeps its knight in the druid's
+  place, which OpenGoldBox's records translate.
+- **A dual-class human** holds its earlier class's bit too once its new
+  class's level passes the earlier one. It keeps its earlier levels, and the
+  level it changed class at, when it is carried to the next game; an NPC's
+  record brings its own.
+- **In the *Krynn* games** only a kender readies a hoopak ("Usable Only By
+  Kender"); in *Dark Queen* a kender readies it whatever its classes. A robe
+  of the other magical order is refused ("Wrong Magical Order"); from *Death
+  Knights* on a thief of level 10 or more wears any, and one of a lower
+  level is told "Thief Level Too Low".
+- **When several refusals apply** the original shows the last it checked:
+  the wrong class before all others, then the hoopak or robe, then the place
+  already taken, then full hands. The original names the item already in the
+  place ("already using …"); OpenGoldBox says "Already using another item
+  there", since its messages are translated whole.
+
 ## Encumbrance
 
 What a creature carries slows it: every item, by its weight times its

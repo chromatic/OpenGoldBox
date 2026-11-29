@@ -377,17 +377,21 @@ std::optional<por::CharacterRecord> decode_record(std::span<const std::uint8_t> 
 
 constexpr std::string_view record_prefix = "record:";
 constexpr std::string_view imported_prefix = "imported:";
+constexpr std::string_view earlier_levels_marker = "earlier";
 
 // A character brought from another game (Curse's ConvertPoolRadPlayer): its
 // scores, levels, Hit Points, age, experience, drained levels and the
 // magic-user spells it learned, as the draft keeps them; and the Hit Points it
 // rolled where the game keeps them (Pools of Darkness's LoadChar), else
-// nothing (version 1 drafts have none).
+// nothing (version 1 drafts have none); and a dual-class human's earlier
+// class levels and the level it changed class at, after a marker any version
+// may end with.
 struct Imported
 {
     rules::AbilityArray<int> scores{};
     int exceptional_strength{};
-    ClassLevels levels{};
+    ClassLevels levels{}, earlier_levels{};
+    int level_at_class_change{};
     int hit_points{}, age{}, experience{}, drained_levels{}, drained_hit_points{};
     int race{}, profession{}, alignment{};
     int deity{}, robe{}, knight{};
@@ -432,6 +436,16 @@ std::string encode_imported(const Imported &from)
         {
             out << ' ' << id;
         }
+    }
+    // Only a dual-class human has earlier levels; others leave them out.
+    if (std::ranges::any_of(from.earlier_levels, [](int level) { return level > 0; }))
+    {
+        out << ' ' << earlier_levels_marker;
+        for (const int level : from.earlier_levels)
+        {
+            out << ' ' << level;
+        }
+        out << ' ' << from.level_at_class_change;
     }
     return out.str();
 }
@@ -492,8 +506,25 @@ std::optional<Imported> imported_of(const CharacterDraft &draft)
             }
         }
     }
+    bool readable = static_cast<bool>(in);
     std::string rest;
-    if (!in || version < 1 || version > 4 || (in >> rest) || from.hit_points < 1 ||
+    if (readable && in >> rest && rest == earlier_levels_marker)
+    {
+        for (int &level : from.earlier_levels)
+        {
+            in >> level;
+        }
+        in >> from.level_at_class_change;
+        readable = static_cast<bool>(in) && from.level_at_class_change > 0 &&
+                   std::ranges::all_of(from.earlier_levels,
+                                       [](int level)
+                                       {
+                                           return level >= 0;
+                                       });
+        rest.clear();
+        in >> rest;
+    }
+    if (!readable || version < 1 || version > 4 || !rest.empty() || from.hit_points < 1 ||
         from.deity < 0 || from.deity > 7 || from.robe < 0 || from.robe > 3 || from.knight < 0 ||
         from.knight > 3)
     {
@@ -552,10 +583,14 @@ std::string title_case(std::string_view name)
     return titled;
 }
 
+[[nodiscard]] ClassLevels slot_levels(const por::ClassLevels &l)
+{
+    return {l.cleric, l.druid, l.fighter, l.paladin, l.ranger, l.mage, l.thief, l.monk};
+}
+
 [[nodiscard]] ClassLevels record_levels(const por::CharacterRecord &record)
 {
-    const auto &l = record.levels;
-    return {l.cleric, l.druid, l.fighter, l.paladin, l.ranger, l.mage, l.thief, l.monk};
+    return slot_levels(record.levels);
 }
 
 // The profession whose classes are the record's: a fighter's for one with
@@ -715,6 +750,8 @@ class OriginalCharacterRules final : public rules::CharacterRules
                 ? std::min(o.exceptional_strength, limits.exceptional_strength_maximum)
                 : 0;
         in.levels = o.class_levels;
+        in.earlier_levels = o.earlier_class_levels;
+        in.level_at_class_change = o.level_at_class_change;
         in.hit_points = std::max(from.hit_points, 1);
         in.age = o.age;
         if (game_ == GoldBoxGame::death_knights_of_krynn)
@@ -1426,6 +1463,8 @@ class OriginalCharacterRules final : public rules::CharacterRules
         }
         CharacterSheet::Original numbers;
         numbers.class_levels = from.levels;
+        numbers.earlier_class_levels = from.earlier_levels;
+        numbers.level_at_class_change = from.level_at_class_change;
         numbers.thac0 = thac0(from.levels, game_);
         numbers.saving_throws = saving_throws(from.levels, game_);
         numbers.exceptional_strength = from.exceptional_strength;
@@ -1521,6 +1560,13 @@ class OriginalCharacterRules final : public rules::CharacterRules
         }
         CharacterSheet::Original numbers;
         numbers.class_levels = levels;
+        // A dual-class NPC's earlier class; only Curse's records keep the
+        // level it changed at, which is otherwise its earlier class's level.
+        numbers.earlier_class_levels = slot_levels(record.levels_before_class_change);
+        numbers.level_at_class_change =
+            record.level_at_class_change > 0
+                ? record.level_at_class_change
+                : *std::ranges::max_element(numbers.earlier_class_levels);
         numbers.thac0 = thac0(levels, game_);
         numbers.saving_throws = saving_throws(levels, game_);
         numbers.exceptional_strength = record.current_abilities.exceptional_strength;

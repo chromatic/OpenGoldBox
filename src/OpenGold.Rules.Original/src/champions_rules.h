@@ -16,10 +16,6 @@ inline constexpr int champions_reptile_trait = 0x800;
     return race >= Race::silvanesti_elf && race <= Race::krynn_human;
 }
 
-// Borrowed record data: raw Champions race and robe codes, not canonical combat races.
-[[nodiscard]] std::optional<std::string_view>
-champions_ready_refusal(const por::ItemRecord &item, unsigned race, unsigned robe) noexcept;
-
 // A Krynn race's row in the Krynn games' tables; throws for any other race.
 [[nodiscard]] std::size_t krynn_race_index(Race race);
 

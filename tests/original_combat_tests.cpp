@@ -268,6 +268,76 @@ void a_saved_fight_goes_on_unchanged()
     check(play(*restored) == log, "A fight saved partway goes on as it would have");
 }
 
+// Each game's usability bits, as its own tables give them: a multi-class
+// character holds every class's bit, and the Krynn games' robes and hoopak
+// refuse as their ToggleReadyItem does.
+void each_game_reads_its_own_usability()
+{
+    using G = GoldBoxGame;
+    using Levels = std::array<int, 8>;
+    constexpr Levels ranger{0, 0, 0, 0, 1, 0, 0, 0};
+    for (const auto game : {G::curse_of_the_azure_bonds, G::secret_of_the_silver_blades,
+                            G::gateway_to_the_savage_frontier, G::pools_of_darkness,
+                            G::treasures_of_the_savage_frontier, G::unlimited_adventures})
+    {
+        check(original::usability_of(ranger, game) == 0x40,
+              "A ranger holds the paladin's bit from Curse on");
+    }
+    for (const auto game : {G::pool_of_radiance, G::champions_of_krynn, G::death_knights_of_krynn,
+                            G::dark_queen_of_krynn})
+    {
+        check(original::usability_of(ranger, game) == 0x80,
+              "A ranger holds its own bit in Pool of Radiance and the Krynn games");
+    }
+    constexpr Levels knight{0, 0, 0, 0, 0, 0, 0, 1};
+    check(original::usability_of(knight, G::champions_of_krynn) == 0x10 &&
+              original::usability_of(knight, G::death_knights_of_krynn) == 0x10 &&
+              original::usability_of(knight, G::dark_queen_of_krynn) == 0x10,
+          "A Krynn knight holds bit 10h in every Krynn game, Dark Queen's too");
+    constexpr Levels cleric_fighter_mage{1, 0, 1, 0, 0, 1, 0, 0};
+    check(original::usability_of(cleric_fighter_mage, G::pool_of_radiance) == 0x0B,
+          "A cleric/fighter/magic-user holds all three classes' bits");
+
+    por::ItemTemplate anyone;
+    anyone.class_restrictions = 0xFF;
+    por::ItemRecord robe;
+    robe.type = 39;
+    robe.hidden_name_words = 0x20; // The first order's robe.
+    const original::CarriedItem red_robe{robe, anyone};
+    const auto refusal = [&](const original::ItemUser &user, GoldBoxGame game)
+    {
+        return original::class_refusal(red_robe, user, game);
+    };
+    using R = original::ReadyRefusal;
+    const original::ItemUser own_order{0x01, 1, 1, 0}, other_order{0x01, 1, 2, 0};
+    const original::ItemUser low_thief{0x05, 1, 2, 9}, high_thief{0x05, 1, 2, 10};
+    check(!refusal(own_order, G::champions_of_krynn) &&
+              refusal(other_order, G::champions_of_krynn) == R::wrong_magical_order &&
+              refusal(high_thief, G::champions_of_krynn) == R::wrong_magical_order,
+          "Champions gives a robe to its own order alone");
+    for (const auto game : {G::death_knights_of_krynn, G::dark_queen_of_krynn})
+    {
+        check(refusal(other_order, game) == R::wrong_magical_order &&
+                  refusal(low_thief, game) == R::thief_level_too_low && !refusal(high_thief, game),
+              "From Death Knights a thief of level 10 wears any order's robe");
+    }
+    check(!refusal(other_order, G::pool_of_radiance), "Only the Krynn games have robe orders");
+
+    por::ItemTemplate not_for_mages;
+    not_for_mages.class_restrictions = 0xFE;
+    por::ItemRecord hoopak;
+    hoopak.type = 67;
+    const original::CarriedItem kender_staff{hoopak, not_for_mages};
+    constexpr unsigned kender = 5, human = 7;
+    const original::ItemUser kender_mage{0x01, kender, 1, 0}, human_fighter{0x08, human, 0, 0};
+    check(original::class_refusal(kender_staff, human_fighter, G::champions_of_krynn) ==
+                  R::kender_only &&
+              original::class_refusal(kender_staff, kender_mage, G::death_knights_of_krynn) ==
+                  R::wrong_class &&
+              !original::class_refusal(kender_staff, kender_mage, G::dark_queen_of_krynn),
+          "Only a kender readies a hoopak, and in Dark Queen whatever its classes");
+}
+
 // A sword's damage, Strength and magic, and armor and a shield, as the
 // original works them out for a creature (charhlp.pas, RecalcStats).
 void readied_gear_counts()
@@ -10424,6 +10494,7 @@ int main()
         a_combatant_survives_its_encoding();
         a_melee_fight_resolves();
         a_saved_fight_goes_on_unchanged();
+        each_game_reads_its_own_usability();
         readied_gear_counts();
         a_checkpoint_keeps_the_costs();
         the_original_movement_option();
