@@ -339,8 +339,8 @@ engine, each as the original does it:
 - **Byte cells.** *Treasures* stores an arithmetic result in as many bytes
   as its destination names (its WriteGbvm): a byte cell counting down from 0
   reads 255, as Luskan's script waits for. *Pools of Darkness* shares the
-  routine; OpenGoldBox keeps it to *Treasures* until that game's route
-  needs it.
+  routine, and OpenGoldBox stores its results so too, as it does *Death
+  Knights of Krynn*'s.
 - **Treasures' own spell table** (since 2026-11-15). Its 126 spells are
   *Pools of Darkness*' numbers, but its table (its gdconsts.pas,
   spellTable) changes 44 rows that OpenGoldBox read from the earlier

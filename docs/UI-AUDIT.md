@@ -38,7 +38,8 @@ covered, so a run that silently skipped one cannot pass unnoticed.
 ## Running
 
 CTest runs `opengold_godot_ui_audit` with every build and
-`opengold_godot_slums_ui_audit` when `OPENGOLD_GAME_DIR` is set; the latter
+`opengold_godot_slums_ui_audit` when it finds Pool of Radiance's files
+(`tests/find_games.cmake`), skipped without them; the latter
 writes fresh Slums saves with `opengold_expedition_tests` first. By hand, with
 each screen's control tree written as JSON for inspection:
 

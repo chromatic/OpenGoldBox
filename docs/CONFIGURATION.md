@@ -88,12 +88,15 @@ Use the actual folder containing `START.EXE`, `ITEMS`, and the original `.DAX`
 archives, not the Steam launcher directory. Store an absolute folder path.
 The supported language codes are `en` and `es`.
 
-After the language, the startup menu offers Options, a button for each game
-and Exit to desktop. Choosing a game asks for its folder the first time:
+After the language, the startup menu offers Continue, Pick game, Options and
+Exit to desktop; Pick game shows a button for each game. Choosing a game asks
+for its folder the first time:
 `[game] path` holds *Pool of Radiance*'s, and `[games]` the others' by their
 folder name (`CURSE` for *Curse of the Azure Bonds*, `SECRET` for *Secret of the
 Silver Blades*, `GATEWAY` for *Gateway to the Savage Frontier*, `DARKNESS` for
-*Pools of Darkness*, `TREASURE` for *Treasures of the Savage Frontier*). A game
+*Pools of Darkness*, `TREASURE` for *Treasures of the Savage Frontier*, `COK`,
+`DKK` and `DQK` for the Krynn games, `buck-rogers-countdown-to-doomsday` and
+`buck-rogers-matrix-cubed` for the Buck Rogers games). A game
 whose folder is not saved, or whose saved folder no longer holds its files, is
 looked for by its files, whatever its folder's name: in the folders
 `OPENGOLD_GAME_DIR` and `OPENGOLD_GOLDBOX_DIR` name and their children and
@@ -107,7 +110,7 @@ that game plays; going back returns to the load screen. Bringing characters
 in from an earlier game's save asks the same way before the save is read;
 going back returns to the import. A party still takes its portraits and combat
 art from *Pool of Radiance*'s files, so choosing another game asks for that
-folder too when it is not set ([GAMES.md](GAMES.md)). `--game=POOLRAD`, `--game=CURSE`, `--game=SECRET`, `--game=GATEWAY`, `--game=DARKNESS` or `--game=TREASURE`
+folder too when it is not set ([GAMES.md](GAMES.md)). `--game=` with a game's folder name (`--game=POOLRAD`, `--game=CURSE`, `--game=COK` and so on)
 on the command line picks the game without the menu, as the packaged game's own checks
 do.
 

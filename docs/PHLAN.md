@@ -289,9 +289,9 @@ demos\review-rolf.cmd --headless -- --town-check
 demos\review-rolf.cmd -- --town-check --capture
 ```
 
-Captures are written under ignored `user-data/phlan-shop.png`,
-`user-data/phlan-inventory.png`, `phlan-cast.png`, `phlan-cast-done.png`,
-`phlan-detect.png` and `phlan-identify.png`. Tested at 960 x 720 and 1280 x 900.
+Captures are written to `checks/phlan-shop.png`,
+`phlan-inventory.png`, `phlan-cast.png`, `phlan-cast-done.png`,
+`phlan-detect.png` and `phlan-identify.png` in the user data folder. Tested at 960 x 720 and 1280 x 900.
 
 Town duels (the training hall's arena master pits a member against a copy of
 itself, as the original did) and party-strength queries, training, short rests and rest

@@ -23,9 +23,7 @@ ending certificate covers one party and difficulty, not every possible route.
 ## The game's number and marker
 
 - `GoldBoxGame::countdown_to_doomsday` is number 10 in saves. Number 9 is
-  kept for *The Dark Queen of Krynn*, which another session adds after
-  *Death Knights*; `game_numbered` finds a game by its number, so the gap is
-  safe.
+  *The Dark Queen of Krynn*'s; `game_numbered` finds a game by its number.
 - `identify_game` knows the folder by `SHIPS.DAX` (only the Buck Rogers games
   have it) with `ECL6.DAX` beside it. `ECL6.DAX` alone marks nothing, since
   *Pool*, *Curse* and *Gateway* have one too. None of the earlier games'
@@ -973,8 +971,8 @@ Options screen while a Buck Rogers game plays, one key per game
 The first part of B3.1 is done (2026-11-20): the engine runs *Countdown*'s
 own scripts, maps, pictures and fights with a team its creation rules made.
 The shared creation and skill pages, solar map and ship combat screen are
-integrated from their handoffs; integrated checks and complete earned routes
-remain in progress. `tests/countdown_campaign_tests.cpp` checks the game's files,
+integrated from their handoffs, and the complete earned route plays to the
+ending (Earned campaign checks). `tests/countdown_campaign_tests.cpp` checks the game's files,
 and with `--walk` it is `opengold_countdown_walk`.
 
 ### The team in the campaign
@@ -988,7 +986,7 @@ sheet the party's screens read is drawn from it (`buck_rogers_sheet`). The
 campaign save keeps both without a new format: format 53 already saves a
 draft's rules data and the vitals' resources, and a saved team loads and
 saves again byte for byte. The walk's team is made in code by the creation
-rules (the creation screen comes later).
+rules; a player makes one on the creation pages.
 
 ### Views, pictures and the text
 
@@ -1128,8 +1126,9 @@ checks fly to every body from Earth and land at Ceres, and
 
 - **Ship combat**: played on its own screen (below, "The ship combat
   screen").
-- **Creation and skills**: a team is made in code; training's skill points and
-  a Warrior's specialization wait for the skill screen.
+- **Creation and skills**: the shared creation and skill pages
+  (`buck_rogers_creation_pages.cpp`), training's specialization page and skill
+  screen too (`opengold_godot_buck_rogers_training`).
 
 ### The ship combat screen
 
@@ -1431,11 +1430,10 @@ for these statuses and for a trained maximum above the original draft's.
 `--ending-protocol` separately checks the installed final speech's winning
 prompt, ECL6:98 at 9F2Dh, following Wilma's final mission announcement. It starts
 at that speech in an isolated fixture and establishes recognition timing and
-party-save preservation. It is not an earned ending test. The complete earned
-route still needs its remaining chapters through ordinary solar travel and
-actual ship-combat results.
+party-save preservation. It is not an earned ending test; the complete earned route is
+`--earned-ending` (above).
 
 ## Next
 
-Step B3.1's second part: the three new screens on these hand-offs, then the
-route ([BUCK-ROGERS.md](../BUCK-ROGERS.md)).
+Step B3.1's screens and its earned route are done (above); the plan's open
+steps are in [BUCK-ROGERS.md](../BUCK-ROGERS.md).

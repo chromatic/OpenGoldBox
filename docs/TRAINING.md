@@ -111,8 +111,7 @@ OPENGOLD_GAME_DIR=/path/to/POOLRAD OPENGOLD_LANG=en godot --headless \
   --path src/OpenGoldBox/godot --script "$PWD/tests/training_view_tests.gd"
 ```
 
-Use `--path demos/godot` for the same check against the demo. Omit `--headless`
-and append `-- --training-capture=/tmp/opengold-training` for rendered captures.
+Omit `--headless` and append `-- --training-capture=/tmp/opengold-training` for rendered captures.
 
 Rules 0.6.15 also persists Orc Adrenaline Rush uses and pending Temporary HP
 replacement; see [Temporary HP](TEMPORARY-HP.md).

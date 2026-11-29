@@ -520,7 +520,7 @@ No combat save controls are introduced.
 
 The SRD session owns the choices, geometry, damage/save resolution and interrupted
 movement. Core consumes generic effect choices/targeting; shared Godot controls
-present them. The combat checkpoint (now combat27) retains pending hit
+present them. The combat checkpoint (now OGCOMBAT 77) retains pending hit
 permissions, mastery choices, separate Champion entitlements, Cleave expenditure
 and interrupted-route origins/budgets. Zero-damage Graze prompts are suppressed.
 

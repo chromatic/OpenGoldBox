@@ -4,7 +4,7 @@ working on now.
 
 Each session works in its own git worktree and claims its task before
 starting: the task, the areas it touches (files, folders or systems) and the
-shared version numbers it will raise (campaign format, rules version). An
+shared version numbers it will raise (save version, rules version). An
 overlap with another session's claim is a warning, never a block.
 
 A claim is an open GitHub issue with the label `claim` in the repository's
@@ -17,7 +17,7 @@ a claim, update or release waits in .sessions/ at the main checkout's root
     tools/session_board.py list
     tools/session_board.py claim --task "Wand of Secrets traps" --issue 4 \\
         --areas "src/OpenGold.Core/src/phlan_session.cpp, Kovel Mansion" \\
-        --versions "campaign format"
+        --versions "save version"
     tools/session_board.py update --areas "..."
     tools/session_board.py update                  (marks the claim active)
     tools/session_board.py release

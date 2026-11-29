@@ -16,10 +16,14 @@ A modern Godot-based reimplementation of SSI's Gold Box engine that reads the
 original game data and assets while adding a cleaner UI, improved rendering,
 and modern quality-of-life features.
 
-The current implementation targets **Pool of Radiance**, and the whole campaign
-is playable: every area of the map, through Tyranthraxus's fall and the old town
-after it. The engine uses C++20 with Godot 4.x presentation and a shared
-GDExtension. Combat uses a bounded, replaceable **SRD 5.2.1** rules module.
+The goal is every SSI Gold Box game under its original rules. Eleven of the
+twelve can be won today, and *Unlimited Adventures* plays a design made with its
+kit to its ending ([the Gold Box games](docs/GAMES.md)). **Pool of Radiance**
+plays by its original rules by default, or by the **SRD 5.2.1** rules, and the
+whole campaign is playable: every area of the map, through Tyranthraxus's fall
+and the old town after it. The engine uses C++20 with Godot 4.x presentation and
+a shared GDExtension. Combat uses bounded, replaceable rules modules, the
+original rules and SRD 5.2.1.
 Original game files must come from your own installation and are decoded at
 runtime; they are not bundled.
 
@@ -31,8 +35,9 @@ this section only summarizes.
 ### Play the game
 
 The game starts at
-character creation and needs your Pool of Radiance installation (the game asks
-for the language and the folder on first run, or set `OPENGOLD_GAME_DIR`).
+its startup menu and needs your installation of each game you play (the game
+asks for the language on first run and for a game's folder when that game is
+first picked, or set `OPENGOLD_GAME_DIR`).
 Settings and saves go to your user-data folder; see
 [configuration](docs/CONFIGURATION.md).
 
@@ -62,17 +67,17 @@ or an event).
   x86_64 distribution with glibc 2.28 or newer (Ubuntu 20.04, Debian 10, RHEL 8,
   SteamOS 3 and later; [which systems](docs/BUILD.md#which-linux-systems-it-runs-on)).
 
-The Linux game suite was verified on 2026-11-16 with all installed games:
-all 336 checks passed, with no skips. All 11 demo/catalog/DOS-probe checks and
-21 Python tooling tests passed; see
-[Linux verification](docs/TESTING.md#linux-verification-2026-11-16).
+The Linux game suite was verified on 2026-11-17 with all installed games:
+all 337 checks passed, with no skips. Both DOS-probe checks and 21 Python
+tooling tests passed; see
+[the earned Original Rules campaign](docs/TESTING.md#earned-original-rules-campaign-2026-11-17).
 
-The last full macOS test run was on 2026-11-06 (commit b4d0aed5, with original
-files): all 269 checks of the game build and all 130 of the demo build passed,
-including the packaged game's smoke check. The last full Windows run was on
-2026-11-08 (commit 7c3ba651, with original files): all 270 checks of the game
-build, all 132 of the demo build and all 123 native checks passed, and every
-developer tool built and started.
+The last full macOS test run was on 2026-11-28 (commit 3ab7ac552, with every
+installed game): all 448 checks of the game build and all 233 of the native
+build passed. The last full Windows run was on 2026-11-27 (at 425fe7e6 with
+the MSVC build fixes): 435 of the game build's 446 checks passed, and the
+other 11 passed run alone; see
+[Windows verification](docs/TESTING.md#windows-verification-2026-11-23).
 
 See [building the game and each demo](docs/BUILD.md). The scenes under
 [`demos/`](demos/README.md) are frozen references, described under
@@ -165,15 +170,15 @@ the original is in [DEVIATIONS](docs/DEVIATIONS.md).
 
 ### Limits
 
-- Two engine commands are not implemented (CALL 0x8000 and opcode 0x1F,
-  which the original leaves undefined); an event that reaches one stops with
-  an error and is undone. The whole-map run reaches neither. See
+- One engine command is not implemented (opcode 0x1F, which the original
+  leaves undefined); an event that reaches it stops with an error and is
+  undone. The whole-map run does not reach it. See
   [ECL coverage](docs/ECL-COVERAGE.md#gaps).
 - No saving during combat, no importing original saves.
 
 ### Tracked work
 
-Every tracked issue is closed, among them the campaign's script coverage
+Most tracked issues are closed, among them the campaign's script coverage
 ([#4](https://github.com/stdarg/OpenGoldBox/issues/4)), advanced combat
 interactions ([#5](https://github.com/stdarg/OpenGoldBox/issues/5)), the Windows
 package on a clean machine ([#7](https://github.com/stdarg/OpenGoldBox/issues/7)),
@@ -247,7 +252,8 @@ backgrounds, 4d6-drop-lowest rolls, drag-and-drop ability assignment and score
 swapping. Background bonuses update the scores and class eligibility immediately.
 Starting-class prerequisite checks are an OpenGoldBox house rule. A scrollable
 **Desired Class(es)** checklist records future goals and shows unmet ability
-requirements; acquiring additional classes is not implemented.
+requirements; another class is taken at level-up
+([multiclassing](docs/ADVANCEMENT.md#multiclassing)).
 
 With the new art, choose from 972 complete portraits with optional gender,
 class, and in-game race filters; without it, or with the Options screen's

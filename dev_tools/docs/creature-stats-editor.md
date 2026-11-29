@@ -122,8 +122,8 @@ scenario packs ([AI lab](ai-lab.md)).
 
 ## Checks
 
-- `opengold_creature_data_tests` (in the game's test suite, with
-  `OPENGOLD_GAME_DIR`): what the editor shows against the game: the castle's
+- `opengold_creature_data_tests` (in the game's test suite, with Pool of
+  Radiance's files found as the game finds them): what the editor shows against the game: the castle's
   guards at each difficulty, eight of twelve met by the reference party, the
   Slums' chances, the companions.
 - `opengold_creature_edits_tests`: the importer, including edits held in memory

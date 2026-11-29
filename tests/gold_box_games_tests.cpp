@@ -6589,7 +6589,7 @@ std::vector<std::string> train_gateway_party()
 }
 
 // Gateway's route plays to the game's end once this is true; until then it
-// stops on this map (docs/GAMES.md, phase 5 step 4).
+// stops on this map (docs/GAMES.md, phase 5 step 5).
 constexpr bool gateway_route_ends_the_game = true;
 constexpr unsigned gateway_route_stops_on_map = 20;
 
@@ -22617,7 +22617,7 @@ bool walk_census(GoldBoxGame game, bool route, CurseProgress progress = CursePro
         if (game == GoldBoxGame::gateway_to_the_savage_frontier && !gateway_route_ends_the_game)
         {
             std::cout << "Gateway's route stops on map " << end.area_id
-                      << ", short of the game's end (docs/GAMES.md, phase 5 step 4).\n";
+                      << ", short of the game's end (docs/GAMES.md, phase 5 step 5).\n";
             return played && end.area_id == gateway_route_stops_on_map;
         }
         if (game == GoldBoxGame::treasures_of_the_savage_frontier && !treasure_route_ends_the_game)

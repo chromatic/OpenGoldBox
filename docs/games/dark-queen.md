@@ -101,7 +101,8 @@ Found on the way: a campaign save writes its script RNG with
 `std::mt19937`'s text form, which libc++ (624 words) and libstdc++ (624 words
 and the position) write differently, so a save made on macOS does not load on
 Linux ("Invalid saved script RNG") nor a Linux one on macOS ("Trailing script
-RNG data"). That is a separate portability bug, not fixed here.
+RNG data"). That is a separate portability bug, not fixed here (fixed since
+2026-11-26, issue #435: [SAVES.md](../SAVES.md)).
 
 ## Fixed delivery batch
 

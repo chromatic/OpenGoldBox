@@ -94,7 +94,7 @@ are prepared in an owned candidate before replacing live campaign state.
   [SIMPLIFY-1](SRD-DECISIONS.md#simplify-1-2026-09-30-tabletop-time-and-body-simulation):
   a character whose rest an encounter interrupts starts awake and Prone, and
   Prone does not outlast combat.
-- **OPENGOLD-CAMPAIGN 40** stores sub-minute time, precise rest-completion offsets
+- **OPENGOLD-CAMPAIGN 56** stores sub-minute time, precise rest-completion offsets
   and the next encounter scope. Older formats and other rules identities reject;
   see the [pre-1.0 format policy](SAVES.md#one-save-version).
 - Campaign saves and PC44 profiles store acquired feature/feat provenance and
@@ -150,7 +150,7 @@ merges those deadlines chronologically; entity order and mortality-before-effect
 ordering make time partitions deterministic, including death suppressing saves. See [recovery clock support](RECOVERY-CLOCKS.md).
 
 Rules 0.6.15 also persists Orc Adrenaline Rush uses and pending Temporary HP
-replacement in the combat checkpoint and SRD11; see [Temporary HP](TEMPORARY-HP.md).
+replacement in the combat checkpoint and SRD13; see [Temporary HP](TEMPORARY-HP.md).
 
 Rules 0.6.25 adds sourced Ray of Frost applications in FX2. These have no repeat
 save timer; shared effect and campaign schedulers advance their expiry deadlines

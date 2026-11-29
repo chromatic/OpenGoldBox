@@ -1,7 +1,8 @@
 # Campaign saves
 
-The OpenGoldBox rename preserves the original `user://` location using an explicit
-custom user directory, so saves stay in the same folder.
+Saves live in the player's user data folder, `OpenGold`
+([CONFIGURATION.md](CONFIGURATION.md)). The game moves the saves of an earlier
+build's Godot `app_userdata` folder into it at startup.
 
 The shared character/party/New Phlan flow supports manual named campaign saves.
 Exploration beyond New Phlan also supports saving when idle, including
@@ -154,7 +155,7 @@ Other save kinds keep their own formats:
   SRD's character profile recipe `PC44` (an explicit spell ID list and each
   level's class) and concentration `CN1`.
 - The original rules' combat checkpoint: `OGORIGINALCOMBAT 30` for the
-  earlier games, and 31 for Native (`combat_session.cpp`). Both keep each
+  earlier games, and 31 for Native (`combat_checkpoint.cpp`). Both keep each
   square's movement cost; Native also keeps its starting time and underwater
   state. Formats 27, Death Knights' 28 and Native's 29 still read without
   movement costs, preserving their original field layouts.
@@ -240,7 +241,9 @@ replacement. Loading never rolls dice, spends actions or refunds resources. See
 ## File safety
 
 Saves live in Godot's writable **user://saves** directory (normally
-`%APPDATA%\OpenGold\saves` on Windows). UTF-8 slot names are
+`%APPDATA%\OpenGold\saves` on Windows,
+`~/Library/Application Support/OpenGold/saves` on macOS and
+`~/.local/share/OpenGold/saves` on Linux). UTF-8 slot names are
 encoded into safe filenames, with `.ogs` and previous-version `.ogs.bak` files.
 Original installations may remain read-only.
 

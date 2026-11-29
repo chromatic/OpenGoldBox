@@ -16,6 +16,8 @@ are read from a local installation; they are not included here.
 | Creature Stats Editor | Change monsters' Hit Points, stat lines and fight ratings, what fights load, wandering and rest chances, and companions, seeing what the game makes of each value; publish straight into the game's data. Runs the game's own code. | [Creature Stats Editor](creature-stats-editor.md) |
 | Creature edits importer | Apply the Creature Stats Editor's edits to the game's data, checked with the game's own code, and copy them into the game. A command-line tool and two build targets. | [Creature edits](creature-edits-import.md) |
 | DOS probe | Run the user's original game headless and deterministically, with scripted keys, screenshots and ECL script traces, to compare OpenGoldBox with it. A command-line research tool, not a Godot project. | [DOS probe](dos-probe.md) |
+| Combat tester | Fight a chosen monster type and count on any game map with a preset party, on the game's combat screen. | [Combat tester](../combat_tester/README.md) |
+| Party tester | Build a party from the Character Pool, level it through the game's level-up dialog, and fight chosen creatures on an area's battlefield. | [Party tester](../party_tester/README.md) |
 
 ## Documents in this folder
 
@@ -39,6 +41,8 @@ are read from a local installation; they are not included here.
 - [Shop & Temple Manager README](../shop_manager/README.md)
 - [AI lab README](../ai_lab/README.md)
 - [DOS probe README](../dos_probe/README.md)
+- [Combat tester README](../combat_tester/README.md)
+- [Party tester README](../party_tester/README.md)
 - [Combat sprite art inventory](../combat_sprite_catalog/art/README.md)
 - [Combat sprite pose guide](../combat_sprite_catalog/art/pose-guide/README.md)
 - [Combat sprite generation and review workflow](../combat_sprite_catalog/generation/README.md)

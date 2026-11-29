@@ -18,8 +18,10 @@ The theme defines normal, hover, pressed, disabled, selected, and keyboard focus
 Screens are being converted from controls placed by pixel offsets to
 controls placed by Godot containers (rows, columns, grids and margins), so the
 scene tree says where everything goes. The exploration screen
-(`rolf_tour.tscn`) is converted; the other screens still use offsets until
-their turn.
+(`rolf_tour.tscn`) is converted, and the ship combat screen
+(`ship_combat.tscn`), the portrait dialog and the Options screen's rows are
+laid out by containers too; the other screens still use offsets until their
+turn.
 
 In a converted screen:
 

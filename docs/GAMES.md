@@ -65,7 +65,8 @@ parties, one per game under the original rules and under the SRD 5.2.1 rules
 made by the game's own creation rules; it never reads the player's `SAVE`
 folder, whose saved games may have been played on. *Gateway*, *Pools of
 Darkness* and *Treasures* have their original-rules parties only until their
-SRD rules come (phase 9).
+SRD rules come (phase 9). The *Krynn* and *Buck Rogers* games have no default
+party yet.
 
 ### Where the developer's copies live
 
@@ -794,8 +795,9 @@ new decoders.
    spells (2026-11-15):* merged, with Restoration giving back a drained
    level and Darkness's monsters fighting by their own effect numbers and,
    where its reconstruction does as Secret's, Secret's rules
-   (ORIGINAL-RULES.md, *Pools of Darkness*). Still to come: skies, combat
-   ground tiles, sound and music.
+   (ORIGINAL-RULES.md, *Pools of Darkness*). Still to come: the skies other
+   than the daytime one and the combat ground tiles; its music and sounds
+   play since 2026-11-16 (darkness.md, The walk).
 6. *From the startup menu (2026-11-14):* the menu offers *Pools of
    Darkness*, asks for its folder (`DARKNESS`) and the rules, and plays the
    opening film (`INTRO`, with its song `P1.SMS`) as `CONTROL.EXE` does, a
@@ -839,8 +841,8 @@ pictures, walls and script host, *Treasures* adding only what it changes.
    --treasure-walk`) walks every square of every map, the overland's too
    (script 51, maps 51 to 57, drawn from above from `OVER`'s pictures), with
    six fighters made under *Treasures*' rules, and runs each event and fight
-   (treasure.md, The walk). Still to come: the music and sounds and the
-   romances; the camp dialog offers Fix and Crown since 2026-11-15.
+   (treasure.md, The walk). The camp dialog offers Fix and Crown since
+   2026-11-15, and the music, sounds and romances play since 2026-11-16.
    The win is in place: the event in which Freezefire dies (script 38 sets
    cell 25Ch to 1) ends as a win (`game_won`), the original having no ending
    of its own (treasure.md, The ending).
@@ -934,9 +936,10 @@ pictures, walls and script host, *Treasures* adding only what it changes.
    fight with their effects (54 of the kit's 68 kinds matched to the
    original rules' effects), "no magic" fights bar spells, step events run,
    and a design's end event wins the game: `opengold_ua_route` plays the
-   test design from its start to its end. Still to come: overland areas'
-   pictures, locked doors, the 14 unmatched effects, the treasure menu, the
-   rest of its rules, the camp menu's own parts and a default party.
+   test design from its start to its end. Since then overland areas'
+   pictures, locked doors, the treasure menu, the camp menu's own parts and
+   a default party have come ([ua.md](games/ua.md)). Still to come: the
+   unmatched effects and the rest of its rules.
 2. An updated construction kit for making new ones.
 
 ### 9. The SRD rules for the new games

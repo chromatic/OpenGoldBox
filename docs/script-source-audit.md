@@ -86,7 +86,7 @@ loads the wall sets its operands name.
 | `0x1F` | Two-operand grammar, undefined handler. Execution faults; it is not a guessed command or silent success. |
 | ECL CLOCK | One operand is confirmed. Original execution uses an uninitialized value; by the user's policy campaign play passes time for the operand's steps ([nomad camp](audits/nomad-camp.md)), and a VM without the campaign host faults. |
 | Runtime code changes | Private script writes and subsequent fetches are implemented and isolated. Original self-modifying command sequences still need a dedicated DOS compatibility trace. |
-| Mapped engine fields | Bindings are explicit research state. Character-name special handling, selected-creature views, position/wall updates, time and inventory must be connected to authoritative world objects. |
+| Mapped engine fields | In `EclMachine` alone, bindings are explicit research state. The campaign host connects them to the game's world: the selected character's record (its name in capitals), the party's position and the clock. |
 | Engine services | Opcodes have opt-in host requests. The campaign host implements them for every area; [ECL-COVERAGE.md](ECL-COVERAGE.md) lists each one's variants and evidence. Reply acceptance means the registered host has performed the service. The native console registers none of these services. |
 | Persistence and invocation timing | Program changes clear bound local flags and require explicit startup entry invocation. A full scheduler must handle movement-before-resolution, search-after-movement/Look, camp, load/save initialization and reentrancy. |
 

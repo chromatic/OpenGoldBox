@@ -19,13 +19,11 @@ complete original campaign service coverage.
   Campaign time advances Stable recovery for active members and reserves,
   interleaved with lasting effects; repeated combat snapshots cannot apply
   elapsed time twice.
-- The authored party Bandit preview grants **300 XP per living active member**
-  on its first victory. Its reward key is `preview:bandit:v1`; reopening the scene,
-  restarting it or using a different seed cannot award it again. The original
-  four-orc Slums adapter has a separate key, `por:ECL2:20:search1:orcs:v1`, and the
-  same explicitly authored 300 XP conversion when a campaign party is attached.
-  These amounts are conversion policies, not decoded original XP or general
-  monster-XP calculations. Dead and reserve members receive no award.
+- The original four-orc Slums fight grants **300 XP per living active member**
+  on its first victory, an explicitly authored conversion. Its reward key is
+  `por:ECL2:20:search1:orcs:v1`; restarting it or using a different seed cannot
+  award it again. This amount is a conversion policy, not decoded original XP or a
+  general monster-XP calculation. Dead and reserve members receive no award.
 - Every class uses [manual advancement](ADVANCEMENT.md) to level 15, the game's
   cap ([LEVELS-2](SRD-DECISIONS.md#levels-2-2026-10-15-level-cap-15)). XP
   enables a small arrow beside the name; Confirm applies one level, while
@@ -156,14 +154,14 @@ collects one platinum piece from the party purse, for the chosen member, and
 Failed services restore the event checkpoint, including any payment.
 
 The training halls' **PROGRAM 0** request (`ECL3:11` at `0xA049`) opens the
-hall's services: sessions of experience and skill lessons paid from the
-party's gold ([training halls](TRAINING-HALL.md)). A hall never raises a level;
-members advance from the roster. Leaving continues the hall's script, and a
+hall's services ([training halls](TRAINING-HALL.md)). Under the SRD rules
+these are sessions of experience and skill lessons paid from the party's gold,
+and a hall never raises a level; members advance from the roster. Leaving continues the hall's script, and a
 fault after a purchase restores the event checkpoint, purchase included.
 **PROGRAM 8** appears once, after Tyranthraxus falls in Valjevo Castle's inner
 tower (`ECL5:7` at `0xA82A`), where the original shows its victory and lets the
-party go on playing. OpenGoldBox does the same: every member is restored, the
-dead and the stoned too, the closing words are shown, and the script goes on,
+party go on playing. OpenGoldBox does the same: no one is healed, as in the
+original, the closing words are shown, and the script goes on,
 back to the civilized city ([Valjevo Castle audit](audits/valjevo-castle.md)).
 
 The original temple **COMBAT** request with `6DE2=1` opens the temple's **Heal
@@ -225,4 +223,4 @@ sections 8.5, 12.3 and 12.4.2. Original dialogue, scripts and assets are loaded
 from the user's installation and are not distributed.
 
 Rules 0.6.15 also persists Orc Adrenaline Rush uses and pending Temporary HP
-replacement in the combat checkpoint and SRD11; see [Temporary HP](TEMPORARY-HP.md).
+replacement in the combat checkpoint and SRD13; see [Temporary HP](TEMPORARY-HP.md).

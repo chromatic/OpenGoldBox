@@ -32,8 +32,7 @@ larger pool; the player's interface always asks.
 Ordinary HP is green at full health, yellow when wounded above 20%, and red at
 20% or below (including zero). Separate Temporary HP is green on character sheets
 and the combat roster. HP hints identify Constitution, Dwarven Toughness and the
-Temporary HP source where applicable. No current status effect reduces maximum
-HP. Missing ordinary HP is identified as such: historical attacks and script HP
+Temporary HP source where applicable. Missing ordinary HP is identified as such: historical attacks and script HP
 losses have not been individually recorded, so hints do not invent their cause.
 An unrelated condition such as Blinded is not described as an HP penalty.
 
@@ -69,7 +68,7 @@ with a specific overriding lifetime must implement that lifetime when added.
 
 ## Persistence and architecture
 
-In **OGCOMBAT 69**, in addition to the sourced
+In **OGCOMBAT 77**, in addition to the sourced
 pool, actor rows retain Adrenaline Rush uses and whether its movement allowance
 was used this turn. A final section stores the optional unresolved offer. Restore
 validates entitlement, amount/source, spent costs, movement capacity, conscious
@@ -111,7 +110,7 @@ existing campaign engine rejects saving during an active battle; this increment
 does not add mid-encounter campaign checkpoints. Standalone training combat's
 checkpoint codec preserves an unresolved choice exactly for internal continuation
 and regression checks. Per the user's save policy, no combat Save/Load controls
-are exposed; player saving belongs at camp or an inn.
+are exposed; player saving follows [SAVE-1](SRD-DECISIONS.md#save-1-2026-10-25-save-wherever-exploration-is-idle): wherever exploration is idle, never in combat.
 
 Outside combat ([RUSH-1](SRD-DECISIONS.md#rush-1-2026-10-25-adrenaline-rush-outside-combat)),
 the Camp dialog's Cast / Use list and the Cast menu offer Adrenaline Rush while

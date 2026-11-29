@@ -22,7 +22,7 @@ the system's GCC 16.1, and the game with Homebrew's GCC 16.2.
 | --- | --- | --- |
 | C++20 compiler | Apple Clang (Xcode Command Line Tools), MSVC from Visual Studio Build Tools 2026 (version 18), or GCC | everything |
 | CMake | 3.24 or newer | every build |
-| Ninja | any recent | the `default` and `macos-universal` presets, the dev tools |
+| Ninja | any recent | every CMake preset, the dev tools |
 | Python | 3.8 or newer, standard library only | generating godot-cpp, `tools/*.py`, localization checks |
 | Git | any recent | the repository, fetching godot-cpp, the hooks |
 | LLVM | 23.x (`clang-format`, `git-clang-format`, `clang-tidy`) | the pre-commit hook and [the coding style](CODING_STYLE.md) |
@@ -337,7 +337,7 @@ set GODOT_BIN=C:/bin/godot.exe
 | Party tester | yes | Git Bash | no: extension lists no Linux library |
 | Combat tester | yes | Git Bash | no: extension lists no Linux library |
 | Creature Stats Editor | yes | Git Bash | no: extension lists no Linux library |
-| Creature edits importer | yes | yes | no: part of the game build |
+| Creature edits importer | yes | yes | yes: part of the game build |
 | AI lab | yes | Git Bash | not documented |
 | DOS probe | yes | not documented | not documented |
 

@@ -133,7 +133,8 @@ From PowerShell:
 
 The automated check exercises real roster and town buttons, Cancel, invalid
 points, HP preview, spell/feat confirmation and disappearance of the arrow at
-the level cap. It writes local captures under `user-data/level-up-*.png` and exits.
+the level cap. It writes local captures to `checks/level-up-*.png` in the user data folder
+and exits.
 The review command opens an isolated three-character level-3 fixture with enough
 XP for level 4, then leaves the controls available for manual inspection. Its
 saves use a separate profile under `user-data/level-up-review-profile`.

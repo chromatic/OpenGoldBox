@@ -35,8 +35,9 @@ character to test a different route, then load a saved one to continue it.
   taken in ([multiclassing](ADVANCEMENT.md#multiclassing)); the lab's summary
   then names each class ("Fighter 3 / Rogue 1").
 - `src/OpenGoldBox/godot/scenes/level_up_dialog.tscn` owns the window and fixed
-  control rectangles. Edit it in the Godot scene editor or as text. Four hidden
-  position markers define the training selector's two state-dependent positions.
+  control rectangles. Edit it in the Godot scene editor or as text. Its
+  `TrainingLayout` animation (`level_up_training_layout.tres`) holds the
+  training selector's two state-dependent positions.
 - `src/OpenGoldBox/godot/themes/opengold.tres` owns shared control colors and the
   `LevelUpChoice` styles for generated choice rows. `LevelUpChoice` also exposes
   their minimum row height; `LevelUpSpellSection` exposes row spacing.

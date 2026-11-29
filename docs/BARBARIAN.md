@@ -18,8 +18,8 @@ Unarmored Defense came earlier; see [Armor](ARMOR.md).
   Oil that makes an enemy save, and so does **Extend Rage** (a Bonus Action
   offered on a later turn). It ends early when the Barbarian is Incapacitated
   or drops to 0 Hit Points.
-- Advantage on Strength checks applies to the Athletics check that escapes
-  Entangle, Web or Ensnaring Strike, the only Strength check the game rolls.
+- Advantage on Strength checks applies to the Athletics checks the game
+  rolls: escaping Entangle, Web or Ensnaring Strike, and swimming in a Tsunami.
 - Not modeled: the 10-minute limit (no fight lasts that long) and donning armor
   mid-Rage.
 - The computer rages before it fights. Rage and Extend Rage sit in the Bonus
@@ -74,8 +74,9 @@ attack roll, as the SRD has it, now that a turn can hold two.
 
 - **Extra Attack:** as the [Fighter's](FIGHTER.md).
 - **Mindless Rage:** while raging, Charm Person does not take, and entering a
-  Rage ends Charmed and Frightened. No enemy in the game charms or frightens a
-  party member yet; a raging Berserker cannot be Frightened.
+  Rage ends Charmed and Frightened. A raging Berserker cannot be Charmed or
+  Frightened: a pirate's Enthralling Panache, a Pirate Captain's charm and a
+  Mummy's Dreadful Glare do not take.
 - **Instinctive Pounce:** entering a Rage adds half the Speed to the turn's
   movement, to be used at once: any other command first gives up what is left.
   It is ordinary movement and provokes Opportunity Attacks.

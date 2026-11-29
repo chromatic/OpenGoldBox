@@ -182,8 +182,8 @@ map as shown and no portrait up (cells 4BE6h and 7EE1h).
 `load_campaign(folder, GoldBoxGame::curse_of_the_azure_bonds)` plays it with
 the engine *Pool of Radiance* uses: the shared area loader reads the map, its
 walls, sprites and pictures, and the session binds the script memory where
-*Curse* keeps it. *Curse*'s areas are listed in `campaign_session.cpp`; only the
-opening room so far.
+*Curse* keeps it. *Curse*'s areas are read from its scripts in
+`campaign_session.cpp` (below).
 
 ## Areas and walls
 

@@ -1,7 +1,7 @@
 # OpenGoldBox game source
 
 This is the editable game application, copied from the character demo. It starts
-at character creation and retains the connected party, town, combat, inventory,
+at the startup menu and retains the connected party, town, combat, inventory,
 save, and advancement flow. The reference demos remain under `demos/`.
 The whole Pool of Radiance campaign is playable; see the
 [whole-map audit](../../docs/audits/whole-map.md).
@@ -11,7 +11,7 @@ For interactive level-up review without original game files, run the
 advancement dialog for any class, race, or gender at starting levels 1–3.
 
 The C++20 code builds as a Godot GDExtension. `godot/` contains the game's own
-scenes and theme. Godot exports the Windows and macOS executables; no demo project or
+scenes and theme. Godot exports the Windows, macOS and Linux executables; no demo project or
 installed Godot editor is needed when running the exported game folder.
 
 ## Build
@@ -33,8 +33,8 @@ The `macos-universal` preset compiles the game GDExtension for `arm64` and
 packed scenes and artwork, and native rules files are all inside that app bundle.
 The build checks for those files before reporting success. The app is ad hoc signed for local
 testing. Settings are saved
-in Godot's per-user data directory because app bundles are not writable after
-installation. Notarization is a separate release step, and needs an Apple Developer
+in the player's user data folder, `~/Library/Application Support/OpenGold`,
+because app bundles are not writable after installation. Notarization is a separate release step, and needs an Apple Developer
 ID. See [the package for players](../../docs/BUILD.md#the-package-for-players-1).
 
 ### Windows
@@ -64,25 +64,22 @@ The game requests a **1920 x 1080** window (16:9, excluding window borders).
 The minimum resizable game area remains 1120 x 800. To launch fullscreen at the
 monitor's dimensions, run `./win-package/opengoldbox.exe --fullscreen`.
 
-By default startup opens character generation directly. To show the two splash
-screens first, run `./win-package/opengoldbox.exe --splash`. Any key advances
-from the OpenGoldBox image to the Pool of Radiance image, then to character
-generation. The background appears immediately and the first lettering fades
-in over 0.6 seconds. Advancing clears it immediately and fades the second
-lettering in over 0.6 seconds. Keys remain responsive during either fade;
-Escape skips directly to character generation from either image.
-Both splash screens use the same static background texture; only the transparent
-lettering overlay changes. The background is identical to the
-pixel throughout the transition. The lettering restores the reference
+Startup shows OpenGoldBox's title for 2 seconds, then the main menu (Continue,
+Pick game, Options, Exit to desktop). A game picked shows its title (Pool of
+Radiance's new one for 5 seconds) and then its menu (Continue, Load game,
+Options, Play with default party, Create new party, Main menu, Exit to
+desktop). Any key or click passes a title, and Escape goes back.
+OpenGoldBox's and Pool of Radiance's titles use the same static background
+texture; only the transparent lettering overlay changes. The background is
+identical to the pixel throughout the transition. The lettering restores the reference
 image's beveled metallic gold title and slender ivory serif supporting text.
 The shared generator output is 1672 x 941 and fits the display proportionally;
-other aspect ratios use black letterboxing. The two screen previews in `art/`
-are 1920 x 1080 captures from Godot. The build packages the shared background and both transparent lettering layers.
+other aspect ratios use black letterboxing. The build packages the shared background and both transparent lettering layers.
 See `art/OpenGoldBoxScreens.provenance.md` for sources and prompts.
 
 Close the main window with its X button, or press Ctrl+X from any screen or
 dialog, to exit through the same normal shutdown path. The scene tree and native
-resources are released as Godot shuts down. Ctrl+X does not advance splash screens.
+resources are released as Godot shuts down. Ctrl+X does not pass a title.
 
 The CMake target is `OpenGoldBox`. Its output is
 `win-package/opengoldbox.exe`. Every build creates and provisions `win-package/`
@@ -99,7 +96,9 @@ cmake --build build/game --target OpenGoldBox
 ```
 
 The game reads original assets from the path saved in `settings.cfg` in the
-player's user data folder, with `OPENGOLD_GAME_DIR` as a runtime override. Missing settings prompt
+player's user data folder, else from a folder it finds by the game's files,
+looking first in the one `OPENGOLD_GAME_DIR` names
+([TECH.md](../../docs/TECH.md#finding-the-games-folders)). Missing settings prompt
 for the language, then the game folder. `--reset-game-path` and `--reset-lang` force
 selection again. See [configuration](../../docs/CONFIGURATION.md) for the
 settings file, environment overrides and checksum warnings. The game preserves the
@@ -116,20 +115,19 @@ Validation: the game build and all native test suites pass. The exported
 including tour, shops, combat, recovery, and XP awards, from the output folder.
 These automated checks do not establish full campaign completion.
 
-Startup input checks (run once without `--splash` and once with it):
+Startup input checks (CTest runs them as `opengold_godot_startup`):
 
 ```powershell
 godot_console --headless --path src/OpenGoldBox/godot --script ../../../tests/startup_tests.gd
-godot_console --headless --path src/OpenGoldBox/godot --script ../../../tests/startup_tests.gd -- --splash
 ```
 
-These cover key progression, Escape from either splash, and ignored mouse,
-key-release, and held-key repeat events. Both screens were also visually checked
+These cover each title and menu, keys, clicks and Escape, and ignored
+key-release and held-key repeat events. Both screens were also visually checked
 at the 1920 x 1080 target size; the rendered check verifies identical background
 pixels across the text transition.
 
 Shutdown checks use `tests/shutdown_tests.gd` with `--shutdown-close` or
-`--shutdown-key`; optional `--splash`, `--shutdown-second`, `--shutdown-dialog`,
+`--shutdown-key`; optional `--shutdown-second`, `--shutdown-dialog`,
 and `--shutdown-paused` cover other active views. Tests verify one shutdown
 request and scene teardown. The packaged executable also passed a native
 Windows `WM_CLOSE` check with exit code 0.
@@ -216,6 +214,7 @@ Default folders:
 
 - macOS: `~/Library/Application Support/OpenGold/screenshots`
 - Windows: `%APPDATA%\OpenGold\screenshots`
+- Linux: `~/.local/share/OpenGold/screenshots`
 
 For agent inspection while the game is running, from the repository root:
 
@@ -292,8 +291,7 @@ accepts `-DGRAPHICAL=ON` for the same timeout/error/completion checks used by CT
 
 English and Spanish are available. Launch `win-package\opengoldbox.exe --reset-lang`
 from CMD to select **English** or **Español**. The selection is saved for later
-launches. Combine with `--splash` to show the translated splash lettering after
-selection. See [translation setup and coverage](../../docs/LOCALIZATION.md).
+launches. See [translation setup and coverage](../../docs/LOCALIZATION.md).
 
 ## Saving throws and conditions
 

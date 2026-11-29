@@ -169,7 +169,7 @@ changes there:
 
 ## What the route needed
 
-The route ([GAMES.md](../GAMES.md), phase 5 step 4) needed more of the script
+The route ([GAMES.md](../GAMES.md), phase 5 step 5) needed more of the script
 host, each as Gateway's engine has it:
 
 - PROGRAM 12h brings every member to full Hit Points and compares equal when

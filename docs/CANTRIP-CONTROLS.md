@@ -3,9 +3,9 @@
 Approved in question 18 as preparation for [Ray of Frost #205](https://github.com/stdarg/OpenGoldBox/issues/205).
 The main game's Spell dropdown and Cast button replace the individual Fire Bolt,
 Poison Spray and Sacred Flame buttons. They occupy the existing row to the right
-of Adrenaline Rush; Action Surge occupies that space for eligible Fighters, who
-currently have no supported cantrip grants. Future combined feature routes must
-integrate both controls without overlap when those grants become available.
+of Adrenaline Rush; Action Surge occupies that space for eligible Fighters.
+Fighters can now know cantrips, through Magic Initiate (an Acolyte or Sage) and
+through multiclassing; both controls must fit without overlap.
 
 The dropdown lists only the current actor's known cantrips. Cast follows the
 selected spell's native legal-command availability, including spent actions and
@@ -23,7 +23,7 @@ labels are localized. No SRD costs or eligibility rules are duplicated in UI.
 Rules 0.6.25 adds the sourced [Ray of Frost](RAY-OF-FROST.md) choice to this list.
 
 Rules, grants and save formats are unchanged. No combat saving controls are
-exposed. The standalone demo keeps its previous controls. Ray of Frost's further source/component integrations were completed under #205.
+exposed. The demo's combat launcher opens the game's own combat screen. Ray of Frost's further source/component integrations were completed under #205.
 
 ## Verification
 

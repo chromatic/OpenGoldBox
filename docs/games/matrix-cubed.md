@@ -379,4 +379,6 @@ script 21, where *Countdown*'s loads 52. The program differs in two places:
 
 ## Next
 
-Step B4, *Matrix Cubed* played through its route ([BUCK-ROGERS.md](../BUCK-ROGERS.md)).
+Step B4's earned route plays to the ending (Earned campaign ending, above).
+Its walk test, `opengold_matrix_cubed_walk` in
+[BUCK-ROGERS.md](../BUCK-ROGERS.md), is not built yet.

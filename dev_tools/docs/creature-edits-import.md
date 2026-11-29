@@ -211,7 +211,7 @@ opengold_import_edits [--check] [--repo DIR] [--edits FILE] [--game GAME_DIR]
 | `--check` | Do everything except write: the preview. |
 | `--repo DIR` | The repository to change; by default the one it was built from. |
 | `--edits FILE` | The edits file; by default `dev_tools/creature_stats_editor/edits/edits.json`. |
-| `--game GAME_DIR` | The original game; by default `$OPENGOLD_GAME_DIR`. |
+| `--game GAME_DIR` | The original game; by default the Pool of Radiance folder the game finds (`OPENGOLD_GAME_DIR` is looked in first). |
 
 Without an edits file, or with an empty list, it changes nothing.
 
@@ -294,9 +294,10 @@ creature castle-knight 18 60 0 30 5 2 6 3 2 2 10 0 100 400 0 0 0 1 0
   Godot project (`src/OpenGoldBox/godot`) after the copy plays with the edits.
 - The packaged app (`mac-package/OpenGoldBox.app`) gets them with the next
   full build (`./build.sh`).
-- A changed `combat.rules` changes the rules identity: saves made before it no
-  longer load (pre-1.0 policy, [SAVES.md](../../docs/SAVES.md)), and AI lab
-  scenario packs must be rebuilt ([AI lab](ai-lab.md)). The raised version
+- A changed `combat.rules` changes the rules identity, but saves made before it
+  still load: only the save version decides that
+  ([SAVES.md](../../docs/SAVES.md#one-save-version)). AI lab scenario packs
+  must be rebuilt ([AI lab](ai-lab.md)). The raised version
   number shows in a game built afterwards; the change itself applies at once.
 - Encounter, chance and companion changes do not touch saves. A companion who
   has already joined keeps the character in the save; a change applies the next
@@ -389,11 +390,12 @@ chance also makes `opengold_godot_area_crossing` meet monsters more often.
 | `opengold_creature_edits_tests` | The importer on a copy of the repository: every change kind, previews, repeated imports, conflicts, refusals that write nothing, DEVIATIONS entries, the rules version, and files that come back byte for byte. |
 | `opengold_encounter_data_tests` | `conversions.json`, `overrides.json` and `chances.json`: the shipped values and every refusal. |
 | `opengold_companion_data_tests` | `companions.json`: each companion built as before the move to data, and every refusal. |
-| `opengold_encounter_override_tests` | With the original game: an override met in a Slums fight, chances read by the script machine, and the game's refusals at load. Skipped without `OPENGOLD_GAME_DIR`. |
+| `opengold_encounter_override_tests` | With the original game: an override met in a Slums fight, chances read by the script machine, and the game's refusals at load. Skipped when Pool of Radiance's files are not found. |
 
 After an import, run at least these and `opengold_slums_creatures_tests`
 (`ctest -R "creature_edits|encounter_data|companion_data|encounter_override|slums_creatures"`
-in `build/macos-universal`, with `OPENGOLD_GAME_DIR` set), and the full suite
+in `build/macos-universal`, where the tests find the original game as the game
+does), and the full suite
 before committing.
 
 ## Not built yet

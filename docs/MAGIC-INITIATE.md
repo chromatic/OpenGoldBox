@@ -85,8 +85,8 @@ and a cantrip's is `cantrip`. Profiles reject:
 - a feat's spells without the feat
 - one list taken twice
 
-The unspent free casts are a bit set in the vital state (`SRD12`) and in combat
-checkpoints (`OGCOMBAT 50`). Rules 0.6.158.
+The unspent free casts are a bit set in the vital state (`SRD13`) and in combat
+checkpoints (`OGCOMBAT 77`). Rules 0.6.158.
 
 ## Not offered
 
