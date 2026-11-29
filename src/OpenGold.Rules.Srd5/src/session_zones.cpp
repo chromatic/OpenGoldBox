@@ -2380,7 +2380,12 @@ void Session::enchant_area(Actor &caster, const detail::SpellDef &spell,
             !detail::can_apply(other.effects) || (pattern && detail::blinded(other.effects)) ||
             globe_wards(caster, other.source.cell, spell.level) ||
             caged_apart(caster.source.cell, other.source.cell, false) ||
-            (pattern && detail::has_effect(other.effects, detail::EffectKind::mind_blank)) ||
+            (pattern && detail::has_effect(other.effects, detail::EffectKind::mind_blank)))
+        {
+            continue;
+        }
+        // Mindless Rage: no save, the charm or fear has no hold on it.
+        if (shrugs_off(other, !pattern) ||
             charm_or_fear_save(other, spell.save, dc,
                                pattern ? def(other).fey_ancestry : def(other).brave,
                                heightened_against(other, caster, spell.id)))

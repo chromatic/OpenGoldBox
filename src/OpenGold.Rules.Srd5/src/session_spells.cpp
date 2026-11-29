@@ -271,7 +271,10 @@ void Session::apply_rider(const detail::SpellDef &spell, std::string_view verb, 
     case detail::Rider::dominate_beast:
     case detail::Rider::dominate_person:
     case detail::Rider::dominate_monster:
-        dominate(a, target, dc);
+        if (!shrugs_off(target, false))
+        {
+            dominate(a, target, dc);
+        }
         return;
     case detail::Rider::call_lightning:
     case detail::Rider::giant_insect:
@@ -343,11 +346,12 @@ void Session::apply_rider(const detail::SpellDef &spell, std::string_view verb, 
         // Asleep (Sleep's Unconscious), panicked or sickened, as chosen.
         const auto effect =
             detail::without_cast_suffix(verb).substr(std::string_view("eyebite_").size());
+        const bool shrugged = effect == "panicked" && shrugs_off(target, true);
         if (effect == "asleep")
         {
             detail::apply_asleep(target.effects, effect_source(a), a.source.name);
         }
-        else
+        else if (!shrugged)
         {
             detail::apply_spell_benefit(target.effects, effect_source(a), a.source.name,
                                         effect == "panicked" ? detail::EffectKind::eye_panic
@@ -358,6 +362,10 @@ void Session::apply_rider(const detail::SpellDef &spell, std::string_view verb, 
         {
             detail::apply_spell_benefit(a.effects, effect_source(a), a.source.name,
                                         detail::EffectKind::eyebiting, 0);
+        }
+        if (shrugged)
+        {
+            return;
         }
         log(target.source.name + (effect == "asleep"     ? " falls asleep."
                                   : effect == "panicked" ? " panics."
@@ -375,6 +383,10 @@ void Session::apply_rider(const detail::SpellDef &spell, std::string_view verb, 
             {"{name} begins to turn to stone.", {{"name", target.source.name}}});
         return;
     case detail::Rider::irresistible_dance:
+        if (shrugs_off(target, false))
+        {
+            return;
+        }
         detail::apply_spell_benefit(target.effects, effect_source(a), a.source.name,
                                     detail::EffectKind::dancing, 0);
         log(target.source.name + " breaks into a helpless dance.",
@@ -773,11 +785,8 @@ void Session::apply_rider(const detail::SpellDef &spell, std::string_view verb, 
         return;
     case detail::Rider::charm_person:
     case detail::Rider::compulsion:
-        // Mindless Rage: a raging Berserker cannot be Charmed.
-        if (mindless(target))
+        if (shrugs_off(target, false))
         {
-            log(target.source.name + "'s Mindless Rage shrugs off the charm.",
-                {"{name}'s Mindless Rage shrugs off the charm.", {{"name", target.source.name}}});
             return;
         }
         if (aura_of_devotion(target))

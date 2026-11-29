@@ -65,7 +65,7 @@ func run_checks() -> void:
         for size in [Vector2i(1120, 800), Vector2i(1920, 1080)]:
             root.size = size; await settle(); await load_fixture()
             require(finish.visible and not finish.disabled and finish.text == ("Finish free move" if locale == "en" else "Finalizar mov. gratis"), "Existing End control offers Finish free move")
-            require(current_scene.get_node("Dash").disabled, "Other actions wait")
+            require(current_scene.get_node("ActionChoices/Dash").disabled, "Other actions wait")
             require(not current_scene.get_node("Save").visible and not current_scene.get_node("Load").visible, "No combat saving controls")
             await capture("movement-" + locale + "-" + str(size.x), root)
             await key(root, KEY_LEFT)
