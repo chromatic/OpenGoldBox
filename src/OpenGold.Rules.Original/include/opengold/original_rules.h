@@ -326,9 +326,8 @@ struct StartingTraining
 [[nodiscard]] rules::AbilityArray<int>
 ability_scores(Race race, Gender gender, Profession profession, const RolledCharacter &rolled,
                Aging aging, int current_age, GoldBoxGame game = GoldBoxGame::pool_of_radiance);
-// 1 to 100 (18/00) for a character with fighter levels and a Strength of 18,
-// up to the race's limit; otherwise 0. In Pools of Darkness a paladin or a
-// ranger rolls it too.
+// 1 to 100 (18/00) for a character with fighter, paladin or ranger levels (or
+// a Krynn knight) and a Strength of 18, up to the race's limit; otherwise 0.
 [[nodiscard]] int exceptional_strength(Race race, Gender gender, Profession profession,
                                        const RolledCharacter &rolled, int strength,
                                        GoldBoxGame game = GoldBoxGame::pool_of_radiance);

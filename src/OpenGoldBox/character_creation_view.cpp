@@ -417,13 +417,14 @@ void CharacterCreationView::step_original_part(presentation::OriginalPart part,
 
 void CharacterCreationView::recommend_icon_size()
 {
-    // A Small character (a Gnome, a Halfling, or one that chose Size: Small)
-    // starts Short, a Goliath Large.
+    // A short race (a Dwarf, a Gnome, a Halfling, or one that chose Size:
+    // Small) starts Short, a Goliath Large. The SRD's Dwarf is Medium, but
+    // looks short beside a human.
     auto a = creator_->appearance();
     const auto &d = creator_->draft();
     const auto size = d.training.find("species:" + d.race + ":size");
     const bool small =
-        d.race == "gnome" || d.race == "halfling" ||
+        d.race == "dwarf" || d.race == "gnome" || d.race == "halfling" ||
         (size != d.training.end() && size->second == std::vector<std::string>{"small"});
     a.icon_size = small                 ? por::IconSize::small
                   : d.race == "goliath" ? por::IconSize::large
@@ -725,7 +726,18 @@ void CharacterCreationView::refresh()
             description.append_text(
                 (description.get_text().is_empty() ? String() : String("\n\n")) +
                 i18n::text(
-                    "To start in a class, your scores must reach its minimums. Classes in gray do not qualify; go Back to change your scores or bonuses."));
+                    "To start in a class, your scores must reach its minimums. Classes in gray do not qualify; go Back to change your scores or bonuses.") +
+                "\n\n" +
+                i18n::text(
+                    "Multiclassing: you start in one class. Each time you gain a level, you may take it in a new class instead, if you have 13 or more in that class's primary ability and in those of every class you already have. Your total level sets your experience needs and Proficiency Bonus. A new class brings its level-1 features and some of its training, but not its saving throws."));
+        }
+        if (step == CreationStep::character_class && in_place && !buck_rogers())
+        {
+            auto &description = required_node<RichTextLabel>(*this, "Description");
+            description.append_text(
+                (description.get_text().is_empty() ? String() : String("\n\n")) +
+                i18n::text(
+                    "Multi-class: a non-human may start in two or three classes at once, such as Fighter/Thief, using the abilities of each. Every experience award is split evenly among the classes, so each rises more slowly than a single class would; Hit Points are averaged over the classes. Your race limits the level each class can reach. The combinations your race allows are in the list."));
         }
         instructions =
             step == CreationStep::character_class && in_place

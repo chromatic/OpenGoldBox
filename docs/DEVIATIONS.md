@@ -268,6 +268,12 @@ Departures from the original game's own rules, when OpenGoldBox plays by them
   Every vault is kept where its original keeps it: *Secret*'s one vault for
   all its saved games in OpenGoldBox's own file, not its `vault.dat`; the
   others' with each saved game, in the save.
+- **Exceptional Strength for paladins and rangers** (the user, 2026-11-28).
+  Most games rolled the percentile dice on a Strength of 18 for fighters
+  alone; only *Pools of Darkness* and the *Krynn* games gave them to paladins
+  or rangers. OpenGoldBox rolls them for every fighter, paladin and ranger in
+  every game, as AD&D does, and Modify raises a paladin's or ranger's 18
+  into exceptional Strength in every game too.
 - **The computer's way round walls** (the user, 2026-11-13, answers 2 and
   3). The original's AI steps straight toward the enemy it has locked onto,
   trying five directions in its approach pattern's order; when none is open,

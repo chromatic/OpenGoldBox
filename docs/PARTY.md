@@ -71,7 +71,7 @@ travel, automatic combat, original tactical geometry and persistent rewards.
    with six, the first three in front and the last three behind. NPCs keep
    their positions at the end. With no leader chosen, the first character
    leads.
-5. **Explore New Phlan** runs Rolf's tour and the existing original town host.
+5. **Begin Adventuring** runs Rolf's tour and the existing original town host.
    Visit the arms shop at (13,8), accept its offer, buy equipment and leave.
    In a shop, click a member row, press Tab, or press a number key (1 for the
    first row) to choose the buyer; the shop header shows their gold and item
