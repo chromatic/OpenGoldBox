@@ -97,17 +97,23 @@ class Scratch
     fs::path root_;
 };
 
-void finds_games_two_levels_below_home()
+void finds_games_three_levels_below_home()
 {
-    const Scratch scratch("two-levels");
+    const Scratch scratch("three-levels");
     const auto pool_folder = scratch.game("home/Pool of Radiance", pool);
     const auto curse_folder = scratch.game("home/GoldBox/my curse copy", curse);
-    scratch.game("home/games/gold/box/SECRET", secret);
+    const auto secret_folder = scratch.game("home/GoldBox/game_files/SECRET", secret);
     const auto search = scratch.from("home/src/OpenGold");
     check(find_game_folder(pool, search) == pool_folder,
           "A child of home holding Pool of Radiance's files is found, whatever its name");
     check(find_game_folder(curse, search) == curse_folder, "A grandchild of home is found");
-    check(!find_game_folder(secret, search), "A folder deeper than two levels is not found");
+    check(find_game_folder(secret, search) == secret_folder,
+          "A great-grandchild of home, as GoldBox/game_files/SECRET, is found");
+
+    const Scratch deeper("four-levels");
+    deeper.game("home/games/gold/box/SECRET", secret);
+    check(!find_game_folder(secret, deeper.from("home/src/OpenGold")),
+          "A folder deeper than three levels is not found");
 }
 
 void never_lists_private_or_hidden_folders()
@@ -262,7 +268,7 @@ int main()
 {
     try
     {
-        finds_games_two_levels_below_home();
+        finds_games_three_levels_below_home();
         never_lists_private_or_hidden_folders();
         the_nearest_folder_wins();
         a_start_outside_home_searches_home_only();

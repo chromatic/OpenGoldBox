@@ -99,8 +99,8 @@ Silver Blades*, `GATEWAY` for *Gateway to the Savage Frontier*, `DARKNESS` for
 `buck-rogers-matrix-cubed` for the Buck Rogers games). A game
 whose folder is not saved, or whose saved folder no longer holds its files, is
 looked for by its files, whatever its folder's name: in the folders
-`OPENGOLD_GAME_DIR` and `OPENGOLD_GOLDBOX_DIR` name and their children and
-grandchildren, then upward from the game's own folder to the home folder
+`OPENGOLD_GAME_DIR` and `OPENGOLD_GOLDBOX_DIR` name and the three levels of
+folders below them, then upward from the game's own folder to the home folder
 ([TECH.md](TECH.md#finding-the-games-folders)). When it is found, the game
 shows the folder and asks whether to use it: **Use this folder** saves it, so
 the question comes once; **Choose another folder** opens the folder dialog for
@@ -370,8 +370,8 @@ win-package\opengoldbox.exe
 `OPENGOLD_LANG` overrides the saved language for that launch; it accepts `en`
 and `es` (case-insensitive), and unsupported values are ignored.
 `OPENGOLD_GAME_DIR` and `OPENGOLD_GOLDBOX_DIR` name folders where a game whose
-folder is not saved is looked for first, by its files: each folder, its
-children and its grandchildren ([TECH.md](TECH.md#finding-the-games-folders)).
+folder is not saved is looked for first, by its files: each folder and the
+three levels of folders below it ([TECH.md](TECH.md#finding-the-games-folders)).
 A saved folder that still holds its game comes before them. Environment values
 are not saved until the player confirms the folder found in them. Missing
 config values still prompt.

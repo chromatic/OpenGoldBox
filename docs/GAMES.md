@@ -97,12 +97,11 @@ GoldBox/
   code and text.
 
 The game and its installed-data tests find each game's folder by its files,
-whatever its name, among the children and grandchildren of the home folder
-and of each folder between the checkout and home
-([TECH.md](TECH.md#finding-the-games-folders)).
-`GoldBox/game_files/<GAME>` is three levels below home, too deep for that
-search, so each machine names `GoldBox` in `OPENGOLD_GOLDBOX_DIR`, whose
-children and grandchildren are searched first:
+whatever its name, in the three levels of folders below the home folder and
+below each folder between the checkout and home
+([TECH.md](TECH.md#finding-the-games-folders)), so `GoldBox/game_files/<GAME>`
+is found. A machine may also name `GoldBox` in `OPENGOLD_GOLDBOX_DIR`, whose
+folders are searched first:
 
 - macOS: `export OPENGOLD_GOLDBOX_DIR="$HOME/GoldBox"` in `~/.zshrc`.
 - Linux: the same line in `~/.bashrc`.
