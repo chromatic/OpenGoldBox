@@ -31,6 +31,23 @@ const opengold::original::Content &original_content(const RulesFiles &files)
         .first->second;
 }
 
+// The item definitions a new character's equipment is copied from, read from
+// the game's folder once: The Dark Queen's come from its whole campaign.
+const std::map<unsigned, opengold::por::Equipment> &item_definitions(const RulesFiles &files)
+{
+    static std::mutex guard;
+    static std::map<std::filesystem::path, std::map<unsigned, opengold::por::Equipment>> loaded;
+    const std::scoped_lock lock(guard);
+    if (const auto found = loaded.find(files.original_game); found != loaded.end())
+    {
+        return found->second;
+    }
+    return loaded
+        .emplace(files.original_game,
+                 opengold::load_item_definitions(files.original_game, files.game))
+        .first->second;
+}
+
 std::shared_ptr<const opengold::rules::CharacterRules> character_rules(const GameRules &rules,
                                                                        const RulesFiles &files)
 {
@@ -71,11 +88,11 @@ void outfit_for_game(opengold::CampaignParty &party, opengold::MemberId id, cons
     if ((files.game == opengold::GoldBoxGame::pools_of_darkness ||
          files.game == opengold::GoldBoxGame::treasures_of_the_savage_frontier ||
          files.game == opengold::GoldBoxGame::champions_of_krynn ||
-         files.game == opengold::GoldBoxGame::death_knights_of_krynn) &&
+         files.game == opengold::GoldBoxGame::death_knights_of_krynn ||
+         files.game == opengold::GoldBoxGame::dark_queen_of_krynn) &&
         game_rules_of(party).set == GameRules::Set::original)
     {
-        opengold::outfit_original_character(
-            party, id, opengold::load_item_definitions(files.original_game, files.game));
+        opengold::outfit_original_character(party, id, item_definitions(files));
     }
 }
 

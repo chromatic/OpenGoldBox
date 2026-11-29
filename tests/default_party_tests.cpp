@@ -3,7 +3,9 @@
 // rules under the original rules and under the SRD. The original rules read
 // the game's files, each game's folder found by its files
 // (installed_games.h); a game whose files are not here is skipped. The SRD parties need no game
-// files; Gateway, Pools of Darkness and Treasures have none yet.
+// files; Gateway, Pools of Darkness, Treasures, the Krynn games and the Buck
+// Rogers games have none.
+#include "opengold/buck_rogers_creation.h"
 #include "opengold/campaign_party.h"
 #include "opengold/character_art.h"
 #include "opengold/default_party.h"
@@ -23,6 +25,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace
@@ -60,7 +63,7 @@ const std::filesystem::path source_dir(OPENGOLD_SOURCE_DIR);
 
 // What every default party has: its six members in the file's order, with
 // full Hit Points, their looks, their readied items in use, and money (gold,
-// or Curse's platinum).
+// or Curse's platinum; a Buck Rogers character's credits are in its record).
 void check_party(const opengold::CampaignParty &party,
                  const std::vector<opengold::DefaultPartyMember> &file, const std::string &what,
                  const opengold::por::CharacterArt *art)
@@ -76,11 +79,14 @@ void check_party(const opengold::CampaignParty &party,
                                              wanted.name + ", not " + sheet.name);
         check(sheet.hit_points > 0 && member.vitals.hit_points == sheet.hit_points,
               what + ": " + sheet.name + " starts with full Hit Points");
-        check(member.character.appearance().portrait_head == wanted.appearance.portrait_head,
-              what + ": " + sheet.name + " has the file's portrait");
-        if (art)
+        if (wanted.appearance)
         {
-            art->validate(member.character.appearance());
+            check(member.character.appearance().portrait_head == wanted.appearance->portrait_head,
+                  what + ": " + sheet.name + " has the file's portrait");
+            if (art)
+            {
+                art->validate(member.character.appearance());
+            }
         }
         const auto &items = sheet.original ? wanted.original.items : wanted.srd->items;
         std::size_t readied = 0;
@@ -95,14 +101,27 @@ void check_party(const opengold::CampaignParty &party,
                   std::to_string(member.equipped.size()) + " of " + std::to_string(readied));
     }
     const auto &purse = party.state().wealth;
-    check(purse[3] > 0 || purse[4] > 0, what + " brings its money");
+    check(file.front().original.buck_rogers || purse[3] > 0 || purse[4] > 0,
+          what + " brings its money");
 }
 
 // The experience each game's creation starts a single-class character with.
-[[nodiscard]] unsigned starting_experience(GoldBoxGame game)
+// In the Krynn games it follows the class and in the Buck Rogers games the
+// career: these come from the rules' own tables.
+[[nodiscard]] unsigned starting_experience(GoldBoxGame game,
+                                           const opengold::rules::CharacterSheet &sheet)
 {
+    const auto profession = static_cast<opengold::original::Profession>(sheet.original->profession);
     switch (game)
     {
+    case GoldBoxGame::champions_of_krynn:
+    case GoldBoxGame::death_knights_of_krynn:
+    case GoldBoxGame::dark_queen_of_krynn:
+        return static_cast<unsigned>(opengold::original::starting_experience(profession, game));
+    case GoldBoxGame::countdown_to_doomsday:
+    case GoldBoxGame::matrix_cubed:
+        return *opengold::original::career_experience_for_level(
+            profession, opengold::original::buck_rogers_starting_level(game), game);
     case GoldBoxGame::curse_of_the_azure_bonds:
         return 25000;
     case GoldBoxGame::secret_of_the_silver_blades:
@@ -118,12 +137,72 @@ void check_party(const opengold::CampaignParty &party,
     }
 }
 
+// A Buck Rogers member as its creation's pages left it: the file's seven
+// scores, set by Modify Character; its body icon; a Warrior's
+// specializations, each a weapon the specialization page offers; every skill
+// point spent on the skills listed; 1,000 credits; and, on joining, the two
+// items every new character carries.
+void buck_rogers_choices(opengold::CampaignParty &party,
+                         const std::vector<opengold::DefaultPartyMember> &file, GoldBoxGame game,
+                         const std::filesystem::path &folder)
+{
+    namespace og = opengold::original;
+    const auto what = std::string(opengold::game_title(game)) + "'s original party";
+    const auto stock = opengold::load_buck_rogers_stock(folder, game);
+    const auto offered = og::specializable_weapon_types(stock.templates);
+    const auto ids = members_of(party);
+    for (std::size_t n = 0; n < ids.size(); ++n)
+    {
+        const auto &chosen = *file[n].original.buck_rogers;
+        const auto record = og::buck_rogers_record_of(party.game_record(ids[n]));
+        check(record.has_value(), what + ": " + file[n].name + " is the game's own record");
+        const auto &creature = record->creature;
+        for (std::size_t ability = 0; ability < 6; ++ability)
+        {
+            const auto wanted = file[n].original.scores[opengold::rules::all_abilities[ability]];
+            check(creature.abilities[ability] == wanted &&
+                      creature.current_abilities[ability] == creature.abilities[ability],
+                  what + ": " + file[n].name + " has the file's scores");
+        }
+        check(creature.abilities[6] == chosen.tech, what + ": " + file[n].name + " has its Tech");
+        check(creature.icon == chosen.body_icon, what + ": " + file[n].name + " has its icon");
+        check(creature.level == og::buck_rogers_starting_level(game) && creature.credits == 1000,
+              what + ": " + file[n].name + " starts at the game's level with 1,000 credits");
+        for (const auto &weapon : chosen.specializations)
+        {
+            const auto type = static_cast<std::uint8_t>(weapon.type);
+            const auto found =
+                std::ranges::find(stock.templates, type, &opengold::buck_rogers::Item::type);
+            check(std::ranges::find(offered, type) != offered.end() &&
+                      found != stock.templates.end() &&
+                      opengold::buck_rogers_item_name(*found, stock.item_words) == weapon.name,
+                  what + ": " + file[n].name + " specializes in an offered weapon, " + weapon.name);
+            check(og::specialization_level(creature, type) > 0,
+                  what + ": " + file[n].name + " is specialized in " + weapon.name);
+        }
+        for (const auto &spent : chosen.skills)
+        {
+            unsigned number = 1;
+            while (og::skill_definition(og::skill_numbered(number)).name != spent.skill)
+            {
+                ++number;
+            }
+            check(og::level_of(creature.skills, og::skill_numbered(number)) >= spent.points,
+                  what + ": " + file[n].name + " has its points in " + spent.skill);
+        }
+        opengold::outfit_buck_rogers_character(party, ids[n], stock);
+        check(og::buck_rogers_record_of(party.game_record(ids[n]))->items.size() == 2,
+              what + ": " + file[n].name + " joins with the two free items");
+    }
+}
+
 // Under the original rules each game's creation sets the starting level:
 // level 1 in Pool of Radiance, trained up from each later game's starting
 // experience (Gateway's 3,000 to Pools of Darkness's 1,500,001); the casters
 // have their spells memorized, and Treasures' magic-user knows the spells
-// chosen on its creation's page. Pools of Darkness's creation then gives each
-// its equipment, as the game does.
+// chosen on its creation's page. Pools of Darkness's and Death Knights'
+// creation then gives each its equipment, and Champions' its knights, as the
+// games do; a Buck Rogers character's pages make its record.
 void original_party(GoldBoxGame game, const opengold::por::CharacterArt *art)
 {
     const auto folder = developer_folder(game);
@@ -146,10 +225,15 @@ void original_party(GoldBoxGame game, const opengold::por::CharacterArt *art)
         const auto &member = party.member(ids[n]);
         const auto &sheet = member.character.sheet();
         check(sheet.original.has_value(), what + ": " + sheet.name + " is an original character");
-        // Every member after Pool of Radiance's is of one class.
+        // Every member of the Realms games after Pool of Radiance's is of one
+        // class; a Champions knight starts at level 1.
+        const unsigned lowest_level =
+            game == GoldBoxGame::pool_of_radiance || game == GoldBoxGame::champions_of_krynn ? 1
+                                                                                             : 2;
         check(game == GoldBoxGame::pool_of_radiance
                   ? sheet.level == 1 && member.experience == 0
-                  : sheet.level >= 2 && member.experience == starting_experience(game),
+                  : std::cmp_greater_equal(sheet.level, lowest_level) &&
+                        member.experience == starting_experience(game, sheet),
               what + ": " + sheet.name + " starts at the game's own level, not level " +
                   std::to_string(sheet.level) + " with " + std::to_string(member.experience));
         check(sheet.prepared_spells.size() == file[n].original.spells.size(),
@@ -162,17 +246,30 @@ void original_party(GoldBoxGame game, const opengold::por::CharacterArt *art)
                   what + ": " + sheet.name + " knows " + spell + ", chosen at creation");
         }
     }
-    if (game != GoldBoxGame::pools_of_darkness)
+    // The casters' Long Rest is over before the game begins.
+    check(!party.state().spell_rest && !party.state().training_rest,
+          what + " begins with its Long Rest finished");
+    if (opengold::is_buck_rogers(game))
+    {
+        buck_rogers_choices(party, file, game, folder);
+        return;
+    }
+    if (game != GoldBoxGame::pools_of_darkness && game != GoldBoxGame::death_knights_of_krynn &&
+        game != GoldBoxGame::champions_of_krynn && game != GoldBoxGame::dark_queen_of_krynn)
     {
         return;
     }
+    // Champions gives only a knight its creation's equipment, packed.
     const auto definitions = opengold::load_item_definitions(folder, game);
     for (const auto id : ids)
     {
         opengold::outfit_original_character(party, id, definitions);
-        check(!party.member(id).equipped.empty(), what + ": " +
-                                                      party.member(id).character.sheet().name +
-                                                      " readies its creation's equipment");
+        const auto &member = party.member(id);
+        const bool champions = game == GoldBoxGame::champions_of_krynn;
+        const bool outfitted = !champions || member.character.sheet().original->knight_order != 0;
+        check(!outfitted || !(champions ? member.character.inventory().items().empty()
+                                        : member.equipped.empty()),
+              what + ": " + member.character.sheet().name + " has its creation's equipment");
     }
 }
 
@@ -222,6 +319,62 @@ void treasures_spell_choice_is_whole()
             opengold::add_default_party(party, file);
         },
         "A Treasures magic-user short of its creation's spell choices is refused");
+}
+
+// The original rules of `game`, from its files.
+[[nodiscard]] opengold::CampaignParty original_rules_party(GoldBoxGame game,
+                                                           const std::filesystem::path &folder)
+{
+    return opengold::CampaignParty(
+        opengold::original::rules_module(opengold::load_original_content(folder, game)),
+        opengold::original::character_rules(opengold::original::default_aging, game));
+}
+
+// A Krynn cleric must have its god, as creation's page asks for one.
+void krynn_cleric_needs_a_god()
+{
+    const auto game = GoldBoxGame::champions_of_krynn;
+    const auto folder = developer_folder(game);
+    if (folder.empty())
+    {
+        return;
+    }
+    auto file = party_of(game);
+    auto cleric = std::ranges::find_if(file,
+                                       [](const opengold::DefaultPartyMember &member)
+                                       {
+                                           return !member.original.deity.empty();
+                                       });
+    check(cleric != file.end(), "Champions' party has a cleric of a god");
+    cleric->original.deity.clear();
+    auto party = original_rules_party(game, folder);
+    rejects(
+        [&]
+        {
+            opengold::add_default_party(party, file);
+        },
+        "A Krynn cleric without a god is refused");
+    check(members_of(party).empty(), "A refused Krynn party adds no one");
+}
+
+// A Countdown character must spend every point its skill screen gives.
+void buck_rogers_skill_points_are_spent()
+{
+    const auto game = GoldBoxGame::countdown_to_doomsday;
+    const auto folder = developer_folder(game);
+    if (folder.empty())
+    {
+        return;
+    }
+    auto file = party_of(game);
+    file.front().original.buck_rogers->skills.pop_back();
+    auto party = original_rules_party(game, folder);
+    rejects(
+        [&]
+        {
+            opengold::add_default_party(party, file);
+        },
+        "A Countdown character leaving skill points unspent is refused");
 }
 
 // Unlimited Adventures' party plays a design, here the kit's own templates:
@@ -344,12 +497,16 @@ int main()
         }
         for (const auto game :
              {GoldBoxGame::gateway_to_the_savage_frontier, GoldBoxGame::pools_of_darkness,
-              GoldBoxGame::treasures_of_the_savage_frontier})
+              GoldBoxGame::treasures_of_the_savage_frontier, GoldBoxGame::champions_of_krynn,
+              GoldBoxGame::death_knights_of_krynn, GoldBoxGame::dark_queen_of_krynn,
+              GoldBoxGame::countdown_to_doomsday, GoldBoxGame::matrix_cubed})
         {
             srd_party_not_made(game);
             original_party(game, art ? &*art : nullptr);
         }
         treasures_spell_choice_is_whole();
+        krynn_cleric_needs_a_god();
+        buck_rogers_skill_points_are_spent();
         srd_party(GoldBoxGame::unlimited_adventures, art ? &*art : nullptr);
         ua_original_party(art ? &*art : nullptr);
         a_refused_member_adds_no_one();

@@ -804,6 +804,17 @@ if(OPENGOLD_BUILD_TESTS)
     opengold_settings_check(default_party_treasure_original default_party_tests
         "Default party passed: TREASURE began"
         "-DARGS=--menu=TREASURE\;--opening=LATE SUMMER IN THE VALLEY OF DESSARIN")
+    # So have the Krynn and Buck Rogers games, which have no SRD rules.
+    set(opening_COK "AT THE INN OF THE LAST HOME IN SOLACE")
+    set(opening_DKK "A YEAR HAS PASSED SINCE MYRTANI WAS DEFEATED")
+    set(opening_DQK "YOU ARRIVE IN PALANTHAS")
+    set(opening_buck-rogers-countdown-to-doomsday "YOU HAVE DECIDED TO JOIN NEO")
+    set(opening_buck-rogers-matrix-cubed "YOU EASE INTO ORBIT AROUND MERCURY")
+    foreach(game COK DKK DQK buck-rogers-countdown-to-doomsday buck-rogers-matrix-cubed)
+        opengold_settings_check(default_party_${game}_original default_party_tests
+            "Default party passed: ${game} began"
+            "-DARGS=--menu=${game}\;--opening=${opening_${game}}")
+    endforeach()
     # Curse's party screen brings characters from a Pool of Radiance save;
     # Pool of Radiance's does not offer it. Skipped without Curse's files.
     foreach(case curse pool)

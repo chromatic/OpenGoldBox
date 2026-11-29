@@ -1,0 +1,136 @@
+{
+  "format": "opengold-default-party-v1",
+  "members": [
+    {
+      "name": "Rhea Kastor",
+      "gender": "female",
+      "original": {
+        "race": "desert_runner",
+        "class": "warrior",
+        "scores": [20, 17, 18, 9, 10, 8],
+        "tech": 8,
+        "body_icon": 16,
+        "skills": [
+          {"skill": "Battle Tactics", "points": 30},
+          {"skill": "Maneuver in Zero-G", "points": 30},
+          {"skill": "Leadership", "points": 20},
+          {"skill": "Climb", "points": 20},
+          {"skill": "Intimidate", "points": 20}
+        ],
+        "specializations": [
+          {"name": "Needle Gun", "type": 6}
+        ],
+        "items": [],
+        "spells": []
+      }
+    },
+    {
+      "name": "Brakk Torvin",
+      "gender": "male",
+      "original": {
+        "race": "desert_runner",
+        "class": "warrior",
+        "scores": [19, 16, 19, 10, 11, 7],
+        "tech": 9,
+        "body_icon": 23,
+        "skills": [
+          {"skill": "Maneuver in Zero-G", "points": 30},
+          {"skill": "Demolitions", "points": 30},
+          {"skill": "Notice", "points": 20},
+          {"skill": "Climb", "points": 20},
+          {"skill": "Acrobatics", "points": 20}
+        ],
+        "specializations": [
+          {"name": "Mono Sword", "type": 8}
+        ],
+        "items": [],
+        "spells": []
+      }
+    },
+    {
+      "name": "Dax Morrow",
+      "gender": "male",
+      "original": {
+        "race": "desert_runner",
+        "class": "rocket_jock",
+        "scores": [15, 18, 15, 13, 10, 12],
+        "tech": 11,
+        "body_icon": 24,
+        "skills": [
+          {"skill": "Pilot Rocket", "points": 30},
+          {"skill": "Use Jetpack", "points": 20},
+          {"skill": "Pilot Fixed Wing", "points": 15},
+          {"skill": "Maneuver in Zero-G", "points": 15},
+          {"skill": "Sensor Operation", "points": 20},
+          {"skill": "Commo Operation", "points": 20}
+        ],
+        "items": [],
+        "spells": []
+      }
+    },
+    {
+      "name": "Tikka Bolt",
+      "gender": "female",
+      "original": {
+        "race": "tinker",
+        "class": "medic",
+        "scores": [9, 18, 13, 15, 17, 10],
+        "tech": 17,
+        "body_icon": 17,
+        "skills": [
+          {"skill": "Treat Light Wounds", "points": 30},
+          {"skill": "Treat Serious Wounds", "points": 20},
+          {"skill": "Diagnose", "points": 15},
+          {"skill": "Treat Poisoning", "points": 15},
+          {"skill": "First Aid", "points": 20},
+          {"skill": "Library Search", "points": 20}
+        ],
+        "items": [],
+        "spells": []
+      }
+    },
+    {
+      "name": "Nix Sprocket",
+      "gender": "male",
+      "original": {
+        "race": "tinker",
+        "class": "engineer",
+        "scores": [12, 17, 14, 15, 11, 9],
+        "tech": 20,
+        "body_icon": 17,
+        "skills": [
+          {"skill": "Repair Electrical", "points": 20},
+          {"skill": "Repair Mechanical", "points": 20},
+          {"skill": "Jury Rig", "points": 20},
+          {"skill": "Repair Nuclear Engine", "points": 20},
+          {"skill": "Mathematics", "points": 10},
+          {"skill": "Programming", "points": 30}
+        ],
+        "items": [],
+        "spells": []
+      }
+    },
+    {
+      "name": "Sable Orrin",
+      "gender": "female",
+      "original": {
+        "race": "martian",
+        "class": "rogue",
+        "scores": [12, 19, 14, 13, 12, 16],
+        "tech": 13,
+        "body_icon": 25,
+        "skills": [
+          {"skill": "Bypass Security", "points": 20},
+          {"skill": "Open Lock", "points": 20},
+          {"skill": "Move Silently", "points": 15},
+          {"skill": "Hide in Shadows", "points": 10},
+          {"skill": "Fast Talk/Convince", "points": 15},
+          {"skill": "Intimidate", "points": 20},
+          {"skill": "Shadowing", "points": 20}
+        ],
+        "items": [],
+        "spells": []
+      }
+    }
+  ]
+}

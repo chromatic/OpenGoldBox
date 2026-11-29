@@ -65,8 +65,8 @@ parties, one per game under the original rules and under the SRD 5.2.1 rules
 made by the game's own creation rules; it never reads the player's `SAVE`
 folder, whose saved games may have been played on. *Gateway*, *Pools of
 Darkness* and *Treasures* have their original-rules parties only until their
-SRD rules come (phase 9). The *Krynn* and *Buck Rogers* games have no default
-party yet.
+SRD rules come (phase 9). The *Krynn* and *Buck Rogers* games have their
+original-rules parties only, as they have no SRD rules.
 
 ### Where the developer's copies live
 

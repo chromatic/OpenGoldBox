@@ -52,8 +52,8 @@ make_rules_module(const GameRules &rules, const RulesFiles &files);
 
 // A new character's start besides what creation gives it: under an
 // Unlimited Adventures design, its game record's gems, jewelry and equipment
-// (opengold::ua::outfit_new_character); under Pools of Darkness's and
-// Treasures' original rules, its equipment
+// (opengold::ua::outfit_new_character); under the original rules of Pools of
+// Darkness, Treasures and the Krynn games, its equipment
 // (opengold::outfit_original_character); in the Buck Rogers games its two
 // free items (opengold::outfit_buck_rogers_character); nothing in the other
 // games.
