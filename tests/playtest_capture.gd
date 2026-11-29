@@ -41,7 +41,7 @@ func record_turn(combat: Node, index: int) -> String:
     if dropdown.visible:
         for i in range(dropdown.item_count):
             report.append("  Bonus Action: " + dropdown.get_item_text(i) + (" (unavailable)" if dropdown.is_item_disabled(i) else ""))
-    var cantrips: OptionButton = combat.get_node("SurgeAndSpells/Cantrip")
+    var cantrips: OptionButton = combat.get_node("ActionChoices/Spells/Cantrip")
     if cantrips.visible:
         for i in range(cantrips.item_count):
             report.append("  Spell dropdown: " + cantrips.get_item_text(i))

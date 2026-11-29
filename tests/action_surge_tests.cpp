@@ -501,8 +501,9 @@ void ui_fixtures()
     std::ofstream(path / "available.save", std::ios::binary) << c->save();
     act(*c, "action_surge");
     std::ofstream(path / "pending.save", std::ios::binary) << c->save();
-    // A Sage Fighter whose Magic Initiate (Wizard) chose two cantrips: the
-    // Action Surge button and the spell row show together.
+    // An Orc Sage Fighter whose Magic Initiate (Wizard) chose two cantrips,
+    // with a handaxe to throw: Dash, Adrenaline Rush, Action Surge and the
+    // spell row show together, and the thrown weapon row below them.
     const SpellChoices initiate{
         {{"feat:magic_initiate_wizard:ability", {"intelligence"}},
          {"feat:magic_initiate_wizard:cantrips", {"fire_bolt", "ray_of_frost"}},
@@ -511,7 +512,7 @@ void ui_fixtures()
         {},
         {}};
     std::ofstream(path / "initiate.save", std::ios::binary)
-        << battle(hero(2, "human", "fighter", initiate), {"longsword"})->save();
+        << battle(hero(3, "orc", "fighter", initiate), {"longsword", "handaxe"})->save();
 }
 
 } // namespace

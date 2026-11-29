@@ -40,13 +40,11 @@ func controls_height(show_controls: bool) -> float:
     var view := _view()
     var row := _metric("combat_action_row_step")
     var weapon_height := row if view.get_node("Weapons").visible else 0.0
-    var rush: bool = view.get_node("AdrenalineRush").visible
-    var spells: bool = view.get_node("SurgeAndSpells/Cantrip").visible
-    var surge: bool = view.get_node("SurgeAndSpells/ActionSurge").visible
+    var choices := choice_lines()
     var cunning: bool = view.get_node("CunningAction").visible
     var aid: bool = view.get_node("Stabilize").visible
     var standing: bool = view.get_node("StandUp").visible
-    var inset := weapon_height
+    var inset := weapon_height + wrapped_height()
     if view.get_node("ThrownWeapon").visible:
         inset += _metric("combat_thrown_action_rows") * row
     elif standing:
@@ -54,10 +52,36 @@ func controls_height(show_controls: bool) -> float:
     elif cunning or aid:
         inset += _metric("combat_aid_action_rows") * row
     else:
-        inset += (row if show_controls else 0.0) + (row if rush or spells or surge else 0.0)
+        inset += (row if show_controls else 0.0) + (row if choices > 0 else 0.0)
     if view.get_node("ItemAction").visible:
         inset += row
     return inset
+
+
+# The lines the Dash, Adrenaline Rush, Action Surge and spell row takes: its
+# flow container starts a line where the next control would pass the
+# battlefield's edge. Counted here, as the container breaks them, because the
+# container sorts its children only at the end of the frame.
+func choice_lines() -> int:
+    var flow: HFlowContainer = _view().get_node("ActionChoices")
+    var separation := flow.get_theme_constant("h_separation")
+    var lines := 0
+    var used := 0.0
+    for child in flow.get_children():
+        if not (child is Control and child.visible):
+            continue
+        var width: float = child.get_combined_minimum_size().x
+        if lines == 0 or used + separation + width > flow.size.x:
+            lines += 1
+            used = width
+        else:
+            used += separation + width
+    return lines
+
+
+# The height of that row's lines after the first: the rows below move down by it.
+func wrapped_height() -> float:
+    return maxi(0, choice_lines() - 1) * _metric("combat_action_row_step")
 
 
 func apply_layout(board_size: Vector2i, zoom: float, show_controls: bool) -> Dictionary:
@@ -124,9 +148,13 @@ func layout_reaction_controls(show_controls: bool) -> void:
             _restore(child)
     var authored_top: float = view.get_node("React").position.y
     var weapon_height := row if view.get_node("Weapons").visible else 0.0
+    var wrapped := wrapped_height()
+    var choices_top: float = view.get_node("ActionChoices").get_meta("layout_reference").position.y
     for child in view.get_children():
         if child is Control and child.has_meta("action_row"):
             var extra := weapon_height if child.has_meta("action_after_weapon") else 0.0
+            if child.get_meta("layout_reference").position.y > choices_top:
+                extra += wrapped
             child.position.y += top - authored_top + extra
     var inset := controls_height(show_controls)
     var item_y := top + inset - (row if view.get_node("ItemAction").visible else 0.0)
