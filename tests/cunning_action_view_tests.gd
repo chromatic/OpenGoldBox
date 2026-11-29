@@ -65,7 +65,7 @@ func run_checks() -> void:
         require(button.text == ("Use Bonus Action" if locale == "en" else "Usar acción adicional"), "Translated activation control")
         for size in [Vector2i(1120, 800), Vector2i(1920, 1080)]:
             root.size = size; await settle()
-            require(button.position.y > current_scene.get_node("AdrenalineRush").position.y, "Approved row is below combat buttons")
+            require(button.global_position.y > current_scene.get_node("ActionChoices/AdrenalineRush").global_position.y, "Approved row is below combat buttons")
             require(button.get_rect().end.x < root.size.x - 300 and button.get_rect().end.y <= current_scene.get_node("LogStack/Log").global_position.y, "Controls fit before sidebar and log")
             require(choice.focus_mode == Control.FOCUS_ALL and button.focus_mode == Control.FOCUS_ALL, "Both controls support keyboard focus")
             if not captures.is_empty():
