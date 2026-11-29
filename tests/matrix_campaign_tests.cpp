@@ -7,6 +7,7 @@
 #include "opengold/buck_rogers_rules.h"
 #include "opengold/campaign_save.h"
 #include "opengold/save_file.h"
+#include "opengold/winner_bank.h"
 #include "opengold/campaign_session.h"
 #include "opengold/character.h"
 #include "opengold/combat_demo.h"
@@ -63,7 +64,7 @@ struct Campaign
     std::shared_ptr<opengold::CampaignParty> party;
     opengold::por::RolfTourSession session;
     opengold::RandomState battle_random{20261120};
-    unsigned battle_draws{}, ground_victories{}, ground_escapes{};
+    unsigned battle_draws{}, ground_victories{}, ground_escapes{}, reloaded_defeats{};
     std::string terminal_party_save;
     std::map<opengold::MemberId, std::string> terminal_records;
     bool ready_for_ceres_demolition{}; // The test player's plan, never a game flag.
@@ -82,6 +83,13 @@ struct Campaign
     unsigned fortuna_floor{4}; // Public elevator button selected by the player.
     bool hielo_supplies{};     // An ordinary planned shopping visit, never a game flag.
     std::string lunar_phone_target{"LT. JENNER"}; // The player's intended public phone call.
+    // The skill levels a team brought in from Countdown builds toward at
+    // training, by member, in order: the ones the route's checks ask for,
+    // which Matrix's creation gives a fresh team.
+    std::map<std::string, std::vector<std::pair<og::Skill, int>>, std::less<>> training_plan;
+    // A weaker imported team carries a comatose member on to the next
+    // autodoc or clinic the route visits, as a player may.
+    bool carries_comatose{};
 };
 
 Campaign fresh_campaign(const std::filesystem::path &folder)
@@ -246,6 +254,97 @@ Campaign fresh_campaign(const std::filesystem::path &folder)
     auto session = opengold::load_campaign(folder, matrix);
     session.campaign_party(party);
     return {std::move(creation), std::move(party), std::move(session)};
+}
+
+// Countdown's earned winners (`winners_file`, the party its earned ending
+// banked at its win), brought into a new Matrix party as its party screen's
+// Add from Countdown brings each one in, then put in the fresh route's
+// marching order with the party screen's ordinary reordering.
+Campaign imported_campaign(const std::filesystem::path &folder,
+                           const std::filesystem::path &winners_file)
+{
+    constexpr auto countdown = GoldBoxGame::countdown_to_doomsday;
+    const auto countdown_folder = opengold::test::installed_game_folder(countdown);
+    check(!countdown_folder.empty(), "Countdown's files are here to read its winning party");
+    const auto countdown_creation = og::character_rules(og::default_aging, countdown);
+    const auto countdown_rules =
+        og::rules_module(opengold::load_original_content(countdown_folder, countdown));
+    const auto saved = opengold::decode_campaign(
+        opengold::read_campaign_file(winners_file), *countdown_creation, *countdown_rules,
+        opengold::campaign_asset_identity(countdown_folder),
+        [&]
+        {
+            return opengold::load_campaign(countdown_folder, countdown);
+        });
+    check(saved.game == countdown, "The winning party is Countdown's");
+    const auto winners = opengold::winners(saved.party);
+    const auto player_characters = static_cast<std::size_t>(std::ranges::count_if(
+        winners,
+        [&](opengold::MemberId id)
+        {
+            return std::ranges::find(saved.party.roster, id, &opengold::PartyMember::id)
+                ->npc_source.empty();
+        }));
+    check(player_characters == 6, "Countdown's six player characters won its earned ending");
+    std::shared_ptr<const opengold::rules::CharacterRules> creation =
+        og::character_rules(og::default_aging, matrix);
+    auto party = std::make_shared<opengold::CampaignParty>(
+        og::rules_module(opengold::load_original_content(folder, matrix)), creation);
+    for (std::size_t index = 0; index < winners.size(); ++index)
+    {
+        const auto &from =
+            *std::ranges::find(saved.party.roster, winners[index], &opengold::PartyMember::id);
+        const auto id = opengold::bring_into_sequel(*party, from,
+                                                    {.earlier = countdown,
+                                                     .earlier_folder = countdown_folder,
+                                                     .sequel_folder = folder,
+                                                     .source_wealth = saved.party.wealth,
+                                                     .player_character = index,
+                                                     .player_characters = player_characters});
+        const auto before = og::buck_rogers_record_of(from.vitals.resources);
+        const auto after = og::buck_rogers_record_of(party->game_record(id));
+        check(before && after && after->creature.level == before->creature.level &&
+                  after->creature.experience == before->creature.experience &&
+                  after->creature.skills == before->creature.skills &&
+                  after->items.size() == before->items.size(),
+              "A Countdown winner arrives with its earned level, experience, skills and items");
+        std::cout << "Brought in Countdown's " << after->creature.name << ": level "
+                  << unsigned(after->creature.level) << ", " << after->creature.experience
+                  << " XP, " << after->items.size() << " items, " << after->creature.credits
+                  << " credits.\n";
+    }
+    // The fresh route's marching order, Merc in front and Jock at the back.
+    for (const auto &[place, name] : std::array<std::pair<std::size_t, std::string_view>, 6>{
+             {{0, "Merc"}, {1, "Runner"}, {2, "Shade"}, {3, "Gears"}, {4, "Doc"}, {5, "Jock"}}})
+    {
+        const auto member =
+            std::ranges::find_if(party->state().roster,
+                                 [&](const opengold::PartyMember &candidate)
+                                 {
+                                     return candidate.character.sheet().name == name;
+                                 });
+        check(member != party->state().roster.end(),
+              "Countdown's winners include " + std::string(name));
+        party->move_member(member->id, place);
+    }
+    auto session = opengold::load_campaign(folder, matrix);
+    session.campaign_party(party);
+    Campaign campaign{std::move(creation), std::move(party), std::move(session)};
+    using og::Skill;
+    // The levels a fresh team's creation gives the members the route asks.
+    campaign.training_plan = {
+        {"Merc", {{Skill::demolitions, 25}, {Skill::leadership, 50}}},
+        {"Runner", {{Skill::demolitions, 25}, {Skill::leadership, 50}}},
+        {"Gears",
+         {{Skill::commo_operation, 15}, {Skill::mathematics, 10}, {Skill::programming, 65}}},
+        {"Jock", {{Skill::pilot_fixed_wing, 70}, {Skill::use_jetpack, 50}}},
+        {"Doc",
+         {{Skill::treat_critical_wounds, 75},
+          {Skill::treat_stun, 60},
+          {Skill::treat_poisoning, 40}}},
+    };
+    campaign.carries_comatose = true;
+    return campaign;
 }
 
 void starts_with_matrix_records(const Campaign &campaign)
@@ -896,6 +995,63 @@ bool plasma_supplies_ready(const Campaign &campaign)
     return equipped == 2;
 }
 
+// The offered member best at `skill`, the first of equals, whom a player
+// sends to a check.
+std::string best_member_at(const Campaign &campaign, const std::vector<std::string> &choices,
+                           og::Skill skill)
+{
+    std::string chosen;
+    int best = -1;
+    for (const auto id : campaign.party->state().slots)
+    {
+        if (!id)
+        {
+            continue;
+        }
+        const auto record = og::buck_rogers_record_of(campaign.party->game_record(id));
+        if (!record || std::ranges::find(choices, record->creature.name) == choices.end())
+        {
+            continue;
+        }
+        const auto value = og::skill_value(record->creature, skill);
+        if (value > best)
+        {
+            best = value;
+            chosen = record->creature.name;
+        }
+    }
+    return chosen;
+}
+
+// The training's skill points spent first toward the trainee's planned
+// levels, through the skill screen's ordinary raise, as far as the rules
+// allow this training.
+void train_toward_plan(Campaign &campaign)
+{
+    const auto *training = campaign.session.buck_rogers_training();
+    check(training != nullptr, "The training waits for its choices");
+    const auto plan = campaign.training_plan.find(training->choices.character().name);
+    if (plan == campaign.training_plan.end())
+    {
+        return;
+    }
+    for (const auto &[skill, target] : plan->second)
+    {
+        int points = 0;
+        while (og::level_of(campaign.session.buck_rogers_training()->choices.spending().levels(),
+                            skill) < target &&
+               campaign.session.raise_training_skill(skill) == og::SkillRefusal::none)
+        {
+            ++points;
+        }
+        if (points > 0)
+        {
+            std::cout << "Planned training skill " << og::skill_definition(skill).name << " +"
+                      << points << ".\n";
+        }
+    }
+}
+
 bool training_available(const Campaign &campaign)
 {
     return std::ranges::any_of(
@@ -919,6 +1075,7 @@ bool settle_route(Campaign &campaign, const std::filesystem::path &folder, unsig
     bool divided = false;
     bool clinic = false;
     std::string patient;
+    unsigned fight_reloads = 0;
     std::set<std::string> healed;
     opengold::MemberId ammo_buyer{};
     unsigned ammo_item{}, ammo_type{}, ammo_before{};
@@ -1331,26 +1488,12 @@ bool settle_route(Campaign &campaign, const std::filesystem::path &folder, unsig
             else if (s.script_id == 65 && s.choosing_member &&
                      s.dialogue.find("WHO WILL TRY?") != std::string::npos)
             {
-                int best = -1;
-                for (const auto id : campaign.party->state().slots)
-                {
-                    if (!id)
-                    {
-                        continue;
-                    }
-                    const auto record = og::buck_rogers_record_of(campaign.party->game_record(id));
-                    if (!record ||
-                        std::ranges::find(s.choices, record->creature.name) == s.choices.end())
-                    {
-                        continue;
-                    }
-                    const auto value = og::skill_value(record->creature, og::Skill::demolitions);
-                    if (value > best)
-                    {
-                        best = value;
-                        wanted = record->creature.name;
-                    }
-                }
+                wanted = best_member_at(campaign, s.choices, og::Skill::demolitions);
+            }
+            else if (s.script_id == 66 && s.choosing_member &&
+                     s.dialogue.find("WHO TRIES THE PANEL?") != std::string::npos)
+            {
+                wanted = best_member_at(campaign, s.choices, og::Skill::bypass_security);
             }
             else if (s.script_id == 80 && s.choosing_member &&
                      s.dialogue.find("WHO WILL DO IT?") != std::string::npos &&
@@ -1965,6 +2108,7 @@ bool settle_route(Campaign &campaign, const std::filesystem::path &folder, unsig
                 check(first != archive.records.end(), "Matrix has its item templates");
                 const auto templates = br::decode_item_templates(first->bytes);
                 check(templates.has_value(), "Matrix's item templates decode");
+                train_toward_plan(campaign);
                 opengold::test::choose_buck_rogers_training(campaign.session, *campaign.party,
                                                             *templates);
                 const auto [id, level, experience] = *trained;
@@ -1991,6 +2135,9 @@ bool settle_route(Campaign &campaign, const std::filesystem::path &folder, unsig
                 check(campaign.session.start_encounter(), "Dismiss the actual monster close-up");
                 continue;
             }
+            // The party as it enters the fight, for a reload. The session
+            // waits for the fight's outcome, unchanged until it is given.
+            const auto party_before_fight = campaign.party->state();
             opengold::CombatDemo combat(
                 og::rules_module(opengold::load_original_content(folder, matrix)));
             combat.campaign_party(campaign.party);
@@ -2487,6 +2634,17 @@ bool settle_route(Campaign &campaign, const std::filesystem::path &folder, unsig
             }
             check(outcome.outcome != opengold::rules::Outcome::ongoing,
                   "Matrix's real fight terminates");
+            if (outcome.outcome == opengold::rules::Outcome::defeat)
+            {
+                // A player reloads a lost fight and fights it again with the
+                // dice that come next; the fight itself is never changed.
+                check(++fight_reloads <= 20, "A lost fight is won within 20 reloads");
+                ++campaign.reloaded_defeats;
+                campaign.party->restore(party_before_fight);
+                std::cout << "Lost fight reloaded (" << fight_reloads << ").\n";
+                continue;
+            }
+            fight_reloads = 0;
             campaign.ground_victories += outcome.outcome == opengold::rules::Outcome::victory;
             campaign.ground_escapes += outcome.outcome == opengold::rules::Outcome::fled;
             std::cout << "Actual ground totals: " << campaign.ground_victories << " victories, "
@@ -3310,7 +3468,7 @@ bool ordinary_recovery_camp(Campaign &campaign, const std::filesystem::path &fol
             }
             const auto record = og::buck_rogers_record_of(campaign.party->game_record(id));
             check(record && record->creature.status != 2 && record->creature.status != 3 &&
-                      (record->creature.status != 8 || carry_comatose),
+                      (record->creature.status != 8 || carry_comatose || campaign.carries_comatose),
                   "Ordinary rest cannot cure coma; seek actual medical treatment");
             if (record->creature.status == 8)
             {
@@ -6000,7 +6158,8 @@ bool play_earned_route(Campaign &campaign, const std::filesystem::path &folder,
                                       16U * 1024U * 1024U);
         }
         std::cout << "Genuine Matrix PROGRAM2 victory after " << campaign.ground_victories
-                  << " ground victories; " << campaign.terminal_records.size()
+                  << " ground victories and " << campaign.reloaded_defeats
+                  << " lost fights reloaded; " << campaign.terminal_records.size()
                   << " exact at-win records and independent full/party save proofs passed.\n";
     }
     return campaign.session.snapshot().game_won;
@@ -6008,9 +6167,11 @@ bool play_earned_route(Campaign &campaign, const std::filesystem::path &folder,
 
 bool play_genuine_opening(const std::filesystem::path &folder, bool require_full_ending,
                           bool preparation_only = false, bool easy = false, bool novice = false,
-                          bool losangelorg_only = false)
+                          bool losangelorg_only = false,
+                          const std::optional<std::filesystem::path> &imported_winners = {})
 {
-    auto campaign = fresh_campaign(folder);
+    auto campaign =
+        imported_winners ? imported_campaign(folder, *imported_winners) : fresh_campaign(folder);
     if (novice)
     {
         campaign.session.difficulty(opengold::DifficultySetting::novice);
@@ -6021,7 +6182,10 @@ bool play_genuine_opening(const std::filesystem::path &folder, bool require_full
         campaign.session.difficulty(opengold::Difficulty::easy);
         std::cout << "Player selected the existing Easy campaign difficulty option.\n";
     }
-    starts_with_matrix_records(campaign);
+    if (!imported_winners)
+    {
+        starts_with_matrix_records(campaign);
+    }
     std::map<std::string, unsigned> seen_menus;
     bool divided_booty = false;
     for (unsigned step = 0; step < 1000; ++step)
@@ -6730,8 +6894,25 @@ int main(int argc, char **argv)
         }
         const bool easy = argc > 1 && std::string_view(argv[1]) == "--earned-ending-easy";
         const bool losangelorg = argc > 1 && std::string_view(argv[1]) == "--earned-losangelorg";
-        const bool novice =
-            losangelorg || (argc > 1 && std::string_view(argv[1]) == "--earned-ending-novice");
+        // Countdown's earned winners brought in (OPENGOLD_COUNTDOWN_WINNERS),
+        // on Novice as Countdown's earned ending and the fresh party play.
+        const bool imported = argc > 1 && std::string_view(argv[1]) == "--earned-ending-imported";
+        std::optional<std::filesystem::path> imported_winners;
+        if (imported)
+        {
+            // Countdown's earned ending skips without its files, and so
+            // banks no winners.
+            const char *winners_file = std::getenv("OPENGOLD_COUNTDOWN_WINNERS");
+            if (!winners_file || !*winners_file || !std::filesystem::exists(winners_file))
+            {
+                std::cout << "Countdown's earned winners are not here: set "
+                             "OPENGOLD_COUNTDOWN_WINNERS.\n";
+                return 77;
+            }
+            imported_winners = winners_file;
+        }
+        const bool novice = imported || losangelorg ||
+                            (argc > 1 && std::string_view(argv[1]) == "--earned-ending-novice");
         if (argc > 1 && std::string_view(argv[1]) == "--buck-retained-wall-protocol")
         {
             retained_ship_wall_refreshes_before_the_next_command(folder);
@@ -6756,7 +6937,7 @@ int main(int argc, char **argv)
             std::cout << "Authored Matrix ending protocol roundtrip passed (diagnostic only).\n";
         }
         if (!play_genuine_opening(folder, full || preparation, preparation, easy, novice,
-                                  losangelorg))
+                                  losangelorg, imported_winners))
         {
             return 1;
         }

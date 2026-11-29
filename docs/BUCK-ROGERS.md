@@ -445,8 +445,10 @@ looks them up in by number; a permanent NPC joins in an NPC position with its
 record and morale (`opengold_winner_bank_tests`,
 `opengold_godot_matrix_from_countdown`; *Countdown*'s earned ending's real
 winners in `opengold_winner_bank_matrix_from_countdown`). *Matrix Cubed*'s
-earned route still starts with its own fresh party: its moves are made for
-that party.
+earned route runs twice: from a fresh party made by its creation
+(`opengold_matrix_cubed_earned_ending`), and since 2026-11-29 from
+*Countdown*'s earned winners brought in this way
+(`opengold_matrix_cubed_earned_ending_imported`).
 
 ## How the work stays safe
 
@@ -740,11 +742,23 @@ The same four parts, and:
 - XMI music through the existing XMI reader and the AIL timbres;
 - PROGRAM 2 as the end of the game.
 
-Verified by: `opengold_matrix_cubed_walk`, and
-`opengold_matrix_cubed_earned_ending`, which starts from the imported
-*Countdown* party and sets `game_won` when the Matrix crucible is ignited
-(the cluebook's Jupiter finale). A shorter check starts a fresh level-7
-party and plays its opening.
+Verified by: `opengold_matrix_cubed_walk`, and two earned routes on Novice
+that set `game_won` at PROGRAM 2, after the Matrix crucible is ignited (the
+cluebook's Jupiter finale). `opengold_matrix_cubed_earned_ending` starts from
+a fresh level-7 party; `opengold_matrix_cubed_earned_ending_imported` starts
+from the six *Countdown* winners that `opengold_countdown_earned_ending`
+banks, brought in by Add from Countdown. Shorter checks start a fresh party
+and play its opening.
+
+**Status:** both routes win (2026-11-29). The imported route plays the fresh
+route's moves. What the imported team changes, it changes as a player would:
+the team arrives at level 5 without *Matrix Cubed*'s preset skills, so at each
+training it first raises the skills the route's checks ask for (Commo
+Operation, Mathematics and Programming for Gears, for instance) toward the
+fresh team's levels; the member best at Bypass Security tries the security
+panel; a comatose member is carried to the next clinic; and a lost fight is
+reloaded and fought again with the next dice. It wins 143 ground fights, 18
+lost fights reloaded, with all six PCs alive.
 
 Risks: the route is half again as long as *Countdown*'s; the story branches
 (the Living Ship's pirates and Stormriders) must be played as a player would
@@ -803,7 +817,7 @@ The two games together come to roughly three Champions.
 - **The manuals and the source disagree** in places (*Matrix Cubed*'s
   starting level, the hidden Scout career). The source decides, and B2 checks
   doubtful cases in the original under DOSBox-X.
-- ***Matrix Cubed*'s route** depends on *Countdown*'s winners.
+- ***Matrix Cubed*'s imported route** depends on *Countdown*'s winners.
 
 ## Difficulty
 

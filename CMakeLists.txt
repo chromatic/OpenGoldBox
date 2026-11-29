@@ -491,7 +491,8 @@ if(OPENGOLD_BUILD_TESTS)
         --ending-protocol)
     # Countdown's earned ending banks its party at the win (winning-party.ogs
     # under this prefix), which Matrix Cubed brings in
-    # (opengold_winner_bank_matrix_from_countdown).
+    # (opengold_winner_bank_matrix_from_countdown) and plays to its ending
+    # (opengold_matrix_cubed_earned_ending_imported).
     set_tests_properties(opengold_countdown_earned_ending PROPERTIES TIMEOUT 600
         FIXTURES_SETUP countdown_earned_winners
         ENVIRONMENT "OPENGOLD_COUNTDOWN_EARNED_SAVES=${CMAKE_CURRENT_BINARY_DIR}/countdown-earned-")
@@ -539,6 +540,15 @@ if(OPENGOLD_BUILD_TESTS)
     set_tests_properties(opengold_matrix_cubed_earned_ending PROPERTIES TIMEOUT 300
         ENVIRONMENT "OPENGOLD_MATRIX_LED_ALLIES_SAVE=${PROJECT_BINARY_DIR}/matrix-led-allies.ogs;OPENGOLD_MATRIX_LAST_STEP_SAVE=${PROJECT_BINARY_DIR}/matrix-last-step.ogs"
         FIXTURES_SETUP "matrix_led_allies;matrix_last_step")
+    # The same route from Countdown's earned winners, brought in as Add from
+    # Countdown brings them (OPENGOLD_COUNTDOWN_WINNERS), also on Novice.
+    # About 15 s alone and 18 s beside the other route tests on a Mac.
+    add_test(NAME opengold_matrix_cubed_earned_ending_imported
+        COMMAND opengold_matrix_campaign_tests --earned-ending-imported)
+    set_tests_properties(opengold_matrix_cubed_earned_ending_imported PROPERTIES TIMEOUT 300
+        SKIP_RETURN_CODE 77
+        FIXTURES_REQUIRED countdown_earned_winners
+        ENVIRONMENT "OPENGOLD_COUNTDOWN_WINNERS=${CMAKE_CURRENT_BINARY_DIR}/countdown-earned-winning-party.ogs")
     add_executable(opengold_buck_rogers_ship_combat_tests tests/buck_rogers_ship_combat_tests.cpp)
     target_link_libraries(opengold_buck_rogers_ship_combat_tests PRIVATE opengold_rules_original
         opengold_core)

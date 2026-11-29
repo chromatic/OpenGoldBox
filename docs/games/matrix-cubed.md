@@ -7,9 +7,9 @@ its original rules is [BUCK-ROGERS.md](../BUCK-ROGERS.md). Step B0
 characters' and ground combat's rules of step B2 (2026-11-20). The isolated
 Linux engine campaign has the earned ending certificate below. Its shared
 frontend is integrated and its startup button is enabled. The running-game
-winning bank also matches the independent complete at-win party; the full
-route certificate still uses its own created party rather than Countdown
-winners.
+winning bank also matches the independent complete at-win party. The earned
+ending is played twice: from a party made by its creation (below), and from
+*Countdown*'s earned winners brought in (the next section).
 
 ## Earned campaign ending (2026-11-24 UTC)
 
@@ -62,6 +62,40 @@ validation or changes the rules' outcomes. That isolated certificate predates
 the later integration and shared-frontend checks. Startup is now enabled and
 winning-party banking and sequel import have passed their separate checks; this
 Matrix certificate alone is not an all-twelve-games completion claim.
+
+## Earned ending from Countdown's winners (2026-11-29)
+
+`opengold_matrix_cubed_earned_ending_imported` brings in the six winners that
+`opengold_countdown_earned_ending` banks at its win
+(`countdown-earned-winning-party.ogs`, `OPENGOLD_COUNTDOWN_WINNERS`), each as
+the party screen's Add from Countdown brings it (`bring_into_sequel`): its
+level, experience, skills and items as they were. The party screen's ordinary
+reordering puts them in the fresh route's marching order, the player selects
+Novice, as *Countdown*'s earned ending and the fresh route do, and the route
+then plays the fresh route's moves.
+
+The imported team arrives at level 5, against the fresh team's 7, with
+*Countdown*'s skills instead of *Matrix Cubed*'s presets. Only what that
+changes is played differently, each as a player would:
+
+- **Training** first raises the skills the route's checks ask for toward the
+  levels a fresh team starts with: Commo Operation (the Ceres sensors),
+  Mathematics and Programming (PURGE's computer) for Gears, Demolitions and
+  Leadership for the Warriors, Pilot Fixed Wing and Use Jetpack for Jock, and
+  the treatments Doc lacks. The rest of the points go as the fresh route
+  spends them.
+- **The security panel** at the high-level door is tried by the member best at
+  Bypass Security, Shade, as the demolition charge already is by the best at
+  Demolitions.
+- **A comatose member** is carried to the next clinic the route visits, which
+  heals him; camping never cures a coma.
+- **A lost fight** is reloaded and fought again with the next dice, from the
+  party as it entered the fight. The fight is never changed.
+
+First run 2026-11-29 on macOS: 143 ground fights won, 18 lost fights
+reloaded, all six PCs alive at PROGRAM 2, and the at-win records and saves
+check byte for byte as the fresh route's do. About 15 seconds alone and 18
+seconds beside the other route tests.
 
 ## Linux campaign checkpoint (2026-11-20, historical)
 
