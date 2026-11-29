@@ -47,8 +47,8 @@ func run_checks() -> void:
     await settle()
     var combat := current_scene
     combat.set_process(false)
-    var rush: Button = combat.get_node("AdrenalineRush")
-    var dash: Button = combat.get_node("Dash")
+    var rush: Button = combat.get_node("ActionChoices/AdrenalineRush")
+    var dash: Button = combat.get_node("ActionChoices/Dash")
     var modal: Window = combat.get_node("TemporaryHP")
     require(not combat.get_node("Save").visible and not combat.get_node("Load").visible, "Player save controls stay unavailable during combat")
     for fixture in ["initial", "pending"]:
@@ -79,7 +79,7 @@ func run_checks() -> void:
             for dimensions in [Vector2i(1920, 1080), Vector2i(1120, 800)]:
                 root.size = dimensions
                 await settle()
-                require(rush.get_rect().end.y < combat.size.y and rush.get_rect().end.x < combat.size.x, "Controls fit the supported window sizes")
+                require(rush.get_global_rect().end.y < combat.size.y and rush.get_global_rect().end.x < combat.size.x, "Controls fit the supported window sizes")
                 await capture("rush-" + str(dimensions.x))
         else:
             require(modal.visible and rush.disabled and dash.disabled, "Pending replacement blocks other actions")

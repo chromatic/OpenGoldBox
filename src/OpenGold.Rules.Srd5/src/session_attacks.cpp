@@ -1289,8 +1289,11 @@ detail::RollModifiers Session::attack_modifiers(const Actor &a, const Actor &tar
     {
         result.advantage = true;
     }
-    // Blur: attack rolls against the creature have Disadvantage.
-    if (detail::has_effect(target.effects, detail::EffectKind::blur))
+    // Blur: attack rolls against the creature have Disadvantage, unless the
+    // attacker has Truesight (True Seeing, or Witch Sight within 30 feet).
+    if (detail::has_effect(target.effects, detail::EffectKind::blur) &&
+        !detail::has_effect(a.effects, detail::EffectKind::true_seeing) &&
+        !(def(a).witch_sight && distance(a, target) <= 30))
     {
         result.disadvantage = true;
     }
@@ -2901,6 +2904,25 @@ int Session::evaded(const Actor &target, detail::Ability save, bool halves, bool
 bool Session::mindless(const Actor &a) const
 {
     return def(a).mindless_rage && rage_of(a);
+}
+
+bool Session::shrugs_off(const Actor &target, bool fear)
+{
+    if (!mindless(target))
+    {
+        return false;
+    }
+    if (fear)
+    {
+        log(target.source.name + "'s Mindless Rage shrugs off the fear.",
+            {"{name}'s Mindless Rage shrugs off the fear.", {{"name", target.source.name}}});
+    }
+    else
+    {
+        log(target.source.name + "'s Mindless Rage shrugs off the charm.",
+            {"{name}'s Mindless Rage shrugs off the charm.", {{"name", target.source.name}}});
+    }
+    return true;
 }
 
 bool Session::strength_attack(const Actor &a, AttackRange range) const

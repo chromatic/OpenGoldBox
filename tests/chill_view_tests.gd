@@ -46,14 +46,14 @@ func run_checks() -> void:
             await settle()
             current_scene.set_process(false)
             await load_fixture(klass)
-            var spells: OptionButton = current_scene.get_node("Cantrip")
-            var cast: Button = current_scene.get_node("CastCantrip")
+            var spells: OptionButton = current_scene.get_node("ActionChoices/Spells/Cantrip")
+            var cast: Button = current_scene.get_node("ActionChoices/Spells/CastCantrip")
             require(spells.item_count == 1 and spells.get_item_metadata(0) == "chill_touch", "Only the learned spell is listed")
             require(spells.get_item_text(0) == ("Chill Touch" if locale == "en" else "Toque helado"), "Localized spell choice")
             require(not cast.disabled, "Ordinary Wizard can cast its learned cantrip")
             for size in [Vector2i(1120, 800), Vector2i(1920, 1080)]:
                 root.size = size; await settle()
-                require(cast.get_rect().end.x < root.size.x - 300 and spells.get_rect().end.x + 8 <= cast.position.x, "Localized controls fit without overlap")
+                require(cast.get_global_rect().end.x < root.size.x - 300 and spells.get_global_rect().end.x + 8 <= cast.global_position.x, "Localized controls fit without overlap")
                 if not captures.is_empty():
                     DirAccess.make_dir_recursive_absolute(captures)
                     await RenderingServer.frame_post_draw

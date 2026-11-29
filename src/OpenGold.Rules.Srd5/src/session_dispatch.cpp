@@ -1330,7 +1330,8 @@ void Session::dispatch(const Command &command)
                 {"{name} may move {feet} feet as part of entering the Rage (Instinctive Pounce).",
                  {{"name", a.source.name}, {"feet", std::to_string(feet)}}});
         }
-        // Mindless Rage: entering the Rage ends Charmed and Frightened.
+        // Mindless Rage: entering the Rage ends Charmed and Frightened, from
+        // spells and monsters alike.
         if (d.mindless_rage)
         {
             std::erase_if(a.effects.active,
@@ -1339,13 +1340,20 @@ void Session::dispatch(const Command &command)
                               return e.kind == detail::EffectKind::charmed ||
                                      e.kind == detail::EffectKind::enthralled ||
                                      e.kind == detail::EffectKind::turn_charmed ||
+                                     e.kind == detail::EffectKind::dominated ||
+                                     e.kind == detail::EffectKind::dancing ||
                                      e.kind == detail::EffectKind::turned ||
                                      e.kind == detail::EffectKind::frightened ||
                                      e.kind == detail::EffectKind::abjured ||
                                      e.kind == detail::EffectKind::terrified ||
+                                     e.kind == detail::EffectKind::eye_panic ||
+                                     e.kind == detail::EffectKind::fey_fright ||
+                                     e.kind == detail::EffectKind::glared ||
                                      e.kind == detail::EffectKind::entranced ||
                                      e.kind == detail::EffectKind::compelled;
                           });
+            // A Dominated Berserker goes back to its own side.
+            release(a);
         }
     }
     else if (command.verb == "intimidating_presence" ||
