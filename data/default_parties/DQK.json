@@ -1,0 +1,256 @@
+{
+  "format": "opengold-default-party-v1",
+  "members": [
+    {
+      "name": "Gareth Stonebridge",
+      "gender": "male",
+      "portrait": {"head": 57, "body": 18},
+      "combat_icon": {
+        "head": 2,
+        "body": 10,
+        "colors": [
+          [7, 9, 6, 15, 9, 9],
+          [15, 1, 14, 9, 1, 1]
+        ]
+      },
+      "original": {
+        "race": "krynn_human",
+        "class": "knight",
+        "alignment": "lawful_good",
+        "scores": [18, 14, 17, 11, 14, 15],
+        "items": [],
+        "spells": []
+      }
+    },
+    {
+      "name": "Celestine Avar",
+      "gender": "female",
+      "portrait": {"head": 22, "body": 26},
+      "combat_icon": {
+        "head": 7,
+        "body": 20,
+        "colors": [
+          [7, 15, 6, 15, 15, 7],
+          [15, 7, 14, 7, 7, 15]
+        ]
+      },
+      "original": {
+        "race": "krynn_human",
+        "class": "magic_user",
+        "alignment": "neutral_good",
+        "scores": [9, 16, 14, 18, 13, 12],
+        "items": [],
+        "spells": [
+          "magic_user:magic_missile",
+          "magic_user:magic_missile",
+          "magic_user:magic_missile",
+          "magic_user:magic_missile",
+          "magic_user:shield",
+          "magic_user:stinking_cloud",
+          "magic_user:stinking_cloud",
+          "magic_user:stinking_cloud",
+          "magic_user:detect_invisibility",
+          "magic_user:fireball",
+          "magic_user:fireball",
+          "magic_user:dispel_magic",
+          "magic_user:hold_person",
+          "magic_user:fire_shield",
+          "magic_user:fire_shield",
+          "magic_user:minor_globe_of_invulnerability",
+          "magic_user:ice_storm",
+          "magic_user:cone_of_cold",
+          "magic_user:cone_of_cold",
+          "magic_user:cone_of_cold",
+          "magic_user:cloudkill",
+          "magic_user:globe_of_invulnerability",
+          "magic_user:globe_of_invulnerability",
+          "magic_user:globe_of_invulnerability",
+          "magic_user:delayed_blast_fireball",
+          "magic_user:power_word_stun",
+          "magic_user:ottos_irresistible_dance"
+        ]
+      }
+    },
+    {
+      "name": "Rowan Ashvale",
+      "gender": "male",
+      "portrait": {"head": 12, "body": 5},
+      "combat_icon": {
+        "head": 3,
+        "body": 11,
+        "colors": [
+          [7, 2, 6, 2, 2, 6],
+          [15, 10, 14, 10, 10, 2]
+        ]
+      },
+      "original": {
+        "race": "qualinesti_elf",
+        "class": "cleric_ranger",
+        "alignment": "neutral_good",
+        "deity": "mishakal",
+        "scores": [17, 16, 16, 13, 16, 12],
+        "items": [],
+        "spells": [
+          "cleric:bless",
+          "cleric:bless",
+          "cleric:cure_light_wounds",
+          "cleric:cure_light_wounds",
+          "cleric:cure_light_wounds",
+          "cleric:cure_light_wounds",
+          "cleric:hold_person",
+          "cleric:hold_person",
+          "cleric:hold_person",
+          "cleric:silence_15_radius",
+          "cleric:spiritual_hammer",
+          "cleric:spiritual_hammer",
+          "cleric:dispel_magic",
+          "cleric:prayer",
+          "cleric:remove_curse",
+          "cleric:cure_serious_wounds",
+          "cleric:cure_serious_wounds",
+          "cleric:neutralize_poison",
+          "cleric:cure_critical_wounds",
+          "cleric:flame_strike",
+          "magic_user:magic_missile",
+          "deity:remove_curse",
+          "deity:bless",
+          "deity:charm_person"
+        ]
+      }
+    },
+    {
+      "name": "Aerin Duskwood",
+      "gender": "female",
+      "portrait": {"head": 24, "body": 1},
+      "combat_icon": {
+        "head": 6,
+        "body": 14,
+        "colors": [
+          [7, 4, 6, 4, 4, 12],
+          [15, 12, 14, 12, 12, 4]
+        ]
+      },
+      "original": {
+        "race": "qualinesti_elf",
+        "class": "fighter_magic_user",
+        "alignment": "neutral",
+        "scores": [17, 18, 14, 17, 10, 12],
+        "items": [],
+        "spells": [
+          "magic_user:magic_missile",
+          "magic_user:magic_missile",
+          "magic_user:magic_missile",
+          "magic_user:magic_missile",
+          "magic_user:shield",
+          "magic_user:sleep",
+          "magic_user:mirror_image",
+          "magic_user:mirror_image",
+          "magic_user:stinking_cloud",
+          "magic_user:stinking_cloud",
+          "magic_user:fireball",
+          "magic_user:haste",
+          "magic_user:lightning_bolt",
+          "magic_user:fire_shield",
+          "magic_user:fire_shield",
+          "magic_user:cone_of_cold",
+          "magic_user:iron_skin",
+          "magic_user:disintegrate"
+        ]
+      }
+    },
+    {
+      "name": "Talan Silverbough",
+      "gender": "male",
+      "portrait": {"head": 52, "body": 6},
+      "combat_icon": {
+        "head": 13,
+        "body": 21,
+        "colors": [
+          [7, 4, 6, 4, 4, 12],
+          [15, 12, 14, 12, 12, 4]
+        ]
+      },
+      "original": {
+        "race": "qualinesti_elf",
+        "class": "fighter_magic_user",
+        "alignment": "neutral",
+        "scores": [17, 17, 15, 18, 11, 10],
+        "items": [],
+        "spells": [
+          "magic_user:magic_missile",
+          "magic_user:magic_missile",
+          "magic_user:magic_missile",
+          "magic_user:magic_missile",
+          "magic_user:shield",
+          "magic_user:sleep",
+          "magic_user:mirror_image",
+          "magic_user:mirror_image",
+          "magic_user:stinking_cloud",
+          "magic_user:stinking_cloud",
+          "magic_user:fireball",
+          "magic_user:fireball",
+          "magic_user:slow",
+          "magic_user:fire_shield",
+          "magic_user:ice_storm",
+          "magic_user:cone_of_cold",
+          "magic_user:cone_of_cold",
+          "magic_user:disintegrate"
+        ]
+      }
+    },
+    {
+      "name": "Ilaria Starbrook",
+      "gender": "female",
+      "portrait": {"head": 63, "body": 13},
+      "combat_icon": {
+        "head": 10,
+        "body": 24,
+        "colors": [
+          [7, 4, 6, 4, 4, 12],
+          [15, 12, 14, 12, 12, 4]
+        ]
+      },
+      "original": {
+        "race": "qualinesti_elf",
+        "class": "cleric_fighter_magic_user",
+        "alignment": "neutral",
+        "deity": "shinare",
+        "scores": [16, 17, 14, 17, 16, 12],
+        "items": [],
+        "spells": [
+          "cleric:bless",
+          "cleric:cure_light_wounds",
+          "cleric:cure_light_wounds",
+          "cleric:cure_light_wounds",
+          "cleric:cure_light_wounds",
+          "cleric:cure_light_wounds",
+          "cleric:hold_person",
+          "cleric:hold_person",
+          "cleric:hold_person",
+          "cleric:silence_15_radius",
+          "cleric:spiritual_hammer",
+          "cleric:spiritual_hammer",
+          "cleric:dispel_magic",
+          "cleric:prayer",
+          "cleric:remove_curse",
+          "cleric:cure_serious_wounds",
+          "cleric:cure_serious_wounds",
+          "magic_user:magic_missile",
+          "magic_user:magic_missile",
+          "magic_user:magic_missile",
+          "magic_user:magic_missile",
+          "magic_user:shield",
+          "magic_user:mirror_image",
+          "magic_user:stinking_cloud",
+          "magic_user:stinking_cloud",
+          "magic_user:fireball",
+          "magic_user:fireball",
+          "magic_user:haste",
+          "magic_user:fire_shield",
+          "magic_user:ice_storm",
+          "deity:charm_person"
+        ]
+      }
+    }
+  ]
+}

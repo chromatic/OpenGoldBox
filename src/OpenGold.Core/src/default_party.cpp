@@ -1,7 +1,9 @@
 #include "opengold/default_party.h"
 #include "json_document.h"
+#include "opengold/buck_rogers_creation.h"
 #include "opengold/diagnostic_log.h"
 #include "opengold/dice.h"
+#include "opengold/original_game.h"
 #include "opengold/pool_radiance.h"
 #include <algorithm>
 #include <array>
@@ -127,11 +129,13 @@ class PartyReader
         return rules::all_abilities[static_cast<std::size_t>(found - names.begin())];
     }
 
-    [[nodiscard]] std::vector<DefaultItem> items(const Json &object, std::string_view where,
-                                                 bool typed) const
+    // The items listed under `key`: under the original rules item types of
+    // the game, under the SRD equipment keys.
+    [[nodiscard]] std::vector<DefaultItem> items(const Json &object, std::string_view key,
+                                                 std::string_view where, bool typed) const
     {
         std::vector<DefaultItem> result;
-        for (const auto &entry : field<Json::Array>(object, "items", where))
+        for (const auto &entry : field<Json::Array>(object, key, where))
         {
             DefaultItem item;
             item.name = text(entry, "name", where);
@@ -202,21 +206,67 @@ class PartyReader
         return look;
     }
 
+    // The skill screen's points, by skill.
+    [[nodiscard]] std::vector<DefaultSkillPoints> skill_points(const Json &entry,
+                                                               std::string_view where) const
+    {
+        std::vector<DefaultSkillPoints> result;
+        for (const auto &spent : field<Json::Array>(entry, "skills", where))
+        {
+            DefaultSkillPoints points;
+            points.skill = text(spent, "skill", where);
+            points.points =
+                whole_field(spent, "points", std::string(where) + ", " + points.skill, 1, 255);
+            result.push_back(std::move(points));
+        }
+        return result;
+    }
+
+    // A Buck Rogers character's choices, which its Tech score marks.
+    [[nodiscard]] DefaultBuckRogersChoices buck_rogers(const Json &entry,
+                                                       std::string_view where) const
+    {
+        DefaultBuckRogersChoices result;
+        result.tech = whole_field(entry, "tech", where, 1, 25);
+        result.body_icon = static_cast<unsigned>(whole_field(entry, "body_icon", where, 0, 35));
+        if (entry.find("skills"))
+        {
+            result.skills = skill_points(entry, where);
+        }
+        if (entry.find("specializations"))
+        {
+            result.specializations = items(entry, "specializations", where, true);
+        }
+        return result;
+    }
+
     [[nodiscard]] DefaultPartyMember::Original original(const Json &entry,
                                                         std::string_view where) const
     {
         DefaultPartyMember::Original result;
         result.race = text(entry, "race", where);
         result.character_class = text(entry, "class", where);
-        result.alignment = text(entry, "alignment", where);
-        const auto scores = six_field(entry, "scores", where, 3, 19);
+        if (entry.find("alignment"))
+        {
+            result.alignment = text(entry, "alignment", where);
+        }
+        if (entry.find("deity"))
+        {
+            result.deity = text(entry, "deity", where);
+        }
+        // A race's adjustment can raise a Buck Rogers score to 21.
+        const auto scores = six_field(entry, "scores", where, 1, 21);
         std::ranges::copy(scores, result.scores.begin());
-        result.items = items(entry, where, true);
+        result.items = items(entry, "items", where, true);
         if (entry.find("learned"))
         {
             result.learned = spells(entry, "learned", where);
         }
         result.spells = spells(entry, "spells", where);
+        if (entry.find("tech"))
+        {
+            result.buck_rogers = buck_rogers(entry, where);
+        }
         return result;
     }
 
@@ -238,7 +288,7 @@ class PartyReader
         {
             reject(where, "the background raises two different abilities");
         }
-        result.items = items(entry, where, false);
+        result.items = items(entry, "items", where, false);
         character.spells = spells(entry, "spells", where);
         return result;
     }
@@ -308,35 +358,228 @@ void choose_learned_spells(const rules::CharacterRules &creation, rules::Charact
     }
 }
 
+// Whether the draft's choices allow any of a field's options: a Krynn
+// cleric's god, an alignment outside the Buck Rogers games.
+[[nodiscard]] bool asks(const rules::CharacterRules &creation, const rules::CharacterDraft &draft,
+                        rules::CreationField field)
+{
+    return std::ranges::any_of(creation.choices(field),
+                               [&](const rules::CreationChoice &choice)
+                               {
+                                   return creation.allows(draft, field, choice.id);
+                               });
+}
+
+// The class, the god and the alignment, in the order creation's pages limit
+// them: the class limits the god, and both limit the alignment. A choice the
+// pages ask for must be made, and one they do not ask for must not.
+void check_choices(const rules::CharacterRules &creation, const rules::CharacterDraft &draft)
+{
+    for (const auto field : {rules::CreationField::character_class,
+                             rules::CreationField::background, rules::CreationField::alignment})
+    {
+        const auto &id = field == rules::CreationField::character_class ? draft.character_class
+                         : field == rules::CreationField::background    ? draft.background
+                                                                        : draft.alignment;
+        if (id.empty())
+        {
+            if (field != rules::CreationField::character_class && !asks(creation, draft, field))
+            {
+                continue;
+            }
+            throw std::runtime_error(
+                field == rules::CreationField::character_class ? "its creation asks for a class"
+                : field == rules::CreationField::background ? "its creation asks for a god"
+                                                            : "its creation asks for an alignment");
+        }
+        if (!creation.allows(draft, field, id))
+        {
+            throw std::runtime_error("these rules do not allow " + id);
+        }
+    }
+}
+
+// The seven scores in the record's order, Tech last.
+[[nodiscard]] original::BuckRogersScores
+buck_rogers_scores(const DefaultPartyMember::Original &chosen)
+{
+    original::BuckRogersScores scores{};
+    std::ranges::copy(chosen.scores, scores.begin());
+    scores.back() = chosen.buck_rogers->tech;
+    return scores;
+}
+
+// Modify Character, as the party menu offers it to a new character: each
+// score stepped to the file's, which must lie within Modify's range.
+void modify_buck_rogers_scores(buck_rogers::Creature &creature,
+                               const original::BuckRogersDraftChoices &picked,
+                               const original::BuckRogersScores &scores)
+{
+    static constexpr std::array<std::string_view, original::buck_rogers_ability_count> names{
+        "Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma", "Tech"};
+    for (std::size_t n = 0; n < scores.size(); ++n)
+    {
+        const auto ability = static_cast<original::BuckRogersAbility>(n);
+        const auto range = original::buck_rogers_modify_range(picked.race, picked.career, ability);
+        if (scores[n] < range.lowest || scores[n] > range.highest)
+        {
+            throw std::runtime_error(std::string(names[n]) + " may be from " +
+                                     std::to_string(range.lowest) + " to " +
+                                     std::to_string(range.highest));
+        }
+        while (creature.abilities[n] != scores[n])
+        {
+            original::modify_buck_rogers_ability(creature, ability,
+                                                 creature.abilities[n] < scores[n]
+                                                     ? rules::ModifyStep::raise
+                                                     : rules::ModifyStep::lower);
+        }
+    }
+    original::keep_buck_rogers_modify(creature);
+}
+
+[[nodiscard]] original::Skill skill_named(std::string_view name)
+{
+    for (unsigned number = 1; number <= original::skill_count; ++number)
+    {
+        const auto skill = original::skill_numbered(number);
+        if (original::skill_definition(skill).name == name)
+        {
+            return skill;
+        }
+    }
+    throw std::runtime_error("no skill is named " + std::string(name));
+}
+
+// Why the skill screen refuses a point, for whoever edits the file.
+[[nodiscard]] std::string_view refusal_reason(original::SkillRefusal refusal)
+{
+    using original::SkillRefusal;
+    switch (refusal)
+    {
+    case SkillRefusal::none:
+        return "";
+    case SkillRefusal::not_listed:
+        return "its career's lists do not offer it";
+    case SkillRefusal::no_points:
+        return "no points are left";
+    case SkillRefusal::prerequisites_unmet:
+        return "its prerequisites are unmet";
+    case SkillRefusal::at_level_maximum:
+        return "it is at its most";
+    case SkillRefusal::at_general_maximum:
+        return "it is at a general skill's most";
+    case SkillRefusal::no_new_skills:
+        return "no more general skills may be learned";
+    }
+    return "";
+}
+
+// The skill screen (SkillSpending::at_creation): every point the screen
+// gives is spent, as the file lists them.
+void spend_skill_points(buck_rogers::Creature &creature, GoldBoxGame game,
+                        const std::vector<DefaultSkillPoints> &skills)
+{
+    auto spending = original::SkillSpending::at_creation(creature, game);
+    for (const auto &spent : skills)
+    {
+        const auto skill = skill_named(spent.skill);
+        for (int point = 0; point < spent.points; ++point)
+        {
+            if (const auto refusal = spending.add(skill); refusal != original::SkillRefusal::none)
+            {
+                throw std::runtime_error("the skill screen refuses point " +
+                                         std::to_string(point + 1) + " in " + spent.skill + ": " +
+                                         std::string(refusal_reason(refusal)));
+            }
+        }
+    }
+    const int unspent = spending.career_points() + spending.general_points();
+    if (unspent)
+    {
+        throw std::runtime_error("the skill screen leaves " + std::to_string(unspent) +
+                                 " points unspent");
+    }
+    spending.apply_to(creature);
+}
+
+// A new Warrior's specializations: as many as creation asks for.
+void specialize(buck_rogers::Creature &creature, const original::BuckRogersDraftChoices &picked,
+                GoldBoxGame game, const std::vector<DefaultItem> &weapons)
+{
+    const auto owed = original::creation_specializations(picked.career, game);
+    if (std::cmp_not_equal(weapons.size(), owed))
+    {
+        throw std::runtime_error("its creation asks for " + std::to_string(owed) +
+                                 " specializations, the file lists " +
+                                 std::to_string(weapons.size()));
+    }
+    for (const auto &weapon : weapons)
+    {
+        if (!original::specialize(creature, static_cast<std::uint8_t>(weapon.type)))
+        {
+            throw std::runtime_error("no more specializations in " + weapon.name);
+        }
+    }
+}
+
+// The pages a Buck Rogers character's roll is followed by, in the draft's
+// record: Modify Character's scores (the party menu's, for a character still
+// at its starting experience), the body icon, a Warrior's specializations and
+// the skill screen.
+void make_buck_rogers_choices(rules::CharacterDraft &draft,
+                              const DefaultPartyMember::Original &chosen, GoldBoxGame game)
+{
+    auto record = original::buck_rogers_record_of(draft.rules_data);
+    if (!record)
+    {
+        throw std::runtime_error("its roll holds no record");
+    }
+    auto &creature = record->creature;
+    const auto picked = original::buck_rogers_draft_choices(draft, game);
+    modify_buck_rogers_scores(creature, picked, buck_rogers_scores(chosen));
+    creature.icon = static_cast<std::uint8_t>(chosen.buck_rogers->body_icon);
+    specialize(creature, picked, game, chosen.buck_rogers->specializations);
+    spend_skill_points(creature, game, chosen.buck_rogers->skills);
+    draft.rules_data = original::buck_rogers_draft(*record).rules_data;
+}
+
 // The original's member: chosen as creation chooses, rolled with its place in
 // the party as the seed, and its rolls made the file's.
 MemberId add_original_member(CampaignParty &party, const DefaultPartyMember &member,
                              std::uint64_t seed)
 {
     const auto &creation = *party.character_rules();
+    const auto game = original::game_of(creation.identity());
     const auto &chosen = member.original;
+    if (is_buck_rogers(game) != chosen.buck_rogers.has_value())
+    {
+        throw std::runtime_error(is_buck_rogers(game)
+                                     ? "a Buck Rogers character needs its Tech and body icon"
+                                     : "only a Buck Rogers character has Tech and a body icon");
+    }
     rules::CharacterDraft draft;
     draft.name = member.name;
     draft.race = chosen.race;
     draft.gender = member.gender;
     draft.character_class = chosen.character_class;
     draft.alignment = chosen.alignment;
-    for (const auto field :
-         {rules::CreationField::character_class, rules::CreationField::alignment})
-    {
-        const auto &id = field == rules::CreationField::character_class ? draft.character_class
-                                                                        : draft.alignment;
-        if (!creation.allows(draft, field, id))
-        {
-            throw std::runtime_error("these rules do not allow " + id);
-        }
-    }
+    draft.background = chosen.deity;
+    check_choices(creation, draft);
     RandomState random{seed};
     creation.roll_in_place(draft, random);
-    creation.set_rolled_scores(draft, chosen.scores);
+    if (chosen.buck_rogers)
+    {
+        make_buck_rogers_choices(draft, chosen, game);
+    }
+    else
+    {
+        creation.set_rolled_scores(draft, chosen.scores);
+    }
     choose_learned_spells(creation, draft, chosen.learned);
-    const auto id =
-        party.add_pc(Character(creation, draft, look_under(member.appearance, chosen.race, true)));
+    const auto id = party.add_pc(Character(
+        creation, draft,
+        look_under(member.appearance.value_or(por::CharacterAppearance{}), chosen.race, true)));
     // What a created character joins with (CharacterCreator::starting_gold).
     const auto &numbers = *party.member(id).character.sheet().original;
     party.add_coins(Coin::gold, static_cast<std::uint32_t>(numbers.gold));
@@ -362,7 +605,8 @@ MemberId add_srd_member(CampaignParty &party, const DefaultPartyMember &member)
     }
     const auto &srd = *member.srd;
     auto character = build_companion(srd.character, *party.character_rules(), party.rule_module());
-    character.appearance(look_under(member.appearance, srd.character.race, false));
+    character.appearance(look_under(member.appearance.value_or(por::CharacterAppearance{}),
+                                    srd.character.race, false));
     std::vector<std::uint64_t> readied;
     for (const auto &item : srd.items)
     {
@@ -450,9 +694,13 @@ std::vector<DefaultPartyMember> load_default_party(const std::filesystem::path &
         member.name = read.text(entry, "name", "member " + std::to_string(party.size() + 1));
         const auto where = member.name;
         member.gender = read.text(entry, "gender", where);
-        member.appearance = read.appearance(entry, where);
         member.original =
             read.original(read.object(entry, "original", where), where + ", original");
+        // A Buck Rogers character's picture is its body icon.
+        if (!member.original.buck_rogers)
+        {
+            member.appearance = read.appearance(entry, where);
+        }
         // A game whose SRD party is not made yet leaves it out.
         if (entry.find("srd"))
         {
