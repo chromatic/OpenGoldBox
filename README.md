@@ -279,7 +279,7 @@ and surname, selected portraits and matching sprite palettes. The roster holds
 six PCs and two NPCs; members can go to reserve and rejoin. New PCs bring
 3d6 × 10 gp to the party's purse.
 
-**Explore New Phlan** shares the party with Rolf's tour and town scripts. Inspect
+**Begin Adventuring** shares the party with Rolf's tour and town scripts. Inspect
 members from the town roster, buy equipment for the selected member, and equip
 or unequip supported items with visible training penalties. HP, equipment,
 spent resources and town position persist between scenes. Class support is

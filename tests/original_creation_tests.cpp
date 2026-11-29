@@ -1724,14 +1724,28 @@ void darkness_characters_start_high()
                   17 &&
               original::class_minimums(Profession::fighter)[rules::Ability::charisma] == 0,
           "Darkness asks a Charisma of 6 of every class");
-    // A paladin or a ranger of Strength 18 rolls Exceptional Strength.
+    // A paladin or a ranger of Strength 18 rolls Exceptional Strength, in
+    // every game (docs/DEVIATIONS.md).
     original::RolledCharacter strong;
     strong.strength_percentile = 50;
+    for (const auto game : {darkness, GoldBoxGame::curse_of_the_azure_bonds,
+                            GoldBoxGame::secret_of_the_silver_blades,
+                            GoldBoxGame::champions_of_krynn})
+    {
+        for (const auto profession : {Profession::paladin, Profession::ranger})
+        {
+            check(original::exceptional_strength(original::Race::human, original::Gender::male,
+                                                 profession, strong, 18, game) == 50 &&
+                      original::exceptional_strength(original::Race::human,
+                                                     original::Gender::male, profession, strong,
+                                                     17, game) == 0,
+                  "A paladin or ranger rolls Exceptional Strength at 18");
+        }
+    }
     check(original::exceptional_strength(original::Race::human, original::Gender::male,
-                                         Profession::paladin, strong, 18, darkness) == 50 &&
-              original::exceptional_strength(original::Race::human, original::Gender::male,
-                                             Profession::paladin, strong, 18) == 0,
-          "A Darkness paladin rolls Exceptional Strength");
+                                         Profession::cleric, strong, 18,
+                                         GoldBoxGame::curse_of_the_azure_bonds) == 0,
+          "A cleric rolls no Exceptional Strength");
 
     // Its training takes no money.
     original::Content content;

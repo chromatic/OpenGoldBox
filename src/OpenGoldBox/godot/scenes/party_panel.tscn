@@ -146,7 +146,7 @@ text = "Unequip selected"
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_stretch_ratio = 343.833333
-text = "Explore New Phlan"
+text = "Begin Adventuring"
 
 [node name="Close" type="Button" parent="ActionRow2"]
 layout_mode = 2

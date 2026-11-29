@@ -239,7 +239,7 @@ close its window); it stays open only when something goes wrong.
 Quit the game before building again. The export stops with "The game is
 running from ..." while it runs, because Godot reads each scene from the
 game's `.pck` when it needs one: a running game handed a rewritten `.pck` can
-no longer open its screens. Explore New Phlan, for one, then does nothing
+no longer open its screens. Begin Adventuring, for one, then does nothing
 until the game is restarted. Linux's export checks the same; on Windows the
 running game holds its files.
 

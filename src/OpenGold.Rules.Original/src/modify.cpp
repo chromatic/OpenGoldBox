@@ -356,10 +356,8 @@ template <class Visit> void each_class(const ClassLevels &levels, const Visit &v
     {
         return levels[at(slot)] > 0;
     };
-    if (game == GoldBoxGame::pool_of_radiance)
-    {
-        return has(C::fighter);
-    }
+    // Pool of Radiance's took fighters alone; OpenGoldBox takes paladins and
+    // rangers in every game (docs/DEVIATIONS.md).
     return has(C::fighter) || has(C::paladin) || has(C::ranger) ||
            (krynn_game(game) && has(C::monk));
 }

@@ -1539,14 +1539,11 @@ AbilityArray<int> ability_scores(Race race, Gender gender, Profession profession
 int exceptional_strength(Race race, Gender gender, Profession profession,
                          const RolledCharacter &rolled, int strength, GoldBoxGame game)
 {
-    const bool warrior =
-        has_class(profession, C::fighter) ||
-        (krynn_game(game) && (profession == P::knight || has_class(profession, C::ranger) ||
-                              ((game == GoldBoxGame::death_knights_of_krynn ||
-                                game == GoldBoxGame::dark_queen_of_krynn) &&
-                               has_class(profession, C::paladin)))) ||
-        (game == GoldBoxGame::pools_of_darkness &&
-         (has_class(profession, C::paladin) || has_class(profession, C::ranger)));
+    // Most games rolled it for fighters alone; OpenGoldBox gives it to every
+    // paladin and ranger too, as AD&D does (docs/DEVIATIONS.md).
+    const bool warrior = has_class(profession, C::fighter) || has_class(profession, C::paladin) ||
+                         has_class(profession, C::ranger) ||
+                         (krynn_game(game) && profession == P::knight);
     if (strength != 18 || !warrior)
     {
         return 0;

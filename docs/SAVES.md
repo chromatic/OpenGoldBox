@@ -23,7 +23,7 @@ game has its own quick save, a named save like the others (its file name is
 `Quick save`), which the load screen lists as "Quick save" in the player's
 language.
 
-Loading returns to the party roster. **Explore New Phlan** resumes the saved town
+Loading returns to the party roster. **Begin Adventuring** resumes the saved town
 position, facing, visited map and script state. A save made before first entering
 town resumes before Rolf's tour. Unfinished character-creator drafts are not part
 of a campaign save; add completed characters to the party first.
