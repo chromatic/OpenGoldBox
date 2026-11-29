@@ -818,6 +818,10 @@ if(OPENGOLD_BUILD_TESTS)
             "Default party passed: ${game} began"
             "-DARGS=--menu=${game}\;--opening=${opening_${game}}${fight_${game}}")
     endforeach()
+    # A loaded game's own fault shows without the data folder advice.
+    opengold_settings_check(default_party_DKK_fault default_party_tests
+        "Default party fault passed: DKK"
+        "-DARGS=--menu=DKK\;--fault")
     # Curse's party screen brings characters from a Pool of Radiance save;
     # Pool of Radiance's does not offer it. Skipped without Curse's files.
     foreach(case curse pool)

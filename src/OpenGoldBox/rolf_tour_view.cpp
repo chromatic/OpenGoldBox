@@ -2766,10 +2766,14 @@ void RolfTourView::refresh()
     {
         required_node<RichTextLabel>(*this, "%Dialogue")
             .set_text(
+                // The data folder advice belongs only to a game that could not load; a
+                // loaded game's fault is the game's own, which choosing a folder won't fix.
                 faulted
-                    ? (loaded ? i18n::text(s.diagnostic) : error_) + "\n" +
-                          i18n::text(
-                              "Restart with --reset-game-path to choose your Pool of Radiance data folder.")
+                    ? (loaded
+                           ? i18n::text(s.diagnostic)
+                           : error_ + "\n" +
+                                 i18n::text(
+                                     "Restart with --reset-game-path to choose your Pool of Radiance data folder."))
                 : s.dialogue.empty() && s.secret_door_searches.empty() && s.loot_taken.empty()
                     ? (s.tour_finished ? String() : i18n::text("Following Rolf..."))
                     : event_dialogue(resource + "/dialogue", s, game));
