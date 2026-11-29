@@ -1556,6 +1556,52 @@ void level_six_checks()
     check(dust, "Disintegrate turns a creature it drops to dust");
 }
 
+// Blur gives no Disadvantage to an attacker with Truesight (True Seeing).
+void blur_and_true_seeing_checks()
+{
+    const auto rules = dummy_rules();
+    const std::vector<std::string> gear{"quarterstaff"};
+    const auto attack_hindered = [](const CombatSession &c)
+    {
+        const auto log = c.snapshot().log();
+        const auto attack =
+            std::find_if(log.begin(), log.end(),
+                         [](const auto &line)
+                         {
+                             return line.find("Wizard -> Rival: d20") != std::string::npos;
+                         });
+        check(attack != log.end(), "The Wizard attacks the blurred rival");
+        return attack->find("(disadvantage)") != std::string::npos;
+    };
+    for (const bool seeing : {false, true})
+    {
+        auto c = field(*rules, with_spells(wizard(11), {"true_seeing"}),
+                       {{98,
+                         "campaign-character",
+                         "Rival",
+                         Side::opposition,
+                         {2, 2},
+                         rules->character_profile(with_spells(wizard(11), {"blur"}), gear).data}},
+                       1);
+        if (seeing)
+        {
+            check(submit(*c, "true_seeing", 1) && logged(*c, "Wizard gains True Seeing."),
+                  "True Seeing on oneself");
+        }
+        to_turn(*c, 98);
+        check(submit(*c, "blur", 98) && logged(*c, "Rival gains Blur."), "The rival casts Blur");
+        to_turn(*c, 1);
+        check(submit(*c, "melee", 98), "The Wizard strikes the rival");
+        // The rival declines any Shield a hit offers.
+        if (c->snapshot().reaction_pending)
+        {
+            check(submit(*c, "decline"), "The rival declines Shield");
+        }
+        check(attack_hindered(*c) != seeing,
+              seeing ? "Truesight sees through Blur" : "Blur hinders an ordinary attacker");
+    }
+}
+
 void eyebite_checks()
 {
     const auto rules = dummy_rules();
@@ -2262,6 +2308,7 @@ int main()
         walls_checks();
         arcane_hand_checks();
         level_six_checks();
+        blur_and_true_seeing_checks();
         eyebite_checks();
         flesh_and_dance_checks();
         globe_checks();

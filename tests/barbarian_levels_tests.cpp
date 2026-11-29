@@ -543,6 +543,25 @@ void mindless_and_feral_checks()
     }
     check(resisted && ended, "Some seed's Barbarian fails the save");
 
+    // A monster's fear ends too: a Mummy's Dreadful Glare.
+    bool glared = false;
+    for (std::uint64_t seed = 1; seed < 80 && !glared; ++seed)
+    {
+        auto c = duel(*rules, barbarian(6), seed, {2, 1}, std::nullopt, "mummy");
+        check(submit(*c, "end"), "The Berserker waits");
+        to_turn(*c, 98);
+        check(submit(*c, "melee", 1) && logged(*c, "Dummy uses Dreadful Glare on Berserker."),
+              "The mummy glares");
+        if (unit(*c, 1).status.find("Frightened (Dreadful Glare)") == std::string::npos)
+        {
+            continue;
+        }
+        glared = true;
+        to_turn(*c, 1);
+        check(submit(*c, "rage") && !frightened(*c), "Entering the Rage ends the glare's fear");
+    }
+    check(glared, "Some seed's Berserker fails the save against the glare");
+
     // The same first d20 with a second beside it: never lower, sometimes higher.
     bool higher = false;
     for (std::uint64_t seed = 1; seed <= 20; ++seed)

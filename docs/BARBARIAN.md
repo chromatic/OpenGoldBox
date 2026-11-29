@@ -74,7 +74,10 @@ attack roll, as the SRD has it, now that a turn can hold two.
 
 - **Extra Attack:** as the [Fighter's](FIGHTER.md).
 - **Mindless Rage:** while raging, Charm Person does not take, and entering a
-  Rage ends Charmed and Frightened. A raging Berserker cannot be Charmed or
+  Rage ends Charmed and Frightened, whatever caused them: spells (Eyebite's
+  panic, Conjure Fey's fright, Dominate, Irresistible Dance among them) and
+  monsters (a Mummy's Dreadful Glare, a pirate's charm). A Dominated Berserker
+  goes back to its own side. A raging Berserker cannot be Charmed or
   Frightened: a pirate's Enthralling Panache, a Pirate Captain's charm and a
   Mummy's Dreadful Glare do not take.
 - **Instinctive Pounce:** entering a Rage adds half the Speed to the turn's

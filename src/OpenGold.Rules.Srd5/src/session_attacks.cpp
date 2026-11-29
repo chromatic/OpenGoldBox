@@ -1289,8 +1289,11 @@ detail::RollModifiers Session::attack_modifiers(const Actor &a, const Actor &tar
     {
         result.advantage = true;
     }
-    // Blur: attack rolls against the creature have Disadvantage.
-    if (detail::has_effect(target.effects, detail::EffectKind::blur))
+    // Blur: attack rolls against the creature have Disadvantage, unless the
+    // attacker has Truesight (True Seeing, or Witch Sight within 30 feet).
+    if (detail::has_effect(target.effects, detail::EffectKind::blur) &&
+        !detail::has_effect(a.effects, detail::EffectKind::true_seeing) &&
+        !(def(a).witch_sight && distance(a, target) <= 30))
     {
         result.disadvantage = true;
     }
