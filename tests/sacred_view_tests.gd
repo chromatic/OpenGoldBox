@@ -60,13 +60,13 @@ func run_checks() -> void:
     require(not combat.get_node("Save").visible and not combat.get_node("Load").visible, "No player combat saving")
     for which in ["blocked", "unknown", "known"]:
         await load_fixture(which)
-        var sacred: Button = combat.get_node("CastCantrip")
+        var sacred: Button = combat.get_node("SurgeAndSpells/CastCantrip")
         require(sacred.visible == (which != "unknown"), "Only Clerics knowing Sacred Flame see its button")
-        var spells: OptionButton = combat.get_node("Cantrip")
+        var spells: OptionButton = combat.get_node("SurgeAndSpells/Cantrip")
         require(spells.item_count == (0 if which == "unknown" else 1), "Cleric list omits unlearned cantrips")
         if which != "unknown": require(spells.get_item_metadata(0) == "sacred_flame", "Cleric choice is Sacred Flame")
         require(sacred.disabled == (which != "known"), "Eligibility follows knowledge and armor training")
-        require(sacred.position.x >= combat.get_node("AdrenalineRush").get_rect().end.x and sacred.get_rect().end.x < root.size.x - 300, "Sacred Flame occupies approved first spell position")
+        require(sacred.global_position.x >= combat.get_node("AdrenalineRush").get_global_rect().end.x and sacred.get_global_rect().end.x < root.size.x - 300, "Sacred Flame occupies approved first spell position")
         var prompts := ""
         for i in range(18):
             await key(KEY_A)
@@ -80,11 +80,11 @@ func run_checks() -> void:
         combat = current_scene
         combat.set_process(false)
         await load_fixture("known")
-        require(combat.get_node("Cantrip").get_item_text(0) == ("Sacred Flame" if locale == "en" else "Llama sagrada"), "Rendered locale is active")
+        require(combat.get_node("SurgeAndSpells/Cantrip").get_item_text(0) == ("Sacred Flame" if locale == "en" else "Llama sagrada"), "Rendered locale is active")
         for size in [Vector2i(1120, 800), Vector2i(1920, 1080)]:
             root.size = size
             await settle()
-            require(combat.get_node("CastCantrip").get_rect().end.x < root.size.x - 300, "Translated spell control fits")
+            require(combat.get_node("SurgeAndSpells/CastCantrip").get_global_rect().end.x < root.size.x - 300, "Translated spell control fits")
             if not captures.is_empty():
                 DirAccess.make_dir_recursive_absolute(captures)
                 await RenderingServer.frame_post_draw
@@ -97,7 +97,7 @@ func run_checks() -> void:
     await load_fixture("known")
     root.size = Vector2i(1120, 800)
     await settle()
-    var sacred: Button = combat.get_node("CastCantrip")
+    var sacred: Button = combat.get_node("SurgeAndSpells/CastCantrip")
     sacred.grab_focus()
     await key(KEY_ENTER)
     require(combat.get_node("Prompt").text.contains("Sacred Flame") and not sacred.disabled, "Enter selects the spell without consuming Action")

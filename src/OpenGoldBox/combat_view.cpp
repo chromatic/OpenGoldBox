@@ -773,9 +773,9 @@ void CombatView::_ready()
             .connect("pressed",
                      presentation::guarded(this, &CombatView::select_mode).bind(String(verb)));
     }
-    required_node<OptionButton>(*this, "Cantrip")
+    required_node<OptionButton>(*this, "SurgeAndSpells/Cantrip")
         .connect("item_selected", presentation::guarded(this, &CombatView::cantrip_selected));
-    required_node<Button>(*this, "CastCantrip")
+    required_node<Button>(*this, "SurgeAndSpells/CastCantrip")
         .connect("pressed", presentation::guarded(this, &CombatView::cast_cantrip));
     required_node<Button>(*this, "Stabilize")
         .connect("pressed",
@@ -798,7 +798,7 @@ void CombatView::_ready()
         .connect("pressed", presentation::guarded(this, &CombatView::use_cunning_action));
     required_node<OptionButton>(*this, "CunningAction")
         .connect("item_selected", presentation::guarded(this, &CombatView::cunning_selected));
-    required_node<Button>(*this, "ActionSurge")
+    required_node<Button>(*this, "SurgeAndSpells/ActionSurge")
         .connect("pressed",
                  presentation::guarded(this, &CombatView::immediate).bind(String("action_surge")));
     required_node<Button>(*this, "AdrenalineRush")
@@ -1582,7 +1582,7 @@ void CombatView::select_mode(const String &verb)
 
 void CombatView::cantrip_selected(std::int64_t index)
 {
-    auto *choices = &required_node<OptionButton>(*this, "Cantrip");
+    auto *choices = &required_node<OptionButton>(*this, "SurgeAndSpells/Cantrip");
     if (index < 0 || index >= choices->get_item_count())
     {
         return;
@@ -2755,10 +2755,10 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
          required_node<Button>(*this, "StandUp").has_focus() ||
          required_node<Button>(*this, "Nick").has_focus() ||
          required_node<Button>(*this, "UseCunningAction").has_focus() ||
-         required_node<Button>(*this, "ActionSurge").has_focus() ||
+         required_node<Button>(*this, "SurgeAndSpells/ActionSurge").has_focus() ||
          required_node<Button>(*this, "AdrenalineRush").has_focus() ||
          required_node<Button>(*this, "Dash").has_focus() ||
-         required_node<Button>(*this, "CastCantrip").has_focus()) &&
+         required_node<Button>(*this, "SurgeAndSpells/CastCantrip").has_focus()) &&
         (key->get_keycode() == Key::KEY_ENTER || key->get_keycode() == Key::KEY_KP_ENTER ||
          key->get_keycode() == Key::KEY_SPACE))
     {
@@ -2772,8 +2772,8 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
     if (key.is_valid() &&
         (required_node<OptionButton>(*this, "CunningAction").has_focus() ||
          required_node<OptionButton>(*this, "CunningAction").get_popup()->is_visible() ||
-         required_node<OptionButton>(*this, "Cantrip").has_focus() ||
-         required_node<OptionButton>(*this, "Cantrip").get_popup()->is_visible()))
+         required_node<OptionButton>(*this, "SurgeAndSpells/Cantrip").has_focus() ||
+         required_node<OptionButton>(*this, "SurgeAndSpells/Cantrip").get_popup()->is_visible()))
     {
         return;
     }
@@ -3349,7 +3349,7 @@ void CombatView::refresh()
                                      {
                                          return a.id == s.actor;
                                      });
-    auto *cantrips = &required_node<OptionButton>(*this, "Cantrip");
+    auto *cantrips = &required_node<OptionButton>(*this, "SurgeAndSpells/Cantrip");
     static const std::vector<std::string> no_cantrips;
     const auto &known = player && s.outcome == Outcome::ongoing && active != s.combatants.end()
                             ? active->known_cantrips
@@ -3390,7 +3390,8 @@ void CombatView::refresh()
         cantrips->select(
             static_cast<int>(std::find(known.begin(), known.end(), cantrip_) - known.begin()));
     }
-    for (const char *name : {"CantripLabel", "Cantrip", "CastCantrip"})
+    for (const char *name :
+         {"SurgeAndSpells/CantripLabel", "SurgeAndSpells/Cantrip", "SurgeAndSpells/CastCantrip"})
     {
         required_node<Control>(*this, name).set_visible(!known.empty());
     }
@@ -3424,9 +3425,9 @@ void CombatView::refresh()
             }
         }
     }
-    required_node<Button>(*this, "ActionSurge")
+    required_node<Button>(*this, "SurgeAndSpells/ActionSurge")
         .set_visible(player && surge_capacity && s.outcome == Outcome::ongoing);
-    required_node<Button>(*this, "ActionSurge")
+    required_node<Button>(*this, "SurgeAndSpells/ActionSurge")
         .set_text(i18n::format("Action Surge ({remaining}/{maximum})",
                                {{"remaining", surges}, {"maximum", surge_capacity}}));
     auto *modal = &required_node<Window>(*this, "TemporaryHP");
@@ -3757,9 +3758,10 @@ void CombatView::refresh()
     {
         layout();
     }
-    required_node<Button>(*this, "CastCantrip")
+    required_node<Button>(*this, "SurgeAndSpells/CastCantrip")
         .set_disabled(cantrip_.empty() || !enabled(cantrip_));
-    required_node<Button>(*this, "ActionSurge").set_disabled(!enabled("action_surge"));
+    required_node<Button>(*this, "SurgeAndSpells/ActionSurge")
+        .set_disabled(!enabled("action_surge"));
     required_node<Button>(*this, "AdrenalineRush").set_disabled(!enabled("adrenaline_rush"));
     required_node<Button>(*this, "SpellSlot")
         .set_text(i18n::format("Slot level {level}", {{"level", spell_slot_}}));

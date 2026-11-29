@@ -23,9 +23,11 @@ auto module()
     return srd5::load(root / "data/rules/srd-5.2.1/combat.rules");
 }
 
-Character hero(unsigned level = 1, std::string race = "human", std::string klass = "fighter")
+Character hero(unsigned level = 1, std::string race = "human", std::string klass = "fighter",
+               SpellChoices spells = {})
 {
     CharacterDraft d;
+    d.spells = std::move(spells);
     d.race = race;
     d.gender = "female";
     d.character_class = klass;
@@ -499,6 +501,17 @@ void ui_fixtures()
     std::ofstream(path / "available.save", std::ios::binary) << c->save();
     act(*c, "action_surge");
     std::ofstream(path / "pending.save", std::ios::binary) << c->save();
+    // A Sage Fighter whose Magic Initiate (Wizard) chose two cantrips: the
+    // Action Surge button and the spell row show together.
+    const SpellChoices initiate{
+        {{"feat:magic_initiate_wizard:ability", {"intelligence"}},
+         {"feat:magic_initiate_wizard:cantrips", {"fire_bolt", "ray_of_frost"}},
+         {"feat:magic_initiate_wizard:spell", {"shield"}}},
+        {},
+        {},
+        {}};
+    std::ofstream(path / "initiate.save", std::ios::binary)
+        << battle(hero(2, "human", "fighter", initiate), {"longsword"})->save();
 }
 
 } // namespace
