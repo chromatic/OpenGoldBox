@@ -2906,6 +2906,25 @@ bool Session::mindless(const Actor &a) const
     return def(a).mindless_rage && rage_of(a);
 }
 
+bool Session::shrugs_off(const Actor &target, bool fear)
+{
+    if (!mindless(target))
+    {
+        return false;
+    }
+    if (fear)
+    {
+        log(target.source.name + "'s Mindless Rage shrugs off the fear.",
+            {"{name}'s Mindless Rage shrugs off the fear.", {{"name", target.source.name}}});
+    }
+    else
+    {
+        log(target.source.name + "'s Mindless Rage shrugs off the charm.",
+            {"{name}'s Mindless Rage shrugs off the charm.", {{"name", target.source.name}}});
+    }
+    return true;
+}
+
 bool Session::strength_attack(const Actor &a, AttackRange range) const
 {
     // A melee attack without a weapon is an Unarmed Strike, always Strength;

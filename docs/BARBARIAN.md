@@ -73,13 +73,16 @@ attack roll, as the SRD has it, now that a turn can hold two.
 | 15 | Persistent Rage |
 
 - **Extra Attack:** as the [Fighter's](FIGHTER.md).
-- **Mindless Rage:** while raging, Charm Person does not take, and entering a
-  Rage ends Charmed and Frightened, whatever caused them: spells (Eyebite's
-  panic, Conjure Fey's fright, Dominate, Irresistible Dance among them) and
-  monsters (a Mummy's Dreadful Glare, a pirate's charm). A Dominated Berserker
-  goes back to its own side. A raging Berserker cannot be Charmed or
-  Frightened: a pirate's Enthralling Panache, a Pirate Captain's charm and a
-  Mummy's Dreadful Glare do not take.
+- **Mindless Rage:** entering a Rage ends Charmed and Frightened, whatever
+  caused them: spells (Eyebite's panic, Conjure Fey's fright, Dominate,
+  Irresistible Dance among them) and monsters (a Mummy's Dreadful Glare, a
+  pirate's charm). A Dominated Berserker goes back to its own side. A raging
+  Berserker has Immunity to Charmed and Frightened: no charm or fear takes,
+  from spells (Charm Person, Compulsion, Fear, Hypnotic Pattern, Eyebite's
+  panic, Irresistible Dance, Dominate) or monsters (a pirate's Enthralling
+  Panache, a Pirate Captain's charm, a Mummy's Dreadful Glare, Conjure Fey's
+  fright). An area spell rolls no save for it; the log says its Mindless Rage
+  shrugs the charm or fear off.
 - **Instinctive Pounce:** entering a Rage adds half the Speed to the turn's
   movement, to be used at once: any other command first gives up what is left.
   It is ordinary movement and provokes Opportunity Attacks.
