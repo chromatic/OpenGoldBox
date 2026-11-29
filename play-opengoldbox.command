@@ -4,6 +4,11 @@
 # Finder. Terminal shows the build; its window closes once the game starts and
 # stays open only when something goes wrong.
 
+# Terminal may run under Rosetta, which makes Godot run as Intel code too and
+# stop on an alert; the build runs as the Mac's own code.
+if [ "$(sysctl -n sysctl.proc_translated 2>/dev/null)" = 1 ]; then
+    exec arch -arm64 /bin/sh "$0" "$@"
+fi
 cd "$(dirname "$(realpath "$0")")" || exit 1
 # Finder starts this without the shell's own profile on some setups.
 PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"
