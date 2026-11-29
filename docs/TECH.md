@@ -769,7 +769,8 @@ The game's own folder is the source checkout (the nearest folder holding
 hidden folder or home's `Desktop`, `Documents`, `Downloads` or `Library`
 (iCloud's folders are under `Library`): macOS asks the player before a program
 reads them. It passes over folders it cannot read and links back up the tree.
-It only lists folders, two levels at each place, and the game looks once per
+It only lists folders, three levels at each place (so
+`~/GoldBox/game_files/<GAME>` is found; user's decision, 2026-11-29), and the game looks once per
 run.
 
 `opengold::locate_game_folder` also says where the folder came from, chosen

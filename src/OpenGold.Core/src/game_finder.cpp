@@ -108,14 +108,24 @@ std::vector<fs::path> subfolders(const fs::path &folder, const fs::path &home)
 
 using FoundGame = std::pair<fs::path, GoldBoxGame>;
 
-// The games in root's children and grandchildren, in sorted order.
+// How many levels below each place the search lists: three, so a home's
+// GoldBox/game_files/<GAME> is found (user's decision, 2026-11-29).
+constexpr int search_levels = 3;
+
+// The games in root's folders down to search_levels below it, in sorted order.
 std::vector<FoundGame> games_below(const fs::path &root, const fs::path &home)
 {
     std::vector<fs::path> folders;
-    for (const auto &child : subfolders(root, home))
+    std::vector<fs::path> level{root};
+    for (int depth = 0; depth < search_levels; ++depth)
     {
-        folders.push_back(child);
-        std::ranges::move(subfolders(child, home), std::back_inserter(folders));
+        std::vector<fs::path> next;
+        for (const auto &folder : level)
+        {
+            std::ranges::move(subfolders(folder, home), std::back_inserter(next));
+        }
+        folders.insert(folders.end(), next.begin(), next.end());
+        level = std::move(next);
     }
     std::ranges::sort(folders);
     std::vector<FoundGame> games;
