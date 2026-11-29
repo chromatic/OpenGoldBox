@@ -195,9 +195,10 @@ refused.
 | 3A | DELAY | Provide presentation pacing without blocking the game update loop. |
 | 3C | PROTECTION | Display the requested rune text through the appropriate presentation service. |
 
-The core still lacks a live mapping between engine fields and selected creatures,
-party position, time, and inventory. In particular, the character-name address
-needs the original special handling when connected to real characters. Updating
+`EclMachine` itself has no live mapping between engine fields and selected
+creatures, party position, time, and inventory; the game's campaign host supplies
+it, writing the selected character's record (its name in capitals, as the
+original's scripts compare it), the party's position and the clock. Updating
 a binding alone does not move a party or modify a `CreatureInstance`. Hosts must
 validate world mutations before committing and keep VM/world state synchronized.
 `0x1F` remains an explicit execution fault. `ECL CLOCK` passes time for its
@@ -440,7 +441,7 @@ reported rather than silently approximated.
 | [por_ecl_decoder.gd](../demos/godot/scripts/por_ecl_decoder.gd) | Inspection decoder for typed operands, packed text, five entry jumps, and reachable control flow. Port its tested format knowledge; do not treat static analysis as execution. |
 | [por_ecl_tables.gd](../demos/godot/scripts/por_ecl_tables.gd) | Bounded table analysis for asset research. It deliberately stops at uncertain writes/calls and is not a VM. |
 | [ECL tests](../tests/ecl_art_tests.gd) | Synthetic format fixtures and installed-data inspection checks. Useful for parity, not independent proof of runtime semantics. |
-| `MapCatalog` / `GeoMap` | Map identity, directional geometry, and raw cell event data. No event dispatcher or movement rules yet. |
+| `MapCatalog` / `GeoMap` | Map identity, directional geometry, and raw cell event data. No event dispatcher or movement rules; the campaign session adds them. |
 | `CreatureFactory` | Creates monster/NPC instances with HP and explicit turn budgets. Does not resolve combat, spell effects, or script resource-bank selection. |
 
 Use `opengold::por` for the first implementation. Put decoding in

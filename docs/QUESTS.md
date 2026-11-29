@@ -90,11 +90,12 @@ that treasure. Ohlo pays 150 pp, 1 jewelry and 1 random item.
 
 - **Money and items** are awarded by that COMBAT through the same atomic loot
   service as encounter loot. Its stable identity is the script and instruction:
-  `por:ECL2:20:treasure:a390:v1`. Money goes to the party purse; each item to the living
-  player character carrying the fewest items, and to a companion only when no player
-  character lives: companions leave with what they carry. Items keep their original record as provenance.
-- **XP**: none. The original grants experience only for defeated monsters and
-  this script awards none.
+  `por:ECL2:20:treasure:a390:v1`. Money goes to the party purse; the items lie in a
+  treasure pile for the members to take ([EXPEDITION.md](EXPEDITION.md)). Items keep
+  their original record as provenance.
+- **XP**: none under the SRD rules. Under the original rules the treasure's
+  worth earns experience, as the original's COMBAT gives it
+  (`postcbt.pas` `DetermineLootExp`).
 - **A full party purse** (over 4 billion of a coin) defers the whole award, items included, as pending loot saved
   with the campaign and collected when a later event starts and there is room.
   It is never split or paid twice.
@@ -166,7 +167,7 @@ Loading relocks doors forced open ([locked doors](#locked-doors)), so after a
 reload the party bashes Ohlo's door again before the hand-in. That costs
 another "Locked." prompt, so the hand-in itself is checked by outcome rather
 than byte for byte: flags 255, Ohlo's reward claimed once, 150 pp and jewelry
-to the first member, one original item, no XP.
+to the party's purse, one original item, no XP.
 
 `opengold_godot_ohlo_save_route` (CTest, label `godot`, skipped without
 `OPENGOLD_GAME_DIR`) does the same through the game's controls. The expedition

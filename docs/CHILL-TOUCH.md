@@ -3,7 +3,7 @@
 Existing inventory owner: #165, Chill Touch row in SPELL-INVENTORY.md; healing
 restriction also contributes to #35. No new issue is authorized or needed under
 the batching workflow. This is one complex spell, not completion of the spell
-inventory or its still-missing species/feat access routes.
+inventory or its species/feat access routes, which came later.
 
 Authority: SRD 5.2.1 p. 115: Sorcerer/Warlock/Wizard Necromancy cantrip, Action,
 Touch, V/S; melee spell attack, 1d10 Necrotic at character levels 1–4, prevention
@@ -29,7 +29,7 @@ The existing shared controls are approved by Q18 (fixed additions need no new
 layout question), with class access patterns Q12/Q26/Q27. No new dialog or
 control. Render existing choices/status in English and Spanish at both sizes. The shared
 creator is used by game/demo; combat Spell/Cast is main-game only, as explicitly
-recorded in CANTRIP-CONTROLS.md. Standalone demo combat controls remain unchanged.
+recorded in CANTRIP-CONTROLS.md. The demo's combat launcher now opens the game's own combat screen.
 Creature combat casting uses the existing targeting system. Magic Initiate,
 Pact of the Tome, the High Elf, the Chthonic Tiefling and the class progression
 to level 15 came later, which completed the spell

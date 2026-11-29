@@ -115,8 +115,9 @@ disabled unrelated actions/Grip and absence of combat-save controls. Game EN/ES
 and demo EN are rendered at 1120×800 and 1920×1080.
 
 Strength/Athletics Advantage is available through the existing public skill-check
-query with sourced evidence. The escape from Entangle, Web or Ensnaring Strike is
-the only action that rolls Athletics, and it has the Advantage. A Fighter's spells come
+query with sourced evidence. The escape from Entangle, Web or Ensnaring Strike
+and the swim through a Tsunami are the only rolls of Athletics, and they have
+the Advantage. A Fighter's spells come
 from Magic Initiate, and a spell's critical hit offers the same free move.
 The current spell critical calculation
 retains natural 20, while weapon and Unarmed Strike thresholds expand to 19–20.

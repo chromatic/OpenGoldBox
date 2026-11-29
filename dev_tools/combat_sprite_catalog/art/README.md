@@ -30,4 +30,6 @@ to 128 x 128 with point sampling. The ready and action images were reviewed in
 contact sheets at their final size.
 
 The game never reads this folder: **Export to game** copies the reviewed sets
-into [`data/monsters`](../../../data/monsters/README.md), which the game ships.
+into `new-art-pack/monsters`, the separate new art download, and each record's
+name, gear and size into [`data/monsters`](../../../data/monsters/README.md),
+which the game ships.

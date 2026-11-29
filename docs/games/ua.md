@@ -23,7 +23,7 @@ census reads with their names (`DISK2/PICA.TLB`):
 
 These are the templates a new design starts from. A design made with the kit
 saves its own copies of them (and loose `.DAT` and `.TLB` files) in its
-`NAME.DSN` folder, which phase 8 will read.
+`NAME.DSN` folder, which OpenGoldBox reads (A design's files, below).
 
 Never read: `CKIT.EXE` (but for the words items are named with, A design's
 items below), `INSTALL.EXE`, `SOUND.EXE`, the batch files, the
@@ -212,7 +212,8 @@ The code: `ua_design` (the files), `ua_view` (the 3D view), `ua_session`
 
 ### From the startup menu
 
-*Unlimited Adventures* is the fifth game on the startup menu's Pick game.
+*Unlimited Adventures* is the last of the Forgotten Realms games on the
+startup menu's Pick game.
 Its folder is the kit's (`[games] UA`, or found by its files as TECH.md's
 "Finding the games' folders" says; checked for `CKIT.EXE` and `DISK1` to
 `DISK3`), asked once as the other games'

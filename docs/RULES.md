@@ -114,7 +114,7 @@ exploration ([saves](SAVES.md)).
 | `OpenGold.Rules` / `opengold_rules` | Edition-independent encounter, snapshot, legal-command, outcome, and checkpoint interfaces. |
 | `OpenGold.Rules.Srd5` / `opengold_rules_srd5` | SRD combat calculations, turn/resource state, dice, validation, and serialization. Links only the rules interface and the C++ standard library. |
 | `OpenGold.Core::CombatDemo` | Supplies authored geometry and explicit creature conversions; pauses/resumes the original ECL host request around real combat. Depends on the interface, not SRD code. |
-| `OpenGold.Godot::CombatView` | Draws state and submits offered commands. The application composes the selected module. It never rolls dice or computes damage. |
+| `OpenGoldBox::CombatView` | Draws state and submits offered commands. The application composes the selected module. It never rolls dice or computes damage. |
 
 `RulesModule::create(encounter, seed)` returns an owned `CombatSession`.
 `snapshot()` provides display state; `legal_commands()` provides the actions the
@@ -124,9 +124,9 @@ destination again. Invalid or stale input changes neither state nor randomness.
 identity and structure before replacing a session.
 
 Modules are replaceable at C++ composition/build time. There is no dynamic plugin
-ABI or user-facing edition selector yet. A new implementation supplies the same
-interface, its content and conversion profiles. Verbs are strings owned by the
-module. The current demo presents the listed actions explicitly; a replacement
+ABI; a new game's first question picks the original rules or SRD 5.2.1. A new
+implementation supplies the same interface, its content and conversion profiles.
+Verbs are strings owned by the module. The current demo presents the listed actions explicitly; a replacement
 introducing new verbs also needs presentation controls for them. The common
 interface does not expose SRD spell slots or class internals as mutable state.
 
@@ -141,7 +141,7 @@ Deterministic SplitMix64 dice and stable initiative tie ordering make a seed plu
 the same accepted command sequence reproducible. Checkpoints include the RNG,
 turn budgets, HP, slots, death saves and unfinished opportunity reactions.
 
-Rules module **0.6.274** writes **OGCOMBAT 77**, including an
+Rules module **0.6.275** writes **OGCOMBAT 77**, including an
 involuntary shared-space marker, remaining Hit Dice, recovery clocks and sourced Temporary HP.
 A saved leave-reach queue retains its order, partially resolved position and
 deterministic continuation. Older formats and other module or content identities

@@ -90,7 +90,7 @@ distinct cluebook NPCs have a complete portrait.
 | When each shows | `speaking_npc_portrait()` in `npc_portraits.h` |
 | Loaded by | `RolfTourView::npc_portrait()`, from the new art's `portraits/`, on first use; without it the view shows the original's picture |
 
-`draw_scene()` draws the portrait over the whole view rectangle. It is not
+`_draw_scene()` (`tour_visuals.gd`) draws the portrait over the whole view rectangle. It is not
 stretched 1.2 again, because the art is already made in the window's on-screen
 shape.
 
@@ -204,7 +204,7 @@ An encounter shows the monster in two stages.
 **1. Approach sprite.** The script's `SETUP MONSTER sprite, distance, picture`
 (ECL host op 12) loads three `SPRIT` sprites. They are separate near, middle
 and far drawings, not animation frames. The session shows the one for the
-given distance. `draw_scene()` draws it centered and resting on the bottom of
+given distance. `_draw_scene()` draws it centered and resting on the bottom of
 the view, at the view's pixel scale. Palette index 0 is transparent.
 
 **2. Close-up.** The op's third operand names a `PIC` animation record. When

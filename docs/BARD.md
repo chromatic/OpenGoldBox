@@ -124,7 +124,9 @@ The Bard advances to level 15, the cap
 - **Countercharm** (7): when the Bard or a creature of its side within 30
   feet fails a save against a spell that Charms or Frightens (Charm Person,
   Charm Monster, the Dominate spells, Hypnotic Pattern, Fear, Eyebite's
-  panic, Irresistible Dance, Magic Jar), the Bard's Reaction rerolls it with
+  panic, Irresistible Dance, Magic Jar) or a monster's charm or fear (a
+  pirate's Enthralling Panache, a Pirate Captain's charm, a Mummy's Dreadful
+  Glare), the Bard's Reaction rerolls it with
   Advantage, without asking, as roll effects are used.
 - **Expertise** (9): two more skills.
 - **Magical Secrets** (10): every spell chosen to prepare, then and on later

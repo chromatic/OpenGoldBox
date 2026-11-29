@@ -41,9 +41,11 @@ the type and before/after values, localized in English and Spanish.
 Every created or reconstructed Dwarf receives
 `trait:dwarven_resilience`, source `species:dwarf`, acquisition level 1. The
 existing racial explanation lists Poison resistance, and combat uses it for any
-class. Dwarven Toughness continues independently. This does not complete the
-Poisoned-condition saving-throw advantage, Darkvision or Stonecunning; those
-remain #66/#35. Other species' choices and resistances remain their own issues.
+class. Dwarven Toughness continues independently. This did not complete the
+Poisoned-condition saving-throw advantage, Darkvision or Stonecunning (#66/#35,
+since closed: the Advantage came later, Stonecunning was cut by SCOPE-2 and
+Darkvision has no dark places to act on). Other species' choices and
+resistances were their own issues.
 
 Creature content can declare:
 
@@ -105,8 +107,8 @@ save formats are unchanged. Reconstructing existing saved advancement choices
 also reconstructs the corrected explanation. Advancement tests verify all twelve
 classes at creation, Fighter/Cleric/Wizard levels 1–4, independent HP totals,
 Constitution increases, wounded/unconscious characters and campaign reloads.
-Other classes' advancement came later. Dwarf tracker #66 still
-requires Darkvision, Stonecunning and Poisoned-save Advantage.
+Other classes' advancement came later. Dwarf tracker #66 is closed; see
+above for Darkvision, Stonecunning and Poisoned-save Advantage.
 
 Validation for #210: rebuilt advancement, character and save tests pass; the
 Godot advancement check now advances a Dwarf Wizard, verifies the actual Modifiers

@@ -45,7 +45,7 @@ The Wizard advances to level 15, the cap
 - **Memorize Spell** (5): when a Short Rest ends (after its Hit Dice), the
   rest's spell window opens, titled Short Rest: the Wizard may change one
   prepared spell for another in its spellbook. Campaign saves keep the
-  pending window (format 31).
+  pending window.
 - **Arcane Recovery** restores any expended slots of levels 1 to 5 whose
   levels add up to half the Wizard level, rounded up: at 5 and 6 one level-3
   slot, or a level-2 and a level-1, and so on. The choices beyond the
@@ -751,7 +751,7 @@ baseline), and `tests/wizard_choices_view_tests.gd`.
   spellcasting modifier for its attack and damage rolls and deals the weapon's
   type or Radiant damage. It is a cantrip choice at creation (Sorcerers now
   have seven options). Ranged weapons are not supported yet; the extra Radiant
-  damage starts at level 5, beyond this milestone.
+  damage from level 5 is in [cantrip damage by level](SPELL-SLOTS.md#cantrip-damage-by-level).
 - Verification: `opengold_wizard_spell_tests` (no weapon, no True Strike; both
   damage types against a Radiant-immune target), `opengold_sorcerer_cantrip_tests`.
 

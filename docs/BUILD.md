@@ -509,7 +509,7 @@ Any other scene can be opened directly with Godot after building the extension:
 
 ```bash
 godot --headless --editor --path demos/godot --import --quit
-godot --path demos/godot res://scenes/combat_demo.tscn
+godot --path demos/godot res://scenes/sound_board.tscn
 ```
 
 Opening `demos/godot/project.godot` in the Godot editor runs the graphics

@@ -145,9 +145,11 @@ level. OpenGoldBox's party screen offers it so
 the Azure Bonds*" (Manual, Transferring Characters; its From Where menu's
 CURSE "adds a character that last adventured in *Curse of the Azure
 Bonds*"; the Quick Reference Card has the player remove them from their
-*Curse* party and copy the save files over). No reconstructed source of
-*Secret* is on this computer, so what the import does is OpenGoldBox's,
-built from the other games' (2026-11-24):
+*Curse* party and copy the save files over). When this was built
+(2026-11-24) no reconstructed source of *Secret* was at hand, so what the
+import does is OpenGoldBox's, built from the other games'. A reconstruction is
+now in `~/GoldBox/original_src/secret-of-the-silver-blades`, and the import has
+not yet been checked against it:
 
 - **The character** comes as *Curse* brings in a *Pool of Radiance* one
   (`CampaignParty::bring_across`, `imported_draft`): its scores within
@@ -603,4 +605,5 @@ tracks. The later games keep this driver and its banks; the layout is in
 - it ignores the song's tempo and counts 118 units of a note's length a tick,
   so the title music's four tracks each last 6150 ticks, 84 seconds.
 
-`decode_music_bank` reads the bank. The introduction does not play it yet.
+`decode_music_bank` reads the bank. The title plays its song, as an AdLib card
+played it, from the first title picture until the title ends.

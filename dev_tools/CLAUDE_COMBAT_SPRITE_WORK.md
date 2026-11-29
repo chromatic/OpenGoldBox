@@ -52,7 +52,7 @@ metadata; the MON2 ready image and Club set remain unchanged. Codex will push
 this `dev_tools/` change on `codex/mon2-hill-boulder-throw`. Claude should bring
 that branch into an integration worktree, export `MON2CHA.DAX:55` using the source
 handoff's export script, verify that only
-`data/monsters/mon2cha_dax_55/item_000__ranged/action.png` changed, run the
+`new-art-pack/monsters/mon2cha_dax_55/item_000__ranged/action.png` changed, run the
 relevant export and game checks, and commit/push the integrated change to
 `main`. The corrected
 action SHA-256 is

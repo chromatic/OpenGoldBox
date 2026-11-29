@@ -95,7 +95,7 @@ town's shops and temples as the game gives them to an opened save.
 
 ```sh
 OPENGOLD_GOLDBOX_DIR=/home/edmond/GoldBox \
-OPENGOLD_GAME_DIR=/home/edmond/GoldBox/POOLRAD \
+OPENGOLD_GAME_DIR=/home/edmond/GoldBox/game_files/POOLRAD \
 ctest --test-dir build/linux --output-on-failure -R '^opengold_original_campaign_route$'
 ```
 
@@ -132,7 +132,7 @@ in one final integrated run (1,211.51 seconds), including 171 Godot checks:
 
 ```bash
 OPENGOLD_GOLDBOX_DIR=/home/edmond/GoldBox \
-OPENGOLD_GAME_DIR=/home/edmond/GoldBox/POOLRAD \
+OPENGOLD_GAME_DIR=/home/edmond/GoldBox/game_files/POOLRAD \
 JOBS=8 ./build.sh --test-all
 ```
 
@@ -254,7 +254,7 @@ side: each gets its own user data and `settings.cfg` (`OPENGOLD_SETTINGS_FILE`,
 see [CONFIGURATION.md](CONFIGURATION.md#environment-overrides)), and they share
 only the imported project, which `opengold_godot_prepare` makes before any of
 them starts. A check that changes files in the project folder runs with
-`RUN_SERIAL`, alone, as the portrait fallback and Slums encounter checks do.
+`RUN_SERIAL`, alone, as the Slums encounter check does.
 Checks drawn in a real window (`GRAPHICAL=ON`, and the package smoke check's
 windowed run) draw in an invisible display of their own
 ([virtual_display.cmake](../tests/virtual_display.cmake)), so they pass with

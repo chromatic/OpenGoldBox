@@ -6,7 +6,9 @@ from start to finish under their original rules: *Countdown to Doomsday*
 Realms* games ([GAMES.md](GAMES.md)) and of the *Krynn* games
 ([KRYNN.md](KRYNN.md)). Written 2026-11-19. B0 (groundwork) done
 2026-11-19; B1 (the reading census) done 2026-11-19; B2 (the Buck Rogers
-rules) done 2026-11-20.
+rules) done 2026-11-20. Both games' earned routes reach their endings since
+2026-11-23, and their startup buttons are enabled since 2026-11-24
+([GAMES.md](GAMES.md#the-games)).
 
 Each game must meet the standard in [PLAYABILITY.md](PLAYABILITY.md)
 ("Acceptance and scope"). The route reaches the game's actual winning event
@@ -132,7 +134,7 @@ These engine parts serve the games as they are, or with a new per-game entry.
   its to-hit and Armor Class.
 - **Saves:** `savgam?.dat` holds the data set, the three memory zones, the
   party's place and view state. OpenGoldBox's campaign save
-  (`src/OpenGold.Core/src/campaign_save.cpp`, format 53) records the game and
+  (`src/OpenGold.Core/src/campaign_save.cpp`, save version 56) records the game and
   its script memory. A raise of the campaign format is claimed on the session
   board first.
 - **Music:** `MUSIC.DAX` is the bank family that `music_bank.cpp` and
@@ -476,11 +478,10 @@ B2; B4 needs B3's winning party.
 
 Two kinds of session share the work, as the user decided on 2026-11-20.
 Later that day the user handed the macOS Claude session's share to the
-Codex sessions on the Linux PC as well. The solar map is on main; character
-creation and the ship combat screen wait on the branches
-`handoff/buck-rogers-creation` and `handoff/buck-rogers-ship-combat`, each
-needing a rebase and a whole green game suite before it lands. The list
-below says what that share holds.
+Codex sessions on the Linux PC as well. The solar map, character creation and
+the ship combat screen are on main, the last two from the branches
+`handoff/buck-rogers-creation` and `handoff/buck-rogers-ship-combat`
+(2026-11-20). The list below says what that share holds.
 Each builds on the other's work on main and never builds a second copy of
 it (one code path).
 
@@ -698,7 +699,7 @@ the wounded after a fight, healing, rest, credits, shops and the outposts
    checks are rolled as the original rolls them; a failed check is played on,
    or reloaded where a player would. The party's skill points are spent for
    the checks the cluebook's areas need. It writes
-   `countdown-earned-winners.sav` as a fixture.
+   `countdown-earned-winning-party.ogs` as a fixture.
 4. The ending is shown, with room for a drop-in ending film
    (`endings/<folder>.ogv`, made by the user).
 
@@ -722,8 +723,10 @@ zero gravity; the outposts as their scripts run them; the title's music; and
 creation and skill pages, solar map and ship combat screen are now integrated
 from the Mac session's handoffs (2026-11-20). The solar map flies through the
 script's fuel, clock and arrival transactions, and ship combat returns actual
-rules outcomes to the waiting script. Integrated verification and the complete
-earned routes remain in progress.
+rules outcomes to the waiting script. Since 2026-11-23 the earned route
+(`opengold_countdown_earned_ending`) plays to the ending, and since
+2026-11-24 it banks its winning party for *Matrix Cubed*
+([countdown.md](games/countdown.md)).
 
 ### B4. *Matrix Cubed*
 
@@ -731,7 +734,7 @@ The same four parts, and:
 
 - the single-disk layout (every script and map from `ECL1` and `GEO1`);
 - the level 20 tables and the preset creation skills;
-- bringing in a *Countdown* party from `countdown-earned-winners.sav`
+- bringing in a *Countdown* party from `countdown-earned-winning-party.ogs`
   (`OPENGOLD_COUNTDOWN_WINNERS`), without conversion;
 - the bank's transfer to the NEO account;
 - XMI music through the existing XMI reader and the AIL timbres;

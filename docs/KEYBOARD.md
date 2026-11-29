@@ -13,14 +13,14 @@ On macOS, Ctrl is the Control key, not Command.
 | Ctrl+X | Quit the game. |
 | Ctrl+S | Save a screenshot. |
 
-Both work in every window. Neither advances the splash screens.
+Both work in every window. Neither passes a title.
 
 ## Startup
 
 | Key | Does |
 | --- | --- |
-| Any key | Show the next splash screen; after the second, go on to character creation. |
-| Esc | Skip the splash screens. |
+| Any key or click | Pass the title: OpenGoldBox's goes on to the main menu, a game's to that game's menu. |
+| Esc | Go back: from a game's title or menu to Pick game, from Pick game to the main menu. On OpenGoldBox's title it passes the title, as any key does. |
 | Enter | Pick the highlighted language, or submit the game data folder. |
 
 ## Character creation

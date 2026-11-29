@@ -3,7 +3,7 @@
 `opengold_campaign_sim` estimates how often a party gets through the Slums and
 then Kuto's Well. Each run is one seed: a level-one party from the curated
 character pool, in its class starting kits, plays a fixed arc of twenty-two
-fights and two arrow volleys and gains levels up to four. Both sides use the automated
+fights and two arrow volleys and gains levels as it earns experience. Both sides use the automated
 demo policy (`choose_demo_command`).
 
 ```sh

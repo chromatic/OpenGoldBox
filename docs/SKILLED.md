@@ -137,5 +137,6 @@ OPENGOLD_GAME_DIR=/path/to/POOLRAD OPENGOLD_LANG=en cmake \
 campaign asset identity will not load. Add `--style-demo` and point `PROJECT` at
 `demos/godot` for the demo, which runs English only. The fixtures are the existing
 ASI ones: a level-three character of each class ready for the level-four choice,
-so no new fixture generator was added. Like `asi_view_tests.gd`, this check is not
-registered in CTest and is run through `tests/run_godot_test.cmake`.
+so no new fixture generator was added. Like `asi_view_tests.gd`, this check is
+registered in CTest, as `opengold_godot_creation_skilled_fighter` and
+`opengold_godot_creation_skilled_wizard`.

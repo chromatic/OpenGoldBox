@@ -1,7 +1,7 @@
 # SRD repository map
 
 Navigation reference, originally verified 2026-09-24; movement entry refreshed
-2026-11-16. Use symbols rather than stale line
+2026-11-16, combat entry 2026-11-29. Use symbols rather than stale line
 numbers. Update affected entries when ownership moves; this is not a second
 architecture document or completion ledger. See [TECH](TECH.md) for boundaries.
 
@@ -11,7 +11,7 @@ architecture document or completion ledger. See [TECH](TECH.md) for boundaries.
 | Feature/feat provenance | `src/OpenGold.Rules.Srd5/src/feature_grants.cpp` | `opengold_feature_grant_tests` |
 | Skills, tools, languages, starting styles | `src/OpenGold.Rules.Srd5/src/training.cpp` | `opengold_training_tests`; [training](TRAINING.md) |
 | Cantrips, books, preparation, source validation | `src/OpenGold.Rules.Srd5/src/spell_access.cpp` | `opengold_spell_access_tests`; per-spell tests |
-| Combat, legal commands, profiles, progression, saved-state validation | `src/OpenGold.Rules.Srd5/src/srd5.cpp`: `character_definition`, `legal_commands`, `character_profile`, `detail::validate_grants`, `Session::restore` | `opengold_rules_tests`; affected feature tests |
+| Combat, legal commands, profiles, progression, saved-state validation | `src/OpenGold.Rules.Srd5/src/`: `character_definition.cpp` (`character_definition`), `session_commands.cpp` (`Session::legal_commands`), `module.cpp` (`character_profile`), `feature_grants.cpp` (`detail::validate_grants`), `session_checkpoint.cpp` (`Session::restore`) | `opengold_rules_tests`; affected feature tests |
 | Status lifecycles and codecs | `src/OpenGold.Rules.Srd5/src/status_effects.cpp` | `opengold_status_effect_tests` |
 | Movement/occupancy | `src/OpenGold.Rules/src/movement_grid.cpp`; SRD alias in `src/OpenGold.Rules.Srd5/src/combat_grid.h` | `opengold_combat_grid_tests`; [transit](UNCONSCIOUS-TRANSIT.md) |
 | Spell table and weapon/armor rules | `src/OpenGold.Rules.Srd5/src/spell_table.h`, `weapons.h`, `armor.h` | `opengold_spell_component_tests`, `opengold_weapon_catalog_tests`, `opengold_armor_catalog_tests` |
@@ -30,7 +30,7 @@ and commands. C++20/RAII throughout; no new stack or general rules framework.
 
 ## Local build environment
 
-- Windows and macOS are both supported; main build `build` (the `default`
+- Windows, macOS and Linux are supported; main build `build` (the `default`
   preset), demo build `build/godot` (Windows) or `build/sprite-demo` (macOS).
 - Godot `/Applications/Godot_mono.app/Contents/MacOS/Godot`.
 - Main project `src/OpenGoldBox/godot`; original assets in `OPENGOLD_GAME_DIR`.

@@ -22,7 +22,7 @@ see [Armor](ARMOR.md). Slow Fall is dropped (SRD-DECISIONS).
 
 ## Levels 2–4
 
-- Monks now advance to level 4.
+- Monks advance to level 15 ([Levels 5–15](#levels-515)).
 - **Monk's Focus** (level 2): Focus Points equal to the Monk level, all back
   on a Short or Long Rest. They share the Action Surge store, which no Monk
   has, so vitals and checkpoints keep their format. From the Bonus Action list:

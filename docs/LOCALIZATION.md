@@ -11,10 +11,9 @@ From **cmd.exe**:
 
 ```bat
 win-package\opengoldbox.exe --reset-lang
-win-package\opengoldbox.exe --reset-lang
 ```
 
-`--reset-lang` opens a centered language dialog before the optional splash screens.
+`--reset-lang` opens a centered language dialog before the title screens.
 Select **English** or **Español** with the mouse or arrow keys, then press Enter
 or **Continue** (shown as **Continuar** in Spanish). Highlighting a language
 immediately translates the dialog title, instructions, button and any error into
@@ -142,7 +141,7 @@ selects only the lettering texture; both Spanish screens retain the same
 background and the existing 0.6-second text fades. Spanish uses the approved
 title **Estanque de Resplandor**. These are transparent 1672 × 941 source PNGs,
 displayed proportionally in the 1920 × 1080 viewport, without warping or local
-resampling. Like the existing splash PNGs, they remain local assets under the
+resampling. Like the existing splash PNGs, they are committed, force-added past the
 repository's PNG ignore rule. See
 [Spanish splash provenance and prompts](../art/OpenGoldBoxScreens.spanish-prompts.md).
 

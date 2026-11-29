@@ -112,8 +112,8 @@ it was saved with, and the game's log names both files and says why.
 ## Validation
 
 Native party tests cover every enabled catalog combination, equipment changes
-for PCs and NPCs, fallback, saved-body preference and campaign save/load. With
-`OPENGOLD_GAME_DIR` set, they also compare both showcase poses and verify that
+for PCs and NPCs, fallback, saved-body preference and campaign save/load. When
+they find Pool of Radiance's files, they also compare both showcase poses and verify that
 original encounter-creature art remains unchanged.
 
 After building, run this original-data integration check from PowerShell:

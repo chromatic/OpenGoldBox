@@ -211,7 +211,8 @@ checks malformed/truncated DAX data, RLE boundaries, duplicate IDs, both attack
 slots, signed bonuses, exceptional strength boundaries, DEX penalties, CON
 class caps, item templates, carried/readied equipment, cursed shields,
 protection items, charge bytes, unknown effects, missing assets and bank joins.
-Setting `OPENGOLD_GAME_DIR` additionally checks all 172 installed records and
+When the tests find Pool of Radiance's files, as the game finds them, they
+also check all 172 installed records and
 specific troll, fighter-equipment and Hassad values.
 
 ## Command-line inspection
@@ -224,7 +225,8 @@ From the repository root on Windows:
 ```
 
 Omit the name to list every record. `opengold_creatures` is also a normal
-CMake target on other platforms. To enable installed-game tests:
+CMake target on other platforms. To have the installed-game tests look in a
+folder first:
 
 ```powershell
 $env:OPENGOLD_GAME_DIR = "D:\path\to\POOLRAD"

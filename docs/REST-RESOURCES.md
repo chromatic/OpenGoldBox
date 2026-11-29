@@ -88,8 +88,7 @@ A multiclass character's Hit Point Dice of different sizes are spent largest
 first ([MULTI-1](SRD-DECISIONS.md#multi-1-2026-11-05-multiclassing)). Other class
 pools, exhaustion, maximum-HP reductions,
 species-specific rest features remain their named issues. An interrupted rest
-grants nothing and cannot be resumed. Unverified original probabilistic
-encounter profiles remain unsupported.
+grants nothing and cannot be resumed.
 
 ## Architecture and API
 
@@ -148,10 +147,9 @@ restoration remains available for load and campaign event rollback; the spending
 flow never uses it for cancellation.
 
 `RolfTourSession::camp(kind)` runs original ECL entry 2 for both kinds. Forbidden
-camping grants nothing. Supported interruption profiles (New Phlan's city watch
-and the Slums street) advance time to the interrupting step and run entry 3,
-granting no recovery or spending session. Other probabilistic profiles remain
-explicitly unsupported and roll back. Safe camp
+camping grants nothing. An interruption (New Phlan's city watch, a Slums
+street or any other area's profile) advances time to the interrupting step and
+runs entry 3, granting no recovery or spending session. Safe camp
 completes the requested kind. Camp [C] offers the approved Short/Long Rest picker; the original paid inn PROGRAM 9 still requests Long
 Rest. Failed inn continuations restore the entire event, including payment,
 resources, cooldowns, time and RNG. See [recovery mappings](RECOVERY.md).
@@ -159,7 +157,6 @@ resources, cooldowns, time and RNG. See [recovery mappings](RECOVERY.md).
 A rest has no persistent activity: the camp and inn services call the one-step
 `rest(kind)`, and an interruption advances only its own time and grants nothing
 ([SIMPLIFY-1](SRD-DECISIONS.md#simplify-1-2026-09-30-tabletop-time-and-body-simulation)).
-Unknown probabilistic profiles never silently substitute an uninterrupted rest.
 
 ## Persistence
 

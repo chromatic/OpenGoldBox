@@ -64,8 +64,8 @@ party is as fast as the monsters) or an order to leave (Leave ends the meeting,
 Stay or Fight starts one). The best outcome, the leader's advice, needs a
 reaction total over 95: Charisma 19 or more with an Abusive parley. Pre-combat escape is separate from fleeing during combat, which follows the
 original: move a member off the field's edge
-([FLEE-1](SRD-DECISIONS.md#flee-1-2026-10-08-fleeing-a-fight-as-the-original-game-did)). Supported modern profiles have no original party surprise
-modifiers. Surprise rolls share the checkpointed ECL random stream; the resulting
+([FLEE-1](SRD-DECISIONS.md#flee-1-2026-10-08-fleeing-a-fight-as-the-original-game-did)). As in the original, a Ranger in the party lowers
+the party's chance of being surprised. Surprise rolls share the checkpointed ECL random stream; the resulting
 surprise uses initiative disadvantage in the selected SRD module. Original
 movement thresholds use the explicit conversion 30 modern feet = 12 original
 movement units for the menu's escape check.
@@ -199,7 +199,7 @@ must equal the same continuation without a reload.
 
 From PowerShell, build with `.\build-opengoldbox.cmd`. Run
 `.\demos\review-character.cmd --expedition-check` for the visible automated trip and
-`user-data/slums-battlefield.png` capture. The fixture is six equipped level-four
+`checks/slums-battlefield.png` capture in the user data folder. The fixture is six equipped level-four
 fighters with explicitly confirmed Defense; it does not demonstrate that six
 new level-one characters can defeat
 every original roaming group. Normal play uses `.\demos\review-character.cmd`.

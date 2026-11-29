@@ -37,7 +37,7 @@ save retains the defeated campaign; a confirmed valid load replaces it and
 removes the old combat scene. Standalone combat demos retain their restart controls.
 
 Run `.\demos\review-character.cmd --defeat-check` for the automated loss/reload/exit
-check and a capture at `user-data/party-defeat.png`. It uses an isolated save
+check and a capture at `checks/party-defeat.png` in the user data folder. It uses an isolated save
 profile. The [first Slums expedition](EXPEDITION.md) connects original district
 travel, automatic combat, original tactical geometry and persistent rewards.
 
@@ -287,13 +287,13 @@ live vitals into combat. The SRD session owns turn state and exposes an opaque,
 versioned resource continuation for each actor in its snapshot.
 
 `CombatDemo` synchronizes accepted combat changes into the party. Campaign
-victories award 300 XP once under a stable encounter key; a character with
+victories award each fight's experience once under a stable encounter key; a character with
 enough XP advances when the player chooses Advance
 ([ADVANCEMENT](ADVANCEMENT.md)), up to level 15. Original rewards require explicit mappings. Roster, shop,
 equipment and script writes are locked during combat. When combat finishes,
 editing resumes; no fresh HP or spell resources are granted on the next fight.
-The module identity is in `srd5.cpp` (0.6.268 as of 2026-10-30), and the
-combat checkpoint format (71) includes character recipes. Old module saves fail the identity check explicitly.
+The module identity is in `srd5.cpp` (0.6.275 as of 2026-11-29), and the
+combat checkpoint format (77) includes character recipes. Old module saves fail the identity check explicitly.
 [Campaign file saves](SAVES.md) now retain the complete supported party and idle New Phlan state. Native `PartyState` checkpoints remain the in-session rollback mechanism. Pending dialogue/services and combat are not campaign save boundaries.
 
 ## ECL adapter
@@ -375,7 +375,7 @@ The Godot acceptance route uses the actual installed original town shop and
 native control callbacks, then equips and fights with that same party:
 
 ```powershell
-godot --headless --path demos/godot res://scenes/character_creation.tscn -- --party-check
+godot --headless --path src/OpenGoldBox/godot res://scenes/character_creation.tscn -- --party-check
 ```
 
 For local screenshots, omit `--headless` and append `--capture`. Inspect at

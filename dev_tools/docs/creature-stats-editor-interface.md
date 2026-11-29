@@ -177,7 +177,7 @@ instructions. An override replaces what that instruction loads:
   tool lists them as read-only.
 
 **The game** applies the override where `LOAD MONSTER` stages creatures
-(`RolfTourSession::handle_town_host`, `phlan_session.cpp`), before the
+(`EncounterHost::load_monster`, `encounter_host.cpp`), before the
 encounter is sized. The record's conversion, gear and art are the new
 record's. A missing file means no overrides. The loader refuses, naming the
 site: an unknown format, a malformed site, a site twice, a count outside 1-250,
@@ -386,7 +386,8 @@ build/macos-universal/opengold_import_edits [--check] [--repo DIR] [--edits FILE
 
 - `--check` reports what an import would do and writes nothing: the tool runs
   it to show the user the result before saving (requirement 19).
-- `GAME_DIR` (default `$OPENGOLD_GAME_DIR`) is the player's install. With it the
+- `GAME_DIR` (default the Pool of Radiance folder the game finds,
+  `OPENGOLD_GAME_DIR` looked in first) is the player's install. With it the
   importer also loads the game's areas from the original's files, so a fight
   override, a chance or a record the player's scripts do not match is refused
   at import. Without it those checks wait until the game starts.

@@ -70,8 +70,8 @@ snapshots and failed original events cannot partially advance recovery.
 
 ## Persistence
 
-In **OGCOMBAT 40**, each actor row stores the remaining death-save and
-Stable-recovery milliseconds after its Hit Dice count. **SRD11** vital
+In **OGCOMBAT 77**, each actor row stores the remaining death-save and
+Stable-recovery milliseconds after its Hit Dice count. **SRD13** vital
 continuation carries both clocks alongside existing pools, counters, Hit Dice
 and FX9 effects. **PC44** includes the fixed Dwarf resistance grant;
 see [typed damage](DAMAGE.md).
@@ -114,11 +114,11 @@ Scope review confirms C++20/RAII, borrowed synchronous views and unchanged UI
 controls/layout. The increment changed no save schemas and introduced no
 load-time recovery.
 
-The combat checkpoint stores sourced Temporary HP after the recovery clocks; SRD11
+The combat checkpoint stores sourced Temporary HP after the recovery clocks; SRD13
 carries both. Natural recovery and death-save healing retain the pool. See
 [Temporary HP](TEMPORARY-HP.md).
 
-SIMPLIFY-1 evidence: `death_saves_at_victory` and `campaign_death_saves` in
-`opengold_posture_tests` check the combat-end rolls and log lines, and that
+SIMPLIFY-1 evidence: `bandaged_at_victory` and `campaign_death_saves` in
+`opengold_posture_tests` check the bandaging at victory and its log lines, and that
 combat keeps turn-entry saves; `opengold_campaign_recovery_tests` checks the
 immediate outside-combat resolution with fixed rolls and RNG values.

@@ -24,7 +24,8 @@ in a row below the existing combat buttons. The original choices are Dash and Di
 standard control styling, labels and keyboard focus are retained. Unavailable
 use is disabled, including off-turn, spent Bonus Actions and pending decisions.
 The existing A/Space action cycle also exposes the two commands. No combat save
-controls are added; player saves remain at camp or an inn.
+controls are added; player saves stay outside combat
+([SAVE-1](SRD-DECISIONS.md#save-1-2026-10-25-save-wherever-exploration-is-idle)).
 
 The rules module owns eligibility and spending. Both commands preserve the
 ordinary Action. Bonus Dash can combine with Action Dash, adds current Speed

@@ -117,9 +117,9 @@ The tool needs the GitHub CLI logged in (`gh auth login`).
 
 - Before starting a task, claim it from your worktree: the task, its work
   issue, the areas it touches (files, folders or systems) and the shared
-  numbers it will raise (campaign format, rules version, combat format). Pass
+  numbers it will raise (save version, rules version). Pass
   your ListAgents name so others can message you:
-  `tools/session_board.py claim --name opengold-08 --task "Wand traps" --issue 4 --areas "src/OpenGold.Core/src/phlan_session.cpp, Kovel Mansion" --versions "campaign format"`
+  `tools/session_board.py claim --name opengold-08 --task "Wand traps" --issue 4 --areas "src/OpenGold.Core/src/phlan_session.cpp, Kovel Mansion" --versions "save version"`
   This opens the claim's own issue, even when the work has an issue of its own.
 - The board knows a Claude session by its session id and its worktree. Agents
   share their session's id, so each agent, in its own worktree, holds its own

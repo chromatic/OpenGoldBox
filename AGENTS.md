@@ -41,7 +41,7 @@ The tool needs the GitHub CLI logged in (`gh auth login`).
   sessions' claims.
 - Claim the task from your worktree before changing files, naming the work
   issue if there is one, the areas it touches and the shared numbers it will
-  raise (campaign format, rules version, combat format):
+  raise (save version, rules version):
   `tools/session_board.py claim --agent codex --task "Frog art" --issue 12 --areas "data/monsters, dev_tools/combat_sprite_catalog/json/cpic4_dax_18.json"`
   This opens the claim's own issue, even when the work has an issue of its own.
 - An overlap is a warning, not a block: message the other session or tell

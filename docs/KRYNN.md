@@ -11,8 +11,10 @@ also reaches its authored ending, with all six imported PCs alive and a
 byte-identical ordinary winning-save roundtrip. Its native integration,
 application and Linux package checks pass. See the implementation records for
 [Champions](games/champions.md), [Death Knights](games/death-knights.md) and
-[playability](PLAYABILITY.md). Dark Queen follows Death Knights; the current
-task does not authorize SRD work or delegation.
+[playability](PLAYABILITY.md). Dark Queen's fresh earned route from the Death
+Knights winners also reaches its victory and epilogue, all six PCs alive
+([Dark Queen](games/dark-queen.md)); the current task does not authorize SRD
+work or delegation.
 
 ## Where the files are
 

@@ -130,8 +130,8 @@ Art loads from the Pool of Radiance folder the game finds
     with their labels below the images.
 
 The game's creation screen has no title band and no right-hand preview pane;
-the step list and the page fill the window. The reference demo keeps its
-preview pane, where its portrait controls stay available on every page.
+the step list and the page fill the window. The demo launcher opens this same
+screen.
 
 **Back** preserves selections and allows earlier edits. Derived scores and HP
 update from the current choices. **Start over** clears the single character.
@@ -363,7 +363,8 @@ The completed sheet is checked against the reusable character and inventory. But
 and list selections use injected viewport mouse input; name entry uses keyboard
 events. Background controls also exercise their native selection signals.
 For local screenshots of attributes, appearance and the sheet, omit
-`--headless` and append `--capture`. Captures go to ignored `user-data/` files.
+`--headless` and append `--capture`. Captures go to `checks/` in the user data
+folder.
 ## Future class planning foundation
 
 The native draft retains multiple desired class IDs separately from its one

@@ -1,7 +1,9 @@
 # Training halls
 
 New Phlan has four training halls, one for each of Pool of Radiance's class
-groups. In OpenGoldBox a hall does not raise levels: characters level up from
+groups. Under the original rules a hall trains as the original's does
+([original rules](ORIGINAL-RULES.md)). Under the SRD rules a hall does not raise
+levels: characters level up from
 the roster's Advance button anywhere, as in other D&D games. A hall instead
 sells **sessions of experience** and teaches **skill lessons**, all paid from
 the party's gold.
@@ -178,7 +180,7 @@ The user decided, departing from the original
   the same order. `RulesModule::hall_training_options` and `train_at_hall`;
   the rules reject a second lesson at one level, a duplicate and Expertise
   without proficiency. `Character::hall_training()` is the saved history.
-- The town: `RolfTourSession::open_hall` handles `PROGRAM 0` (the script's
+- The town: `HallService::open_hall` handles `PROGRAM 0` (the script's
   class word is at `ecl_training_hall_name`, `0x982C`); `show_hall` and
   `choose_at_hall` run the list. Its dialogue and choices are
   `TourSnapshot::host_dialogue` and `host_choices`, messages the view

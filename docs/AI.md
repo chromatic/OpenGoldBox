@@ -8,7 +8,7 @@ engine did, and where we depart from it. The choices are recorded in
 computer had never used.
 
 Sources: our policy is `choose_from` and `choose_in_sight` in
-`src/OpenGold.Core/src/combat_demo.cpp`, driven by `CombatView` in
+`src/OpenGold.Core/src/combat_player.cpp`, driven by `CombatView` in
 `src/OpenGoldBox/combat_view.cpp`; the rules module decides morale, forced
 movement and the order of every menu, and gives the policy the facts below.
 The original is read from coab, the Curse of the Azure Bonds reimplementation
@@ -273,7 +273,7 @@ spells that make sense, at random, cast from its lowest slot:
 - **a spell that needs Concentration waits while the caster holds one.**
 
 The priorities follow the original's table where it has the spell, and its
-nearest kin where it does not (`ai_spells` in `combat_demo.cpp`). Spirit
+nearest kin where it does not (`ai_spells` in `combat_player.cpp`). Spirit
 Guardians (5) and Dispel Magic (4), which a Priest casts (Grishnak, CADORNA-1),
 have their nearest kin's place. A monster's daily innate spells are cast like
 slot spells, spending a daily use; a Priest's Divine Aid casts its spells as a

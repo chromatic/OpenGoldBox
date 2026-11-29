@@ -52,7 +52,8 @@ it needs, so what is on screen shares the table out:
 | 32–255 | A picture (`PIC1`, `BIGPIC1`); a sprite carries the same run, but the game sets only 176–255 from it |
 
 Our decoders keep each picture's indices and its run of colors as they are
-(`VgaPicture`, `VgaAnimation`); turning them into screen colors comes later.
+(`VgaPicture`, `VgaAnimation`); `vga_color_table` and `vga_rgba` turn them
+into screen colors.
 
 ### Still pictures
 

@@ -116,7 +116,7 @@ rest-completion precision. Effect processing orders simultaneous events by entit
 and application ID so different time-update sizes preserve RNG continuation.
 
 Rules 0.5.0 adds Blinded through the blindness option of Blindness/Deafness.
-The combat checkpoint (`OGCOMBAT 74`) stores all effect applications, timers, presentation
+The combat checkpoint (`OGCOMBAT 77`) stores all effect applications, timers, presentation
 facing, pending movement reactions, involuntary allied overlap, remaining Hit Dice, mortality recovery clocks and sourced Temporary HP.
 Movement queues retain their saved progress; future weapon attacks use
 the corrected [Heavy requirements](HEAVY-WEAPONS.md). The
@@ -714,7 +714,7 @@ C++20 rules modules emit engine-independent message templates and literal values
 Stable identifiers, saved names and campaign state do not depend on language.
 Scene-authored text is translated once before native refresh methods take over.
 
-`--reset-lang` opens a centered modal before the optional splashes, with English and
+`--reset-lang` opens a centered modal before the titles, with English and
 Español rows, mouse/arrow-key selection and Enter or the translated Continue button
 to confirm. Highlighting a row previews the dialog text in that language while
 language names retain their native spelling. Only confirmation changes the

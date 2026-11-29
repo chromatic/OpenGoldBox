@@ -147,9 +147,10 @@ The Cleric advances to the game's cap of 15
   player, the most hurt allies first, as the caster's choice of creatures in
   the Sphere would be.
 - **Greater Restoration** (Action, touch): the A cycle offers what afflicts an
-  ally: **Charmed** (also ends a domination) or **curse** (Bestow Curse,
-  Hex). Exhaustion, ability score and Hit Point maximum reductions and
-  Petrified have nothing to act on yet.
+  ally: **Charmed** (also ends a domination), **curse** (Bestow Curse,
+  Hex), **Hit Point maximum** (Harm, a Wight's Life Drain), **Petrified** or
+  **Befuddlement**. Exhaustion and ability score reductions have nothing to
+  act on yet.
 - **Contagion** (Action, touch): one entry per ability; a creature that fails
   a Constitution save takes 11d8 Necrotic damage and is Poisoned, with
   Disadvantage on that ability's saves. It saves again at the end of each of
@@ -179,9 +180,9 @@ The Cleric advances to the game's cap of 15
 - **Create Undead** (a minute's casting, 10 feet): as Animate Dead, chosen
   one corpse at a time: up to three corpses rise as Ghouls (four from a
   level-7 slot, five from a level-8 one), at any hour (LEVELS-3). The Ghoul is
-  the SRD stat block: two Bites, each 1d6 + 2 Piercing and 1d6 Necrotic; its
-  paralyzing Claw, a second action, is left out. Ghasts and Wights have no
-  stat blocks in the game yet.
+  the SRD stat block: two Bites, each 1d6 + 2 Piercing and 1d6 Necrotic, or
+  its Claw at a creature it can paralyze. Ghasts have no stat block in the
+  game yet; Create Undead does not raise Wights.
 - **Harm** (Action, 60 feet): a Constitution save against 14d6 Necrotic
   damage; on a failure the Hit Point maximum drops by the damage taken, never
   below 1, until Greater Restoration ends it ("Greater Restoration: Hit Point

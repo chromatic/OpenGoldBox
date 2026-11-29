@@ -34,9 +34,7 @@ confirmation and campaign reconstruction preserve its source and level.
 Duplicate grants and acquisitions reject. The feature/feat foundation remains
 the authority for entitlement and repeatability.
 
-This closes the feat's behavior, not all granting packages. A Human may also
-take it as its Versatile Origin feat (#71); unfinished starting-class choices remain #84–164, and
-the remaining Soldier package remains #64. Extra Attack and other features
+A Human may also take it as its Versatile Origin feat (#71). Extra Attack and other features
 that add attacks are implemented separately. The once-per-turn spent
 flag is already part of combat state; those features must respect it.
 
