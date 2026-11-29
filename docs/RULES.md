@@ -141,7 +141,7 @@ Deterministic SplitMix64 dice and stable initiative tie ordering make a seed plu
 the same accepted command sequence reproducible. Checkpoints include the RNG,
 turn budgets, HP, slots, death saves and unfinished opportunity reactions.
 
-Rules module **0.6.275** writes **OGCOMBAT 77**, including an
+Rules module **0.6.276** writes **OGCOMBAT 77**, including an
 involuntary shared-space marker, remaining Hit Dice, recovery clocks and sourced Temporary HP.
 A saved leave-reach queue retains its order, partially resolved position and
 deterministic continuation. Older formats and other module or content identities
@@ -376,3 +376,9 @@ source-owned Fire Bolt, Poison Spray, Ray of Frost and Shocking Grasp choices.
 PC28 validates access and Charisma attacks. Existing Spell Choices/Spell/Cast
 controls are reused under Q27; save schemas stay unchanged.
 Full Sorcerer spellcasting and Innate Sorcery remain #132.
+
+Rules 0.6.276 makes a Berserker's [Mindless Rage](BARBARIAN.md) end every charm
+and fear it enters with, monsters' (a Mummy's Dreadful Glare) and spells'
+(Eyebite, Conjure Fey, Dominate, Irresistible Dance) included, and lets an
+attacker with Truesight (True Seeing, Witch Sight) ignore
+[Blur](WIZARD.md#blur-mirror-image-and-magic-weapon). Save formats stay unchanged.

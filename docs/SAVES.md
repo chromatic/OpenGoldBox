@@ -108,7 +108,7 @@ migrated, and no older layout is read.
 
 Only the save version decides whether a save loads. A save keeps the rules
 it was made under (`rules::Identity`: module, version, content; currently
-`opengold.srd5` 0.6.275, `content.identity` in `srd5.cpp`), but the loader
+`opengold.srd5` 0.6.276, `content.identity` in `srd5.cpp`), but the loader
 checks only the module (the original rules or the SRD's), which picks
 the rules that read it; a new rules version or new game data (monsters,
 spells, prices) refuses nothing. The installed original files are still

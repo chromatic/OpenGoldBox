@@ -674,8 +674,9 @@ baseline), and `tests/wizard_choices_view_tests.gd`.
 ## Blur, Mirror Image and Magic Weapon
 
 - **Blur** (level 2, self, Concentration up to 1 minute): attack
-  rolls against the Wizard have Disadvantage. No creature has Blindsight or
-  Truesight yet, so none ignores it.
+  rolls against the Wizard have Disadvantage, except from an attacker with
+  Truesight: True Seeing, or Witch Sight within 30 feet. No creature in the
+  game has Blindsight yet.
 - **Mirror Image** (level 2, self, 1 minute): three duplicates, shown as
   "Mirror Image (3 duplicates)". Each hit rolls a d6 per duplicate left; any 3
   or higher and a duplicate takes the hit instead and vanishes. A Blinded

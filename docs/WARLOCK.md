@@ -138,7 +138,8 @@ The Warlock advances to level 15, the cap
   - **Devouring Blade** (12, Thirsting Blade): three attacks with the pact
     weapon.
   - **Witch Sight** (15): Truesight to 30 feet: Invisible creatures there are
-    seen, and magical Darkness there hides nothing from the Warlock.
+    seen, magical Darkness there hides nothing from the Warlock, and its
+    attacks there ignore Blur.
   - **Gift of the Protectors** (9, Pact of the Tome): every party member
     counts as written in the Book of Shadows, which is not modeled (TOME-1,
     LEVELS-5). The first one dropped to 0 Hit Points but not killed outright

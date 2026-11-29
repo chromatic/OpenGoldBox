@@ -198,7 +198,7 @@ The Cleric advances to the game's cap of 15
   not Blinded on a success. While it lasts, **Sunbeam: a new Line** (a Magic
   action, no slot) fires another. Its sunlight has nothing to act on yet.
 - **True Seeing** (Action, touch, 1 hour): the creature sees Invisible and
-  hidden creatures and through magical Darkness.
+  hidden creatures and through magical Darkness, and its attacks ignore Blur.
 - **Word of Recall** (camp): cast from the Camp dialog's Cast / Use list. On
   the square where the party just used the Temple of Tyr (or another temple
   of New Phlan) it prepares the party's sanctuary; anywhere else it takes the
