@@ -10,7 +10,10 @@ extends SceneTree
 # must reach exploring with the same six. --menu=<folder> instead begins the
 # game as a player does: OpenGoldBox's title, Pick game, the game's title,
 # its menu's Play with Default Party and the original rules. --fight then
-# requires the opening's text to lead into its fight.
+# requires the opening's text to lead into its fight. --fault drives the
+# opening's Continue button past the window in front of it, which no player can
+# do, so the game stops on its own fault: the fault is shown without the advice
+# to choose another data folder, which belongs to a game that could not load.
 
 var folder := ""
 var opening := ""
@@ -18,6 +21,7 @@ var save_name := ""
 var loading := false
 var from_menu := false
 var fight := false
+var fault := false
 # A failed requirement ends the check: the steps after it must not report it
 # passed, which quit(1) alone does not stop.
 var failed := false
@@ -32,6 +36,7 @@ func _initialize() -> void:
 		if arg.begins_with("--save-as="): save_name = arg.trim_prefix("--save-as=")
 		if arg.begins_with("--load-save="): loading = true
 		if arg == "--fight": fight = true
+		if arg == "--fault": fault = true
 	call_deferred("run_checks")
 
 func require(condition: bool, message: String) -> void:
@@ -142,6 +147,22 @@ func begin_fight() -> void:
 	var shown: String = town().find_child("Dialogue", true, false).get_parsed_text()
 	require(combat != null and combat.visible, folder + "'s opening must begin its fight: " + shown)
 
+# Presses Continue itself, behind any window in front of it, until the game
+# stops on the fault that leaves.
+func see_fault() -> void:
+	var progress: Label = town().get_node("%Progress")
+	for attempt in range(600):
+		await process_frame
+		if progress.text == "Stopped": break
+		var continue_button: Button = town().get_node("%Continue")
+		if continue_button.visible and not continue_button.disabled:
+			continue_button.pressed.emit()
+			await settle()
+	var shown: String = town().find_child("Dialogue", true, false).get_parsed_text()
+	require(progress.text == "Stopped", folder + " must stop on its fault: " + shown)
+	require(not shown.contains("--reset-game-path"),
+		"A loaded game's fault must not send the player to choose a data folder: " + shown)
+
 # Saves from exploring once the opening's text allows it (the save screen
 # does not open during an event), continuing the text until then.
 func save_as(name: String) -> void:
@@ -179,6 +200,12 @@ func run_checks() -> void:
 	if failed: return
 	if loading:
 		print("Default party passed: " + folder + " continued from its save with " + str(names) + ".")
+		quit(0)
+		return
+	if fault:
+		await see_fault()
+		if failed: return
+		print("Default party fault passed: " + folder + " showed its own fault.")
 		quit(0)
 		return
 	var shown := await see_opening()
