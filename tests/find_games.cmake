@@ -33,3 +33,12 @@ endforeach()
 if(DEFINED game_folder_POOLRAD)
     set(ENV{OPENGOLD_GAME_DIR} "${game_folder_POOLRAD}")
 endif()
+# Once HOME moves, the game's own search sees only the check's home; it looks
+# in the folder holding Pool of Radiance's instead, as a player's
+# OPENGOLD_GOLDBOX_DIR would name it, unless that variable already names one.
+# Never the player's home itself: with HOME moved, the search would not know
+# its Library, Documents and Desktop as folders to stay out of.
+if("$ENV{OPENGOLD_GOLDBOX_DIR}" STREQUAL "" AND DEFINED game_folder_POOLRAD)
+    get_filename_component(found_games_folder "${game_folder_POOLRAD}" DIRECTORY)
+    set(ENV{OPENGOLD_GOLDBOX_DIR} "${found_games_folder}")
+endif()

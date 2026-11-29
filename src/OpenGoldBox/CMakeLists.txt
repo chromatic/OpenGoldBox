@@ -303,6 +303,7 @@ if(OPENGOLD_BUILD_TESTS)
         "-DSCRIPT=${PROJECT_SOURCE_DIR}/tests/ship_combat_view_tests.gd"
         "-DEXPECTED=Ship combat view checks passed" -DTEST_TIMEOUT=150
         "-DARGS=--fixtures=${PROJECT_BINARY_DIR}/countdown-ship-fixtures"
+        "-DGAME_FINDER=$<TARGET_FILE:opengold_census>"
         "-DUSER_HOME=${CMAKE_BINARY_DIR}/godot-home/ship_combat"
         -P "${PROJECT_SOURCE_DIR}/tests/run_godot_test.cmake")
     set_tests_properties(opengold_godot_ship_combat PROPERTIES

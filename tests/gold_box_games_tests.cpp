@@ -12963,9 +12963,11 @@ bool walk_census(GoldBoxGame game, bool route, CurseProgress progress = CursePro
             const auto source = std::getenv(earned_dark_queen ? "OPENGOLD_DEATH_KNIGHTS_WINNERS"
                                                               : "OPENGOLD_CHAMPIONS_WINNERS");
             check(source && *source, "The earned campaign needs its actual Champions winners");
-            const auto previous_folder = folder.parent_path() / (earned_dark_queen ? "DKK" : "COK");
             const auto previous = earned_dark_queen ? GoldBoxGame::death_knights_of_krynn
                                                     : GoldBoxGame::champions_of_krynn;
+            // Found as the game finds it: the earlier game's folder need not sit beside this one.
+            const auto previous_folder = opengold::test::installed_game_folder(previous);
+            check(!previous_folder.empty(), "The earned campaign needs the earlier game's files");
             const auto previous_creation =
                 opengold::original::character_rules(opengold::original::default_aging, previous);
             const auto previous_rules = opengold::original::rules_module(
@@ -13024,7 +13026,9 @@ bool walk_census(GoldBoxGame game, bool route, CurseProgress progress = CursePro
             // The winning party Gateway's earned ending banked at its win
             // (OPENGOLD_WINNERS_SAVE), an ordinary save of Gateway's files.
             const auto bytes = opengold::read_campaign_file(source);
-            const auto gateway_folder = folder.parent_path() / "GATEWAY";
+            // Found as the game finds it: Gateway's folder need not sit beside Treasures'.
+            const auto gateway_folder =
+                opengold::test::installed_game_folder(GoldBoxGame::gateway_to_the_savage_frontier);
             const auto gateway_content = opengold::load_original_content(
                 gateway_folder, GoldBoxGame::gateway_to_the_savage_frontier);
             const auto gateway_module = opengold::original::rules_module(gateway_content);
