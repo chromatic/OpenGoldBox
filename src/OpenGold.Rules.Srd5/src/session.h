@@ -1530,6 +1530,8 @@ class Session final : public CombatSession
                              int total) const;
     // Mindless Rage (Berserker 6): raging, immune to Charmed and Frightened.
     [[nodiscard]] bool mindless(const Actor &a) const;
+    // Whether Mindless Rage keeps a charm (or a fear) off the target; logs it.
+    [[nodiscard]] bool shrugs_off(const Actor &target, bool fear);
     int frenzy_damage(Actor &berserker, bool critical);
     // Enlarge or Reduce changes a weapon hit's damage.
     int resized_damage(const Actor &a, int amount);

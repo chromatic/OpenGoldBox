@@ -379,6 +379,8 @@ Full Sorcerer spellcasting and Innate Sorcery remain #132.
 
 Rules 0.6.276 makes a Berserker's [Mindless Rage](BARBARIAN.md) end every charm
 and fear it enters with, monsters' (a Mummy's Dreadful Glare) and spells'
-(Eyebite, Conjure Fey, Dominate, Irresistible Dance) included, and lets an
+(Eyebite, Conjure Fey, Dominate, Irresistible Dance) included, makes the raging
+Berserker immune to all of them and to Fear and Hypnotic Pattern, and lets an
 attacker with Truesight (True Seeing, Witch Sight) ignore
-[Blur](WIZARD.md#blur-mirror-image-and-magic-weapon). Save formats stay unchanged.
+[Blur](WIZARD.md#blur-mirror-image-and-magic-weapon). Save formats stay
+unchanged.
