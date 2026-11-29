@@ -69,22 +69,27 @@ KrynnOrders krynn_orders(const CharacterSheet &sheet)
     return {n.deity, n.robe_order, n.knight_order};
 }
 
-std::optional<std::string_view> krynn_item_refusal(const CharacterSheet &sheet,
-                                                   const por::ItemRecord &item)
+// The message the original shows for a refusal (each game's ToggleReadyItem),
+// but for a taken place: the original names the item readied there, which
+// this message, translated whole, cannot.
+std::string_view refusal_message(ReadyRefusal refusal)
 {
-    const auto game = game_of(sheet.identity);
-    if (!krynn_game(game))
+    switch (refusal)
     {
-        return std::nullopt;
+    case ReadyRefusal::wrong_class:
+        return "Wrong Class";
+    case ReadyRefusal::kender_only:
+        return "Usable Only By Kender";
+    case ReadyRefusal::wrong_magical_order:
+        return "Wrong Magical Order";
+    case ReadyRefusal::thief_level_too_low:
+        return "Thief Level Too Low";
+    case ReadyRefusal::place_taken:
+        return "Already using another item there";
+    case ReadyRefusal::hands_full:
+        return "Your hands are full!";
     }
-    const auto &numbers = original_numbers(sheet);
-    if (game == GoldBoxGame::death_knights_of_krynn && item.type == 39 &&
-        numbers.class_levels[static_cast<std::size_t>(ClassSlot::thief)] >= 10)
-    {
-        return std::nullopt;
-    }
-    return champions_ready_refusal(item, record_race(static_cast<Race>(numbers.race), game),
-                                   numbers.robe_order);
+    return "Wrong Class";
 }
 
 std::optional<int> class_experience(const CharacterSheet &sheet, ClassSlot slot, int level)
@@ -274,6 +279,17 @@ ClassLevels usable_class_levels(const CharacterSheet::Original &numbers)
         levels[at] += earlier > 0 && earlier < highest ? earlier : 0;
     }
     return levels;
+}
+
+// What the original's ready check reads of the character (item_user).
+ItemUser sheet_item_user(const CharacterSheet &sheet)
+{
+    const auto &numbers = original_numbers(sheet);
+    const auto game = game_of(sheet.identity);
+    return {usability_of(usable_class_levels(numbers), game),
+            record_race(static_cast<Race>(numbers.race), game),
+            static_cast<unsigned>(numbers.robe_order),
+            numbers.class_levels[static_cast<std::size_t>(ClassSlot::thief)]};
 }
 
 // The sheet's numbers that follow from its class levels, worked out again.
@@ -1093,12 +1109,6 @@ std::vector<CarriedItem> OriginalModule::readied(std::span<const std::string> ge
 
 namespace
 {
-// The usability bits of the character's classes (usability_of).
-std::uint8_t usability(const CharacterSheet &sheet)
-{
-    return usability_of(usable_class_levels(original_numbers(sheet)), game_of(sheet.identity));
-}
-
 int descending_ac(int ascending_ac)
 {
     return static_cast<int>(
@@ -1149,12 +1159,7 @@ unsigned OriginalModule::carrying_capacity_pounds(const CharacterSheet &sheet) c
 
 bool OriginalModule::can_use_item(const CharacterSheet &sheet, std::string_view key) const
 {
-    const auto item = item_for(key);
-    if (krynn_item_refusal(sheet, item.item))
-    {
-        return false;
-    }
-    return (item.type.class_restrictions & usability(sheet)) != 0;
+    return !class_refusal(item_for(key), sheet_item_user(sheet), game_of(sheet.identity));
 }
 
 // A Ring of Wizardry taken off (viewchar.pas, ToggleItemEffect): of the
@@ -1249,10 +1254,6 @@ EquipmentChange OriginalModule::equipment_change(const CharacterSheet &sheet,
         }
         return change;
     }
-    if (const auto refusal = krynn_item_refusal(sheet, chosen.item))
-    {
-        throw std::runtime_error(std::string(*refusal));
-    }
     std::vector<CarriedItem> others;
     for (unsigned n = 0; n < candidates.size(); ++n)
     {
@@ -1263,12 +1264,9 @@ EquipmentChange OriginalModule::equipment_change(const CharacterSheet &sheet,
         }
     }
     if (const auto refusal =
-            readying_refusal(chosen, others, usability(sheet), game_of(sheet.identity)))
+            readying_refusal(chosen, others, sheet_item_user(sheet), game_of(sheet.identity)))
     {
-        throw std::runtime_error(*refusal == ReadyRefusal::wrong_class ? "Wrong class"
-                                 : *refusal == ReadyRefusal::hands_full
-                                     ? "Your hands are full!"
-                                     : "Already using another item there");
+        throw std::runtime_error(std::string(refusal_message(*refusal)));
     }
     change.indices.push_back(selected);
     return change;

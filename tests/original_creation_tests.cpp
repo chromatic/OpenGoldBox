@@ -276,10 +276,10 @@ por::Equipment original_item(const std::vector<por::ItemTemplate> &types, std::u
 
 MemberId member_with(CampaignParty &party,
                      const std::shared_ptr<const rules::CharacterRules> &rules,
-                     std::string profession, std::string name)
+                     std::string profession, std::string name, std::string race = "human")
 {
     CharacterCreator creator(rules, 30);
-    creator.select(CreationField::race, "human");
+    creator.select(CreationField::race, std::move(race));
     creator.select(CreationField::character_class, profession);
     creator.name(std::move(name));
     for (int page = 0; page < 3; ++page)
@@ -298,6 +298,41 @@ std::uint64_t carried(CampaignParty &party, MemberId id, const por::Equipment &i
 {
     party.take_item(id, item);
     return party.member(id).character.inventory().items().back().id;
+}
+
+// A dual-class human brought to the next game keeps its earlier class's
+// levels and the level it changed class at, so the earlier class still counts.
+void a_dual_class_keeps_its_earlier_levels()
+{
+    rules::CharacterSheet source;
+    source.identity = original::identity(GoldBoxGame::curse_of_the_azure_bonds);
+    source.name = "Dual";
+    source.gender = "Male";
+    source.level = 8;
+    source.hit_points = 40;
+    source.level_classes.assign(8, "magic_user");
+    for (const auto ability : rules::all_abilities)
+    {
+        source.base[ability] = source.scores[ability] = 15;
+    }
+    source.original = rules::CharacterSheet::Original{};
+    source.original->race = static_cast<int>(original::Race::human);
+    source.original->profession = static_cast<int>(original::Profession::magic_user);
+    source.original->alignment = static_cast<int>(original::Alignment::true_neutral);
+    source.original->class_levels[5] = 8;
+    source.original->earlier_class_levels[2] = 5;
+    source.original->level_at_class_change = 5;
+    source.original->age = 30;
+    const auto creation = original::character_rules(original::default_aging,
+                                                    GoldBoxGame::secret_of_the_silver_blades);
+    const auto draft = creation->imported_draft(source, 200'000);
+    check(draft.has_value(), "A dual-class character comes across");
+    const Character arrived(*creation, *draft, {});
+    const auto &numbers = *arrived.sheet().original;
+    const auto active = original::active_class_levels(numbers);
+    check(numbers.earlier_class_levels[2] == 5 && numbers.level_at_class_change == 5 &&
+              active[2] == 5 && active[5] == 8,
+          "A fighter turned magic-user is still a fighter in the next game");
 }
 
 // Readying the original's items as the original allows, and fighting with
@@ -358,6 +393,21 @@ void characters_ready_original_gear()
                       party.equip(mage, blade, rules::EquipmentOperation::equip);
                   }),
           "A magic-user cannot ready a long sword");
+
+    // A multi-class character may ready what any of its classes may
+    // (chargen.pas, itemLimits): a cleric/fighter/magic-user a dagger through
+    // its fighter and magic-user, and chain mail; a cleric alone no dagger.
+    constexpr std::uint8_t dagger = 8, chain_mail = 52;
+    const auto triple =
+        member_with(party, creation, "cleric_fighter_magic_user", "Tanis", "half_elf");
+    const auto knife = carried(party, triple, original_item(types, dagger, 10));
+    const auto chain = carried(party, triple, original_item(types, chain_mail, 300));
+    party.equip(triple, knife, rules::EquipmentOperation::equip);
+    party.equip(triple, chain, rules::EquipmentOperation::equip);
+    const auto cleric = member_with(party, creation, "cleric", "Elena");
+    check(!party.can_use(cleric, original_item(types, dagger, 10)) &&
+              party.can_use(cleric, original_item(types, chain_mail, 300)),
+          "A cleric may wear chain mail but not ready a dagger");
 
     // A cursed item, once readied, stays on until Remove Curse lets its
     // wearer put it down (temple.pas, RemoveCurse).
@@ -4210,6 +4260,7 @@ int main()
         a_fighter_trains_and_keeps_the_level();
         curse_humans_change_class();
         characters_ready_original_gear();
+        a_dual_class_keeps_its_earlier_levels();
         the_pool_offers_original_characters();
         arrows_spent_leave_the_inventory();
         a_magic_user_memorizes_and_learns();

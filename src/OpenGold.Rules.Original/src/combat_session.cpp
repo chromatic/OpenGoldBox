@@ -3356,7 +3356,7 @@ void Session::conjure_hammer(Fighter &caster)
         }
     }
     const bool ready = making.readied_always || (making.readied_unarmed && !armed);
-    if (ready && !readying_refusal(after[at].carried, readied, caster.record->item_limit,
+    if (ready && !readying_refusal(after[at].carried, readied, item_user(*caster.record),
                                    game_of(identity_)))
     {
         place_readied(after, at, true);
@@ -3485,12 +3485,8 @@ void Session::equip_best(Fighter &f)
                                     return power.code == effect::baaz_banked_weapon &&
                                            power.strength == static_cast<int>(at + 1);
                                 });
-        const bool wrong_order =
-            champions() &&
-            champions_ready_refusal(held.carried.item, f.record->race, f.record->robe_order)
-                .has_value();
-        if (held.gone || banked || wrong_order ||
-            (type.class_restrictions & f.record->item_limit) == 0)
+        if (held.gone || banked ||
+            class_refusal(held.carried, item_user(*f.record), game_of(identity_)))
         {
             continue;
         }
@@ -7813,14 +7809,9 @@ std::vector<rules::Command> Session::legal_commands() const
                                         return power.code == effect::baaz_banked_weapon &&
                                                power.strength == static_cast<int>(at + 1);
                                     });
-            const bool wrong_order =
-                champions() && champions_ready_refusal(item.carried.item, actor->record->race,
-                                                       actor->record->robe_order)
-                                   .has_value();
-            if (item.gone || banked || (!is_readied && wrong_order) ||
-                (!item.inventory_id && !item.conjured) ||
+            if (item.gone || banked || (!item.inventory_id && !item.conjured) ||
                 (is_readied ? item.carried.item.cursed_raw != 0
-                            : readying_refusal(item.carried, readied, actor->record->item_limit,
+                            : readying_refusal(item.carried, readied, item_user(*actor->record),
                                                game_of(identity_))
                                   .has_value()))
             {

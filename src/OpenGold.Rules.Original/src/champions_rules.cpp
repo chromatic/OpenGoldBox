@@ -391,21 +391,6 @@ std::array<int, 9> champions_spell_slots(C slot, int level, int wisdom, KrynnOrd
     return slots;
 }
 
-std::optional<std::string_view> champions_ready_refusal(const por::ItemRecord &item, unsigned race,
-                                                        unsigned robe) noexcept
-{
-    if (item.type == 67 && race != 5)
-    {
-        return "Only a kender can ready a hoopak";
-    }
-    if (item.type == 39 && !((robe == 1 && (item.hidden_name_words & 0x20)) ||
-                             (robe == 2 && (item.hidden_name_words & 0x10))))
-    {
-        return "This robe belongs to another magical order";
-    }
-    return {};
-}
-
 void recalculate_champions_numbers(rules::CharacterSheet::Original &numbers,
                                    const rules::AbilityArray<int> &scores)
 {

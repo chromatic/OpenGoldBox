@@ -483,25 +483,51 @@ struct CarriedState
 // (UsableItem), each by its place among them.
 [[nodiscard]] std::vector<UsableItem> usable_items(std::span<const CarriedItem> carried,
                                                    GoldBoxGame game);
-// The usability bits of a creature's classes (gdconsts.pas, usabilityBit),
-// which an item type's class restrictions are read against: Secret's and the
-// 256-color engine's mark a ranger with the paladin's bit (their classMaskTbl).
+// The usability bits of a creature's classes, which an item type's class
+// restrictions are read against: each class's bit in its game's own table
+// (Pool of Radiance's usabilityBit, Curse's classItemMasks, the kit's
+// class_mask_bits and so on). A dual-class character's levels include its
+// earlier class's once that class counts (rules_module, usable_class_levels).
 [[nodiscard]] std::uint8_t usability_of(const std::array<int, 8> &class_levels, GoldBoxGame game);
-// Why a creature may not ready an item beside those it has readied
-// (viewchar.pas, ToggleReadyItem): its classes may not use it, its place (but
-// a ring's two) or its arrows' or quarrels' is taken, or it would take more
-// than two hands.
+
+// What the class check of readying reads of a creature: its usability bits
+// (usability_of), and in the Krynn games its race, robe order and thief
+// level, by its record's numbers.
+struct ItemUser
+{
+    std::uint8_t usability{};
+    unsigned race{}, robe_order{};
+    int thief_level{};
+};
+
+// The user of a creature's record.
+[[nodiscard]] ItemUser item_user(const por::CharacterRecord &record);
+
+// Why a creature may not ready an item beside those it has readied (each
+// game's ToggleReadyItem), the message the original shows when several apply:
+// its classes may not use it; in the Krynn games it is a hoopak and the
+// creature no kender, or a robe of another order (from Death Knights on a
+// thief of level 10 may wear any, and one of lower level is told so); its
+// place (but a ring's two) or its arrows' or quarrels' is taken; or it would
+// take more than two hands.
 enum class ReadyRefusal
 {
     wrong_class,
+    kender_only,
+    wrong_magical_order,
+    thief_level_too_low,
     place_taken,
     hands_full
 };
 
+// Why the creature's classes, race or order may not use `chosen`, whatever
+// it has readied; nothing when they may.
+[[nodiscard]] std::optional<ReadyRefusal> class_refusal(const CarriedItem &chosen,
+                                                        const ItemUser &user, GoldBoxGame game);
 // Why the creature may not ready `chosen`; nothing when it may.
 [[nodiscard]] std::optional<ReadyRefusal> readying_refusal(const CarriedItem &chosen,
                                                            std::span<const CarriedItem> readied,
-                                                           std::uint8_t usability,
+                                                           const ItemUser &user,
                                                            GoldBoxGame game);
 // A creature's record as a fight keeps it to work its numbers out again as
 // it readies an item (combatant_from_record): the fields those numbers read.

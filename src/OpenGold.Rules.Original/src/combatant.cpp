@@ -1904,34 +1904,104 @@ std::vector<std::string_view> saved_record_formats()
     return {profile_format, native_profile_format, ground_record_format};
 }
 
+namespace
+{
+using UsabilityBits = std::array<std::uint8_t, class_slot_count>;
+
+// Each game's usability bit by OpenGoldBox's class slot: cleric, druid,
+// fighter, paladin, ranger, magic-user, thief, and monk or Krynn knight. Most
+// games from Curse on give the ranger the paladin's bit; the Krynn games move
+// the druid's and knight's bits. Dark Queen keeps its knight where the druid
+// was (its slot 1, bit 10h); here the knight stays in the eighth slot.
+[[nodiscard]] UsabilityBits usability_bits(GoldBoxGame game)
+{
+    switch (game)
+    {
+    case GoldBoxGame::curse_of_the_azure_bonds:       // gdconsts.pas, classItemMasks
+    case GoldBoxGame::gateway_to_the_savage_frontier: // gdconsts.pas, createClassBits
+        return {0x02, 0x10, 0x08, 0x40, 0x40, 0x01, 0x04, 0x20};
+    case GoldBoxGame::secret_of_the_silver_blades:      // gdconsts.pas, classMaskTbl
+    case GoldBoxGame::pools_of_darkness:                // gdconsts.pas, classMaskBit
+    case GoldBoxGame::treasures_of_the_savage_frontier: // gdconsts.pas, classMaskBit
+    case GoldBoxGame::unlimited_adventures:             // combtab.c, class_mask_bits
+        return {0x02, 0x10, 0x08, 0x40, 0x40, 0x01, 0x04, 0x00};
+    case GoldBoxGame::champions_of_krynn:     // gdconsts.pas, classMaskTable
+    case GoldBoxGame::death_knights_of_krynn: // gdconsts.pas, classMaskBits
+        return {0x02, 0x20, 0x08, 0x40, 0x80, 0x01, 0x04, 0x10};
+    case GoldBoxGame::dark_queen_of_krynn: // combtab.c, class_mask_bits
+        return {0x02, 0x00, 0x08, 0x40, 0x80, 0x01, 0x04, 0x10};
+    default: // Pool of Radiance's gdconsts.pas, usabilityBit
+        return {0x02, 0x10, 0x08, 0x40, 0x80, 0x01, 0x04, 0x20};
+    }
+}
+
+constexpr std::uint8_t robe_type = 39, hoopak_type = 67;
+constexpr unsigned kender_race = 5;
+} // namespace
+
 std::uint8_t usability_of(const std::array<int, 8> &class_levels, GoldBoxGame game)
 {
-    static constexpr std::array<std::uint8_t, class_slot_count> bits_of{
-        1 << 1, 1 << 4, 1 << 3, 1 << 6, 1 << 7, 1 << 0, 1 << 2, 1 << 5};
-    const bool secret = game == GoldBoxGame::secret_of_the_silver_blades || vga_engine(game);
+    const auto bits_of = usability_bits(game);
     std::uint8_t bits = 0;
     for (std::size_t at = 0; at < class_slot_count; ++at)
     {
         if (class_levels[at] > 0)
         {
-            const bool ranger = static_cast<ClassSlot>(at) == ClassSlot::ranger;
-            bits |= krynn_game(game) && at == 7   ? 0x10
-                    : krynn_game(game) && at == 1 ? 0x20
-                    : secret && ranger ? bits_of[static_cast<std::size_t>(ClassSlot::paladin)]
-                                       : bits_of[at];
+            bits |= bits_of[at];
         }
     }
     return bits;
 }
 
-std::optional<ReadyRefusal> readying_refusal(const CarriedItem &chosen,
-                                             std::span<const CarriedItem> readied,
-                                             std::uint8_t usability, GoldBoxGame game)
+ItemUser item_user(const por::CharacterRecord &record)
 {
-    constexpr std::uint8_t boots_slot = 8;
-    if ((chosen.type.class_restrictions & usability) == 0)
+    return {record.item_limit, record.race, record.robe_order, record.levels.thief};
+}
+
+std::optional<ReadyRefusal> class_refusal(const CarriedItem &chosen, const ItemUser &user,
+                                          GoldBoxGame game)
+{
+    const bool kender_hoopak = chosen.item.type == hoopak_type && user.race == kender_race;
+    // Dark Queen lets a kender ready a hoopak whatever its classes.
+    const bool class_waived = game == GoldBoxGame::dark_queen_of_krynn && kender_hoopak;
+    if ((chosen.type.class_restrictions & user.usability) == 0 && !class_waived)
     {
         return ReadyRefusal::wrong_class;
+    }
+    if (!krynn_game(game))
+    {
+        return std::nullopt;
+    }
+    if (chosen.item.type == hoopak_type && !kender_hoopak)
+    {
+        return ReadyRefusal::kender_only;
+    }
+    const auto marks = chosen.item.hidden_name_words;
+    const bool own_robe =
+        (user.robe_order == 1 && (marks & 0x20)) || (user.robe_order == 2 && (marks & 0x10));
+    if (chosen.item.type != robe_type || own_robe)
+    {
+        return std::nullopt;
+    }
+    if (game == GoldBoxGame::champions_of_krynn || user.thief_level == 0)
+    {
+        return ReadyRefusal::wrong_magical_order;
+    }
+    if (user.thief_level < 10)
+    {
+        return ReadyRefusal::thief_level_too_low;
+    }
+    return std::nullopt;
+}
+
+std::optional<ReadyRefusal> readying_refusal(const CarriedItem &chosen,
+                                             std::span<const CarriedItem> readied,
+                                             const ItemUser &user, GoldBoxGame game)
+{
+    constexpr std::uint8_t boots_slot = 8;
+    if (const auto refusal = class_refusal(chosen, user, game))
+    {
+        return refusal;
     }
     const auto place = chosen.type.worn_location;
     const auto ammunition = ammunition_types(game);
