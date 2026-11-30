@@ -288,6 +288,8 @@ class RolfTourSession final : private TourHost
 
     [[nodiscard]] const TownParty &party() const noexcept;
     [[nodiscard]] const std::vector<Equipment> &shop_stock() const noexcept;
+    // What the open shop asks, in gold, for its item `item` of shop_stock().
+    [[nodiscard]] std::uint32_t shop_price(std::size_t item) const;
     // The items of the treasure the party stands at (TourPhase::treasure).
     [[nodiscard]] const std::vector<Equipment> &treasure_pile() const noexcept;
     [[nodiscard]] const std::vector<std::string> &script_diagnostics() const noexcept;

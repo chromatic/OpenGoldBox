@@ -453,6 +453,18 @@ map 49, so both maps are the Mines of Verdigris.
 New Verdigris's Temple of Gond heals the town's champions for nothing: its
 HealMenu takes no money, so every service costs 0.
 
+## The shops
+
+A shop's script sets its price level in cell 7F6Dh before it opens, and each
+item costs its value scaled by that level, as the original's shop.pas has
+it: 10h asks the value, 20h, 40h and 80h twice, four and eight times it, and
+8, 4, 2 and 1 a half, a quarter, an eighth and a sixteenth. An item worth 0
+counts as worth 1. Marcus's men sell his trinkets at 40h, four times their
+value; the town's later sale of his stash asks 10h, their value. A bought
+item keeps its own value. A level outside these asks the value (the
+original's listing shows that, though its Buy leaves such a price unset; no
+script sets one).
+
 ## Rooms joined by passages
 
 The ruins (map 32) and the mine's levels (map 48 for levels 1 to 8, map 49

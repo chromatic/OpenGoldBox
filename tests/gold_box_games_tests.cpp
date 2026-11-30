@@ -9677,6 +9677,89 @@ void secret_scripts_read_the_veteran_level()
               std::to_string(machine.variable(opengold::por::EclAddress{0x7F7A})));
 }
 
+// Answers YES to New Verdigris's question (its subroutine 9B20h: YES is the
+// first choice) and plays on until the shop opens.
+void open_secret_shop(SecretTown &town, std::uint32_t address)
+{
+    using opengold::por::TourPhase;
+    opengold::test::TourAccess::run_from(town.session, 16, address);
+    for (int step = 0; step < 100 && town.session.snapshot().phase != TourPhase::shopping; ++step)
+    {
+        const auto &s = town.session.snapshot();
+        if (s.phase == TourPhase::running)
+        {
+            town.session.advance(1.0);
+        }
+        else if (s.phase == TourPhase::awaiting_continue)
+        {
+            check(town.session.choose(s.continue_ticket, 0), "The shopkeeper is answered");
+        }
+        else
+        {
+            break;
+        }
+    }
+    check(town.session.snapshot().phase == TourPhase::shopping &&
+              !town.session.shop_stock().empty(),
+          "The shop opens: " + town.session.snapshot().dialogue);
+}
+
+// A Secret shop asks the price its script's level (7F6Dh) sets, as shop.pas
+// does: Marcus's men sell his trinkets at four times their value (level 40h),
+// the town's sale of his stash at their value (10h), and an item worth 0
+// costs 1. The bought item keeps its value.
+void secret_shops_ask_their_price_level()
+{
+    auto town = secret_party_in_town({"fighter"});
+    if (!town)
+    {
+        std::cout << "Secret's files are not here; its shops are not visited.\n";
+        return;
+    }
+    opengold::Purse rich{};
+    opengold::coins(rich, opengold::Coin::gold) = 1'000'000;
+    town->party->set_wealth(rich);
+    const auto worth = [](const opengold::por::Equipment &item)
+    {
+        return std::max<std::uint32_t>(item.stored.value, 1);
+    };
+    // Marcus's men, at his door (ECL1:16 87AFh).
+    open_secret_shop(*town, 0x87AF);
+    const auto &trinkets = town->session.shop_stock();
+    for (std::size_t n = 0; n < trinkets.size(); ++n)
+    {
+        check(town->session.shop_price(n) == 4 * worth(trinkets[n]),
+              "Marcus's men ask four times the value of " + trinkets[n].label());
+    }
+    const auto gold_before =
+        opengold::gold_value(town->party->state().wealth, town->party->coin_rates());
+    const auto bought = trinkets.front();
+    const auto asked = town->session.shop_price(0);
+    check(town->session.buy(town->session.snapshot().continue_ticket, 0),
+          "The fighter buys a trinket: " + town->session.snapshot().diagnostic);
+    check(opengold::gold_value(town->party->state().wealth, town->party->coin_rates()) ==
+              gold_before - asked,
+          "The trinket costs four times its value");
+    const auto &carried = town->party->member(town->members.front()).item_sources;
+    check(std::ranges::any_of(carried,
+                              [&](const auto &entry)
+                              {
+                                  return entry.second.label() == bought.label() &&
+                                         entry.second.stored.value == bought.stored.value;
+                              }),
+          "The bought trinket keeps its value");
+    check(town->session.leave_shop(town->session.snapshot().continue_ticket), "The party leaves");
+    settle_secret_town(town->session);
+    // The town's sale of the stash (ECL1:16 8959h).
+    open_secret_shop(*town, 0x8959);
+    const auto &stash = town->session.shop_stock();
+    for (std::size_t n = 0; n < stash.size(); ++n)
+    {
+        check(town->session.shop_price(n) == worth(stash[n]),
+              "The stash sells at the value of " + stash[n].label());
+    }
+}
+
 // Treasures' overland script (51) loads the map its cell 2EEh names and puts
 // the party where cells 2EBh to 2EDh say (facing, x and y), which the way
 // there sets; entering an overland map directly, the walk sets them.
@@ -23713,6 +23796,7 @@ int main(int argc, char **argv)
         secret_opening_reaches_the_first_map();
         secret_camp_fixes_the_party();
         secret_scripts_read_the_veteran_level();
+        secret_shops_ask_their_price_level();
         the_font_has_eight_bytes_a_glyph();
         std::cout << "Gold Box games passed.\n";
     }
