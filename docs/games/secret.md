@@ -191,8 +191,9 @@ numbers are unique across the disks, as in *Curse*, so a script's disk is the
 
 There Priam, the mayor, welcomes the party, gives it what the town could
 gather (TREASURE: item list 18 of `ITEM1.DAX`, twelve items such as plate
-mail +1 and a Wand of Ice Storm, and 20 gems), and tells it of his house, the
-Black Circle and the teleporter to the Well of Knowledge.
+mail +1 and a Wand of Ice Storm, of which the party finds eleven, its 30
+Arrows +1 left out as there is no ammunition, and 20 gems), and tells it of
+his house, the Black Circle and the teleporter to the Well of Knowledge.
 
 `load_campaign(folder, GoldBoxGame::secret_of_the_silver_blades)` plays it
 with *Curse*'s loader (`campaign_session.cpp`), which differs only in the

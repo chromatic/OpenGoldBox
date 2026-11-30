@@ -353,7 +353,8 @@ std::vector<ItemRecord> random_treasure_items(unsigned count, const DieRoller &r
         // OpenGoldBox has no ammunition: an arrows or quarrels roll is rolled
         // again, so every other item keeps its share of the original's odds.
         auto type = random_item_type(roll);
-        while (original_item::is_ammunition(static_cast<std::uint8_t>(type)))
+        while (original_item::is_ammunition(GoldBoxGame::pool_of_radiance,
+                                            static_cast<std::uint8_t>(type)))
         {
             type = random_item_type(roll);
         }

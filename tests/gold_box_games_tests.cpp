@@ -9415,8 +9415,9 @@ void secret_opening_reaches_the_first_map()
     // C04Dh).
     const auto &snapshot = session.snapshot();
     // Priam, the mayor, welcomes the party and gives it what the town could
-    // gather (TREASURE with item list 18), then tells it where to go.
-    check(snapshot.phase == TourPhase::treasure && session.treasure_pile().size() == 12,
+    // gather (TREASURE with item list 18: twelve items, less its 30 Arrows +1,
+    // as there is no ammunition), then tells it where to go.
+    check(snapshot.phase == TourPhase::treasure && session.treasure_pile().size() == 11,
           "The mayor gives the party the town's equipment: " + diagnostics());
     check(session.leave_treasure(snapshot.continue_ticket), "The party leaves the pile");
     settle();
@@ -9528,6 +9529,81 @@ void secret_names_its_plain_items()
         }
     }
     check(named > 0, "Secret's monsters carry items");
+}
+
+// There is no ammunition (AMMO-UNLIMITED), known by each game's own item
+// types: the Armoury leaves out Secret's arrows (30) but sells its Sling (28),
+// which in Pool of Radiance's numbers would be quarrels.
+void secret_armoury_keeps_its_sling()
+{
+    using opengold::por::TourPhase;
+    const auto folder =
+        opengold::test::installed_game_folder(GoldBoxGame::secret_of_the_silver_blades);
+    if (folder.empty())
+    {
+        std::cout << "Secret's files are not here; its Armoury is not visited.\n";
+        return;
+    }
+    auto session = opengold::load_campaign(folder, GoldBoxGame::secret_of_the_silver_blades);
+    std::shared_ptr<const opengold::rules::CharacterRules> creation =
+        opengold::original::character_rules(opengold::original::default_aging,
+                                            GoldBoxGame::secret_of_the_silver_blades);
+    auto party = std::make_shared<opengold::CampaignParty>(
+        opengold::original::rules_module(
+            opengold::load_original_content(folder, GoldBoxGame::secret_of_the_silver_blades)),
+        creation);
+    opengold::CharacterCreator creator(creation, 70);
+    creator.select(opengold::rules::CreationField::race, "human");
+    creator.select(opengold::rules::CreationField::character_class, "fighter");
+    creator.name("Buyer");
+    opengold::test::walk_original_creation(creator, learned_first);
+    static_cast<void>(party->add_pc(creator.create_character()));
+    session.campaign_party(party);
+    const auto play_on = [&session]
+    {
+        for (int step = 0; step < 400; ++step)
+        {
+            const auto &s = session.snapshot();
+            if (s.phase == TourPhase::running)
+            {
+                session.advance(1.0);
+            }
+            else if (s.phase == TourPhase::awaiting_continue)
+            {
+                check(session.choose(s.continue_ticket, 0), "The words go on");
+            }
+            else if (s.phase == TourPhase::treasure)
+            {
+                check(session.leave_treasure(s.continue_ticket), "The party leaves the pile");
+            }
+            else
+            {
+                return;
+            }
+        }
+    };
+    play_on();
+    check(session.can_leave(), "The opening ends in New Verdigris");
+    opengold::test::TourAccess::place(session, {14, 8, opengold::por::MapDirection::north});
+    // The sign over the door, then the armourer, who asks whether the party
+    // buys; the first answer is yes.
+    for (int door = 0; door < 2 && session.snapshot().phase != TourPhase::shopping; ++door)
+    {
+        check(session.explore(opengold::por::ExplorationCommand::forward), "The party steps in");
+        play_on();
+    }
+    check(session.snapshot().phase == TourPhase::shopping,
+          "The Armoury opens: " + session.snapshot().dialogue);
+    std::string stock;
+    for (const auto &item : session.shop_stock())
+    {
+        stock += item.label() + "; ";
+    }
+    check(stock.find("Sling; ") != std::string::npos &&
+              stock.find("Staff Sling") != std::string::npos,
+          "The Armoury sells its slings: " + stock);
+    check(stock.find("Arrow") == std::string::npos, "The Armoury sells no arrows: " + stock);
+    (void)session.leave_shop(session.snapshot().continue_ticket);
 }
 
 // Secret's camp Fix (its camp.pas, CampFixMenu): the party rests only while
@@ -23670,6 +23746,7 @@ int main(int argc, char **argv)
         shared_map_saves_reload(GoldBoxGame::secret_of_the_silver_blades);
         secret_opening_reaches_the_first_map();
         secret_names_its_plain_items();
+        secret_armoury_keeps_its_sling();
         secret_camp_fixes_the_party();
         the_font_has_eight_bytes_a_glyph();
         std::cout << "Gold Box games passed.\n";
