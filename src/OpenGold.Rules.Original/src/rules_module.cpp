@@ -149,9 +149,40 @@ std::vector<ClassSlot> ready_classes(const CharacterSheet &sheet, unsigned exper
     return ready;
 }
 
+// Pool of Radiance's choice of the class Restoration raises (magic.pas,
+// SpellRestoration): scanning the classes in order, any the character has
+// that its race's limit lets rise, the next taking the place of the one
+// chosen when its level is no higher and its next level needs less
+// experience. Unlike the later games, the drained class itself plays no part.
+std::optional<ClassSlot> pool_restored_class(const CharacterSheet &sheet)
+{
+    const auto &numbers = original_numbers(sheet);
+    const auto race = static_cast<Race>(numbers.race);
+    int lowest_level = std::numeric_limits<int>::max();
+    int least_needed = std::numeric_limits<int>::max();
+    std::optional<ClassSlot> chosen;
+    for (std::size_t at = 0; at < class_slot_count; ++at)
+    {
+        const auto slot = static_cast<ClassSlot>(at);
+        const int level = numbers.class_levels[at];
+        const auto needed = experience_for_level(slot, level + 1, GoldBoxGame::pool_of_radiance);
+        const auto limit =
+            racial_level_limit(race, slot, sheet.scores, GoldBoxGame::pool_of_radiance);
+        if (level > 0 && level <= lowest_level && needed && *needed < least_needed &&
+            (!limit || level < *limit))
+        {
+            lowest_level = level;
+            least_needed = *needed;
+            chosen = slot;
+        }
+    }
+    return chosen;
+}
+
 // What Restoration would give back (magic.pas, SpellRestoration): a level of
 // the class below its peak whose next level needs the least experience (the
-// later class on a tie), with the drained Hit Points' share of each level
+// later class on a tie; Pool of Radiance chooses its own way,
+// pool_restored_class), with the drained Hit Points' share of each level
 // lost; nothing when no class is below its peak.
 std::optional<Restoration> restoration_of(const CharacterSheet &sheet)
 {
@@ -185,6 +216,10 @@ std::optional<Restoration> restoration_of(const CharacterSheet &sheet)
             least_needed = needed;
             chosen = slot;
         }
+    }
+    if (chosen && game == GoldBoxGame::pool_of_radiance)
+    {
+        chosen = pool_restored_class(sheet);
     }
     if (!chosen)
     {

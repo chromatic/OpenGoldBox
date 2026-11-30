@@ -871,8 +871,10 @@ Its differences (2026-11-14):
   cleric's scroll for a cleric) is read outside a fight from the
   inventory's Use: each of its spells the camp casts, and Restoration, cast
   at the sixth level; the spell leaves the scroll, which goes with its last.
-  Restoration gives a drained member a level back as *Pools of Darkness*'s
-  does, with at least the experience that level needs. The city's
+  Restoration gives a drained member a level back, with at least the
+  experience that level needs, in the class Pool's own spell chooses
+  (`SpellRestoration`): of the member's classes at their lowest level, the
+  one whose next level needs the least experience, whichever was drained. The city's
   clerical scrolls of two Restorations (the council's commission among
   them) are so read. Its random treasure's scrolls hold spells of the
   first three levels only, from its own table (`money.pas`).
