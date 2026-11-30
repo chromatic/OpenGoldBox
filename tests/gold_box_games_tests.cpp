@@ -9816,6 +9816,37 @@ void secret_spell_finds_without_casting()
               town->session.snapshot().dialogue + town->session.snapshot().diagnostic);
 }
 
+// Derf heals the party after the staff by setting each member's Hit Points
+// to its maximum, cell 7C76h (ECL2:52 8B1Dh), which Secret's record serves
+// (its SpecialReadZ1).
+void secret_derf_heals_to_the_maximum()
+{
+    auto town = secret_party_in_town({"fighter", "cleric"});
+    if (!town)
+    {
+        std::cout << "Secret's files are not here; Derf does not heal.\n";
+        return;
+    }
+    auto &party = *town->party;
+    const auto fighter = town->members.front();
+    auto hurt = party.checkpoint();
+    for (auto &member : hurt.roster)
+    {
+        if (member.id == fighter)
+        {
+            member.vitals.hit_points = 1;
+        }
+    }
+    party.restore(std::move(hurt));
+    opengold::test::TourAccess::run_from(town->session, 52, 0x8B1D);
+    settle_secret_town(town->session);
+    check(party.member(fighter).vitals.hit_points == party.hit_point_maximum(fighter),
+          "Derf heals the fighter to its maximum: " +
+              std::to_string(party.member(fighter).vitals.hit_points) + " of " +
+              std::to_string(party.hit_point_maximum(fighter)) + " " +
+              town->session.snapshot().diagnostic);
+}
+
 // Treasures' overland script (51) loads the map its cell 2EEh names and puts
 // the party where cells 2EBh to 2EDh say (facing, x and y), which the way
 // there sets; entering an overland map directly, the walk sets them.
@@ -23854,6 +23885,7 @@ int main(int argc, char **argv)
         secret_scripts_read_the_veteran_level();
         secret_shops_ask_their_price_level();
         secret_spell_finds_without_casting();
+        secret_derf_heals_to_the_maximum();
         the_font_has_eight_bytes_a_glyph();
         std::cout << "Gold Box games passed.\n";
     }

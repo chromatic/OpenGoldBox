@@ -618,6 +618,31 @@ EclHostReply RolfTourSession::clock_reply() const
     return reply;
 }
 
+void RolfTourSession::add_secret_record(PartySlot slot, EclHostReply &reply) const
+{
+    const auto id = campaign_->state().slots[slot.index];
+    if (!id || !campaign_->member(id).character.sheet().original)
+    {
+        return;
+    }
+    const auto at = [&reply, this](std::uint16_t offset) -> std::uint16_t &
+    {
+        const auto address = game_cell(
+            EclAddress(static_cast<std::uint16_t>(ecl_character_record.location + offset)));
+        return std::ranges::find(reply.writes, address, &EclMemoryWrite::address)->value;
+    };
+    // The cells of the current character Secret's scripts read beyond
+    // Pool of Radiance's (its SpecialReadZ1): the Charisma a parley rolls
+    // against (the mines' WHO SPEAKS?, ECL2:49 8F83h), the maximum Hit Points
+    // Derf heals to after the staff (ECL2:52 8B3Bh) and the ranger's level the
+    // crevasses' trail asks for (ECL3:80 9A8Dh).
+    const auto &sheet = campaign_->member(id).character.sheet();
+    at(0x19) = static_cast<std::uint16_t>(sheet.scores[rules::Ability::charisma]);
+    at(0x76) = static_cast<std::uint16_t>(campaign_->hit_point_maximum(id));
+    at(0xD0) = static_cast<std::uint16_t>(
+        sheet.original->class_levels.at(static_cast<std::size_t>(original::ClassSlot::ranger)));
+}
+
 EclHostReply RolfTourSession::character_reply(PartySlot slot) const
 {
     // A Buck Rogers character is its record (buck_rogers_host.cpp).
@@ -752,6 +777,10 @@ EclHostReply RolfTourSession::character_reply(PartySlot slot) const
                         member.character.sheet().scores[rules::Ability::dexterity]);
                 }
             }
+        }
+        if (game() == GoldBoxGame::secret_of_the_silver_blades && slot.index < 8)
+        {
+            add_secret_record(slot, reply);
         }
         // The party's size, which the scripts loop over member by member
         // (Tyranthraxus's vote) and test before a companion joins.
