@@ -1,5 +1,7 @@
 # Cluebook check (2026-10-08)
 
+The whole cluebook was checked on 2026-11-30: [pool-cluebook.md](pool-cluebook.md).
+
 The original Pool of Radiance cluebook (`GameDocs/`, kept out of the
 repository) was compared with what OpenGoldBox plays so far: the Slums and
 Kuto's Well. It is used for facts only; nothing here is quoted from it.
