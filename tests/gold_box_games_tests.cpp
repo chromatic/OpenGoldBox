@@ -2874,7 +2874,10 @@ const std::vector<RouteBeat> &secret_route()
                        {2, 15, D::west}},
                       true, false, false, {"BASH", "BASH", "BASH", "CASTLE"});
         // The Eastern Crevasses (script 82) to the Castle of the Twins' gate, which Oswulf's spirit
-        // opens to the bearer of his staff (script 96).
+        // opens to the bearer of his staff (script 96). The castle's guards
+        // may break a camp here at the Veteran's odds (4CF4h); a fight lost to
+        // them is played again, as a player reloads.
+        const auto crevasses = static_cast<std::ptrdiff_t>(route.size());
         walk_passages(
             route, 82,
             {{1, 11, D::east},   {2, 11, D::east},   {3, 11, D::north},  {3, 10, D::east},
@@ -2955,6 +2958,10 @@ const std::vector<RouteBeat> &secret_route()
              {12, 15, D::east},  {13, 15, D::east},  {14, 15, D::east},  {15, 15, D::north},
              {15, 14, D::north}, {15, 13, D::north}, {15, 12, D::north}},
             true);
+        for (auto beat = route.begin() + crevasses; beat != route.end(); ++beat)
+        {
+            beat->reload_event = true;
+        }
         route.push_back(step_beat(82, 15, 11, D::east, {"YES"}));
         // The Castle Entrance (script 96), where the castle's guards break
         // every camp: hurt from the crevasses, the party does not rest there
@@ -3116,20 +3123,19 @@ const std::vector<RouteBeat> &secret_route()
             {
                 beat.cast_after = {"mirror_image"};
             }
-            // The same again on the way to the soul's chamber: the party
-            // first camps where the Dreadlord fell for its spells again (the
-            // guards who come are fought), as a player rests before a known
-            // fight; only passing by, it would just Fix there (the castle's
-            // guards break its camps) and have neither spell left.
+            // Haste again on the way to the soul's chamber: the party first
+            // camps where the Dreadlord fell for its spells again (the guards
+            // who come are fought), as a player rests before a known fight;
+            // only passing by, it would just Fix there (the castle's guards
+            // break its camps) and have no Haste left. At the Veteran's odds
+            // (4CF4h) the guards often break that camp before the magic-user
+            // has Mass Invisibility again, so the chamber is fought without
+            // it, its fight played again with new dice as the others are.
             if (beat.map == 98 && beat.x == 2 && beat.y == 4)
             {
                 beat.rest_first = true;
                 beat.rest_for_spells = true;
                 beat.cast_after = {"haste"};
-            }
-            if (beat.map == 98 && beat.x == 2 && beat.y == 3)
-            {
-                beat.cast_after = {"mass_invisibility"};
             }
         }
         RouteBeat secret_door{98, 1, 3, D::north, {}};
