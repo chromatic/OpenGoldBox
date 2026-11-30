@@ -428,7 +428,10 @@ What *Secret*'s scripts need beyond *Curse*'s (found by walking every map):
   cells, those of its own SpecialReadZ1 that the scripts read: Charisma
   (7C19h, a parley's odds in the mines), the maximum Hit Points (7C76h, which
   Derf heals everyone to after the staff) and the ranger level (7CD0h, the
-  crevasses' trail). 7C9Eh, which the Dungeon's illusions read as a save, is
+  crevasses' trail). Its thief skills are its own eight in Secret's order,
+  from Pick Pockets at 7CA5h, so 7CA7h, which the trapped chests, the mine's
+  trapdoor and the castle's traps roll against, is Find/Remove Traps (and so
+  is CHECK PARTY's A7h), not Open Locks. 7C9Eh, which the Dungeon's illusions read as a save, is
   not one of them: the original leaves it unset.
 - **The play level** (4CF4h, the camp's Novice 0 to Champion 4) is Veteran,
   2, a new game's level in the original (its GameInit) and the original's
