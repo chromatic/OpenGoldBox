@@ -9876,6 +9876,62 @@ void secret_traps_read_find_remove_traps()
     check(found[1] == static_cast<unsigned>(traps), "CHECK PARTY's best trap skill");
 }
 
+// A Secret member's status, cell 7D00h, takes the original's numbers (okay 1,
+// dead 3, unconscious 5, stone 7; 0 for no one), and a script's write of okay
+// makes the member okay and in play. Derf's healing after the staff
+// (ECL2:52 8B1Dh) skips only empty slots, so it raises the dead and the
+// stoned to their full Hit Points too.
+void secret_status_takes_the_original_values()
+{
+    auto town = secret_party_in_town({"fighter", "fighter", "fighter"});
+    if (!town)
+    {
+        std::cout << "Secret's files are not here; its statuses are not read.\n";
+        return;
+    }
+    auto &party = *town->party;
+    const auto fallen = town->members[0], dead = town->members[1], stoned = town->members[2];
+    auto hurt = party.checkpoint();
+    for (auto &member : hurt.roster)
+    {
+        if (member.id == fallen || member.id == dead)
+        {
+            member.vitals.hit_points = 0;
+        }
+        if (member.id == dead)
+        {
+            member.vitals.dead = true;
+        }
+        if (member.id == stoned)
+        {
+            member.vitals.description = std::string(opengold::original::stoned_description);
+        }
+    }
+    party.restore(std::move(hurt));
+    const auto status_of = [&](unsigned slot)
+    {
+        const auto record =
+            opengold::test::TourAccess::character_reply(town->session, opengold::PartySlot{slot});
+        const auto found = std::ranges::find(record.writes, opengold::por::EclAddress{0x7D00},
+                                             &opengold::por::EclMemoryWrite::address);
+        return found == record.writes.end() ? 255U : static_cast<unsigned>(found->value);
+    };
+    check(status_of(0) == 5 && status_of(1) == 3 && status_of(2) == 7 && status_of(3) == 0,
+          "The statuses are unconscious, dead, stone and no one: " + std::to_string(status_of(0)) +
+              " " + std::to_string(status_of(1)) + " " + std::to_string(status_of(2)) + " " +
+              std::to_string(status_of(3)));
+    opengold::test::TourAccess::run_from(town->session, 52, 0x8B1D);
+    settle_secret_town(town->session);
+    for (const auto id : town->members)
+    {
+        const auto &vitals = party.member(id).vitals;
+        check(!vitals.dead && vitals.description.empty() &&
+                  vitals.hit_points == party.hit_point_maximum(id),
+              "Derf brings " + party.member(id).character.sheet().name + " back whole: " +
+                  std::to_string(vitals.hit_points) + " " + town->session.snapshot().diagnostic);
+    }
+}
+
 // Treasures' overland script (51) loads the map its cell 2EEh names and puts
 // the party where cells 2EBh to 2EDh say (facing, x and y), which the way
 // there sets; entering an overland map directly, the walk sets them.
@@ -23916,6 +23972,7 @@ int main(int argc, char **argv)
         secret_spell_finds_without_casting();
         secret_derf_heals_to_the_maximum();
         secret_traps_read_find_remove_traps();
+        secret_status_takes_the_original_values();
         the_font_has_eight_bytes_a_glyph();
         std::cout << "Gold Box games passed.\n";
     }

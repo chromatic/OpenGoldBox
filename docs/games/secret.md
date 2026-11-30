@@ -431,7 +431,13 @@ What *Secret*'s scripts need beyond *Curse*'s (found by walking every map):
   crevasses' trail). Its thief skills are its own eight in Secret's order,
   from Pick Pockets at 7CA5h, so 7CA7h, which the trapped chests, the mine's
   trapdoor and the castle's traps roll against, is Find/Remove Traps (and so
-  is CHECK PARTY's A7h), not Open Locks. 7C9Eh, which the Dungeon's illusions read as a save, is
+  is CHECK PARTY's A7h), not Open Locks. Its status (7D00h) takes the
+  original's numbers: okay 1, dead 3, unconscious 5, turned to stone 7, and
+  0 for a slot with no one, so a test of okay (1), as an illusion's, tells a
+  fallen member apart, and loops over the party skip only empty slots. A
+  script's write of okay makes the member okay and in play, raising the dead
+  and the stoned (its SpecialWriteZ1): Derf's healing after the staff
+  brings every member back whole. 7C9Eh, which the Dungeon's illusions read as a save, is
   not one of them: the original leaves it unset.
 - **The play level** (4CF4h, the camp's Novice 0 to Champion 4) is Veteran,
   2, a new game's level in the original (its GameInit) and the original's

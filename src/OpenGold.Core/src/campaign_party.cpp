@@ -3758,10 +3758,18 @@ std::optional<CoinExchange> CampaignParty::read_character(PartySlot slot, const 
     // The 256-color games' scripts stand a dead member up by setting its
     // status to okay (0) with its Hit Points: Pools of Darkness's finale
     // heals so (ECL1:75 0x95BF, "A FOG OF PAIN LIFTS").
-    constexpr std::uint16_t okay = 0;
-    const bool stood_up = (vga_engine(game) || game == GoldBoxGame::dark_queen_of_krynn) &&
-                          current.vitals.dead && hp > 0 &&
-                          vm.variable(por::game_address(por::ecl_character_status, game)) == okay;
+    // Secret's write of okay (1) makes the member okay and in play, raising
+    // the dead and the stoned alike (its SpecialWriteZ1): Derf's healing
+    // after the staff does so (ECL2:52 8B42h).
+    const bool secret = game == GoldBoxGame::secret_of_the_silver_blades;
+    const std::uint16_t okay = secret ? 1 : 0;
+    const bool okay_written =
+        vm.variable(por::game_address(por::ecl_character_status, game)) == okay;
+    const bool stood_up =
+        (vga_engine(game) || game == GoldBoxGame::dark_queen_of_krynn || secret) &&
+        current.vitals.dead && hp > 0 && okay_written;
+    const bool unstoned =
+        secret && okay_written && temple_service_helps(id, rules::TempleService::stone_to_flesh);
     if (hp > hit_point_maximum(id) || (current.vitals.dead && hp && !stood_up))
     {
         throw std::runtime_error("Unsupported script HP change");
@@ -3793,6 +3801,11 @@ std::optional<CoinExchange> CampaignParty::read_character(PartySlot slot, const 
         // cost (take_revival_changes) is taken.
         vitals.dead = false;
         vitals.hit_points = 0;
+    }
+    if (unstoned)
+    {
+        rules_->temple_service(vitals, m.character.sheet(), rules::TempleService::stone_to_flesh,
+                               state_.random_state);
     }
     rules_->set_hit_points(vitals, m.character.sheet(), hp);
     state_.wealth = settled.purse;

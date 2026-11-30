@@ -49,6 +49,12 @@ struct TourAccess
         return town.machine_;
     }
 
+    // The record a script reads of the member at `slot`.
+    static por::EclHostReply character_reply(const por::RolfTourSession &town, PartySlot slot)
+    {
+        return town.character_reply(slot);
+    }
+
     // Isolated protocol checks only: executes an actual instruction of the
     // installed script without claiming that its prerequisites were earned.
     static void inspect_instruction(por::RolfTourSession &town, unsigned script,
