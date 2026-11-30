@@ -262,6 +262,19 @@ unsigned thief_skill(const CampaignParty &party, MemberId id, unsigned field)
     }
 }
 
+// A member's thief skill at Secret's record byte `field` (A5h to ACh): the
+// skill its sheet's original numbers hold, 0 for one with none.
+unsigned secret_skill(const CampaignParty &party, MemberId id, std::ptrdiff_t field)
+{
+    const auto &sheet = party.member(id).character.sheet();
+    if (!sheet.original)
+    {
+        return 0;
+    }
+    return static_cast<unsigned>(
+        std::max(sheet.original->thief_skills.at(static_cast<std::size_t>(field - 0xA5)), 0));
+}
+
 unsigned member_movement(const CampaignParty &party, MemberId id)
 {
     const auto &m = party.member(id);
@@ -403,6 +416,10 @@ std::array<unsigned, 4> check_party(const CampaignParty &party, EclAddress attri
             return *values;
         }
     }
+    // Secret's thief skill fields are its record's eight skills, from Pick
+    // Pockets at A5h (EclCheckParty): A7h is Find/Remove Traps.
+    const bool secret_thief_skill =
+        game == GoldBoxGame::secret_of_the_silver_blades && field >= 0xA5 && field <= 0xAC;
     const bool movement = attribute == EclAddress{0x6C1B} || (krynn_game(game) && field == 0x9F);
     if (effect || (!movement && (field < 0xA5 || field > 0xAC)))
     {
@@ -413,8 +430,9 @@ std::array<unsigned, 4> check_party(const CampaignParty &party, EclAddress attri
     {
         if (id)
         {
-            const unsigned value =
-                movement ? member_movement(party, id) : thief_skill(party, id, field);
+            const unsigned value = movement             ? member_movement(party, id)
+                                   : secret_thief_skill ? secret_skill(party, id, field)
+                                                        : thief_skill(party, id, field);
             low = std::min(low, value);
             high = std::max(high, value);
             total += value;

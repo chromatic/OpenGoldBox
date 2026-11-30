@@ -14,6 +14,7 @@
 #include "opengold/ecl.h"
 #include "opengold/ecl_address.h"
 #include "opengold/ecl_machine.h"
+#include "opengold/ecl_party_host.h"
 #include "opengold/formats.h"
 #include "opengold/coin_purse.h"
 #include "opengold/overland.h"
@@ -9845,6 +9846,34 @@ void secret_derf_heals_to_the_maximum()
               std::to_string(party.member(fighter).vitals.hit_points) + " of " +
               std::to_string(party.hit_point_maximum(fighter)) + " " +
               town->session.snapshot().diagnostic);
+}
+
+// Secret's traps roll against the thief's Find/Remove Traps, its record's
+// cell 7CA7h (SpecialReadZ1 serves the eight skills from Pick Pockets at
+// 7CA5h), both as the current character's and in CHECK PARTY.
+void secret_traps_read_find_remove_traps()
+{
+    auto town = secret_party_in_town({"thief"});
+    if (!town)
+    {
+        std::cout << "Secret's files are not here; its traps are not read.\n";
+        return;
+    }
+    using opengold::original::ThiefSkill;
+    const auto thief = town->members.front();
+    const auto &skills = town->party->member(thief).character.sheet().original->thief_skills;
+    const auto traps = opengold::original::skill_chance(skills, ThiefSkill::find_remove_traps);
+    const auto locks = opengold::original::skill_chance(skills, ThiefSkill::open_locks);
+    check(traps != locks, "The thief's trap and lock skills differ");
+    // The current character's record, the thief alone in the party.
+    const auto machine = opengold::test::TourAccess::machine(town->session);
+    check(machine.variable(opengold::por::EclAddress{0x7CA7}) == static_cast<unsigned>(traps),
+          "The record's 7CA7h is Find/Remove Traps: " +
+              std::to_string(machine.variable(opengold::por::EclAddress{0x7CA7})));
+    // CHECK PARTY over the party (its field A7h in Pool of Radiance's numbering).
+    const auto found = opengold::por::check_party(*town->party, opengold::por::EclAddress{0x6BA7},
+                                                  0, GoldBoxGame::secret_of_the_silver_blades);
+    check(found[1] == static_cast<unsigned>(traps), "CHECK PARTY's best trap skill");
 }
 
 // Treasures' overland script (51) loads the map its cell 2EEh names and puts
@@ -23886,6 +23915,7 @@ int main(int argc, char **argv)
         secret_shops_ask_their_price_level();
         secret_spell_finds_without_casting();
         secret_derf_heals_to_the_maximum();
+        secret_traps_read_find_remove_traps();
         the_font_has_eight_bytes_a_glyph();
         std::cout << "Gold Box games passed.\n";
     }

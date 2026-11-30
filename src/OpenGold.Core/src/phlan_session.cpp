@@ -641,6 +641,14 @@ void RolfTourSession::add_secret_record(PartySlot slot, EclHostReply &reply) con
     at(0x76) = static_cast<std::uint16_t>(campaign_->hit_point_maximum(id));
     at(0xD0) = static_cast<std::uint16_t>(
         sheet.original->class_levels.at(static_cast<std::size_t>(original::ClassSlot::ranger)));
+    // Its eight thief skills, from Pick Pockets at 7CA5h: Find/Remove Traps,
+    // 7CA7h, is what the trapped chests, the trapdoor and the castle's traps
+    // roll against.
+    for (std::size_t skill = 0; skill < sheet.original->thief_skills.size(); ++skill)
+    {
+        at(static_cast<std::uint16_t>(0xA5 + skill)) =
+            static_cast<std::uint16_t>(std::max(sheet.original->thief_skills[skill], 0));
+    }
 }
 
 EclHostReply RolfTourSession::character_reply(PartySlot slot) const
