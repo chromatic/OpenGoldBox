@@ -162,8 +162,10 @@ constexpr std::uint8_t vga_wait_key = 0x1D, vga_journal_entry = 0x1F, vga_yes_no
 // coins are words, FIND NPC names a member and the cell for its place, and
 // STORE (3Ch, PROTECTION elsewhere) reads its shop's number.
 constexpr std::uint8_t vga_treasure = 0x27, vga_find_npc = 0x37;
-// AWARD EXPERIENCE, whose amount Pools of Darkness reads as a word (its
+// AWARD EXPERIENCE, whose amount every game that has the command reads as a
+// word (Secret, Gateway, the Krynn games and Pools of Darkness: their
 // EclAwardExperience; GetEclVar combines an operand of type 2's two bytes).
+// Pool of Radiance and Curse have no such command.
 constexpr std::uint8_t award_experience = 0x41;
 
 // Whether a game's EclInit clears this cell, one of the map's own, as each new
@@ -1329,9 +1331,7 @@ void EclMachine::request_host(const EclInstruction &i)
         else
         {
             std::uint16_t number = value(operand);
-            const bool word_award =
-                (later || program_->game() == GoldBoxGame::champions_of_krynn) &&
-                op == award_experience && n == 1;
+            const bool word_award = op == award_experience && n == 1;
             const bool word = later ? (op == vga_treasure && n < 3) || word_award
                                     : (op == 39 && n != 7) || word_award;
             if (!word)

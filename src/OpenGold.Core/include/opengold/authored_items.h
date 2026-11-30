@@ -1,5 +1,6 @@
 #ifndef OPENGOLD_AUTHORED_ITEMS_H
 #define OPENGOLD_AUTHORED_ITEMS_H
+#include "opengold/gold_box_game.h"
 #include <cstdint>
 
 namespace opengold
@@ -8,12 +9,19 @@ namespace opengold
 namespace original_item
 {
 inline constexpr std::uint8_t quarrels = 28, arrows = 73, flask_of_oil = 86;
+// The same in the games that renumber their item types (renumbers_item_types),
+// whose 28 is a sling.
+inline constexpr std::uint8_t renumbered_quarrels = 12, renumbered_arrows = 30;
 
-// Arrows and quarrels, plain, silver or magic. OpenGoldBox has no ammunition
-// (AMMO-UNLIMITED): bows and crossbows shoot without it, so no shop, treasure
-// or kit gives any.
-[[nodiscard]] inline constexpr bool is_ammunition(std::uint8_t type) noexcept
+// Arrows and quarrels, plain, silver or magic, by the game's own item types.
+// OpenGoldBox has no ammunition (AMMO-UNLIMITED): bows and crossbows shoot
+// without it, so no shop, treasure or kit gives any.
+[[nodiscard]] inline constexpr bool is_ammunition(GoldBoxGame game, std::uint8_t type) noexcept
 {
+    if (renumbers_item_types(game))
+    {
+        return type == renumbered_quarrels || type == renumbered_arrows;
+    }
     return type == quarrels || type == arrows;
 }
 } // namespace original_item

@@ -1,7 +1,10 @@
 #ifndef OPENGOLD_RANDOM_TREASURE_H
 #define OPENGOLD_RANDOM_TREASURE_H
+#include "opengold/equipment.h"
 #include "opengold/pool_radiance.h"
 #include <functional>
+#include <span>
+#include <string>
 #include <vector>
 
 namespace opengold::por
@@ -11,9 +14,19 @@ using DieRoller = std::function<unsigned(unsigned sides)>;
 
 // The Gold Box random treasure behind TREASURE item code 128 + count: the item
 // type tables and generated records described in docs/QUESTS.md#random-items.
-// Each record is an original 63-byte item with an empty stored name; a scroll's
-// spells follow the game's own table.
-[[nodiscard]] std::vector<ItemRecord> random_treasure_items(unsigned count, const DieRoller &roll,
-                                                            GoldBoxGame game);
+// Secret of the Silver Blades rolls its own tables, in its own item types; the
+// other games roll Curse's, in Pool of Radiance's. Each record is an original
+// 63-byte item with an empty stored name.
+[[nodiscard]] std::vector<ItemRecord>
+random_treasure_items(unsigned count, const DieRoller &roll,
+                      GoldBoxGame game = GoldBoxGame::pool_of_radiance);
+
+// The same treasure as the party finds it: each item with its type's template
+// (none when `templates` is empty) and, in a game that renumbers its item
+// types, named by the game's words.
+[[nodiscard]] std::vector<Equipment> random_treasure(GoldBoxGame game, unsigned count,
+                                                     const DieRoller &roll,
+                                                     std::span<const ItemTemplate> templates,
+                                                     std::span<const std::string> words);
 } // namespace opengold::por
 #endif

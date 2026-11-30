@@ -695,10 +695,12 @@ void Session::make_attack(Fighter &attacker, Fighter &defender, bool from_behind
     // bad (EffCoughing).
     // Faerie Fire leaves both 2 worse (Curse made them better, docs/ORIGINAL-RULES.md, Bugs).
     // Pools of Darkness's dance leaves both 4 worse and Iron Skin 4 better
-    // (effhndlr.pas, EffDancing, EffIronSkin).
+    // (effhndlr.pas, EffDancing, EffIronSkin). Secret's boots of speed leave
+    // both 2 better, after Shield's (EffBootsOfSpeed, last of condition 11).
     const int blind = (defender.has(effect::blind) ? 4 : 0) + (defender.has(207) ? 2 : 0) +
                       (defender.has(effect::dancing) ? 4 : 0) -
-                      (defender.has(effect::iron_skin) ? 4 : 0);
+                      (defender.has(effect::iron_skin) ? 4 : 0) -
+                      (secret() && defender.has(effect::boots_of_speed) ? 2 : 0);
     const bool coughs = defender.has(effect::coughing);
     const int rear = coughs ? std::max(std::min(defender.numbers.rear_armor_class + 2, 10),
                                        defender.numbers.rear_armor_class)
@@ -6853,30 +6855,20 @@ double Session::save_chance(const Fighter &f, int save, int modifier, const Figh
     return chance;
 }
 
-// Whether a saving throw of this natural roll saves: a natural 1 fails and a
-// natural 20 saves; otherwise the roll with the creature's save bonus and the
-// modifier must reach its number for the save. A total below 0 fails, where
-// the original's byte wrapped it to a success (an obvious bug, fixed).
-bool makes_saving_throw(const Combatant &saver, GoldBoxGame game, int natural, int save,
-                        int modifier, const SaveSurroundings &around)
+// The saving throw's modifier with the saver's own effects (effhndlr.pas,
+// SAVING_THROW, condition 12): Constitution for a dwarf, gnome or halfling
+// against poison, spells and wands; Shield; and resistance to the cold or
+// fire the harm carries. `modifier` holds what others give already (Prayer,
+// protection against the caster), as Dark Queen's ward against element 16
+// sets the modifier whole. A script's saving throw counts these too
+// (RollSavingThrow), with no element and no caster.
+int saving_throw_modifier(const Combatant &saver, int save, int modifier, int element,
+                          GoldBoxGame game)
 {
-    if (natural == 1 || natural == 20)
-    {
-        return natural == 20;
-    }
     const auto has = [&saver](int code)
     {
         return std::ranges::find(saver.effects, code, &Effect::code) != saver.effects.end();
     };
-    // Immunity to paralysis and poison makes those saves (effhndlr.pas, 111 and 125).
-    if (save == 0 && (has(111) || has(125)))
-    {
-        return true;
-    }
-    // The saver's effects (effhndlr.pas, SAVING_THROW): Constitution for a
-    // dwarf, gnome or halfling against poison, spells and wands; Shield;
-    // protection against a caster of that alignment; and resistance to the
-    // cold or fire the spell carries.
     const int constitution = saver.constitution;
     const int hardiness = constitution < 4     ? 0
                           : constitution <= 6  ? 1
@@ -6897,17 +6889,12 @@ bool makes_saving_throw(const Combatant &saver, GoldBoxGame game, int natural, i
     // magic stone, which shares the luckstone's number, is not among them,
     // and its Barkskin saves 1 better against what is not magic
     // (effects.c, fx_barkskin).
-    const int element = around.element;
     const bool native = game == GoldBoxGame::dark_queen_of_krynn;
     modifier += has(effect::luck) && !native ? 1 : 0;
-    modifier +=
-        native && !(element & 8) && has(canonical_effect(13, GoldBoxGame::dark_queen_of_krynn)) ? 1
-                                                                                                : 0;
+    modifier += native && !(element & 8) && has(canonical_effect(13, game)) ? 1 : 0;
     modifier += has(effect::shield) ? 1 : 0;
     modifier -= has(effect::blind) ? 4 : 0;
     modifier -= has(effect::bestow_curse) ? 4 : 0;
-    modifier += around.prayer;
-    modifier += around.warded_from_caster ? 2 : 0;
     if (((element & 2) && has(effect::resist_cold)) || ((element & 1) && has(effect::resist_fire)))
     {
         modifier += 3;
@@ -6927,16 +6914,38 @@ bool makes_saving_throw(const Combatant &saver, GoldBoxGame game, int natural, i
     // Dark Queen's mage of a robe saves 1 worse in its moon's phase 0 and 1
     // better in phase 2 (fxcore.c, fx_saving_throw), the phases that also
     // move its caster level.
-    if (native)
+    const auto moon = std::ranges::find(saver.effects, dkk_effect::casting_moon, &Effect::code);
+    if (native && moon != saver.effects.end())
     {
-        if (const auto moon =
-                std::ranges::find(saver.effects, dkk_effect::casting_moon, &Effect::code);
-            moon != saver.effects.end())
-        {
-            const int phase = moon->strength % 4;
-            modifier += phase == 0 ? -1 : phase == 2 ? 1 : 0;
-        }
+        const int phase = moon->strength % 4;
+        modifier += phase == 0 ? -1 : phase == 2 ? 1 : 0;
     }
+    return modifier;
+}
+
+// Whether a saving throw of this natural roll saves: a natural 1 fails and a
+// natural 20 saves; otherwise the roll with the creature's save bonus and the
+// modifier must reach its number for the save. A total below 0 fails, where
+// the original's byte wrapped it to a success (an obvious bug, fixed).
+bool makes_saving_throw(const Combatant &saver, GoldBoxGame game, int natural, int save,
+                        int modifier, const SaveSurroundings &around)
+{
+    if (natural == 1 || natural == 20)
+    {
+        return natural == 20;
+    }
+    const auto has = [&saver](int code)
+    {
+        return std::ranges::find(saver.effects, code, &Effect::code) != saver.effects.end();
+    };
+    // Immunity to paralysis and poison makes those saves (effhndlr.pas, 111 and 125).
+    if (save == 0 && (has(111) || has(125)))
+    {
+        return true;
+    }
+    modifier += around.prayer;
+    modifier += around.warded_from_caster ? 2 : 0;
+    modifier = saving_throw_modifier(saver, save, modifier, around.element, game);
     const int total = natural + saver.save_bonus + modifier;
     return total >= 0 && total >= saver.saving_throws[static_cast<std::size_t>(save)];
 }

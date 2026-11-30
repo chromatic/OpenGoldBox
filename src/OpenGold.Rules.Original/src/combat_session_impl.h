@@ -1543,6 +1543,22 @@ bool Session::refuses_effect(const Fighter &target, int code, int element, int c
     return immune;
 }
 
+// Treasures' ring of fire resistance against magical fire (its
+// effhndlr.pas, EffRingFireRes): for each die 2 less, or none once fewer than
+// 2 are left, then at least 1 a die unless none is left.
+[[nodiscard]] constexpr int treasures_fire_ring_damage(int damage, int damage_dice) noexcept
+{
+    for (int die = 0; die < damage_dice; ++die)
+    {
+        damage = damage >= 2 ? damage - 2 : 0;
+        if (damage != 0 && damage < damage_dice)
+        {
+            damage = damage_dice;
+        }
+    }
+    return damage;
+}
+
 // The damage a non-weapon harm comes to once the target's defenses weigh it,
 // and what they do on the way, which nonweapon_damage then does; `dice`
 // draws what the defenses roll, and `damage_dice` is how many dice the harm
@@ -1696,11 +1712,16 @@ Session::Defended Session::defended_harm(const Fighter &target, int damage, int 
     {
         damage = std::max(damage - damage_dice, damage_dice);
     }
-    // The kit's ring of fire resistance: no harm from ordinary fire, and 2
-    // less a die of magical fire, never under 1 a die (effects.c, fx_fire_ring).
+    // The kit's ring of fire resistance, and Secret's, Gateway's, Pools of
+    // Darkness's and Treasures': no harm from ordinary fire, and 2 less a die
+    // of magical fire, never under 1 a die (effects.c, fx_fire_ring;
+    // effhndlr.pas, EffRingFireRes). Treasures' takes the 2 a die one die at
+    // a time and lets the harm reach 0 on the way, where it stays.
     if ((element & 1) && target.has(effect::fire_resistance_ring) && damage > 0)
     {
-        damage = (element & 8) ? std::max(damage - 2 * damage_dice, damage_dice) : 0;
+        damage = !(element & 8) ? 0
+                 : treasures()  ? treasures_fire_ring_damage(damage, damage_dice)
+                                : std::max(damage - 2 * damage_dice, damage_dice);
     }
     if (saved && save_result == 1)
     {
