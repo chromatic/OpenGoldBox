@@ -774,14 +774,25 @@ void delay_acts_later_in_the_round()
 }
 
 // A thief behind a defender that has stopped turning to face its attackers
-// backstabs: against its Armor Class from behind, for its level div 4 + 2
-// times the damage (cbtacts.pas, IsBackstab). Another in that place does not.
+// backstabs: against its Armor Class from behind (cbtacts.pas, IsBackstab),
+// for (level - 1) div 4 + 2 times the damage, x2 to level 4, x3 to 8 and x4
+// from 9, with Pool's level div 4 + 2 fixed (docs/DEVIATIONS.md,
+// BACKSTAB-1). Another in that place does not.
 void a_thief_backstabs_from_behind()
 {
-    for (const bool thief : {true, false})
+    struct Case
     {
+        int thief_level, multiple;
+    };
+
+    for (const auto [thief_level, multiple] :
+         {Case{1, 2}, Case{4, 2}, Case{5, 3}, Case{8, 3}, Case{9, 4}, Case{0, 0}})
+    {
+        const bool thief = thief_level > 0;
         auto third = creature(50);
-        third.thief_level = thief ? 1 : 0;
+        // A 1-point blow, so the backstab's damage is its multiple.
+        third.attacks[0] = {2, 1, 1, 0};
+        third.thief_level = thief_level;
         third.backstabs = thief;
         auto fight = arrange({{"A", rules::Side::party, {2, 3}, creature(50)},
                               {"B", rules::Side::party, {3, 2}, creature(50)},
@@ -815,8 +826,9 @@ void a_thief_backstabs_from_behind()
             if (entries[n].message.source == "{attacker} backstabs {name}." &&
                 entries[n + 1].message.source == "{attacker} hits {name} for {damage}.")
             {
-                check(std::stoi(entries[n + 1].message.arguments[2].value) % 2 == 0,
-                      "A level-1 thief's backstab does double damage");
+                check(std::stoi(entries[n + 1].message.arguments[2].value) == multiple,
+                      "A level-" + std::to_string(thief_level) + " thief's backstab does " +
+                          std::to_string(multiple) + " times the damage");
             }
         }
     }

@@ -778,19 +778,22 @@ void Session::make_attack(Fighter &attacker, Fighter &defender, bool from_behind
                          strength_damage_bonus(attacker.numbers.strength,
                                                attacker.numbers.exceptional_strength);
             }
-            // Secret multiplies a backstab after the effects on the blow, so the
-            // multiple covers a ranger's bonus too (CalcWeaponDamage), with
-            // (level - 1) div 4 + 2; Pools of Darkness by 5 at most.
+            // A backstab multiplies the blow by (thief level - 1) div 4 + 2: x2
+            // at levels 1-4, x3 at 5-8, x4 from 9 (CalcWeaponDamage). Pool's
+            // own level div 4 + 2 is a bug fixed (docs/DEVIATIONS.md,
+            // BACKSTAB-1). Secret multiplies after the effects on the blow, so
+            // the multiple covers a ranger's bonus too; Pools of Darkness by 5
+            // at most.
+            const int backstab_multiple = (attacker.numbers.thief_level - 1) / 4 + 2;
             if (backstab && !secret_engine())
             {
-                damage *= attacker.numbers.thief_level / 4 + 2;
+                damage *= backstab_multiple;
             }
             damage = weapon_damage_defenses(attacker, defender, damage, phase, primary_attacks,
                                             primary_hits);
             if (backstab && secret_engine())
             {
-                const int multiple = (attacker.numbers.thief_level - 1) / 4 + 2;
-                damage *= darkness() ? std::min(multiple, 5) : multiple;
+                damage *= darkness() ? std::min(backstab_multiple, 5) : backstab_multiple;
             }
             log({"{attacker} hits {name} for {damage}.",
                  {{"attacker", attacker.name},
