@@ -259,6 +259,11 @@ Departures from the original game's own rules, when OpenGoldBox plays by them
   missile's target harder to hit with distance, and for a weapon of range 3 or
   less it counted every target as far, even next to the shooter. A target
   within the weapon's range has no distance penalty.
+- **Backstab** (BACKSTAB-1, 2026-11-30, an obvious bug fixed). *Pool of
+  Radiance*'s code multiplies a backstab by the thief's level div 4 + 2, so
+  a level-4 thief already does triple damage and a level-8 one quadruple.
+  OpenGoldBox uses (level - 1) div 4 + 2, as AD&D, the cluebook and the later
+  games: double to level 4, triple to 8, quadruple from 9.
 - **Bandaging** (the user, 2026-11-12). The original's Bandage saved the first
   dying party member anywhere on the field. The one who bandages must stand
   next to the dying member.
@@ -592,6 +597,23 @@ in the game: answering YES at a hall lists its services in the dialogue
   ([later-sound.md](games/later-sound.md)).
 
 ## Interface and saves
+
+- **Combat speed** (2026-11-30). The original's game speed, 0 (fastest) to 9
+  (slowest), is set in its combat menu and in camp and kept in each saved
+  game. OpenGoldBox sets it on the Options screen (Combat speed, `[combat]
+  combat_speed`), for every game and saved with the other settings; 1, the
+  original's default, waits 0.65 seconds after each action of a creature the
+  computer plays, and each step adds as much. 0 waits only for the shots and
+  spells to land.
+- **The position where an area hides it** (the user, 2026-11-30). Where an
+  area's script keeps the party lost (Pool of Radiance's cell 49FBh, set in
+  16 areas such as the kobold caves, Valjevo Castle and the Rope Guild; each
+  later game's own cell), the original refuses the area map and, except in
+  *Secret* and the Buck Rogers games, shows no coordinates. OpenGoldBox hides
+  them too, showing only the party's facing and an empty map, unless the Options screen's Always show the position
+  (`[exploration] always_show_position`, off by default) is on. *Unlimited
+  Adventures*' designs, which keep the cell in the kit's own way, still show
+  them.
 
 - **The Buck Rogers games' solar map** (the user, 2026-11-20;
   [games/countdown.md](games/countdown.md), "The solar map"). It sits in the

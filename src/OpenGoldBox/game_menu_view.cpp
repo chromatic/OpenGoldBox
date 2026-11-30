@@ -219,6 +219,8 @@ void GameMenuView::open_options()
     // SpinBoxes, which the game's Godot class list leaves out: called by name.
     required_node<Control>(*this, "Options/Gameplay/Scroll/Page/Choices/Challenge")
         .call("set_value_no_signal", settings::encounter_challenge());
+    required_node<Control>(*this, "Options/Gameplay/Scroll/Page/Choices/CombatSpeed")
+        .call("set_value_no_signal", settings::combat_speed());
     required_node<Control>(*this, "Options/Interface/Zoom")
         .call("set_value_no_signal", settings::combat_zoom_percent());
     for (std::int64_t kind : {0, 1})
@@ -239,6 +241,8 @@ void GameMenuView::open_options()
     show_unidentified_magic(settings::auto_equip());
     required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/KeepQuick")
         .select(settings::keep_quick() ? 0 : 1);
+    required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/AlwaysShowPosition")
+        .select(settings::always_show_position() ? 0 : 1);
     required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/OriginalShops")
         .select(settings::original_shops(opengold::GoldBoxGame::pool_of_radiance) ? 0 : 1);
     required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/TreasuresMoney")
@@ -334,6 +338,8 @@ void GameMenuView::build_options()
                        presentation::guarded(this, &GameMenuView::difficulty_selected));
     required_node<Control>(*this, "Options/Gameplay/Scroll/Page/Choices/Challenge")
         .connect("value_changed", presentation::guarded(this, &GameMenuView::challenge_changed));
+    required_node<Control>(*this, "Options/Gameplay/Scroll/Page/Choices/CombatSpeed")
+        .connect("value_changed", presentation::guarded(this, &GameMenuView::combat_speed_changed));
     // Auto-equip (EQUIP-1), Keep Quick and Original Shops: each On, then Off.
     for (const auto &[path, selected] :
          {std::pair{"Options/Gameplay/Scroll/Page/Choices/AutoEquip",
@@ -342,6 +348,8 @@ void GameMenuView::build_options()
                     &GameMenuView::unidentified_magic_selected},
           std::pair{"Options/Gameplay/Scroll/Page/Choices/KeepQuick",
                     &GameMenuView::keep_quick_selected},
+          std::pair{"Options/Gameplay/Scroll/Page/Choices/AlwaysShowPosition",
+                    &GameMenuView::always_show_position_selected},
           std::pair{"Options/Gameplay/Scroll/Page/Choices/OriginalShops",
                     &GameMenuView::original_shops_selected},
           std::pair{"Options/Gameplay/Scroll/Page/Choices/TreasuresMoney",
@@ -623,6 +631,16 @@ void GameMenuView::unidentified_magic_selected(std::int64_t index)
 void GameMenuView::keep_quick_selected(std::int64_t index)
 {
     settings::save_keep_quick(index == 0);
+}
+
+void GameMenuView::combat_speed_changed(double value)
+{
+    settings::save_combat_speed(static_cast<int>(value));
+}
+
+void GameMenuView::always_show_position_selected(std::int64_t index)
+{
+    settings::save_always_show_position(index == 0);
 }
 
 // Only Pool of Radiance has modified shops so far.

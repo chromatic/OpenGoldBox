@@ -1137,6 +1137,10 @@ struct Snapshot
     // original's round limit): the monsters still standing leave, worth
     // neither experience nor treasure.
     bool round_limit_reached{};
+    // The fight is won with no enemy left standing, and the party may fight
+    // on (the original's "Continue Battle" question): the command
+    // continue_battle starts another round; otherwise the win stands.
+    bool battle_may_continue{};
     // Squares a spell makes Heavily Obscured, such as Fog Cloud's.
     std::vector<Cell> obscured;
     // Squares inside Silence.

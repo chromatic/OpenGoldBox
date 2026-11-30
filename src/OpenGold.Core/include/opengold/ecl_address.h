@@ -101,6 +101,12 @@ inline constexpr EclAddress ecl_allies_attacked{0x6E33};
 // 0x9BEE). Every script load clears it (eclmenu.pas).
 inline constexpr EclAddress pool_anti_magic{0x49E5};
 
+// What a script adds to the monsters' and the party's side's attack rolls in
+// the next fight, a signed byte each (fxengine.pas, AttackRoll), cleared as
+// the fight ends.
+inline constexpr EclAddress ecl_monster_thac0_modifier{0x6E70};
+inline constexpr EclAddress ecl_party_thac0_modifier{0x6E71};
+
 // The number of members in the party, companions and the dead included.
 inline constexpr EclAddress ecl_party_size{0x6E3E};
 

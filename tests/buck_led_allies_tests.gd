@@ -63,7 +63,7 @@ func run_checks() -> void:
 	require((town().get_node("%Title") as Label).text == "OPENGOLDBOX  /  " + title,
 		"Matrix's ground-view header names Matrix Cubed")
 	require((town().get_node("%Location") as Label).text.begins_with(title + " / ")
-		and (town().get_node("%MapTitle") as Label).text == title + "    N ↑"
+		and (town().get_node("%MapTitle") as Label).text.begins_with(title + "    ")
 		and (town().get_node("%Speaker") as Label).text == title,
 		"Matrix's ground-view labels name its own campaign before the actual encounter")
 	await press(town().get_node("%Forward"))

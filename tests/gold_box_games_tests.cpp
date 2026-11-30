@@ -13655,8 +13655,10 @@ bool walk_census(GoldBoxGame game, bool route, CurseProgress progress = CursePro
         };
         for (const auto &command : commands)
         {
+            // Never a blow at the party's own side (Attack Ally).
             if ((command.verb == "melee" || command.verb == "ranged" || command.verb == "throw") &&
                 unit_of(command.target) != state.combatants.end() &&
+                unit_of(command.target)->side != actor->side &&
                 rank(command) < (native_font ? 99 : 2) && (!blow || rank(command) < rank(*blow)))
             {
                 blow = &command;
@@ -13670,6 +13672,7 @@ bool walk_census(GoldBoxGame game, bool route, CurseProgress progress = CursePro
                                     {
                                         return command.verb == "melee" &&
                                                unit_of(command.target) != state.combatants.end() &&
+                                               unit_of(command.target)->side != actor->side &&
                                                rank(command) == 99;
                                     });
             if (shielded_melee)

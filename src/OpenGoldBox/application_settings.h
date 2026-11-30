@@ -129,6 +129,20 @@ bool save_skip_unidentified_magic(bool skip);
 // otherwise a fight's end returns every member to the player.
 bool keep_quick();
 bool save_keep_quick(bool keep);
+// [combat] combat_speed: the original's game speed, 0 (fastest, no pause) to
+// 9 (slowest), how long a fight waits after each action of a creature the
+// computer plays; 1, the default, is the original's own default.
+inline constexpr int default_combat_speed = 1, slowest_combat_speed = 9;
+// The pause each step of the speed adds: the default is the pace fights had
+// before the setting.
+inline constexpr double seconds_per_combat_speed_step = 0.65;
+int combat_speed();
+bool save_combat_speed(int speed);
+// [exploration] always_show_position: "on" shows the party's coordinates and
+// the area map even where the area's script hides them, as the original does
+// ("off", the default).
+bool always_show_position();
+bool save_always_show_position(bool show);
 // [sound] effects and music: each a percentage, 0-100, of the games' full
 // loudness, the same for every game. Effects are the games' samples (a fight,
 // thunder, a title's sound, footsteps); music is a title's music.
