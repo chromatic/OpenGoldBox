@@ -1,6 +1,7 @@
 // The tour's encounters (encounter_host.h): the monsters a script stages, the
 // original's encounter menu, the fight handed to combat and its end.
 #include "opengold/encounter_host.h"
+#include "opengold/ecl_party_host.h"
 #include "opengold/tour_host.h"
 #include "opengold/phlan_resources.h"
 #include "opengold/vga_host.h"
@@ -1055,11 +1056,9 @@ bool EncounterHost::choose_encounter(TourHost &tour, std::size_t choice)
         // The party carries its dead with it, as in the original, so they never slow it.
         if (id && !tour.campaign()->member(id).vitals.dead)
         {
-            // Conversion boundary: original movement 12 corresponds to a modern
-            // ordinary 30-foot creature. Unconscious members cannot escape on foot.
-            const int movement = tour.campaign()->member(id).vitals.hit_points <= 0
-                                     ? 0
-                                     : tour.campaign()->profile(id).movement_feet * 2 / 5;
+            // In the original's units, as the script's figures are; unconscious
+            // members cannot escape on foot.
+            const int movement = static_cast<int>(por::member_movement(*tour.campaign(), id));
             slowest = std::min(slowest, movement);
             fastest = std::max(fastest, movement);
         }
