@@ -130,6 +130,37 @@ void map_cells_cleared()
     }
 }
 
+// AWARD EXPERIENCE's amount is a word in every game that has the command, as
+// each original's GetEclVar combines a type-2 operand's two bytes: Secret's
+// giants give 30,000, not its low byte (48).
+void award_experience_reads_a_word()
+{
+    using opengold::GoldBoxGame;
+
+    for (const auto game :
+         {GoldBoxGame::secret_of_the_silver_blades, GoldBoxGame::gateway_to_the_savage_frontier,
+          GoldBoxGame::champions_of_krynn})
+    {
+        Bytes bytes{0, 0};
+        for (int i = 0; i < 5; ++i)
+        {
+            bytes.insert(bytes.end(), {1, 1, 0x14, 0x80});
+        }
+        // AWARD EXPERIENCE, the whole party (1), 30,000 (7530h).
+        bytes.insert(bytes.end(), {0x41, 0, 1, 2, 0x30, 0x75, 0});
+        EclMachine vm(
+            std::make_shared<const EclProgram>(EclProgram::decode(bytes, "TEST:1", game)));
+        vm.enable_host(0x41);
+        check(vm.start(0), "AWARD EXPERIENCE start");
+        const auto r = vm.run();
+        const std::string title(opengold::game_title(game));
+        check(r.request && r.request->instruction->opcode == 0x41 &&
+                  r.request->arguments[0].number() == 1 &&
+                  r.request->arguments[1].number() == 30000,
+              title + ": AWARD EXPERIENCE gives its whole 16-bit amount");
+    }
+}
+
 void construction()
 {
     // A machine is never built without a program to copy its image from.
@@ -812,6 +843,7 @@ int main()
     try
     {
         construction();
+        award_experience_reads_a_word();
         host_random_and_string_copy();
         decoding();
         arithmetic();
