@@ -35,11 +35,11 @@ None now. The three this audit found play as the original's do since
 | Script to-hit changes: Burly's Symbol of Pain (G3), dark elves in the light (E), Daemir's blessing or curse, which reaches the final battle (M3, O18), the spider nests (M17), the Shadowdale dungeon's dragons (Q) | Cells 7F70h (monsters) and 7F71h (party) are ignored for *Curse* | Added to every attack roll (`fxengine.pas`) |
 | Shop prices: Zhentil Keep's inflated shops (J3 to J5), Dagger Falls to bond-bearers, Oxam's magic shop, Ashabenford, Voonlar, Phlan, Yulash | List price everywhere | Scaled by cell 7F6Dh (÷16 to ×8); any other value leaves the price unset, an original bug |
 | The win (O18) | The ending's text; play goes on | Heals and raises everyone, opens training in any class, offers a save and returns to the menu |
-| Change of class (the cluebook's sample parties all rely on it) | None | The party menu's class change; the earlier class's powers return once the new level passes it |
-| Camp Fix | Only in *Secret* and *Treasures* | Casts every cure, heals in party order, can be repeated |
-| Magic-user spells in armor | No test | A human with armor readied cannot cast magic-user spells in combat unless a ranger above level 8 |
-| Reading scrolls | Anyone | A magic-user or cleric (now or before a change of class), or a thief above level 9 at 75% |
-| Backstab | *Pool of Radiance*'s rule | *Curse*'s: ×2 at levels 1 to 4 up to ×4 at 9 to 12, no armor limit, the defender of man size or smaller, rear Armor Class 4 worse, and the defender turns only for its first attacker |
+| Change of class (the cluebook's sample parties all rely on it) | Fixed 2026-11-30: the training hall's list offers it to a human, and the earlier class counts again once the new one passes it (ORIGINAL-RULES.md, Curse) | The party menu's class change; the earlier class's powers return once the new level passes it |
+| Camp Fix | Fixed 2026-11-30: the camp dialog's Fix, as Curse's | Casts every cure, heals in party order, can be repeated |
+| Magic-user spells in armor | Fixed 2026-11-30 | A human with armor readied cannot cast magic-user spells in combat unless a ranger above level 8 |
+| Reading scrolls | Fixed 2026-11-30 | A magic-user or cleric (now or before a change of class), or a thief above level 9 at 75% |
+| Backstab | Fixed 2026-11-30 | *Curse*'s: ×2 at levels 1 to 4 up to ×4 at 9 to 12, no armor limit, the defender of man size or smaller, rear Armor Class 4 worse, and the defender turns only for its first attacker |
 | Characters from earlier games | *Pool of Radiance* characters from OpenGoldBox's own saves | Also the original *Pool of Radiance*'s and *Hillsfar*'s files, and *Curse*'s own saved characters |
 
 ## Fixed since the audit (2026-11-30)

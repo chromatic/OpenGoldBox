@@ -691,6 +691,9 @@ void Session::note_attack(const Fighter &attacker, Fighter &defender)
 // div 4 + 2 times the damage; others strike from behind there once the attacks
 // on it have spread wide. Attacks run from the attacker's current form down to
 // the first until the defender goes down; with none left its actions end.
+// Curse and Gateway turn the defender only for its first attacker, and their
+// thief backstabs a defender of one square, in any armor, against its Armor
+// Class from behind less 4, for (level - 1) div 4 + 2 times the damage.
 void Session::make_attack(Fighter &attacker, Fighter &defender, bool from_behind)
 {
     // The original counts its rounds from 0, so this round's is one less.
@@ -702,7 +705,8 @@ void Session::make_attack(Fighter &attacker, Fighter &defender, bool from_behind
         ground_attack(attacker, defender);
         return;
     }
-    if (defender.flank_count < 3 && !from_behind)
+    const int turns_while_below = curse_engine() ? 2 : 3;
+    if (defender.flank_count < turns_while_below && !from_behind)
     {
         defender.direction = direction_toward(defender.cell, attacker.cell);
     }
@@ -712,11 +716,19 @@ void Session::make_attack(Fighter &attacker, Fighter &defender, bool from_behind
     const bool behind_its_back =
         defender.flank_count > 1 &&
         direction_toward(attacker.cell, defender.cell) == defender.direction;
-    // Secret's thief backstabs only a defender of one square next to it
-    // (cbtacts.pas, IsBackstab, in its reconstruction).
+    // Secret's thief backstabs only a defender of one square next to it,
+    // Curse's and Gateway's one of one square (cbtacts.pas, IsBackstab).
     const bool one_square = defender.footprint.width == 1 && defender.footprint.height == 1;
-    const bool backstab = attacker.numbers.backstabs && behind_its_back &&
-                          (!secret_engine() || (one_square && adjacent(attacker, defender)));
+    bool stabbable = true;
+    if (curse_engine())
+    {
+        stabbable = one_square;
+    }
+    else if (secret_engine())
+    {
+        stabbable = one_square && adjacent(attacker, defender);
+    }
+    const bool backstab = attacker.numbers.backstabs && behind_its_back && stabbable;
     const bool behind = from_behind || (behind_its_back && defender.flank_spread > 4);
     // Shield keeps the front Armor Class at 3 or better (effhndlr.pas, EffShield).
     const int front = defender.has(effect::shield) ? std::min(defender.numbers.armor_class, 3)
@@ -734,8 +746,9 @@ void Session::make_attack(Fighter &attacker, Fighter &defender, bool from_behind
     const int rear = coughs ? std::max(std::min(defender.numbers.rear_armor_class + 2, 10),
                                        defender.numbers.rear_armor_class)
                             : defender.numbers.rear_armor_class;
-    // Secret takes 4 from the Armor Class from behind for a backstab (RollAttacks).
-    const int backstab_armor_class = rear + (secret_engine() ? 4 : 2);
+    // Secret, Curse and Gateway take 4 from the Armor Class from behind for a
+    // backstab (RollAttacks).
+    const int backstab_armor_class = rear + (secret_engine() || curse_engine() ? 4 : 2);
     const int armor_class = (backstab ? backstab_armor_class
                              : behind ? rear
                              : coughs ? rear
@@ -812,7 +825,11 @@ void Session::make_attack(Fighter &attacker, Fighter &defender, bool from_behind
             // Secret multiplies a backstab after the effects on the blow, so the
             // multiple covers a ranger's bonus too (CalcWeaponDamage), with
             // (level - 1) div 4 + 2; Pools of Darkness by 5 at most.
-            if (backstab && !secret_engine())
+            if (backstab && curse_engine())
+            {
+                damage *= (attacker.numbers.thief_level - 1) / 4 + 2;
+            }
+            else if (backstab && !secret_engine())
             {
                 damage *= attacker.numbers.thief_level / 4 + 2;
             }
@@ -3580,6 +3597,53 @@ void Session::make_younger(Fighter &user)
         age->strength -= years;
     }
     log({"{name} becomes younger.", {{"name", user.name}}});
+}
+
+// Whether its armor keeps a caster from a magic-user's spell in a fight: a
+// human with body armor readied, unless a ranger above level 8, its earlier
+// levels counting while they count (its numbers' class levels; magic.pas,
+// ClassCanCastSpell).
+bool Session::armor_bars_spell(const Fighter &caster, int number) const
+{
+    const auto *known = game_spell(number);
+    if (!class_bound_magic() || !known || known->caster_class != SpellClass::magic_user ||
+        caster.numbers.race != human_race)
+    {
+        return false;
+    }
+    const bool armored = std::ranges::any_of(caster.held,
+                                             [](const Held &item)
+                                             {
+                                                 return !item.gone && item.carried.item.readied() &&
+                                                        item.carried.type.worn_location == 2;
+                                             });
+    return armored && caster.numbers.class_levels[static_cast<std::size_t>(ClassSlot::ranger)] <= 8;
+}
+
+// Whether the reader is reading a scroll's spell, not using another item.
+bool Session::scroll_in_use(const Fighter &reader) const
+{
+    const auto &items = reader.numbers.items;
+    const auto item = std::ranges::find(items, reader.using_item, &UsableItem::ordinal);
+    return item != items.end() && item->scroll;
+}
+
+// Whether a scroll's spell goes off for its reader (viewchar.pas, UseItem):
+// always for a magic-user or cleric, now or before a change of class; for a
+// thief above level 9 three times in four; never for anyone else.
+bool Session::reads_scroll(const Fighter &reader)
+{
+    const auto &levels = reader.numbers.class_levels;
+    const auto earlier =
+        reader.record ? reader.record->levels_before_class_change : por::ClassLevels{};
+    const bool caster = levels[static_cast<std::size_t>(ClassSlot::magic_user)] > 0 ||
+                        levels[static_cast<std::size_t>(ClassSlot::cleric)] > 0 ||
+                        earlier.mage > 0 || earlier.cleric > 0;
+    if (!class_bound_magic() || caster)
+    {
+        return true;
+    }
+    return levels[static_cast<std::size_t>(ClassSlot::thief)] > 9 && roll(100) <= 75;
 }
 
 // What using an item spends (viewchar.pas, UseItem): a scroll the spell read,
@@ -7588,7 +7652,7 @@ std::vector<rules::Command> Session::legal_commands() const
         {
             const auto *known = game_spell(number);
             if (known && known->when != 0 && spell_built(number) &&
-                (!underwater_ || underwater_spell(number)) &&
+                (!underwater_ || underwater_spell(number)) && !armor_bars_spell(*actor, number) &&
                 std::find(offered_spells.begin(), offered_spells.end(), number) ==
                     offered_spells.end())
             {
@@ -7831,10 +7895,22 @@ bool Session::submit(const rules::Command &command)
     }
     else if (command.verb == "use")
     {
-        // An item's spell goes off at once (viewchar.pas, UseItem).
+        // An item's spell goes off at once (viewchar.pas, UseItem). A
+        // scroll misread spends its spell and the reader's actions.
         actor.using_item = static_cast<int>(command.item / 256);
         log({"{name} uses an item.", {{"name", actor.name}}});
-        start_aiming(actor, static_cast<int>(command.item % 256));
+        const int number = static_cast<int>(command.item % 256);
+        if (scroll_in_use(actor) && !reads_scroll(actor))
+        {
+            log({"{name} oops!", {{"name", actor.name}}});
+            spend_item(actor, actor.using_item, number);
+            actor.using_item = -1;
+            end_actions(actor);
+        }
+        else
+        {
+            start_aiming(actor, number);
+        }
     }
     else if (command.verb == "aim")
     {

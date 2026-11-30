@@ -525,6 +525,10 @@ class CampaignParty
     // (the original rules' refused proposal in Treasures' romance), as a
     // spell's lasting change is kept. Atomic.
     void keep_lasting_change(MemberId id, const rules::AdvancementChoice &change);
+    // Keeps a human's change of class (Curse's ChangeClass), as a lasting
+    // change, then puts away each readied item the member's classes may no
+    // longer use, unless it is cursed. Atomic.
+    void keep_class_change(MemberId id, const rules::AdvancementChoice &change);
     // Roll and commit a module-defined scripted drain atomically.
     bool drain_level(MemberId id);
     // Long Rest spell choices for a member offered them by the completed rest,

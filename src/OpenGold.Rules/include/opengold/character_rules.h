@@ -164,6 +164,11 @@ struct CharacterSheet
         // Restoration gives back up to (the original's peakClassLevels); 0
         // for a class never drained. Rebuilt with the drains it replays.
         std::array<int, 8> peak_class_levels{};
+        // A human's levels before its change of class (the original's
+        // oldClassLevels), by the same slots, and the highest level it had
+        // then (levelAtChange); none for one that never changed class.
+        std::array<int, 8> earlier_class_levels{};
+        int level_at_class_change{};
         // The Hit Points its dice gave, without its Constitution's bonus (the
         // original's hpRolled), which Raise Dead's loss is reckoned from.
         int rolled_hit_points{};

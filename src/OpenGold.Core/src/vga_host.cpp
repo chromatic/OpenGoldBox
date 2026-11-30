@@ -854,7 +854,8 @@ bool VgaHost::camp_offers_fix(const TourHost &tour) const
     // interrupted; OpenGoldBox's camp refuses a rest where none is allowed.
     constexpr std::uint16_t every_step = 1, always = 100;
     const bool fixes = tour.game() == GoldBoxGame::treasures_of_the_savage_frontier ||
-                       tour.game() == GoldBoxGame::secret_of_the_silver_blades;
+                       tour.game() == GoldBoxGame::secret_of_the_silver_blades ||
+                       tour.game() == GoldBoxGame::curse_of_the_azure_bonds;
     return fixes && tour.campaign() && tour.can_leave() &&
            (tour.script_machine().variable(tour.game_cell(ecl_rest_interruption_chance)) < always ||
             tour.script_machine().variable(tour.game_cell(ecl_rest_check_interval)) != every_step);
@@ -959,6 +960,10 @@ VgaHost::FixOutcome VgaHost::fix_party(TourHost &tour, const Dice &dice)
     if (tour.game() == GoldBoxGame::secret_of_the_silver_blades)
     {
         return secret_fix_party(tour, dice);
+    }
+    if (tour.game() == GoldBoxGame::curse_of_the_azure_bonds)
+    {
+        return curse_fix_party(tour, dice);
     }
     using rules::TempleService;
     FixOutcome outcome;
@@ -1215,6 +1220,144 @@ VgaHost::FixOutcome VgaHost::fix_party(TourHost &tour, const Dice &dice)
     if (!outcome.interrupted_after)
     {
         cure_party();
+    }
+    return outcome;
+}
+
+VgaHost::FixOutcome VgaHost::curse_fix_party(TourHost &tour, const Dice &dice)
+{
+    using rules::TempleService;
+    FixOutcome outcome;
+    const auto members = tour.campaign()->state().slots;
+    int missing = 0;
+    for (const auto id : members)
+    {
+        if (id)
+        {
+            missing += tour.campaign()->hit_point_maximum(id) -
+                       std::max(tour.campaign()->member(id).vitals.hit_points, 0);
+        }
+    }
+    // The original's Fix does nothing for a party missing no Hit Points.
+    if (missing == 0)
+    {
+        return outcome;
+    }
+    // A member casts while its status is okay: alive, awake and not stone.
+    const auto standing = [&](MemberId id)
+    {
+        if (!id || !tour.campaign()->member(id).character.sheet().original)
+        {
+            return false;
+        }
+        const auto &vitals = tour.campaign()->member(id).vitals;
+        return !vitals.dead && vitals.hit_points > 0 &&
+               !tour.campaign()->temple_service_helps(id, TempleService::stone_to_flesh);
+    };
+    const auto slots = [](int count)
+    {
+        return static_cast<unsigned>(std::max(count, 0));
+    };
+    const auto roll = [&dice](unsigned count, int plus)
+    {
+        int total = plus;
+        for (unsigned die = 0; die < count; ++die)
+        {
+            total += static_cast<int>(dice(8)) + 1;
+        }
+        return total;
+    };
+
+    // Each cure memorized by a standing member is rolled into the healing
+    // (RollMemorizedCures), and none is spent.
+    int healing = 0;
+    for (const auto id : members)
+    {
+        if (!standing(id))
+        {
+            continue;
+        }
+        for (const auto &spell : tour.campaign()->memorized_spells(id))
+        {
+            if (spell == "cleric:cure_light_wounds")
+            {
+                healing += roll(1, 0);
+            }
+            else if (spell == "cleric:cure_serious_wounds")
+            {
+                healing += roll(2, 1);
+            }
+            else if (spell == "cleric:cure_critical_wounds")
+            {
+                healing += roll(3, 3);
+            }
+        }
+    }
+
+    // The rest's length (ComputeFixTime): for each standing member, four
+    // hours with first-level cleric slots, six with fourth- or fifth-level
+    // ones, and a quarter hour, an hour and an hour and a quarter for each
+    // slot of them; the longest member's. A party missing fewer Hit Points
+    // than the members' minutes rests as many times less. The original
+    // counts a member who cannot cast with the one before it, and never
+    // clears those minutes (docs/ORIGINAL-RULES.md, Bugs).
+    unsigned light = 0, serious = 0, critical = 0, longest = 0, minutes = 0;
+    for (const auto id : members)
+    {
+        if (!standing(id))
+        {
+            continue;
+        }
+        const auto &cleric = tour.campaign()->member(id).character.sheet().original->cleric_slots;
+        const unsigned first = slots(cleric[0]), fourth = slots(cleric[3]),
+                       fifth = slots(cleric[4]);
+        light += first;
+        serious += fourth;
+        critical += fifth;
+        unsigned base = 0;
+        if (first > 0)
+        {
+            base = 240;
+            minutes += 27;
+        }
+        if (fourth + fifth > 0)
+        {
+            base = 360;
+            minutes += fifth > 0 ? 78 : 34;
+        }
+        base += first * 15 + fourth * 60 + fifth * 75;
+        longest = std::max(longest, base);
+    }
+    if (missing < static_cast<int>(minutes))
+    {
+        longest /= minutes / static_cast<unsigned>(missing);
+    }
+    outcome.interrupted_after = fix_rest(tour, longest, dice);
+    if (outcome.interrupted_after)
+    {
+        return outcome;
+    }
+    // One roll for each cure slot (RollCureSlots).
+    for (unsigned slot = 0; slot < light; ++slot)
+    {
+        healing += roll(1, 0);
+    }
+    for (unsigned slot = 0; slot < serious; ++slot)
+    {
+        healing += roll(2, 1);
+    }
+    for (unsigned slot = 0; slot < critical; ++slot)
+    {
+        healing += roll(3, 3);
+    }
+    // The healing is spent on the living in the party's order, waking the
+    // unconscious (HealParty).
+    for (const auto id : members)
+    {
+        if (id && !tour.campaign()->temple_service_helps(id, TempleService::stone_to_flesh))
+        {
+            healing -= tour.campaign()->restore_hit_points(id, healing);
+        }
     }
     return outcome;
 }

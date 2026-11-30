@@ -7,6 +7,7 @@
 #include "death_knights_rules.h"
 #include "dark_queen_rules.h"
 #include "game_rule_sets.h"
+#include "history_entries.h"
 #include <algorithm>
 #include <stdexcept>
 #include <string_view>
@@ -754,6 +755,98 @@ std::span<const ClassSlot> classes_of(Profession profession)
 {
     const auto at = index(profession);
     return {profession_classes[at].data(), profession_class_counts[at]};
+}
+
+ClassLevels active_class_levels(const ClassLevels &current, const ClassLevels &earlier,
+                                int level_at_change)
+{
+    // A human holds one class at a time, so its current class's level is
+    // its highest (classcal.pas, CurrentDualClassLevel).
+    if (*std::ranges::max_element(current) <= level_at_change)
+    {
+        return current;
+    }
+    auto active = current;
+    for (std::size_t at = 0; at < active.size(); ++at)
+    {
+        active[at] += earlier[at];
+    }
+    return active;
+}
+
+ClassLevels active_class_levels(const rules::CharacterSheet::Original &numbers)
+{
+    return active_class_levels(numbers.class_levels, numbers.earlier_class_levels,
+                               numbers.level_at_class_change);
+}
+
+namespace
+{
+// Whether each prime score of a class (one it asks 9 or more of, its
+// gdconsts.pas classAbilityMinimums) is at least `least`.
+bool prime_scores_reach(Profession profession, const rules::CharacterSheet &sheet, int least)
+{
+    const auto minimums = class_minimums(profession, game_of(sheet.identity));
+    return std::ranges::all_of(rules::all_abilities,
+                               [&](Ability ability)
+                               {
+                                   return minimums[ability] < 9 || sheet.scores[ability] >= least;
+                               });
+}
+} // namespace
+
+bool changes_class(const rules::CharacterSheet &sheet)
+{
+    const auto game = game_of(sheet.identity);
+    if (!sheet.original ||
+        (game != GoldBoxGame::curse_of_the_azure_bonds &&
+         game != GoldBoxGame::gateway_to_the_savage_frontier) ||
+        static_cast<Race>(sheet.original->race) != Race::human)
+    {
+        return false;
+    }
+    const auto &earlier = sheet.original->earlier_class_levels;
+    return std::ranges::all_of(earlier,
+                               [](int level)
+                               {
+                                   return level == 0;
+                               });
+}
+
+std::vector<ClassSlot> class_change_options(const rules::CharacterSheet &sheet)
+{
+    if (!changes_class(sheet))
+    {
+        return {};
+    }
+    const auto &numbers = *sheet.original;
+    const auto current = static_cast<Profession>(numbers.profession);
+    if (classes_of(current).size() != 1 || !prime_scores_reach(current, sheet, 15))
+    {
+        return {};
+    }
+    std::vector<ClassSlot> options;
+    for (const auto profession : professions_for(Race::human, game_of(sheet.identity)))
+    {
+        const auto classes = classes_of(profession);
+        const auto alignments = alignments_for(profession);
+        if (profession == current || classes.size() != 1 ||
+            !prime_scores_reach(profession, sheet, 17) ||
+            std::ranges::find(alignments, static_cast<Alignment>(numbers.alignment)) ==
+                alignments.end())
+        {
+            continue;
+        }
+        options.push_back(classes.front());
+    }
+    return options;
+}
+
+rules::AdvancementChoice class_change(ClassSlot slot)
+{
+    rules::AdvancementChoice change;
+    change.rules_data = history::encode_class_change(slot);
+    return change;
 }
 
 ClassLevels first_levels(Profession profession)

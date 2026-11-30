@@ -54,12 +54,16 @@ std::string original_identity_and_attributes(const Character &character, const P
     // makes them, as the original's sheet shows them.
     const auto s = member && party ? party->sheet_as_worn(*member) : character.sheet();
     const auto &original = *s.original;
+    // A dual-class human's earlier class shows too once its new class has
+    // passed it (chargen.pas, the sheet's levels).
     std::string levels;
-    for (const int level : original.class_levels)
+    const int current = *std::ranges::max_element(original.class_levels);
+    for (std::size_t at = 0; at < original.class_levels.size(); ++at)
     {
-        if (level > 0)
+        const int level = original.class_levels[at], earlier = original.earlier_class_levels[at];
+        if (level > 0 || (earlier > 0 && earlier < current))
         {
-            levels += (levels.empty() ? "" : "/") + std::to_string(level);
+            levels += (levels.empty() ? "" : "/") + std::to_string(level + earlier);
         }
     }
     std::string text = i18n::formatted(

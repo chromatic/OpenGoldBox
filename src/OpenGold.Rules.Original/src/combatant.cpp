@@ -346,7 +346,7 @@ namespace
 constexpr std::uint8_t weapon_slot = 0, shield_slot = 1, first_ring_slot = 9;
 // Arrows and quarrels take their places by their item type, not their type's
 // slot (charhlp.pas, RecalcStats).
-constexpr std::uint8_t monster_race = 0, elf_race = 2;
+constexpr std::uint8_t monster_race = 0, elf_race = 2, human_race = 7;
 
 std::uint8_t combat_race(const por::CharacterRecord &record)
 {
@@ -356,6 +356,66 @@ std::uint8_t combat_race(const por::CharacterRecord &record)
     }
     static constexpr std::array<std::uint8_t, 8> canonical{2, 2, 4, 1, 1, 5, 7, 0};
     return record.race < canonical.size() ? canonical[record.race] : 0;
+}
+
+// Curse and Gateway, on the same engine, keep a human's earlier class's
+// levels after a change of class (their classcal.pas).
+bool keeps_earlier_class(GoldBoxGame game) noexcept
+{
+    return game == GoldBoxGame::curse_of_the_azure_bonds ||
+           game == GoldBoxGame::gateway_to_the_savage_frontier;
+}
+
+// The level of a human's current class, the first with levels; 0 for
+// anyone else (classcal.pas, CurrentDualClassLevel).
+int current_dual_class_level(const por::CharacterRecord &record)
+{
+    if (record.race != human_race)
+    {
+        return 0;
+    }
+    const auto &l = record.levels;
+    for (const int level : {l.cleric, l.druid, l.fighter, l.paladin, l.ranger, l.mage, l.thief})
+    {
+        if (level > 0)
+        {
+            return level;
+        }
+    }
+    return l.monk;
+}
+
+// Whether a human's earlier class counts again: once its new class has
+// passed the highest level it had at the change (classcal.pas,
+// EarlierClassActive).
+bool earlier_class_active(const por::CharacterRecord &record)
+{
+    return keeps_earlier_class(record.game) &&
+           current_dual_class_level(record) > record.level_at_class_change;
+}
+
+// Its current levels, with its earlier class's added while they count.
+por::ClassLevels levels_that_count(const por::CharacterRecord &record)
+{
+    const auto &now = record.levels;
+    const auto before = active_earlier_levels(record);
+    const auto sum = [](std::uint8_t a, std::uint8_t b)
+    {
+        return static_cast<std::uint8_t>(a + b);
+    };
+    return {sum(now.cleric, before.cleric),   sum(now.druid, before.druid),
+            sum(now.fighter, before.fighter), sum(now.paladin, before.paladin),
+            sum(now.ranger, before.ranger),   sum(now.mage, before.mage),
+            sum(now.thief, before.thief),     sum(now.monk, before.monk)};
+}
+
+// Curse's thief backstabs with no weapon, a club (7), a dagger (8), a broad,
+// long or short sword (35 to 37) or an item of type 97, in any armor
+// (cbtacts.pas, IsBackstab).
+bool curse_backstab_weapon(const CarriedItem *weapon)
+{
+    const int type = weapon ? weapon->item.type : 0;
+    return !weapon || type == 7 || type == 8 || (type >= 35 && type <= 37) || type == 97;
 }
 
 // The original keeps Armor Class as 60 minus it, so that better is more: its
@@ -1217,7 +1277,9 @@ Combatant combatant_from_record(const por::CharacterRecord &record,
     c.rear_armor_class = stored(adjustments[4] + adjustments[2] + adjustments[3] - 2);
     c.saving_throws = {record.saves.paralysis_poison_death, record.saves.petrification_polymorph,
                        record.saves.rods_staves_wands, record.saves.breath, record.saves.spells};
-    const auto &l = record.levels;
+    // A dual-class human fights with its earlier class's levels too once
+    // they count again (classcal.pas, EarlierClassActive).
+    const auto l = levels_that_count(record);
     c.level =
         std::max({l.cleric, l.druid, l.fighter, l.paladin, l.ranger, l.mage, l.thief, l.monk});
     c.level = std::max<int>(c.level, record.highest_level_raw);
@@ -1234,6 +1296,14 @@ Combatant combatant_from_record(const por::CharacterRecord &record,
     c.backstabs = l.thief > 0 && (!armor || armor->item.type == 50) &&
                   (!weapon || weapon_type == 7 || weapon_type == 8 ||
                    (weapon_type >= 35 && weapon_type <= 37));
+    // Curse's and Gateway's backstab: a thief now, or before a change of
+    // class once that class counts again, with its levels then added
+    // (cbtacts.pas, IsBackstab and CalcWeaponDamage).
+    if (keeps_earlier_class(record.game))
+    {
+        c.thief_level = l.thief;
+        c.backstabs = c.thief_level > 0 && curse_backstab_weapon(weapon);
+    }
     // Pools of Darkness reads its records' flags, backstabs and mirrors as
     // Secret does (its reconstruction's cbtacts.pas, effhndlr.pas and magic.pas).
     const bool secret = record.game == GoldBoxGame::secret_of_the_silver_blades ||
@@ -1829,6 +1899,16 @@ namespace
 {
 constexpr std::string_view fight_record_format = "FIGHTRECORD1";
 constexpr std::string_view native_fight_record_format = "FIGHTRECORD2";
+// A record that changed class also keeps its earlier levels and its level
+// at the change.
+constexpr std::string_view dual_class_fight_record_format = "FIGHTRECORD3";
+
+bool changed_class(const por::CharacterRecord &r)
+{
+    const auto &e = r.levels_before_class_change;
+    return r.level_at_class_change != 0 || e.cleric || e.druid || e.fighter || e.paladin ||
+           e.ranger || e.mage || e.thief || e.monk;
+}
 } // namespace
 
 std::string encode_fight_record(const por::CharacterRecord &r)
@@ -1864,12 +1944,21 @@ std::string encode_fight_record(const por::CharacterRecord &r)
     {
         add(r.deity, r.knight_order, r.robe_order);
     }
+    const bool dual = !native && changed_class(r);
+    if (dual)
+    {
+        const auto &e = r.levels_before_class_change;
+        add(e.cleric, e.druid, e.fighter, e.paladin, e.ranger, e.mage, e.thief, e.monk,
+            r.level_at_class_change);
+    }
     add(r.name.size());
     for (const char c : r.name)
     {
         add(static_cast<unsigned char>(c));
     }
-    std::string text(native ? native_fight_record_format : fight_record_format);
+    std::string text(native ? native_fight_record_format
+                     : dual ? dual_class_fight_record_format
+                            : fight_record_format);
     for (const int number : numbers)
     {
         text += ' ' + std::to_string(number);
@@ -1880,7 +1969,8 @@ std::string encode_fight_record(const por::CharacterRecord &r)
 std::optional<por::CharacterRecord> decode_fight_record(std::string_view data)
 {
     const bool native = data.starts_with(native_fight_record_format);
-    if (!native && !data.starts_with(fight_record_format))
+    const bool dual = data.starts_with(dual_class_fight_record_format);
+    if (!native && !dual && !data.starts_with(fight_record_format))
     {
         return std::nullopt;
     }
@@ -1890,7 +1980,7 @@ std::optional<por::CharacterRecord> decode_fight_record(std::string_view data)
     {
         numbers.push_back(number);
     }
-    const std::size_t fixed = 12 + 8 + 5 + 8 + 13 + 7 + 1 + (native ? 3 : 0);
+    const std::size_t fixed = 12 + 8 + 5 + 8 + 13 + 7 + 1 + (native ? 3 : 0) + (dual ? 9 : 0);
     if (!in.eof() || numbers.size() < fixed ||
         numbers.size() != fixed + static_cast<std::size_t>(std::max(numbers[fixed - 1], 0)))
     {
@@ -1956,12 +2046,26 @@ std::optional<por::CharacterRecord> decode_fight_record(std::string_view data)
             return std::nullopt;
         }
     }
+    if (dual)
+    {
+        auto &e = r.levels_before_class_change;
+        for (auto *level : {&e.cleric, &e.druid, &e.fighter, &e.paladin, &e.ranger, &e.mage,
+                            &e.thief, &e.monk, &r.level_at_class_change})
+        {
+            take(*level);
+        }
+    }
     ++next;
     while (next != numbers.end())
     {
         r.name += static_cast<char>(*next++);
     }
     return r;
+}
+
+por::ClassLevels active_earlier_levels(const por::CharacterRecord &record)
+{
+    return earlier_class_active(record) ? record.levels_before_class_change : por::ClassLevels{};
 }
 
 } // namespace opengold::original

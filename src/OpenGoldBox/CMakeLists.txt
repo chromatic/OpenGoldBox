@@ -944,6 +944,30 @@ if(OPENGOLD_BUILD_TESTS)
     set_tests_properties(opengold_godot_treasure_camp PROPERTIES
         FIXTURES_REQUIRED godot_project TIMEOUT 320 LABELS godot
         SKIP_REGULAR_EXPRESSION "Skipped: ")
+    # Curse's camp dialog offers Fix, as its camp menu does. Skipped without
+    # Curse's files.
+    add_test(NAME opengold_godot_curse_camp COMMAND "${CMAKE_COMMAND}"
+        "-DGODOT=${OPENGOLDBOX_CHECK_GODOT}" "-DPROJECT=${game_project}"
+        "-DFIXTURE_WRITER=$<TARGET_FILE:opengold_gold_box_games_tests>"
+        "-DWORK=${CMAKE_BINARY_DIR}/settings-checks/curse_camp"
+        "-DEXPECTED=Curse camp passed"
+        "-DGAME_FINDER=$<TARGET_FILE:opengold_census>"
+        -P "${PROJECT_SOURCE_DIR}/tests/curse_camp.cmake")
+    set_tests_properties(opengold_godot_curse_camp PROPERTIES
+        FIXTURES_REQUIRED godot_project TIMEOUT 320 LABELS godot
+        SKIP_REGULAR_EXPRESSION "Skipped: ")
+    # Curse's training hall changes a human's class, as its party menu does.
+    # Skipped without Curse's files.
+    add_test(NAME opengold_godot_curse_class_change COMMAND "${CMAKE_COMMAND}"
+        "-DGODOT=${OPENGOLDBOX_CHECK_GODOT}" "-DPROJECT=${game_project}"
+        "-DFIXTURE_WRITER=$<TARGET_FILE:opengold_gold_box_games_tests>"
+        "-DWORK=${CMAKE_BINARY_DIR}/settings-checks/curse_class_change"
+        "-DEXPECTED=Curse class change passed"
+        "-DGAME_FINDER=$<TARGET_FILE:opengold_census>"
+        -P "${PROJECT_SOURCE_DIR}/tests/curse_class_change.cmake")
+    set_tests_properties(opengold_godot_curse_class_change PROPERTIES
+        FIXTURES_REQUIRED godot_project TIMEOUT 320 LABELS godot
+        SKIP_REGULAR_EXPRESSION "Skipped: ")
     # The main check leaves Spanish saved for a second process to restore.
     opengold_settings_check(language language_dialog_tests "Language dialog passed"
         -DARGS=--reset-lang -DRESTART_ARGS=--language-restore
