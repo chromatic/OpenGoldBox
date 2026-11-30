@@ -3605,7 +3605,8 @@ std::optional<bool> OriginalModule::script_has_effect(const CharacterProfile &pr
                                                       const VitalState &state,
                                                       unsigned native_effect) const
 {
-    if (content_.game != GoldBoxGame::dark_queen_of_krynn)
+    if (content_.game != GoldBoxGame::dark_queen_of_krynn &&
+        content_.game != GoldBoxGame::curse_of_the_azure_bonds)
     {
         return std::nullopt;
     }

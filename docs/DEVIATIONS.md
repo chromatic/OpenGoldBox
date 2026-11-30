@@ -363,6 +363,17 @@ Departures from the original game's own rules, when OpenGoldBox plays by them
   away, the original's fight never ends. After a round in which the enemy did
   nothing that could change the fight, it breaks off, and the fight ends as
   when the enemy is lost from the scanners: outcome 1, no experience.
+- **Curse's Find Traps in the Cave of the Beholder** (2026-11-30). The dead
+  elf's pouch clears the spell it found in the record's name instead of its
+  spells (ECL4:34 0x87EF), so the original left Find Traps memorized and cut
+  the caster's name short. OpenGoldBox spends the spell, as the Shrine of
+  Bane's altar does, and keeps the name ([Bugs](ORIGINAL-RULES.md#bugs-in-the-original)).
+- **Curse's robbery, item by item** (the user, 2026-11-30). ROB takes each
+  item at its chance, 50 less for one heavier than 24 coins and 90 less above
+  255. The original lowered the chance for good at the first heavy item, so
+  every item after it was safer; here each item counts its own weight
+  ([Bugs](ORIGINAL-RULES.md#bugs-in-the-original)). *Pool of Radiance* keeps
+  its coins-only robbery (PODOL-1).
 
 ## Party and parley
 

@@ -976,9 +976,13 @@ void EncounterHost::setup_monster(TourHost &tour, const EclRequest &request)
     {
         monster_sides_ = arg(3) & 0xFFU;
     }
-    // Champions' DisplayMonster loads distance sprites only in the 3D
-    // view. Wilderness scripts deliberately name sprites absent from SPRIT.
-    if (krynn_game(tour.game()) && tour.vga_area_map())
+    // Champions' and Curse's DisplayMonster load distance sprites only in
+    // the 3D view. Wilderness scripts deliberately name sprites absent from
+    // SPRIT: Dagger Falls' bar, sprite 18 (ECL1:80 0x8A48).
+    const bool curse_wilderness =
+        tour.game() == GoldBoxGame::curse_of_the_azure_bonds &&
+        tour.script_machine().variable(tour.game_cell(ecl_in_3d_area)) == 0;
+    if ((krynn_game(tour.game()) && tour.vga_area_map()) || curse_wilderness)
     {
         tour.encounter_sprites() = {};
         tour.screen().sprite_frame = -1;

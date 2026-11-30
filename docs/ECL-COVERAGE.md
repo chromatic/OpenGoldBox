@@ -28,7 +28,9 @@ unless named otherwise. Test files: `ecl` [ecl_tests.cpp](../tests/ecl_tests.cpp
 `party` [party_tests.cpp](../tests/party_tests.cpp), `tour`
 [tour_tests.cpp](../tests/tour_tests.cpp), `exp`
 [expedition_tests.cpp](../tests/expedition_tests.cpp), `rules`
-[rules_tests.cpp](../tests/rules_tests.cpp), `save` [save_tests.cpp](../tests/save_tests.cpp).
+[rules_tests.cpp](../tests/rules_tests.cpp), `save` [save_tests.cpp](../tests/save_tests.cpp),
+`curse` [curse_script_tests.cpp](../tests/curse_script_tests.cpp) (*Curse*'s own events,
+[docs/games/curse.md](games/curse.md)).
 
 | Op | Command | Implemented | Synthetic | Original event | Still refused |
 | --- | --- | --- | --- | --- | --- |
@@ -47,17 +49,17 @@ unless named otherwise. Test files: `ecl` [ecl_tests.cpp](../tests/ecl_tests.cpp
 | 23 | SURPRISE | Stores the bits COMBAT reads | VM only | — | Unsupported surprise values, at COMBAT |
 | 24 | COMBAT | Monsters, temples, shops, treasure | `tour` `shopping_tests`; `party` `recovery_hosts`; `exp` `script_treasure_tests` | Orcs; shops; Ilmater's temple (`exp` `podol_temple`); New Phlan's city watch and Tempus's priests (`exp` `city_watch_fight`) | Other town combat routes |
 | 27 | TREASURE | Coins and item lists | `tour`; `exp` `script_treasure_tests`, `deferred_treasure_tests` | Ohlo's reward; the original shop list; holy symbols | Unsupported town lists |
-| 28 | ROB | Form 1: a share of the coins (items kept by the user's choice) | `exp` (the refused form) | Norris's surrender; the Pitt's bribe and drinking (`exp` `podol_pitt`) | Every other form |
+| 28 | ROB | Form 1: a share of the coins (items kept by the user's choice); in *Curse* the items too, each by its weight | `exp` (the refused form) | Norris's surrender; the Pitt's bribe and drinking (`exp` `podol_pitt`); *Curse*'s sewer gang (`curse`) | Every other form |
 | 29 | ENCOUNTER MENU | Every area's meetings, answered by the original's table | `exp` `encounter_table_tests` | `exp` `slums_encounter_menu` | Distances beyond 2 |
 | 2D | CALL 0x2C90, 0xC018 | Redraw (rolf_tour.cpp) | `tour` `synthetic` (0x2C90) | Rolf's tour redraws | Invalid poses |
 | 2D | CALL 0xC01E | Scripted walk (rolf_tour.cpp) | — | Runs, unasserted | Invalid poses |
 | 2D | CALL 0x8001 | Duel flag; the duelist alone earns the fight's experience | — | The Pitt's duel (`exp` `podol_pitt`) | A duel without a chosen member |
 | 2D | CALL 0xBA03 | Footstep sound (rolf_tour.cpp) | — | Rolf's tour footsteps | Other sound selectors |
 | 2D | CALL 0x8000 | The arena duel: the member WHO chose fights a copy of itself with its gear (the original's ROLF, icon 11); won, 100 experience a level to the duelist alone; lost, the duelist is left on 1 Hit Point | — | The training hall's arena (`exp` `arena_duel`) | — |
-| 2E | DAMAGE | Volley, chosen, random or whole party | — (rules level in `kutos_well_tests.cpp`) | Arrow volley; Cadorna's well fall (`exp` `cadorna_textile_house`) | Other forms |
+| 2E | DAMAGE | Volley, chosen, random or whole party (one roll for the party) | — (rules level in `kutos_well_tests.cpp`) | Arrow volley; Cadorna's well fall (`exp` `cadorna_textile_house`) | Other forms |
 | 31 | SPRITE OFF | rolf_tour.cpp | `tour` `synthetic` | Runs, unasserted (Rolf's tour) | — |
 | 32 | FIND ITEM | `ecl_party_host.cpp` | `party` `script_handoff`; VM `ecl` | — | — |
-| 34 | ECL CLOCK | Time passes for its steps (campaign only, [nomad camp](audits/nomad-camp.md)) | VM faults without the host | Runs, unasserted (nomad escort) | Without a campaign party |
+| 34 | ECL CLOCK | Time passes for its steps (campaign only, [nomad camp](audits/nomad-camp.md)); in *Curse* an amount of a clock unit | VM faults without the host | Runs, unasserted (nomad escort); *Curse*'s journeys take days (`curse`) | Without a campaign party |
 | 36 | ADD NPC | Converted companions; record 24 joins hostile and fights for the monsters in the next COMBAT | `party` `script_handoff` | Dirten, Skullcrusher, the mad fighter; the graveyard's mystic turns (`exp` `valhingen_graveyard`) | NPCs without a conversion |
 | 37 | LOAD PIECES | Checks the district's wall banks | — | Runs at every area entry | Unverified wall banks |
 | 38 | PROGRAM 0 | Training hall | `party` `training_hall_service`; `exp` `hall_event_tests` | — | Halls without a known class word |
@@ -65,7 +67,7 @@ unless named otherwise. Test files: `ecl` [ecl_tests.cpp](../tests/ecl_tests.cpp
 | 38 | PROGRAM 8 | Wins the game ([audit](audits/valjevo-castle.md)) | `exp` `victory_program_tests` | Tyranthraxus's fall (`exp` `valjevo_castle`) | — |
 | 39 | WHO | Asks its question and chooses the acting member | `party` `script_handoff`, `shop_buyer_switch` | Inn payer; the Pitt's champion | No member |
 | 3A | DELAY | rolf_tour.cpp | `tour` `synthetic` | Runs, unasserted | — |
-| 3B | SPELL | Knock (31) | VM only | Kovel's cabinet (`exp` `kovel_mansion`) | Every other spell |
+| 3B | SPELL | Knock (31); in *Curse* any spell, spent by the script's write | VM only | Kovel's cabinet (`exp` `kovel_mansion`); *Curse*'s Find Traps at the Shrine and the pouch (`curse`) | Every other spell |
 | 3C | PROTECTION | Rune lines shown translated (SOKAL-1) | — | Sokal Keep's scroll; the Pyramid's runes | — |
 
 ## Gaps

@@ -4,6 +4,7 @@
 #include "host_services.h"
 #include "opengold/original_spells.h"
 #include "opengold/original_rules.h"
+#include "opengold/original_combat.h"
 #include "opengold/directions.h"
 #include "opengold/diagnostic_log.h"
 #include "opengold/creature_art.h"
@@ -126,7 +127,8 @@ void RolfTourSession::enable_party_commands()
     {
         machine_.enable_host(65);
     }
-    if (game() == GoldBoxGame::dark_queen_of_krynn)
+    if (game() == GoldBoxGame::dark_queen_of_krynn ||
+        game() == GoldBoxGame::curse_of_the_azure_bonds)
     {
         machine_.enable_host(63);
     }
@@ -257,7 +259,9 @@ std::optional<ScriptDamage> listed_damage(unsigned script, std::uint16_t address
         // password door's clawed monster, and the
         // enraged slaves' barrels of the black contaminant.
         ScriptDamage{23, 0xA8E0, "bludgeoning"}, ScriptDamage{23, 0xA559, "slashing"},
-        ScriptDamage{23, 0xAB0A, "poison"}, ScriptDamage{23, 0xAB15, "poison"}};
+        ScriptDamage{23, 0xAB0A, "poison"}, ScriptDamage{23, 0xAB15, "poison"},
+        // Curse's margoyles pelting the party from Myth Drannor's roofs.
+        ScriptDamage{66, 0x915A, "bludgeoning", "rock"}};
     for (const auto &known : types)
     {
         if (known.script == script && known.address == address)
@@ -297,6 +301,30 @@ std::string script_damage_type(unsigned script, std::uint16_t address)
         return std::string(damage->type);
     }
     throw EclError("No damage type for DAMAGE at " + std::to_string(address));
+}
+
+// The cells of a Curse member's record that its scripts read beyond Pool of
+// Radiance's, by their offsets (eclmenu.pas, SpecialReadZ1): its class, its
+// thief skills from 0xA5 (picking pockets first), its magic-user level, and
+// its status: 1 when it can act, 80h when it is dead, unconscious or stone.
+std::vector<std::pair<std::uint16_t, std::uint16_t>> curse_record_cells(const PartyMember &member)
+{
+    const auto &numbers = *member.character.sheet().original;
+    constexpr std::size_t magic_user_slot = 5;
+    std::vector<std::pair<std::uint16_t, std::uint16_t>> cells{
+        {0x73, static_cast<std::uint16_t>(numbers.profession)},
+        {0xC9, static_cast<std::uint16_t>(numbers.class_levels[magic_user_slot])}};
+    for (std::size_t skill = 0; skill < numbers.thief_skills.size(); ++skill)
+    {
+        cells.emplace_back(static_cast<std::uint16_t>(0xA5 + skill),
+                           static_cast<std::uint16_t>(std::max(numbers.thief_skills[skill], 0)));
+    }
+    const auto &vitals = member.vitals;
+    const bool can_act =
+        !vitals.dead && vitals.hit_points > 0 && vitals.description != original::stoned_description;
+    constexpr std::uint16_t able = 1, disabled = 0x80;
+    cells.emplace_back(0x100, can_act ? able : disabled);
+    return cells;
 }
 
 // The letters of a line of rune glyphs ending at a zero byte. Elvish runes
@@ -651,6 +679,14 @@ EclHostReply RolfTourSession::character_reply(PartySlot slot) const
                 at(0x15) = static_cast<std::uint16_t>(
                     member.character.sheet().scores[rules::Ability::intelligence]);
                 at(0xD6) = member.character.creation_data().gender == "female" ? 1 : 0;
+                if (game() == GoldBoxGame::curse_of_the_azure_bonds &&
+                    member.character.sheet().original)
+                {
+                    for (const auto &[offset, value] : curse_record_cells(member))
+                    {
+                        at(offset) = value;
+                    }
+                }
                 if (game() == GoldBoxGame::champions_of_krynn && member.character.sheet().original)
                 {
                     const auto &sheet = member.character.sheet();
@@ -815,11 +851,13 @@ void RolfTourSession::read_character()
     }
     if (campaign_)
     {
-        if (krynn_game(game()))
+        const bool curse = game() == GoldBoxGame::curse_of_the_azure_bonds;
+        if (krynn_game(game()) || curse)
         {
-            // Champions' SPELL only locates a prepared copy. The script's
-            // later write into its selected character's spell window spends
-            // that copy, after the player has actually chosen to cast it.
+            // Champions' and Curse's SPELL only locates a prepared copy. The
+            // script's later write into its selected character's spell
+            // window spends that copy, after the player has actually chosen
+            // to cast it.
             const auto id = selected_character_.index < 8
                                 ? campaign_->state().slots[selected_character_.index]
                                 : MemberId{};
@@ -827,7 +865,8 @@ void RolfTourSession::read_character()
             const bool death_knights = game() == GoldBoxGame::death_knights_of_krynn;
             const std::uint16_t start = death_knights ? 0x6B1B : 0x6B20;
             const bool dark_queen = game() == GoldBoxGame::dark_queen_of_krynn;
-            const std::uint16_t count = dark_queen ? 137 : death_knights ? 74 : 58;
+            // Curse's window is 7C20h to 7C70h (its SpecialWriteZ1).
+            const std::uint16_t count = dark_queen ? 137 : death_knights ? 74 : curse ? 81 : 58;
             for (std::uint16_t n = 0; n < count; ++n)
             {
                 const auto address =
@@ -854,6 +893,12 @@ void RolfTourSession::read_character()
                 {
                     throw EclError("Selected character cannot spend the prepared spell");
                 }
+                found_spell_.reset();
+            }
+            if (curse)
+            {
+                spend_misplaced_spell(spells);
+                rename_from_record();
             }
         }
         const auto exchange = campaign_->read_character(selected_character_, machine_, game());
@@ -891,6 +936,58 @@ void RolfTourSession::read_character()
         party_.wealth[n] = machine_.variable(game_cell(ecl_coin_addresses[n]));
     }
     party_.hit_points = machine_.variable(game_cell(ecl_character_hit_points));
+}
+
+// The Cave of the Beholder spends the Find Traps its SPELL found by clearing
+// 7C00h plus the spell's place (ECL4:34 0x87EF), in the record's name rather
+// than its spells at 7C20h as the Shrine of Bane does (ECL4:33 0x8E60): a
+// slip in the original, which left the spell memorized. The clearing spends
+// it here (docs/ORIGINAL-RULES.md, Bugs).
+void RolfTourSession::spend_misplaced_spell(std::span<const std::string> spells)
+{
+    if (!found_spell_ || found_spell_->caster != selected_character_)
+    {
+        return;
+    }
+    const auto cleared = game_cell(EclAddress(
+        static_cast<std::uint16_t>(ecl_character_record.location + found_spell_->place)));
+    if (!machine_.consume_script_write(cleared) || machine_.variable(cleared) != 0 ||
+        found_spell_->place >= spells.size())
+    {
+        return;
+    }
+    const auto id = campaign_->state().slots[selected_character_.index];
+    if (!campaign_->cast_exploration_spell(spells[found_spell_->place], id))
+    {
+        throw EclError("Selected character cannot spend the prepared spell");
+    }
+    found_spell_.reset();
+}
+
+// A name the script writes into the selected record is the member's: Curse's
+// rakshasa joins as Tirsheya, and the script finds him by that name to send
+// him away after the fight (ECL6:66 0x8A1F, 0x8A8A).
+void RolfTourSession::rename_from_record()
+{
+    constexpr std::uint16_t name_cells = 16;
+    bool written = false;
+    for (std::uint16_t n = 0; n < name_cells; ++n)
+    {
+        written = machine_.consume_script_write(game_cell(
+                      EclAddress(static_cast<std::uint16_t>(ecl_character_record.location + n)))) ||
+                  written;
+    }
+    const auto id =
+        selected_character_.index < 8 ? campaign_->state().slots[selected_character_.index] : 0;
+    if (!written || !id)
+    {
+        return;
+    }
+    auto name = machine_.string(game_cell(ecl_character_record));
+    if (!name.empty() && name != campaign_->member(id).character.sheet().name)
+    {
+        campaign_->rename(id, std::move(name));
+    }
 }
 
 std::uint16_t RolfTourSession::native_cell_flags(unsigned x, unsigned y) const
@@ -2546,16 +2643,20 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
     }
     case 52:
         // ECL CLOCK: time passes as for arg(0) steps, while a script walks the
-        // party (the nomad camp's escort, ECL7:17 0x9D37).
+        // party (the nomad camp's escort, ECL7:17 0x9D37). Curse's, Death
+        // Knights' and Dark Queen's give the amount of a clock unit: rounds,
+        // minutes, tens of minutes, hours, days (4: Curse's journeys, ECL1:80
+        // 0x8EA7), months or years (GameTime.AdvanceTime).
         read_character();
         if (game() == GoldBoxGame::death_knights_of_krynn ||
-            game() == GoldBoxGame::dark_queen_of_krynn)
+            game() == GoldBoxGame::dark_queen_of_krynn ||
+            game() == GoldBoxGame::curse_of_the_azure_bonds)
         {
             static constexpr std::array<std::int64_t, 7> seconds{6,     60,      600,     3600,
                                                                  86400, 2592000, 31104000};
             if (arg(1) >= seconds.size())
             {
-                throw EclError("Invalid Death Knights clock unit");
+                throw EclError("Invalid clock unit");
             }
             campaign_->advance_time(std::chrono::seconds{seconds[arg(1)] * (arg(0) & 0xFF)});
         }
@@ -2612,6 +2713,39 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
                 {
                     place = static_cast<std::uint16_t>(found - spells.begin());
                     break;
+                }
+            }
+            reply.writes.push_back({address_arg(1), place});
+            reply.writes.push_back({address_arg(2), slot});
+            break;
+        }
+        // Curse's asks for Find Traps (22): at the Shrine of Bane's altar
+        // (ECL4:33 0x8E2A) and the dead elf's pouch (ECL4:34 0x879F). As its
+        // EclSpell, every member is searched and nothing is spent: the
+        // script's own write into the member's spells spends it
+        // (read_character).
+        if (game() == GoldBoxGame::curse_of_the_azure_bonds)
+        {
+            read_character();
+            reply = character_reply(selected_character_);
+            const auto wanted =
+                original::spell_id(original::canonical_spell(static_cast<int>(arg(0)), game()));
+            std::uint16_t place = 255, slot = 0;
+            found_spell_.reset();
+            const auto &slots = campaign_->state().slots;
+            for (std::size_t n = 0; n < slots.size() && !found_spell_; ++n)
+            {
+                if (!slots[n])
+                {
+                    continue;
+                }
+                slot = static_cast<std::uint16_t>(n);
+                const auto spells = campaign_->memorized_spells(slots[n]);
+                const auto found = std::ranges::find(spells, wanted);
+                if (!wanted.empty() && found != spells.end())
+                {
+                    place = static_cast<std::uint16_t>(found - spells.begin());
+                    found_spell_ = FoundSpell{PartySlot{slot}, place};
                 }
             }
             reply.writes.push_back({address_arg(1), place});
@@ -3148,7 +3282,12 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
     }
     case 63:
     {
-        if (game() != GoldBoxGame::dark_queen_of_krynn || !campaign_)
+        // FIND SPECIAL: the equal flag when the selected member has the
+        // effect (Curse's EclFindSpecial; the Salamander Cavern's casks ask
+        // for Resist Fire, ECL5:50 0x83BE).
+        if ((game() != GoldBoxGame::dark_queen_of_krynn &&
+             game() != GoldBoxGame::curse_of_the_azure_bonds) ||
+            !campaign_)
         {
             throw EclError("Native effect lookup requires a campaign rules module");
         }
@@ -3349,11 +3488,20 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
                     harm.original_save = static_cast<int>(arg(4) & 7);
                     harm.original_save_modifier = save_modifier;
                 }
+                // One roll for the whole party, made before the saves, as
+                // Pool of Radiance's and Curse's EclDamage roll it: every
+                // member who takes it takes the same.
+                harm.original_roll_damage_first = true;
                 for (const auto id : campaign_->state().slots)
                 {
                     if (id)
                     {
                         const auto result = campaign_->hazard_attack(id, harm);
+                        if (result && !result->damage_dice.empty())
+                        {
+                            harm.dice = 0;
+                            harm.damage_bonus = result->damage_rolled;
+                        }
                         snapshot_.dialogue +=
                             hurt(result ? std::optional<HazardHit>{{id, *result}} : std::nullopt,
                                  harm.save_dc, harm.sides);
@@ -3409,13 +3557,28 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         // Surrender (Kuto's Well): arg(0) 1 robs the whole party of arg(1)% of its
         // coins; arg(0) 0 robs the chosen member (the kobold caves' pool, ECL8:13
         // 0x9AF6), which here takes that member's share of the party's purse.
-        // The original also takes arg(2)% of the items; by the user's choice only
-        // money is taken.
+        // The original also takes arg(2)% of the items; in Pool of Radiance, by
+        // the user's choice, only money is taken (PODOL-1). Curse takes the
+        // items too, from the chosen member or everyone (its EclRob).
         if (!campaign_ || arg(0) > 1 || arg(1) > 100)
         {
             throw EclError("Unsupported ROB form");
         }
         read_character();
+        if (game() == GoldBoxGame::curse_of_the_azure_bonds)
+        {
+            const auto &slots = campaign_->state().slots;
+            const auto robbed = arg(0) == 1
+                                    ? std::vector<MemberId>(slots.begin(), slots.end())
+                                    : std::vector<MemberId>{slots.at(selected_character_.index)};
+            for (const auto id : robbed)
+            {
+                if (id)
+                {
+                    campaign_->rob_items(id, arg(2));
+                }
+            }
+        }
         {
             const auto &slots = campaign_->state().slots;
             const auto members =

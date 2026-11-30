@@ -44,6 +44,7 @@
 #include <bitset>
 #include <map>
 #include <set>
+#include <span>
 #include <string>
 
 namespace opengold::test
@@ -427,6 +428,18 @@ class RolfTourSession final : private TourHost
     BuckRogersHost buck_rogers_;
     DoorHost doors_;
     std::vector<PartySlot> who_slots_;
+
+    // The member Curse's SPELL found with the spell memorized, and the
+    // spell's place among its memorized spells, until the script spends it.
+    struct FoundSpell
+    {
+        PartySlot caster;
+        std::uint16_t place{};
+    };
+
+    std::optional<FoundSpell> found_spell_;
+    void spend_misplaced_spell(std::span<const std::string> spells);
+    void rename_from_record();
     // Whether this event's script asked which member acts (WHO).
     bool member_chosen_{};
     std::optional<opengold::UnidentifiedMagic> auto_equip_;

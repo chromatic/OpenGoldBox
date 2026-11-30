@@ -580,6 +580,11 @@ if(OPENGOLD_BUILD_TESTS)
     target_link_libraries(opengold_dark_queen_tests PRIVATE opengold_core opengold_rules_original)
     target_include_directories(opengold_dark_queen_tests PRIVATE src/OpenGold.Rules.Original/src)
     add_test(NAME opengold_dark_queen_tests COMMAND opengold_dark_queen_tests)
+    # Curse's script commands as its own events use them (docs/audits/curse-cluebook.md).
+    add_executable(opengold_curse_script_tests tests/curse_script_tests.cpp)
+    target_link_libraries(opengold_curse_script_tests PRIVATE opengold_core opengold_rules_original)
+    add_test(NAME opengold_curse_script_tests COMMAND opengold_curse_script_tests)
+    set_tests_properties(opengold_curse_script_tests PROPERTIES TIMEOUT 600)
     # Every map of Curse walked with an original-rules party: each event runs.
     add_test(NAME opengold_curse_walk COMMAND opengold_gold_box_games_tests --curse-walk)
     # Every map of Secret of the Silver Blades walked the same way.

@@ -43,7 +43,9 @@ fields come only from a *Pool of Radiance* character brought across.
   9900h and run to B6FFh. Everything else about a record is the same: two
   header bytes, five entry jumps, then the body.
 - Operands are encoded as in *Pool of Radiance*.
-- **ECL CLOCK** (34h) takes two operands instead of one.
+- **ECL CLOCK** (34h) takes two operands instead of one: an amount and the
+  clock's unit (0 rounds, 1 minutes, 2 tens of minutes, 3 hours, 4 days,
+  5 months, 6 years). The journeys between towns count days.
 - Three commands are new:
 
 | Code | Command | Operands |
@@ -55,7 +57,32 @@ fields come only from a *Pool of Radiance* character brought across.
 DUMP sends the selected character (the last LOAD CHARACTER's) out of the
 party with what it carries, as Alias and Dragonbait leave at the Pit of
 Moander's way out; its slot stays empty. DESTROY ITEMS takes every item of a
-type from the party. FIND SPECIAL is not run yet.
+type from the party. FIND SPECIAL sets the equal flag when the selected
+member has the effect: the Salamander Cavern's casks ask for effect 20,
+Resist Fire cast on the member (a ring's fire resistance is another effect).
+
+Other commands as *Curse*'s scripts use them (tests/curse_script_tests.cpp):
+
+- **SPELL** finds the first member with the spell memorized (Find Traps, 22,
+  at the Shrine of Bane's altar and the dead elf's pouch) and spends nothing;
+  the script's clearing of the member's spell (7C20h plus its place) spends
+  it. The Cave of the Beholder clears 7C00h plus the place instead, a slip in
+  the original (ORIGINAL-RULES.md, Bugs): it spends the spell too.
+- **SETUP MONSTER** loads a distance sprite only in the 3D view; in the
+  towns' menus and the wilderness nothing shows (Dagger Falls' bar names
+  sprite 18, which SPRIT1 lacks).
+- **The selected record** gives the scripts the member's class (+73h), its
+  thief skills from +A5h (picking pockets first, then locks, traps, moving
+  silently, hiding, hearing, climbing, reading), its magic-user level (+C9h)
+  and its status (+100h): 1 when it can act, 80h when it is dead,
+  unconscious or stone, 0 for an empty place. A name the script writes into
+  the record (+0h) is the member's: Tirsheya joins under his name and leaves
+  by it after the fight.
+- **ROB** takes the money as in *Pool of Radiance* and, unlike it, the items:
+  each at the chance, 50 less for one heavier than 24 coins and 90 less above
+  255, by its own weight (DEVIATIONS.md).
+- **DAMAGE** to the whole party is rolled once, as in *Pool of Radiance*:
+  everyone who takes it takes the same.
 
 ### Script damage
 

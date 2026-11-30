@@ -24,11 +24,8 @@ Scripts are named `ECLdisk:record`, addresses are the script's own.
 
 ## Broken events (the engine refuses them)
 
-| Cluebook | What breaks | Where | Original |
-|---|---|---|---|
-| F6, the Salamander Cavern and its six casks | FIND SPECIAL 20 is refused for *Curse*: the salamanders' fight and every cask roll back. Lost: Gauntlets of Dexterity, the only Long Sword +2 Dragon Slayer, a Mace +3, a scroll of protection from dragon breath, two random items | ECL5:50 0x824D, 0x83BE; `phlan_session.cpp` case 63 | Sets the equal flag when the selected member has effect 20, the Resist Fire *spell* (item effect 61 does not count) |
-| K3, the Shrine's altar trap door (Detect Trap); L4, the dead elf's pouch (Find Traps) | SPELL 22 (Find Traps) is refused: only Knock is answered for *Curse* | ECL4:33 0x8E2A, ECL4:34 0x879F | Finds a member with Find Traps memorized and writes its place (255 for none) and the member; the script spends it, then rolls the disarm against the record's remove-traps byte |
-| P, Dagger Falls' bar ("Do you go?" answered No) | SETUP MONSTER asks for sprite 18, which SPRIT1 lacks; the fight rolls back | ECL1:80 0x8A48 | Loads a distant sprite only in the 3D view; the wilderness shows none |
+None now. The three this audit found play as the original's do since
+2026-11-30 (see Fixed below).
 
 ## Rules the engine lacks or plays differently
 
@@ -36,16 +33,8 @@ Scripts are named `ECLdisk:record`, addresses are the script's own.
 |---|---|---|
 | Fights the party may lose without dying: the guards' first wave (A9), the sewer and hideout checkpoints (C1, C2, D), the cave's guards, patrols and Crimdrac (F, F14), Yulash's spies and Red Plumes (H1, H4, H5), the Pit's push-back fights (I5), Zhentil Keep's street fights, court, trial and arena (J, J7, J8, J11) | A lost fight ends the game; cell 7EE6h is read only for *Buck Rogers* | With 7EE6h set, a lost fight leaves the fallen at 1 Hit Point, writes 80h to the fight's result and the script goes on to jail, robbery, the brig, capture or the court (`postcbt.pas`) |
 | Script to-hit changes: Burly's Symbol of Pain (G3), dark elves in the light (E), Daemir's blessing or curse, which reaches the final battle (M3, O18), the spider nests (M17), the Shadowdale dungeon's dragons (Q) | Cells 7F70h (monsters) and 7F71h (party) are ignored for *Curse* | Added to every attack roll (`fxengine.pas`) |
-| The member's class and magic-user level: the explosive rune paper (G7, so the spike trap G9 always springs), the sphere duel (G13), the Commander's judgement of class (H, item E) | Read as 0 | Served from the record (`eclmenu.pas`, SpecialReadZ1) |
-| The member's status, in loops over the party (H10, H11) and WHO | 1 alive, 0 dead | 1 able to act, 80h dead or unconscious, 0 no such member |
-| Robbery: the sewer surrender (C1, C2), cave patrols (F), Burly's bribe (G5), the sphere (G13), the trial (J) | Coins only, as decided for *Pool of Radiance* under the SRD (PODOL-1) | Also a chance on each item, by its weight |
 | Shop prices: Zhentil Keep's inflated shops (J3 to J5), Dagger Falls to bond-bearers, Oxam's magic shop, Ashabenford, Voonlar, Phlan, Yulash | List price everywhere | Scaled by cell 7F6Dh (÷16 to ×8); any other value leaves the price unset, an original bug |
-| Journeys take days (P) | ECL CLOCK's amount × 6 seconds | Unit 4 is a day |
-| Whole-party script damage (S8 and others) | Rolled for each member | One roll for the party |
 | The win (O18) | The ending's text; play goes on | Heals and raises everyone, opens training in any class, offers a save and returns to the menu |
-| Tirsheya the rakshasa (N1) | Joins and stays: the script's rename of his record is dropped, so the DUMP after the fight finds no one | Leaves after the fight |
-| Zhentil Keep's pickpocket (not a key) | Record byte A5h is read as picking locks | In *Curse* it is picking pockets |
-| The margoyles' rocks (N7) | Reported as arrows | Rocks |
 | Change of class (the cluebook's sample parties all rely on it) | None | The party menu's class change; the earlier class's powers return once the new level passes it |
 | Camp Fix | Only in *Secret* and *Treasures* | Casts every cure, heals in party order, can be repeated |
 | Magic-user spells in armor | No test | A human with armor readied cannot cast magic-user spells in combat unless a ranger above level 8 |
@@ -54,6 +43,25 @@ Scripts are named `ECLdisk:record`, addresses are the script's own.
 | Fire Shield | Makes its caster immune to lightning and never strikes back | Strikes back at melee attackers |
 | Wand of Defoliation | Other creatures save or take full damage | Other creatures always take half |
 | Characters from earlier games | *Pool of Radiance* characters from OpenGoldBox's own saves | Also the original *Pool of Radiance*'s and *Hillsfar*'s files, and *Curse*'s own saved characters |
+
+## Fixed since the audit (2026-11-30)
+
+Each is played from the original's own script in
+[curse_script_tests.cpp](../../tests/curse_script_tests.cpp).
+
+| Cluebook | Now |
+|---|---|
+| F6, the Salamander Cavern's casks (ECL5:50 0x824D, 0x83BE) | FIND SPECIAL 20 asks for Resist Fire on the selected member: the casks open and give their items |
+| K3, the Shrine's altar trap door; L4, the dead elf's pouch (ECL4:33 0x8E2A, ECL4:34 0x879F) | SPELL finds Find Traps and the script's write spends it; the pouch's write into the record's name, a slip in the original, spends it too (Bugs); the disarm reads the remove-traps byte |
+| P, Dagger Falls' bar (ECL1:80 0x8A48) | No distance sprite out of the 3D view: the fight begins |
+| The member's class and magic-user level (G7, G9, G13, H item E) | Served from the record; the Commander judges the selected member, the original's current character |
+| The member's status (H10, H11, WHO) | 1 able to act, 80h dead, unconscious or stone, 0 no such member |
+| Robbery (C1, C2, F, G5, G13, J) | Items too, each by its own weight (the original's lowered chance for the rest of the pack is a slip: Bugs, DEVIATIONS) |
+| Journeys take days (P) | ECL CLOCK's second operand is its unit, 4 days |
+| Whole-party script damage (S8 and others) | One roll for the party, in *Pool of Radiance* as well, whose EclDamage is the same |
+| Tirsheya the rakshasa (N1) | The script's name write renames him, and he leaves after the fight |
+| Zhentil Keep's pickpocket | Record byte A5h is picking pockets |
+| The margoyles' rocks (N7) | Reported as rocks |
 
 ## Item powers not played
 
@@ -88,8 +96,8 @@ treasure; the trial takes 95% of the money, not 90%.
 
 ## Not reached by any test
 
-The guild's rooms (B2 to B4, B6), the Shrine's rooms (K1 to K4, K8, the
+The guild's rooms (B2 to B4, B6), the Shrine's rooms (K1, K2, K4, K8, the
 refusal at K9), the tower (map 51: the walk's party dies to the roof's
-dragons), the cave beyond its entrance, Tirsheya, the court and trial, and
-every optional area (R to Z and the Overland's Search, Inn, Bar and Patrol
-Forest).
+dragons), the cave beyond its entrance, the court and trial, and
+every optional area (R to Z and the Overland's Search, Inn and Patrol
+Forest; Dagger Falls' bar fight is reached).
