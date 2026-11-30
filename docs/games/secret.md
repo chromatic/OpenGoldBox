@@ -418,8 +418,12 @@ What *Secret*'s scripts need beyond *Curse*'s (found by walking every map):
   numbers: elf 1, half-elf 2, dwarf 3, gnome 4, halfling 5, human 6), and for
   Charisma and class levels (the lowest and highest of those at least the
   second operand, and the average of all).
-- **SPELL** asks who has a cleric's (41) or a magic-user's (46) Dispel Magic
-  memorized; that member casts it.
+- **SPELL** only asks who has a spell memorized (the Headquarters asks for a
+  cleric's, 41, or a magic-user's, 46, Dispel Magic): it gives the spell's
+  place in that member's spells, or 255 for no one, and the member, and
+  casts nothing, as the original's EclSpell. When the player casts it, the
+  script clears that place in the member's spells (SAVE TABLE to 7C1Bh and
+  on), which spends that one spell.
 - **The play level** (4CF4h, the camp's Novice 0 to Champion 4) is Veteran,
   2, a new game's level in the original (its GameInit) and the original's
   own play, which the original rules play. The maps' scripts read it for the
