@@ -683,7 +683,10 @@ original script receives its "fled" result (129; a party wiped out is 128, as
 the original engine wrote them; corrected on 2026-10-22, docs/audits/podol-plaza.md).
 Experience comes from the monsters the party killed (the user's ruling): a
 flight earns the experience of those it killed, and members who fled share
-the experience of a fight the rest went on to win.
+the experience of a fight the rest went on to win. This is the SRD's rule
+only: under the original rules a flight from Pool of Radiance's fights earns
+nothing, as the original pays experience only for a fight won (postcbt.pas,
+DetermineCombatResults; 2026-11-30).
 
 The user added a **Flee** button beside End turn (not in the original): it
 hands every party member to the game AI until the fight ends. A member who can
