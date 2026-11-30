@@ -9932,6 +9932,29 @@ void secret_status_takes_the_original_values()
     }
 }
 
+// Secret's Hall of Training trains for nothing (its TrainingMenu takes no
+// money), so it names no fee: New Verdigris's hall (ECL1:16 8C8Ch) only asks
+// who will train.
+void secret_hall_names_no_fee()
+{
+    auto town = secret_party_in_town({"fighter"});
+    if (!town)
+    {
+        std::cout << "Secret's files are not here; its hall is not visited.\n";
+        return;
+    }
+    using opengold::por::TourPhase;
+    opengold::test::TourAccess::run_from(town->session, 16, 0x8C8C);
+    for (int step = 0; step < 50 && town->session.snapshot().phase == TourPhase::running; ++step)
+    {
+        town->session.advance(1.0);
+    }
+    const auto &hall = town->session.snapshot();
+    check(hall.dialogue.find("Who will train?") != std::string::npos &&
+              hall.dialogue.find("gp") == std::string::npos,
+          "The hall asks who will train and names no fee: " + hall.dialogue + hall.diagnostic);
+}
+
 // Treasures' overland script (51) loads the map its cell 2EEh names and puts
 // the party where cells 2EBh to 2EDh say (facing, x and y), which the way
 // there sets; entering an overland map directly, the walk sets them.
@@ -23973,6 +23996,7 @@ int main(int argc, char **argv)
         secret_derf_heals_to_the_maximum();
         secret_traps_read_find_remove_traps();
         secret_status_takes_the_original_values();
+        secret_hall_names_no_fee();
         the_font_has_eight_bytes_a_glyph();
         std::cout << "Gold Box games passed.\n";
     }
