@@ -158,6 +158,7 @@ std::optional<CharacterRecord> decode_character(std::span<const std::uint8_t> b)
     c.alignment = b[160];
     c.type = b[159];
     c.npc_flag = b[132];
+    c.npc_treasure_share = b[133];
     c.icon_size_raw = b[108];
     c.attack_level = b[107];
     c.highest_level_raw = b[115];
