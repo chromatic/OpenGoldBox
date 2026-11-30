@@ -1269,6 +1269,11 @@ const std::vector<RouteBeat> &curse_route()
         []
         {
             RouteBeat mounds{16, 11, 8, D::north, {"Fight"}, true};
+            // The walk from the barracks crosses the sinkhole (13,15) and
+            // the streets' wanderers: the clerics heal the party before the
+            // mounds.
+            mounds.cure_first = true;
+            mounds.cure_to_full = true;
             mounds.take_wand = true;
             mounds.take_items = {{"WAND (", "magic_user 6"}};
             return mounds;
@@ -1421,7 +1426,16 @@ const std::vector<RouteBeat> &curse_route()
         // night), back by Yulash and Hillsfar to the Standing Stones, where
         // the grey man reveals himself as Tyranthraxus and bids the party
         // meet him at Myth Drannor, and on there.
-        {0, 0, 0, D::north, {"JOURNEY", "YULASH", "TRAIL", "stop:JOURNEY"}, true, false, true},
+        // The camp rests a night for the spells the caves spent: the party
+        // can reach it whole, when resting only until healed would not camp.
+        []
+        {
+            RouteBeat zhentil_camp{
+                0,    0,     0,   D::north, {"JOURNEY", "YULASH", "TRAIL", "stop:JOURNEY"},
+                true, false, true};
+            zhentil_camp.rest_for_spells = true;
+            return zhentil_camp;
+        }(),
         {0, 0, 0, D::north, {"JOURNEY", "HILLSFAR", "TRAIL", "stop:JOURNEY"}, false, false, true},
         {0, 0, 0, D::north, {"JOURNEY", "STANDING", "TRAIL", "stop:JOURNEY"}, false, false, true},
         {0,
@@ -10798,8 +10812,30 @@ std::vector<RouteBeat> curse_earned_route(CurseProgress progress)
         beats.insert(beats.end(), story.begin() + 31, story.begin() + 33);
         // The five stories occupy separate parts of GEO51. Use their actual
         // stair events and the facing directions read from ECL5:51.
-        beats.push_back({51, 3, 1, D::north, {"YES"}, true});
+        // Burly guards the first stairs (3,1) behind a Symbol of Pain, 4 off
+        // the party's attack rolls (ECL5:51 0x8A82). As the cluebook advises,
+        // the magic-user enlarges the front-line fighters and hastes the
+        // party first, and the clerics bless and pray: memorized camp spells.
+        RouteBeat burly_prepare{51, 3, 1, D::north, {}, true};
+        burly_prepare.keep_preparation = true;
+        burly_prepare.rest_for_spells = true;
+        burly_prepare.memorize_first_of = {"enlarge", "enlarge", "enlarge",
+                                           "haste",   "bless",   "prayer"};
+        burly_prepare.cast_after = {"bless"};
+        beats.push_back(burly_prepare);
+        RouteBeat burly_enlarge{51, 3, 1, D::north, {}};
+        burly_enlarge.keep_preparation = true;
+        burly_enlarge.ward_each_with = "enlarge";
+        burly_enlarge.ward_members = {"paladin 1", "paladin 2", "ranger 3"};
+        burly_enlarge.cast_after = {"prayer"};
+        beats.push_back(burly_enlarge);
+        RouteBeat burly_haste{51, 3, 1, D::north, {}};
+        burly_haste.keep_preparation = true;
+        burly_haste.cast_after = {"haste"};
+        beats.push_back(burly_haste);
+        beats.push_back({51, 3, 1, D::north, {"YES"}});
         beats.back().step = true;
+        beats.back().keep_preparation = true;
         beats.push_back({51, 5, 4, D::west, {"YES", "NO"}, true});
         beats.back().step = true;
         beats.push_back({51, 14, 1, D::north, {"YES", "YES", "magic_user 6"}, true});
@@ -10847,7 +10883,14 @@ std::vector<RouteBeat> curse_earned_route(CurseProgress progress)
         beats.back().step = true;
         // The obsolete troll-lair bracers fund Sune's actual resurrection
         // fees after Dracandros supplies the mage's stronger pair.
-        beats.push_back({50, 2, 5, D::west, {"BUY SOMETHING", "sell:BRACERS@magic_user 6"}});
+        // Its shop also names Dracandros's two wands, so the magic-user can
+        // keep the Fireballs for Crimdrac (spare_a_wand_for_bosses).
+        beats.push_back(
+            {50,
+             2,
+             5,
+             D::west,
+             {"BUY SOMETHING", "identify:WAND@magic_user 6", "sell:BRACERS@magic_user 6"}});
         beats.back().step = true;
         beats.push_back(story[35]);
         beats.back().step = true;
@@ -18640,15 +18683,21 @@ bool walk_census(GoldBoxGame game, bool route, CurseProgress progress = CursePro
             }
         }
     };
-    // Dracandros leaves two Fireball wands, and the route needs them twice:
-    // Crimdrac, met on the road after his tower, takes no harm from the
-    // party's plain weapons, and the finale's beats ready the wand again once
-    // Voonlar's shop has named it. While both are still unnamed the
-    // magic-user fights with the fuller one and keeps the other packed, as a
-    // player saves charges for a boss; against Crimdrac both are readied.
+    // Dracandros leaves two wands, Fireballs and Ice Storm, and the route
+    // needs the Fireballs twice: against Crimdrac, met on the road after his
+    // tower, whom the party's plain weapons cannot harm, and in the finale's
+    // beats, which ready it by name at Voonlar. While the two are unnamed the
+    // magic-user fights with the fuller and keeps the other packed; once
+    // Haptooth's shop has named them it fights with the Ice Storm and keeps
+    // the Fireballs for Crimdrac, as a player saves charges for a boss.
     // These are ordinary READY/UNREADY choices, never extra charges.
+    bool fireballs_for_the_finale = false;
     const auto spare_a_wand_for_bosses = [&]
     {
+        if (fireballs_for_the_finale)
+        {
+            return;
+        }
         constexpr std::uint8_t wand_type = 79;
         const bool against_crimdrac =
             std::ranges::any_of(session.pending_encounter()->enemies,
@@ -18663,31 +18712,54 @@ bool walk_census(GoldBoxGame game, bool route, CurseProgress progress = CursePro
             {
                 continue;
             }
-            std::vector<std::pair<std::uint32_t, std::uint64_t>> wands;
+            struct Wand
+            {
+                std::uint32_t charges;
+                std::uint64_t id;
+                bool fireballs;
+            };
+            std::vector<Wand> unnamed, named;
             for (const auto &item : party->member(id).character.inventory().items())
             {
-                if (item.original_type == wand_type && item.quantity > 0 &&
-                    !party->member(id).item_sources.at(item.id).identified())
+                const auto &source = party->member(id).item_sources.at(item.id);
+                if (item.original_type != wand_type || item.quantity == 0)
                 {
-                    wands.emplace_back(item.quantity, item.id);
+                    continue;
+                }
+                const auto label = source.label();
+                if (!source.identified())
+                {
+                    unnamed.push_back({item.quantity, item.id, false});
+                }
+                else if (label.starts_with("Wand of Fireballs") ||
+                         label.starts_with("Wand of Ice Storm"))
+                {
+                    named.push_back(
+                        {item.quantity, item.id, label.starts_with("Wand of Fireballs")});
                 }
             }
-            if (wands.size() < 2)
+            std::vector<std::pair<std::uint64_t, bool>> wanted;
+            if (unnamed.size() >= 2)
             {
-                continue;
+                std::ranges::sort(unnamed, std::greater{}, &Wand::charges);
+                for (std::size_t at = 0; at < unnamed.size(); ++at)
+                {
+                    wanted.emplace_back(unnamed[at].id, against_crimdrac || at == 0);
+                }
             }
-            std::ranges::sort(wands, std::greater{});
-            for (std::size_t at = 0; at < wands.size(); ++at)
+            for (const auto &wand : named)
             {
-                const auto item = wands[at].second;
+                wanted.emplace_back(wand.id, against_crimdrac || !wand.fireballs);
+            }
+            for (const auto &[item, ready] : wanted)
+            {
                 const bool readied = std::ranges::find(party->member(id).equipped, item) !=
                                      party->member(id).equipped.end();
-                const bool wanted = against_crimdrac || at == 0;
-                if (wanted && !readied)
+                if (ready && !readied)
                 {
                     ready_in_place(id, item);
                 }
-                else if (!wanted && readied)
+                else if (!ready && readied)
                 {
                     party->unequip(id, item);
                 }
@@ -18736,7 +18808,9 @@ bool walk_census(GoldBoxGame game, bool route, CurseProgress progress = CursePro
                 }
             }
         }
-        if (game == GoldBoxGame::curse_of_the_azure_bonds)
+        // The earned route's own plan: Haptooth names the wands and Voonlar
+        // readies the Fireballs again.
+        if (sewers)
         {
             spare_a_wand_for_bosses();
         }
@@ -21835,9 +21909,11 @@ bool walk_census(GoldBoxGame game, bool route, CurseProgress progress = CursePro
                 {
                     // A camp attacked fights: the last beat's flight is over.
                     fleeing = false;
-                    beat.waiting ? rest_in_wilderness(sewers && beat.rest_for_spells)
-                                 : rest_until_healed(beat.rest_for_spells || spells_spent(),
-                                                     beat.rest_through_period);
+                    beat.waiting
+                        ? rest_in_wilderness(game == GoldBoxGame::curse_of_the_azure_bonds &&
+                                             beat.rest_for_spells)
+                        : rest_until_healed(beat.rest_for_spells || spells_spent(),
+                                            beat.rest_through_period);
                 }
                 else if (game == GoldBoxGame::secret_of_the_silver_blades && route &&
                          beat.passing && !beat.camp_broken && !party_whole())
@@ -21938,6 +22014,8 @@ bool walk_census(GoldBoxGame game, bool route, CurseProgress progress = CursePro
                 for (const auto &[name, holder] : beat.ready_names)
                 {
                     prepare_item(name, holder, false);
+                    fireballs_for_the_finale =
+                        fireballs_for_the_finale || name == "Wand of Fireballs";
                 }
                 for (const auto &[name, holder] : beat.ready_names_if_carried)
                 {
