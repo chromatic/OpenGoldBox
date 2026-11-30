@@ -374,6 +374,17 @@ Departures from the original game's own rules, when OpenGoldBox plays by them
   byte, so a share of more than 255 coins came out as its remainder after
   256; OpenGoldBox takes the whole share. This also plays under the SRD's
   rules.
+- **The lizard men's keep's spell ban holds for everyone** (2026-11-30). The
+  original took Cast and item Use from the player's menus there, but its
+  computer still chose spells for monsters and for members on Quick.
+  OpenGoldBox lets no one cast while the ban holds.
+- **Pool of Radiance's script slips** (2026-11-30), mended under both rules
+  ([ORIGINAL-RULES.md](ORIGINAL-RULES.md#bugs-in-the-original), Bugs):
+  Sokal Keep is safe to rest in once four patrols are beaten, not five;
+  Norris's loot still waits for a party that left Kuto's Well before taking
+  it; buccaneers roam the western wilderness, where the original sent that
+  roll to their base's door; the lizard men's keep counts the giant lizards
+  left from those killed; and Stojanow Gate's alarm lasts an hour.
 
 ## Party and parley
 
