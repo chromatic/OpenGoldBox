@@ -83,6 +83,20 @@ constexpr std::array<int, 29> camp_effect_spells{1,   6,   7,   8,   16,  17,  1
                                                  188, 309, 312, 316, 318, 319, 322, 501, 505};
 constexpr int party_target = 4;
 
+// Pool of Radiance's camp casts spells the later games' lists leave out
+// (magic.pas, CastSpell, which refuses only a spell of no camp target):
+// Friends and Find Traps, whose effects the campaign keeps
+// (camp_spell_outcome), Spiritual Hammer, whose hammer the caster gains, and
+// Dispel Magic on a member; and from a scroll its Restoration.
+constexpr int friends_spell = 14, find_traps_spell = 22, spiritual_hammer_spell = 28,
+              cleric_dispel_magic = 41, magic_user_dispel_magic = 46, pool_restoration = 56;
+constexpr std::array<int, 5> pool_camp_spells{friends_spell, find_traps_spell,
+                                              spiritual_hammer_spell, cleric_dispel_magic,
+                                              magic_user_dispel_magic};
+// A spell read from a scroll is cast at the sixth level (charhlp.pas,
+// GetCasterLevel, for an item in use).
+constexpr int scroll_caster_level = 6;
+
 [[nodiscard]] std::vector<int> disease_codes(GoldBoxGame game);
 [[nodiscard]] std::vector<int> heal_cures(GoldBoxGame game);
 [[nodiscard]] std::vector<int> spells_left(const rules::CharacterSheet &sheet,
@@ -99,13 +113,17 @@ void change_conditions(const rules::CharacterSheet &sheet, rules::VitalState &st
 bool cure(const rules::CharacterSheet &sheet, rules::VitalState &state, std::span<const int> codes);
 void stand_unpoisoned(const rules::CharacterSheet &sheet, rules::VitalState &state);
 [[nodiscard]] int camp_caster_level(const rules::CharacterSheet &caster, const Spell &known);
-void hold_poison_back(const rules::CharacterSheet &caster, const rules::CharacterSheet &target,
+void hold_poison_back(int caster_level, const rules::CharacterSheet &target,
                       rules::VitalState &state);
-void strengthen_in_camp(const rules::CharacterSheet &caster, const rules::CharacterSheet &target,
-                        rules::VitalState &state, int number, RandomState &random_state);
+void strengthen_in_camp(const rules::CharacterSheet &caster, int caster_level,
+                        const rules::CharacterSheet &target, rules::VitalState &state, int number,
+                        RandomState &random_state);
 [[nodiscard]] bool sight_spell(int number);
-void lay_camp_effect(const rules::CharacterSheet &caster, const rules::CharacterSheet &target,
-                     rules::VitalState &state, int number, RandomState &random_state);
+void lay_camp_effect(const rules::CharacterSheet &caster, int caster_level,
+                     const rules::CharacterSheet &target, rules::VitalState &state, int number,
+                     RandomState &random_state);
+void dispel_in_camp(int caster_level, const rules::CharacterSheet &target, rules::VitalState &state,
+                    RandomState &random_state);
 [[nodiscard]] bool may_lay_on_hands(const rules::CharacterSheet &sheet,
                                     const rules::VitalState &state);
 [[nodiscard]] int cures_left(const rules::CharacterSheet &sheet, const rules::VitalState &state);

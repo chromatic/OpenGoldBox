@@ -851,6 +851,8 @@ class CampaignParty
     PartyMember &edit(MemberId id);
     void join(MemberId id, bool npc);
     void take_revival_changes(PartyMember &raised, rules::Revival by) const;
+    void read_original_scroll(MemberId user, std::uint64_t item, MemberId target,
+                              const rules::CampAction &chosen);
 };
 
 // The item's key as the rules see it: ":unidentified" is added while its magic

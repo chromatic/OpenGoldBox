@@ -363,6 +363,11 @@ Departures from the original game's own rules, when OpenGoldBox plays by them
   away, the original's fight never ends. After a round in which the enemy did
   nothing that could change the fight, it breaks off, and the fight ends as
   when the enemy is lost from the scanners: outcome 1, no experience.
+- **Animate Dead only in fights** (the user, 2026-11-30). *Pool of
+  Radiance*'s camp lets a cleric cast Animate Dead, which would raise the
+  party's own human dead as undead members, its result uncertain out of a
+  fight. OpenGoldBox keeps the spell for fights: the camp does not offer it,
+  nor is it read from a scroll outside a fight.
 
 ## Party and parley
 
@@ -417,11 +422,14 @@ Departures from the original game's own rules, when OpenGoldBox plays by them
   2026-11-04), and the town shows the party's money as its coins' worth in gold.
   [TRAINING-HALL.md](TRAINING-HALL.md#decisions-2026-10-13),
   [PHLAN.md](PHLAN.md#coin-payments).
-- **Treasure pile** (2026-11-05, user's request). The original's after-combat
-  Treasure Menu (View, Take, Pool, Share, Detect, Exit) becomes a shop-like
-  list of the items: the selected member takes the highlighted one. Coins go
-  straight to the party's purse. Leaving with items left asks first, as the
-  original did. [EXPEDITION.md](EXPEDITION.md).
+- **Treasure pile** (2026-11-05, user's request). The original's
+  after-combat Treasure Menu (View, Take, Pool, Share, Detect, Exit) becomes a
+  shop-like list of the items: the selected member takes the highlighted one.
+  Coins go straight to the party's purse. Leaving with items left asks first,
+  as the original did. Under the original rules a Detect button stays beside
+  the list while the selected member has Detect Magic memorized, and the
+  magic items are marked with a * while the spell lasts, as in the original
+  (2026-11-30). [EXPEDITION.md](EXPEDITION.md).
 
 ## Advancement and training
 
@@ -621,6 +629,12 @@ in the game: answering YES at a hall lists its services in the dialogue
   - View offers the ship's figures and the acting member's ship skills in
     the fight's log; the original opens the ship's details screen and the
     character screen.
+- **No code wheel** (2026-11-30). The Gold Box games ask, before play, for
+  a word from the code wheel or the manual in their box (copy protection;
+  *Pool of Radiance*'s `copyprot.pas` gives three tries at its translation
+  wheel, then quits). OpenGoldBox never asks: each game starts as if the
+  word was given. The elvish runes a script shows for the wheel to
+  translate appear translated (Rune scrolls, above).
 - **Modify Character's window** (2026-11-16). The originals edit the scores,
   Hit Points and name in place on the character's sheet, from a menu that
   differs from game to game (*Pool of Radiance*'s Keep Exit, where Enter

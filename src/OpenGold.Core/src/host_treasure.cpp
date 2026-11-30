@@ -356,7 +356,7 @@ void RolfTourSession::stage_treasure(const EclRequest &request)
         {
             return machine_.host_random(request.id, sides) + 1;
         };
-        for (auto &record : random_treasure_items(items - 128, roll))
+        for (auto &record : random_treasure_items(items - 128, roll, game()))
         {
             Equipment item;
             item.index = loot.items.size();

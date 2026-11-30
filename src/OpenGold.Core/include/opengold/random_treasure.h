@@ -11,7 +11,9 @@ using DieRoller = std::function<unsigned(unsigned sides)>;
 
 // The Gold Box random treasure behind TREASURE item code 128 + count: the item
 // type tables and generated records described in docs/QUESTS.md#random-items.
-// Each record is an original 63-byte item with an empty stored name.
-[[nodiscard]] std::vector<ItemRecord> random_treasure_items(unsigned count, const DieRoller &roll);
+// Each record is an original 63-byte item with an empty stored name; a scroll's
+// spells follow the game's own table.
+[[nodiscard]] std::vector<ItemRecord> random_treasure_items(unsigned count, const DieRoller &roll,
+                                                            GoldBoxGame game);
 } // namespace opengold::por
 #endif

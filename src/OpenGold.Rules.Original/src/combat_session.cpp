@@ -3262,17 +3262,7 @@ void Session::conjure_hammer(Fighter &caster)
         return;
     }
     Held hammer;
-    auto &item = hammer.carried.item;
-    item.type = making.type;
-    item.name_components = {0, making.type, making.name_word};
-    item.magic_bonus = 1;
-    item.effect_codes = {0, effect::spiritual_hammer, making.special};
-    item.raw[46] = item.type;
-    item.raw[47 + 1] = item.name_components[1];
-    item.raw[47 + 2] = item.name_components[2];
-    item.raw[50] = 1;
-    item.raw[61] = item.effect_codes[1];
-    item.raw[62] = item.effect_codes[2];
+    hammer.carried.item = spiritual_hammer_record(game_of(identity_));
     hammer.carried.type = item_types_[making.type];
     hammer.name = "Spiritual Hammer";
     hammer.conjured = true;
