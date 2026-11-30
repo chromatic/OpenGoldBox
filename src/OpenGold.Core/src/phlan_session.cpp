@@ -2811,9 +2811,10 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         }
         // A shop list without its arrows and quarrels: there is no ammunition.
         std::ranges::copy_if(found->second, std::back_inserter(shop_service_.shop_stock()),
-                             [](const auto &item)
+                             [game = game()](const auto &item)
                              {
-                                 return !opengold::original_item::is_ammunition(item.stored.type);
+                                 return !opengold::original_item::is_ammunition(game,
+                                                                                item.stored.type);
                              });
         break;
     }

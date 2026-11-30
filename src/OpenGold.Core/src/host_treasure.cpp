@@ -279,7 +279,7 @@ PendingLoot RolfTourSession::encounter_loot(unsigned area, std::vector<unsigned>
         for (auto &item : gear)
         {
             // There is no ammunition: a monster's arrows are not left behind.
-            if (item && !opengold::original_item::is_ammunition(item->stored.type))
+            if (item && !opengold::original_item::is_ammunition(game(), item->stored.type))
             {
                 loot.items.push_back(std::move(*item));
             }
@@ -341,7 +341,7 @@ void RolfTourSession::stage_treasure(const EclRequest &request)
         for (auto item : found->second)
         {
             // There is no ammunition, so a list's arrows and quarrels are not found.
-            if (opengold::original_item::is_ammunition(item.stored.type))
+            if (opengold::original_item::is_ammunition(game(), item.stored.type))
             {
                 continue;
             }
