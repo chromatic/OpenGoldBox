@@ -127,6 +127,9 @@ original has them (ORIGINAL-RULES.md, *Secret*'s combat):
   Giant Strength (85h, second byte 5): 23 (`item_strength`). The Strength
   counts in fights only, not at a door or in a load.
   `opengold_original_combat_tests` readies them.
+- Boots of Speed (its effect 74): twice the movement, and both Armor
+  Classes 2 better as a blow is weighed (`EffBootsOfSpeed`).
+  `opengold_original_combat_tests` strikes one in them.
 
 Not yet: the Ring of Wizardry (81h), which doubles a magic-user's
 fifth-level spells while readied.
