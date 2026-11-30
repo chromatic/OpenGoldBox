@@ -695,10 +695,12 @@ void Session::make_attack(Fighter &attacker, Fighter &defender, bool from_behind
     // bad (EffCoughing).
     // Faerie Fire leaves both 2 worse (Curse made them better, docs/ORIGINAL-RULES.md, Bugs).
     // Pools of Darkness's dance leaves both 4 worse and Iron Skin 4 better
-    // (effhndlr.pas, EffDancing, EffIronSkin).
+    // (effhndlr.pas, EffDancing, EffIronSkin). Secret's boots of speed leave
+    // both 2 better, after Shield's (EffBootsOfSpeed, last of condition 11).
     const int blind = (defender.has(effect::blind) ? 4 : 0) + (defender.has(207) ? 2 : 0) +
                       (defender.has(effect::dancing) ? 4 : 0) -
-                      (defender.has(effect::iron_skin) ? 4 : 0);
+                      (defender.has(effect::iron_skin) ? 4 : 0) -
+                      (secret() && defender.has(effect::boots_of_speed) ? 2 : 0);
     const bool coughs = defender.has(effect::coughing);
     const int rear = coughs ? std::max(std::min(defender.numbers.rear_armor_class + 2, 10),
                                        defender.numbers.rear_armor_class)
@@ -6860,6 +6862,74 @@ double Session::save_chance(const Fighter &f, int save, int modifier, const Figh
     return chance;
 }
 
+// The saving throw's modifier with the saver's own effects (effhndlr.pas,
+// SAVING_THROW, condition 12): Constitution for a dwarf, gnome or halfling
+// against poison, spells and wands; Shield; and resistance to the cold or
+// fire the harm carries. `modifier` holds what others give already (Prayer,
+// protection against the caster), as Dark Queen's ward against element 16
+// sets the modifier whole. A script's saving throw counts these too
+// (RollSavingThrow), with no element and no caster.
+int saving_throw_modifier(const Combatant &saver, int save, int modifier, int element,
+                          GoldBoxGame game)
+{
+    const auto has = [&saver](int code)
+    {
+        return std::ranges::find(saver.effects, code, &Effect::code) != saver.effects.end();
+    };
+    const int constitution = saver.constitution;
+    const int hardiness = constitution < 4     ? 0
+                          : constitution <= 6  ? 1
+                          : constitution <= 10 ? 2
+                          : constitution <= 13 ? 3
+                          : constitution <= 17 ? 4
+                          : constitution <= 20 ? 5
+                                               : 0;
+    // Secret's 94 counts Constitution against all three (EffConPsnSave).
+    const bool poison_spell_or_wand = save == 0 || save == 2 || save == 4;
+    if ((has(90) && save == 0) || (has(97) && (save == 4 || save == 2)) ||
+        (has(effect::hardy) && poison_spell_or_wand))
+    {
+        modifier += hardiness;
+    }
+    // Secret's luckstone saves 1 better (EffSaveBonus). Dark Queen's bonuses
+    // are those of its trigger group 0Ch (fxcore.c, fx_trigger_group): its
+    // magic stone, which shares the luckstone's number, is not among them,
+    // and its Barkskin saves 1 better against what is not magic
+    // (effects.c, fx_barkskin).
+    const bool native = game == GoldBoxGame::dark_queen_of_krynn;
+    modifier += has(effect::luck) && !native ? 1 : 0;
+    modifier += native && !(element & 8) && has(canonical_effect(13, game)) ? 1 : 0;
+    modifier += has(effect::shield) ? 1 : 0;
+    modifier -= has(effect::blind) ? 4 : 0;
+    modifier -= has(effect::bestow_curse) ? 4 : 0;
+    if (((element & 2) && has(effect::resist_cold)) || ((element & 1) && has(effect::resist_fire)))
+    {
+        modifier += 3;
+    }
+    modifier += (element & 1) && has(effect::fire_resistance_ring) ? 4 : 0;
+    modifier += (element & 1) && has(dq_effect::resists_fire) ? 4 : 0;
+    if ((element & 16) && has(dq_effect::mask_16_save_bonus))
+    {
+        modifier = 20;
+    }
+    // Curse's fire shields: the hot one saves 2 better against cold, the
+    // cold one against fire (HotFireShield, ColdFireShield).
+    if (((element & 2) && has(250)) || ((element & 1) && has(254)))
+    {
+        modifier += 2;
+    }
+    // Dark Queen's mage of a robe saves 1 worse in its moon's phase 0 and 1
+    // better in phase 2 (fxcore.c, fx_saving_throw), the phases that also
+    // move its caster level.
+    const auto moon = std::ranges::find(saver.effects, dkk_effect::casting_moon, &Effect::code);
+    if (native && moon != saver.effects.end())
+    {
+        const int phase = moon->strength % 4;
+        modifier += phase == 0 ? -1 : phase == 2 ? 1 : 0;
+    }
+    return modifier;
+}
+
 // Whether a saving throw of this natural roll saves: a natural 1 fails and a
 // natural 20 saves; otherwise the roll with the creature's save bonus and the
 // modifier must reach its number for the save. A total below 0 fails, where
@@ -6876,39 +6946,7 @@ bool Session::saves_with(const Fighter &f, int natural, int save, int modifier,
     {
         return true;
     }
-    // The saver's effects (effhndlr.pas, SAVING_THROW): Constitution for a
-    // dwarf, gnome or halfling against poison, spells and wands; Shield;
-    // protection against a caster of that alignment; and resistance to the
-    // cold or fire the spell carries.
-    const int constitution = f.numbers.constitution;
-    const int hardiness = constitution < 4     ? 0
-                          : constitution <= 6  ? 1
-                          : constitution <= 10 ? 2
-                          : constitution <= 13 ? 3
-                          : constitution <= 17 ? 4
-                          : constitution <= 20 ? 5
-                                               : 0;
-    // Secret's 94 counts Constitution against all three (EffConPsnSave).
-    const bool poison_spell_or_wand = save == 0 || save == 2 || save == 4;
-    if ((f.has(90) && save == 0) || (f.has(97) && (save == 4 || save == 2)) ||
-        (f.has(effect::hardy) && poison_spell_or_wand))
-    {
-        modifier += hardiness;
-    }
-    // Secret's luckstone saves 1 better (EffSaveBonus). Dark Queen's bonuses
-    // are those of its trigger group 0Ch (fxcore.c, fx_trigger_group): its
-    // magic stone, which shares the luckstone's number, is not among them,
-    // and its Barkskin saves 1 better against what is not magic
-    // (effects.c, fx_barkskin).
-    const bool native = game_of(identity_) == GoldBoxGame::dark_queen_of_krynn;
-    modifier += f.has(effect::luck) && !native ? 1 : 0;
-    modifier +=
-        native && !(element & 8) && f.has(canonical_effect(13, GoldBoxGame::dark_queen_of_krynn))
-            ? 1
-            : 0;
-    modifier += f.has(effect::shield) ? 1 : 0;
-    modifier -= f.has(effect::blind) ? 4 : 0;
-    modifier -= f.has(effect::bestow_curse) ? 4 : 0;
+    // Prayer, and protection against a caster of that alignment.
     modifier += prayer_bonus(f);
     if (caster)
     {
@@ -6923,34 +6961,7 @@ bool Session::saves_with(const Fighter &f, int natural, int save, int modifier,
             modifier += 2;
         }
     }
-    if (((element & 2) && f.has(effect::resist_cold)) ||
-        ((element & 1) && f.has(effect::resist_fire)))
-    {
-        modifier += 3;
-    }
-    modifier += (element & 1) && f.has(effect::fire_resistance_ring) ? 4 : 0;
-    modifier += (element & 1) && f.has(dq_effect::resists_fire) ? 4 : 0;
-    if ((element & 16) && f.has(dq_effect::mask_16_save_bonus))
-    {
-        modifier = 20;
-    }
-    // Curse's fire shields: the hot one saves 2 better against cold, the
-    // cold one against fire (HotFireShield, ColdFireShield).
-    if (((element & 2) && f.has(250)) || ((element & 1) && f.has(254)))
-    {
-        modifier += 2;
-    }
-    // Dark Queen's mage of a robe saves 1 worse in its moon's phase 0 and 1
-    // better in phase 2 (fxcore.c, fx_saving_throw), the phases that also
-    // move its caster level.
-    if (native)
-    {
-        if (const auto *moon = f.find_effect(dkk_effect::casting_moon))
-        {
-            const int phase = moon->strength % 4;
-            modifier += phase == 0 ? -1 : phase == 2 ? 1 : 0;
-        }
-    }
+    modifier = saving_throw_modifier(f.numbers, save, modifier, element, game_of(identity_));
     const int total = natural + f.numbers.save_bonus + modifier;
     return total >= 0 && total >= f.numbers.saving_throws[static_cast<std::size_t>(save)];
 }

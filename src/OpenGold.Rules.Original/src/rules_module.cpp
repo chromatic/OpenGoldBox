@@ -2922,13 +2922,17 @@ void OriginalModule::temple_service(VitalState &state, const CharacterSheet &she
 // hits when its d20 is above 1 and the roll with the script's figure tops the
 // target's stored Armor Class (fxengine.pas, AttackRollNoAttacker); a saving
 // throw of the script's category and modifier avoids the damage
-// (RollSavingThrow); the damage takes a member down at 0 and kills it at -10.
+// (RollSavingThrow), counting the member's own effects as a fight's does
+// (condition 12: a luckstone, Shield, blindness, Constitution against
+// poison, spells and wands), from its items and the conditions it carries;
+// the damage takes a member down at 0 and kills it at -10.
 HazardAttackResult OriginalModule::hazard_attack(VitalState &state, const CharacterSheet &sheet,
                                                  std::span<const std::string> gear,
                                                  const HazardAttack &attack,
                                                  RandomState &random_state) const
 {
-    const auto c = character_combatant(sheet, readied(gear));
+    auto c = character_combatant(sheet, readied(gear));
+    std::ranges::copy(conditions_of(sheet, state), std::back_inserter(c.effects));
     HazardAttackResult result;
     result.armor_class = c.armor_class;
     result.hit = true;
@@ -2959,7 +2963,10 @@ HazardAttackResult OriginalModule::hazard_attack(VitalState &state, const Charac
     if (attack.original_save >= 0 && attack.original_save < 5)
     {
         const int roll = roll_die(random_state, 20);
-        result.save_total = roll + c.save_bonus + attack.original_save_modifier;
+        result.save_total =
+            roll + c.save_bonus +
+            detail::saving_throw_modifier(c, attack.original_save, attack.original_save_modifier, 0,
+                                          game_of(sheet.identity));
         result.saved =
             roll == 20 ||
             (roll > 1 &&
@@ -3325,8 +3332,9 @@ bool OriginalModule::cursed_item(std::string_view item) const
 
 // Out of a fight the original's Potion of Healing heals 2d4+2, and Keoghtum's
 // Ointment takes poison away, else disease, else heals 1d4+8, as in one
-// (magic.pas). The 256-color games also allow their dragon-breath
-// protection scroll before a fight (viewchar.pas, UseItem).
+// (magic.pas). Secret and the 256-color games also allow their dragon-breath
+// protection scroll before a fight (viewchar.pas, UseItem; its spell may be
+// cast anywhere, castContext 2).
 bool OriginalModule::usable_outside_combat(std::string_view item) const
 {
     const auto power = item_power(item, content_.game);
@@ -3334,8 +3342,7 @@ bool OriginalModule::usable_outside_combat(std::string_view item) const
            (content_.game == GoldBoxGame::dark_queen_of_krynn &&
             (power == native_elixir_youth || power == 199 || power == 57 || power == 59 ||
              power == 197)) ||
-           ((vga_engine(content_.game) || content_.game == GoldBoxGame::dark_queen_of_krynn) &&
-            power == 195);
+           (breath_scroll_before_fights(content_.game) && power == 195);
 }
 
 void OriginalModule::drink_potion(const CharacterSheet &sheet, VitalState &state,
