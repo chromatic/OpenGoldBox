@@ -649,6 +649,15 @@ void RolfTourSession::add_secret_record(PartySlot slot, EclHostReply &reply) con
         at(static_cast<std::uint16_t>(0xA5 + skill)) =
             static_cast<std::uint16_t>(std::max(sheet.original->thief_skills[skill], 0));
     }
+    // Its status by the original's numbers: okay 1, dead 3, unconscious 5
+    // and turned to stone 7 (0 is a slot with no one), so an illusion's test
+    // of okay (1) tells a fallen member apart.
+    constexpr std::uint16_t okay = 1, dead = 3, unconscious = 5, stone = 7;
+    const auto &vitals = campaign_->member(id).vitals;
+    at(0x100) = vitals.dead                                                                 ? dead
+                : campaign_->temple_service_helps(id, rules::TempleService::stone_to_flesh) ? stone
+                : vitals.hit_points == 0 ? unconscious
+                                         : okay;
 }
 
 EclHostReply RolfTourSession::character_reply(PartySlot slot) const
