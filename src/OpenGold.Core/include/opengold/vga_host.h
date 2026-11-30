@@ -53,7 +53,7 @@ class VgaHost
     // spells in this area", camp.pas, CanDoSpellActivity), and no one uses an
     // item (viewchar.pas, UseItemMenu).
     [[nodiscard]] bool magic_barred(const TourHost &tour) const;
-    // Treasures' and Secret's camp menus (camp.pas, CampMainMenu). Fix camps
+    // Treasures', Secret's and Curse's camp menus (camp.pas, CampMainMenu). Fix camps
     // as a rest does, but the party rests only while its casters cure and
     // heal it (fix_party). Crown asks Amanitas, through the crown he gave, for the
     // next luck reading, while the party has it (cell 3Fh) and its last
@@ -177,6 +177,10 @@ class VgaHost
     // after the rest one roll for each cure slot, spent on the party in
     // order; the cures it counts applied after each of its two rests.
     [[nodiscard]] FixOutcome secret_fix_party(TourHost &tour, const Dice &dice);
+    // Curse's Fix (its CampFixMenu): its memorized cures rolled, then after
+    // the rest one roll for each cleric slot of levels 1, 4 and 5, spent on
+    // the party in order; it cures nothing else.
+    [[nodiscard]] FixOutcome curse_fix_party(TourHost &tour, const Dice &dice);
     // One of the Fix's two rests: its minutes pass unless an interruption
     // roll ends it first (the minutes then rested).
     [[nodiscard]] std::optional<unsigned> fix_rest(TourHost &tour, unsigned minutes,

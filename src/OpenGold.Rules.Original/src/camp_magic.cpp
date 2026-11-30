@@ -217,7 +217,7 @@ int camp_caster_level(const CharacterSheet &caster, const Spell &known)
                    : death_knights_caster_level(n.class_levels, known.caster_class, n.robe_order,
                                                 phase);
     }
-    const auto &levels = original_numbers(caster).class_levels;
+    const auto levels = active_class_levels(original_numbers(caster));
     if (known.caster_class == SpellClass::druid)
     {
         return std::max(level_in(levels, ClassSlot::ranger) - 7, 0);
@@ -363,13 +363,13 @@ void lay_camp_effect(const CharacterSheet &caster, const CharacterSheet &target,
 // What a paladin may still do: lay on hands today, and cure disease this week.
 bool may_lay_on_hands(const CharacterSheet &sheet, const VitalState &state)
 {
-    return level_in(original_numbers(sheet).class_levels, ClassSlot::paladin) > 0 &&
+    return level_in(active_class_levels(original_numbers(sheet)), ClassSlot::paladin) > 0 &&
            !condition(conditions_of(sheet, state), laid_on_hands);
 }
 
 int cures_left(const CharacterSheet &sheet, const VitalState &state)
 {
-    const int paladin = level_in(original_numbers(sheet).class_levels, ClassSlot::paladin);
+    const int paladin = level_in(active_class_levels(original_numbers(sheet)), ClassSlot::paladin);
     if (paladin == 0)
     {
         return 0;

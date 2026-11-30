@@ -76,6 +76,9 @@ struct CharacterRecord
     ClassLevels levels;
     // A dual-class character's levels before the change; zero in Pool of Radiance.
     ClassLevels levels_before_class_change;
+    // The highest level it had reached at the change (Curse's levelAtChange):
+    // its earlier class counts again once its new class passes it.
+    std::uint8_t level_at_class_change{};
     // The NPC byte; for a monster, from 0x80 up, its morale (creature_art.cpp).
     std::uint8_t npc_flag{};
     // The race by Pool of Radiance's numbers (0 a monster, 1 to 7 dwarf, elf,

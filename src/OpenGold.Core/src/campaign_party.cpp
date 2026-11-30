@@ -2639,6 +2639,35 @@ void CampaignParty::keep_lasting_change(MemberId id, const rules::AdvancementCho
     edit(id) = std::move(changed);
 }
 
+void CampaignParty::keep_class_change(MemberId id, const rules::AdvancementChoice &change)
+{
+    editable();
+    const auto before = state_;
+    try
+    {
+        keep_lasting_change(id, change);
+        for (const auto item : std::vector(member(id).equipped))
+        {
+            const auto entry = member(id).character.inventory().find(item);
+            if (!entry)
+            {
+                continue;
+            }
+            const auto &key = entry->get().definition_id;
+            if (!rules_->can_use_item(member(id).character.sheet(), key) &&
+                !rules_->cursed_item(key))
+            {
+                unequip(id, item);
+            }
+        }
+    }
+    catch (...)
+    {
+        state_ = before;
+        throw;
+    }
+}
+
 bool CampaignParty::drain_level(MemberId id)
 {
     editable();

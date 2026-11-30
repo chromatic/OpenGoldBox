@@ -356,6 +356,11 @@ struct CarriedItem
 [[nodiscard]] std::array<int, 9> magic_user_slots_with_items(std::array<int, 9> slots,
                                                              std::span<const CarriedItem> carried,
                                                              GoldBoxGame game);
+// The levels of a human's class before a change of class that count again:
+// all of them once its new class has passed the highest level it had at
+// the change, in Curse and Gateway (their classcal.pas, EarlierClassActive);
+// none before that, nor for anyone else.
+[[nodiscard]] por::ClassLevels active_earlier_levels(const por::CharacterRecord &record);
 
 // The item types of a game's arrows and quarrels (charhlp.pas, RecalcStats):
 // 73 and 28 in Pool of Radiance and Curse, 30 and 12 in Secret, Pools of
