@@ -345,6 +345,12 @@ Dead members contribute zero. Example: six level-two fighters in chain mail and
 shield at 20 HP give `6 x (20 + 5) / 10 = 12`; the conversion this replaced
 (`20 - SRD AC`, `20 - attack bonus`) gave 30 for the same party at +5 to hit.
 
+Under Pool of Radiance's original rules a member is rated as the original rates it
+(`eclvm.pas`, `EclPartyStrength`): its own cleric and magic-user levels, and its
+Armor Class and THAC0 as it stands with its gear (Dexterity, Strength and magic
+included). The dead count too, with their Hit Points at 0, as the original's
+party list keeps them.
+
 LOAD CHARACTER writes each member's Gold Box race at character byte `0x72`
 (coab `Race`): dwarf 1, elf 2, gnome 3, halfling 5, human 7. SRD species the
 original lacks read as half-orc 6, so the Orc, Dragonborn, Goliath and Tiefling
