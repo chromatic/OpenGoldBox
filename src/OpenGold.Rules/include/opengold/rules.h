@@ -726,6 +726,12 @@ struct Participant
     // decides whether a broken creature that cannot run surrenders.
     unsigned morale{};
     unsigned intelligence{10};
+    // The NPC byte a script wrote into the monster's record (Pool of
+    // Radiance's scripts do, through LOAD CHARACTER), which the original
+    // rules play in place of the record's own: from 0x80 up the computer
+    // runs the creature, and its low seven bits are half its morale. None:
+    // the record's.
+    std::optional<std::uint8_t> npc_byte;
     // It joins the fight as this round ends, where it would have stood (0:
     // there from the start): Treasures of the Savage Frontier's scripts hold
     // some of a fight's creatures back (its LOAD MONSTER, cell 44h).

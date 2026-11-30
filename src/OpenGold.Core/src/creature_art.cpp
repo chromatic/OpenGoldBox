@@ -140,18 +140,20 @@ std::vector<rules::CarriedEquipment> fighting_gear(const Creature &creature,
     return gear;
 }
 
+unsigned npc_byte_morale(std::uint8_t npc_byte) noexcept
+{
+    const unsigned own = npc_byte >= 0x80 ? (npc_byte & 0x7Fu) * 2 : 0;
+    return own > 102 ? 0 : std::min(own, 100u);
+}
+
 rules::Participant staged_fighter(rules::EntityId id, std::string definition, std::string name,
                                   rules::Side side, const Creature &creature,
                                   const ExportedMonster *exported, Difficulty difficulty)
 {
     rules::Participant fighter{id, std::move(definition), std::move(name), side, {}};
     fighter.footprint = combat_footprint(creature.stored);
-    // Morale is the record's NPC byte (Pool of Radiance's 0x84): from 0x80
-    // up a creature's own is (byte & 0x7F) * 2, and above 102 it has none
-    // (the encounter's decides). Most monsters have none; a few never break.
-    const auto byte = creature.stored.npc_flag;
-    const unsigned own = byte >= 0x80 ? (byte & 0x7Fu) * 2 : 0;
-    fighter.morale = own > 102 ? 0 : std::min(own, 100u);
+    // Most monsters have no morale of their own; a few never break.
+    fighter.morale = npc_byte_morale(creature.stored.npc_flag);
     fighter.intelligence = std::min<unsigned>(creature.stored.abilities.intelligence, 30);
     if (exported && human_shaped(*exported))
     {

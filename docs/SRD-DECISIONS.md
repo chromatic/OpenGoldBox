@@ -1622,8 +1622,11 @@ The user decided on 2026-10-22 how Podol Plaza's original events that SRD
 - **Robbery** takes coins only, as in Kuto's Well: the bribe (10%) and the
   drunken stupor (all coins) take no items.
 - **The tavern free-for-all**: all its goblins, hobgoblins and ogres are
-  ordinary enemies of the party; none goes berserk to attack the nearest
-  creature, as 21 of them did in the original.
+  ordinary enemies of the party; none fights on the party's side, as 21 of
+  them did in the original (the audit then took them for berserk). This
+  covers the SRD rules only: since 2026-11-30 the original rules field the
+  21 on the party's side, as the original does, and under both rules they
+  never break (morale 100).
 - **The cancelled auction**: when no roaming group was rolled this visit, the
   crowd that attacks is a freshly rolled plaza group, not whatever group
   another area left behind.

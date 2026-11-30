@@ -8199,6 +8199,10 @@ std::unique_ptr<rules::CombatSession> create_session(rules::Identity identity,
                  found != content.bestiary.end())
         {
             f.numbers = found->second;
+            if (p.npc_byte)
+            {
+                f.numbers.morale = *p.npc_byte;
+            }
             if (const auto gear = content.gear.find(p.definition); gear != content.gear.end())
             {
                 take_monster_gear(f, gear->second);
