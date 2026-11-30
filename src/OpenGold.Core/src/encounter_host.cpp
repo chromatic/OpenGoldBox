@@ -449,8 +449,10 @@ bool EncounterHost::resolve_combat(TourHost &tour, const rules::Snapshot &result
         if (fled)
         {
             // The party fled (the original's rule): members left on the field are
-            // lost for good, and only the monsters it killed are worth experience.
-            // The treasure stays with the monsters.
+            // lost for good, and the treasure stays with the monsters. Under
+            // the SRD the monsters it killed are worth experience (FLEE-1);
+            // Pool of Radiance's original pays only a fight won (postcbt.pas,
+            // DetermineCombatResults).
             tour.screen().dialogue = "Your party flees the battle.";
             // Original members left on the field are lost regardless of a
             // charm changing their side (Native postcmbt.c, hero_drop). Lent
@@ -480,7 +482,9 @@ bool EncounterHost::resolve_combat(TourHost &tour, const rules::Snapshot &result
                     experience += record_experience(tour, staged_records_.at(unit.id - 1000));
                 }
             }
-            if (experience && pays_experience)
+            const bool flight_pays =
+                tour.game() != GoldBoxGame::pool_of_radiance || !tour.plays_original_records();
+            if (experience && pays_experience && flight_pays)
             {
                 tour.campaign()->award_experience(experience_share(tour, experience), reward);
             }

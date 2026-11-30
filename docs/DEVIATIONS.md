@@ -69,6 +69,11 @@ Add an entry whenever a new departure is decided.
   fled by moving off the battlefield's edge, which OpenGoldBox keeps. A
   **Flee** button beside End turn hands the party to the AI to run for the
   edges. [FLEE-1](SRD-DECISIONS.md#flee-1-2026-10-08-fleeing-a-fight-as-the-original-game-did).
+- **Experience for a flight, SRD rules** (2026-10-08). The original pays no
+  experience to a party that flees; under the SRD a flight earns the
+  experience of the monsters it killed. Under the original rules a flight
+  earns nothing, as in the original (2026-11-30).
+  [FLEE-1](SRD-DECISIONS.md#flee-1-2026-10-08-fleeing-a-fight-as-the-original-game-did).
 - **Flame Tongue** (2026-10-17). The original's Long Sword +2 Flame Tongue
   becomes the SRD's Flame Tongue with its +2 kept: a Bonus Action lights the
   blade for an extra 2d6 Fire damage. Like every item, it needs no

@@ -2766,6 +2766,61 @@ void original_inn(const std::filesystem::path &directory)
     check(party->state().wealth == paid, "The inn's long stay costs one platinum");
 }
 
+// A party that flees earns nothing under the original rules, though it
+// killed a monster on the way out (postcbt.pas, DetermineCombatResults pays
+// only a fight won); the SRD's flight pays for the monsters killed (FLEE-1).
+// One Slums orc is met; the fight's result is made a flight with the orc
+// dead and every member away.
+void flight_experience(const std::filesystem::path &directory)
+{
+    for (const bool original_rules : {true, false})
+    {
+        auto party = original_rules ? original_fighters(directory) : create_party(directory).party;
+        const auto town =
+            por::RolfTourSession::load(directory, repository_encounters(), {}, game_monsters());
+        auto resources = std::make_shared<por::PhlanResources>(*town.resources()->districts.at(20));
+        por::RolfTourSession site({}, program({11, 0, 4, 0, 1, 0, 4, 36, 0}), {}, 0x9914, {},
+                                  resources);
+        site.campaign_party(party);
+        settle_synthetic(site);
+        check(route_explore(site, por::ExplorationCommand::look), "The orc's fight starts");
+        for (unsigned n = 0; n < 100 && site.snapshot().phase == por::TourPhase::running; ++n)
+        {
+            site.advance(.5);
+        }
+        if (site.monster_picture())
+        {
+            check(site.start_encounter(), "The monster close-up is dismissed");
+        }
+        check(site.snapshot().phase == por::TourPhase::combat && site.pending_encounter(),
+              "The party fights the orc");
+        CombatDemo combat(fight_module(*party));
+        combat.campaign_party(party);
+        combat.encounter(*site.pending_encounter(), 1);
+        auto result = combat.combat().snapshot();
+        result.outcome = rules::Outcome::fled;
+        for (auto &unit : result.combatants)
+        {
+            if (unit.side == rules::Side::party)
+            {
+                unit.fled = true;
+            }
+            else
+            {
+                unit.hit_points = 0;
+            }
+        }
+        party->apply_combat(result);
+        party->end_combat();
+        const auto before = party->member(party->state().slots[0]).experience;
+        check(site.resolve_combat(result), "Exploration accepts the flight");
+        const auto after = party->member(party->state().slots[0]).experience;
+        check(original_rules ? after == before : after > before,
+              original_rules ? "A flight earns no experience under the original rules"
+                             : "A flight earns the experience of the monsters killed (FLEE-1)");
+    }
+}
+
 // The original inn (ECL3:0, south of (4,11)) asks the chosen character for one platinum.
 void rest_at_inn(Expedition &trip)
 {
@@ -9811,6 +9866,7 @@ int main(int argc, char **argv)
             original_rules_orcs(directory);
             original_script_treasure_experience();
             original_inn(directory);
+            flight_experience(directory);
             std::cout << "Original-rules campaign tests passed\n";
             return 0;
         }
