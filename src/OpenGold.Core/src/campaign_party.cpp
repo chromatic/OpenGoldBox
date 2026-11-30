@@ -1677,13 +1677,18 @@ std::optional<GearChange> CampaignParty::auto_equip(MemberId id, std::uint64_t i
 
 void CampaignParty::purchase(MemberId id, const por::Equipment &item)
 {
+    purchase(id, item, item.stored.value);
+}
+
+void CampaignParty::purchase(MemberId id, const por::Equipment &item, std::uint32_t price)
+{
     editable();
-    if (gold_value(state_.wealth, coin_rates()) < item.stored.value)
+    if (gold_value(state_.wealth, coin_rates()) < price)
     {
         throw std::runtime_error("Not enough gold");
     }
     take_item(id, item);
-    state_.wealth = pay_gold(state_.wealth, item.stored.value, coin_rates()).purse;
+    state_.wealth = pay_gold(state_.wealth, price, coin_rates()).purse;
 }
 
 void CampaignParty::take_item(MemberId id, const por::Equipment &item)

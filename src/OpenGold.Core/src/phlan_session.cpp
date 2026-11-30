@@ -163,6 +163,8 @@ constexpr int locked_door_difficulty = 15, wizard_locked_difficulty = 35;
 // original rules play (ORIGINAL-RULES.md, Decisions).
 constexpr EclAddress secret_play_level{0x4CF4};
 constexpr std::uint16_t secret_veteran_level = 2;
+// The price level a Secret shop's script sets (zone 1's price mode, types.pas).
+constexpr EclAddress secret_shop_price_level{0x7F6D};
 
 [[nodiscard]] constexpr bool lock(std::uint8_t door) noexcept
 {
@@ -2892,7 +2894,12 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
             {
                 shop_service_.shop_stock() = treasure_service_.take_staged().items;
             }
-            shop_service_.enter_shop(*this, request.id);
+            // Secret's script sets the shop's price level first (SAVE to 7F6Dh).
+            const auto price_level =
+                game() == GoldBoxGame::secret_of_the_silver_blades
+                    ? std::optional<std::uint16_t>{machine_.variable(secret_shop_price_level)}
+                    : std::nullopt;
+            shop_service_.enter_shop(*this, request.id, price_level);
             return true;
         }
         if (treasure_service_.staged())

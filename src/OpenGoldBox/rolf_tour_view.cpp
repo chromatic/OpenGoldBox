@@ -2872,7 +2872,8 @@ void RolfTourView::refresh()
                                         : N_("{item} / {price} steel / cannot be equipped"))
                               : (usable ? N_("{item} / {price} gp")
                                         : N_("{item} / {price} gp / cannot be equipped")),
-                    {{"item", names[n]}, {"price", item.stored.value}}));
+                    {{"item", names[n]},
+                     {"price", static_cast<std::int64_t>(dax_session().shop_price(n))}}));
             }
         }
         else if (!s.host_choices.empty())

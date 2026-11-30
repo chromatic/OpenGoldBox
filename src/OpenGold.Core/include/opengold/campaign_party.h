@@ -374,6 +374,9 @@ class CampaignParty
     [[nodiscard]] rules::EquipmentInfo equipment_info(MemberId id, std::uint64_t item) const;
     // The party's gold pays; the item goes to the member.
     void purchase(MemberId id, const por::Equipment &item);
+    // As above at `price` gold, a shop's own price for the item (Secret's
+    // price levels), the item keeping its value.
+    void purchase(MemberId id, const por::Equipment &item, std::uint32_t price);
     // The member picks up `item` for nothing, from a treasure. Throws when
     // it would take the member past its carrying capacity.
     void take_item(MemberId id, const por::Equipment &item);
