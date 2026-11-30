@@ -420,6 +420,11 @@ What *Secret*'s scripts need beyond *Curse*'s (found by walking every map):
   second operand, and the average of all).
 - **SPELL** asks who has a cleric's (41) or a magic-user's (46) Dispel Magic
   memorized; that member casts it.
+- **The play level** (4CF4h, the camp's Novice 0 to Champion 4) is Veteran,
+  2, a new game's level in the original (its GameInit) and the original's
+  own play, which the original rules play. The maps' scripts read it for the
+  odds of a rest being interrupted (the Well's are 20 + 5 x the level) and of
+  fleeing. It is set as each event starts, so an older save reads it too.
 - The colour-selector cells C059h and C05Fh (and C05Ah, which the original
   ignores) are stored with no effect yet.
 

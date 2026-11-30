@@ -2176,6 +2176,10 @@ SRD's `hit_points_percent` and `attack_bonus` stay the SRD's).
   Nightmare, which their quarters match; Infernal goes two levels past
   Champion, twice the Hit Points. Their Novice, half the Hit Points, has no
   level here.
+- **What *Secret*'s scripts read** of the level, 4CF4h (the odds of a rest
+  being interrupted and of fleeing), is Veteran at every level: the original's
+  own play, as a new game starts in its GameInit. The levels change the
+  monsters only.
 - *Pool of Radiance* and *Curse* had no levels: the camp's Alter menu offers
   only Order, Drop, Speed, Icon and Pics. The table's Hit Points are theirs.
 - **The Buck Rogers games** (the user, 2026-11-20) play their own five levels

@@ -9586,6 +9586,97 @@ void secret_camp_fixes_the_party()
     check(party->memorized_spells(cleric) == spells_before, "The Fix spends no memorized spell");
 }
 
+// Plays on through words and piles until the party may act again.
+void settle_secret_town(opengold::por::RolfTourSession &session)
+{
+    using opengold::por::TourPhase;
+    for (int step = 0; step < 400 && !session.can_leave(); ++step)
+    {
+        const auto &s = session.snapshot();
+        if (s.phase == TourPhase::running)
+        {
+            session.advance(1.0);
+        }
+        else if (s.phase == TourPhase::awaiting_continue)
+        {
+            check(session.choose(s.continue_ticket, 0), "The words go on");
+        }
+        else if (s.phase == TourPhase::treasure)
+        {
+            check(session.leave_treasure(s.continue_ticket), "The party leaves the pile");
+        }
+        else
+        {
+            break;
+        }
+    }
+}
+
+// A Secret party of the given classes, made under its original rules, that
+// has played the opening to New Verdigris.
+struct SecretTown
+{
+    opengold::por::RolfTourSession session;
+    std::shared_ptr<opengold::CampaignParty> party;
+    std::vector<opengold::MemberId> members;
+};
+
+std::optional<SecretTown> secret_party_in_town(const std::vector<std::string> &classes)
+{
+    using opengold::por::TourPhase;
+    const auto folder =
+        opengold::test::installed_game_folder(GoldBoxGame::secret_of_the_silver_blades);
+    if (folder.empty())
+    {
+        return std::nullopt;
+    }
+    SecretTown town{
+        opengold::load_campaign(folder, GoldBoxGame::secret_of_the_silver_blades), nullptr, {}};
+    std::shared_ptr<const opengold::rules::CharacterRules> creation =
+        opengold::original::character_rules(opengold::original::default_aging,
+                                            GoldBoxGame::secret_of_the_silver_blades);
+    town.party = std::make_shared<opengold::CampaignParty>(
+        opengold::original::rules_module(
+            opengold::load_original_content(folder, GoldBoxGame::secret_of_the_silver_blades)),
+        creation);
+    for (const auto &klass : classes)
+    {
+        opengold::CharacterCreator creator(creation,
+                                           80 + static_cast<unsigned>(town.members.size()));
+        creator.select(opengold::rules::CreationField::race, "human");
+        creator.select(opengold::rules::CreationField::character_class, klass);
+        creator.name(klass + " " + std::to_string(town.members.size() + 1));
+        opengold::test::walk_original_creation(creator, learned_first);
+        town.members.push_back(town.party->add_pc(creator.create_character()));
+    }
+    town.session.campaign_party(town.party);
+    settle_secret_town(town.session);
+    check(town.session.can_leave(), "The opening ends in New Verdigris");
+    return town;
+}
+
+// Secret's scripts read its play level, 4CF4h, for their odds: the Well's
+// step entry (ECL1:33 81B0h) sets the odds of a rest being interrupted to
+// 20 + 5 x the level. The original rules play the original's own Veteran, 2,
+// so they are 30.
+void secret_scripts_read_the_veteran_level()
+{
+    auto town = secret_party_in_town({"fighter"});
+    if (!town)
+    {
+        std::cout << "Secret's files are not here; its play level is not read.\n";
+        return;
+    }
+    opengold::test::TourAccess::run_from(town->session, 33, 0x81B0);
+    settle_secret_town(town->session);
+    const auto machine = opengold::test::TourAccess::machine(town->session);
+    check(machine.variable(opengold::por::EclAddress{0x4CF4}) == 2,
+          "Secret's scripts read the Veteran level");
+    check(machine.variable(opengold::por::EclAddress{0x7F7A}) == 30,
+          "The Well's rest odds are the Veteran's: " +
+              std::to_string(machine.variable(opengold::por::EclAddress{0x7F7A})));
+}
+
 // Treasures' overland script (51) loads the map its cell 2EEh names and puts
 // the party where cells 2EBh to 2EDh say (facing, x and y), which the way
 // there sets; entering an overland map directly, the walk sets them.
@@ -23621,6 +23712,7 @@ int main(int argc, char **argv)
         shared_map_saves_reload(GoldBoxGame::secret_of_the_silver_blades);
         secret_opening_reaches_the_first_map();
         secret_camp_fixes_the_party();
+        secret_scripts_read_the_veteran_level();
         the_font_has_eight_bytes_a_glyph();
         std::cout << "Gold Box games passed.\n";
     }
