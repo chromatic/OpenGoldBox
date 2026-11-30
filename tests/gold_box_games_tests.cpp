@@ -9531,6 +9531,45 @@ void secret_names_its_plain_items()
     check(named > 0, "Secret's monsters carry items");
 }
 
+// A TREASURE of random items rolls Secret's own tables and names its items by
+// Secret's words (eclvm.pas EclTreasure, money.pas GenerateRandomItem): a
+// long sword +2 that hides its plus, a cleric's scroll known at once.
+void secret_random_treasure_is_named()
+{
+    const auto folder =
+        opengold::test::installed_game_folder(GoldBoxGame::secret_of_the_silver_blades);
+    if (folder.empty())
+    {
+        std::cout << "Secret's files are not here; its random treasure is not named.\n";
+        return;
+    }
+    const auto session = opengold::load_campaign(folder, GoldBoxGame::secret_of_the_silver_blades);
+    std::vector<unsigned> rolls{10, 70, 1, 5, 8, 65, 2, 1, 3, 6, 2, 97, 3, 6};
+    std::size_t next = 0;
+    const opengold::por::DieRoller roll = [&](unsigned sides)
+    {
+        check(next < rolls.size() && rolls[next] <= sides, "Scripted roll fits its die");
+        return rolls[next++];
+    };
+    const auto items = opengold::test::TourAccess::random_treasure(session, 3, roll);
+    std::string shown;
+    for (const auto &item : items)
+    {
+        shown += item.label() + "; ";
+    }
+    check(items.size() == 3 && items[0].label() == "Long Sword (unidentified magic)" &&
+              items[1].label() == "Cler Scroll 2 Spells" &&
+              items[2].label() == "Potion (unidentified magic)",
+          "Secret's random items carry its words: " + shown);
+    auto sword = items[0];
+    sword.identify();
+    check(sword.label() == "Long Sword +2" && sword.bonuses.weapon_to_hit == 2,
+          "Identified, the sword shows its plus and hits as a long sword +2: " + sword.label());
+    auto potion = items[2];
+    potion.identify();
+    check(potion.label() == "Potion of Speed", "The potion is one of speed: " + potion.label());
+}
+
 // There is no ammunition (AMMO-UNLIMITED), known by each game's own item
 // types: the Armoury leaves out Secret's arrows (30) but sells its Sling (28),
 // which in Pool of Radiance's numbers would be quarrels.
@@ -23747,6 +23786,7 @@ int main(int argc, char **argv)
         secret_opening_reaches_the_first_map();
         secret_names_its_plain_items();
         secret_armoury_keeps_its_sling();
+        secret_random_treasure_is_named();
         secret_camp_fixes_the_party();
         the_font_has_eight_bytes_a_glyph();
         std::cout << "Gold Box games passed.\n";

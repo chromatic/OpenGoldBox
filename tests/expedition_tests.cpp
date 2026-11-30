@@ -1023,6 +1023,56 @@ void random_treasure_tables()
           "A generated scroll records its original spell codes");
 }
 
+// Secret of the Silver Blades rolls its own tables and builds its items by its
+// own type numbers and words (eclvm.pas EclTreasure, money.pas
+// GenerateRandomItem).
+void secret_random_treasure_tables()
+{
+    const auto scripted = [](std::vector<unsigned> rolls)
+    {
+        return [rolls, next = std::size_t{0}](unsigned sides) mutable
+        {
+            check(next < rolls.size() && rolls[next] <= sides, "Scripted roll fits its die");
+            return rolls[next++];
+        };
+    };
+    constexpr auto secret = opengold::GoldBoxGame::secret_of_the_silver_blades;
+    // d100 10 a weapon, d100 70 and d4 1 a sword, d20 5 a long sword (18);
+    // d10 8 makes it +2, the word "+2" (112) hidden with the rest.
+    const auto sword = por::random_treasure_items(1, scripted({10, 70, 1, 5, 8}), secret).at(0);
+    check(sword.type == 18 && sword.magic_bonus == 2 &&
+              sword.name_components == std::array<std::uint8_t, 3>{0, 112, 18} &&
+              sword.weight == 60 && sword.value == 2000 && sword.hidden_name_words == 6,
+          "Secret's +2 long sword has its type, words, weight and value");
+    // d100 30 and d3 3 are arrows (30), rolled again: d100 50 and d20 16 a
+    // sling (28, Pool's quarrels), which stays; d10 1 makes it +1.
+    const auto sling =
+        por::random_treasure_items(1, scripted({10, 30, 3, 10, 50, 16, 1}), secret).at(0);
+    check(sling.type == 28 && sling.magic_bonus == 1 && sling.weight == 1 && sling.value == 1000,
+          "Secret's arrows are rolled again, and its sling is kept");
+    // d100 90 armor, d20 5 banded mail (35); d10 10 makes it +3, "Mail" its
+    // second word and only the plus hidden.
+    const auto mail = por::random_treasure_items(1, scripted({90, 5, 10}), secret).at(0);
+    check(mail.type == 35 && mail.magic_bonus == 3 &&
+              mail.name_components == std::array<std::uint8_t, 3>{113, 47, 35} &&
+              mail.weight == 350 && mail.value == 6000 && mail.hidden_name_words == 4,
+          "Secret's banded mail +3 has its type, words, weight and value");
+    // d100 65 a cleric's scroll of d3 2 spells: level 1 (d8 3) and level 6
+    // (d2 2), known at once.
+    const auto scroll = por::random_treasure_items(1, scripted({65, 2, 1, 3, 6, 2}), secret).at(0);
+    check(scroll.type == 40 && scroll.value == 1050 &&
+              scroll.name_components == std::array<std::uint8_t, 3>{101, 39, 38} &&
+              scroll.effect_codes == std::array<std::uint8_t, 3>{3, 56, 0} &&
+              scroll.hidden_name_words == 0,
+          "Secret's cleric scroll records its spells");
+    // d100 97 and d6 3 a potion (47); d8 6 the Potion of Speed's record.
+    const auto potion = por::random_treasure_items(1, scripted({97, 3, 6}), secret).at(0);
+    check(potion.type == 47 && potion.value == 225 &&
+              potion.name_components == std::array<std::uint8_t, 3>{92, 90, 53} &&
+              potion.effect_codes == std::array<std::uint8_t, 3>{1, 57, 0},
+          "Secret's potion copies its preset record");
+}
+
 // A script's scan of the party may stop on slot 8, which no member fills (the
 // Cadorna Textile House's events do); a save made then loads.
 void scanned_slot_save_tests()
@@ -9948,6 +9998,7 @@ int main(int argc, char **argv)
         encounter_table_tests();
         hall_event_tests();
         random_treasure_tables();
+        secret_random_treasure_tables();
         script_treasure_tests();
         deferred_treasure_tests();
         scanned_slot_save_tests();

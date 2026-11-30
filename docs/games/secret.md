@@ -116,6 +116,28 @@ the 41 name bytes at the start of an item hold whatever was last built there,
 often not a name. OpenGoldBox reads the games after *Pool of Radiance* without
 them (`decode_items(bytes, game)`). `START.EXE` holds 123 name words, not 255.
 
+### Random treasure
+
+A TREASURE whose item code is 80h + n gives n items rolled on *Secret*'s own
+tables (`eclvm.pas` EclTreasure, `money.pas` GenerateRandomItem), built with
+its own item types and named by its own words (`random_treasure.cpp`). A d100
+picks the kind: 1–31 a weapon (a second d100: 1–20 a hammer, mace, flail,
+quarterstaff or staff sling; 21–44 darts, quarrels or arrows; 45–60 a javelin,
+a bow, a sling or a quarterstaff; 61–100 three times in four a sword, else an
+axe, dagger, morning star, pick, spear or halberd), 32–62 a magic-user's
+scroll, 63–70 a cleric's scroll, 71–80 a shield, 81–85 a Ring of Protection
++1, 86–95 armor, 96–100 Bracers AC 6, a potion (extra healing, healing, speed
+or invisibility), a Wand of Magic Missiles or a Potion of Giant Strength. A
+weapon or armor is +1 (d10 1–6), +2 (7–9) or +3 (10), worth 1,000 gp a plus
+(more for shields and mail, 50 for missiles); a javelin is one of Lightning on
+a d5 of 5. A scroll holds d3 spells, each of a random level (magic-user 1–7,
+cleric 1–6), worth 150 gp a level. A weapon or armor hides its plus until
+identified, a potion what it is and a magic-user's scroll its number of
+spells; a cleric's scroll is known at once. Arrows and quarrels are rolled
+again (there is no ammunition). Before 2026-11-30 these treasures rolled
+*Curse*'s table in *Pool of Radiance*'s item types and named the items by
+*Pool*'s types.
+
 ## Walls
 
 The original draws every wall from one space of symbols: the 45 shared ones,
