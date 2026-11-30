@@ -229,6 +229,7 @@ std::size_t colours(const opengold::Image &image)
 }
 
 void the_area_map_is_drawn(opengold::por::RolfTourSession &session);
+void the_area_restriction_hides_the_position(opengold::por::RolfTourSession &session);
 void the_scripts_start_the_music(opengold::por::RolfTourSession &session);
 void the_scripts_play_their_sound_effects(opengold::por::RolfTourSession &session);
 
@@ -299,6 +300,7 @@ void the_opening_reaches_new_phlan()
     the_scripts_start_the_music(session);
     the_scripts_play_their_sound_effects(session);
     the_area_map_is_drawn(session);
+    the_area_restriction_hides_the_position(session);
 }
 
 // A script's PLAY SOUND from 80h starts MUSIC.DAX's piece of that number less
@@ -362,6 +364,21 @@ void the_scripts_play_their_sound_effects(opengold::por::RolfTourSession &sessio
 // Outside a dungeon (cell 22h at 0) the view is the area map as the original
 // draws it: the tile set's big picture (240 for set 0, cell 3Ah) with the
 // party's marker over its square (cells 25h and 26h), one 8-pixel cell each.
+// Pools of Darkness's cell 1Ah (areaRestricted) hides the party's coordinates
+// and refuses the area map while a script sets it (charhlp.pas,
+// PrintPositionAndTime; explore.pas, the Area command).
+void the_area_restriction_hides_the_position(opengold::por::RolfTourSession &session)
+{
+    using opengold::test::TourAccess;
+    constexpr EclAddress area_restricted{0x1A};
+    const auto before = session.script_variable(area_restricted);
+    TourAccess::set_variable(session, area_restricted, 1);
+    check(session.position_hidden(), "A restricted area hides the party's position");
+    TourAccess::set_variable(session, area_restricted, 0);
+    check(!session.position_hidden(), "Elsewhere the position shows");
+    TourAccess::set_variable(session, area_restricted, before);
+}
+
 void the_area_map_is_drawn(opengold::por::RolfTourSession &session)
 {
     using opengold::test::TourAccess;

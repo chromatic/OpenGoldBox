@@ -293,6 +293,11 @@ class RolfTourSession final : private TourHost
     [[nodiscard]] const std::vector<std::string> &script_diagnostics() const noexcept;
     [[nodiscard]] const std::optional<Image> &picture() const noexcept;
     [[nodiscard]] std::uint16_t script_variable(EclAddress address) const;
+    // While the area's script keeps the party lost (Pool of Radiance's cell
+    // 49FBh, noAutomap, and each later game's own): the original shows no
+    // coordinates and refuses the area map (charhlp.pas,
+    // PrintPositionAndTime; explore.pas, the Area command).
+    [[nodiscard]] bool position_hidden() const;
     // Whether the member will fight for the monsters in the next fight, as a
     // script or a treacherous companion decided; the original shows its name
     // in yellow.

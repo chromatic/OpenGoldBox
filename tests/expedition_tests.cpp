@@ -1332,6 +1332,10 @@ std::optional<CampaignEncounter> last_encounter;
 // The fights whose script set a to-hit cell (PARTY_THAC0_MODIFIER 0x6E71 or
 // MONSTER_THAC0_MODIFIER 0x6E70).
 unsigned script_to_hit_fights = 0;
+// Set, the next won fights that offer to go on ("Continue Battle") are
+// fought on for one round, as a player who answers yes, then won.
+bool fight_on_once = false;
+unsigned fights_fought_on = 0;
 
 // The monsters every fight in the game has: the catalog's export in data/monsters,
 // with its art from new-art-pack/monsters.
@@ -1501,7 +1505,12 @@ void fight(por::RolfTourSession &town, const std::shared_ptr<CampaignParty> &par
             // A player can close the gap and finish with a real weapon.
             for (const auto &command : commands)
             {
-                if (command.verb == "melee" || command.verb == "ranged" || command.verb == "throw")
+                const auto target =
+                    std::ranges::find(state.combatants, command.target, &rules::CombatantView::id);
+                // Never a blow at the party's own side (Attack Ally).
+                if ((command.verb == "melee" || command.verb == "ranged" ||
+                     command.verb == "throw") &&
+                    target != state.combatants.end() && target->side != actor->side)
                 {
                     return command;
                 }
@@ -1639,6 +1648,8 @@ void fight(por::RolfTourSession &town, const std::shared_ptr<CampaignParty> &par
         party->restore(before_fight);
         CombatDemo combat(fight_module(*party));
         combat.campaign_party(party);
+        combat.ask_to_continue(fight_on_once);
+        bool fought_on = false;
         // The earned campaign plays every fight on one fixed seed, chosen
         // for Original movement (the default): from the Slums' first
         // roaming orcs on, its fights play out differently from the earlier
@@ -1669,9 +1680,19 @@ void fight(por::RolfTourSession &town, const std::shared_ptr<CampaignParty> &par
             }
         }
         unsigned commands = 0;
-        for (; commands < 4000 && combat.combat().snapshot().outcome == rules::Outcome::ongoing;
+        for (; commands < 4000 && (combat.combat().snapshot().outcome == rules::Outcome::ongoing ||
+                                   combat.asking_to_continue());
              ++commands)
         {
+            if (combat.asking_to_continue())
+            {
+                combat.answer_continue(!fought_on);
+                check(fought_on || combat.combat().snapshot().outcome == rules::Outcome::ongoing,
+                      "Continue Battle's yes fights on");
+                fights_fought_on += fought_on ? 0 : 1;
+                fought_on = true;
+                continue;
+            }
             const auto chosen = earned_campaign
                                     ? earned_command(combat.combat())
                                     : choose_demo_command(combat.combat(), Searching::party);
@@ -2545,7 +2566,14 @@ void original_rules_orcs(const std::filesystem::path &directory)
     walk_to(town, party, 0, 4);
     step(town, party, 3);
     const auto before = enemies_fought.size();
+    // The player answers yes to Continue Battle once the orcs are down, and
+    // ends the fight as the next round ends.
+    fight_on_once = true;
+    const auto fought_on_before = fights_fought_on;
     walk_to(town, party, 12, 1);
+    fight_on_once = false;
+    check(fights_fought_on > fought_on_before,
+          "With the orcs down the party is asked to continue the battle, and fights on");
     check(town.script_variable(por::ecl_slums_orc_victory) == 255,
           "Under the original rules the party beats the four orcs");
     check(enemies_fought.size() > before && enemies_fought.back().starts_with("MON2CHA.DAX:"),
@@ -5246,6 +5274,7 @@ void eastern_wilderness(const std::filesystem::path &directory)
 void play_kobold_caves(Expedition &trip)
 {
     auto &[party, town] = trip;
+    check(!town.position_hidden(), "New Phlan shows the party's coordinates");
     walk_to(town, party, 11, 2);
     step(town, party, 0, prefer({"EAST"}));
     walk_to(town, party, 14, 1);
@@ -5268,6 +5297,8 @@ void play_kobold_caves(Expedition &trip)
     check(town.snapshot().area_id == 13 && town.snapshot().pose.x == 6 &&
               town.snapshot().pose.y == 15,
           "The small cave by the eastern wilderness leads into the kobold caves");
+    // The caves' script keeps the party lost (ECL8:13 0x9922 sets 49FBh).
+    check(town.position_hidden(), "The kobold caves hide the party's coordinates and the area map");
     const auto kobolds = [&](std::uint16_t address)
     {
         return town.script_variable(por::EclAddress{address});

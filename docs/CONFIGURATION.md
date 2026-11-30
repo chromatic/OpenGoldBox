@@ -26,8 +26,12 @@ language="es"
 
 [combat]
 combat_zoom=100
+combat_speed=1
 encounter_challenge=33
 keep_quick="off"
+
+[exploration]
+always_show_position="off"
 
 [monsters]
 legendary="hard"
@@ -134,7 +138,7 @@ files receive the default. See
 
 The in-game menu's **Options** screen (Escape) sets these settings and writes
 them at once: under Gameplay `difficulty`, `encounter_challenge`, the
-`[gear]` section, `keep_quick`, `[original_shops]`, `[darkness_gazes]`, the ship-combat
+`[gear]` section, `keep_quick`, `combat_speed`, `always_show_position`, `[original_shops]`, `[darkness_gazes]`, the ship-combat
 and solar-map options, `[design_difficulty]` and the `[monsters]` section below; under Interface `language`, which takes effect the
 next time the game starts, `combat_zoom`, read when a fight opens, the
 `[art]` section below, which takes effect at once, and `[sound]`.
@@ -181,6 +185,19 @@ default, also used for any other value, returns every character on Quick to
 the player when a fight ends, win, lose or flee; `on` keeps them on Quick for
 the next fight, as the original did. The combat screen reads it when a fight
 starts.
+
+`combat_speed` is the Options screen's Combat speed, the original's game
+speed: 0 to 9, 0 fastest. A fight waits that many times 0.65 seconds after
+each action of a monster, an ally or a character on Quick, and 0 waits only
+for shots and spells to land. `1`, the default and the original's, also used
+for any value that is not a number; a number outside 0 to 9 is taken as the
+nearest end. The combat screen reads it when a fight opens.
+
+`[exploration] always_show_position` is the Options screen's Always show the
+position. `off`, the default, also used for any other value, hides the party's
+coordinates and the area map where the area's script hides them, as the
+original does (DEVIATIONS.md, "The position where an area hides it"); `on`
+always shows them. It takes effect when the menu closes.
 
 `[original_shops]` is the Options screen's Original shops, one key per game,
 named by its folder (`POOLRAD`). `on`, the default, also used for any value

@@ -469,6 +469,7 @@ void RolfTourView::_ready()
                               [&]
                               {
                                   original_walls_ = settings::original_wall_art();
+                                  always_show_position_ = settings::always_show_position();
                                   prepare_view();
                               });
 }
@@ -978,11 +979,15 @@ void RolfTourView::apply_settings()
         campaign->encounter_challenge(settings::encounter_challenge());
         campaign->set_auto_equip(auto_equip_setting());
     }
+    const bool showed_position = always_show_position_;
+    always_show_position_ = settings::always_show_position();
     apply_design_difficulty();
-    // The solar map's options show at once (rolf_tour_solar_map.cpp).
-    if (on_solar_map())
+    // The solar map's options show at once (rolf_tour_solar_map.cpp), and so
+    // do the position and the area map.
+    if (on_solar_map() || showed_position != always_show_position_)
     {
         refresh();
+        required_node<Control>(*this, "TourVisuals").queue_redraw();
     }
 }
 
@@ -2706,8 +2711,11 @@ void RolfTourView::refresh()
                  : i18n::format("{district} / {direction} view",
                                 {{"district", district},
                                  {"direction", i18n::text(direction_name[index(s.pose.facing)])}}));
+    const bool map_hidden = map_withheld();
     required_node<Label>(*this, "%MapTitle")
-        .set_text(i18n::format("{district}    N ↑", {{"district", district}}));
+        .set_text(map_hidden
+                      ? i18n::format(N_("{district}    No map here"), {{"district", district}})
+                      : i18n::format("{district}    N ↑", {{"district", district}}));
     // Rolf's welcome names the opening tour; afterwards the title names the area.
     required_node<Label>(*this, "%Title")
         .set_text(s.tour_finished
@@ -2725,6 +2733,15 @@ void RolfTourView::refresh()
             {{"x", s.overland_x},
              {"y", s.overland_y},
              {"direction", i18n::text(wilderness_direction_name[s.overland_direction % 8])}});
+    }
+    // Where the area keeps the party lost, only its facing shows, except in
+    // Secret and the Buck Rogers games, which hide only the map.
+    if (map_hidden && game != opengold::GoldBoxGame::secret_of_the_silver_blades &&
+        !opengold::is_buck_rogers(game))
+    {
+        coordinates =
+            i18n::format(N_("Party facing {direction}"),
+                         {{"direction", i18n::text(direction_name[index(s.pose.facing)])}});
     }
     if (s.searching)
     {
@@ -3216,6 +3233,15 @@ Ref<Texture2D> RolfTourView::npc_portrait(std::string_view file)
     return found->second;
 }
 
+// The original refuses the area map (and most games the coordinates) while
+// the area's script keeps the party lost, unless the Options screen's Always
+// show the position is on.
+bool RolfTourView::map_withheld() const
+{
+    const auto *tour = dax();
+    return tour && tour->position_hidden() && !always_show_position_;
+}
+
 Dictionary RolfTourView::tour_visuals()
 {
     Dictionary data;
@@ -3260,7 +3286,7 @@ Dictionary RolfTourView::tour_visuals()
         return data;
     }
     const auto *map = session_->area_map();
-    if (!map)
+    if (!map || map_withheld())
     {
         return data;
     }

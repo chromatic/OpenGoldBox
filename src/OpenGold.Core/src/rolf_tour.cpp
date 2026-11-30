@@ -739,6 +739,17 @@ std::uint16_t RolfTourSession::script_variable(EclAddress address) const
     return machine_.variable(address);
 }
 
+bool RolfTourSession::position_hidden() const
+{
+    // The 256-color games keep it in their own cell 1Ah (areaRestricted,
+    // mapHidden, STATE_MAP_RESTRICTED); the others where Pool of Radiance's
+    // state zone moved.
+    constexpr EclAddress pool_no_automap{0x49FB}, vga_map_restricted{0x1A};
+    const auto cell =
+        vga_engine(game()) ? vga_map_restricted : game_address(pool_no_automap, game());
+    return machine_.variable(cell) != 0;
+}
+
 bool RolfTourSession::turns_on_party(MemberId id) const
 {
     return campaign_ && turncoat(id);

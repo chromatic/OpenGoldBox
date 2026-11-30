@@ -1,6 +1,7 @@
 extends SceneTree
 
 const CONTROL_TYPES := {
+    "ContinueBattle": {"Text": "Label", "End": "Button", "Continue": "Button"},
     "EquipmentChoice": {"Item": "Label", "HandLabel": "Label", "Hand": "OptionButton", "Explanation": "Label", "Cancel": "Button", "Equip": "Button"},
     "InitiativeChoice": {"ResolveLabel": "Label", "Resolve": "OptionButton", "AllyLabel": "Label", "Ally": "OptionButton", "Text": "Label", "Keep": "Button", "Swap": "Button", "Metabolism": "Button"},
     "NickAttack": {"Text": "Label", "Label": "Label", "Choices": "OptionButton", "Cancel": "Button", "Target": "Button"},

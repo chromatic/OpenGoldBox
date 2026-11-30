@@ -769,6 +769,12 @@ class Session final : public rules::CombatSession
     // so.
     unsigned fight_end_round_{rounds_without_attacks};
     bool round_limit_reached_{};
+    // The dying members a win woke unconscious, with their bleeding: they
+    // are dying again if the party fights on (continue_battle).
+    std::vector<std::pair<EntityId, int>> woken_by_win_;
+    // A member under the player's command attacked its own side (Attack
+    // Ally, turn_against_party), which the scripts hear of.
+    bool allies_attacked_{};
     // Treasures' surprise that frightens (rules::Encounter), played only as
     // the fight begins.
     bool frightening_surprise_{};
@@ -951,6 +957,10 @@ class Session final : public rules::CombatSession
 
     void win_fight();
     void end_quiet_fight();
+    // Whether the party, the field cleared, may fight on (the original's
+    // "Continue Battle" question, combat.pas EndOfRound), and fighting on.
+    [[nodiscard]] bool may_continue_battle() const;
+    void continue_battle();
 
     // A spell as this fight's game has it (Gateway changes four rows).
     [[nodiscard]] const Spell *game_spell(int number) const

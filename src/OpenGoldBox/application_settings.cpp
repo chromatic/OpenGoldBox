@@ -612,6 +612,36 @@ bool save_keep_quick(bool keep)
     return save("combat", "keep_quick", keep ? "on" : "off");
 }
 
+int combat_speed()
+{
+    Ref<ConfigFile> config;
+    config.instantiate();
+    if (config->load(path()) == OK)
+    {
+        const Variant value = config->get_value("combat", "combat_speed", default_combat_speed);
+        if (value.get_type() == Variant::INT)
+        {
+            return std::clamp(static_cast<int>(value), 0, slowest_combat_speed);
+        }
+    }
+    return default_combat_speed;
+}
+
+bool save_combat_speed(int speed)
+{
+    return save("combat", "combat_speed", std::clamp(speed, 0, slowest_combat_speed));
+}
+
+bool always_show_position()
+{
+    return read("exploration", "always_show_position").to_lower() == "on";
+}
+
+bool save_always_show_position(bool show)
+{
+    return save("exploration", "always_show_position", show ? "on" : "off");
+}
+
 bool save_combat_zoom(int percent)
 {
     return save("combat", "combat_zoom", std::clamp(percent, 10, 1000));

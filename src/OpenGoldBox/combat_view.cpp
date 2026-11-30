@@ -9,6 +9,7 @@
 #include "initiative_controls.h"
 #include "optional_effect_controls.h"
 #include "ally_attack_controls.h"
+#include "continue_battle_controls.h"
 #include "combat_weapon_controls.h"
 #include "nick_controls.h"
 #include "godot_images.h"
@@ -690,6 +691,7 @@ void CombatView::prepare_combat(const settings::Settings &settings)
     {
         next->campaign_party(campaign_);
         next->keep_quick(settings::keep_quick());
+        next->ask_to_continue(true);
     }
     if (encounter_)
     {
@@ -739,6 +741,7 @@ std::filesystem::path CombatView::local_path(const char *path) const
 void CombatView::_ready()
 {
     combat_zoom_ = settings::combat_zoom_percent() / 100.0;
+    ai_pause_seconds_ = settings::combat_speed() * settings::seconds_per_combat_speed_step;
     i18n::prepare_ui(*this);
     presentation::setup_nick(*this, presentation::guarded(this, &CombatView::begin_nick),
                              presentation::guarded(this, &CombatView::nick_selected),
@@ -761,6 +764,10 @@ void CombatView::_ready()
     presentation::setup_ally_attack(*this, presentation::guarded(this, &CombatView::attack_ally),
                                     presentation::guarded(this, &CombatView::spare_ally),
                                     presentation::guarded(this, &CombatView::ally_attack_input));
+    presentation::setup_continue_battle(
+        *this, presentation::guarded(this, &CombatView::continue_battle),
+        presentation::guarded(this, &CombatView::end_battle),
+        presentation::guarded(this, &CombatView::continue_battle_input));
     ready_ = true;
     layout();
     if (Engine::get_singleton()->is_editor_hint())
@@ -2449,6 +2456,49 @@ void CombatView::ally_attack_input(const Ref<InputEvent> &event)
     }
 }
 
+void CombatView::continue_battle()
+{
+    required_node<Window>(*this, "ContinueBattle").hide();
+    demo_.change().answer_continue(true);
+    refresh();
+}
+
+void CombatView::end_battle()
+{
+    required_node<Window>(*this, "ContinueBattle").hide();
+    demo_.change().answer_continue(false);
+    refresh();
+}
+
+void CombatView::continue_battle_input(const Ref<InputEvent> &event)
+{
+    if (presentation::escape_pressed(event))
+    {
+        required_node<Window>(*this, "ContinueBattle").set_input_as_handled();
+        end_battle();
+    }
+}
+
+// Asks "Continue Battle" while the won fight waits for the answer.
+void CombatView::show_continue_question()
+{
+    auto &question = required_node<Window>(*this, "ContinueBattle");
+    const bool asking = demo_ && demo_->has_combat() && demo_->asking_to_continue();
+    if (!asking)
+    {
+        if (question.is_visible())
+        {
+            question.hide();
+        }
+        return;
+    }
+    if (!question.is_visible())
+    {
+        question.popup_centered();
+        required_node<Button>(question, "End").grab_focus();
+    }
+}
+
 void CombatView::act(Command command)
 {
     if (attacks_own_side(command))
@@ -3253,6 +3303,7 @@ void CombatView::refresh()
             }
         }
     }
+    show_continue_question();
     bool player = false;
     // A Quick member's turn is the computer's: none of its controls show.
     const bool computer = loaded && quick_turn(s);
@@ -4576,6 +4627,14 @@ void CombatView::_process(double delta)
             }
             captured_ = true;
         }
+        // A check, with no player to answer "Continue Battle", lets the win
+        // stand.
+        if ((checking_ || party_check_ || defeat_check_ || expedition_check_) &&
+            demo_->asking_to_continue())
+        {
+            end_battle();
+            return;
+        }
         if (s.outcome != Outcome::ongoing)
         {
             if (checking_ && ++completion_frames_ > 2)
@@ -4714,7 +4773,8 @@ void CombatView::_process(double delta)
             ai_delay_ += delta;
             // The next creature acts only once what was shot or cast has landed.
             if (!checking_ && !party_check_ && !defeat_check_ &&
-                (ai_delay_ < .65 || !missile_flights_.empty() || !spell_casts_.empty()))
+                (ai_delay_ < ai_pause_seconds_ || !missile_flights_.empty() ||
+                 !spell_casts_.empty()))
             {
                 return;
             }
