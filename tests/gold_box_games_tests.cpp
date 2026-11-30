@@ -1598,12 +1598,18 @@ std::vector<RouteBeat> secret_earned_route(SecretProgress progress)
         beats.back().arrive_only = true;
         auto sanctum = RouteBeat{34, 13, 14, D::south, {"ATTACK", "YES"}};
         sanctum.arrive_only = true;
+        // The camps on the way may be broken and the hatchlings spend the
+        // magic-user's spells: the party rests for them by the pool.
+        sanctum.rest_first = true;
+        sanctum.rest_for_spells = true;
+        sanctum.memorize_first_of = prepare_beat.memorize_first_of;
         sanctum.cure_first = true;
         sanctum.cure_to_full = true;
         sanctum.reloads_until_won = 1200;
         // The pile may hold a Black Circle wizard's Bracers AC 6 beside the
         // Bracers AC 3, both unidentified alike: the magic-user takes both,
-        // and readies the AC 3 once the armoury names them.
+        // and readies the AC 3, when a play's pile held them, once the
+        // armoury names them.
         sanctum.take_items = {{"Girdle", "paladin 1"},
                               {"Bracers", "magic_user 6"},
                               {"Bracers", "magic_user 6"},
@@ -1616,8 +1622,8 @@ std::vector<RouteBeat> secret_earned_route(SecretProgress progress)
                                      "cure_serious_wounds"};
         recover.cast_after.clear();
         recover.ready_names = {{"Girdle of Giant Strength", "paladin 1"},
-                               {"Bracers AC 3", "magic_user 6"},
                                {"Wand of Lightning", "magic_user 6"}};
+        recover.ready_names_if_carried = {{"Bracers AC 3", "magic_user 6"}};
         beats.push_back(recover);
         for (auto at = first_hq_beat; at < beats.size(); ++at)
         {
@@ -20647,11 +20653,16 @@ bool walk_census(GoldBoxGame game, bool route, CurseProgress progress = CursePro
                 // Secret's whole route too: the Dreadlord's guards may break
                 // the camp before the soul's chamber, and the party rests on
                 // until its haste and invisibility are memorized again.
+                // A Secret beat's ward is wanted even where the route keeps
+                // no preparation: a broken camp before a dragon's lair rests
+                // on until every member can be warded.
+                const bool secret_ward_wanted =
+                    game == GoldBoxGame::secret_of_the_silver_blades && !ward_spell.empty();
                 const bool missing_plan =
                     (game == GoldBoxGame::pools_of_darkness || second_bond ||
                      game == GoldBoxGame::secret_of_the_silver_blades || earned_treasure ||
                      earned_champions || earned_death_knights || earned_dark_queen) &&
-                    keeps_preparation && a_night_first &&
+                    (keeps_preparation || secret_ward_wanted) && a_night_first &&
                     (std::ranges::any_of(wanted_spells,
                                          [&](const std::string &wanted)
                                          {
@@ -21314,8 +21325,8 @@ bool walk_census(GoldBoxGame game, bool route, CurseProgress progress = CursePro
                         beat.map == 62 && beat.x == 21 && beat.y == 9 && name == "knight 2";
                     ready_type(sword_opening ? 19 : type, name);
                 }
-                const auto prepare_item =
-                    [&](const std::string &name, const std::string &holder, bool drink)
+                const auto prepare_item = [&](const std::string &name, const std::string &holder,
+                                              bool drink, bool required = true)
                 {
                     const auto member = std::ranges::find_if(
                         party->state().slots,
@@ -21334,6 +21345,10 @@ bool walk_census(GoldBoxGame game, bool route, CurseProgress progress = CursePro
                             return source.identified() &&
                                    source.label().find(name) != std::string::npos;
                         });
+                    if (item == items.end() && !required)
+                    {
+                        return;
+                    }
                     if (item == items.end())
                     {
                         for (const auto &entry : items)
@@ -21360,6 +21375,10 @@ bool walk_census(GoldBoxGame game, bool route, CurseProgress progress = CursePro
                 for (const auto &[name, holder] : beat.ready_names)
                 {
                     prepare_item(name, holder, false);
+                }
+                for (const auto &[name, holder] : beat.ready_names_if_carried)
+                {
+                    prepare_item(name, holder, false, false);
                 }
                 for (const auto &[name, holder] : beat.drink_names)
                 {
