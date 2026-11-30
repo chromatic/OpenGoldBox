@@ -15,6 +15,7 @@
 #include <map>
 #include <optional>
 #include <set>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -47,10 +48,10 @@ class DoorHost
     // The locked door's menu closes, and the way chosen, if not Exit, is tried.
     void choose(TourHost &tour, std::size_t choice);
 
-    // The party moved: it may Pick a lock again.
+    // The party moved: it may Bash and Pick a lock again.
     void party_moved() noexcept
     {
-        pick_tried_ = false;
+        bash_closed_ = pick_tried_ = false;
     }
 
     // Changes the loaded map for the hidden entrances on it: the walls that
@@ -78,10 +79,10 @@ class DoorHost
     // A new run of the tour: every entrance hidden, no trap pointed out.
     void reset();
 
-    // A save is read: no door menu is open, and the party may Pick again.
+    // A save is read: no door menu is open, and the party may Bash and Pick again.
     void forget_menu() noexcept
     {
-        door_menu_ = pick_tried_ = false;
+        door_menu_ = bash_closed_ = pick_tried_ = false;
         door_choices_.clear();
     }
 
@@ -92,6 +93,10 @@ class DoorHost
   private:
     // Whether the lock ahead is a wizard lock (door code 3).
     [[nodiscard]] bool wizard_locked_ahead(const TourHost &tour) const;
+    // Whether a failed Bash at the lock ahead takes Bash away from it.
+    [[nodiscard]] bool closes_bash(const TourHost &tour,
+                                   std::span<const opengold::DoorAttempt> attempts,
+                                   int difficulty) const;
     void try_locked_door(TourHost &tour, opengold::DoorMethod method);
     // The shop whose secret door is on the edge ahead of the party, if any.
     [[nodiscard]] const opengold::ShopSite *entrance_ahead(TourHost &tour) const;
@@ -99,8 +104,9 @@ class DoorHost
     // Doors forced open stay open until the district map is reloaded; the
     // event checkpoint keeps the map as the event found it.
     bool door_menu_{};
-    // As in the original, one Pick per lock until the party moves again.
-    bool pick_tried_{};
+    // As in the original, one Pick per lock until the party moves again, and
+    // no Bash at a wizard lock once a member too weak to force it has tried.
+    bool bash_closed_{}, pick_tried_{};
     std::vector<opengold::DoorMethod> door_choices_;
     // Each hidden entrance's state by its shop's data/shops id (saved).
     std::map<std::string, EntranceState> entrances_;

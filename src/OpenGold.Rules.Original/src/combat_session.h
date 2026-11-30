@@ -21,5 +21,22 @@ create_session(rules::Identity identity, rules::Encounter encounter, std::uint64
                                                                     const Content &content,
                                                                     bool gazes_played = false);
 
+// What around a saver changes its saving throw: the Prayer it is in (+1 for
+// the praying side, -1 against it), whether a Protection from Evil or Good
+// wards it against the caster's alignment, and the element (fire 1, cold 2)
+// the harm carries.
+struct SaveSurroundings
+{
+    int prayer{};
+    bool warded_from_caster{};
+    int element{};
+};
+
+// Whether a saving throw of the category `save` (0 to 4) with this natural
+// d20 and modifier saves, with the saver's own effects (fxengine.pas,
+// RollSavingThrow), in a fight or out of one.
+[[nodiscard]] bool makes_saving_throw(const Combatant &saver, GoldBoxGame game, int natural,
+                                      int save, int modifier, const SaveSurroundings &around);
+
 } // namespace opengold::original::detail
 #endif

@@ -3,6 +3,7 @@
 #include "dark_queen_campaign.h"
 #include "host_services.h"
 #include "opengold/original_spells.h"
+#include "opengold/original_game.h"
 #include "opengold/original_rules.h"
 #include "opengold/directions.h"
 #include "opengold/diagnostic_log.h"
@@ -155,7 +156,8 @@ namespace
 constexpr std::uint8_t locked_door = 2, wizard_locked_door = 3;
 // Authored SRD conversion of the original Strength-table bash: a Medium (DC 15)
 // Strength (Athletics) check. A wizard-locked door takes DC 35, the user's
-// choice (PODOL-1); Knock always opens either.
+// choice (PODOL-1), which the original rules roll on BashDoor's barred
+// column; Knock always opens either.
 constexpr int locked_door_difficulty = 15, wizard_locked_difficulty = 35;
 
 [[nodiscard]] constexpr bool lock(std::uint8_t door) noexcept
@@ -873,7 +875,21 @@ void RolfTourSession::read_character()
                 }
             }
         }
+        // Pool of Radiance's status 87h turns the member to stone (eclmenu.pas,
+        // SpecialWriteZ1): Valjevo Castle's trap door writes it (ECL5:7 0x9CC1).
+        constexpr std::uint16_t stoned_status = 0x87;
+        const auto status = game_cell(ecl_character_status);
+        const bool stoned = game() == GoldBoxGame::pool_of_radiance &&
+                            machine_.consume_script_write(status) &&
+                            machine_.variable(status) == stoned_status;
         const auto exchange = campaign_->read_character(selected_character_, machine_, game());
+        if (const auto id = selected_character_.index < 8
+                                ? campaign_->state().slots[selected_character_.index]
+                                : MemberId{};
+            stoned && id)
+        {
+            campaign_->turn_to_stone(id);
+        }
         // A script that sets the allegiance byte to 0x81 turns the member
         // against the party (Tyranthraxus's vote, ECL5:7 0xA771); 0 or 0x80
         // turns it back.
@@ -1958,13 +1974,32 @@ bool DoorHost::wizard_locked_ahead(const TourHost &tour) const
                wizard_locked_door;
 }
 
+// Under Pool of Radiance's original rules a member with no chance to force a
+// wizard lock, its barred door, takes Bash away there until the party moves,
+// though the members after it still try (explore.pas, BashDoor).
+bool DoorHost::closes_bash(const TourHost &tour, std::span<const DoorAttempt> attempts,
+                           int difficulty) const
+{
+    const auto &party = *tour.campaign();
+    return wizard_locked_ahead(tour) &&
+           std::ranges::any_of(
+               attempts,
+               [&](const DoorAttempt &attempt)
+               {
+                   const auto &sheet = party.member(attempt.member).character.sheet();
+                   return sheet.original &&
+                          original::game_of(sheet.identity) == GoldBoxGame::pool_of_radiance &&
+                          party.bash_chance(attempt.member, difficulty) == 0;
+               });
+}
+
 void DoorHost::show_locked_door(TourHost &tour)
 {
     door_menu_ = true;
     door_choices_.clear();
     tour.screen().choices.clear();
     // A hidden entrance's lock is picked or opened by Knock (SECRET-1).
-    if (!entrance_ahead(tour))
+    if (!entrance_ahead(tour) && !bash_closed_)
     {
         door_choices_.push_back(DoorMethod::bash);
         tour.screen().choices.push_back("Bash");
@@ -2004,6 +2039,8 @@ void DoorHost::try_locked_door(TourHost &tour, DoorMethod method)
     }
     if (attempts.empty() || attempts.back().roll.total < attempts.back().difficulty)
     {
+        bash_closed_ =
+            bash_closed_ || (method == DoorMethod::bash && closes_bash(tour, attempts, difficulty));
         return;
     }
     tour.screen().door_opened = true;
@@ -3920,7 +3957,7 @@ void DoorHost::roll_back(std::map<std::string, EntranceState> entrances,
 
 void DoorHost::reset()
 {
-    door_menu_ = pick_tried_ = false;
+    door_menu_ = bash_closed_ = pick_tried_ = false;
     door_choices_.clear();
     entrances_.clear();
     wand_traps_.clear();

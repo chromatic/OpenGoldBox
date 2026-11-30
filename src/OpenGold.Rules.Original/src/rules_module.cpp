@@ -22,10 +22,12 @@
 #include <functional>
 #include <limits>
 #include <map>
+#include <optional>
 #include <ranges>
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <utility>
 
 // The original rules as the rules module the game's fights and party run
 // through (docs/ORIGINAL-RULES.md, plan step 4). A fight and a character's
@@ -714,6 +716,7 @@ class OriginalModule final : public RulesModule
                                                    std::span<const std::string> gear,
                                                    const HazardAttack &attack,
                                                    RandomState &random_state) const override;
+    void turn_to_stone(VitalState &state, const CharacterSheet &sheet) const override;
     [[nodiscard]] int hit_point_maximum(const CharacterSheet &, const VitalState &) const override;
     [[nodiscard]] std::vector<StatusEffectView> status_effects(const CharacterSheet &,
                                                                const VitalState &) const override;
@@ -1196,15 +1199,41 @@ unsigned OriginalModule::climbing_chance(const CharacterSheet &sheet, const Vita
     return thief_chance(sheet, ThiefSkill::climb_walls);
 }
 
+namespace
+{
+// The difficulty the door host asks of a wizard lock (door code 3), the
+// original's barred door (phlan_session.cpp).
+constexpr int wizard_lock_difficulty = 35;
+
+// The BashDoor dice the original rolls for forcing a door, where the game
+// rolls them exactly: Champions of Krynn's for every door, Pool of Radiance's
+// barred column for a wizard lock (explore.pas, BashDoor). Elsewhere the
+// check stands for the original's chance.
+std::optional<std::pair<unsigned, unsigned>>
+exact_door_die(const CharacterSheet &sheet, Ability ability, std::string_view skill, int difficulty)
+{
+    if (ability != Ability::strength || skill != "athletics")
+    {
+        return std::nullopt;
+    }
+    const bool wizard_lock = difficulty == wizard_lock_difficulty;
+    const auto game = game_of(sheet.identity);
+    if (game == GoldBoxGame::champions_of_krynn ||
+        (game == GoldBoxGame::pool_of_radiance && wizard_lock))
+    {
+        return bash_door_die(sheet, wizard_lock);
+    }
+    return std::nullopt;
+}
+} // namespace
+
 unsigned OriginalModule::check_chance(const CharacterSheet &sheet, const VitalState &,
                                       std::span<const std::string>, Ability ability,
                                       std::string_view skill, int difficulty) const
 {
-    if (game_of(sheet.identity) == GoldBoxGame::champions_of_krynn &&
-        ability == Ability::strength && skill == "athletics")
+    if (const auto die = exact_door_die(sheet, ability, skill, difficulty))
     {
-        const auto [faces, sides] = krynn_door_die(sheet, difficulty == 35);
-        return faces * 100 / sides;
+        return die->first * 100 / die->second;
     }
     return original_chance(sheet, ability, skill);
 }
@@ -1213,12 +1242,12 @@ AbilityCheckRoll OriginalModule::roll_ability_check_against(
     const CharacterSheet &sheet, const VitalState &state, std::span<const std::string> gear,
     Ability ability, std::string_view skill, int difficulty, RandomState &random_state) const
 {
-    if (game_of(sheet.identity) != GoldBoxGame::champions_of_krynn ||
-        ability != Ability::strength || skill != "athletics")
+    const auto door_die = exact_door_die(sheet, ability, skill, difficulty);
+    if (!door_die)
     {
         return roll_ability_check(sheet, state, gear, ability, skill, random_state);
     }
-    const auto [faces, sides] = krynn_door_die(sheet, difficulty == 35);
+    const auto [faces, sides] = *door_die;
     const int die = faces ? roll_die(random_state, static_cast<int>(sides)) : 0;
     const bool opened = faces && die <= static_cast<int>(faces);
     return {die, opened ? difficulty : difficulty - 1};
@@ -2918,11 +2947,42 @@ void OriginalModule::temple_service(VitalState &state, const CharacterSheet &she
     }
 }
 
+namespace
+{
+// The member as a script's saving throw finds it: its numbers with the
+// effects it carries out of its fights, such as Shield, Prayer or a curse.
+Combatant with_lasting_effects(Combatant c, const CharacterSheet &sheet, const VitalState &state)
+{
+    for (const auto &kept : conditions_of(sheet, state))
+    {
+        if (std::ranges::find(c.effects, kept.code, &Effect::code) == c.effects.end())
+        {
+            c.effects.push_back(kept);
+        }
+    }
+    return c;
+}
+
+// A Prayer the member is in: +1 when it was cast for the party, -1 when
+// against it (effhndlr.pas, EffPrayer).
+int own_prayer(const Combatant &c)
+{
+    constexpr int prayer = 49, against_party = 0x10;
+    const auto found = std::ranges::find(c.effects, prayer, &Effect::code);
+    if (found == c.effects.end())
+    {
+        return 0;
+    }
+    return (found->strength & against_party) ? -1 : 1;
+}
+} // namespace
+
 // A script's harm as the original deals it (eclvm.pas, EclDamage): an attack
 // hits when its d20 is above 1 and the roll with the script's figure tops the
 // target's stored Armor Class (fxengine.pas, AttackRollNoAttacker); a saving
-// throw of the script's category and modifier avoids the damage
-// (RollSavingThrow); the damage takes a member down at 0 and kills it at -10.
+// throw of the script's category and modifier, with the member's own lasting
+// effects as in a fight, avoids the damage (RollSavingThrow); the damage takes
+// a member down at 0 and kills it at -10.
 HazardAttackResult OriginalModule::hazard_attack(VitalState &state, const CharacterSheet &sheet,
                                                  std::span<const std::string> gear,
                                                  const HazardAttack &attack,
@@ -2960,10 +3020,10 @@ HazardAttackResult OriginalModule::hazard_attack(VitalState &state, const Charac
     {
         const int roll = roll_die(random_state, 20);
         result.save_total = roll + c.save_bonus + attack.original_save_modifier;
-        result.saved =
-            roll == 20 ||
-            (roll > 1 &&
-             result.save_total >= c.saving_throws[static_cast<std::size_t>(attack.original_save)]);
+        const auto saver = with_lasting_effects(c, sheet, state);
+        result.saved = detail::makes_saving_throw(
+            saver, game_of(sheet.identity), roll, attack.original_save,
+            attack.original_save_modifier, {.prayer = own_prayer(saver)});
         if (result.saved && !attack.half_on_save)
         {
             return result;
@@ -2979,6 +3039,14 @@ HazardAttackResult OriginalModule::hazard_attack(VitalState &state, const Charac
     state.dead = state.dead || left <= -10;
     state.hit_points = std::max(left, 0);
     return result;
+}
+
+// A statue as a fight leaves one (status PETRIFIED): out of play at 0 Hit
+// Points until Stone to Flesh.
+void OriginalModule::turn_to_stone(VitalState &state, const CharacterSheet &) const
+{
+    state.description = stoned_description;
+    state.hit_points = 0;
 }
 
 // Casting in camp (camp.pas, NoncombatCastMenu): Cure Light Wounds heals a

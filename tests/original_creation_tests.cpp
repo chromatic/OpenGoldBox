@@ -9,7 +9,9 @@
 #include "opengold/original.h"
 #include "opengold/original_content.h"
 #include "opengold/original_spells.h"
+#include "opengold/ecl_party_host.h"
 #include "installed_games.h"
+#include "original_creation_support.h"
 #include "test_support.h"
 #include <cstdlib>
 #include <fstream>
@@ -3279,6 +3281,331 @@ void a_black_pudding_eats_armor()
     check(!party.member(knight).character.inventory().find(armor),
           "Armor with no plus left dissolves");
 }
+
+// A member made under the party's original rules, as a player makes one.
+MemberId original_member(CampaignParty &party, std::string profession, std::string name,
+                         std::uint64_t seed = 30)
+{
+    CharacterCreator creator(party.character_rules(), seed);
+    creator.select(CreationField::race, "human");
+    creator.select(CreationField::character_class, std::move(profession));
+    creator.name(std::move(name));
+    test::walk_original_creation(creator);
+    return party.add_pc(creator.create_character());
+}
+
+// The value LOAD CHARACTER gives the record's byte `offset`.
+std::uint16_t record_field(const CampaignParty &party, unsigned slot, unsigned offset)
+{
+    const auto reply = por::party_character_reply(party, PartySlot{slot});
+    const auto found = std::ranges::find(
+        reply.writes, por::EclAddress(static_cast<std::uint16_t>(0x6B00 + offset)),
+        &por::EclMemoryWrite::address);
+    check(found != reply.writes.end(), "LOAD CHARACTER writes the record's byte");
+    return found->value;
+}
+
+// Pool of Radiance's BashDoor forces a barred door, a wizard lock, on its own
+// column: Strength 18/91 and up only, from 1 in 6 to always; an ordinary
+// door keeps the open-doors table's chance.
+void pool_wizard_locks_bash_on_the_barred_column()
+{
+    const auto module = original::rules_module();
+    auto sheet = original_character(GoldBoxGame::pool_of_radiance, "fighter", "neutral", 41);
+    for (const auto &[strength, exceptional, faces, sides] :
+         {std::tuple{17, 0, 0U, 6U}, std::tuple{18, 90, 0U, 6U}, std::tuple{18, 91, 1U, 6U},
+          std::tuple{18, 100, 2U, 6U}, std::tuple{19, 0, 3U, 6U}, std::tuple{22, 0, 4U, 6U},
+          std::tuple{23, 0, 5U, 6U}, std::tuple{24, 0, 7U, 8U}, std::tuple{25, 0, 1U, 1U}})
+    {
+        sheet.scores[rules::Ability::strength] = strength;
+        sheet.original->exceptional_strength = exceptional;
+        check(module->check_chance(sheet, {}, {}, rules::Ability::strength, "athletics", 35) ==
+                  faces * 100 / sides,
+              "A wizard lock's chance follows the barred column");
+        RandomState random{47};
+        for (unsigned attempt = 0; attempt < 64; ++attempt)
+        {
+            const auto roll = module->roll_ability_check_against(
+                sheet, {}, {}, rules::Ability::strength, "athletics", 35, random);
+            check((roll.total >= 35) == (faces && roll.die <= static_cast<int>(faces)),
+                  "A wizard lock is forced on the barred column's die");
+        }
+    }
+    sheet.scores[rules::Ability::strength] = 17;
+    check(module->check_chance(sheet, {}, {}, rules::Ability::strength, "athletics", 15) == 50,
+          "An ordinary door keeps the open-doors table's 3 in 6");
+}
+
+// A map of one wizard-locked door: (0,0) east is door code 3.
+por::GeoMap wizard_locked_map()
+{
+    por::GeoMap map;
+    map.cells[0].walls[1] = 1;
+    map.cells[0].doors[1] = 3;
+    map.cells[1].walls[3] = 1;
+    map.cells[1].doors[3] = 1;
+    return map;
+}
+
+std::shared_ptr<const por::EclProgram> synthetic_program(std::vector<std::uint8_t> body)
+{
+    std::vector<std::uint8_t> bytes{0, 0};
+    for (int n = 0; n < 5; ++n)
+    {
+        bytes.insert(bytes.end(), {1, 1, 0x15, 0x99});
+    }
+    bytes.push_back(0);
+    bytes.insert(bytes.end(), body.begin(), body.end());
+    return std::make_shared<const por::EclProgram>(por::EclProgram::decode(bytes, "test event"));
+}
+
+void settle_event(por::RolfTourSession &town)
+{
+    for (unsigned n = 0; n < 100 && town.snapshot().phase == por::TourPhase::running; ++n)
+    {
+        town.advance(.5);
+    }
+}
+
+// The party faces the wizard lock east of its square, a step from it.
+std::unique_ptr<por::RolfTourSession> before_the_lock(const std::shared_ptr<CampaignParty> &party)
+{
+    auto town = std::make_unique<por::RolfTourSession>(
+        wizard_locked_map(), synthetic_program({0}), std::array<Image, 3>{}, 0x9914,
+        por::WallArtSet{}, std::make_shared<por::PhlanResources>());
+    town->campaign_party(party);
+    settle_event(*town);
+    town->explore(por::ExplorationCommand::turn_right);
+    return town;
+}
+
+// Steps into the lock and answers its menu with `choice`: the choices it
+// offered, and whether the party got through.
+std::pair<std::vector<std::string>, bool> try_the_lock(por::RolfTourSession &town,
+                                                       std::string_view choice)
+{
+    town.explore(por::ExplorationCommand::forward);
+    settle_event(town);
+    const auto &s = town.snapshot();
+    check(s.dialogue == "Wizard locked.", "The door is wizard locked");
+    auto offered = s.choices;
+    const auto chosen = std::ranges::find(offered, choice);
+    check(chosen != offered.end(), "The lock offers the choice");
+    town.choose(s.continue_ticket, static_cast<std::size_t>(chosen - offered.begin()));
+    settle_event(town);
+    return {std::move(offered), town.snapshot().pose.x == 1};
+}
+
+// Under the original rules only a member of Strength 18/91 and up forces a
+// wizard lock, and a weaker member who tries takes Bash away there until
+// the party moves; Pick never opens one (explore.pas, BashDoor and
+// ResolveMovement).
+void pool_wizard_locks_open_to_great_strength()
+{
+    const std::shared_ptr<const rules::CharacterRules> creation = original::character_rules();
+    const auto strong_party = [&]
+    {
+        auto party = std::make_shared<CampaignParty>(original::rules_module(), creation);
+        const auto fighter = original_member(*party, "fighter", "Strong");
+        test::modify_to_the_highest(*party, fighter);
+        return std::pair{party, fighter};
+    };
+    const auto [strong, fighter] = strong_party();
+    const auto &sheet = strong->member(fighter).character.sheet();
+    check(sheet.scores[rules::Ability::strength] == 18 &&
+              sheet.original->exceptional_strength == 100,
+          "The fighter has Strength 18/00");
+    bool forced = false;
+    for (unsigned tries = 0; tries < 40 && !forced; ++tries)
+    {
+        auto town = before_the_lock(strong);
+        const auto [offered, through] = try_the_lock(*town, "Bash");
+        check(offered == std::vector<std::string>{"Bash", "Exit"},
+              "A strong party is offered Bash at the wizard lock");
+        forced = through;
+        if (!forced)
+        {
+            check(try_the_lock(*town, "Exit").first == std::vector<std::string>{"Bash", "Exit"},
+                  "A strong party may Bash again");
+        }
+    }
+    check(forced, "Strength 18/00 forces a wizard lock");
+
+    const auto mixed = strong_party().first;
+    (void)original_member(*mixed, "magic_user", "Weak");
+    bool closed = false;
+    for (unsigned tries = 0; tries < 40 && !closed; ++tries)
+    {
+        auto town = before_the_lock(mixed);
+        if (try_the_lock(*town, "Bash").second)
+        {
+            continue;
+        }
+        check(try_the_lock(*town, "Exit").first == std::vector<std::string>{"Exit"},
+              "A weak member's Bash takes Bash away at the wizard lock");
+        closed = true;
+    }
+    check(closed, "The mixed party fails to force the lock at least once");
+
+    auto thieves = std::make_shared<CampaignParty>(original::rules_module(), creation);
+    (void)original_member(*thieves, "thief", "Sly");
+    for (unsigned tries = 0; tries < 20; ++tries)
+    {
+        auto town = before_the_lock(thieves);
+        check(!try_the_lock(*town, "Pick").second, "No Pick opens a wizard lock");
+    }
+}
+
+// The record's thief skills are eight bytes from 0xA5 in the original's
+// order; Pool of Radiance's 0xA5, which only Kovel Mansion's lock reads,
+// holds open locks (DEVIATIONS.md).
+void scripts_read_each_thief_skill()
+{
+    using original::ThiefSkill;
+    const auto read_skills = []
+    {
+        auto party =
+            std::make_shared<CampaignParty>(original::rules_module(), original::character_rules());
+        const auto thief = original_member(*party, "thief", "Sly");
+        const auto skills = party->member(thief).character.sheet().original->thief_skills;
+        std::array<unsigned, 8> fields{};
+        for (unsigned n = 0; n < 8; ++n)
+        {
+            fields[n] = record_field(*party, 0, 0xA5 + n);
+        }
+        return std::tuple{party, skills, fields};
+    };
+    const auto chance = [](const std::array<int, 8> &skills, ThiefSkill skill)
+    {
+        return static_cast<unsigned>(std::max(original::skill_chance(skills, skill), 0));
+    };
+    const auto [pool_party, pool_skills, pool] = read_skills();
+    check(chance(pool_skills, ThiefSkill::find_remove_traps) !=
+              chance(pool_skills, ThiefSkill::open_locks),
+          "The thief's traps and locks chances differ");
+    check(pool[0] == chance(pool_skills, ThiefSkill::open_locks) &&
+              pool[1] == chance(pool_skills, ThiefSkill::open_locks) &&
+              pool[2] == chance(pool_skills, ThiefSkill::find_remove_traps) &&
+              pool[3] == chance(pool_skills, ThiefSkill::move_silently) &&
+              pool[4] == chance(pool_skills, ThiefSkill::hide_in_shadows) &&
+              pool[5] == chance(pool_skills, ThiefSkill::hear_noise) &&
+              pool[6] == chance(pool_skills, ThiefSkill::climb_walls) &&
+              pool[7] == chance(pool_skills, ThiefSkill::read_languages),
+          "Each byte holds its own skill, Pool's lock byte open locks");
+    const auto traps =
+        por::check_party(*pool_party, por::EclAddress{0x6BA7}, 0, GoldBoxGame::pool_of_radiance);
+    check(traps[0] == pool[2] && traps[1] == pool[2] && traps[2] == pool[2],
+          "CHECK PARTY reads find/remove traps at 0xA7");
+}
+
+// LOAD CHARACTER gives the petrification save (0x9B), which Valjevo
+// Castle's trap door rolls, and the current movement (0x11B), which its well
+// slows a swimmer by; a status of 87h written back turns the member to stone.
+void scripts_read_the_save_and_movement_and_stone()
+{
+    auto party =
+        std::make_shared<CampaignParty>(original::rules_module(), original::character_rules());
+    const auto fighter = original_member(*party, "fighter", "Gareth");
+    const auto &sheet = party->member(fighter).character.sheet();
+    check(std::cmp_equal(record_field(*party, 0, 0x9B), sheet.original->saving_throws[1]),
+          "0x9B holds the petrification save");
+    const auto movement = original::Combatant::decode(party->profile(fighter).data)->movement;
+    check(movement == 12 && std::cmp_equal(record_field(*party, 0, 0x11B), movement),
+          "0x11B holds the original's movement");
+    check(por::check_party(*party, por::EclAddress{0x6C1B}, 0, GoldBoxGame::pool_of_radiance)[0] ==
+              12,
+          "CHECK PARTY reads the same movement");
+
+    // On a Look: SAVE 87h to the status; LOAD CHARACTER 128 stores the record.
+    const auto stoning = synthetic_program({9, 0, 0x87, 1, 0x00, 0x6C, 10, 0, 128, 0});
+    por::RolfTourSession town({}, stoning, {}, 0x9914, {}, std::make_shared<por::PhlanResources>());
+    town.campaign_party(party);
+    settle_event(town);
+    town.explore(por::ExplorationCommand::look);
+    settle_event(town);
+    const auto &vitals = party->member(fighter).vitals;
+    check(vitals.description == original::stoned_description && vitals.hit_points == 0 &&
+              !vitals.dead,
+          "A status of 87h turns the member to stone");
+    check(party->temple_service_helps(fighter, rules::TempleService::stone_to_flesh),
+          "Stone to Flesh can bring the statue back");
+}
+
+// A script's saving throw counts the member's own lasting effects, as a
+// fight's does (fxengine.pas, RollSavingThrow): Shield saves 1 better, a
+// curse 4 worse.
+void script_saves_count_lasting_effects()
+{
+    const auto module = original::rules_module();
+    const auto sheet = original_character(GoldBoxGame::pool_of_radiance, "fighter", "neutral", 43);
+    rules::HazardAttack gas{0, 30, 1, 0, "poison"};
+    gas.automatic = true;
+    gas.original_save = 0;
+    const auto saved = [&](const rules::VitalState &before, std::uint64_t seed)
+    {
+        auto state = before;
+        RandomState random{seed};
+        return module->hazard_attack(state, sheet, {}, gas, random).saved;
+    };
+    const rules::VitalState plain{sheet.hit_points, false, {}, {}};
+    const auto shielded = left_with(sheet, {{17, 30, 0, false}});
+    const auto cursed = left_with(sheet, {{36, 0, 0, false}});
+    bool shield_helps = false, curse_hurts = false;
+    for (std::uint64_t seed = 1; seed <= 200; ++seed)
+    {
+        const bool base = saved(plain, seed);
+        check(saved(shielded, seed) >= base && saved(cursed, seed) <= base,
+              "Shield never saves worse, a curse never better");
+        shield_helps = shield_helps || (saved(shielded, seed) && !base);
+        curse_hurts = curse_hurts || (!saved(cursed, seed) && base);
+    }
+    check(shield_helps && curse_hurts, "Shield and a curse change some saves");
+}
+
+// PARTY STRENGTH under the original rules is the original's own rating
+// (eclvm.pas, EclPartyStrength): each member's cleric and magic-user levels,
+// Hit Points, and Armor Class and THAC0 as it stands, the dead among them.
+void party_strength_rates_as_the_original()
+{
+    CampaignParty party(original::rules_module(), original::character_rules());
+    const auto cleric = original_member(party, "cleric", "Prior");
+    const auto mage = original_member(party, "magic_user", "Mage");
+    const auto share = [&](MemberId id, int hit_points)
+    {
+        const auto numbers = *original::Combatant::decode(party.profile(id).data);
+        const auto &levels = party.member(id).character.sheet().original->class_levels;
+        return static_cast<unsigned>((levels[0] * 4 + hit_points +
+                                      5 * std::max(0, -numbers.armor_class) +
+                                      5 * std::max(0, 21 - numbers.thac0) + levels[5] * 8) /
+                                     10);
+    };
+    // A magic-user at 2 Hit Points has THAC0 20: (2 + 5 + 8) / 10 = 1, which
+    // a fighter's reading of it, with no magic-user level, makes 0.
+    const int cleric_hp = std::min(6, party.member(cleric).character.sheet().hit_points);
+    const int mage_hp = std::min(2, party.member(mage).character.sheet().hit_points);
+    auto state = party.state();
+    for (auto &member : state.roster)
+    {
+        member.vitals.hit_points = member.id == cleric ? cleric_hp : mage_hp;
+    }
+    party.restore(state);
+    state = party.state();
+    check(original::Combatant::decode(party.profile(mage).data)->thac0 == 20 &&
+              std::cmp_equal(share(mage, mage_hp), (mage_hp + 13) / 10) &&
+              por::party_strength(party) == share(cleric, cleric_hp) + share(mage, mage_hp),
+          "The original rates its own classes");
+    for (auto &member : state.roster)
+    {
+        if (member.id == mage)
+        {
+            member.vitals.dead = true;
+            member.vitals.hit_points = 0;
+        }
+    }
+    party.restore(state);
+    check(por::party_strength(party) == share(cleric, cleric_hp) + share(mage, 0),
+          "The dead are rated too");
+}
 } // namespace
 
 int main()
@@ -3331,6 +3658,12 @@ int main()
         treasures_characters_start_equipped();
         treasures_characters_start_with_their_experience();
         treasures_magic_users_choose_their_spells();
+        pool_wizard_locks_bash_on_the_barred_column();
+        pool_wizard_locks_open_to_great_strength();
+        scripts_read_each_thief_skill();
+        scripts_read_the_save_and_movement_and_stone();
+        script_saves_count_lasting_effects();
+        party_strength_rates_as_the_original();
         std::cout << "Original creation tests passed\n";
         return 0;
     }
