@@ -877,7 +877,12 @@ bool RolfTourSession::camp_fix()
 
 void EncounterHost::add_script_to_hit(TourHost &tour)
 {
-    if ((tour.game() != GoldBoxGame::pools_of_darkness &&
+    // Pool of Radiance and Curse keep theirs in PARTY_THAC0_MODIFIER and
+    // MONSTER_THAC0_MODIFIER (fxengine.pas, AttackRoll), the cells their
+    // fight's end clears.
+    const bool pool_cells = tour.game() == GoldBoxGame::pool_of_radiance ||
+                            tour.game() == GoldBoxGame::curse_of_the_azure_bonds;
+    if ((!pool_cells && tour.game() != GoldBoxGame::pools_of_darkness &&
          tour.game() != GoldBoxGame::dark_queen_of_krynn) ||
         !encounter_)
     {
@@ -889,8 +894,12 @@ void EncounterHost::add_script_to_hit(TourHost &tour)
         return static_cast<int>(
             static_cast<std::int8_t>(tour.script_machine().variable(cell) & 0xFF));
     };
-    encounter_->party_to_hit += signed_cell(darkness_party_hit_mod);
-    const int monsters_to_hit = signed_cell(darkness_monster_hit_mod);
+    const auto party_cell =
+        pool_cells ? tour.game_cell(ecl_party_thac0_modifier) : darkness_party_hit_mod;
+    const auto monster_cell =
+        pool_cells ? tour.game_cell(ecl_monster_thac0_modifier) : darkness_monster_hit_mod;
+    encounter_->party_to_hit += signed_cell(party_cell);
+    const int monsters_to_hit = signed_cell(monster_cell);
     for (auto &enemy : encounter_->enemies)
     {
         enemy.original_strength.to_hit += monsters_to_hit;

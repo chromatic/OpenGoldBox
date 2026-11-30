@@ -287,6 +287,7 @@ func run_checks() -> void:
 		and not gameplay.get_node("Choices/BoardingFuel").visible,
 		"Another game's Options leave out the ship-combat options")
 	require(not menu.visible, "The menu steps aside for Options")
+	await check_speed_and_position(gameplay)
 	await check_options_layout(options)
 	options.get_node("Options/Close").pressed.emit()
 	await settle()
@@ -696,6 +697,30 @@ func check_dark_queen() -> void:
 		await settle()
 	print("Startup menu passed: Dark Queen's real mouse and keyboard buttons, Original creation and Death Knights import entry.")
 	quit(0)
+
+# Combat speed, the original's game speed, goes from 0 to 9 and starts at its
+# 1; Always show the position starts Off, as the original hides it. Each
+# choice is saved in the settings at once (docs/CONFIGURATION.md).
+func check_speed_and_position(gameplay: Control) -> void:
+	var speed: Range = gameplay.get_node("Choices/CombatSpeed")
+	require(speed.visible and speed.min_value == 0 and speed.max_value == 9 and speed.value == 1,
+		"Combat speed goes from 0 to 9 and starts at 1")
+	var shown: OptionButton = gameplay.get_node("Choices/AlwaysShowPosition")
+	require(shown.visible and shown.item_count == 2 and shown.get_item_text(0) == "On"
+		and shown.selected == 1, "Always show the position starts Off")
+	speed.value = 0
+	shown.select(0)
+	shown.item_selected.emit(0)
+	await settle()
+	var config := ConfigFile.new()
+	config.load(OS.get_environment("OPENGOLD_SETTINGS_FILE"))
+	require(config.get_value("combat", "combat_speed", -1) == 0
+		and config.get_value("exploration", "always_show_position", "") == "on",
+		"Combat speed and Always show the position are saved")
+	speed.value = 1
+	shown.select(1)
+	shown.item_selected.emit(1)
+	await settle()
 
 # Unlimited Adventures from the menu: the kit's folder found, its design asked
 # (a folder that is not a design refused), no title, its default party offered, the

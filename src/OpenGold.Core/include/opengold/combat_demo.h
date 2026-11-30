@@ -39,6 +39,14 @@ class CombatDemo
     // When a campaign fight ends every member is back under the player's
     // control, unless the Options screen keeps Quick for the next fight.
     void keep_quick(bool keep) noexcept;
+    // Whether a won fight that offers to go on (Snapshot::battle_may_continue,
+    // the original's "Continue Battle") waits for the player's answer before
+    // it ends; off, such a win ends the fight at once.
+    void ask_to_continue(bool ask) noexcept;
+    // The won fight waits for that answer.
+    [[nodiscard]] bool asking_to_continue() const;
+    // The answer: fight on into another round, or let the win stand.
+    void answer_continue(bool fight_on);
 
     void training(std::uint64_t seed = 42, bool conditions = false);
     void slums(const std::filesystem::path &game_directory, std::uint64_t seed = 42,

@@ -749,8 +749,8 @@ bool EncounterHost::resolve_combat(TourHost &tour, const rules::Snapshot &result
                   {tour.game_cell(ecl_monsters_defeated), static_cast<std::uint16_t>(defeated)},
                   {tour.game_cell(ecl_encounter_surprise), 0},
                   {tour.game_cell(EclAddress{0x6DE3}), 0},
-                  {tour.game_cell(EclAddress{0x6E70}), 0},
-                  {tour.game_cell(EclAddress{0x6E71}), 0},
+                  {tour.game_cell(ecl_monster_thac0_modifier), 0},
+                  {tour.game_cell(ecl_party_thac0_modifier), 0},
                   {tour.game_cell(EclAddress{0x6E72}), 0},
                   // Whether a member attacked its own side (Attack Ally),
                   // which the nomads hold against the party (ECL7:17 0x9ABA).
