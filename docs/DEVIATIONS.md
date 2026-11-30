@@ -254,6 +254,11 @@ Departures from the original game's own rules, when OpenGoldBox plays by them
   missile's target harder to hit with distance, and for a weapon of range 3 or
   less it counted every target as far, even next to the shooter. A target
   within the weapon's range has no distance penalty.
+- **Backstab** (BACKSTAB-1, 2026-11-30, an obvious bug fixed). *Pool of
+  Radiance*'s code multiplies a backstab by the thief's level div 4 + 2, so
+  a level-4 thief already does triple damage and a level-8 one quadruple.
+  OpenGoldBox uses (level - 1) div 4 + 2, as AD&D, the cluebook and the later
+  games: double to level 4, triple to 8, quadruple from 9.
 - **Bandaging** (the user, 2026-11-12). The original's Bandage saved the first
   dying party member anywhere on the field. The one who bandages must stand
   next to the dying member.

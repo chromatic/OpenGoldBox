@@ -96,6 +96,12 @@ inline constexpr EclAddress ecl_character_allegiance{0x6C0C};
 // 1 when a member attacked its own side in the last fight (Attack Ally).
 inline constexpr EclAddress ecl_allies_attacked{0x6E33};
 
+// What a script adds to the monsters' and the party's side's attack rolls in
+// the next fight, a signed byte each (fxengine.pas, AttackRoll), cleared as
+// the fight ends.
+inline constexpr EclAddress ecl_monster_thac0_modifier{0x6E70};
+inline constexpr EclAddress ecl_party_thac0_modifier{0x6E71};
+
 // The number of members in the party, companions and the dead included.
 inline constexpr EclAddress ecl_party_size{0x6E3E};
 

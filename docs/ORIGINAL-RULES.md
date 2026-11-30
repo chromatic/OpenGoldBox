@@ -1459,7 +1459,18 @@ original does, from *Pool of Radiance*'s combat units (`combat.pas`,
   misses and a natural 20 hits. A creature struck from several sides is hit
   from behind with its rear Armor Class (no Dexterity or shield). A thief in
   light armor with a light weapon backstabs such a target for multiplied
-  damage. Missiles lose accuracy with distance in bands.
+  damage: x2 at thief levels 1-4, x3 at 5-8, x4 from 9 ((level - 1) div 4 +
+  2, as *Curse* and the later games reckon it; *Pool*'s own level div 4 + 2
+  is a bug, fixed: Bugs). Missiles lose accuracy with distance in bands.
+- **A script's to-hit cells.** In *Pool* and *Curse* a script may set
+  PARTY_THAC0_MODIFIER (*Pool*'s 6E71h) and MONSTER_THAC0_MODIFIER (6E70h)
+  before a fight, signed bytes added to the attack rolls of the party's side
+  and of the monsters' (`fxengine.pas`, AttackRoll); the fight's end clears
+  them (`postcbt.pas`). *Pool* sets them in the kobold caves' narrow
+  passages (monsters 2 better, the party 2 worse), the nomads' camp, the
+  Lizard Keep's catacombs and ambush, Valjevo Castle and the three
+  wilderness windows. Played since 2026-11-30 (`add_script_to_hit`); before,
+  the game only cleared them.
 - **Attacks** are rates per two rounds; a monster has two attacks with their
   own dice; a readied weapon replaces the first, with Strength and its magic.
   A fighter sweeps through level-0 enemies around it, one attack each up to
@@ -2241,6 +2252,7 @@ scales Hit Points takes only the table's to-hit and Armor Class.
 | A hit's damage is added up in a byte, so dice plus a negative modifier below zero wrap around to more than 250 damage (`cbtacts.pas`, `CalcWeaponDamage`) | Counts as 0 damage (the user, 2026-11-12) |
 | Armor of 151 to 399 coins sets movement to 9, and heavier armor to 6, whatever the creature's own movement, so a creature slower than that moves faster in armor (`charhlp.pas`, `ArmorMoveAdjust`) | Armor slows only by its weight in the load, which only slows (the user, 2026-11-12) |
 | A missile weapon of range 3 or less counts every target as beyond two range bands, so its target's Armor Class is 5 better even next to the shooter (`cbtacts.pas`, `ApplyRangePenalty`) | No distance penalty within a weapon's range (the user, 2026-11-12) |
+| *Pool of Radiance:* a backstab multiplies the damage by the thief's level div 4 + 2, x3 already at level 4 and x4 at 8, where AD&D, the cluebook and every later game give x2 to level 4, x3 to 8 and x4 from 9 (`cbtacts.pas`, `CalcWeaponDamage`) | (level - 1) div 4 + 2, as the later games (2026-11-30) |
 | Bandage saves the first dying party member anywhere on the field (`combat.pas`, `BandageDying`) | The one who bandages must stand next to the dying member (the user, 2026-11-12) |
 | A saving throw is added up in a byte, so a total below 0 (a low roll with penalties) wraps around and saves (`fxengine.pas`, `RollSavingThrow`) | A total below 0 fails |
 | A drider's paralysing touch passes a save penalty of 2 that the paralysis ignores, so it is no harder to save against than a thri-kreen's (`effhndlr.pas`, `EffDriderPara`) | The penalty of 2 counts |
