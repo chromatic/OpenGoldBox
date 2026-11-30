@@ -3539,7 +3539,10 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         // TryEncamp): the nomad camp's lodging, whose night the kobolds may
         // break (ECL7:17 0xA5EF).
         // Curse's always opens the camp menu (TryEncamp in its reconstruction).
-        if (game() != GoldBoxGame::pool_of_radiance ||
+        // So does Pool of Radiance's inn under the original rules (eclvm.pas,
+        // EnterCamp): its platinum buys a camp as long as the party likes,
+        // which the paid room's zero chance keeps from interruption.
+        if (game() != GoldBoxGame::pool_of_radiance || plays_original_records() ||
             machine_.variable(game_cell(ecl_rest_interruption_chance)) == 255 ||
             (machine_.variable(game_cell(ecl_rest_check_interval)) &&
              machine_.variable(game_cell(ecl_rest_interruption_chance))))
