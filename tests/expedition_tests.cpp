@@ -4997,6 +4997,7 @@ void play_nomad_camp(Expedition &trip)
     rest_until(town, party, [&] { return nomads(0x4A7E) > 0; },
                "The kobolds attack the next evening");
     const auto gold = coins(party->state().wealth, Coin::gold);
+    const auto enemies_before = enemies_fought.size(), allies_before = allies_fought.size();
     for (unsigned n = 0; n < 10 && !(nomads(0x4A7C) & 8) && !town.snapshot().overland; ++n)
     {
         heal(*party);
@@ -5009,6 +5010,19 @@ void play_nomad_camp(Expedition &trip)
     }
     check((nomads(0x4A7C) & 8) != 0 && coins(party->state().wealth, Coin::gold) >= gold + 8000,
           "With the kobolds broken the shaman pays the promised reward");
+    // The script puts the nomads, and at the last Hassad and his guards, on
+    // the party's side (ECL7:17 0x9A74).
+    const std::vector<std::string> wave_enemies(enemies_fought.begin() + enemies_before,
+                                                enemies_fought.end()),
+        wave_allies(allies_fought.begin() + allies_before, allies_fought.end());
+    const auto has = [](const std::vector<std::string> &fought, std::string_view definition)
+    {
+        return std::ranges::find(fought, definition) != fought.end();
+    };
+    check(has(wave_allies, "hassad") && has(wave_allies, "nomad-guard") &&
+              has(wave_allies, "wilderness-bandit") && !has(wave_enemies, "hassad") &&
+              !has(wave_enemies, "nomad-guard") && !has(wave_enemies, "wilderness-bandit"),
+          "The nomads, Hassad and his guards fight beside the party against the kobolds");
     check(town.snapshot().overland && town.snapshot().overland_x == 12 &&
               town.snapshot().overland_y == 11,
           "The nomads send the party back out onto the wilderness map");

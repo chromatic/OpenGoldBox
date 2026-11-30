@@ -802,6 +802,27 @@ bool RolfTourSession::dismissed_companion() const
            machine_.variable(game_cell(ecl_character_status)) == 0;
 }
 
+std::optional<std::size_t> RolfTourSession::staged_monster_index(unsigned index) const
+{
+    if (game() != GoldBoxGame::pool_of_radiance || !campaign_)
+    {
+        return std::nullopt;
+    }
+    const auto &slots = campaign_->state().slots;
+    const auto party_size = static_cast<unsigned>(std::ranges::count_if(slots,
+                                                                        [](MemberId id)
+                                                                        {
+                                                                            return id != MemberId{};
+                                                                        }));
+    const bool members_place = index < slots.size() && slots[index];
+    if (index < party_size || members_place ||
+        index - party_size >= encounters_.staged_enemies().size())
+    {
+        return std::nullopt;
+    }
+    return index - party_size;
+}
+
 void RolfTourSession::read_character()
 {
     if (campaign_ && is_buck_rogers(game()))
@@ -2279,6 +2300,25 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
     switch (op)
     {
     case 10:
+        if (const auto monster = staged_monster_index(arg(0) & 127))
+        {
+            // Pool of Radiance's creature list runs on from the party's
+            // members to the staged monsters, so this index names one. A
+            // script that sets its record's byte 0x10C to 0x80 puts it on
+            // the party's side (eclmenu.pas, SpecialWriteZ1): the nomads
+            // against the kobolds (ECL7:17 0x9A74). One also made an
+            // animated creature (0xB2 in the NPC byte) is the free-for-all's
+            // berserk monster, which none becomes here (PODOL-1).
+            constexpr EclAddress npc_byte{0x6BB8};
+            constexpr std::uint16_t party_side = 0x80, berserk = 0xB2;
+            if (arg(0) >= 128 &&
+                machine_.variable(game_cell(ecl_character_allegiance)) == party_side &&
+                machine_.variable(game_cell(npc_byte)) != berserk)
+            {
+                encounters_.side_with_party(*monster);
+            }
+            break;
+        }
         // A staged monster's record (slot 8 and up), which the tavern
         // free-for-all loads to send monsters berserk. None goes berserk here
         // (PODOL-1), so reading or storing one changes nothing.
