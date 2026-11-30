@@ -267,6 +267,7 @@ add_library(opengold_core STATIC
     src/OpenGold.Core/src/secret_import.cpp
     src/OpenGold.Core/src/matrix_import.cpp
     src/OpenGold.Core/src/winner_bank.cpp
+    src/OpenGold.Core/src/original_saved_characters.cpp
     src/OpenGold.Core/src/random_treasure.cpp
     src/OpenGold.Core/src/magic_item_catalog.cpp
     src/OpenGold.Core/src/encounter_budget.cpp

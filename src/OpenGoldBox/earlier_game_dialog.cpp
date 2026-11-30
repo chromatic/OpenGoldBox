@@ -17,6 +17,7 @@
 #include "opengold/campaign_session.h"
 #include "opengold/diagnostic_log.h"
 #include "opengold/original.h"
+#include "opengold/path_text.h"
 #include "opengold/winner_bank.h"
 #include <godot_cpp/classes/button.hpp>
 #include <godot_cpp/classes/item_list.hpp>
@@ -76,6 +77,30 @@ PartyState saved_party(const settings::Settings &settings, const std::filesystem
                                      : CampaignData{});
         });
     return std::move(loaded.saved.party);
+}
+
+// The original games whose saved characters a campaign's party screen
+// offers: Curse's Add Character, From Where: Curse or Pool (its
+// AddCharacterMenu; Hillsfar's are not read, docs/DEVIATIONS.md).
+std::vector<GoldBoxGame> original_games_of(GoldBoxGame campaign)
+{
+    if (campaign == GoldBoxGame::curse_of_the_azure_bonds)
+    {
+        return {GoldBoxGame::pool_of_radiance, GoldBoxGame::curse_of_the_azure_bonds};
+    }
+    return {};
+}
+
+// A character the original `game` saved, as a player character of that
+// game's party under the original rules shows it and the next game brings
+// it in (bring_into_sequel).
+PartyMember original_member(const settings::Settings &settings, const OriginalSavedCharacter &saved,
+                            GoldBoxGame game)
+{
+    const RulesFiles files{presentation::path_from_godot(game_rules_file()),
+                           game_folder_of(settings, game), game};
+    const auto party = new_campaign_party({GameRules::Set::original}, files);
+    return party->member(add_original_saved_character(*party, saved));
 }
 
 // "Tarl / Fighter / Level 2", the levels of each class as the original's
@@ -156,9 +181,10 @@ EarlierGameTexts texts_of(GoldBoxGame earlier)
             N_("No Countdown to Doomsday game saved under the original rules was found."),
             N_("Brings its whole record as it was: its level, experience, credits, skills and items.")};
     default:
+        // Curse's: its own original saves besides Pool of Radiance's.
         return {
-            N_("Add character from Pool of Radiance"),
-            N_("Choose a Pool of Radiance save, then a character to bring into the party."),
+            N_("Add character from Pool of Radiance or Curse"),
+            N_("Choose a Pool of Radiance save, or an original game's saved characters, then a character to bring into the party."),
             N_("No Pool of Radiance game saved under the original rules was found."),
             N_("Brings its levels, experience and items, and 300 platinum; its money stays behind.")};
     }
@@ -242,6 +268,8 @@ void EarlierGameDialog::open()
     saves_.clear();
     members_.clear();
     brought_.clear();
+    original_characters_.clear();
+    chosen_original_.reset();
     const auto earlier = earlier_game();
     const auto texts = texts_of(earlier);
     required_node<Label>(*this, "Margin/Rows/Title").set_text(i18n::text(texts.title));
@@ -272,16 +300,23 @@ void EarlierGameDialog::open()
         saves.add_item(file == winning_party ? i18n::text(N_("Winning party (banked at the win)"))
                                              : gs(campaign_save_name(file)));
     }
+    original_games_ = original_games_of(original::game_of(campaign_().identity()));
+    for (const auto game : original_games_)
+    {
+        saves.add_item(i18n::text(game == GoldBoxGame::pool_of_radiance
+                                      ? N_("Saved in the original Pool of Radiance")
+                                      : N_("Saved in the original Curse of the Azure Bonds")));
+    }
     required_node<ItemList>(*this, "Margin/Rows/Lists/MemberColumn/Members").clear();
     required_node<Button>(*this, "Margin/Rows/Buttons/Add").set_disabled(true);
     required_node<Label>(*this, "Margin/Rows/Status")
-        .set_text(i18n::text(saves_.empty() ? texts.none : texts.choose));
+        .set_text(i18n::text(saves.get_item_count() == 0 ? texts.none : texts.choose));
     popup_centered();
 }
 
 void EarlierGameDialog::select_save(std::int64_t index)
 {
-    if (index < 0 || static_cast<std::size_t>(index) >= saves_.size())
+    if (index < 0 || static_cast<std::size_t>(index) >= saves_.size() + original_games_.size())
     {
         return;
     }
@@ -339,7 +374,14 @@ void EarlierGameDialog::list_members(std::int64_t index)
     members.clear();
     members_.clear();
     brought_.clear();
+    original_characters_.clear();
+    chosen_original_.reset();
     required_node<Button>(*this, "Margin/Rows/Buttons/Add").set_disabled(true);
+    if (static_cast<std::size_t>(index) >= saves_.size())
+    {
+        list_original_members(original_games_.at(static_cast<std::size_t>(index) - saves_.size()));
+        return;
+    }
     const auto earlier = earlier_game();
     const auto &file = saves_[static_cast<std::size_t>(index)];
     auto party = saved_party(application_settings(*this), file, earlier);
@@ -375,6 +417,50 @@ void EarlierGameDialog::list_members(std::int64_t index)
                                               : N_("Choose a character to bring into the party.")));
 }
 
+// Curse's Add Character looks for every game's characters in its own save
+// folder, where the player copied them; OpenGoldBox also looks in the game's
+// own.
+void EarlierGameDialog::list_original_members(GoldBoxGame game)
+{
+    const auto &settings = application_settings(*this);
+    const auto campaign_game = original::game_of(campaign_().identity());
+    const auto game_folder = game_folder_of(settings, game);
+    std::vector<std::filesystem::path> save_folders{original_save_folder(game_folder)};
+    if (game != campaign_game)
+    {
+        save_folders.push_back(original_save_folder(game_folder_of(settings, campaign_game)));
+    }
+    for (const auto &folder : save_folders)
+    {
+        for (auto &saved : read_original_saved_characters(folder, game_folder, game))
+        {
+            original_characters_.push_back(std::move(saved));
+        }
+    }
+    chosen_original_ = game;
+    source_wealth_ = {};
+    auto &members = required_node<ItemList>(*this, "Margin/Rows/Lists/MemberColumn/Members");
+    for (const auto &saved : original_characters_)
+    {
+        auto member = original_member(settings, saved, game);
+        const auto row = member_row(member);
+        members.add_item(
+            saved.saved_game
+                ? i18n::format(N_("{member}, saved game {letter}"),
+                               {{"member", row}, {"letter", gs(std::string(1, *saved.saved_game))}})
+                : row);
+        members_.push_back(std::move(member));
+    }
+    player_characters_ = members_.size();
+    brought_.assign(members_.size(), false);
+    required_node<Label>(*this, "Margin/Rows/Status")
+        .set_text(members_.empty()
+                      ? i18n::format(
+                            N_("No characters saved by the original game were found in {folder}."),
+                            {{"folder", gs(path_text(save_folders.front()))}})
+                      : i18n::text(N_("Choose a character to bring into the party.")));
+}
+
 void EarlierGameDialog::select_member(std::int64_t index)
 {
     if (index < 0 || static_cast<std::size_t>(index) >= members_.size())
@@ -399,9 +485,11 @@ void EarlierGameDialog::show_member_state()
                                    });
     const bool brought = brought_.at(member_index_);
     required_node<Button>(*this, "Margin/Rows/Buttons/Add").set_disabled(brought || full);
+    const bool own_game = chosen_original_ == original::game_of(campaign_().identity());
     const auto *const arrival =
         npc ? N_("Joins in an NPC position with its levels, experience and items; it brings no money.")
-            : texts_of(earlier_game()).arrival;
+        : own_game ? N_("Joins as it was saved: its levels, experience, spells, items and money.")
+                   : texts_of(earlier_game()).arrival;
     required_node<Label>(*this, "Margin/Rows/Status")
         .set_text(i18n::text(brought ? N_("Brought into the party.")
                              : full  ? (npc ? N_("Both NPC positions are occupied.")
@@ -423,6 +511,13 @@ void EarlierGameDialog::add()
 
 void EarlierGameDialog::bring_in(const PartyMember &member)
 {
+    // A character the original of the campaign's own game saved joins as it
+    // was saved, as the original adds it.
+    if (chosen_original_ == original::game_of(campaign_().identity()))
+    {
+        (void)add_original_saved_character(campaign_(), original_characters_.at(member_index_));
+        return;
+    }
     const auto earlier = earlier_game();
     (void)bring_into_sequel(
         campaign_(), member,

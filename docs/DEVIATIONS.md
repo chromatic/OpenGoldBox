@@ -400,6 +400,17 @@ Departures from the original game's own rules, when OpenGoldBox plays by them
   (`from:<FOLDER>:`), so the next game's own NPC of the same creature
   record is never taken for it. Only a winning party offers its NPCs; another
   save offers its player characters, as the original does.
+- **Characters from the original games in *Curse*** (the user, 2026-11-30;
+  [games/curse.md](games/curse.md#characters-from-the-original-games)).
+  *Curse*'s Add Character, From Where: Curse, Pool or Hillsfar, reads them
+  from its own save folder: *Curse*'s characters saved alone, *Pool of
+  Radiance*'s saved alone and its saved games' members, and *Hillsfar*'s.
+  OpenGoldBox reads *Pool of Radiance*'s from that game's own SAVE folder
+  too, and also offers *Curse*'s saved games' members, which the original
+  lists only from *Pool of Radiance*. *Hillsfar*'s characters (`.HIL`)
+  cannot be brought in. A character comes without the effects saved with it
+  (`.FX`, `.SPC`): the rules give it its race's and class's own, and a
+  spell running when it was saved ends.
 
 ## Money
 
