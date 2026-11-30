@@ -2821,6 +2821,26 @@ void flight_experience(const std::filesystem::path &directory)
     }
 }
 
+// The obvious slips in Pool of Radiance's scripts that the game mends by
+// reading an operand anew (ORIGINAL-RULES.md, Bugs): the western
+// wilderness's roaming roll 15 meets the buccaneers (ECL6:25 0xAB70), whose
+// group entry names them, and the lizard men's keep counts the giant lizards
+// left from those killed (ECL8:16 0x99AD).
+void pool_script_fixes(const std::filesystem::path &directory)
+{
+    const auto town =
+        por::RolfTourSession::load(directory, repository_encounters(), {}, game_monsters());
+    const auto &programs = town.resources()->programs;
+    const auto &western = *programs.at(25);
+    const auto roll = western.instruction(0xAB70);
+    const auto buccaneers = western.instruction(0xAD76);
+    check(roll.operands.at(17).value == 0xAD76 &&
+              buccaneers.operands.at(0).text.find("BUCCANEER") != std::string::npos,
+          "The western wilderness's roaming roll 15 meets the buccaneers");
+    check(programs.at(16)->instruction(0x99AD).operands.at(0).value == 0x4A5F,
+          "The lizard men's keep counts the giant lizards left from those killed");
+}
+
 // After a won fight a hired NPC who is up takes its share of every kind of
 // coin first (postcbt.pas, NpcTreasureShare): its record's share count, of
 // shares that count one for each other member, and the game says so. A
@@ -3556,6 +3576,25 @@ void kutos_well_catacombs(Expedition &trip, const std::filesystem::path &folder,
     check(town.script_variable(por::EclAddress{0x4A24}) == 255 &&
               party->member(lead).experience > experience,
           "The party defeats Norris the Gray's band and earns his XP");
+    // A party that leaves before taking Norris's loot finds it on its return,
+    // though the cell that offers it is one every new script clears (ECL8:29
+    // 0x9F09; ORIGINAL-RULES.md, Bugs): clearing it stands in for the trip.
+    {
+        const auto after_norris = folder / "after-norris.ogs";
+        write_campaign_file(after_norris,
+                            encode_campaign(*party, &town, campaign_asset_identity(directory)));
+        auto returned = load_expedition(after_norris, directory);
+        constexpr por::EclAddress loot_offered{0x4A0F};
+        opengold::test::TourAccess::set_variable(returned.town, loot_offered, 0);
+        const auto before = party_coins(*returned.party);
+        walk_to(returned.town, returned.party, 13, 1, catacomb_answer("FIGHT"), false, true);
+        const auto looted = party_coins(*returned.party);
+        check(looted > before, "Norris's loot waits for a party that left before taking it");
+        opengold::test::TourAccess::set_variable(returned.town, loot_offered, 0);
+        walk_to(returned.town, returned.party, 10, 3, catacomb_answer("FIGHT"));
+        walk_to(returned.town, returned.party, 13, 1, catacomb_answer("FIGHT"), false, true);
+        check(party_coins(*returned.party) == looted, "Norris's loot is found only once");
+    }
     const auto coins = party_coins(*party);
     walk_to(town, party, 13, 1, catacomb_answer("FIGHT"), false, true);
     check(party_coins(*party) > coins, "The bandits' treasure is taken");
@@ -4293,6 +4332,19 @@ void play_sokal_keep(Expedition &trip, const std::filesystem::path &directory)
     write_campaign_file(keep, encode_campaign(*party, &town, campaign_asset_identity(directory)));
     check(load_expedition(keep, directory).town.snapshot().area_id == 21,
           "A save in Sokal Keep loads back there");
+    {
+        // With four patrols beaten, the number at which they stop coming,
+        // the keep's camp is never interrupted (ECL4:21 0x9A29, fixed:
+        // ORIGINAL-RULES.md, Bugs).
+        auto resting = load_expedition(keep, directory);
+        constexpr por::EclAddress patrols_beaten{0x4A03};
+        opengold::test::TourAccess::set_variable(resting.town, patrols_beaten, 4);
+        check(route_camp(resting.town, RestKind::short_rest), "Camp starts in Sokal Keep");
+        settle(resting.town, resting.party);
+        check(resting.town.script_variable(por::ecl_rest_check_interval) == 0 &&
+                  resting.town.script_variable(por::ecl_rest_interruption_chance) == 0,
+              "Four patrols beaten, Sokal Keep is safe to rest in");
+    }
     const auto fight_them = prefer({"COMBAT", "Fight", "YES", "TELL THE TRUTH?"});
     const auto talk = prefer({"Advance", "Parley", "NICE", "YES", "TELL THE TRUTH?", "SEARCH"});
 
@@ -5572,6 +5624,19 @@ void play_lizard_keep(Expedition &trip)
     check(story_told() && heard.find("DO YOU REALLY MEAN SAVIOR") != std::string::npos &&
               town.script_variable(por::EclAddress{0x4A60}) == 255,
           "The old lizard man knows the friend-word SAVIOR, and his champion beats Drythh");
+    // The keep's script bans magic as the party enters (ECL8:16 0x9BEE): no
+    // spell outside a fight, and none in its fights.
+    bool refused = false;
+    try
+    {
+        town.cast_outside_combat(party->state().slots[0], party->state().slots[0], "cure_wounds");
+    }
+    catch (const std::exception &e)
+    {
+        refused = std::string_view(e.what()) == "No one can cast spells in this area";
+    }
+    check(town.magic_barred() && refused && last_encounter && last_encounter->no_magic,
+          "No one casts a spell in the lizard men's keep, in its fights or out of them");
     // The stairs down to the flooded lower level, and one of its pools.
     heal(*party);
     walk_to(town, party, 9, 8, noting, true, false, "0",
@@ -5606,6 +5671,7 @@ void play_lizard_keep(Expedition &trip)
     settle(town, party, prefer({"LEAVE"}));
     check(town.snapshot().overland && town.snapshot().script_id == 27,
           "The drawbridge leads back out to the eastern wilderness");
+    check(!town.magic_barred(), "Out of the keep, magic works again");
 }
 
 void lizard_keep(const std::filesystem::path &directory)
@@ -5721,6 +5787,10 @@ void play_stojanow_gate(Expedition &trip, std::string &heard)
               "The tower's stairs lead back down");
     };
     climb(4);
+    // The tower's fight rings the alarm, which lasts an hour from the hour it
+    // rang (ECL2:9 0x9C0C, fixed: ORIGINAL-RULES.md, Bugs).
+    check(gate(0x4A64) != 0 && gate(0x4A64) == gate(0x4A62) + 1,
+          "Stojanow Gate's alarm lasts an hour from when it rang");
     climb(11);
     check((gate(0x4A77) & 12) == 12, "Both towers' garrisons are beaten");
     // North of the gate lies Valjevo's old town.
@@ -10030,6 +10100,7 @@ int main(int argc, char **argv)
             }
             encounter_overrides(directory);
             encounter_chances(directory);
+            pool_script_fixes(directory);
             std::cout << "Encounter override tests passed.\n";
             return 0;
         }

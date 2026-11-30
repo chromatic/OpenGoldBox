@@ -96,6 +96,11 @@ inline constexpr EclAddress ecl_character_allegiance{0x6C0C};
 // 1 when a member attacked its own side in the last fight (Attack Ally).
 inline constexpr EclAddress ecl_allies_attacked{0x6E33};
 
+// Pool of Radiance's spell ban (types.pas, antimagic): nonzero while the
+// area's script forbids magic, as the lizard men's keep does (ECL8:16
+// 0x9BEE). Every script load clears it (eclmenu.pas).
+inline constexpr EclAddress pool_anti_magic{0x49E5};
+
 // The number of members in the party, companions and the dead included.
 inline constexpr EclAddress ecl_party_size{0x6E3E};
 

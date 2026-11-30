@@ -1493,6 +1493,15 @@ bool EncounterHost::fight(TourHost &tour, const EclRequest &request)
             encounter_->party_move_modifier =
                 static_cast<int>(tour.script_machine().variable(darkness_party_move_mod) & 0xFF);
         }
+        // Pool of Radiance's spell ban, which the lizard men's keep sets: no
+        // Cast in the fight's menu and no item Use (combat.pas; viewchar.pas).
+        // Its computer-run fighters, who the original let cast through it
+        // (combatai.pas, SelectSpellToCast), are held to it too
+        // (ORIGINAL-RULES.md, Bugs).
+        if (tour.game() == GoldBoxGame::pool_of_radiance)
+        {
+            encounter_->no_magic = tour.magic_barred();
+        }
         if (tour.game() == GoldBoxGame::dark_queen_of_krynn)
         {
             // Native LOAD MONSTER counts undead loads, not copies, for

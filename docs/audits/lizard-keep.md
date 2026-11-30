@@ -13,9 +13,10 @@ GAME`, `opengold_maps GAME`, coab's `Area1.can_cast_spells`, and SRD 5.2.1.
   - `GEO8.DAX:30`, its flooded lower level, with `LOAD PIECES 9,17,23`.
 - **The way in:** the eastern wilderness's (11,8), the ruined castle in the
   quicksand; the drawbridge sets the party at (8,14) facing north. The entry
-  says the party senses an anti-magic shell. The original only prints this:
-  the script never sets the area's spell ban (coab's `can_cast_spells`), so
-  spells work in the keep, as they did in the original.
+  says the party senses an anti-magic shell, and the script sets the area's
+  spell ban (`0x49E5`, the 1.3 source's `antimagic`, at `0x9BEE`): no Cast in
+  camp or in a fight, and no item Use, until another script loads. (This
+  audit first said the script never sets it; corrected 2026-11-30.)
 - **The way out:** the moat of sludge and thorns stops the party except at the
   drawbridge (8,15), which leads back to the wilderness map (`NEW ECL 27`).
 - **The old lizard man** waits at one of several places on the first level.

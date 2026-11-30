@@ -17129,7 +17129,7 @@ msgstr ""
 msgid "{name} halts."
 msgstr ""
 
-#: src/OpenGold.Rules.Srd5/src/session.h:1782
+#: src/OpenGold.Rules.Srd5/src/session.h:1785
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} has 4 Focus Points (Perfect Focus)."
 msgstr ""
@@ -18219,7 +18219,7 @@ msgstr ""
 msgid "{name} reflects the spell."
 msgstr ""
 
-#: src/OpenGold.Rules.Srd5/src/session.h:1823
+#: src/OpenGold.Rules.Srd5/src/session.h:1826
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} regains every Rage use (Persistent Rage)."
 msgstr ""
@@ -19164,7 +19164,7 @@ msgstr ""
 msgid "{name} uses Uncanny Dodge and takes half the damage."
 msgstr ""
 
-#: src/OpenGold.Rules.Srd5/src/session.h:1813
+#: src/OpenGold.Rules.Srd5/src/session.h:1816
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} uses Uncanny Metabolism."
 msgstr ""

@@ -1875,8 +1875,12 @@ they await the user's review ([audit](audits/lizard-keep.md)):
 
 - **Drythh** is the Lizardfolk with the original's 18 Hit Points, the row the
   Central Wilderness's mutant lizard men use.
-- **The anti-magic shell** the entry announces forbids nothing, as in the
-  original, whose script never sets the area's spell ban.
+- **The anti-magic shell** the entry announces is the original's spell ban
+  (corrected 2026-11-30: the keep's script sets it as the party enters,
+  ECL8:16 0x9BEE). In the keep and its lower level no one casts a spell in
+  camp or uses an item, and in its fights no one casts a spell or uses a
+  magic item, as if an Antimagic Field covered the battlefield. Leaving lifts
+  it.
 
 ## GRAVE-1 (2026-10-25): Valhingen Graveyard
 

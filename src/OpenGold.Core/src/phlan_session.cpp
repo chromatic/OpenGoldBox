@@ -1207,6 +1207,7 @@ void RolfTourSession::begin_event(EventTrigger trigger, std::optional<std::size_
                 static_cast<std::uint16_t>(reaction_score(campaign_->reaction_charisma(speaker))));
         }
     }
+    keep_norris_loot_offered();
     // A camp made from Treasures' open camp menu ran its entry and told the
     // romance as the menu opened (open_camp): it goes straight on to its rest.
     camp_from_menu_ = std::exchange(camp_menu_open_, false) && trigger == EventTrigger::camp;
@@ -1329,6 +1330,27 @@ void RolfTourSession::teleport(opengold::MemberId caster, const std::string &act
         return;
     }
     enter_script(script, arrival);
+}
+
+void RolfTourSession::keep_norris_loot_offered()
+{
+    constexpr unsigned kutos_well_script = 29, kutos_well_bank = 8;
+    constexpr EclAddress loot_offered{0x4A0F}, norris_reward{0x4AA6};
+    constexpr std::uint16_t offered = 250, reward_due = 254, loot_treasure = 0x9FE8;
+    if (game() != GoldBoxGame::pool_of_radiance || !campaign_ || !current_area_ ||
+        current_script_ != kutos_well_script || area_resources().bank != kutos_well_bank ||
+        machine_.variable(loot_offered) != 0 || machine_.variable(norris_reward) < reward_due)
+    {
+        return;
+    }
+    const auto loot = treasure_identity(loot_treasure);
+    if (std::ranges::find(campaign_->state().claimed_rewards, loot) !=
+            campaign_->state().claimed_rewards.end() ||
+        treasure_service_.awaits(loot))
+    {
+        return;
+    }
+    machine_.bind_variable(loot_offered, offered);
 }
 
 void RolfTourSession::enter_script(unsigned script, const TeleportArrival &arrival)

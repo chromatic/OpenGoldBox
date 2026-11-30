@@ -447,7 +447,7 @@ EclInstruction EclProgram::instruction(std::uint32_t address,
 EclProgram EclProgram::with_operand_overrides(std::vector<EclOperandOverride> overrides) const
 {
     auto changed = *this;
-    changed.overrides_ = std::move(overrides);
+    changed.overrides_.insert(changed.overrides_.end(), overrides.begin(), overrides.end());
     return changed;
 }
 

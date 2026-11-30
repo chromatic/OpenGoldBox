@@ -900,6 +900,10 @@ void EncounterHost::add_script_to_hit(TourHost &tour)
 bool VgaHost::magic_barred(const TourHost &tour) const
 {
     constexpr EclAddress darkness_anti_magic{0x02};
+    if (tour.game() == GoldBoxGame::pool_of_radiance)
+    {
+        return tour.script_machine().variable(pool_anti_magic) != 0;
+    }
     return (tour.game() == GoldBoxGame::pools_of_darkness ||
             tour.game() == GoldBoxGame::dark_queen_of_krynn) &&
            tour.script_machine().variable(darkness_anti_magic) != 0;

@@ -1160,8 +1160,8 @@ void RolfTourView::inventory_selected(std::int64_t index)
     give_up_warned_.reset();
     const auto &item = items[index];
     const bool scroll = opengold::rules::parse_scroll_key(item.definition_id).has_value();
-    // Where a Pools of Darkness script bars magic, the items menu offers no
-    // Use (viewchar.pas, UseItemMenu).
+    // Where a Pools of Darkness or Pool of Radiance script bars magic, the
+    // items menu offers no Use (viewchar.pas, UseItemMenu).
     required_node<Button>(*this, "InventoryPanel/%UseItem")
         .set_visible(
             !(dax() && dax()->magic_barred()) &&
