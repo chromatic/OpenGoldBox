@@ -37,6 +37,7 @@
 #include <map>
 #include <numeric>
 #include <queue>
+#include <random>
 #include <set>
 #include <sstream>
 #include <span>
@@ -1006,21 +1007,52 @@ void random_treasure_tables()
         };
     };
     // Weapon table: d100 10 then d100 36 is a long sword; d20 15 makes it +2.
-    const auto sword = por::random_treasure_items(1, scripted({10, 36, 15})).at(0);
+    constexpr auto pool = GoldBoxGame::pool_of_radiance;
+    constexpr auto curse = GoldBoxGame::curse_of_the_azure_bonds;
+    const auto sword = por::random_treasure_items(1, scripted({10, 36, 15}), pool).at(0);
     check(sword.type == 36 && sword.magic_bonus == 2 && sword.name_components[1] == 0xA3 &&
               sword.name_components[2] == 36 && sword.weight == 60 && sword.value == 4000 &&
               sword.hidden_name_words == 6,
           "A generated +2 long sword has the original name, weight and value");
     // d100 95, d15 5 is a potion; d8 6 selects the first preset record.
-    const auto potion = por::random_treasure_items(1, scripted({95, 5, 6})).at(0);
+    const auto potion = por::random_treasure_items(1, scripted({95, 5, 6}), pool).at(0);
     check(potion.type == 71 && potion.magic_bonus == 1 && potion.value == 800 &&
               potion.weight == 1 && potion.effect_codes == std::array<std::uint8_t, 3>{3, 0x63, 0},
           "A generated potion uses its original preset record");
-    // d100 70 is a magic-user scroll of d3 = 2 spells: level 1 (d13 13) and level 5 (d4 4).
-    const auto scroll = por::random_treasure_items(1, scripted({70, 2, 1, 13, 5, 4})).at(0);
+    // Curse's table: d100 70 is a magic-user scroll of d3 = 2 spells: level 1
+    // (d13 13) and level 5 (d4 4).
+    const auto scroll = por::random_treasure_items(1, scripted({70, 2, 1, 13, 5, 4}), curse).at(0);
     check(scroll.type == 61 && scroll.value == 1800 && scroll.name_components[1] == 0xD3 &&
               scroll.effect_codes == std::array<std::uint8_t, 3>{21, 94, 0},
           "A generated scroll records its original spell codes");
+    // Pool of Radiance's own table (money.pas, the scrolls): a spell's level is
+    // a d3, and a clerical third-level spell is 35 + d9. d100 90 is a cleric
+    // scroll of d3 = 2 spells: level 3 (d9 1) and level 3 (d9 9), Animate Dead
+    // and Remove Curse.
+    const auto cleric = por::random_treasure_items(1, scripted({90, 2, 3, 1, 3, 9}), pool).at(0);
+    check(cleric.type == 62 && cleric.value == 1800 &&
+              cleric.effect_codes == std::array<std::uint8_t, 3>{36, 44, 0},
+          "Pool's random cleric scroll holds third-level spells 36 to 44");
+    // Its level die has three sides, so no spell above the third level is written.
+    bool above_third = false;
+    std::mt19937 dice(11);
+    const por::DieRoller roll = [&](unsigned sides)
+    {
+        return std::uniform_int_distribution<unsigned>(1, sides)(dice);
+    };
+    for (const auto &item : por::random_treasure_items(127, roll, pool))
+    {
+        if (item.type != 61 && item.type != 62)
+        {
+            continue;
+        }
+        for (const auto code : item.effect_codes)
+        {
+            const auto *written = original::spell(code);
+            above_third = above_third || (code != 0 && (!written || written->level > 3));
+        }
+    }
+    check(!above_third, "Pool's random scrolls hold spells of the first three levels only");
 }
 
 // A script's scan of the party may stop on slot 8, which no member fills (the

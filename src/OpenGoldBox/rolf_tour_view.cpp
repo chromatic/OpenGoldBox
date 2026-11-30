@@ -19,6 +19,7 @@
 #include "opengold/diagnostic_log.h"
 #include "inventory_label.h"
 #include "opengold/campaign_party.h"
+#include "opengold/magic_item_catalog.h"
 #include "opengold/npc_portraits.h"
 #include "opengold/srd5.h"
 #include "opengold/scroll_key.h"
@@ -60,6 +61,7 @@
 #include <array>
 #include <cmath>
 #include <filesystem>
+#include <limits>
 #include <vector>
 
 using namespace godot;
@@ -567,6 +569,8 @@ void RolfTourView::prepare_view()
         .connect("close_requested", presentation::guarded(this, &RolfTourView::close_sheet));
     required_node<Button>(*this, "%LeaveShop")
         .connect("pressed", presentation::guarded(this, &RolfTourView::leave_shop));
+    required_node<Button>(*this, "%DetectMagic")
+        .connect("pressed", presentation::guarded(this, &RolfTourView::detect_treasure_magic));
     connect_solar_map();
     auto &menu = required_node<Button>(*this, "%Menu");
     menu.connect("pressed", presentation::guarded(this, &RolfTourView::request_menu));
@@ -1042,6 +1046,51 @@ void RolfTourView::leave_shop()
     refresh();
 }
 
+namespace
+{
+// The camp action that casts a member's Detect Magic under the original
+// rules, as their treasure menu offers it (postcbt.pas, LootMenu): its first
+// memorized.
+std::optional<std::string> detect_magic_action(const opengold::CampaignParty &campaign,
+                                               opengold::MemberId id)
+{
+    if (!campaign.rule_module().plays_original_records())
+    {
+        return std::nullopt;
+    }
+    for (const auto &action : campaign.camp_actions(id))
+    {
+        if (action.id.ends_with(":detect_magic"))
+        {
+            return action.id;
+        }
+    }
+    return std::nullopt;
+}
+} // namespace
+
+void RolfTourView::detect_treasure_magic()
+{
+    if (!campaign_ || !campaign_->selected())
+    {
+        return;
+    }
+    const auto id = campaign_->selected();
+    const auto action = detect_magic_action(*campaign_, id);
+    if (!action)
+    {
+        return;
+    }
+    campaign_->use_camp_action(id, id, *action);
+    treasure_leave_warned_ = false;
+    treasure_notice_ = i18n::format(
+        N_("{name} casts Detect Magic: a * marks each magic item."),
+        {{"name", String::utf8(campaign_->member(id).character.sheet().name.c_str())}});
+    // The pile is listed again, marked, at the next refresh.
+    displayed_ticket_ = std::numeric_limits<std::uint64_t>::max();
+    refresh();
+}
+
 void RolfTourView::take_treasure(std::int64_t item)
 {
     const auto &s = session_->snapshot();
@@ -1164,15 +1213,13 @@ void RolfTourView::inventory_selected(std::int64_t index)
     // scroll whose spell the member can read or copy now (MAGIC-6).
     give_up_warned_.reset();
     const auto &item = items[index];
-    const bool scroll = opengold::rules::parse_scroll_key(item.definition_id).has_value();
     // Where a Pools of Darkness or Pool of Radiance script bars magic, the
     // items menu offers no Use (viewchar.pas, UseItemMenu).
     required_node<Button>(*this, "InventoryPanel/%UseItem")
-        .set_visible(
-            !(dax() && dax()->magic_barred()) &&
-            (campaign_->rule_module().usable_outside_combat(item.definition_id) ||
-             !campaign_->copyable_spells(campaign_->selected(), item.id).empty() ||
-             (scroll && !campaign_->scroll_actions(campaign_->selected(), item.id).empty())));
+        .set_visible(!(dax() && dax()->magic_barred()) &&
+                     (campaign_->rule_module().usable_outside_combat(item.definition_id) ||
+                      !campaign_->copyable_spells(campaign_->selected(), item.id).empty() ||
+                      !campaign_->scroll_actions(campaign_->selected(), item.id).empty()));
     try
     {
         required_node<Label>(*this, "InventoryPanel/%Status")
@@ -1400,7 +1447,8 @@ void RolfTourView::use_inventory_item()
         // A scroll's spells are read, or copied, from the Cast menu (MAGIC-6);
         // an original scroll's are scribed.
         if (opengold::rules::parse_scroll_key(item.definition_id) ||
-            !campaign_->copyable_spells(id, item.id).empty())
+            !campaign_->copyable_spells(id, item.id).empty() ||
+            !campaign_->scroll_actions(id, item.id).empty())
         {
             scroll_item_ = item.id;
             required_node<Control>(*this, "InventoryPanel").hide();
@@ -2835,6 +2883,10 @@ void RolfTourView::refresh()
     required_node<Button>(*this, "%Right")
         .set_text(i18n::text(overland ? N_("East →") : N_("Turn →")));
     required_node<Button>(*this, "%LeaveShop").set_visible(shopping);
+    required_node<Button>(*this, "%DetectMagic")
+        .set_visible(treasure && campaign_ && campaign_->selected() &&
+                     !dax_session().treasure_pile().empty() &&
+                     detect_magic_action(*campaign_, campaign_->selected()));
     required_node<Button>(*this, "%LeaveShop")
         .set_text(i18n::text(!treasure                ? N_("Leave shop")
                              : treasure_leave_warned_ ? N_("Leave it behind")
@@ -2859,9 +2911,12 @@ void RolfTourView::refresh()
         choices->clear();
         if (treasure)
         {
+            // Detect Magic marks the magic items, as the original's lists did.
+            const bool sensing = campaign_ && campaign_->detecting_magic();
             for (const auto &item : dax_session().treasure_pile())
             {
-                choices->add_item(i18n::text(item.label()));
+                const bool sensed = sensing && opengold::por::is_magic(item.stored);
+                choices->add_item((sensed ? String("* ") : String()) + i18n::text(item.label()));
             }
         }
         else if (shopping)
