@@ -901,7 +901,8 @@ void CampaignParty::modify(MemberId id, rules::CharacterDraft draft)
     m.character = std::move(changed);
 }
 
-MemberId CampaignParty::recruit(std::string source, Character converted, unsigned morale)
+MemberId CampaignParty::recruit(std::string source, Character converted, unsigned morale,
+                                std::optional<RecordedStanding> standing)
 {
     editable();
     if (source.empty() || morale > 255)
@@ -935,12 +936,14 @@ MemberId CampaignParty::recruit(std::string source, Character converted, unsigne
     (void)rules_->character_profile(converted.sheet(),
                                     {}); // Reject unknown conversion before recruitment.
     const auto id = state_.next_id;
-    const auto hp = converted.sheet().hit_points;
+    const auto maximum = converted.sheet().hit_points;
+    const auto hp = standing ? std::clamp(standing->hit_points, 0, maximum) : maximum;
     state_.roster.push_back({.id = id,
                              .character = std::move(converted),
                              .npc_source = std::move(source),
                              .vitals = {hp, false, {}},
-                             .morale = morale});
+                             .morale = morale,
+                             .experience = standing ? standing->experience : 0});
     ++state_.next_id;
     join(id, true);
     return id;

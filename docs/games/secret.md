@@ -411,7 +411,9 @@ What *Secret*'s scripts need beyond *Curse*'s (found by walking every map):
   share is divided among its classes, with no bonus for its prime scores.
 - **ADD NPC** names a record of the one creature file, whatever the disk; a
   party already eight strong takes no one, as the original's
-  AddCreatureToParty adds no one.
+  AddCreatureToParty adds no one. The NPC joins as its record stands, with
+  the record's experience and current Hit Points: Vala with her 1,500,300
+  experience, Sir Deric hurt, at 18 of his 70 Hit Points.
 - **DAMAGE**: bit 10h of the first operand hurts a member who saves as much
   as one who fails (the whole party's D0h form).
 - **CHECK PARTY** asks whether a race is in the party (by *Secret*'s race

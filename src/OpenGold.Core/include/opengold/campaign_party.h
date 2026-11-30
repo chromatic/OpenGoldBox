@@ -336,7 +336,19 @@ class CampaignParty
         npc_positions_ = NpcPositions::open_to_player_characters;
     }
 
-    MemberId recruit(std::string source, Character converted, unsigned morale = 100);
+    // How an NPC's record finds it as it joins: its experience and its
+    // current Hit Points (Secret's AddCreatureToParty takes the record whole).
+    struct RecordedStanding
+    {
+        unsigned experience{};
+        int hit_points{};
+    };
+
+    // An NPC joins as `converted`, at full Hit Points with no experience, or
+    // as its record `standing` has it. One who is in the roster already
+    // rejoins as it is.
+    MemberId recruit(std::string source, Character converted, unsigned morale = 100,
+                     std::optional<RecordedStanding> standing = std::nullopt);
     // Simulacrum from camp (LEVELS-3): `action`, one of the caster's camp
     // actions for the spell, makes a copy of `original` named `name` that
     // joins the party in an NPC position. The caster's earlier simulacrum is
