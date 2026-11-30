@@ -825,6 +825,43 @@ std::optional<std::size_t> RolfTourSession::staged_monster_index(unsigned index)
     return index - party_size;
 }
 
+void RolfTourSession::write_staged_monster()
+{
+    if (!current_staged_monster_)
+    {
+        return;
+    }
+    const auto monster = *current_staged_monster_;
+    // The NPC byte's high bit hands the creature to the computer and its low
+    // seven bits are half its morale (combatai.pas, CheckMorale): 0xB2 is
+    // morale 100, which never breaks. A byte above 0xB2 loses 0x32 as it is
+    // written (SpecialWriteZ1).
+    constexpr std::uint16_t never_breaks = 0xB2;
+    const auto npc_byte = game_cell(ecl_character_npc);
+    bool made_unbreakable = false;
+    if (machine_.consume_script_write(npc_byte))
+    {
+        auto written = machine_.variable(npc_byte);
+        if (written > never_breaks)
+        {
+            written -= 0x32;
+        }
+        encounters_.set_staged_npc_byte(monster, static_cast<std::uint8_t>(written));
+        made_unbreakable = written == never_breaks;
+    }
+    // Byte 0x10C set to 0x80 puts the monster on the party's side, run by
+    // the computer: the nomads against the kobolds (ECL7:17 0x9A74), and the
+    // Pitt's free-for-all (ECL1:18 0xAD0F), which under the SRD rules keeps
+    // all its monsters the party's enemies (PODOL-1).
+    constexpr std::uint16_t party_side = 0x80;
+    const auto side = game_cell(ecl_character_allegiance);
+    if (machine_.consume_script_write(side) && machine_.variable(side) == party_side &&
+        (plays_original_records() || !made_unbreakable))
+    {
+        encounters_.side_with_party(monster);
+    }
+}
+
 void RolfTourSession::read_character()
 {
     if (campaign_ && is_buck_rogers(game()))
@@ -1156,6 +1193,7 @@ void RolfTourSession::begin_event(EventTrigger trigger, std::optional<std::size_
                            std::to_string(snapshot_.pose.y));
     }
     std::optional<opengold::PartyState> campaign;
+    current_staged_monster_.reset();
     if (campaign_)
     {
         selected_character_ = campaign_->state().selected_slot;
@@ -2356,35 +2394,31 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
                 ", record slot " + std::to_string(selected_character_.index) + " with " +
                 std::to_string(machine_.variable(game_cell(ecl_character_hit_points))) + " HP");
     }
+    // The script's writes into a staged monster's record take effect before
+    // whatever it asks next: the original wrote them into the creature itself.
+    write_staged_monster();
     switch (op)
     {
     case 10:
         if (const auto monster = staged_monster_index(arg(0) & 127))
         {
             // Pool of Radiance's creature list runs on from the party's
-            // members to the staged monsters, so this index names one. A
-            // script that sets its record's byte 0x10C to 0x80 puts it on
-            // the party's side (eclmenu.pas, SpecialWriteZ1): the nomads
-            // against the kobolds (ECL7:17 0x9A74). One also made an
-            // animated creature (0xB2 in the NPC byte) is the free-for-all's
-            // berserk monster, which none becomes here (PODOL-1).
-            constexpr EclAddress npc_byte{0x6BB8};
-            constexpr std::uint16_t party_side = 0x80, berserk = 0xB2;
-            if (arg(0) >= 128 &&
-                machine_.variable(game_cell(ecl_character_allegiance)) == party_side &&
-                machine_.variable(game_cell(npc_byte)) != berserk)
-            {
-                encounters_.side_with_party(*monster);
-            }
+            // members to the staged monsters, so this index names one, which
+            // becomes the current creature (eclvm.pas, EclLoadCharacter).
+            // Writes made before it was current are not its.
+            current_staged_monster_ = *monster;
+            (void)machine_.consume_script_write(game_cell(ecl_character_npc));
+            (void)machine_.consume_script_write(game_cell(ecl_character_allegiance));
             break;
         }
-        // A staged monster's record (slot 8 and up), which the tavern
-        // free-for-all loads to send monsters berserk. None goes berserk here
-        // (PODOL-1), so reading or storing one changes nothing.
+        // An index past the last staged monster, as the free-for-all's
+        // picks (8 to 52) are for a small party, names no creature: the
+        // current one stays current (EclLoadCharacter).
         if ((arg(0) & 127) >= 8 && (arg(0) & 127) < 8 + encounters_.staged_enemies().size())
         {
             break;
         }
+        current_staged_monster_.reset();
         // Gateway's LOAD CHARACTER with bit 7 makes the member at its position
         // current and, when the script has cleared the name and status,
         // removes that member (its EclLoadCharacter): Erek leaves with
@@ -2554,6 +2588,7 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         shop_service_.shop_stock().clear();
         treasure_service_.forget_staged();
         encounters_.forget_staged();
+        current_staged_monster_.reset();
         break;
     case 34:
     {

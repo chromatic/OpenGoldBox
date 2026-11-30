@@ -2619,6 +2619,63 @@ void original_rules_orcs(const std::filesystem::path &directory)
     }
 }
 
+// Pool of Radiance's scripts write into a staged monster's record after a
+// LOAD CHARACTER names it, counted on from the party's members (eclvm.pas,
+// EclLoadCharacter; eclmenu.pas, SpecialWriteZ1). An NPC byte of 0xB2 is a
+// creature the computer runs at morale 100, which never breaks
+// (combatai.pas, CheckMorale): Kobold Caves' four trolls (ECL8:13 0xA12F)
+// fight to the death under both rules. The Pitt's free-for-all (ECL1:18
+// 0xAD0F) also sets byte 0x10C to 0x80 on 21 random picks: under the original
+// rules they fight on the party's side, under the SRD's none does (PODOL-1).
+void staged_monster_records(const std::filesystem::path &directory)
+{
+    const auto staged = [](por::RolfTourSession &town, unsigned script, std::uint32_t address)
+    {
+        opengold::test::TourAccess::inspect_instruction(town, script, address);
+        check(town.pending_encounter().has_value(), "The script reaches its fight");
+        return *town.pending_encounter();
+    };
+    const auto never_breaks = [](const rules::Participant &fighter)
+    {
+        return fighter.npc_byte == 0xB2 && fighter.morale == 100;
+    };
+    const auto played = [&](const std::shared_ptr<CampaignParty> &party, bool original)
+    {
+        auto town =
+            por::RolfTourSession::load(directory, repository_encounters(), {}, game_monsters());
+        town.campaign_party(party);
+        settle(town, party);
+        // The trolls are staged first; the SRD rules' fitting keeps some.
+        const auto throne_room = staged(town, 13, 0xA0FF);
+        const auto troll = throne_room.enemies.front().definition;
+        const auto trolls = std::ranges::count_if(throne_room.enemies,
+                                                  [&](const rules::Participant &fighter)
+                                                  {
+                                                      return fighter.definition == troll;
+                                                  });
+        check(std::ranges::count_if(throne_room.enemies, never_breaks) == trolls &&
+                  (original ? trolls == 4 : trolls >= 1) && throne_room.allies.empty(),
+              "The king's trolls, and only they, never break, and they stay his");
+        const auto free_for_all = staged(town, 18, 0xACD1);
+        if (original)
+        {
+            check(!free_for_all.allies.empty() && free_for_all.allies.size() <= 21 &&
+                      std::ranges::all_of(free_for_all.allies, never_breaks) &&
+                      std::ranges::none_of(free_for_all.enemies, never_breaks) &&
+                      free_for_all.allies.size() + free_for_all.enemies.size() == 50,
+                  "Under the original rules the free-for-all's picks never break and fight on "
+                  "the party's side");
+        }
+        else
+        {
+            check(free_for_all.allies.empty(),
+                  "Under the SRD rules every monster of the free-for-all is the party's enemy");
+        }
+    };
+    played(original_fighters(directory), true);
+    played(create_party(directory).party, false);
+}
+
 // The original's hall under the original rules: a member is chosen, told what
 // it will become, trained for 1000 gp, and turned away without the
 // experience; a magic-user learns a spell.
@@ -10086,6 +10143,7 @@ int main(int argc, char **argv)
                 return 0;
             }
             original_hall_tests();
+            staged_monster_records(directory);
             original_rules_orcs(directory);
             original_script_treasure_experience();
             original_inn(directory);

@@ -509,8 +509,8 @@ in the game: answering YES at a hall lists its services in the dialogue
 - **Podol Plaza** (2026-10-22). The Pitt's buccaneer, a 4th-level fighter
   in the original, is the SRD Pirate; wizard-locked doors open to Knock or a
   DC 35 Bash or Pick, where the original needed magic or exceptional Strength;
-  robbery takes coins but no items; none of the free-for-all's monsters goes
-  berserk; and a cancelled auction with no group rolled yet meets a fresh
+  robbery takes coins but no items; none of the free-for-all's monsters
+  fights on the party's side (SRD rules only); and a cancelled auction with no group rolled yet meets a fresh
   plaza group.
   [PODOL-1](SRD-DECISIONS.md#podol-1-2026-10-22-podol-plaza).
 - **Cadorna Textile House** (2026-10-24). Its monsters are SRD stat blocks; the

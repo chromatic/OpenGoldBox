@@ -1643,6 +1643,16 @@ void EncounterHost::side_with_party(std::size_t monster)
     }
 }
 
+void EncounterHost::set_staged_npc_byte(std::size_t monster, std::uint8_t npc_byte)
+{
+    if (monster < staged_enemies_.size())
+    {
+        auto &fighter = staged_enemies_[monster];
+        fighter.morale = npc_byte_morale(npc_byte);
+        fighter.npc_byte = npc_byte;
+    }
+}
+
 void EncounterHost::field_party_side_monsters()
 {
     std::vector<rules::Participant> enemies;

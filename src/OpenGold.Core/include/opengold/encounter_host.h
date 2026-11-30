@@ -128,6 +128,12 @@ class EncounterHost
     // set to 0x80: the nomads beside the party against the kobolds (ECL7:17
     // 0x9A74). It fights as the party's ally in the next COMBAT.
     void side_with_party(std::size_t monster);
+    // A script wrote the NPC byte of the staged monster `monster`, counted as
+    // side_with_party counts: its morale is the byte's (npc_byte_morale),
+    // and the original rules play the byte itself. Kobold Caves' trolls
+    // (ECL8:13 0xA12F) and the Pitt's free-for-all (ECL1:18 0xAD15) write
+    // 0xB2, a computer-run creature that never breaks.
+    void set_staged_npc_byte(std::size_t monster, std::uint8_t npc_byte);
 
     // The experience a creature record of the area awards: its conversion's,
     // or under rules that play the original's records, the record's own.

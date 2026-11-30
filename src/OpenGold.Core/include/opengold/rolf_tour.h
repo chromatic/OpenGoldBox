@@ -566,6 +566,13 @@ class RolfTourSession final : private TourHost
     // creature list running from the party's members to the monsters; none
     // for a member's place or past the staged monsters.
     [[nodiscard]] std::optional<std::size_t> staged_monster_index(unsigned index) const;
+    // The staged monster a Pool of Radiance LOAD CHARACTER made the current
+    // creature, whose record the script's character cells then write
+    // (eclmenu.pas, SpecialWriteZ1); none while a party member is current.
+    std::optional<std::size_t> current_staged_monster_;
+    // Applies what the script wrote into the current staged monster's NPC
+    // byte (0x6BB8) and side byte (0x6C0C) since the last call.
+    void write_staged_monster();
     // Norris's loot waits in his hideout once he has fallen (ECL8:29 0x9F9E),
     // but the cell that offers it (0x4A0F = 250, set as he falls) is one every
     // new script clears, so a party that left first never found it. While he
