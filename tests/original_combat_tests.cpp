@@ -7749,7 +7749,7 @@ void strength_items_give_their_strength()
         const auto c = original::combatant_from_record(record, gear);
         return std::pair{c.strength, c.exceptional_strength};
     };
-    constexpr std::array<std::uint8_t, 3> gauntlets{0, 0, 0x83}, girdle{0, 5, 0x85};
+    static constexpr std::array<std::uint8_t, 3> gauntlets{0, 0, 0x83}, girdle{0, 5, 0x85};
     for (const auto game : {secret_game, GoldBoxGame::pools_of_darkness,
                             GoldBoxGame::treasures_of_the_savage_frontier})
     {

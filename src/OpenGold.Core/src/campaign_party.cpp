@@ -3764,13 +3764,14 @@ std::optional<CoinExchange> CampaignParty::read_character(PartySlot slot, const 
     // Secret's write of okay (1) makes the member okay and in play, raising
     // the dead and the stoned alike (its SpecialWriteZ1): Derf's healing
     // after the staff does so (ECL2:52 8B42h).
+    // Only these games' scripts have the status cell to read.
     const bool secret = game == GoldBoxGame::secret_of_the_silver_blades;
+    const bool status_writable =
+        vga_engine(game) || game == GoldBoxGame::dark_queen_of_krynn || secret;
     const std::uint16_t okay = secret ? 1 : 0;
     const bool okay_written =
-        vm.variable(por::game_address(por::ecl_character_status, game)) == okay;
-    const bool stood_up =
-        (vga_engine(game) || game == GoldBoxGame::dark_queen_of_krynn || secret) &&
-        current.vitals.dead && hp > 0 && okay_written;
+        status_writable && vm.variable(por::game_address(por::ecl_character_status, game)) == okay;
+    const bool stood_up = current.vitals.dead && hp > 0 && okay_written;
     const bool unstoned =
         secret && okay_written && temple_service_helps(id, rules::TempleService::stone_to_flesh);
     if (hp > hit_point_maximum(id) || (current.vitals.dead && hp && !stood_up))
