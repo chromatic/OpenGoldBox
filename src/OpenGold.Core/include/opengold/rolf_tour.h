@@ -556,6 +556,10 @@ class RolfTourSession final : private TourHost
     void read_character() override;
     // Whether the script blanked the selected companion's record to send it away.
     [[nodiscard]] bool dismissed_companion() const;
+    // The staged monster a Pool of Radiance LOAD CHARACTER index names, its
+    // creature list running from the party's members to the monsters; none
+    // for a member's place or past the staged monsters.
+    [[nodiscard]] std::optional<std::size_t> staged_monster_index(unsigned index) const;
     [[nodiscard]] std::uint16_t native_cell_flags(unsigned x, unsigned y) const;
     void bind_pose(PartyPose pose);
     bool move_party(ExplorationCommand command) override;

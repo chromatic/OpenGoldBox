@@ -846,6 +846,7 @@ bool EncounterHost::resolve_combat(TourHost &tour, const rules::Snapshot &result
     staged_enemies_.clear();
     staged_art_.clear();
     staged_records_.clear();
+    party_side_monsters_.clear();
     staged_undead_loads_ = 0;
     staged_allies_.clear();
     staged_ally_art_.clear();
@@ -1320,6 +1321,7 @@ bool EncounterHost::fight(TourHost &tour, const EclRequest &request)
     {
         stage_mirror(tour);
     }
+    field_party_side_monsters();
     // New Phlan's own fights too: the city watch's, Tempus's priests'.
     if (!staged_enemies_.empty())
     {
@@ -1581,6 +1583,7 @@ void EncounterHost::ward_off()
     staged_enemies_.clear();
     staged_art_.clear();
     staged_records_.clear();
+    party_side_monsters_.clear();
     staged_undead_loads_ = 0;
 }
 
@@ -1589,6 +1592,7 @@ void EncounterHost::forget_staged()
     staged_enemies_.clear();
     staged_art_.clear();
     staged_records_.clear();
+    party_side_monsters_.clear();
     staged_undead_loads_ = 0;
     staged_allies_.clear();
     staged_ally_art_.clear();
@@ -1623,6 +1627,43 @@ void EncounterHost::turn(MemberId id, bool hostile)
     }
 }
 
+void EncounterHost::side_with_party(std::size_t monster)
+{
+    if (monster < staged_enemies_.size())
+    {
+        party_side_monsters_.insert(monster);
+    }
+}
+
+void EncounterHost::field_party_side_monsters()
+{
+    std::vector<rules::Participant> enemies;
+    std::vector<opengold::CombatArt> art;
+    std::vector<unsigned> records;
+    for (std::size_t n = 0; n < staged_enemies_.size(); ++n)
+    {
+        auto fighter = std::move(staged_enemies_[n]);
+        auto picture = std::move(staged_art_[n]);
+        if (party_side_monsters_.contains(n))
+        {
+            fighter.id = picture.entity =
+                static_cast<rules::EntityId>(opengold::first_ally_id + staged_allies_.size());
+            fighter.side = rules::Side::party;
+            staged_allies_.push_back(std::move(fighter));
+            staged_ally_art_.push_back(std::move(picture));
+            continue;
+        }
+        fighter.id = picture.entity = static_cast<rules::EntityId>(1000 + enemies.size());
+        enemies.push_back(std::move(fighter));
+        art.push_back(std::move(picture));
+        records.push_back(staged_records_[n]);
+    }
+    staged_enemies_ = std::move(enemies);
+    staged_art_ = std::move(art);
+    staged_records_ = std::move(records);
+    party_side_monsters_.clear();
+}
+
 void EncounterHost::begin_event() noexcept
 {
     encounter_outcome_.clear();
@@ -1653,6 +1694,7 @@ void EncounterHost::reset()
     staged_enemies_.clear();
     staged_art_.clear();
     staged_records_.clear();
+    party_side_monsters_.clear();
     staged_undead_loads_ = 0;
     encounter_menu_.reset();
     encounter_.reset();
@@ -1668,6 +1710,7 @@ void EncounterHost::forget_for_load()
     combat_request_ = 0;
     staged_enemies_.clear();
     staged_art_.clear();
+    party_side_monsters_.clear();
     staged_undead_loads_ = 0;
     staged_allies_.clear();
     staged_ally_art_.clear();
