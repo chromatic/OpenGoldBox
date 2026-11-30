@@ -834,6 +834,116 @@ void a_thief_backstabs_from_behind()
     }
 }
 
+// A member of the party's side may strike its own side, which the original
+// asks first ("Attack Ally", cbtacts.pas CheckAttackAlly). Yes tells the
+// scripts the party attacked its own (Snapshot::allies_attacked, the cell
+// 6E33h the nomads read) and turns each NPC still standing against it. The
+// monsters are never offered one another.
+void a_member_may_attack_an_ally()
+{
+    auto fight = arrange({{"Fighter", rules::Side::party, {3, 3}, creature(50)},
+                          {"Companion", rules::Side::party, {4, 3}, creature(50)},
+                          {"Kobold", rules::Side::opposition, {3, 4}, creature(50, 0)},
+                          {"Orc", rules::Side::opposition, {4, 4}, creature(50, 0)}},
+                         3);
+    auto &session = *fight.session;
+    until_turn_of(session, "Fighter");
+    check(offered(session, "melee", "Companion").has_value() && !session.snapshot().allies_attacked,
+          "A member may strike an ally beside it");
+    const auto companion = view_of(session.snapshot(), "Companion").id;
+    session.turn_against_party({companion});
+    const auto turned = session.snapshot();
+    check(turned.allies_attacked && view_of(turned, "Companion").side == rules::Side::opposition,
+          "Attacking an ally turns the NPC against the party, and the scripts hear of it");
+    check(session.submit(order(session, "melee", "Companion")), "The attack goes ahead");
+    play_until(
+        session,
+        [&](const std::string &actor)
+        {
+            if (actor == "Kobold" || actor == "Orc")
+            {
+                const auto other = actor == "Kobold" ? "Orc" : "Kobold";
+                check(!offered(session, "melee", other), "A monster is not offered another");
+            }
+            return order(session, "end");
+        },
+        [&]
+        {
+            return session.snapshot().round > 2;
+        });
+}
+
+// A round that ends with the party standing and no enemy able to fight asks
+// "Continue Battle" (combat.pas, EndOfRound): the win stands unless the party
+// fights on, when another round begins and a member the win woke is dying
+// again; the question comes back as that round ends.
+void the_party_may_continue_the_battle()
+{
+    auto weak = creature(2);
+    auto kobold = creature(1, 0);
+    kobold.attacks[0] = {2, 1, 1, 2};
+    bool won_with_one_dying = false;
+    for (std::uint64_t seed = 1; seed <= 40 && !won_with_one_dying; ++seed)
+    {
+        auto fight = arrange({{"Fighter", rules::Side::party, {2, 3}, creature(500)},
+                              {"Weak", rules::Side::party, {4, 3}, weak},
+                              {"Kobold", rules::Side::opposition, {3, 3}, kobold}},
+                             seed);
+        auto &session = *fight.session;
+        const auto weak_status = [&]
+        {
+            return view_of(session.snapshot(), "Weak").status;
+        };
+        play_until(
+            session,
+            [&](const std::string &actor)
+            {
+                if (actor == "Kobold" && offered(session, "melee", "Weak"))
+                {
+                    return order(session, "melee", "Weak");
+                }
+                if (actor == "Fighter" && weak_status() == "dying")
+                {
+                    return order(session, "melee", "Kobold");
+                }
+                return order(session, "end");
+            },
+            []
+            {
+                return false;
+            });
+        const auto won = session.snapshot();
+        if (won.outcome != rules::Outcome::victory || weak_status() != "unconscious")
+        {
+            continue;
+        }
+        won_with_one_dying = true;
+        check(won.battle_may_continue && session.legal_commands().size() == 1,
+              "With the field cleared the party is asked to continue the battle");
+        check(session.submit(order(session, "continue_battle")), "The party fights on");
+        const auto going_on = session.snapshot();
+        check(going_on.outcome == rules::Outcome::ongoing && !going_on.battle_may_continue &&
+                  going_on.round == won.round + 1 && weak_status() == "dying" &&
+                  logged(session, "The party fights on.") == 1,
+              "Fighting on starts a new round, the wounded member dying again");
+        play_until(
+            session,
+            [&](const std::string &)
+            {
+                return order(session, "end");
+            },
+            []
+            {
+                return false;
+            });
+        const auto asked_again = session.snapshot();
+        check(asked_again.outcome == rules::Outcome::victory && asked_again.battle_may_continue &&
+                  asked_again.round == going_on.round,
+              "The question comes back as that round ends");
+    }
+    check(won_with_one_dying, "Some fight is won with a member dying");
+}
+
 // A fighter among more level-0 enemies than its attacks sweeps through as
 // many as its level (cbtacts.pas, SweepAttack); a level-1 fighter does not.
 void a_fighter_sweeps_level_0_enemies()
@@ -3100,7 +3210,8 @@ void a_fight_without_attacks_ends_after_15_rounds()
         play_quietly(*fight.session, 0, 40);
         const auto ended = fight.session->snapshot();
         check(ended.outcome == rules::Outcome::victory && ended.round_limit_reached &&
-                  ended.round == 15 && view_of(ended, "Kobold").conscious,
+                  ended.round == 15 && view_of(ended, "Kobold").conscious &&
+                  !ended.battle_may_continue,
               "A fight with no attack ends won after its 15th round, the monster standing");
     }
     // An attack in round 5 puts the end off to 14 rounds after it, through
@@ -9291,6 +9402,8 @@ int main()
         leaving_an_enemy_draws_a_free_attack();
         delay_acts_later_in_the_round();
         a_thief_backstabs_from_behind();
+        the_party_may_continue_the_battle();
+        a_member_may_attack_an_ally();
         a_fighter_sweeps_level_0_enemies();
         bandage_needs_a_neighbor();
         readied_missiles_count();

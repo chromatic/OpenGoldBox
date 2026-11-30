@@ -332,6 +332,9 @@ struct CombatDemo::Impl
     unsigned encounters_{};
     std::string reward_id_;
     bool keep_quick_{};
+    bool ask_to_continue_{};
+    // The player let this fight's win stand (answer_continue).
+    bool continue_declined_{};
 };
 
 CombatDemo::CombatDemo(std::unique_ptr<RulesModule> module)
@@ -381,7 +384,7 @@ void CombatDemo::synchronize_party()
 
 void CombatDemo::finish_campaign_combat(Outcome outcome)
 {
-    if (outcome == Outcome::ongoing)
+    if (outcome == Outcome::ongoing || asking_to_continue())
     {
         return;
     }
@@ -425,6 +428,7 @@ void CombatDemo::install_combat(std::unique_ptr<CombatSession> next, std::string
     impl_->combat_ = std::move(next);
     impl_->campaign_combat_.emplace(std::move(ownership));
     impl_->reward_id_ = std::move(reward_id);
+    impl_->continue_declined_ = false;
     finish_campaign_combat(state.outcome);
 }
 
@@ -1132,7 +1136,7 @@ void CombatDemo::finish_combat()
         return;
     }
     const auto state = impl_->combat_->snapshot();
-    if (state.outcome == Outcome::ongoing)
+    if (state.outcome == Outcome::ongoing || asking_to_continue())
     {
         return;
     }
@@ -1270,6 +1274,42 @@ unsigned CombatDemo::script_variable(EclAddress address) const
 void CombatDemo::keep_quick(bool keep) noexcept
 {
     impl_->keep_quick_ = keep;
+}
+
+void CombatDemo::ask_to_continue(bool ask) noexcept
+{
+    impl_->ask_to_continue_ = ask;
+}
+
+bool CombatDemo::asking_to_continue() const
+{
+    return impl_->ask_to_continue_ && !impl_->continue_declined_ && impl_->combat_ &&
+           impl_->combat_->snapshot().battle_may_continue;
+}
+
+void CombatDemo::answer_continue(bool fight_on)
+{
+    if (!asking_to_continue())
+    {
+        return;
+    }
+    if (!fight_on)
+    {
+        impl_->continue_declined_ = true;
+        if (impl_->campaign_combat_)
+        {
+            finish_campaign_combat(Outcome::victory);
+        }
+        finish_combat();
+        return;
+    }
+    const auto offered = impl_->combat_->legal_commands();
+    const auto fight_on_command =
+        std::ranges::find(offered, std::string_view("continue_battle"), &Command::verb);
+    if (fight_on_command != offered.end())
+    {
+        submit(*fight_on_command);
+    }
 }
 
 const std::vector<std::uint8_t> &CombatDemo::battlefield_tiles() const

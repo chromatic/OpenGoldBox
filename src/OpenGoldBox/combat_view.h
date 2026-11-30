@@ -109,7 +109,10 @@ class CombatView : public godot::Control
             return {};
         }
         const auto &s = demo_.snapshot();
-        return s.outcome == opengold::rules::Outcome::ongoing ? std::nullopt : std::optional{s};
+        // A win the player may still fight on from is not over yet.
+        return s.outcome == opengold::rules::Outcome::ongoing || demo_->asking_to_continue()
+                   ? std::nullopt
+                   : std::optional{s};
     }
 
   protected:
@@ -235,6 +238,9 @@ class CombatView : public godot::Control
     std::string mode_{"move"}, error_;
     opengold::rules::EntityId aid_target_{};
     double ai_delay_{};
+    // How long the computer's creatures wait between actions (the Options
+    // screen's Combat speed), read as the fight opens.
+    double ai_pause_seconds_{};
     // The Flee button hands every party member to the flee policy until the
     // fight ends.
     bool flee_mode_{};
@@ -316,6 +322,11 @@ class CombatView : public godot::Control
     void attack_ally();
     void spare_ally();
     void ally_attack_input(const godot::Ref<godot::InputEvent> &event);
+    // The answers to "Continue Battle" (CombatDemo::answer_continue).
+    void continue_battle();
+    void end_battle();
+    void continue_battle_input(const godot::Ref<godot::InputEvent> &event);
+    void show_continue_question();
     void begin_nick();
     void nick_selected(std::int64_t index);
     void confirm_nick();

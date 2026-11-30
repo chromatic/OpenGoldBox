@@ -1479,6 +1479,25 @@ original does, from *Pool of Radiance*'s combat units (`combat.pas`,
 - **Down:** 0 Hit Points is unconscious, below 0 dying, more than 9 below 0
   dead. Bandage saves the first dying member. After a won fight the dying
   wake unconscious.
+- **Continue Battle.** When a round ends with the party standing and no enemy
+  able to fight, every game but the Buck Rogers ones asks whether to continue
+  the battle (`combat.pas`, EndOfRound; not after a quiet fight's round limit,
+  nor in Gateway's maze fights). Yes plays another round, to bandage the
+  dying, pick up what lies on the field or move; the dying the win would have
+  woken bleed on. The question comes back as each such round ends, and No
+  ends the fight won. The game asks it in a dialog (Continue battle or End
+  battle; Escape ends it); a check with no player, and any host that does not
+  ask (`CombatDemo::ask_to_continue`), takes the win at once. Played since
+  2026-11-30 (`rules::Snapshot::battle_may_continue`, the command
+  `continue_battle`).
+- **Attack Ally.** A member of the party's side may strike its own side
+  (`cbtacts.pas`, CheckAttackAlly). The game first asks "Attack Ally"; yes
+  sets ATTACKED_ALLIES (*Pool*'s cell 6E33h, which the nomads' camp reads
+  after each wave, ECL7:17), and every NPC still on its feet, a companion or
+  a creature fighting beside the party, turns hostile and drops its target.
+  The computer never attacks its own side, and the monsters are never offered
+  one another. Played since 2026-11-30; before, the original rules offered no
+  attack on the party's own side, so only the SRD fight could set the cell.
 - **Morale:** monsters only, from the record's morale and the share of Hit
   Points lost, and the group's; a broken monster flees or, when it cannot
   outrun its enemies and is not stupid, surrenders.
