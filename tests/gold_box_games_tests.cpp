@@ -658,6 +658,285 @@ void curse_opening_reaches_the_first_map()
           "The innkeeper speaks: " + diagnostics());
 }
 
+// A party of two fighters in Curse with `gold` added to its purse, past its
+// opening and free to go, on the player's own files.
+struct CurseFixture
+{
+    std::shared_ptr<opengold::CampaignParty> party;
+    opengold::por::RolfTourSession session;
+};
+
+std::unique_ptr<CurseFixture> curse_fixture(const std::filesystem::path &folder,
+                                            std::uint32_t gold = 0)
+{
+    using namespace opengold;
+    constexpr auto game = GoldBoxGame::curse_of_the_azure_bonds;
+    const auto content = load_original_content(folder, game);
+    const std::shared_ptr<const rules::CharacterRules> creation =
+        original::character_rules(original::default_aging, game);
+    auto party = std::make_shared<CampaignParty>(original::rules_module(content), creation);
+    for (unsigned n = 0; n < 2; ++n)
+    {
+        CharacterCreator creator(creation, 60 + n);
+        creator.select(rules::CreationField::race, "human");
+        creator.select(rules::CreationField::character_class, "fighter");
+        creator.name("Curse fixture " + std::to_string(n));
+        test::walk_original_creation(creator);
+        party->add_pc(creator.create_character());
+    }
+    auto wealth = party->state().wealth;
+    coins(wealth, Coin::gold) += gold;
+    party->set_wealth(wealth);
+    // Set up where it stays: the session is not moved once it plays.
+    auto fixture = std::make_unique<CurseFixture>(CurseFixture{party, load_campaign(folder, game)});
+    auto &session = fixture->session;
+    session.campaign_party(party);
+    for (int n = 0; n < 200 && !session.can_leave(); ++n)
+    {
+        if (session.snapshot().phase == por::TourPhase::running)
+        {
+            session.advance(1.0);
+        }
+        else if (session.snapshot().phase == por::TourPhase::awaiting_continue)
+        {
+            check(session.choose(session.snapshot().continue_ticket, 0),
+                  "Finish the Curse fixture's opening");
+        }
+        else if (session.snapshot().phase == por::TourPhase::treasure)
+        {
+            check(session.leave_treasure(session.snapshot().continue_ticket),
+                  "Leave the Curse fixture's opening treasure");
+        }
+    }
+    check(session.can_leave(), "The Curse fixture's opening ends");
+    return fixture;
+}
+
+// Runs the script on, past its words and piles, until it fights, shops or
+// ends; what it told on the way.
+std::string run_curse_script_on(opengold::por::RolfTourSession &session)
+{
+    using opengold::por::TourPhase;
+    std::string told;
+    for (int n = 0; n < 200; ++n)
+    {
+        const auto phase = session.snapshot().phase;
+        if (phase == TourPhase::running)
+        {
+            session.advance(1.0);
+        }
+        else if (phase == TourPhase::awaiting_continue)
+        {
+            told += session.snapshot().dialogue + "\n";
+            check(session.choose(session.snapshot().continue_ticket, 0), "The words go on");
+        }
+        else if (phase == TourPhase::treasure)
+        {
+            check(session.leave_treasure(session.snapshot().continue_ticket),
+                  "The party leaves the pile");
+        }
+        else
+        {
+            break;
+        }
+    }
+    return told + session.snapshot().dialogue;
+}
+
+// The Tilverton guards' first wave (ECL2:1 0x946E) sets cell 7EE6h: the
+// party that loses to them is thrown in jail, its fallen on their feet at 1
+// Hit Point, and one that wins stands its fallen up too (postcbt.pas,
+// DetermineCombatResults, PostCombatSummary).
+void curse_fights_may_be_lost_without_dying()
+{
+    using namespace opengold;
+    using por::TourPhase;
+    const auto folder = test::installed_game_folder(GoldBoxGame::curse_of_the_azure_bonds);
+    if (folder.empty())
+    {
+        std::cout << "Curse's files are not here; its fights lost without dying are not played.\n";
+        return;
+    }
+    for (const bool party_loses : {true, false})
+    {
+        auto fixture = curse_fixture(folder);
+        auto &session = fixture->session;
+        auto &party = *fixture->party;
+        test::TourAccess::run_from(session, 1, 0x946E);
+        (void)run_curse_script_on(session);
+        check(session.snapshot().phase == TourPhase::combat && session.pending_encounter(),
+              "The guards fight the party: " + session.snapshot().diagnostic);
+        check(session.script_variable(por::EclAddress{0x7EE6}) == 1,
+              "The guards' fight may be lost without dying");
+        // The fallen: every member when the party loses, the first when it wins.
+        const auto slots = party.state().slots;
+        for (std::size_t slot = 0; slot < (party_loses ? 2U : 1U); ++slot)
+        {
+            rules::HazardAttack knockout{0, 0, 0, party.member(slots[slot]).vitals.hit_points, {}};
+            knockout.automatic = true;
+            (void)party.hazard_attack(slots[slot], knockout);
+        }
+        rules::Snapshot outcome;
+        outcome.identity = party.identity();
+        outcome.outcome = party_loses ? rules::Outcome::defeat : rules::Outcome::victory;
+        for (std::size_t slot = 0; slot < 2; ++slot)
+        {
+            rules::CombatantView member;
+            member.id = slots[slot];
+            member.side = rules::Side::party;
+            member.hit_points = party.member(slots[slot]).vitals.hit_points;
+            member.persistent = party.member(slots[slot]).vitals;
+            outcome.combatants.push_back(member);
+        }
+        for (const auto &guard : session.pending_encounter()->enemies)
+        {
+            rules::CombatantView enemy;
+            enemy.id = guard.id;
+            enemy.side = rules::Side::opposition;
+            enemy.hit_points = party_loses ? 5 : 0;
+            enemy.dead = !party_loses;
+            outcome.combatants.push_back(enemy);
+        }
+        check(session.resolve_combat(outcome), "The guards' fight ends");
+        const auto told = run_curse_script_on(session);
+        check(session.snapshot().phase != TourPhase::defeated &&
+                  session.snapshot().diagnostic.empty(),
+              "Losing the guards' fight does not end the game: " + session.snapshot().diagnostic);
+        for (std::size_t slot = 0; slot < 2; ++slot)
+        {
+            const auto &vitals = party.member(slots[slot]).vitals;
+            check(!vitals.dead && vitals.hit_points >= 1, "Every member stands after the fight");
+        }
+        check(party.member(slots[0]).vitals.hit_points == 1,
+              "The fallen stand at 1 Hit Point, won or lost");
+        check(session.script_variable(por::EclAddress{0x7EE6}) == 0,
+              "The fight's end clears cell 7EE6h: phase " +
+                  std::to_string(static_cast<int>(session.snapshot().phase)) + ", " + told);
+        check(party_loses == (told.find("YOU ARE THROWN IN JAIL") != std::string::npos),
+              "The party that loses is thrown in jail, and only that one: " + told);
+    }
+    std::cout << "Curse's fights may be lost without dying.\n";
+}
+
+// Curse's shops ask the list price scaled by cell 7F6Dh (shop.pas): the
+// Tilverton shop (ECL2:1 0x83EC) saves 16, which the original left unset and
+// is the list price here; Zhentil Keep's 40h is four times it, Yulash's 8
+// half.
+void curse_shops_scale_their_prices()
+{
+    using namespace opengold;
+    using por::TourPhase;
+    check(original::curse_shop_price(100, 8) == 50 && original::curse_shop_price(100, 1) == 6 &&
+              original::curse_shop_price(100, 0x80) == 800 &&
+              original::curse_shop_price(100, 3) == 100 && original::curse_shop_price(0, 0x20) == 2,
+          "Curse's seven scales divide or multiply the list price; any other asks it");
+    const auto folder = test::installed_game_folder(GoldBoxGame::curse_of_the_azure_bonds);
+    if (folder.empty())
+    {
+        std::cout << "Curse's files are not here; its shop prices are not checked.\n";
+        return;
+    }
+    auto fixture = curse_fixture(folder, 10000);
+    auto &session = fixture->session;
+    auto &party = *fixture->party;
+    test::TourAccess::run_from(session, 1, 0x83EC);
+    (void)run_curse_script_on(session);
+    check(session.snapshot().phase == TourPhase::shopping && !session.shop_stock().empty(),
+          "The Tilverton shop opens: " + session.snapshot().diagnostic);
+    const auto item = session.shop_stock().front();
+    const std::uint32_t value = std::max<std::uint32_t>(item.stored.value, 1);
+    check(session.script_variable(por::EclAddress{0x7F6D}) == 16 &&
+              session.shop_price(item) == value,
+          "Scale 16 asks the list price");
+    check(session.leave_shop(session.snapshot().continue_ticket), "The party leaves the shop");
+    (void)run_curse_script_on(session);
+    check(session.can_leave(), "The shop's event ends: " + session.snapshot().diagnostic);
+    // The same shop, as Zhentil Keep's scale has it (ECL4:32 0x955D): the
+    // shop's cells as the script saves them, but 40h.
+    test::TourAccess::set_variable(session, por::EclAddress{0x7F6C}, 1);
+    test::TourAccess::set_variable(session, por::EclAddress{0x7FF6}, 1);
+    test::TourAccess::set_variable(session, por::EclAddress{0x7F6D}, 0x40);
+    test::TourAccess::run_from(session, 1, 0x83FE);
+    (void)run_curse_script_on(session);
+    check(session.snapshot().phase == TourPhase::shopping &&
+              session.shop_price(session.shop_stock().front()) == value * 4,
+          "Scale 40h asks four times the list price: phase " +
+              std::to_string(static_cast<int>(session.snapshot().phase)) + ", scale " +
+              std::to_string(session.script_variable(por::EclAddress{0x7F6D})) + ", price " +
+              (session.shop_stock().empty()
+                   ? std::string("none")
+                   : std::to_string(session.shop_price(session.shop_stock().front()))) +
+              " of " + std::to_string(value));
+    const auto before = party.purse_gold();
+    check(session.buy(session.snapshot().continue_ticket, 0),
+          "The party buys at four times: " + session.snapshot().diagnostic);
+    check(before - party.purse_gold() == value * 4, "The purse pays the scaled price");
+    std::cout << "Curse's shops scale their prices.\n";
+}
+
+// Curse's win (ECL6:67 0x93E7, PROGRAM 8) heals and raises every member
+// (eclvm.pas, EclProgram), so the party the win saves at once, which Load
+// game lists as "Winning party", is whole; and play goes on.
+void curse_win_restores_the_party()
+{
+    using namespace opengold;
+    using por::TourPhase;
+    constexpr auto game = GoldBoxGame::curse_of_the_azure_bonds;
+    const auto folder = test::installed_game_folder(game);
+    if (folder.empty())
+    {
+        std::cout << "Curse's files are not here; its win is not played.\n";
+        return;
+    }
+    auto fixture = curse_fixture(folder);
+    auto &session = fixture->session;
+    auto &party = *fixture->party;
+    const auto slots = party.state().slots;
+    rules::HazardAttack wound{0, 0, 0, 1, {}};
+    wound.automatic = true;
+    (void)party.hazard_attack(slots[0], wound);
+    rules::HazardAttack death{0, 0, 0, party.member(slots[1]).vitals.hit_points + 10, {}};
+    death.automatic = true;
+    (void)party.hazard_attack(slots[1], death);
+    check(party.member(slots[1]).vitals.dead &&
+              party.member(slots[0]).vitals.hit_points < party.hit_point_maximum(slots[0]),
+          "One member is wounded and one dead before the win");
+    test::TourAccess::run_from(session, 67, 0x93E7);
+    for (int n = 0; n < 50 && session.snapshot().phase == TourPhase::running; ++n)
+    {
+        session.advance(1.0);
+    }
+    check(session.snapshot().game_won && session.snapshot().phase == TourPhase::awaiting_continue,
+          "PROGRAM 8 wins the game: " + session.snapshot().diagnostic);
+    for (const auto id : {slots[0], slots[1]})
+    {
+        check(!party.member(id).vitals.dead &&
+                  party.member(id).vitals.hit_points == party.hit_point_maximum(id),
+              "The win heals and raises every member");
+    }
+    const auto creation = original::character_rules(original::default_aging, game);
+    const auto assets = campaign_asset_identity(folder);
+    const auto encode = [&]
+    {
+        return encode_campaign(party, nullptr, assets, game);
+    };
+    WinnerCapture capture;
+    const auto banked = capture.observe(true, false, party.state(), {encode, encode});
+    check(banked.has_value(), "The win is saved at once");
+    const auto saved = decode_campaign(*banked, *creation, party.rule_module(), assets, nullptr);
+    for (const auto id : {slots[0], slots[1]})
+    {
+        const auto loaded = std::ranges::find(saved.party.roster, id, &PartyMember::id);
+        check(loaded != saved.party.roster.end() && !loaded->vitals.dead &&
+                  loaded->vitals.hit_points == party.hit_point_maximum(id),
+              "The saved win loads with every member healed and raised");
+    }
+    check(session.continue_dialogue(session.snapshot().continue_ticket) &&
+              session.snapshot().phase != TourPhase::defeated,
+          "Play goes on after the win");
+    std::cout << "Curse's win restores the party.\n";
+}
+
 void shared_map_saves_reload(GoldBoxGame game)
 {
     using namespace opengold;
@@ -23617,6 +23896,9 @@ int main(int argc, char **argv)
         a_save_names_its_game();
         item_types_carry_their_properties();
         curse_opening_reaches_the_first_map();
+        curse_fights_may_be_lost_without_dying();
+        curse_shops_scale_their_prices();
+        curse_win_restores_the_party();
         shared_map_saves_reload(GoldBoxGame::curse_of_the_azure_bonds);
         shared_map_saves_reload(GoldBoxGame::secret_of_the_silver_blades);
         secret_opening_reaches_the_first_map();

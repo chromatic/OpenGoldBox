@@ -56,6 +56,10 @@ class ShopService
     // OpenGoldBox's shop on the party's square opens (SECRET-1).
     void open_own_shop(TownServiceHost &host);
     bool buy(TownServiceHost &host, std::uint64_t ticket, std::size_t item);
+    // What the open shop asks for `item`: its stored value, which Curse
+    // scales by the price scale its script saved (cell 7F6Dh, shop.pas).
+    [[nodiscard]] static std::uint32_t asking_price(const TownServiceHost &host,
+                                                    const Equipment &item);
     bool leave_shop(TownServiceHost &host, std::uint64_t ticket);
 
     // Whether the party left a shop since the last call: once the shop's

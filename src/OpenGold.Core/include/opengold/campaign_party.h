@@ -372,8 +372,10 @@ class CampaignParty
           rules::EquipmentOperation operation = rules::EquipmentOperation::equip);
     void unequip(MemberId id, std::uint64_t item);
     [[nodiscard]] rules::EquipmentInfo equipment_info(MemberId id, std::uint64_t item) const;
-    // The party's gold pays; the item goes to the member.
+    // The party's gold pays; the item goes to the member. The first asks
+    // the item's stored value, the second the shop's `price_gp`.
     void purchase(MemberId id, const por::Equipment &item);
+    void purchase(MemberId id, const por::Equipment &item, std::uint32_t price_gp);
     // The member picks up `item` for nothing, from a treasure. Throws when
     // it would take the member past its carrying capacity.
     void take_item(MemberId id, const por::Equipment &item);
@@ -608,6 +610,9 @@ class CampaignParty
     // Every living member's Hit Points to its maximum (Gateway's PROGRAM 12h);
     // true when any member was below it.
     [[nodiscard]] bool heal_living_members();
+    // Every member alive and well at its Hit Point maximum: the dead raised
+    // and statues freed, at no cost (Curse's win, eclvm.pas EclProgram 8).
+    void restore_every_member();
     // Up to `amount` Hit Points back to a living member, short of its
     // maximum (Treasures' Fix); the Hit Points given.
     [[nodiscard]] int restore_hit_points(MemberId id, int amount);

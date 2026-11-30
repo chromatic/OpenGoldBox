@@ -2,6 +2,7 @@
 #include "opengold/shop_service.h"
 #include "opengold/authored_items.h"
 #include "opengold/diagnostic_log.h"
+#include "opengold/original_rules.h"
 
 #include <algorithm>
 
@@ -117,6 +118,18 @@ void ShopService::shops(const PhlanResources *town, std::vector<opengold::ShopSi
     shop_stocks_ = std::move(stocks);
 }
 
+std::uint32_t ShopService::asking_price(const TownServiceHost &host, const Equipment &item)
+{
+    if (host.game() != GoldBoxGame::curse_of_the_azure_bonds)
+    {
+        return item.stored.value;
+    }
+    constexpr EclAddress price_scale{0x7F6D};
+    return opengold::original::curse_shop_price(
+        item.stored.value,
+        static_cast<std::uint8_t>(host.script_machine().variable(price_scale) & 0xFF));
+}
+
 void ShopService::enter_shop(TownServiceHost &host, std::uint64_t request)
 {
     shop_request_ = request;
@@ -143,7 +156,8 @@ bool ShopService::buy(TownServiceHost &host, std::uint64_t ticket, std::size_t i
         const auto before = host.held_items();
         try
         {
-            host.campaign()->purchase(host.campaign()->selected(), offered);
+            host.campaign()->purchase(host.campaign()->selected(), offered,
+                                      asking_price(host, offered));
             host.screen().diagnostic = "Bought " + offered.label();
         }
         catch (const std::exception &e)
@@ -156,7 +170,7 @@ bool ShopService::buy(TownServiceHost &host, std::uint64_t ticket, std::size_t i
         ++host.screen().revision;
         return true;
     }
-    const auto price = offered.stored.value;
+    const auto price = asking_price(host, offered);
     if (host.town_party().inventory.size() >= 16 || gold_value(host.town_party().wealth) < price)
     {
         host.screen().diagnostic = host.town_party().inventory.size() >= 16

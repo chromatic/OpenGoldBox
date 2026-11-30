@@ -244,6 +244,22 @@ and a save each know which tables they use.
   item (`RulesModule::cursed_item`, by the record's flag).
 - **The rakshasa** (its effect 130) struck by a quarrel of name word 135 is
   gone for good (`EffBanishByWeapon`).
+- **Fights the party may lose without dying:** with cell 7EE6h set (its
+  MIRROR_DUEL), a fight lost while anyone lives does not end the game: the
+  fallen stand at 1 Hit Point, also after a won fight, the fight's result is
+  80h, and the script goes on to jail, robbery, the brig, capture or Zhentil
+  Keep's court; the cell is cleared as any fight ends (`postcbt.pas`,
+  `DetermineCombatResults`, `PostCombatSummary`, `PostCombat`).
+- **Shop prices** are the list price scaled by cell 7F6Dh (`shop.pas`,
+  `ShopBuyMenu`): 1, 2, 4 and 8 a sixteenth to a half, 20h, 40h and 80h
+  twice to eight times. Zhentil Keep's shops ask four times, Phlan's and
+  Dagger Falls' to bond-bearers four, Ashabenford's and Voonlar's twice,
+  Yulash's half. Selling is unchanged: the original pays half the item's
+  value whatever the scale (`viewchar.pas`, `SellItem`); OpenGoldBox's sale
+  price is SELL-1's, by the list price.
+- **The win** (PROGRAM 8 after Tyranthraxus falls) heals and raises every
+  member, losing nothing (`eclvm.pas`, `EclProgram`); the party is saved at
+  once as the winning party, and play goes on (DEVIATIONS.md).
 
 ## Secret of the Silver Blades
 
@@ -2287,6 +2303,7 @@ scales Hit Points takes only the table's to-hit and Armor Class.
 | *Secret*, *Pools of Darkness* and *Treasures:* Spiritual Hammer readies its hammer when no weapon is readied, but its search for the new hammer steps past it, so it never readies it (`effhndlr.pas`, `EffSpiritualHammer`) | Readied to the empty hand |
 | *Pools of Darkness* and *Treasures:* LOAD MONSTER keeps a monster's scaled Hit Points in a byte, so Adept or Champion wraps a monster of more than 204 or 170 around to a few (`eclvm.pas`, `EclLoadMonster`) | No wrap |
 | *Curse*, *Gateway* and *Treasures:* training picks the class whose next level needs the most experience, but reads every class at the level of the last one it looked at (TrainingMenu) | Each class at its own level |
+| *Curse:* a shop's price scale (cell 7F6Dh) other than its seven named values, such as the 16 Tilverton's and Shadowdale's shops save, leaves the price unset, so the shop charges what the last price was while it lists the item's value (`shop.pas`, `ShopBuyMenu`) | The listed value is charged |
 | *Curse:* Hold Monster holds only what Hold Person can, as the spell its resolver exempts from the creature-type rule is Dimension Door (0x53) and not Hold Monster (0x5E) (`ovr023`, `MultiTargetedSpell`) | Any creature |
 | *Curse:* a shambling mound struck by electricity rolls 1d8, throws the roll away and gains 8 Hit Points (`ovr013`, its absorbing of lightning) | It gains the 1d8 |
 | *Curse:* an owlbear's hug pins its victim, but the squeeze that should follow is in no list of the effects the fight calls, so it never hurts (`ovr014`, `AffectOwlbearHugRoundAttack`) | It squeezes for 2d8 each turn |
