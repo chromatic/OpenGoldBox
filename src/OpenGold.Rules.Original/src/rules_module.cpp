@@ -18,6 +18,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <charconv>
 #include <functional>
 #include <limits>
@@ -729,6 +730,16 @@ class OriginalModule final : public RulesModule
                                RandomState &random_state) const override;
     [[nodiscard]] std::vector<CampAction> scroll_actions(const CharacterSheet &, const VitalState &,
                                                          std::string_view scroll) const override;
+    void use_original_scroll(const CharacterSheet &user, VitalState &user_state,
+                             const CharacterSheet &target, VitalState &target_state,
+                             std::string_view scroll, std::string_view action,
+                             RandomState &random_state) const override;
+    void use_original_party_scroll(const CharacterSheet &user, VitalState &user_state,
+                                   std::span<CampTarget> party, std::string_view scroll,
+                                   std::string_view action,
+                                   RandomState &random_state) const override;
+    [[nodiscard]] CampSpellOutcome camp_spell_outcome(const CharacterSheet &caster,
+                                                      std::string_view action) const override;
     [[nodiscard]] std::optional<unsigned>
     copyable_spell_level(const CharacterSheet &, std::string_view spell) const override;
     [[nodiscard]] std::vector<ScrollCopy> scroll_copies(const CharacterSheet &, const VitalState &,
@@ -2014,10 +2025,39 @@ void OriginalModule::refuse_romance(CharacterSheet &sheet, VitalState &state)
                       });
 }
 
+namespace
+{
+// The experience Pool of Radiance leaves a drained member (effhndlr.pas,
+// DrainLevels): what the level it is left at needs, in the class of its
+// highest level whose table asks the most for it (the later class on a tie);
+// none at the first level.
+unsigned pool_drained_experience(const CharacterSheet &after)
+{
+    const auto &levels = original_numbers(after).class_levels;
+    int highest = 0, kept = 0;
+    for (std::size_t at = 0; at < class_slot_count; ++at)
+    {
+        const int level = levels[at];
+        const int needed = level > 1 ? experience_for_level(static_cast<ClassSlot>(at), level,
+                                                            GoldBoxGame::pool_of_radiance)
+                                           .value_or(0)
+                                     : 0;
+        if (level >= highest && needed >= kept)
+        {
+            highest = level;
+            kept = needed;
+        }
+    }
+    return static_cast<unsigned>(kept);
+}
+} // namespace
+
 // Restoration leaves the experience the member had when it lost only the
 // level given back, else what the restored level needs (magic.pas,
-// SpellRestoration). A drain here takes no experience, so the member keeps
-// its own, raised to the restored level's when that is more.
+// SpellRestoration). A drain in Pool of Radiance leaves the least experience
+// of the level the member is left at (pool_drained_experience); in the
+// later games it takes none, so the member keeps its own, raised to the
+// restored level's when that is more.
 unsigned OriginalModule::experience_after_lasting_change(const CharacterSheet &after,
                                                          const AdvancementChoice &change,
                                                          unsigned experience) const
@@ -2025,6 +2065,10 @@ unsigned OriginalModule::experience_after_lasting_change(const CharacterSheet &a
     if (const auto loss = decode_native_drain(change.rules_data))
     {
         return loss->experience;
+    }
+    if (game_of(after.identity) == GoldBoxGame::pool_of_radiance && decode_drain(change.rules_data))
+    {
+        return pool_drained_experience(after);
     }
     const auto given_back = decode_restoration(change.rules_data);
     if (!given_back)
@@ -2981,6 +3025,265 @@ HazardAttackResult OriginalModule::hazard_attack(VitalState &state, const Charac
     return result;
 }
 
+namespace
+{
+// Whether a game's camp casts a spell whose effect carries into the next
+// fight: Pool of Radiance's refuses only a spell of no camp target
+// (magic.pas, CastSpell), so its Blink too; the later games' a spell their
+// table keeps for fights.
+bool casts_effect_in_camp(const Spell &known, GoldBoxGame game)
+{
+    return game == GoldBoxGame::pool_of_radiance ? known.camp_target != 0 : known.when != 1;
+}
+
+bool listed(std::span<const int> numbers, int number)
+{
+    return std::ranges::find(numbers, number) != numbers.end();
+}
+
+// A spell whose effect goes on a member for the next fight, or which works
+// on a member's effects: the game's spells for a fight cast in camp, and
+// Pool of Radiance's Spiritual Hammer and Dispel Magic.
+bool effect_spell(int number, GoldBoxGame game)
+{
+    const bool pool_effect = game == GoldBoxGame::pool_of_radiance &&
+                             (number == spiritual_hammer_spell || number == cleric_dispel_magic ||
+                              number == magic_user_dispel_magic);
+    const auto *known = spell(number, game);
+    return pool_effect ||
+           (known && listed(camp_effect_spells, number) && casts_effect_in_camp(*known, game));
+}
+
+// Whether a camp action casts the spell on one member (the party's spells
+// are cast by use_party_camp_action): the cures, the spells for a fight,
+// Detect Magic, and Pool of Radiance's own (pool_camp_spells).
+bool cast_on_one_in_camp(int number, GoldBoxGame game)
+{
+    if (effect_spell(number, game))
+    {
+        return spell(number, game)->camp_target != party_target;
+    }
+    return listed(camp_spells, number) || sight_spell(number) ||
+           (game == GoldBoxGame::pool_of_radiance && listed(pool_camp_spells, number));
+}
+
+// A spell read from a scroll in camp (viewchar.pas, UseItem): in Pool of
+// Radiance one its camp casts, and its Restoration, but never Animate Dead,
+// which OpenGoldBox keeps for fights (the user's decision, 2026-11-30).
+bool read_in_camp(int number, GoldBoxGame game)
+{
+    constexpr int animate_dead = 36;
+    if (game != GoldBoxGame::pool_of_radiance || number == animate_dead)
+    {
+        return false;
+    }
+    const auto *known = spell(number, game);
+    const bool for_party = known && known->camp_target == party_target &&
+                           listed(camp_effect_spells, number) && casts_effect_in_camp(*known, game);
+    return for_party || number == pool_restoration || cast_on_one_in_camp(number, game);
+}
+
+// Whether the member a camp spell is aimed at may take it: a raising spell
+// one dead who may come back, a poison spell one poison killed, any other
+// cure, or a spell on a member's effects, one alive; a spell on the caster
+// aims at no one.
+void check_camp_target(const CharacterSheet &target, const VitalState &target_state, int number,
+                       GoldBoxGame game)
+{
+    if (effect_spell(number, game))
+    {
+        if (target_state.dead)
+        {
+            throw std::runtime_error("That spell cannot be cast now");
+        }
+        return;
+    }
+    if (!listed(camp_spells, number) && number != pool_restoration)
+    {
+        return;
+    }
+    const bool raising = number == raise_dead || number == resurrection;
+    const bool unpoisoning = number == neutralize_poison || number == druid_neutralize_poison;
+    constexpr int elf = static_cast<int>(Race::elf);
+    if (raising && (!target_state.dead || original_numbers(target).race == elf ||
+                    target.scores[Ability::constitution] <= 0))
+    {
+        throw std::runtime_error("Raise Dead cannot bring this member back");
+    }
+    const bool slowing = number == slow_poison;
+    if (!raising && target_state.dead &&
+        !((unpoisoning || slowing) && has_any(target, target_state, poison_codes)))
+    {
+        throw std::runtime_error("The dead cannot be healed");
+    }
+}
+
+// A cure cast in camp on its target (magic.pas, its spells): see
+// OriginalModule::camp_actions.
+void cure_in_camp(const CharacterSheet &target, VitalState &target_state, int number, int level,
+                  RandomState &random_state)
+{
+    const auto game = game_of(target.identity);
+    const auto roll_8s = [&](int dice)
+    {
+        int total = 0;
+        for (int die = 0; die < dice; ++die)
+        {
+            total += roll_die(random_state, 8);
+        }
+        return total;
+    };
+    switch (number)
+    {
+    case raise_dead:
+        // Raised with poison and the animation of the dead taken away
+        // (Curse's SpellRaiseDead).
+        target_state.dead = false;
+        target_state.hit_points = 1;
+        (void)cure(target, target_state, poison_codes);
+        return;
+    case resurrection:
+        // Raised with every Hit Point and its poison gone, losing nothing
+        // (magic.pas, SpellResurrection).
+        (void)cure(target, target_state, poison_codes);
+        stand_unpoisoned(target, target_state);
+        target_state.hit_points = target.hit_points;
+        return;
+    case neutralize_poison:
+    case druid_neutralize_poison:
+        if (cure(target, target_state, poison_codes) && target_state.dead)
+        {
+            stand_unpoisoned(target, target_state);
+        }
+        return;
+    case cure_blindness:
+        (void)cure(target, target_state, std::array{blind});
+        return;
+    case restoration:
+    case pool_restoration:
+        // Marked for the level the game gives back (lasting_changes); on one
+        // with no level drained it does nothing, as the original's.
+        if (restoration_of(target))
+        {
+            change_conditions(target, target_state,
+                              [](std::vector<Effect> &effects)
+                              {
+                                  if (std::ranges::find(effects, restoring, &Effect::code) ==
+                                      effects.end())
+                                  {
+                                      effects.push_back({restoring, 0, 0, false});
+                                  }
+                              });
+        }
+        return;
+    case slow_poison:
+        hold_poison_back(level, target, target_state);
+        return;
+    case stone_to_flesh:
+        // A statue comes back okay at 1 Hit Point (magic.pas,
+        // SpellStoneToFlesh); on a member of flesh the spell is spent.
+        if (target_state.description == stoned_description)
+        {
+            target_state.description.clear();
+            target_state.hit_points = 1;
+        }
+        return;
+    case cure_disease:
+    case druid_cure_disease:
+        (void)cure(target, target_state, disease_codes(game));
+        return;
+    case remove_curse:
+    case 504:
+    case magic_user_remove_curse:
+        (void)cure(target, target_state, std::array{bestow_curse});
+        return;
+    case heal:
+    case barkskin:
+    {
+        auto cured = disease_codes(game);
+        cured.insert(cured.end(), {blind, feebleminded});
+        (void)cure(target, target_state, cured);
+        const int short_of = roll_die(random_state, 4);
+        if (target_state.hit_points + short_of <= target.hit_points)
+        {
+            target_state.hit_points = target.hit_points - short_of;
+        }
+        return;
+    }
+    default:
+        break;
+    }
+    const bool one_die = number == cure_light_wounds || number == druid_cure_light_wounds;
+    const int healed = one_die                         ? roll_8s(1)
+                       : number == cure_serious_wounds ? roll_8s(2) + 1
+                                                       : roll_8s(3) + 3;
+    target_state.hit_points = std::min(target_state.hit_points + healed, target.hit_points);
+}
+
+// A spell cast on one member out of a fight, by a caster of `level`, its
+// memorized copy or its scroll's spell already spent: a spell on the caster
+// goes on the caster, whomever it was aimed at. Detect Magic, Friends and
+// Find Traps lay nothing here; the campaign keeps their effects
+// (camp_spell_outcome).
+void cast_on_one(const CharacterSheet &user, VitalState &user_state, const CharacterSheet &target,
+                 VitalState &target_state, int number, int level, RandomState &random_state)
+{
+    const auto game = game_of(user.identity);
+    if (number == cleric_dispel_magic || number == magic_user_dispel_magic)
+    {
+        dispel_in_camp(level, target, target_state, random_state);
+        return;
+    }
+    if (effect_spell(number, game))
+    {
+        const bool on_caster = spell(number, game)->camp_target == 1;
+        lay_camp_effect(user, level, on_caster ? user : target,
+                        on_caster ? user_state : target_state, number, random_state);
+        return;
+    }
+    if (number == enlarge || number == reduce || number == strength_spell)
+    {
+        strengthen_in_camp(user, level, target, target_state, number, random_state);
+        return;
+    }
+    if (listed(camp_spells, number) || number == pool_restoration)
+    {
+        cure_in_camp(target, target_state, number, level, random_state);
+    }
+}
+
+// A party's spell cast in camp on every living member, Haste on as many as
+// the caster's level.
+void cast_on_party(const CharacterSheet &user, std::span<CampTarget> party, int number, int level,
+                   RandomState &random_state)
+{
+    constexpr int haste = 48;
+    int left_to_hasten = level;
+    for (auto &member : party)
+    {
+        if (member.state.get().dead || (number == haste && left_to_hasten-- <= 0))
+        {
+            continue;
+        }
+        lay_camp_effect(user, level, member.sheet.get(), member.state.get(), number, random_state);
+    }
+}
+
+// A spell's number from an action's "cast:" and the spell's id.
+std::optional<int> cast_number(std::string_view action, GoldBoxGame game)
+{
+    return action.starts_with(cast_prefix) ? spell_number(action.substr(cast_prefix.size()), game)
+                                           : std::nullopt;
+}
+
+// A scroll action's id: the spell's place on the scroll (its record's spell
+// byte), a colon and the camp action that casts the spell ("0:cast:...").
+std::string scroll_action_id(std::size_t at, int number)
+{
+    return std::to_string(at) + ":" + std::string(cast_prefix) + spell_id(number);
+}
+} // namespace
+
 // Casting in camp (camp.pas, NoncombatCastMenu): Cure Light Wounds heals a
 // member 1d8, and Curse's Cure Serious and Cure Critical Wounds 2d8+1 and
 // 3d8+3; Curse's Raise Dead brings back a dead member who is no elf and has
@@ -3031,10 +3334,23 @@ std::vector<CampAction> OriginalModule::camp_actions(const CharacterSheet &sheet
                                false});
         }
     }
+    if (game == GoldBoxGame::pool_of_radiance)
+    {
+        for (const int number : pool_camp_spells)
+        {
+            if (std::ranges::find(left, number) != left.end())
+            {
+                actions.push_back(
+                    {std::string(cast_prefix) + spell_id(number),
+                     {"Cast {spell}", {{"spell", std::string(spell(number, game)->name), true}}},
+                     false});
+            }
+        }
+    }
     for (const int number : camp_effect_spells)
     {
         const auto *known = spell(number, game);
-        if (std::ranges::find(left, number) != left.end() && known->when != 1)
+        if (std::ranges::find(left, number) != left.end() && casts_effect_in_camp(*known, game))
         {
             actions.push_back({std::string(cast_prefix) + spell_id(number),
                                {"Cast {spell}", {{"spell", std::string(known->name), true}}},
@@ -3129,153 +3445,17 @@ void OriginalModule::use_camp_action(const CharacterSheet &user, VitalState &use
         }
         return;
     }
-    const auto number =
-        action.starts_with(cast_prefix)
-            ? spell_number(action.substr(cast_prefix.size()), game_of(user.identity))
-            : std::nullopt;
+    const auto number = cast_number(action, game);
     const auto left = spells_left(user, user_state);
-    if (number && std::ranges::find(camp_effect_spells, *number) != camp_effect_spells.end())
-    {
-        const auto *known = spell(*number, game);
-        if (std::ranges::find(left, *number) == left.end() || user_state.dead ||
-            target_state.dead || known->when == 1 || known->camp_target == party_target)
-        {
-            throw std::runtime_error("That spell cannot be cast now");
-        }
-        spend_spell(user, user_state, *number);
-        // A spell on the caster goes on the caster, whomever it was aimed at.
-        const bool on_caster = known->camp_target == 1;
-        lay_camp_effect(user, on_caster ? user : target, on_caster ? user_state : target_state,
-                        *number, random_state);
-        return;
-    }
-    if (number && sight_spell(*number))
-    {
-        if (std::ranges::find(left, *number) == left.end() || user_state.dead)
-        {
-            throw std::runtime_error("That spell cannot be cast now");
-        }
-        spend_spell(user, user_state, *number);
-        return;
-    }
-    if (!number || std::ranges::find(camp_spells, *number) == camp_spells.end() ||
+    if (!number || !cast_on_one_in_camp(*number, game) ||
         std::ranges::find(left, *number) == left.end() || user_state.dead)
     {
         throw std::runtime_error("That spell cannot be cast now");
     }
-    const bool raising = *number == raise_dead || *number == resurrection;
-    const bool unpoisoning = *number == neutralize_poison || *number == druid_neutralize_poison;
-    constexpr int elf = static_cast<int>(Race::elf);
-    if (raising && (!target_state.dead || original_numbers(target).race == elf ||
-                    target.scores[Ability::constitution] <= 0))
-    {
-        throw std::runtime_error("Raise Dead cannot bring this member back");
-    }
-    const bool slowing = *number == slow_poison;
-    if (!raising && target_state.dead &&
-        !((unpoisoning || slowing) && has_any(target, target_state, poison_codes)))
-    {
-        throw std::runtime_error("The dead cannot be healed");
-    }
+    check_camp_target(target, target_state, *number, game);
     spend_spell(user, user_state, *number);
-    const auto roll_8s = [&](int dice)
-    {
-        int total = 0;
-        for (int die = 0; die < dice; ++die)
-        {
-            total += roll_die(random_state, 8);
-        }
-        return total;
-    };
-    switch (*number)
-    {
-    case raise_dead:
-        // Raised with poison and the animation of the dead taken away
-        // (Curse's SpellRaiseDead).
-        target_state.dead = false;
-        target_state.hit_points = 1;
-        (void)cure(target, target_state, poison_codes);
-        return;
-    case resurrection:
-        // Raised with every Hit Point and its poison gone, losing nothing
-        // (magic.pas, SpellResurrection).
-        (void)cure(target, target_state, poison_codes);
-        stand_unpoisoned(target, target_state);
-        target_state.hit_points = target.hit_points;
-        return;
-    case neutralize_poison:
-    case druid_neutralize_poison:
-        if (cure(target, target_state, poison_codes) && target_state.dead)
-        {
-            stand_unpoisoned(target, target_state);
-        }
-        return;
-    case cure_blindness:
-        (void)cure(target, target_state, std::array{blind});
-        return;
-    case restoration:
-        // Marked for the level the game gives back (lasting_changes); on one
-        // with no level drained it does nothing, as the original's.
-        if (restoration_of(target))
-        {
-            change_conditions(target, target_state,
-                              [](std::vector<Effect> &effects)
-                              {
-                                  if (std::ranges::find(effects, restoring, &Effect::code) ==
-                                      effects.end())
-                                  {
-                                      effects.push_back({restoring, 0, 0, false});
-                                  }
-                              });
-        }
-        return;
-    case slow_poison:
-        hold_poison_back(user, target, target_state);
-        return;
-    case stone_to_flesh:
-        // A statue comes back okay at 1 Hit Point (magic.pas,
-        // SpellStoneToFlesh); on a member of flesh the spell is spent.
-        if (target_state.description == stoned_description)
-        {
-            target_state.description.clear();
-            target_state.hit_points = 1;
-        }
-        return;
-    case enlarge:
-    case reduce:
-    case strength_spell:
-        strengthen_in_camp(user, target, target_state, *number, random_state);
-        return;
-    case cure_disease:
-    case druid_cure_disease:
-        (void)cure(target, target_state, disease_codes(game));
-        return;
-    case remove_curse:
-    case 504:
-    case magic_user_remove_curse:
-        (void)cure(target, target_state, std::array{bestow_curse});
-        return;
-    case heal:
-    case barkskin:
-    {
-        auto cured = disease_codes(game);
-        cured.insert(cured.end(), {blind, feebleminded});
-        (void)cure(target, target_state, cured);
-        const int short_of = roll_die(random_state, 4);
-        if (target_state.hit_points + short_of <= target.hit_points)
-        {
-            target_state.hit_points = target.hit_points - short_of;
-        }
-        return;
-    }
-    default:
-        break;
-    }
-    const bool one_die = *number == cure_light_wounds || *number == druid_cure_light_wounds;
-    const int healed = one_die                          ? roll_8s(1)
-                       : *number == cure_serious_wounds ? roll_8s(2) + 1
-                                                        : roll_8s(3) + 3;
-    target_state.hit_points = std::min(target_state.hit_points + healed, target.hit_points);
+    cast_on_one(user, user_state, target, target_state, *number,
+                camp_caster_level(user, *spell(*number, game)), random_state);
 }
 
 namespace
@@ -3407,7 +3587,8 @@ void OriginalModule::drink_potion(const CharacterSheet &sheet, VitalState &state
     }
     if (item_power(item, content_.game) == 195)
     {
-        lay_camp_effect(sheet, sheet, state, 195, random_state);
+        lay_camp_effect(sheet, camp_caster_level(sheet, *spell(195, content_.game)), sheet, state,
+                        195, random_state);
         return;
     }
     const bool ointment = item_power(item, content_.game) == keoghtums_ointment;
@@ -3436,27 +3617,145 @@ void OriginalModule::use_party_camp_action(const CharacterSheet &user, VitalStat
     const auto left = spells_left(user, user_state);
     if (!number || std::ranges::find(camp_effect_spells, *number) == camp_effect_spells.end() ||
         std::ranges::find(left, *number) == left.end() || user_state.dead ||
-        spell(*number, game)->camp_target != party_target || spell(*number, game)->when == 1)
+        spell(*number, game)->camp_target != party_target ||
+        !casts_effect_in_camp(*spell(*number, game), game))
     {
         throw std::runtime_error("That spell cannot be cast now");
     }
     spend_spell(user, user_state, *number);
-    constexpr int haste = 48;
-    int left_to_hasten = camp_caster_level(user, *spell(*number, game));
-    for (auto &member : party)
+    cast_on_party(user, party, *number, camp_caster_level(user, *spell(*number, game)),
+                  random_state);
+}
+
+// The spells a member may read from a scroll it carries outside a fight
+// (viewchar.pas, UseItemMenu and UseItem; magic.pas, AddScrollSpells): in
+// Pool of Radiance, one awake and alive, a scroll readable (known, or by
+// Read Magic, or a cleric's scroll for a cleric) that the campaign has
+// readied, and each spell on it the camp casts (read_in_camp), on the party
+// for a party's spell.
+std::vector<CampAction> OriginalModule::scroll_actions(const CharacterSheet &sheet,
+                                                       const VitalState &state,
+                                                       std::string_view scroll) const
+{
+    const auto record = por::item_of_original_key(scroll);
+    if (!sheet.original || !record || record->type >= content_.item_types.size() || state.dead ||
+        state.hit_points <= 0 || state.description == stoned_description)
     {
-        if (member.state.get().dead || (*number == haste && left_to_hasten-- <= 0))
+        return {};
+    }
+    constexpr int read_magic = 16, cleric_scroll = 12;
+    const int slot = content_.item_types[record->type].worn_location;
+    const bool cleric = level_in(sheet.original->class_levels, ClassSlot::cleric) > 0;
+    const bool readable = record->hidden_name_words == 0 ||
+                          condition(conditions_of(sheet, state), read_magic) ||
+                          (cleric && slot == cleric_scroll);
+    if (slot < 11 || slot > 13 || !readable)
+    {
+        return {};
+    }
+    const auto game = game_of(sheet.identity);
+    std::vector<CampAction> actions;
+    for (std::size_t at = 0; at < record->effect_codes.size(); ++at)
+    {
+        const int number = canonical_spell(record->effect_codes[at] & 0x7F, game);
+        const auto *known = spell(number, game);
+        if (record->effect_codes[at] == 0 || !known || !read_in_camp(number, game))
         {
             continue;
         }
-        lay_camp_effect(user, member.sheet.get(), member.state.get(), *number, random_state);
+        actions.push_back({scroll_action_id(at, number),
+                           {"Cast {spell}", {{"spell", std::string(known->name), true}}},
+                           known->camp_target == party_target});
     }
+    return actions;
 }
 
-std::vector<CampAction> OriginalModule::scroll_actions(const CharacterSheet &, const VitalState &,
-                                                       std::string_view) const
+namespace
 {
-    return {};
+// The spell a scroll action reads, when the scroll offers it.
+int scroll_spell(std::span<const CampAction> offered, std::string_view action, GoldBoxGame game)
+{
+    const auto separator = action.find(':');
+    const auto number = separator == std::string_view::npos
+                            ? std::nullopt
+                            : cast_number(action.substr(separator + 1), game);
+    if (!number || std::ranges::find(offered, action, &CampAction::id) == offered.end())
+    {
+        throw std::runtime_error("That spell cannot be read from the scroll now");
+    }
+    return *number;
+}
+} // namespace
+
+void OriginalModule::use_original_scroll(const CharacterSheet &user, VitalState &user_state,
+                                         const CharacterSheet &target, VitalState &target_state,
+                                         std::string_view scroll, std::string_view action,
+                                         RandomState &random_state) const
+{
+    const auto game = game_of(user.identity);
+    const int number = scroll_spell(scroll_actions(user, user_state, scroll), action, game);
+    if (spell(number, game)->camp_target == party_target)
+    {
+        throw std::runtime_error("That spell is read on the party");
+    }
+    check_camp_target(target, target_state, number, game);
+    cast_on_one(user, user_state, target, target_state, number, scroll_caster_level, random_state);
+}
+
+void OriginalModule::use_original_party_scroll(const CharacterSheet &user, VitalState &user_state,
+                                               std::span<CampTarget> party, std::string_view scroll,
+                                               std::string_view action,
+                                               RandomState &random_state) const
+{
+    const auto game = game_of(user.identity);
+    const int number = scroll_spell(scroll_actions(user, user_state, scroll), action, game);
+    if (spell(number, game)->camp_target != party_target)
+    {
+        throw std::runtime_error("That spell is read on one member");
+    }
+    cast_on_party(user, party, number, scroll_caster_level, random_state);
+}
+
+// What Pool of Radiance's spells cast or read in camp leave the campaign
+// (magic.pas, their spells; charhlp.pas, the item label): magic items marked
+// while Detect Magic lasts, a cleric's 10 minutes or a magic-user's 2 a
+// level; Friends' Charisma for a minute a level; Find Traps' 30 minutes;
+// and Spiritual Hammer's hammer, unreadied. A scroll's spell is cast at the
+// sixth level.
+CampSpellOutcome OriginalModule::camp_spell_outcome(const CharacterSheet &caster,
+                                                    std::string_view action) const
+{
+    const auto game = game_of(caster.identity);
+    const auto separator = action.find(':');
+    const bool from_scroll = separator != std::string_view::npos && separator > 0 &&
+                             std::isdigit(static_cast<unsigned char>(action.front()));
+    const auto number = cast_number(from_scroll ? action.substr(separator + 1) : action, game);
+    if (game != GoldBoxGame::pool_of_radiance || !number || !caster.original)
+    {
+        return {};
+    }
+    const auto &known = *spell(*number, game);
+    const int level = from_scroll ? scroll_caster_level : camp_caster_level(caster, known);
+    const std::chrono::minutes lasting{known.minutes_fixed + known.minutes_per_level * level};
+    CampSpellOutcome outcome;
+    if (sight_spell(*number))
+    {
+        outcome.detect_magic = lasting;
+    }
+    if (*number == friends_spell)
+    {
+        outcome.friends = lasting;
+    }
+    if (*number == find_traps_spell)
+    {
+        outcome.find_traps = lasting;
+    }
+    if (*number == spiritual_hammer_spell)
+    {
+        outcome.gained = GainedItem{por::original_item_key(spiritual_hammer_record(game)),
+                                    "Spiritual Hammer", false};
+    }
+    return outcome;
 }
 
 // A spell's level when it may go into the member's book: one not in it, of a

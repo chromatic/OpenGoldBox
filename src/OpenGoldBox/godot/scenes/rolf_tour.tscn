@@ -278,6 +278,13 @@ visible = false
 custom_minimum_size = Vector2(130, 40)
 layout_mode = 2
 
+[node name="DetectMagic" type="Button" parent="Layout/Page/Body/Main/DialogueBounds/DialogueRows/DialogueBottom/Actions"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(120, 40)
+layout_mode = 2
+text = "Detect"
+
 [node name="LeaveShop" type="Button" parent="Layout/Page/Body/Main/DialogueBounds/DialogueRows/DialogueBottom/Actions"]
 unique_name_in_owner = true
 visible = false

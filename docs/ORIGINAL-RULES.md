@@ -846,6 +846,36 @@ Its differences (2026-11-14):
 - **Detect Magic** may be cast outside combat, as in the originals, spent
   with nothing more to lay: *Treasures*' scripts may wait for a spell
   (Cortarra, [treasure.md](games/treasure.md), What the route needed).
+- ***Pool of Radiance*'s camp magic** (2026-11-30; `magic.pas`, CastSpell,
+  which refuses in camp only a spell of no camp target, and the spells;
+  `viewchar.pas`, UseItem). Besides the cures and the spells for a fight,
+  its camp casts:
+  - Detect Magic: while it lasts (a cleric's 10 minutes, a magic-user's 2 a
+    level) the inventory and the treasure list mark magic items with a *
+    (`charhlp.pas`, the item label), and the treasure list offers Detect
+    while the member choosing has the spell memorized (`postcbt.pas`,
+    LootMenu).
+  - Friends: the caster's Charisma rises 2d4, to 25 at most, for a minute a
+    level, for the scripts' reactions.
+  - Find Traps: 30 minutes, which the scripts' traps ask about (Kovel
+    Mansion, the kobold caves).
+  - Spiritual Hammer: the caster gains its hammer, unreadied, unless it has
+    one or carries 16 items, and the spell lasts into the next fight.
+  - Dispel Magic, on a member: each of its effects goes as in a fight
+    (Dispel Magic, plan step 8b-2); OpenGoldBox's own markers stay.
+  - Blink, on the caster, into the next fight.
+  - Never Animate Dead, which stays a fight's spell (the user, 2026-11-30;
+    [DEVIATIONS.md](DEVIATIONS.md)).
+
+  A readied scroll the member can read (known, or by Read Magic, or a
+  cleric's scroll for a cleric) is read outside a fight from the
+  inventory's Use: each of its spells the camp casts, and Restoration, cast
+  at the sixth level; the spell leaves the scroll, which goes with its last.
+  Restoration gives a drained member a level back as *Pools of Darkness*'s
+  does, with at least the experience that level needs. The city's
+  clerical scrolls of two Restorations (the council's commission among
+  them) are so read. Its random treasure's scrolls hold spells of the
+  first three levels only, from its own table (`money.pas`).
 - **A *Gateway* character comes across** as its LoadChar takes one in
   (`CampaignParty::bring_across` with `gateway_items_for_treasures`): its
   scores, levels, Hit Points, experience and learned spells, and its items,
@@ -1119,7 +1149,8 @@ lines in all:
      the Protections, Resist Cold and Fire, Shield, Detect Invisibility,
      Invisibility and its 10' Radius, Mirror Image, Prayer, Haste (on as many
      as the caster's level) and Protection from Normal Missiles, and Blink
-     where the game's table allows (Gateway's), cast in camp, carry their
+     where the game allows (*Pool of Radiance*'s camp, which casts any spell
+     with a camp target, and Gateway's table), cast in camp, carry their
      effects into the next fight by their minutes, running down as the
      campaign's clock passes (Time between rests, plan step 6). Minor Globe
      of Invulnerability, Globe of Invulnerability and Mass Invisibility are
@@ -1291,9 +1322,14 @@ lines in all:
    - **Level drain lasts** (`effhndlr.pas`, the level drain): the levels and
      Hit Points a fight drains stay drained, kept in the character's level
      history; the original's count of them goes down by one for each class a
-     later training raises (`TrainingMenu`). *Pools of Darkness*'s
-     Restoration gives them back one at a time (Pools of Darkness). A drain
-     is counted once, as the fight ends: a training or a level given back
+     later training raises (`TrainingMenu`). In *Pool of Radiance* a drain
+     also takes experience (`DrainLevels`, 2026-11-30): the member is left
+     what the level it falls to needs, in the class of its highest level
+     whose table asks the most for it (the later class on a tie), and none at
+     the first level, so a drained level is earned again before it is
+     trained back. *Pools of Darkness*'s Restoration, and *Pool of
+     Radiance*'s read from a scroll, give the levels back one at a time
+     (Pools of Darkness). A drain is counted once, as the fight ends: a training or a level given back
      before the next fight stays the member's when a spell, service or
      item is used on it in camp.
    - **A charmed member** who ends a fight on the monsters' side is still the

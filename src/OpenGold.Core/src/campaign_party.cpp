@@ -8,6 +8,7 @@
 #include "opengold/item_key.h"
 #include "opengold/scroll_key.h"
 #include "opengold/magic_item_catalog.h"
+#include "opengold/original_combat.h"
 #include <algorithm>
 #include <limits>
 #include <set>
@@ -3358,7 +3359,12 @@ std::vector<rules::CampAction> CampaignParty::scroll_actions(MemberId id, std::u
 {
     const auto &reader = member(id);
     const auto carried = reader.character.inventory().find(item);
-    if (!carried || !rules::parse_scroll_key(carried->get().definition_id))
+    // An original scroll is read readied, as its game's items menu asks
+    // (viewchar.pas, UseItemMenu).
+    const bool readied_original =
+        carried && original_scroll(reader, item) &&
+        std::find(reader.equipped.begin(), reader.equipped.end(), item) != reader.equipped.end();
+    if (!carried || (!rules::parse_scroll_key(carried->get().definition_id) && !readied_original))
     {
         return {};
     }
@@ -3412,6 +3418,56 @@ void keep_camp_spell(const rules::EquipmentRules &rules, PartyState &state, Part
 }
 } // namespace
 
+namespace
+{
+// What an original-rules spell cast outside a fight leaves the campaign
+// (camp_spell_outcome): the party's item lists mark magic items while Detect
+// Magic lasts, the caster's Charisma rises 2d4 to at most 25 while Friends
+// lasts (magic.pas, SpellFriends), the party is warned of traps while Find
+// Traps lasts, and the caster gains Spiritual Hammer's hammer unless it has
+// one or carries 16 items (effhndlr.pas, EffSpiritualHammer).
+void keep_spell_outcome(PartyState &state, PartyMember &caster,
+                        const rules::CampSpellOutcome &outcome, GoldBoxGame game)
+{
+    const auto until = [&state](std::chrono::minutes lasting)
+    {
+        return state.time_minutes + static_cast<std::uint64_t>(lasting.count());
+    };
+    if (outcome.detect_magic.count() > 0)
+    {
+        state.detect_magic_until = std::max(state.detect_magic_until, until(outcome.detect_magic));
+    }
+    if (outcome.find_traps.count() > 0)
+    {
+        state.find_traps_until = std::max(state.find_traps_until, until(outcome.find_traps));
+    }
+    if (outcome.friends.count() > 0)
+    {
+        const RollPurpose purpose("Friends' Charisma");
+        state.friends_member = caster.id;
+        state.friends_bonus = roll_die(state.random_state, 4) + roll_die(state.random_state, 4);
+        state.friends_until = until(outcome.friends);
+    }
+    if (!outcome.gained)
+    {
+        return;
+    }
+    constexpr std::size_t most_items = 16;
+    const auto items = caster.character.inventory().items();
+    const bool has_one =
+        std::any_of(items.begin(), items.end(),
+                    [game](const InventoryItem &item)
+                    {
+                        const auto record = por::item_of_original_key(item.definition_id);
+                        return record && original::is_spiritual_hammer(*record, game);
+                    });
+    if (!has_one && items.size() < most_items)
+    {
+        keep_gained_item(caster, *outcome.gained);
+    }
+}
+} // namespace
+
 bool CampaignParty::read_scroll(MemberId user, std::uint64_t item, MemberId target,
                                 std::string_view action)
 {
@@ -3433,6 +3489,11 @@ bool CampaignParty::read_scroll(MemberId user, std::uint64_t item, MemberId targ
     if (chosen == actions.end())
     {
         throw std::runtime_error("That spell cannot be read from the scroll now");
+    }
+    if (original_scroll(member(user), item))
+    {
+        read_original_scroll(user, item, target, *chosen);
+        return true;
     }
     const auto *resources = rules_->rest_resources();
     if (!resources)
@@ -3473,6 +3534,57 @@ bool CampaignParty::read_scroll(MemberId user, std::uint64_t item, MemberId targ
     keep_scroll_spells(reader, item, ((1U << spells) - 1) & ~(1U << (action[0] - '0')));
     state_ = std::move(next);
     return cast;
+}
+
+// An original scroll's spell read outside a fight (viewchar.pas, UseItem):
+// cast as the camp casts it, at the sixth level, and gone from the scroll,
+// which goes with its last (magic.pas, RemoveSpellFromScroll).
+void CampaignParty::read_original_scroll(MemberId user, std::uint64_t item, MemberId target,
+                                         const rules::CampAction &chosen)
+{
+    auto next = state_;
+    auto &reader = member_in(next, user);
+    const auto key = rules_definition(reader, reader.character.inventory().find(item)->get());
+    if (chosen.whole_party)
+    {
+        std::vector<rules::CampTarget> party;
+        for (const auto id : next.slots)
+        {
+            if (id)
+            {
+                auto &m = member_in(next, id);
+                party.push_back({m.character.sheet(), m.vitals});
+            }
+        }
+        rules_->use_original_party_scroll(reader.character.sheet(), reader.vitals, party, key,
+                                          chosen.id, next.random_state);
+    }
+    else
+    {
+        auto &patient = member_in(next, target);
+        const bool was_dead = patient.vitals.dead;
+        rules_->use_original_scroll(reader.character.sheet(), reader.vitals,
+                                    patient.character.sheet(), patient.vitals, key, chosen.id,
+                                    next.random_state);
+        if (was_dead && !patient.vitals.dead)
+        {
+            take_revival_changes(patient, rules::Revival::spell);
+        }
+        keep_lasting_changes(*rules_, patient);
+    }
+    keep_spell_outcome(next, reader,
+                       rules_->camp_spell_outcome(reader.character.sheet(), chosen.id),
+                       original::game_of(rules_->identity()));
+    // The action's id begins with the spell's place on the scroll.
+    const auto &codes = reader.item_sources.at(item).stored.effect_codes;
+    unsigned kept = 0;
+    for (std::size_t at = 0; at < codes.size(); ++at)
+    {
+        kept |=
+            codes[at] != 0 && at != static_cast<std::size_t>(chosen.id[0] - '0') ? 1U << at : 0U;
+    }
+    keep_original_scroll_spells(reader, item, kept);
+    state_ = std::move(next);
 }
 
 std::vector<CampaignParty::ScrollCopy> CampaignParty::copyable_spells(MemberId id,
@@ -3718,6 +3830,9 @@ void CampaignParty::use_camp_action(MemberId user, MemberId target, std::string_
             take_revival_changes(patient, rules::Revival::spell);
         }
         keep_lasting_changes(*rules_, patient);
+        keep_spell_outcome(next, caster,
+                           rules_->camp_spell_outcome(caster.character.sheet(), action),
+                           original::game_of(rules_->identity()));
         next.wealth = pay_gold(next.wealth, gold, coin_rates()).purse;
         if (action.starts_with("remove_curse") || action.ends_with(":remove_curse"))
         {
