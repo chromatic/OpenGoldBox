@@ -827,19 +827,21 @@ void RolfTourSession::read_character()
     }
     if (campaign_)
     {
-        if (krynn_game(game()))
+        if (krynn_game(game()) || game() == GoldBoxGame::secret_of_the_silver_blades)
         {
-            // Champions' SPELL only locates a prepared copy. The script's
-            // later write into its selected character's spell window spends
-            // that copy, after the player has actually chosen to cast it.
+            // Champions' and Secret's SPELL only locates a prepared copy. The
+            // script's later write into its selected character's spell window
+            // spends that copy, after the player has actually chosen to cast it.
             const auto id = selected_character_.index < 8
                                 ? campaign_->state().slots[selected_character_.index]
                                 : MemberId{};
             const auto spells = id ? campaign_->memorized_spells(id) : std::vector<std::string>{};
             const bool death_knights = game() == GoldBoxGame::death_knights_of_krynn;
-            const std::uint16_t start = death_knights ? 0x6B1B : 0x6B20;
+            // Secret's window is 7C1Bh to 7C65h (its SpecialWriteZ1).
+            const bool secret = game() == GoldBoxGame::secret_of_the_silver_blades;
+            const std::uint16_t start = death_knights || secret ? 0x6B1B : 0x6B20;
             const bool dark_queen = game() == GoldBoxGame::dark_queen_of_krynn;
-            const std::uint16_t count = dark_queen ? 137 : death_knights ? 74 : 58;
+            const std::uint16_t count = dark_queen ? 137 : secret ? 75 : death_knights ? 74 : 58;
             for (std::uint16_t n = 0; n < count; ++n)
             {
                 const auto address =
@@ -2596,20 +2598,19 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         // looked only at the first member's spells, by a slip in its code;
         // every member is asked here (KOVEL-1).
         constexpr unsigned knock = 31;
-        // Secret's Hall of the Dead asks for a cleric's or a magic-user's
-        // Dispel Magic (ECL1:34 0x8E6D); whoever has it memorized casts it,
-        // and the script's own clearing of the spell's cell does nothing more.
-        constexpr unsigned cleric_dispel = 41, magic_user_dispel = 46;
         // Gateway's squid tank asks for each fire spell (ECL2:2 0x9263): every
         // memorized one the water ruins is gone, one a question, until none is left.
         const bool gateway = game() == GoldBoxGame::gateway_to_the_savage_frontier;
         const auto asked =
             original::spell_id(gateway ? original::canonical_spell(static_cast<int>(arg(0)), game())
                                        : static_cast<int>(arg(0)));
-        const bool dispel = (game() == GoldBoxGame::secret_of_the_silver_blades &&
-                             (arg(0) == cleric_dispel || arg(0) == magic_user_dispel)) ||
-                            (gateway && !asked.empty());
-        if (krynn_game(game()))
+        const bool dispel = gateway && !asked.empty();
+        // Secret's SPELL, as the Krynn games', only finds who has the spell
+        // memorized (its EclSpell); the script spends it by clearing that
+        // place in the member's spells (read_character). The Headquarters'
+        // flame sphere asks for a cleric's or a magic-user's Dispel Magic
+        // before the player chooses to cast one (ECL1:34 9CBAh).
+        if (krynn_game(game()) || game() == GoldBoxGame::secret_of_the_silver_blades)
         {
             read_character();
             reply = character_reply(selected_character_);

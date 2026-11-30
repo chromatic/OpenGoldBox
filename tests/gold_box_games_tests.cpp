@@ -9760,6 +9760,62 @@ void secret_shops_ask_their_price_level()
     }
 }
 
+// Secret's SPELL only finds who has a spell memorized (its EclSpell): the
+// Headquarters' flame sphere asks for Dispel Magic before the player chooses
+// (ECL1:34 9CBAh) and spends nothing. Only when the cleric casts it does the
+// script clear that place in the cleric's spells (8E6Dh, then SAVE TABLE),
+// which spends that one spell.
+void secret_spell_finds_without_casting()
+{
+    auto town = secret_party_in_town({"cleric"});
+    if (!town)
+    {
+        std::cout << "Secret's files are not here; its SPELL is not asked.\n";
+        return;
+    }
+    auto &party = *town->party;
+    const auto cleric = town->members.front();
+    opengold::test::modify_to_the_highest(party, cleric);
+    for (int level = 0;
+         level < 6 && party.member(cleric).character.sheet().original->cleric_slots[2] == 0;
+         ++level)
+    {
+        party.award_experience(1'000'000, "test:dispel-" + std::to_string(level), cleric);
+        party.train_at_hall_level(cleric, 0xFFU, {});
+    }
+    check(party.member(cleric).character.sheet().original->cleric_slots[2] > 0,
+          "The cleric has third-level slots");
+    check(static_cast<bool>(party.rest()), "The cleric rests to pray");
+    party.choose_spells(
+        cleric, {{}, std::vector<std::string>{"cleric:dispel_magic", "cleric:cure_light_wounds"}});
+    const auto count = [&](std::string_view spell)
+    {
+        return std::ranges::count(party.memorized_spells(cleric), spell);
+    };
+    check(count("cleric:dispel_magic") == 1 && count("cleric:cure_light_wounds") == 1,
+          "The cleric has Dispel Magic and Cure Light Wounds memorized");
+    // The sphere rolls in: the script asks who has a Dispel Magic, then
+    // whether the party tries it (ECL1:34 8E2Bh).
+    using opengold::por::TourPhase;
+    opengold::test::TourAccess::run_from(town->session, 34, 0x8E2B);
+    for (int step = 0; step < 50 && town->session.snapshot().phase == TourPhase::running; ++step)
+    {
+        town->session.advance(1.0);
+    }
+    const auto &asking = town->session.snapshot();
+    check(asking.phase == TourPhase::awaiting_continue &&
+              asking.dialogue.find("DISPEL IT?") != std::string::npos,
+          "The party is asked whether it dispels the sphere: " + asking.dialogue +
+              asking.diagnostic);
+    check(count("cleric:dispel_magic") == 1, "Asking who has the spell spends none");
+    // YES: the cleric casts it.
+    check(town->session.choose(asking.continue_ticket, 0), "The party tries to dispel it");
+    settle_secret_town(town->session);
+    check(count("cleric:dispel_magic") == 0 && count("cleric:cure_light_wounds") == 1,
+          "Casting spends that Dispel Magic and no other spell: " +
+              town->session.snapshot().dialogue + town->session.snapshot().diagnostic);
+}
+
 // Treasures' overland script (51) loads the map its cell 2EEh names and puts
 // the party where cells 2EBh to 2EDh say (facing, x and y), which the way
 // there sets; entering an overland map directly, the walk sets them.
@@ -23797,6 +23853,7 @@ int main(int argc, char **argv)
         secret_camp_fixes_the_party();
         secret_scripts_read_the_veteran_level();
         secret_shops_ask_their_price_level();
+        secret_spell_finds_without_casting();
         the_font_has_eight_bytes_a_glyph();
         std::cout << "Gold Box games passed.\n";
     }
