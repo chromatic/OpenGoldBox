@@ -25,9 +25,19 @@
 
 namespace
 {
+
 using namespace opengold;
 using opengold::test::check;
 using rules::Ability;
+
+// A checkpoint as formats 27 to 31 wrote it: without the ending of 32 and 33,
+// no Attack Ally and no member a win woke.
+std::string without_ally_ending(std::string checkpoint)
+{
+    check(checkpoint.ends_with("0 0 "), "The checkpoint ends with no ally attacked or woken");
+    checkpoint.erase(checkpoint.size() - 4);
+    return checkpoint;
+}
 
 constexpr std::string_view kobold_key = "MON2CHA.DAX:0";
 
@@ -564,7 +574,7 @@ void a_checkpoint_keeps_the_costs()
                               encounter.battlefield.move_cost.assign(64, 2);
                           });
     const auto save = costly.session->save();
-    check(save.find("OGORIGINALCOMBAT 30") != std::string::npos, "Checkpoints are format 30");
+    check(save.find("OGORIGINALCOMBAT 32") != std::string::npos, "Checkpoints are format 32");
     const auto restored = costly.module->restore(save);
     check(restored->snapshot().battlefield.move_cost == std::vector<std::uint8_t>(64, 2) &&
               restored->save() == save,
@@ -581,9 +591,9 @@ void a_checkpoint_keeps_the_costs()
         at = now.find(' ', at) + 1;
     }
     check(now.compare(at, 2, "0 ") == 0, "A fight without costs records none");
-    auto older = now;
+    auto older = without_ally_ending(now);
     older.erase(at, 2);
-    older.replace(older.find("OGORIGINALCOMBAT 30"), 19, "OGORIGINALCOMBAT 27");
+    older.replace(older.find("OGORIGINALCOMBAT 32"), 19, "OGORIGINALCOMBAT 27");
     const auto read = plain.module->restore(older);
     check(read->snapshot().battlefield.move_cost.empty() && read->save() == now,
           "A format 27 checkpoint reads with no costs");
@@ -855,6 +865,8 @@ void a_member_may_attack_an_ally()
     const auto turned = session.snapshot();
     check(turned.allies_attacked && view_of(turned, "Companion").side == rules::Side::opposition,
           "Attacking an ally turns the NPC against the party, and the scripts hear of it");
+    check(fight.module->restore(session.save())->snapshot().allies_attacked,
+          "A restored fight still knows a member attacked an ally");
     check(session.submit(order(session, "melee", "Companion")), "The attack goes ahead");
     play_until(
         session,
@@ -920,6 +932,10 @@ void the_party_may_continue_the_battle()
         won_with_one_dying = true;
         check(won.battle_may_continue && session.legal_commands().size() == 1,
               "With the field cleared the party is asked to continue the battle");
+        auto restored = fight.module->restore(session.save());
+        check(restored->submit(order(*restored, "continue_battle")) &&
+                  view_of(restored->snapshot(), "Weak").status == "dying",
+              "A restored fight remembers whom the win woke");
         check(session.submit(order(session, "continue_battle")), "The party fights on");
         const auto going_on = session.snapshot();
         check(going_on.outcome == rules::Outcome::ongoing && !going_on.battle_may_continue &&
@@ -4854,10 +4870,10 @@ void native_legacy_mind_targets_preserve_checkpoint_bytes()
 
             for (const int format : {29, 30, 31})
             {
-                auto legacy = canonical;
-                constexpr std::string_view header = "OGORIGINALCOMBAT 31";
+                auto legacy = without_ally_ending(canonical);
+                constexpr std::string_view header = "OGORIGINALCOMBAT 33";
                 const auto header_at = legacy.find(header);
-                check(header_at != std::string::npos, "The fixture uses Native checkpoint31");
+                check(header_at != std::string::npos, "The fixture uses Native checkpoint 33");
                 if (format == 29)
                 {
                     // The existing 8x8 Native layout: no plants or heights,
@@ -7094,7 +7110,7 @@ void native_knights_can_lead_allied_creatures()
               "Each native rank uses a strict roll comparison and current Charisma's bonus");
         const auto unled = boundary.session->save();
         auto unled_restored = boundary.module->restore(unled);
-        check(unled.find("OGORIGINALCOMBAT 31") != std::string::npos &&
+        check(unled.find("OGORIGINALCOMBAT 33") != std::string::npos &&
                   unled_restored->save() == unled &&
                   !view_of(unled_restored->snapshot(), "Ally").player_controls_ally &&
                   view_of(unled_restored->snapshot(), "Ally").computer_plays,
@@ -9160,7 +9176,7 @@ void dark_queen_underwater_context_changes_combat()
                           });
     const auto costly_checkpoint = costly.session->save();
     auto costly_restored = costly.module->restore(costly_checkpoint);
-    check(costly_checkpoint.find("OGORIGINALCOMBAT 31") != std::string::npos &&
+    check(costly_checkpoint.find("OGORIGINALCOMBAT 33") != std::string::npos &&
               costly_restored->snapshot().battlefield.move_cost ==
                   costly.session->snapshot().battlefield.move_cost &&
               costly_restored->save() == costly_checkpoint,
@@ -9212,17 +9228,17 @@ void dark_queen_underwater_context_changes_combat()
         "Native underwater casting keeps Lightning Bolt and Ice Storm while suppressing Fireball");
     const auto checkpoint = session.save();
     auto restored = fight.module->restore(checkpoint);
-    check(checkpoint.find("OGORIGINALCOMBAT 31") != std::string::npos &&
+    check(checkpoint.find("OGORIGINALCOMBAT 33") != std::string::npos &&
               restored->save() == checkpoint && !cast_command(*restored, 47),
-          "Native format 31 roundtrips underwater combat and its starting calendar");
+          "Native format 33 roundtrips underwater combat and its starting calendar");
     // Released Native format 29 has both context fields, but no cost count.
     // It upgrades to 31 with an empty cost vector without losing the active turn.
     const auto costs_at_empty = cost_offset(checkpoint);
     check(checkpoint.compare(costs_at_empty, 2, "0 ") == 0,
           "The legacy Native fixture has no square costs");
-    auto legacy = checkpoint;
+    auto legacy = without_ally_ending(checkpoint);
     legacy.erase(costs_at_empty, 2);
-    legacy.replace(legacy.find("OGORIGINALCOMBAT 31"), 19, "OGORIGINALCOMBAT 29");
+    legacy.replace(legacy.find("OGORIGINALCOMBAT 33"), 19, "OGORIGINALCOMBAT 29");
     auto legacy_restored = fight.module->restore(legacy);
     check(
         legacy_restored->snapshot().battlefield.move_cost.empty() &&
@@ -9230,7 +9246,7 @@ void dark_queen_underwater_context_changes_combat()
             cast_command(*legacy_restored, 51),
         "A released Native 29 checkpoint upgrades with its calendar, underwater rules and turn intact");
     auto unsupported = checkpoint;
-    unsupported.replace(unsupported.find("OGORIGINALCOMBAT 31"), 19, "OGORIGINALCOMBAT 32");
+    unsupported.replace(unsupported.find("OGORIGINALCOMBAT 33"), 19, "OGORIGINALCOMBAT 34");
     test::rejects(
         [&]
         {

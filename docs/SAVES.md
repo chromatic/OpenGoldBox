@@ -154,11 +154,14 @@ Other save kinds keep their own formats:
   whether a member attacked its own side (Attack Ally). It also carries the
   SRD's character profile recipe `PC44` (an explicit spell ID list and each
   level's class) and concentration `CN1`.
-- The original rules' combat checkpoint: `OGORIGINALCOMBAT 30` for the
-  earlier games, and 31 for Native (`combat_checkpoint.cpp`). Both keep each
-  square's movement cost; Native also keeps its starting time and underwater
-  state. Formats 27, Death Knights' 28 and Native's 29 still read without
-  movement costs, preserving their original field layouts.
+- The original rules' combat checkpoint: `OGORIGINALCOMBAT 32` for the
+  earlier games, and 33 for Native (`combat_checkpoint.cpp`). Both keep each
+  square's movement cost and end with whether a member attacked its own side
+  (Attack Ally) and the members a win woke, who are dying again if the party
+  continues the battle; Native also keeps its starting time and underwater
+  state. Formats 30 and Native's 31 still read without that ending, and 27,
+  Death Knights' 28 and Native's 29 without movement costs either, preserving
+  their original field layouts.
 
 A checkpoint of an older format or another rules identity is refused with
 "This save was made by an older pre-release version of OpenGoldBox and

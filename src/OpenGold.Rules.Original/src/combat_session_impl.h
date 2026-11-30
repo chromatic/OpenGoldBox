@@ -58,10 +58,13 @@ using rules::Side;
 
 // The original counts movement in half-moves: 2 a straight step, 3 a diagonal one.
 constexpr rules::StepCosts half_moves{2, 3, 2, 4, 0};
-// Format 31 adds Native's underwater state to the movement-cost layout.
-// All earlier 27/28/29/30 layouts remain readable.
-constexpr std::string_view checkpoint_format = "OGORIGINALCOMBAT 30";
-constexpr std::string_view dark_queen_checkpoint_format = "OGORIGINALCOMBAT 31";
+// Format 31 adds Native's underwater state to the movement-cost layout;
+// 32 and 33 (Native) end with Attack Ally's flag and the members a win woke.
+// All earlier 27/28/29/30/31 layouts remain readable.
+constexpr std::string_view checkpoint_format = "OGORIGINALCOMBAT 32";
+constexpr std::string_view dark_queen_checkpoint_format = "OGORIGINALCOMBAT 33";
+constexpr std::string_view allyless_checkpoint_format = "OGORIGINALCOMBAT 30";
+constexpr std::string_view allyless_dark_queen_checkpoint_format = "OGORIGINALCOMBAT 31";
 constexpr std::string_view costless_checkpoint_format = "OGORIGINALCOMBAT 27";
 constexpr std::string_view costless_death_knights_checkpoint_format = "OGORIGINALCOMBAT 28";
 constexpr std::string_view costless_dark_queen_checkpoint_format = "OGORIGINALCOMBAT 29";
