@@ -157,6 +157,12 @@ constexpr std::uint8_t locked_door = 2, wizard_locked_door = 3;
 // Strength (Athletics) check. A wizard-locked door takes DC 35, the user's
 // choice (PODOL-1); Knock always opens either.
 constexpr int locked_door_difficulty = 15, wizard_locked_difficulty = 35;
+// Secret's play level, which its scripts read for the odds of a rest being
+// interrupted and of fleeing (zone 0's difficulty word, types.pas). A new game
+// starts at Veteran, 2 (gameinit.pas): the original's own play, which the
+// original rules play (ORIGINAL-RULES.md, Decisions).
+constexpr EclAddress secret_play_level{0x4CF4};
+constexpr std::uint16_t secret_veteran_level = 2;
 
 [[nodiscard]] constexpr bool lock(std::uint8_t door) noexcept
 {
@@ -398,6 +404,10 @@ void RolfTourSession::configure_town()
     }
     machine_.bind_variable(game_cell(EclAddress{0xB8}), 0);
     machine_.bind_variable(game_cell(EclAddress{0xB9}), 0);
+    if (game() == GoldBoxGame::secret_of_the_silver_blades)
+    {
+        machine_.bind_variable(secret_play_level, secret_veteran_level);
+    }
     machine_.bind_variable(game_cell(ecl_clock_hour), 12);
     machine_.bind_variable(game_cell(ecl_clock_day), 1);
     if (game() == GoldBoxGame::dark_queen_of_krynn)
@@ -1060,6 +1070,12 @@ void RolfTourSession::begin_event(EventTrigger trigger, std::optional<std::size_
         machine_.variable(game_cell(ecl_party_y)) < map_.height)
     {
         bind_pose(snapshot_.pose);
+    }
+    // Set again at each event, so a game saved before the cell held it reads it
+    // too.
+    if (game() == GoldBoxGame::secret_of_the_silver_blades)
+    {
+        machine_.bind_variable(secret_play_level, secret_veteran_level);
     }
     // The Buck Rogers scripts read the difficulty level from zone 0.
     if (is_buck_rogers(game()))
