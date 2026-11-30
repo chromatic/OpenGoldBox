@@ -18037,6 +18037,60 @@ bool walk_census(GoldBoxGame game, bool route, CurseProgress progress = CursePro
             }
         }
     };
+    // Dracandros leaves two Fireball wands, and the route needs them twice:
+    // Crimdrac, met on the road after his tower, takes no harm from the
+    // party's plain weapons, and the finale's beats ready the wand again once
+    // Voonlar's shop has named it. While both are still unnamed the
+    // magic-user fights with the fuller one and keeps the other packed, as a
+    // player saves charges for a boss; against Crimdrac both are readied.
+    // These are ordinary READY/UNREADY choices, never extra charges.
+    const auto spare_a_wand_for_bosses = [&]
+    {
+        constexpr std::uint8_t wand_type = 79;
+        const bool against_crimdrac =
+            std::ranges::any_of(session.pending_encounter()->enemies,
+                                [](const opengold::rules::Participant &enemy)
+                                {
+                                    return enemy.name.starts_with("DRACOLICH");
+                                });
+        for (const auto id : party->state().slots)
+        {
+            if (!id || party->member(id).vitals.dead ||
+                !party->member(id).character.sheet().name.starts_with("magic_user"))
+            {
+                continue;
+            }
+            std::vector<std::pair<std::uint32_t, std::uint64_t>> wands;
+            for (const auto &item : party->member(id).character.inventory().items())
+            {
+                if (item.original_type == wand_type && item.quantity > 0 &&
+                    !party->member(id).item_sources.at(item.id).identified())
+                {
+                    wands.emplace_back(item.quantity, item.id);
+                }
+            }
+            if (wands.size() < 2)
+            {
+                continue;
+            }
+            std::ranges::sort(wands, std::greater{});
+            for (std::size_t at = 0; at < wands.size(); ++at)
+            {
+                const auto item = wands[at].second;
+                const bool readied = std::ranges::find(party->member(id).equipped, item) !=
+                                     party->member(id).equipped.end();
+                const bool wanted = against_crimdrac || at == 0;
+                if (wanted && !readied)
+                {
+                    ready_in_place(id, item);
+                }
+                else if (!wanted && readied)
+                {
+                    party->unequip(id, item);
+                }
+            }
+        }
+    };
     const auto fight = [&]
     {
         ++fights_fought;
@@ -18078,6 +18132,10 @@ bool walk_census(GoldBoxGame game, bool route, CurseProgress progress = CursePro
                     }
                 }
             }
+        }
+        if (game == GoldBoxGame::curse_of_the_azure_bonds)
+        {
+            spare_a_wand_for_bosses();
         }
         const auto before = party->state();
         const bool font_retreat = earned_dark_queen && fleeing &&
