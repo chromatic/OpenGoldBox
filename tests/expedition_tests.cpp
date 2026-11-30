@@ -1623,8 +1623,9 @@ void fight(por::RolfTourSession &town, const std::shared_ptr<CampaignParty> &par
         // The earned campaign plays every fight on one fixed seed, chosen
         // for Original movement (the default): from the Slums' first
         // roaming orcs on, its fights play out differently from the earlier
-        // movement's. On 59 no stage needs more than 11 of its 40 reloads.
-        constexpr std::uint64_t earned_fight_seed = 59;
+        // movement's. Since the original rules' inn opens the camp
+        // (2026-11-30), 42: no stage needs more than 9 of its 40 reloads.
+        constexpr std::uint64_t earned_fight_seed = 42;
         combat.encounter(*town.pending_encounter(),
                          earned_campaign ? earned_fight_seed : 42 + fight_seed_offset() + attempt);
         if (attempt == 0)
@@ -7713,13 +7714,21 @@ void stay_at_inn(Expedition &trip)
     walk_to(town, party, 4, 11);
     step(town, party, 2, inn_answer(true, party->member(party->leader()).character.sheet().name));
     keep_rest_choices(*party);
+    if (earned_campaign)
+    {
+        // Under the original rules the paid room opens the camp, where the
+        // party rests as long as it likes: a day, the camp's Long Rest.
+        check(town.snapshot().camp_offered && route_camp(town, RestKind::long_rest),
+              "The party rests a day in its paid room");
+        settle(town, party);
+    }
     if (earned_campaign && town.script_variable(por::ecl_clock_hour) >= 14)
     {
-        // Under the original rules the paid room opens the camp, whose
-        // default rest is a whole day and would leave the hall shut at the
-        // same hour. Choose an actual timed rest in the paid room rather
-        // than adding time directly to the party.
-        check(town.camp(std::chrono::hours{8}), "The party waits eight hours in its paid room");
+        // A day's rest leaves the hall shut at the same hour: the party
+        // rests on in its paid room until six in the morning.
+        const auto hour = static_cast<int>(town.script_variable(por::ecl_clock_hour));
+        check(town.camp(std::chrono::hours{24 + 6 - hour}),
+              "The party rests until morning in its paid room");
         settle(town, party);
     }
     if (earned_campaign)
