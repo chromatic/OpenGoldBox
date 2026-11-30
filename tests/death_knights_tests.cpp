@@ -770,7 +770,7 @@ void a_saved_fight_advances_the_native_campaign_calendar()
     check(party->state().time_minutes == once,
           "Reapplying a combat snapshot does not advance time again");
     const auto save = fight->save();
-    check(save.find("OGORIGINALCOMBAT 30") != std::string::npos,
+    check(save.find("OGORIGINALCOMBAT 32") != std::string::npos,
           "The native calendar checkpoint records its context explicitly");
     auto restored = module.restore(save);
     check(restored->save() == save, "Native calendar and new effects round-trip byte-for-byte");
@@ -782,9 +782,11 @@ void a_saved_fight_advances_the_native_campaign_calendar()
         at = save.find(' ', at) + 1;
     }
     check(save.compare(at, 2, "0 ") == 0, "The fight records no costs");
-    auto older = save;
+    // Format 28 also lacks 32's ending: no ally attacked and no member woken.
+    check(save.ends_with("0 0 "), "The fight records no ally attacked or woken");
+    auto older = save.substr(0, save.size() - 4);
     older.erase(at, 2);
-    older.replace(older.find("OGORIGINALCOMBAT 30"), 19, "OGORIGINALCOMBAT 28");
+    older.replace(older.find("OGORIGINALCOMBAT 32"), 19, "OGORIGINALCOMBAT 28");
     check(module.restore(older)->save() == save, "A format 28 checkpoint still reads");
     for (unsigned step = 0; step < 8; ++step)
     {
