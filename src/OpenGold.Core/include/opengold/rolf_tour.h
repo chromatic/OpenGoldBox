@@ -138,7 +138,8 @@ class RolfTourSession final : private TourHost
     // Throws, casting nothing, while magic_barred().
     void cast_outside_combat(opengold::MemberId caster, opengold::MemberId patient,
                              const std::string &action);
-    // While a Pools of Darkness script bars magic (VgaHost::magic_barred).
+    // While a Pools of Darkness or Pool of Radiance script bars magic
+    // (VgaHost::magic_barred).
     [[nodiscard]] bool magic_barred() const override;
 
     // The Wand of Secrets (DoorHost::point_wand_of_secrets).
@@ -296,6 +297,11 @@ class RolfTourSession final : private TourHost
     [[nodiscard]] const std::vector<std::string> &script_diagnostics() const noexcept;
     [[nodiscard]] const std::optional<Image> &picture() const noexcept;
     [[nodiscard]] std::uint16_t script_variable(EclAddress address) const;
+    // While the area's script keeps the party lost (Pool of Radiance's cell
+    // 49FBh, noAutomap, and each later game's own): the original shows no
+    // coordinates and refuses the area map (charhlp.pas,
+    // PrintPositionAndTime; explore.pas, the Area command).
+    [[nodiscard]] bool position_hidden() const;
     // Whether the member will fight for the monsters in the next fight, as a
     // script or a treacherous companion decided; the original shows its name
     // in yellow.
@@ -573,6 +579,24 @@ class RolfTourSession final : private TourHost
     void read_character() override;
     // Whether the script blanked the selected companion's record to send it away.
     [[nodiscard]] bool dismissed_companion() const;
+    // The staged monster a Pool of Radiance LOAD CHARACTER index names, its
+    // creature list running from the party's members to the monsters; none
+    // for a member's place or past the staged monsters.
+    [[nodiscard]] std::optional<std::size_t> staged_monster_index(unsigned index) const;
+    // The staged monster a Pool of Radiance LOAD CHARACTER made the current
+    // creature, whose record the script's character cells then write
+    // (eclmenu.pas, SpecialWriteZ1); none while a party member is current.
+    std::optional<std::size_t> current_staged_monster_;
+    // Applies what the script wrote into the current staged monster's NPC
+    // byte (0x6BB8) and side byte (0x6C0C) since the last call.
+    void write_staged_monster();
+    // Norris's loot waits in his hideout once he has fallen (ECL8:29 0x9F9E),
+    // but the cell that offers it (0x4A0F = 250, set as he falls) is one every
+    // new script clears, so a party that left first never found it. While he
+    // is beaten (City Hall's reward for him, 0x4AA6, due or paid) and the loot
+    // untaken, each event in Kuto's Well offers it again (ORIGINAL-RULES.md,
+    // Bugs).
+    void keep_norris_loot_offered();
     [[nodiscard]] std::uint16_t native_cell_flags(unsigned x, unsigned y) const;
     void bind_pose(PartyPose pose);
     bool move_party(ExplorationCommand command) override;

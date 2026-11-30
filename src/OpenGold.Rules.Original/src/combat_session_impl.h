@@ -58,10 +58,13 @@ using rules::Side;
 
 // The original counts movement in half-moves: 2 a straight step, 3 a diagonal one.
 constexpr rules::StepCosts half_moves{2, 3, 2, 4, 0};
-// Format 31 adds Native's underwater state to the movement-cost layout.
-// All earlier 27/28/29/30 layouts remain readable.
-constexpr std::string_view checkpoint_format = "OGORIGINALCOMBAT 30";
-constexpr std::string_view dark_queen_checkpoint_format = "OGORIGINALCOMBAT 31";
+// Format 31 adds Native's underwater state to the movement-cost layout;
+// 32 and 33 (Native) end with Attack Ally's flag and the members a win woke.
+// All earlier 27/28/29/30/31 layouts remain readable.
+constexpr std::string_view checkpoint_format = "OGORIGINALCOMBAT 32";
+constexpr std::string_view dark_queen_checkpoint_format = "OGORIGINALCOMBAT 33";
+constexpr std::string_view allyless_checkpoint_format = "OGORIGINALCOMBAT 30";
+constexpr std::string_view allyless_dark_queen_checkpoint_format = "OGORIGINALCOMBAT 31";
 constexpr std::string_view costless_checkpoint_format = "OGORIGINALCOMBAT 27";
 constexpr std::string_view costless_death_knights_checkpoint_format = "OGORIGINALCOMBAT 28";
 constexpr std::string_view costless_dark_queen_checkpoint_format = "OGORIGINALCOMBAT 29";
@@ -773,6 +776,12 @@ class Session final : public rules::CombatSession
     // so.
     unsigned fight_end_round_{rounds_without_attacks};
     bool round_limit_reached_{};
+    // The dying members a win woke unconscious, with their bleeding: they
+    // are dying again if the party fights on (continue_battle).
+    std::vector<std::pair<EntityId, int>> woken_by_win_;
+    // A member under the player's command attacked its own side (Attack
+    // Ally, turn_against_party), which the scripts hear of.
+    bool allies_attacked_{};
     // Treasures' surprise that frightens (rules::Encounter), played only as
     // the fight begins.
     bool frightening_surprise_{};
@@ -975,6 +984,10 @@ class Session final : public rules::CombatSession
 
     void win_fight();
     void end_quiet_fight();
+    // Whether the party, the field cleared, may fight on (the original's
+    // "Continue Battle" question, combat.pas EndOfRound), and fighting on.
+    [[nodiscard]] bool may_continue_battle() const;
+    void continue_battle();
 
     // A spell as this fight's game has it (Gateway changes four rows).
     [[nodiscard]] const Spell *game_spell(int number) const

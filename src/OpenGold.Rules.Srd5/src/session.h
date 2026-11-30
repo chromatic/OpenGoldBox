@@ -48,7 +48,7 @@ class Session final : public CombatSession
         : content_(std::move(content)), board_(std::move(encounter.battlefield)), rng_(seed),
           scope_(encounter.scope), morale_(encounter.morale),
           spares_the_party_(encounter.spares_the_party), daylight_(encounter.daylight),
-          gold_(encounter.party_gold)
+          no_magic_(encounter.no_magic), gold_(encounter.party_gold)
     {
         if (!scope_)
         {
@@ -678,6 +678,9 @@ class Session final : public CombatSession
     unsigned morale_{100};
     bool spares_the_party_{};
     bool daylight_{}; // Encounter::daylight
+    // Encounter::no_magic: an area's spell ban (the lizard men's keep) works
+    // as an Antimagic Field over the whole battlefield, for its commands.
+    bool no_magic_{};
     bool allies_attacked_{};
     // What the party purse is worth in gold, and what offerings have taken of it.
     unsigned gold_{}, offerings_gold_{};

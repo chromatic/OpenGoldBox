@@ -384,6 +384,36 @@ void whole_party_damage_is_one_roll(const std::filesystem::path &folder)
           "Every member takes the one roll: " + session.snapshot().dialogue);
 }
 
+// The gods' disfavor before Moander's dragons (ECL5:53 0x8EFF): the script
+// saves -6 to the party's to-hit cell and 5 to the monsters' (7F71h, 7F70h)
+// before its COMBAT, and the fight adds them to the attack rolls
+// (fxengine.pas, AttackRoll).
+void the_gods_disfavor_reaches_the_fight(const std::filesystem::path &folder)
+{
+    auto made = new_party(folder);
+    (void)add_member(made, "human", "fighter", "Doomed", 81);
+    auto session = opened(folder, made);
+    enter_quietly(session, 53);
+    constexpr std::uint32_t disfavored = 0x8EFF;
+    TourAccess::run_from(session, 53, disfavored);
+    settle(session);
+    if (session.monster_picture())
+    {
+        (void)session.start_encounter();
+    }
+    const auto &encounter = session.pending_encounter();
+    check(session.snapshot().phase == TourPhase::combat && encounter.has_value(),
+          "The dragons' fight waits: " + session.snapshot().dialogue + diagnostics(session));
+    check(encounter->party_to_hit == -6 && !encounter->enemies.empty() &&
+              std::ranges::all_of(encounter->enemies,
+                                  [](const auto &enemy)
+                                  {
+                                      return enemy.original_strength.to_hit == 5;
+                                  }),
+          "The party fights at -6 to hit and the dragons at +5: party " +
+              std::to_string(encounter->party_to_hit));
+}
+
 // The fight the script started, won: every foe falls, the party stands as
 // the fight's first moment left it.
 void win_fight(por::RolfTourSession &session, const CurseParty &made)
@@ -653,6 +683,7 @@ int main()
             the_dagger_falls_bar_fights(folder);
             journeys_take_days(folder);
             whole_party_damage_is_one_roll(folder);
+            the_gods_disfavor_reaches_the_fight(folder);
             tirsheya_leaves_after_the_fight(folder);
             the_margoyles_throw_rocks(folder);
             the_sewer_gang_robs_the_party(folder);

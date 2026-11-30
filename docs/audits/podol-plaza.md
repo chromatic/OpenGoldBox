@@ -164,10 +164,16 @@ the auction is over, 255 striding openly or cover blown.
       by `ROB 1,100,50` (all coins, half the items in the original); a mission
       party's cover is blown.
     - **Free-for-all** (`0xACAF`, morale 50): 25 goblins, 20 hobgoblins and 5
-      ogres; then 21 random picks among monster slots 8-52 get record byte
-      `0xB8` = `0xB2` (coab's berserk-NPC control value: they attack whoever
-      is nearest) and byte `0x10C` = 128 (meaning unverified), through
-      `LOAD CHARACTER` on the monster's slot.
+      ogres; then 21 random picks among creature slots 8-52 get record byte
+      `0xB8` = `0xB2` and byte `0x10C` = 128, through `LOAD CHARACTER` on
+      the creature's slot (counted on from the party's members). In the
+      reconstructed source the NPC byte's high bit hands a creature to the
+      computer and its low seven bits are half its morale (`combatai.pas`,
+      CheckMorale): `0xB2` is morale 100, which never breaks. Byte `0x10C` =
+      128 puts the creature on the party's side under the computer
+      (`eclmenu.pas`, SpecialWriteZ1). So the picks fight for the party, to
+      the death, against the rest: the free-for-all. (An earlier reading,
+      from coab, took `0xB2` for a berserk control value.)
   - Won fights leave the buccaneer's gear (MON1ITM 41: Long Sword +1, Chain
     Mail +1) as loot, as the cluebook promises.
 - **The hidden temple of Ilmater** (event 4, `0xADAB`): behind the
@@ -230,7 +236,7 @@ the auction is over, 255 striding openly or cover blown.
 | Auction cancelled (`0xA831`) | the last roaming group rolled this visit |
 | Buccaneer's duel (`0xA9D7`) | 4th Level Fighter (41) × 1, one party member |
 | Patrons attack (`0xAA98`) | Hobgoblin (6) × 4, Goblin Guard (2) × 12, 4th Level Fighter (41) × 1, Orc (4) × 8 |
-| Free-for-all (`0xACD8`) | Goblin Guard (2) × 25, Hobgoblin (6) × 20, Ogre (8) × 5; 21 random picks berserk |
+| Free-for-all (`0xACD8`) | Goblin Guard (2) × 25, Hobgoblin (6) × 20, Ogre (8) × 5; 21 random picks on the party's side, never breaking |
 | The robed orc (`0xB188`) | Orc Leader (5) × 1; `TREASURE` list 22 |
 | Loyalty test (`0xB148`) | Orc (4) × 8, Orc Leader (5) × 1, Ogre (8) × 3; `TREASURE` list 22 |
 
@@ -319,7 +325,8 @@ Missing:
 8. **The free-for-all.** `LOAD CHARACTER` on monster slots 8-52 throws
    "Invalid ECL party position" (`party_character_reply` takes slots 0-7
    only), and the engine has no berserk control (attack the nearest creature,
-   any side). Question 4.
+   any side). Question 4. (Corrected 2026-11-30: the picks are not berserk
+   but on the party's side at morale 100; see the free-for-all above.)
 9. **Robbery of items.** `ROB 1,10,10` and `ROB 1,100,50` would also take 10%
    and 50% of the items in the original; the engine takes only coins.
    Question 3.
@@ -395,7 +402,7 @@ stage after Kuto's Well.
   `CALL 0x8001` makes the next `COMBAT` a duel: only the member `WHO` chose
   fights; a lost duel leaves the champion on 1 Hit Point and is not the
   party's defeat. A staged monster's record (slot 8 and up) loads and stores
-  without effect, so the free-for-all's berserk picks change nothing. Played
+  without effect, so the free-for-all's picks changed nothing. Played
   from a save on entering the plaza: the bribe (a tenth of the coins, no
   items), the duel won, then drinking heavily (all coins taken, waking on
   (2,10)), the patrons' attack (the bar wrecked), the free-for-all, and a
@@ -438,6 +445,14 @@ stage after Kuto's Well.
   one step on open plaza (row 9). Each must print its type's name, roll a size
   and leaders that fit its divisor and threshold, fight only its own creatures
   and set its type's morale (`podol_group_rolls` in
+  [expedition_tests.cpp](../../tests/expedition_tests.cpp)).
+- **The free-for-all's picks (2026-11-30):** a `LOAD CHARACTER` past the
+  party's members makes that staged monster current, and the script's writes
+  to its NPC byte and byte `0x10C` go to it. Each pick gets morale 100 under
+  both rules; under the original rules the picks fight on the party's side,
+  as in the original, while under the SRD rules all 50 stay the party's
+  enemies (PODOL-1). Kobold Caves' trolls get morale 100 the same way
+  (`staged_monster_records` in
   [expedition_tests.cpp](../../tests/expedition_tests.cpp)).
 - **Gaps:** none known.
 

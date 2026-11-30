@@ -940,6 +940,38 @@ Its differences (2026-11-14):
 - **Detect Magic** may be cast outside combat, as in the originals, spent
   with nothing more to lay: *Treasures*' scripts may wait for a spell
   (Cortarra, [treasure.md](games/treasure.md), What the route needed).
+- ***Pool of Radiance*'s camp magic** (2026-11-30; `magic.pas`, CastSpell,
+  which refuses in camp only a spell of no camp target, and the spells;
+  `viewchar.pas`, UseItem). Besides the cures and the spells for a fight,
+  its camp casts:
+  - Detect Magic: while it lasts (a cleric's 10 minutes, a magic-user's 2 a
+    level) the inventory and the treasure list mark magic items with a *
+    (`charhlp.pas`, the item label), and the treasure list offers Detect
+    while the member choosing has the spell memorized (`postcbt.pas`,
+    LootMenu).
+  - Friends: the caster's Charisma rises 2d4, to 25 at most, for a minute a
+    level, for the scripts' reactions.
+  - Find Traps: 30 minutes, which the scripts' traps ask about (Kovel
+    Mansion, the kobold caves).
+  - Spiritual Hammer: the caster gains its hammer, unreadied, unless it has
+    one or carries 16 items, and the spell lasts into the next fight.
+  - Dispel Magic, on a member: each of its effects goes as in a fight
+    (Dispel Magic, plan step 8b-2); OpenGoldBox's own markers stay.
+  - Blink, on the caster, into the next fight.
+  - Never Animate Dead, which stays a fight's spell (the user, 2026-11-30;
+    [DEVIATIONS.md](DEVIATIONS.md)).
+
+  A readied scroll the member can read (known, or by Read Magic, or a
+  cleric's scroll for a cleric) is read outside a fight from the
+  inventory's Use: each of its spells the camp casts, and Restoration, cast
+  at the sixth level; the spell leaves the scroll, which goes with its last.
+  Restoration gives a drained member a level back, with at least the
+  experience that level needs, in the class Pool's own spell chooses
+  (`SpellRestoration`): of the member's classes at their lowest level, the
+  one whose next level needs the least experience, whichever was drained. The city's
+  clerical scrolls of two Restorations (the council's commission among
+  them) are so read. Its random treasure's scrolls hold spells of the
+  first three levels only, from its own table (`money.pas`).
 - **A *Gateway* character comes across** as its LoadChar takes one in
   (`CampaignParty::bring_across` with `gateway_items_for_treasures`): its
   scores, levels, Hit Points, experience and learned spells, and its items,
@@ -1213,7 +1245,8 @@ lines in all:
      the Protections, Resist Cold and Fire, Shield, Detect Invisibility,
      Invisibility and its 10' Radius, Mirror Image, Prayer, Haste (on as many
      as the caster's level) and Protection from Normal Missiles, and Blink
-     where the game's table allows (Gateway's), cast in camp, carry their
+     where the game allows (*Pool of Radiance*'s camp, which casts any spell
+     with a camp target, and Gateway's table), cast in camp, carry their
      effects into the next fight by their minutes, running down as the
      campaign's clock passes (Time between rests, plan step 6). Minor Globe
      of Invulnerability, Globe of Invulnerability and Mass Invisibility are
@@ -1390,9 +1423,14 @@ lines in all:
    - **Level drain lasts** (`effhndlr.pas`, the level drain): the levels and
      Hit Points a fight drains stay drained, kept in the character's level
      history; the original's count of them goes down by one for each class a
-     later training raises (`TrainingMenu`). *Pools of Darkness*'s
-     Restoration gives them back one at a time (Pools of Darkness). A drain
-     is counted once, as the fight ends: a training or a level given back
+     later training raises (`TrainingMenu`). In *Pool of Radiance* a drain
+     also takes experience (`DrainLevels`, 2026-11-30): the member is left
+     what the level it falls to needs, in the class of its highest level
+     whose table asks the most for it (the later class on a tie), and none at
+     the first level, so a drained level is earned again before it is
+     trained back. *Pools of Darkness*'s Restoration, and *Pool of
+     Radiance*'s read from a scroll, give the levels back one at a time
+     (Pools of Darkness). A drain is counted once, as the fight ends: a training or a level given back
      before the next fight stays the member's when a spell, service or
      item is used on it in camp.
    - **A charmed member** who ends a fight on the monsters' side is still the
@@ -1558,7 +1596,18 @@ original does, from *Pool of Radiance*'s combat units (`combat.pas`,
   misses and a natural 20 hits. A creature struck from several sides is hit
   from behind with its rear Armor Class (no Dexterity or shield). A thief in
   light armor with a light weapon backstabs such a target for multiplied
-  damage. Missiles lose accuracy with distance in bands.
+  damage: x2 at thief levels 1-4, x3 at 5-8, x4 from 9 ((level - 1) div 4 +
+  2, as *Curse* and the later games reckon it; *Pool*'s own level div 4 + 2
+  is a bug, fixed: Bugs). Missiles lose accuracy with distance in bands.
+- **A script's to-hit cells.** In *Pool* and *Curse* a script may set
+  PARTY_THAC0_MODIFIER (*Pool*'s 6E71h) and MONSTER_THAC0_MODIFIER (6E70h)
+  before a fight, signed bytes added to the attack rolls of the party's side
+  and of the monsters' (`fxengine.pas`, AttackRoll); the fight's end clears
+  them (`postcbt.pas`). *Pool* sets them in the kobold caves' narrow
+  passages (monsters 2 better, the party 2 worse), the nomads' camp, the
+  Lizard Keep's catacombs and ambush, Valjevo Castle and the three
+  wilderness windows. Played since 2026-11-30 (`add_script_to_hit`); before,
+  the game only cleared them.
 - **Attacks** are rates per two rounds; a monster has two attacks with their
   own dice; a readied weapon replaces the first, with Strength and its magic.
   A fighter sweeps through level-0 enemies around it, one attack each up to
@@ -1567,6 +1616,25 @@ original does, from *Pool of Radiance*'s combat units (`combat.pas`,
 - **Down:** 0 Hit Points is unconscious, below 0 dying, more than 9 below 0
   dead. Bandage saves the first dying member. After a won fight the dying
   wake unconscious.
+- **Continue Battle.** When a round ends with the party standing and no enemy
+  able to fight, every game but the Buck Rogers ones asks whether to continue
+  the battle (`combat.pas`, EndOfRound; not after a quiet fight's round limit,
+  nor in Gateway's maze fights). Yes plays another round, to bandage the
+  dying, pick up what lies on the field or move; the dying the win would have
+  woken bleed on. The question comes back as each such round ends, and No
+  ends the fight won. The game asks it in a dialog (Continue battle or End
+  battle; Escape ends it); a check with no player, and any host that does not
+  ask (`CombatDemo::ask_to_continue`), takes the win at once. Played since
+  2026-11-30 (`rules::Snapshot::battle_may_continue`, the command
+  `continue_battle`).
+- **Attack Ally.** A member of the party's side may strike its own side
+  (`cbtacts.pas`, CheckAttackAlly). The game first asks "Attack Ally"; yes
+  sets ATTACKED_ALLIES (*Pool*'s cell 6E33h, which the nomads' camp reads
+  after each wave, ECL7:17), and every NPC still on its feet, a companion or
+  a creature fighting beside the party, turns hostile and drops its target.
+  The computer never attacks its own side, and the monsters are never offered
+  one another. Played since 2026-11-30; before, the original rules offered no
+  attack on the party's own side, so only the SRD fight could set the cell.
 - **Morale:** monsters only, from the record's morale and the share of Hit
   Points lost, and the group's; a broken monster flees or, when it cannot
   outrun its enemies and is not stupid, surrenders.
@@ -1731,8 +1799,12 @@ gear.
      surrendered, is beaten.
    - **Checks outside fights** take the original's chances: picking a lock by
      Open Locks, climbing by Climb Walls and forcing a door by Strength's
-     open-doors table (`BashDoor`). The original's own door menu comes with
-     step 6.
+     open-doors table (`BashDoor`). In *Pool of Radiance* a wizard lock, the
+     original's barred door, is forced on that table's barred column
+     (Strength 18/91 and up, from 1 in 6 to always, the column *Champions*
+     rolls too); a weaker member who tries takes Bash away there until the
+     party moves, and no Pick opens one. The
+     original's own door menu comes with step 6.
    - **Rest:** the camp's long rest is a day, which heals each member 1 Hit
      Point (`CheckRestingHeal`); the short rest heals nothing. The original's
      rest of any length, and memorizing, come with magic (plan step 5).
@@ -2384,6 +2456,7 @@ scales Hit Points takes only the table's to-hit and Armor Class.
 | A hit's damage is added up in a byte, so dice plus a negative modifier below zero wrap around to more than 250 damage (`cbtacts.pas`, `CalcWeaponDamage`) | Counts as 0 damage (the user, 2026-11-12) |
 | Armor of 151 to 399 coins sets movement to 9, and heavier armor to 6, whatever the creature's own movement, so a creature slower than that moves faster in armor (`charhlp.pas`, `ArmorMoveAdjust`) | Armor slows only by its weight in the load, which only slows (the user, 2026-11-12) |
 | A missile weapon of range 3 or less counts every target as beyond two range bands, so its target's Armor Class is 5 better even next to the shooter (`cbtacts.pas`, `ApplyRangePenalty`) | No distance penalty within a weapon's range (the user, 2026-11-12) |
+| *Pool of Radiance:* a backstab multiplies the damage by the thief's level div 4 + 2, x3 already at level 4 and x4 at 8, where AD&D, the cluebook and every later game give x2 to level 4, x3 to 8 and x4 from 9 (`cbtacts.pas`, `CalcWeaponDamage`) | (level - 1) div 4 + 2, as the later games (2026-11-30) |
 | Bandage saves the first dying party member anywhere on the field (`combat.pas`, `BandageDying`) | The one who bandages must stand next to the dying member (the user, 2026-11-12) |
 | A saving throw is added up in a byte, so a total below 0 (a low roll with penalties) wraps around and saves (`fxengine.pas`, `RollSavingThrow`) | A total below 0 fails |
 | A drider's paralysing touch passes a save penalty of 2 that the paralysis ignores, so it is no harder to save against than a thri-kreen's (`effhndlr.pas`, `EffDriderPara`) | The penalty of 2 counts |
@@ -2408,6 +2481,8 @@ scales Hit Points takes only the table's to-hit and Armor Class.
 | A level drain keeps the drained class's level as the victim's highest level, so a fighter 5 / thief 6 drained in fighter counts as level 4 (`effhndlr.pas`, the level drain) | The highest of its classes |
 | Each hit of a holding bite's own bite starts another hold, stacking holds on the biter and immobility on the victim, which can outlast the fight (`effhndlr.pas`, `EffBiteHold`) | One hold at a time |
 | Strength 19 and above has no row in the open-doors table, so a member that strong never forces an ordinary door (`explore.pas`, `BashDoor`) | It forces one as 18/00 does, 5 in 6 |
+| *Pool of Radiance:* Kovel Mansion's lock is picked against the member's pick-pockets chance (ECL3:14 9F91h reads record byte A5h) | Its open-locks chance (2026-11-30) |
+| *Pool of Radiance:* Valjevo Castle's trap door stones the member who looks down when its d20 is at or above its petrification save, so the better the save, the likelier the stoning (ECL5:7 9C5Dh) | Stoned on a failed save, the d20 below it; the roll is read one higher and compared the other way round, the files unchanged (2026-11-30) |
 | *Curse* to *Treasures:* past a class's Hit Dice, training's fixed Hit Points (3 a fighter or paladin, 2 a cleric, ranger or thief, 1 a magic-user) replace the other classes' rolls instead of adding to them (`ovr018`, `sub_509E0`; *Secret*'s `RollFirstLevelHp`, the later games' `AdjustLevelHitPoints`) | Added to them |
 | *Curse*, *Secret* and *Unlimited Adventures:* the paladin's saving throws, otherwise 2 better than a fighter's, are 1 worse against petrification at levels 5 and 6 and against death at level 8 than that (`ovr026`, `SaveThrowValues`) | 2 better throughout |
 | *Curse* and *Secret:* their starting-age tables have no row for a half-elf ranger, which starts aged 0 (`Gbl.cs`, `halfelf_ages` in its reconstruction) | A half-elf fighter's age |
@@ -2471,3 +2546,10 @@ scales Hit Points takes only the table's to-hit and Armor Class.
 | *Pools of Darkness:* the finale's recovery loop starts at the count in cell C4h left by Xoham's beholders (3 or 4), skipping the first members (ECL1:75 0x95BF) | The final combat reply resets the counter for the recognized recovery loop, restoring every member without changing the original files (2026-11-17) |
 | *Curse:* the Cave of the Beholder spends the Find Traps its SPELL found by clearing 7C00h plus the spell's place, in the record's name, where the Shrine of Bane clears 7C20h plus it, its spells (ECL4:34 0x87EF, ECL4:33 0x8E60): the spell stays memorized and the caster's name is cut short | The clearing spends the spell; the name is kept (2026-11-30) |
 | *Curse:* ROB lowers its chance for good at the first item heavier than 24 coins (50 less, 90 above 255), so every item after it goes at the lowered chance too (`eclmenu.pas`, `RobItems`) | Each item's chance is lowered by its own weight (the user, 2026-11-30) |
+| *Pool of Radiance:* the NPCs' share of a won fight's coins is kept in a byte, so where a share of a coin would be over 255 they take only its remainder after 256 (`postcbt.pas`, NpcTreasureShare) | The whole share (2026-11-30) |
+| *Pool of Radiance:* the spell ban (`antimagic`, which the lizard men's keep sets) takes Cast from the player's menus and Use from the items, but the computer's choice of spell never looks at it, so monsters and members on Quick still cast (`combatai.pas`, SelectSpellToCast) | No one casts while it holds, as *Pools of Darkness*' computer already obeys its own (2026-11-30) |
+| *Pool of Radiance:* Sokal Keep's camp is safe only once more than four patrols are beaten (ECL4:21 0x9A29), though patrols stop coming on foot at four (0x9D99), so until a fifth meets the party in camp every rest may be broken | Safe at four (2026-11-30) |
+| *Pool of Radiance:* Norris's loot is offered by a cell (0x4A0F, set as he falls at ECL8:29 0x9F09) that every new script clears, so a party that leaves Kuto's Well before stepping into his hideout's treasure room never finds it | Offered while he is beaten and it is untaken (2026-11-30) |
+| *Pool of Radiance:* the western wilderness's roaming roll 15 (ECL6:25 0xAB70) goes to the buccaneers' base's arrival (0x9D87) instead of the buccaneer group (0xAD76), which nothing reaches, so no buccaneers roam there | Roll 15 meets the buccaneer group (2026-11-30) |
+| *Pool of Radiance:* the lizard men's keep counts the giant lizards left from the pools' treasure flags (0x4A5E) instead of those killed (0x4A5F; ECL8:16 0x99AD), so the groups come at full size until ten have died | Counted from those killed (2026-11-30) |
+| *Pool of Radiance:* Stojanow Gate's alarm sets its end hour from scratch memory (0x9800) instead of the hour (ECL2:9 0x9C0C), so it most often never ends by time, or ends at once | It ends an hour after it rang (2026-11-30) |

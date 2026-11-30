@@ -671,6 +671,17 @@ struct GainedItem
     bool readied{};
 };
 
+// What a spell cast outside a fight leaves the campaign to keep, for rules
+// whose camp actions do not keep it themselves (the original rules'): how
+// long the party's item lists mark magic items (Detect Magic), the caster's
+// Charisma is raised (Friends) and the party is warned of traps (Find
+// Traps), and the item the caster gains (Spiritual Hammer's hammer).
+struct CampSpellOutcome
+{
+    std::chrono::minutes detect_magic{}, friends{}, find_traps{};
+    std::optional<GainedItem> gained;
+};
+
 struct CarriedEquipment
 {
     std::uint64_t inventory_id{};
@@ -726,6 +737,12 @@ struct Participant
     // decides whether a broken creature that cannot run surrenders.
     unsigned morale{};
     unsigned intelligence{10};
+    // The NPC byte a script wrote into the monster's record (Pool of
+    // Radiance's scripts do, through LOAD CHARACTER), which the original
+    // rules play in place of the record's own: from 0x80 up the computer
+    // runs the creature, and its low seven bits are half its morale. None:
+    // the record's.
+    std::optional<std::uint8_t> npc_byte;
     // It joins the fight as this round ends, where it would have stood (0:
     // there from the start): Treasures of the Savage Frontier's scripts hold
     // some of a fight's creatures back (its LOAD MONSTER, cell 44h).
@@ -1137,6 +1154,10 @@ struct Snapshot
     // original's round limit): the monsters still standing leave, worth
     // neither experience nor treasure.
     bool round_limit_reached{};
+    // The fight is won with no enemy left standing, and the party may fight
+    // on (the original's "Continue Battle" question): the command
+    // continue_battle starts another round; otherwise the win stands.
+    bool battle_may_continue{};
     // Squares a spell makes Heavily Obscured, such as Fog Cloud's.
     std::vector<Cell> obscured;
     // Squares inside Silence.
@@ -1868,6 +1889,16 @@ class RestRules
     [[nodiscard]] virtual HazardAttackResult
     hazard_attack(VitalState &state, const CharacterSheet &sheet, std::span<const std::string> gear,
                   const HazardAttack &attack, RandomState &random_state) const = 0;
+
+    // A script turns the member to stone (Pool of Radiance's status 87h,
+    // which Valjevo Castle's trap door writes): a statue until Stone to
+    // Flesh. The SRD rules give the scripts no petrification save to roll, so
+    // no script stones one of their members, and by default nothing changes.
+    virtual void turn_to_stone(VitalState &state, const CharacterSheet &sheet) const
+    {
+        (void)state;
+        (void)sheet;
+    }
     // The current Hit Point maximum, which a lasting effect such as Aid raises
     // above the sheet's.
     [[nodiscard]] virtual int hit_point_maximum(const CharacterSheet &,
@@ -1918,6 +1949,50 @@ class CampMagicRules
     // combat, none when the member cannot read the scroll.
     [[nodiscard]] virtual std::vector<CampAction>
     scroll_actions(const CharacterSheet &, const VitalState &, std::string_view scroll) const = 0;
+
+    // Reads one of scroll_actions() from an original scroll (`scroll`, a
+    // record's key), for rules that play the original records, as
+    // use_camp_action() and use_party_camp_action() use a camp action; the
+    // campaign erases the spell from the scroll. Rules that read the
+    // campaign's scroll keys read them through rest_resources().
+    virtual void use_original_scroll(const CharacterSheet &user, VitalState &user_state,
+                                     const CharacterSheet &target, VitalState &target_state,
+                                     std::string_view scroll, std::string_view action,
+                                     RandomState &random_state) const
+    {
+        (void)user;
+        (void)user_state;
+        (void)target;
+        (void)target_state;
+        (void)scroll;
+        (void)action;
+        (void)random_state;
+        throw std::runtime_error("These rules read no original scrolls");
+    }
+
+    virtual void use_original_party_scroll(const CharacterSheet &user, VitalState &user_state,
+                                           std::span<CampTarget> party, std::string_view scroll,
+                                           std::string_view action, RandomState &random_state) const
+    {
+        (void)user;
+        (void)user_state;
+        (void)party;
+        (void)scroll;
+        (void)action;
+        (void)random_state;
+        throw std::runtime_error("These rules read no original scrolls");
+    }
+
+    // What the camp action `action`, or the scroll action read so, leaves the
+    // campaign to keep once used by `caster` (CampSpellOutcome); nothing by
+    // default.
+    [[nodiscard]] virtual CampSpellOutcome camp_spell_outcome(const CharacterSheet &caster,
+                                                              std::string_view action) const
+    {
+        (void)caster;
+        (void)action;
+        return {};
+    }
     // The spell's level when the member can copy it into a spellbook (MAGIC-6):
     // a Wizard spell of a level the Wizard can prepare, not yet in its book.
     [[nodiscard]] virtual std::optional<unsigned>

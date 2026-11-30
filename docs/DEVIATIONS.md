@@ -69,6 +69,11 @@ Add an entry whenever a new departure is decided.
   fled by moving off the battlefield's edge, which OpenGoldBox keeps. A
   **Flee** button beside End turn hands the party to the AI to run for the
   edges. [FLEE-1](SRD-DECISIONS.md#flee-1-2026-10-08-fleeing-a-fight-as-the-original-game-did).
+- **Experience for a flight, SRD rules** (2026-10-08). The original pays no
+  experience to a party that flees; under the SRD a flight earns the
+  experience of the monsters it killed. Under the original rules a flight
+  earns nothing, as in the original (2026-11-30).
+  [FLEE-1](SRD-DECISIONS.md#flee-1-2026-10-08-fleeing-a-fight-as-the-original-game-did).
 - **Flame Tongue** (2026-10-17). The original's Long Sword +2 Flame Tongue
   becomes the SRD's Flame Tongue with its +2 kept: a Bonus Action lights the
   blade for an extra 2d6 Fire damage. Like every item, it needs no
@@ -278,6 +283,11 @@ Departures from the original game's own rules, when OpenGoldBox plays by them
   missile's target harder to hit with distance, and for a weapon of range 3 or
   less it counted every target as far, even next to the shooter. A target
   within the weapon's range has no distance penalty.
+- **Backstab** (BACKSTAB-1, 2026-11-30, an obvious bug fixed). *Pool of
+  Radiance*'s code multiplies a backstab by the thief's level div 4 + 2, so
+  a level-4 thief already does triple damage and a level-8 one quadruple.
+  OpenGoldBox uses (level - 1) div 4 + 2, as AD&D, the cluebook and the later
+  games: double to level 4, triple to 8, quadruple from 9.
 - **Bandaging** (the user, 2026-11-12). The original's Bandage saved the first
   dying party member anywhere on the field. The one who bandages must stand
   next to the dying member.
@@ -398,6 +408,41 @@ Departures from the original game's own rules, when OpenGoldBox plays by them
   every item after it was safer; here each item counts its own weight
   ([Bugs](ORIGINAL-RULES.md#bugs-in-the-original)). *Pool of Radiance* keeps
   its coins-only robbery (PODOL-1).
+- **The NPCs' share of the treasure** (2026-11-30). After a won fight in
+  *Pool of Radiance*, each NPC still up takes its record's share of every
+  kind of coin, as the original does. The original kept each share in a
+  byte, so a share of more than 255 coins came out as its remainder after
+  256; OpenGoldBox takes the whole share. This also plays under the SRD's
+  rules.
+- **The lizard men's keep's spell ban holds for everyone** (2026-11-30). The
+  original took Cast and item Use from the player's menus there, but its
+  computer still chose spells for monsters and for members on Quick.
+  OpenGoldBox lets no one cast while the ban holds.
+- **Pool of Radiance's script slips** (2026-11-30), mended under both rules
+  ([ORIGINAL-RULES.md](ORIGINAL-RULES.md#bugs-in-the-original), Bugs):
+  Sokal Keep is safe to rest in once four patrols are beaten, not five;
+  Norris's loot still waits for a party that left Kuto's Well before taking
+  it; buccaneers roam the western wilderness, where the original sent that
+  roll to their base's door; the lizard men's keep counts the giant lizards
+  left from those killed; and Stojanow Gate's alarm lasts an hour.
+- **Kovel Mansion's lock** (2026-11-30, an obvious bug). The script that lets
+  a member pick the lock (ECL3:14 0x9F91) rolls against the record's first
+  thief skill, pick pockets, not open locks. In *Pool of Radiance* that byte
+  holds the member's open-locks chance, the only script that reads it; every
+  other thief skill byte holds its own skill.
+- **Valjevo Castle's trap door** (2026-11-30, an obvious bug). A member who
+  looks down through it (ECL5:7 0x9C4E) turns to stone in the original when
+  its d20 is at or above its petrification save, so a better save makes the
+  stoning likelier: a 5 is stoned 80% of the time, a 13 40%. Here the member
+  is stoned on a failed save, a d20 below it. The script's own numbers are
+  read differently (OpenGoldBox reads its roll one higher and compares it the
+  other way round); the files are unchanged. Under the SRD rules a member has
+  no petrification save to roll, so the glance never stones one.
+- **Animate Dead only in fights** (the user, 2026-11-30). *Pool of
+  Radiance*'s camp lets a cleric cast Animate Dead, which would raise the
+  party's own human dead as undead members, its result uncertain out of a
+  fight. OpenGoldBox keeps the spell for fights: the camp does not offer it,
+  nor is it read from a scroll outside a fight.
 
 ## Party and parley
 
@@ -468,11 +513,14 @@ Departures from the original game's own rules, when OpenGoldBox plays by them
   Tilverton's shops save) lists the item's value but charges whatever price
   was set last, an original bug. OpenGoldBox charges the value it lists
   ([ORIGINAL-RULES.md](ORIGINAL-RULES.md#bugs-in-the-original)).
-- **Treasure pile** (2026-11-05, user's request). The original's after-combat
-  Treasure Menu (View, Take, Pool, Share, Detect, Exit) becomes a shop-like
-  list of the items: the selected member takes the highlighted one. Coins go
-  straight to the party's purse. Leaving with items left asks first, as the
-  original did. [EXPEDITION.md](EXPEDITION.md).
+- **Treasure pile** (2026-11-05, user's request). The original's
+  after-combat Treasure Menu (View, Take, Pool, Share, Detect, Exit) becomes a
+  shop-like list of the items: the selected member takes the highlighted one.
+  Coins go straight to the party's purse. Leaving with items left asks first,
+  as the original did. Under the original rules a Detect button stays beside
+  the list while the selected member has Detect Magic memorized, and the
+  magic items are marked with a * while the spell lasts, as in the original
+  (2026-11-30). [EXPEDITION.md](EXPEDITION.md).
 
 ## Advancement and training
 
@@ -520,17 +568,17 @@ in the game: answering YES at a hall lists its services in the dialogue
 - **Podol Plaza** (2026-10-22). The Pitt's buccaneer, a 4th-level fighter
   in the original, is the SRD Pirate; wizard-locked doors open to Knock or a
   DC 35 Bash or Pick, where the original needed magic or exceptional Strength;
-  robbery takes coins but no items; none of the free-for-all's monsters goes
-  berserk; and a cancelled auction with no group rolled yet meets a fresh
+  robbery takes coins but no items; none of the free-for-all's monsters
+  fights on the party's side (SRD rules only); and a cancelled auction with no group rolled yet meets a fresh
   plaza group.
   [PODOL-1](SRD-DECISIONS.md#podol-1-2026-10-22-podol-plaza).
 - **Cadorna Textile House** (2026-10-24). Its monsters are SRD stat blocks; the
   Wight and the Large Scorpion keep the original's Hit Points (23 and 10, the
   latter on the Giant Scorpion's stat block). Only a Rogue in Light or no
   armor can climb down the dry well, with a Strength (Athletics) check, where
-  the original rolled a thief's climb-walls chance. The clerk pays Cadorna's
-  20 gems for the family treasure brought back sealed, which the cluebook
-  promises but the original's scripts never set.
+  the original rolled a thief's climb-walls chance. (Cadorna's 20 gems for
+  the sealed box are the original's own: the watch at the west gate takes the
+  box and the clerk pays.)
   [CADORNA-1](SRD-DECISIONS.md#cadorna-1-2026-10-24-the-cadorna-textile-house).
 - **Mendor's Library** (2026-10-24). Its monsters are SRD stat blocks with the
   original's Hit Points; the Spectre drains Hit Point maximums instead of
@@ -626,6 +674,23 @@ in the game: answering YES at a hall lists its services in the dialogue
 
 ## Interface and saves
 
+- **Combat speed** (2026-11-30). The original's game speed, 0 (fastest) to 9
+  (slowest), is set in its combat menu and in camp and kept in each saved
+  game. OpenGoldBox sets it on the Options screen (Combat speed, `[combat]
+  combat_speed`), for every game and saved with the other settings; 1, the
+  original's default, waits 0.65 seconds after each action of a creature the
+  computer plays, and each step adds as much. 0 waits only for the shots and
+  spells to land.
+- **The position where an area hides it** (the user, 2026-11-30). Where an
+  area's script keeps the party lost (Pool of Radiance's cell 49FBh, set in
+  16 areas such as the kobold caves, Valjevo Castle and the Rope Guild; each
+  later game's own cell), the original refuses the area map and, except in
+  *Secret* and the Buck Rogers games, shows no coordinates. OpenGoldBox hides
+  them too, showing only the party's facing and an empty map, unless the Options screen's Always show the position
+  (`[exploration] always_show_position`, off by default) is on. *Unlimited
+  Adventures*' designs, which keep the cell in the kit's own way, still show
+  them.
+
 - **The Buck Rogers games' solar map** (the user, 2026-11-20;
   [games/countdown.md](games/countdown.md), "The solar map"). It sits in the
   exploration screen: the map in the 3D view's place, the team's cards
@@ -676,6 +741,12 @@ in the game: answering YES at a hall lists its services in the dialogue
   - View offers the ship's figures and the acting member's ship skills in
     the fight's log; the original opens the ship's details screen and the
     character screen.
+- **No code wheel** (2026-11-30). The Gold Box games ask, before play, for
+  a word from the code wheel or the manual in their box (copy protection;
+  *Pool of Radiance*'s `copyprot.pas` gives three tries at its translation
+  wheel, then quits). OpenGoldBox never asks: each game starts as if the
+  word was given. The elvish runes a script shows for the wheel to
+  translate appear translated (Rune scrolls, above).
 - **Modify Character's window** (2026-11-16). The originals edit the scores,
   Hit Points and name in place on the character's sheet, from a menu that
   differs from game to game (*Pool of Radiance*'s Keep Exit, where Enter

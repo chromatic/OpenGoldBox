@@ -3,6 +3,7 @@
 #include "dark_queen_campaign.h"
 #include "host_services.h"
 #include "opengold/original_spells.h"
+#include "opengold/original_game.h"
 #include "opengold/original_rules.h"
 #include "opengold/original_combat.h"
 #include "opengold/directions.h"
@@ -157,7 +158,8 @@ namespace
 constexpr std::uint8_t locked_door = 2, wizard_locked_door = 3;
 // Authored SRD conversion of the original Strength-table bash: a Medium (DC 15)
 // Strength (Athletics) check. A wizard-locked door takes DC 35, the user's
-// choice (PODOL-1); Knock always opens either.
+// choice (PODOL-1), which the original rules roll on BashDoor's barred
+// column; Knock always opens either.
 constexpr int locked_door_difficulty = 15, wizard_locked_difficulty = 35;
 // Secret's play level, which its scripts read for the odds of a rest being
 // interrupted and of fleeing (zone 0's difficulty word, types.pas). A new game
@@ -189,12 +191,8 @@ Edge edge_ahead(const GeoMap &map, PartyPose pose)
     return {pose.x, pose.y, pose.facing, map.wrapped_x(x), map.wrapped_y(y), reversed(pose.facing)};
 }
 
-// City Hall's script (ECL3:8), and the Cadorna Textile House's quest cells it
-// reads: the family treasure (1 sealed, 128 opened) and its reward slot.
-constexpr unsigned city_hall_script = 8;
 // The Pyramid's poisoned rivers open once its sorcerer is beaten.
 constexpr EclAddress pyramid_valley_healed{0x4AA2};
-constexpr EclAddress cadorna_box{0x4AC8}, cadorna_payment{0x4AB8};
 
 // The areas next to the loaded ones that the game cannot enter yet.
 // The original's saving throws (paralysis, poison or death; petrification or
@@ -901,6 +899,64 @@ bool RolfTourSession::dismissed_companion() const
            machine_.variable(game_cell(ecl_character_status)) == 0;
 }
 
+std::optional<std::size_t> RolfTourSession::staged_monster_index(unsigned index) const
+{
+    if (game() != GoldBoxGame::pool_of_radiance || !campaign_)
+    {
+        return std::nullopt;
+    }
+    const auto &slots = campaign_->state().slots;
+    const auto party_size = static_cast<unsigned>(std::ranges::count_if(slots,
+                                                                        [](MemberId id)
+                                                                        {
+                                                                            return id != MemberId{};
+                                                                        }));
+    const bool members_place = index < slots.size() && slots[index];
+    if (index < party_size || members_place ||
+        index - party_size >= encounters_.staged_enemies().size())
+    {
+        return std::nullopt;
+    }
+    return index - party_size;
+}
+
+void RolfTourSession::write_staged_monster()
+{
+    if (!current_staged_monster_)
+    {
+        return;
+    }
+    const auto monster = *current_staged_monster_;
+    // The NPC byte's high bit hands the creature to the computer and its low
+    // seven bits are half its morale (combatai.pas, CheckMorale): 0xB2 is
+    // morale 100, which never breaks. A byte above 0xB2 loses 0x32 as it is
+    // written (SpecialWriteZ1).
+    constexpr std::uint16_t never_breaks = 0xB2;
+    const auto npc_byte = game_cell(ecl_character_npc);
+    bool made_unbreakable = false;
+    if (machine_.consume_script_write(npc_byte))
+    {
+        auto written = machine_.variable(npc_byte);
+        if (written > never_breaks)
+        {
+            written -= 0x32;
+        }
+        encounters_.set_staged_npc_byte(monster, static_cast<std::uint8_t>(written));
+        made_unbreakable = written == never_breaks;
+    }
+    // Byte 0x10C set to 0x80 puts the monster on the party's side, run by
+    // the computer: the nomads against the kobolds (ECL7:17 0x9A74), and the
+    // Pitt's free-for-all (ECL1:18 0xAD0F), which under the SRD rules keeps
+    // all its monsters the party's enemies (PODOL-1).
+    constexpr std::uint16_t party_side = 0x80;
+    const auto side = game_cell(ecl_character_allegiance);
+    if (machine_.consume_script_write(side) && machine_.variable(side) == party_side &&
+        (plays_original_records() || !made_unbreakable))
+    {
+        encounters_.side_with_party(monster);
+    }
+}
+
 void RolfTourSession::read_character()
 {
     if (campaign_ && is_buck_rogers(game()))
@@ -966,7 +1022,21 @@ void RolfTourSession::read_character()
                 rename_from_record();
             }
         }
+        // Pool of Radiance's status 87h turns the member to stone (eclmenu.pas,
+        // SpecialWriteZ1): Valjevo Castle's trap door writes it (ECL5:7 0x9CC1).
+        constexpr std::uint16_t stoned_status = 0x87;
+        const auto status = game_cell(ecl_character_status);
+        const bool stoned = game() == GoldBoxGame::pool_of_radiance &&
+                            machine_.consume_script_write(status) &&
+                            machine_.variable(status) == stoned_status;
         const auto exchange = campaign_->read_character(selected_character_, machine_, game());
+        if (const auto id = selected_character_.index < 8
+                                ? campaign_->state().slots[selected_character_.index]
+                                : MemberId{};
+            stoned && id)
+        {
+            campaign_->turn_to_stone(id);
+        }
         // A script that sets the allegiance byte to 0x81 turns the member
         // against the party (Tyranthraxus's vote, ECL5:7 0xA771); 0 or 0x80
         // turns it back.
@@ -1291,6 +1361,7 @@ void RolfTourSession::begin_event(EventTrigger trigger, std::optional<std::size_
                            std::to_string(snapshot_.pose.y));
     }
     std::optional<opengold::PartyState> campaign;
+    current_staged_monster_.reset();
     if (campaign_)
     {
         selected_character_ = campaign_->state().selected_slot;
@@ -1358,6 +1429,7 @@ void RolfTourSession::begin_event(EventTrigger trigger, std::optional<std::size_
                 static_cast<std::uint16_t>(reaction_score(campaign_->reaction_charisma(speaker))));
         }
     }
+    keep_norris_loot_offered();
     // A camp made from Treasures' open camp menu ran its entry and told the
     // romance as the menu opened (open_camp): it goes straight on to its rest.
     camp_from_menu_ = std::exchange(camp_menu_open_, false) && trigger == EventTrigger::camp;
@@ -1480,6 +1552,27 @@ void RolfTourSession::teleport(opengold::MemberId caster, const std::string &act
         return;
     }
     enter_script(script, arrival);
+}
+
+void RolfTourSession::keep_norris_loot_offered()
+{
+    constexpr unsigned kutos_well_script = 29, kutos_well_bank = 8;
+    constexpr EclAddress loot_offered{0x4A0F}, norris_reward{0x4AA6};
+    constexpr std::uint16_t offered = 250, reward_due = 254, loot_treasure = 0x9FE8;
+    if (game() != GoldBoxGame::pool_of_radiance || !campaign_ || !current_area_ ||
+        current_script_ != kutos_well_script || area_resources().bank != kutos_well_bank ||
+        machine_.variable(loot_offered) != 0 || machine_.variable(norris_reward) < reward_due)
+    {
+        return;
+    }
+    const auto loot = treasure_identity(loot_treasure);
+    if (std::ranges::find(campaign_->state().claimed_rewards, loot) !=
+            campaign_->state().claimed_rewards.end() ||
+        treasure_service_.awaits(loot))
+    {
+        return;
+    }
+    machine_.bind_variable(loot_offered, offered);
 }
 
 void RolfTourSession::enter_script(unsigned script, const TeleportArrival &arrival)
@@ -2087,13 +2180,32 @@ bool DoorHost::wizard_locked_ahead(const TourHost &tour) const
                wizard_locked_door;
 }
 
+// Under Pool of Radiance's original rules a member with no chance to force a
+// wizard lock, its barred door, takes Bash away there until the party moves,
+// though the members after it still try (explore.pas, BashDoor).
+bool DoorHost::closes_bash(const TourHost &tour, std::span<const DoorAttempt> attempts,
+                           int difficulty) const
+{
+    const auto &party = *tour.campaign();
+    return wizard_locked_ahead(tour) &&
+           std::ranges::any_of(
+               attempts,
+               [&](const DoorAttempt &attempt)
+               {
+                   const auto &sheet = party.member(attempt.member).character.sheet();
+                   return sheet.original &&
+                          original::game_of(sheet.identity) == GoldBoxGame::pool_of_radiance &&
+                          party.bash_chance(attempt.member, difficulty) == 0;
+               });
+}
+
 void DoorHost::show_locked_door(TourHost &tour)
 {
     door_menu_ = true;
     door_choices_.clear();
     tour.screen().choices.clear();
     // A hidden entrance's lock is picked or opened by Knock (SECRET-1).
-    if (!entrance_ahead(tour))
+    if (!entrance_ahead(tour) && !bash_closed_)
     {
         door_choices_.push_back(DoorMethod::bash);
         tour.screen().choices.push_back("Bash");
@@ -2133,6 +2245,8 @@ void DoorHost::try_locked_door(TourHost &tour, DoorMethod method)
     }
     if (attempts.empty() || attempts.back().roll.total < attempts.back().difficulty)
     {
+        bash_closed_ =
+            bash_closed_ || (method == DoorMethod::bash && closes_bash(tour, attempts, difficulty));
         return;
     }
     tour.screen().door_opened = true;
@@ -2448,16 +2562,31 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
                 ", record slot " + std::to_string(selected_character_.index) + " with " +
                 std::to_string(machine_.variable(game_cell(ecl_character_hit_points))) + " HP");
     }
+    // The script's writes into a staged monster's record take effect before
+    // whatever it asks next: the original wrote them into the creature itself.
+    write_staged_monster();
     switch (op)
     {
     case 10:
-        // A staged monster's record (slot 8 and up), which the tavern
-        // free-for-all loads to send monsters berserk. None goes berserk here
-        // (PODOL-1), so reading or storing one changes nothing.
+        if (const auto monster = staged_monster_index(arg(0) & 127))
+        {
+            // Pool of Radiance's creature list runs on from the party's
+            // members to the staged monsters, so this index names one, which
+            // becomes the current creature (eclvm.pas, EclLoadCharacter).
+            // Writes made before it was current are not its.
+            current_staged_monster_ = *monster;
+            (void)machine_.consume_script_write(game_cell(ecl_character_npc));
+            (void)machine_.consume_script_write(game_cell(ecl_character_allegiance));
+            break;
+        }
+        // An index past the last staged monster, as the free-for-all's
+        // picks (8 to 52) are for a small party, names no creature: the
+        // current one stays current (EclLoadCharacter).
         if ((arg(0) & 127) >= 8 && (arg(0) & 127) < 8 + encounters_.staged_enemies().size())
         {
             break;
         }
+        current_staged_monster_.reset();
         // Gateway's LOAD CHARACTER with bit 7 makes the member at its position
         // current and, when the script has cleared the name and status,
         // removes that member (its EclLoadCharacter): Erek leaves with
@@ -2627,6 +2756,7 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         shop_service_.shop_stock().clear();
         treasure_service_.forget_staged();
         encounters_.forget_staged();
+        current_staged_monster_.reset();
         break;
     case 34:
     {
@@ -3143,13 +3273,6 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         reply.writes = {
             {game_cell(EclAddress{0x49F2}), static_cast<std::uint16_t>(current_script_)},
             {game_cell(ecl_script_bank), static_cast<std::uint16_t>(bank)}};
-        // Cadorna's payment (CADORNA-1): the clerk's reward slot 18 pays for the
-        // family treasure brought back sealed, which no original script sets.
-        if (arg(0) == city_hall_script && machine_.variable(game_cell(cadorna_box)) == 1 &&
-            machine_.variable(game_cell(cadorna_payment)) == 0)
-        {
-            reply.writes.push_back({cadorna_payment, 254});
-        }
         // Curse's wilderness keeps its back-from-camp flag in a cell Tilverton's
         // sage and Kybor's library set for themselves: arriving with it set,
         // the original skipped loading the roads from where the party stands,
@@ -3808,7 +3931,10 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         // TryEncamp): the nomad camp's lodging, whose night the kobolds may
         // break (ECL7:17 0xA5EF).
         // Curse's always opens the camp menu (TryEncamp in its reconstruction).
-        if (game() != GoldBoxGame::pool_of_radiance ||
+        // So does Pool of Radiance's inn under the original rules (eclvm.pas,
+        // EnterCamp): its platinum buys a camp as long as the party likes,
+        // which the paid room's zero chance keeps from interruption.
+        if (game() != GoldBoxGame::pool_of_radiance || plays_original_records() ||
             machine_.variable(game_cell(ecl_rest_interruption_chance)) == 255 ||
             (machine_.variable(game_cell(ecl_rest_check_interval)) &&
              machine_.variable(game_cell(ecl_rest_interruption_chance))))
@@ -4124,7 +4250,7 @@ void DoorHost::roll_back(std::map<std::string, EntranceState> entrances,
 
 void DoorHost::reset()
 {
-    door_menu_ = pick_tried_ = false;
+    door_menu_ = bash_closed_ = pick_tried_ = false;
     door_choices_.clear();
     entrances_.clear();
     wand_traps_.clear();

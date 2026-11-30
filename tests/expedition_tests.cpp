@@ -37,6 +37,7 @@
 #include <map>
 #include <numeric>
 #include <queue>
+#include <random>
 #include <set>
 #include <sstream>
 #include <span>
@@ -1006,21 +1007,52 @@ void random_treasure_tables()
         };
     };
     // Weapon table: d100 10 then d100 36 is a long sword; d20 15 makes it +2.
-    const auto sword = por::random_treasure_items(1, scripted({10, 36, 15})).at(0);
+    constexpr auto pool = GoldBoxGame::pool_of_radiance;
+    constexpr auto curse = GoldBoxGame::curse_of_the_azure_bonds;
+    const auto sword = por::random_treasure_items(1, scripted({10, 36, 15}), pool).at(0);
     check(sword.type == 36 && sword.magic_bonus == 2 && sword.name_components[1] == 0xA3 &&
               sword.name_components[2] == 36 && sword.weight == 60 && sword.value == 4000 &&
               sword.hidden_name_words == 6,
           "A generated +2 long sword has the original name, weight and value");
     // d100 95, d15 5 is a potion; d8 6 selects the first preset record.
-    const auto potion = por::random_treasure_items(1, scripted({95, 5, 6})).at(0);
+    const auto potion = por::random_treasure_items(1, scripted({95, 5, 6}), pool).at(0);
     check(potion.type == 71 && potion.magic_bonus == 1 && potion.value == 800 &&
               potion.weight == 1 && potion.effect_codes == std::array<std::uint8_t, 3>{3, 0x63, 0},
           "A generated potion uses its original preset record");
-    // d100 70 is a magic-user scroll of d3 = 2 spells: level 1 (d13 13) and level 5 (d4 4).
-    const auto scroll = por::random_treasure_items(1, scripted({70, 2, 1, 13, 5, 4})).at(0);
+    // Curse's table: d100 70 is a magic-user scroll of d3 = 2 spells: level 1
+    // (d13 13) and level 5 (d4 4).
+    const auto scroll = por::random_treasure_items(1, scripted({70, 2, 1, 13, 5, 4}), curse).at(0);
     check(scroll.type == 61 && scroll.value == 1800 && scroll.name_components[1] == 0xD3 &&
               scroll.effect_codes == std::array<std::uint8_t, 3>{21, 94, 0},
           "A generated scroll records its original spell codes");
+    // Pool of Radiance's own table (money.pas, the scrolls): a spell's level is
+    // a d3, and a clerical third-level spell is 35 + d9. d100 90 is a cleric
+    // scroll of d3 = 2 spells: level 3 (d9 1) and level 3 (d9 9), Animate Dead
+    // and Remove Curse.
+    const auto cleric = por::random_treasure_items(1, scripted({90, 2, 3, 1, 3, 9}), pool).at(0);
+    check(cleric.type == 62 && cleric.value == 1800 &&
+              cleric.effect_codes == std::array<std::uint8_t, 3>{36, 44, 0},
+          "Pool's random cleric scroll holds third-level spells 36 to 44");
+    // Its level die has three sides, so no spell above the third level is written.
+    bool above_third = false;
+    std::mt19937 dice(11);
+    const por::DieRoller roll = [&](unsigned sides)
+    {
+        return std::uniform_int_distribution<unsigned>(1, sides)(dice);
+    };
+    for (const auto &item : por::random_treasure_items(127, roll, pool))
+    {
+        if (item.type != 61 && item.type != 62)
+        {
+            continue;
+        }
+        for (const auto code : item.effect_codes)
+        {
+            const auto *written = original::spell(code);
+            above_third = above_third || (code != 0 && (!written || written->level > 3));
+        }
+    }
+    check(!above_third, "Pool's random scrolls hold spells of the first three levels only");
 }
 
 // Secret of the Silver Blades rolls its own tables and builds its items by its
@@ -1379,6 +1411,13 @@ unsigned wilderness_fights = 0;
 
 // The last encounter fight() played, as the town staged it.
 std::optional<CampaignEncounter> last_encounter;
+// The fights whose script set a to-hit cell (PARTY_THAC0_MODIFIER 0x6E71 or
+// MONSTER_THAC0_MODIFIER 0x6E70).
+unsigned script_to_hit_fights = 0;
+// Set, the next won fights that offer to go on ("Continue Battle") are
+// fought on for one round, as a player who answers yes, then won.
+bool fight_on_once = false;
+unsigned fights_fought_on = 0;
 
 // The monsters every fight in the game has: the catalog's export in data/monsters,
 // with its art from new-art-pack/monsters.
@@ -1452,6 +1491,22 @@ void fight(por::RolfTourSession &town, const std::shared_ptr<CampaignParty> &par
         allies_fought.push_back(ally.definition);
     }
     last_encounter = *town.pending_encounter();
+    // A script's to-hit cells, signed bytes, are added to the attack rolls of
+    // the party's side and of the monsters (fxengine.pas, AttackRoll).
+    const auto script_to_hit = [&town](std::uint16_t cell)
+    {
+        return static_cast<int>(
+            static_cast<std::int8_t>(town.script_variable(por::EclAddress{cell}) & 0xFF));
+    };
+    const int party_to_hit = script_to_hit(0x6E71), monsters_to_hit = script_to_hit(0x6E70);
+    script_to_hit_fights += party_to_hit != 0 || monsters_to_hit != 0 ? 1 : 0;
+    check(last_encounter->party_to_hit == party_to_hit &&
+              std::ranges::all_of(last_encounter->enemies,
+                                  [monsters_to_hit](const auto &enemy)
+                                  {
+                                      return enemy.original_strength.to_hit == monsters_to_hit;
+                                  }),
+          "The script's to-hit cells reach the fight");
     const auto before_fight = party->checkpoint();
     FightStart start{town.snapshot().pose, town.pending_encounter()->distance, {}};
     check(town.snapshot().overland ||
@@ -1532,7 +1587,12 @@ void fight(por::RolfTourSession &town, const std::shared_ptr<CampaignParty> &par
             // A player can close the gap and finish with a real weapon.
             for (const auto &command : commands)
             {
-                if (command.verb == "melee" || command.verb == "ranged" || command.verb == "throw")
+                const auto target =
+                    std::ranges::find(state.combatants, command.target, &rules::CombatantView::id);
+                // Never a blow at the party's own side (Attack Ally).
+                if ((command.verb == "melee" || command.verb == "ranged" ||
+                     command.verb == "throw") &&
+                    target != state.combatants.end() && target->side != actor->side)
                 {
                     return command;
                 }
@@ -1670,11 +1730,14 @@ void fight(por::RolfTourSession &town, const std::shared_ptr<CampaignParty> &par
         party->restore(before_fight);
         CombatDemo combat(fight_module(*party));
         combat.campaign_party(party);
+        combat.ask_to_continue(fight_on_once);
+        bool fought_on = false;
         // The earned campaign plays every fight on one fixed seed, chosen
         // for Original movement (the default): from the Slums' first
         // roaming orcs on, its fights play out differently from the earlier
-        // movement's. On 59 no stage needs more than 11 of its 40 reloads.
-        constexpr std::uint64_t earned_fight_seed = 59;
+        // movement's. Since the original rules' inn opens the camp
+        // (2026-11-30), 42: no stage needs more than 9 of its 40 reloads.
+        constexpr std::uint64_t earned_fight_seed = 42;
         combat.encounter(*town.pending_encounter(),
                          earned_campaign ? earned_fight_seed : 42 + fight_seed_offset() + attempt);
         if (attempt == 0)
@@ -1700,9 +1763,19 @@ void fight(por::RolfTourSession &town, const std::shared_ptr<CampaignParty> &par
             }
         }
         unsigned commands = 0;
-        for (; commands < 4000 && combat.combat().snapshot().outcome == rules::Outcome::ongoing;
+        for (; commands < 4000 && (combat.combat().snapshot().outcome == rules::Outcome::ongoing ||
+                                   combat.asking_to_continue());
              ++commands)
         {
+            if (combat.asking_to_continue())
+            {
+                combat.answer_continue(!fought_on);
+                check(fought_on || combat.combat().snapshot().outcome == rules::Outcome::ongoing,
+                      "Continue Battle's yes fights on");
+                fights_fought_on += fought_on ? 0 : 1;
+                fought_on = true;
+                continue;
+            }
             const auto chosen = earned_campaign
                                     ? earned_command(combat.combat())
                                     : choose_demo_command(combat.combat(), Searching::party);
@@ -2534,7 +2607,9 @@ void defeat_four_orcs(Expedition &trip)
 // Under the original rules, six human fighters armed with long swords walk into
 // the Slums and beat the four orcs there with the original's own records,
 // earning the original's experience for them.
-void original_rules_orcs(const std::filesystem::path &directory)
+// Six created fighters under the original rules, each with a long sword
+// equipped and the new-character purse.
+std::shared_ptr<CampaignParty> original_fighters(const std::filesystem::path &directory)
 {
     auto party =
         new_campaign_party({GameRules::Set::original, original::default_aging}, rules_files());
@@ -2569,6 +2644,12 @@ void original_rules_orcs(const std::filesystem::path &directory)
         party->equip(id, party->member(id).character.inventory().items().back().id,
                      rules::EquipmentOperation::equip);
     }
+    return party;
+}
+
+void original_rules_orcs(const std::filesystem::path &directory)
+{
+    auto party = original_fighters(directory);
     const auto created = party->checkpoint();
     auto town = por::RolfTourSession::load(directory, repository_encounters(), {}, game_monsters());
     town.campaign_party(party);
@@ -2576,7 +2657,14 @@ void original_rules_orcs(const std::filesystem::path &directory)
     walk_to(town, party, 0, 4);
     step(town, party, 3);
     const auto before = enemies_fought.size();
+    // The player answers yes to Continue Battle once the orcs are down, and
+    // ends the fight as the next round ends.
+    fight_on_once = true;
+    const auto fought_on_before = fights_fought_on;
     walk_to(town, party, 12, 1);
+    fight_on_once = false;
+    check(fights_fought_on > fought_on_before,
+          "With the orcs down the party is asked to continue the battle, and fights on");
     check(town.script_variable(por::ecl_slums_orc_victory) == 255,
           "Under the original rules the party beats the four orcs");
     check(enemies_fought.size() > before && enemies_fought.back().starts_with("MON2CHA.DAX:"),
@@ -2611,6 +2699,63 @@ void original_rules_orcs(const std::filesystem::path &directory)
         check(member.experience == 1,
               "A fight and its script treasure are combined before experience division");
     }
+}
+
+// Pool of Radiance's scripts write into a staged monster's record after a
+// LOAD CHARACTER names it, counted on from the party's members (eclvm.pas,
+// EclLoadCharacter; eclmenu.pas, SpecialWriteZ1). An NPC byte of 0xB2 is a
+// creature the computer runs at morale 100, which never breaks
+// (combatai.pas, CheckMorale): Kobold Caves' four trolls (ECL8:13 0xA12F)
+// fight to the death under both rules. The Pitt's free-for-all (ECL1:18
+// 0xAD0F) also sets byte 0x10C to 0x80 on 21 random picks: under the original
+// rules they fight on the party's side, under the SRD's none does (PODOL-1).
+void staged_monster_records(const std::filesystem::path &directory)
+{
+    const auto staged = [](por::RolfTourSession &town, unsigned script, std::uint32_t address)
+    {
+        opengold::test::TourAccess::inspect_instruction(town, script, address);
+        check(town.pending_encounter().has_value(), "The script reaches its fight");
+        return *town.pending_encounter();
+    };
+    const auto never_breaks = [](const rules::Participant &fighter)
+    {
+        return fighter.npc_byte == 0xB2 && fighter.morale == 100;
+    };
+    const auto played = [&](const std::shared_ptr<CampaignParty> &party, bool original)
+    {
+        auto town =
+            por::RolfTourSession::load(directory, repository_encounters(), {}, game_monsters());
+        town.campaign_party(party);
+        settle(town, party);
+        // The trolls are staged first; the SRD rules' fitting keeps some.
+        const auto throne_room = staged(town, 13, 0xA0FF);
+        const auto troll = throne_room.enemies.front().definition;
+        const auto trolls = std::ranges::count_if(throne_room.enemies,
+                                                  [&](const rules::Participant &fighter)
+                                                  {
+                                                      return fighter.definition == troll;
+                                                  });
+        check(std::ranges::count_if(throne_room.enemies, never_breaks) == trolls &&
+                  (original ? trolls == 4 : trolls >= 1) && throne_room.allies.empty(),
+              "The king's trolls, and only they, never break, and they stay his");
+        const auto free_for_all = staged(town, 18, 0xACD1);
+        if (original)
+        {
+            check(!free_for_all.allies.empty() && free_for_all.allies.size() <= 21 &&
+                      std::ranges::all_of(free_for_all.allies, never_breaks) &&
+                      std::ranges::none_of(free_for_all.enemies, never_breaks) &&
+                      free_for_all.allies.size() + free_for_all.enemies.size() == 50,
+                  "Under the original rules the free-for-all's picks never break and fight on "
+                  "the party's side");
+        }
+        else
+        {
+            check(free_for_all.allies.empty(),
+                  "Under the SRD rules every monster of the free-for-all is the party's enemy");
+        }
+    };
+    played(original_fighters(directory), true);
+    played(create_party(directory).party, false);
 }
 
 // The original's hall under the original rules: a member is chosen, told what
@@ -2689,6 +2834,27 @@ void original_hall_tests()
 
 // A script's TREASURE is followed by COMBAT even with no monsters. The
 // original still awards its treasure experience there (EclCombat/PostCombat).
+// Valjevo Castle's trap door (ECL5:7): the member who looks down turns to
+// stone on a failed petrification save, the d20 below it (DEVIATIONS.md). The
+// original stones on a d20 at or above the save; the loaded script reads its
+// roll one higher (0x9C54) and compares the save with it (0x9C5D), so "save
+// at or above the roll" is "d20 below the save".
+void trap_door_glance_stones_on_a_failed_save(const std::filesystem::path &directory)
+{
+    const auto loaded =
+        por::RolfTourSession::load(directory, repository_encounters(), {}, game_monsters());
+    const auto &castle = *loaded.resources()->programs.at(7);
+    const auto raise = castle.instruction(0x9C54);
+    const auto compare = castle.instruction(0x9C5D);
+    check(raise.operands.at(0).value == 2 && raise.operands.at(1).value == 0x6E82,
+          "The trap door's roll is read one higher");
+    check(compare.operands.at(0).value == 0x6B9B && compare.operands.at(1).value == 0x6E82,
+          "The trap door compares the petrification save with the roll");
+    const auto next = castle.instruction(compare.next);
+    check(por::ecl_opcode(next.opcode, GoldBoxGame::pool_of_radiance).name == "IF >=",
+          "A save at or above the roll leads to the stoning");
+}
+
 void original_script_treasure_experience()
 {
     auto party =
@@ -2770,6 +2936,171 @@ Answer inn_answer(bool stay, std::string payer)
 Purse party_purse(const CampaignParty &party)
 {
     return party.state().wealth;
+}
+
+// Under the original rules the inn's platinum opens the camp (eclvm.pas
+// PROGRAM 9, EnterCamp): the party rests as long as it likes, and the paid
+// room's chance of zero lets nothing interrupt it, rest after rest.
+void original_inn(const std::filesystem::path &directory)
+{
+    auto party = original_fighters(directory);
+    party->add_coins(Coin::platinum, 1);
+    auto town = por::RolfTourSession::load(directory, repository_encounters(), {}, game_monsters());
+    town.campaign_party(party);
+    settle(town, party);
+    auto state = party->checkpoint();
+    state.roster.front().vitals.hit_points = 1;
+    party->restore(std::move(state));
+    walk_to(town, party, 4, 11);
+    const auto before = party->checkpoint();
+    step(town, party, 2, inn_answer(true, "Arden"));
+    auto paid = before.wealth;
+    coins(paid, Coin::platinum) -= 1;
+    check(town.snapshot().camp_offered && party->state().wealth == paid &&
+              party->state().time_minutes - before.time_minutes < 60,
+          "Under the original rules the inn's platinum opens the camp");
+    for (const auto days : {3, 2})
+    {
+        const auto rested = party->checkpoint();
+        check(town.camp(std::chrono::hours{24 * days}), "The paid room's camp rests any length");
+        settle(town, party);
+        check(party->state().time_minutes - rested.time_minutes >=
+                      static_cast<std::uint64_t>(24 * 60 * days) &&
+                  town.snapshot().dialogue.find("interrupted") == std::string::npos &&
+                  party->state().roster.front().vitals.hit_points ==
+                      rested.roster.front().vitals.hit_points + days,
+              "The inn's rest is never interrupted and heals a Hit Point a day");
+    }
+    check(party->state().wealth == paid, "The inn's long stay costs one platinum");
+}
+
+// A party that flees earns nothing under the original rules, though it
+// killed a monster on the way out (postcbt.pas, DetermineCombatResults pays
+// only a fight won); the SRD's flight pays for the monsters killed (FLEE-1).
+// One Slums orc is met; the fight's result is made a flight with the orc
+// dead and every member away.
+void flight_experience(const std::filesystem::path &directory)
+{
+    for (const bool original_rules : {true, false})
+    {
+        auto party = original_rules ? original_fighters(directory) : create_party(directory).party;
+        const auto town =
+            por::RolfTourSession::load(directory, repository_encounters(), {}, game_monsters());
+        auto resources = std::make_shared<por::PhlanResources>(*town.resources()->districts.at(20));
+        por::RolfTourSession site({}, program({11, 0, 4, 0, 1, 0, 4, 36, 0}), {}, 0x9914, {},
+                                  resources);
+        site.campaign_party(party);
+        settle_synthetic(site);
+        check(route_explore(site, por::ExplorationCommand::look), "The orc's fight starts");
+        for (unsigned n = 0; n < 100 && site.snapshot().phase == por::TourPhase::running; ++n)
+        {
+            site.advance(.5);
+        }
+        if (site.monster_picture())
+        {
+            check(site.start_encounter(), "The monster close-up is dismissed");
+        }
+        check(site.snapshot().phase == por::TourPhase::combat && site.pending_encounter(),
+              "The party fights the orc");
+        CombatDemo combat(fight_module(*party));
+        combat.campaign_party(party);
+        combat.encounter(*site.pending_encounter(), 1);
+        auto result = combat.combat().snapshot();
+        result.outcome = rules::Outcome::fled;
+        for (auto &unit : result.combatants)
+        {
+            if (unit.side == rules::Side::party)
+            {
+                unit.fled = true;
+            }
+            else
+            {
+                unit.hit_points = 0;
+            }
+        }
+        party->apply_combat(result);
+        party->end_combat();
+        const auto before = party->member(party->state().slots[0]).experience;
+        check(site.resolve_combat(result), "Exploration accepts the flight");
+        const auto after = party->member(party->state().slots[0]).experience;
+        check(original_rules ? after == before : after > before,
+              original_rules ? "A flight earns no experience under the original rules"
+                             : "A flight earns the experience of the monsters killed (FLEE-1)");
+    }
+}
+
+// The obvious slips in Pool of Radiance's scripts that the game mends by
+// reading an operand anew (ORIGINAL-RULES.md, Bugs): the western
+// wilderness's roaming roll 15 meets the buccaneers (ECL6:25 0xAB70), whose
+// group entry names them, and the lizard men's keep counts the giant lizards
+// left from those killed (ECL8:16 0x99AD).
+void pool_script_fixes(const std::filesystem::path &directory)
+{
+    const auto town =
+        por::RolfTourSession::load(directory, repository_encounters(), {}, game_monsters());
+    const auto &programs = town.resources()->programs;
+    const auto &western = *programs.at(25);
+    const auto roll = western.instruction(0xAB70);
+    const auto buccaneers = western.instruction(0xAD76);
+    check(roll.operands.at(17).value == 0xAD76 &&
+              buccaneers.operands.at(0).text.find("BUCCANEER") != std::string::npos,
+          "The western wilderness's roaming roll 15 meets the buccaneers");
+    check(programs.at(16)->instruction(0x99AD).operands.at(0).value == 0x4A5F,
+          "The lizard men's keep counts the giant lizards left from those killed");
+}
+
+// After a won fight a hired NPC who is up takes its share of every kind of
+// coin first (postcbt.pas, NpcTreasureShare): its record's share count, of
+// shares that count one for each other member, and the game says so. A
+// hireling of New Phlan's hall (MON3CHA) with a share joins six fighters,
+// who beat one Slums orc guarding 140 gp and 13 pp.
+void npc_treasure_share(const std::filesystem::path &directory)
+{
+    for (const bool original_rules : {true, false})
+    {
+        auto party = original_rules ? original_fighters(directory) : create_party(directory).party;
+        const auto town =
+            por::RolfTourSession::load(directory, repository_encounters(), {}, game_monsters());
+        const auto &creatures = *town.resources()->creatures;
+        unsigned hireling = 0, weight = 0;
+        for (const unsigned record : {108U, 103U, 122U, 36U, 111U, 112U, 109U, 110U})
+        {
+            const auto found = creatures.find({3, static_cast<std::uint8_t>(record)});
+            if (found && (found->get().stored.npc_treasure_share & 7) != 0)
+            {
+                hireling = record;
+                weight = found->get().stored.npc_treasure_share & 7;
+                break;
+            }
+        }
+        check(weight > 0, "A hireling's record holds a treasure share");
+        auto companion = party->member(party->state().slots[0]).character;
+        companion.rename("Hireling");
+        (void)party->recruit("por:MON3CHA:" + std::to_string(hireling), std::move(companion), 70);
+
+        auto resources = std::make_shared<por::PhlanResources>(*town.resources()->districts.at(20));
+        resources->creatures = town.resources()->creatures;
+        auto &orc = resources->encounter_creatures.at(4);
+        orc.stored.wealth.fill(0);
+        orc.equipment.clear();
+        por::RolfTourSession site({}, program({11, 0, 4,   0, 1,  0, 4, 39, 0, 0, 0,   0,  0,
+                                               0,  0, 140, 0, 13, 0, 0, 0,  0, 0, 255, 36, 0}),
+                                  {}, 0x9914, {}, resources);
+        site.campaign_party(party);
+        settle_synthetic(site);
+        const auto before = party->state().wealth;
+        check(route_explore(site, por::ExplorationCommand::look),
+              "The guarded treasure's fight starts");
+        settle(site, party);
+        const unsigned shares = 6 + weight;
+        auto paid = before;
+        coins(paid, Coin::gold) += 140 - weight * (140 / shares);
+        coins(paid, Coin::platinum) += 13 - weight * (13 / shares);
+        check(party->state().wealth == paid &&
+                  site.snapshot().dialogue.find("Hireling takes a share of the treasure.") !=
+                      std::string::npos,
+              "A hired NPC takes its share of a won fight's coins, and says so");
+    }
 }
 
 // The original inn (ECL3:0, south of (4,11)) asks the chosen character for one platinum.
@@ -3453,6 +3784,25 @@ void kutos_well_catacombs(Expedition &trip, const std::filesystem::path &folder,
     check(town.script_variable(por::EclAddress{0x4A24}) == 255 &&
               party->member(lead).experience > experience,
           "The party defeats Norris the Gray's band and earns his XP");
+    // A party that leaves before taking Norris's loot finds it on its return,
+    // though the cell that offers it is one every new script clears (ECL8:29
+    // 0x9F09; ORIGINAL-RULES.md, Bugs): clearing it stands in for the trip.
+    {
+        const auto after_norris = folder / "after-norris.ogs";
+        write_campaign_file(after_norris,
+                            encode_campaign(*party, &town, campaign_asset_identity(directory)));
+        auto returned = load_expedition(after_norris, directory);
+        constexpr por::EclAddress loot_offered{0x4A0F};
+        opengold::test::TourAccess::set_variable(returned.town, loot_offered, 0);
+        const auto before = party_coins(*returned.party);
+        walk_to(returned.town, returned.party, 13, 1, catacomb_answer("FIGHT"), false, true);
+        const auto looted = party_coins(*returned.party);
+        check(looted > before, "Norris's loot waits for a party that left before taking it");
+        opengold::test::TourAccess::set_variable(returned.town, loot_offered, 0);
+        walk_to(returned.town, returned.party, 10, 3, catacomb_answer("FIGHT"));
+        walk_to(returned.town, returned.party, 13, 1, catacomb_answer("FIGHT"), false, true);
+        check(party_coins(*returned.party) == looted, "Norris's loot is found only once");
+    }
     const auto coins = party_coins(*party);
     walk_to(town, party, 13, 1, catacomb_answer("FIGHT"), false, true);
     check(party_coins(*party) > coins, "The bandits' treasure is taken");
@@ -3983,12 +4333,14 @@ void city_hall_rewards(const std::filesystem::path &directory)
     }
 }
 
-// City Hall's clerk pays Cadorna's 20 gems (reward slot 18) for the family
-// treasure brought back sealed (0x4AC8 = 1), which no original script sets
-// (CADORNA-1); once paid, 0x4AB8 is 255. An opened box (128) earns Cadorna's
-// threat on entering City Hall, which settles the payment unpaid (0x4AB8 =
-// 255). A new party in New Phlan stands in for one back
-// from the textile house, with the flag that script sets.
+// Cadorna's family treasure brought back sealed (0x4AC8 = 1) is taken by the
+// city watch at New Phlan's west gate (ECL3:0 0xAB2A, at (0,4)), which marks
+// the reward due (0x4AB8 = 254) and the box handed in (255); City Hall's clerk
+// then pays its 20 gems (reward slot 18) once, and 0x4AB8 becomes 255. A
+// party calling on the clerk before the watch takes the box is paid nothing
+// yet. An opened box (128) earns Cadorna's threat on entering City Hall, which
+// settles the payment unpaid (0x4AB8 = 255). A new party in New Phlan stands
+// in for one back from the textile house, with the flag that script sets.
 void cadorna_payment(const std::filesystem::path &directory)
 {
     for (const std::uint16_t box : std::initializer_list<std::uint16_t>{1, 128})
@@ -3996,24 +4348,44 @@ void cadorna_payment(const std::filesystem::path &directory)
         auto trip = create_party(directory);
         auto &[party, town] = trip;
         opengold::test::TourAccess::set_variable(town, por::EclAddress{0x4AC8}, box);
-        bool thanked = false;
+        unsigned thanks = 0;
         const Answer clerk = [&](const por::TourSnapshot &s) -> std::size_t
         {
-            thanked = thanked || s.dialogue.find("CADORNA LEFT THIS PAYMENT") != std::string::npos;
+            if (s.dialogue.find("CADORNA LEFT THIS PAYMENT") != std::string::npos)
+            {
+                ++thanks;
+            }
             return peaceful(s);
         };
-        walk_to(town, party, 4, 5, clerk);
-        const auto before = party->state().wealth;
-        walk_to(town, party, 5, 5, clerk);
-        auto paid = before;
-        if (box == 1)
+        const auto call_on_clerk = [&]
         {
-            coins(paid, Coin::gems) += 20;
+            walk_to(town, party, 4, 5, clerk);
+            walk_to(town, party, 5, 5, clerk);
+            walk_to(town, party, 4, 5, clerk);
+        };
+        const auto before = party->state().wealth;
+        call_on_clerk();
+        if (box == 128)
+        {
+            check(thanks == 0 && party->state().wealth == before &&
+                      town.script_variable(por::EclAddress{0x4AB8}) == 255,
+                  "Cadorna pays nothing to a party that opened his box");
+            continue;
         }
-        check(thanked == (box == 1) && party->state().wealth == paid &&
+        check(thanks == 0 && party->state().wealth == before &&
+                  town.script_variable(por::EclAddress{0x4AB8}) == 0,
+              "City Hall pays nothing for Cadorna's box the watch has not taken");
+        walk_to(town, party, 0, 4, clerk);
+        check(town.script_variable(por::EclAddress{0x4AC8}) == 255 &&
+                  town.script_variable(por::EclAddress{0x4AB8}) == 254,
+              "The watch at the west gate takes Cadorna's sealed box");
+        call_on_clerk();
+        call_on_clerk();
+        auto paid = before;
+        coins(paid, Coin::gems) += 20;
+        check(thanks == 1 && party->state().wealth == paid &&
                   town.script_variable(por::EclAddress{0x4AB8}) == 255,
-              box == 1 ? "City Hall's clerk pays 20 gems for Cadorna's sealed treasure"
-                       : "Cadorna pays nothing to a party that opened his box");
+              "City Hall's clerk pays 20 gems for Cadorna's sealed treasure, once");
     }
 }
 
@@ -4168,6 +4540,19 @@ void play_sokal_keep(Expedition &trip, const std::filesystem::path &directory)
     write_campaign_file(keep, encode_campaign(*party, &town, campaign_asset_identity(directory)));
     check(load_expedition(keep, directory).town.snapshot().area_id == 21,
           "A save in Sokal Keep loads back there");
+    {
+        // With four patrols beaten, the number at which they stop coming,
+        // the keep's camp is never interrupted (ECL4:21 0x9A29, fixed:
+        // ORIGINAL-RULES.md, Bugs).
+        auto resting = load_expedition(keep, directory);
+        constexpr por::EclAddress patrols_beaten{0x4A03};
+        opengold::test::TourAccess::set_variable(resting.town, patrols_beaten, 4);
+        check(route_camp(resting.town, RestKind::short_rest), "Camp starts in Sokal Keep");
+        settle(resting.town, resting.party);
+        check(resting.town.script_variable(por::ecl_rest_check_interval) == 0 &&
+                  resting.town.script_variable(por::ecl_rest_interruption_chance) == 0,
+              "Four patrols beaten, Sokal Keep is safe to rest in");
+    }
     const auto fight_them = prefer({"COMBAT", "Fight", "YES", "TELL THE TRUTH?"});
     const auto talk = prefer({"Advance", "Parley", "NICE", "YES", "TELL THE TRUTH?", "SEARCH"});
 
@@ -4872,6 +5257,7 @@ void play_nomad_camp(Expedition &trip)
     rest_until(town, party, [&] { return nomads(0x4A7E) > 0; },
                "The kobolds attack the next evening");
     const auto gold = coins(party->state().wealth, Coin::gold);
+    const auto enemies_before = enemies_fought.size(), allies_before = allies_fought.size();
     for (unsigned n = 0; n < 10 && !(nomads(0x4A7C) & 8) && !town.snapshot().overland; ++n)
     {
         heal(*party);
@@ -4884,6 +5270,19 @@ void play_nomad_camp(Expedition &trip)
     }
     check((nomads(0x4A7C) & 8) != 0 && coins(party->state().wealth, Coin::gold) >= gold + 8000,
           "With the kobolds broken the shaman pays the promised reward");
+    // The script puts the nomads, and at the last Hassad and his guards, on
+    // the party's side (ECL7:17 0x9A74).
+    const std::vector<std::string> wave_enemies(enemies_fought.begin() + enemies_before,
+                                                enemies_fought.end()),
+        wave_allies(allies_fought.begin() + allies_before, allies_fought.end());
+    const auto has = [](const std::vector<std::string> &fought, std::string_view definition)
+    {
+        return std::ranges::find(fought, definition) != fought.end();
+    };
+    check(has(wave_allies, "hassad") && has(wave_allies, "nomad-guard") &&
+              has(wave_allies, "wilderness-bandit") && !has(wave_enemies, "hassad") &&
+              !has(wave_enemies, "nomad-guard") && !has(wave_enemies, "wilderness-bandit"),
+          "The nomads, Hassad and his guards fight beside the party against the kobolds");
     check(town.snapshot().overland && town.snapshot().overland_x == 12 &&
               town.snapshot().overland_y == 11,
           "The nomads send the party back out onto the wilderness map");
@@ -5277,6 +5676,7 @@ void eastern_wilderness(const std::filesystem::path &directory)
 void play_kobold_caves(Expedition &trip)
 {
     auto &[party, town] = trip;
+    check(!town.position_hidden(), "New Phlan shows the party's coordinates");
     walk_to(town, party, 11, 2);
     step(town, party, 0, prefer({"EAST"}));
     walk_to(town, party, 14, 1);
@@ -5299,6 +5699,8 @@ void play_kobold_caves(Expedition &trip)
     check(town.snapshot().area_id == 13 && town.snapshot().pose.x == 6 &&
               town.snapshot().pose.y == 15,
           "The small cave by the eastern wilderness leads into the kobold caves");
+    // The caves' script keeps the party lost (ECL8:13 0x9922 sets 49FBh).
+    check(town.position_hidden(), "The kobold caves hide the party's coordinates and the area map");
     const auto kobolds = [&](std::uint16_t address)
     {
         return town.script_variable(por::EclAddress{address});
@@ -5367,7 +5769,12 @@ void kobold_caves(const std::filesystem::path &directory)
         }
     }
     opengold::test::TourAccess::set_variable(town, por::EclAddress{0x4AA7}, 255);
+    const auto fights_before = script_to_hit_fights;
     play_kobold_caves(trip);
+    // The narrow caves' fights make the kobolds 2 better to hit and the party
+    // 2 worse (ECL8:13 0x9D2F, 0x9DF2, 0xB3FA).
+    check(script_to_hit_fights > fights_before,
+          "A narrow cave's fight takes the script's to-hit cells");
 }
 
 // The lizard men's keep (docs/audits/lizard-keep.md), the ruined castle in
@@ -5433,6 +5840,19 @@ void play_lizard_keep(Expedition &trip)
     check(story_told() && heard.find("DO YOU REALLY MEAN SAVIOR") != std::string::npos &&
               town.script_variable(por::EclAddress{0x4A60}) == 255,
           "The old lizard man knows the friend-word SAVIOR, and his champion beats Drythh");
+    // The keep's script bans magic as the party enters (ECL8:16 0x9BEE): no
+    // spell outside a fight, and none in its fights.
+    bool refused = false;
+    try
+    {
+        town.cast_outside_combat(party->state().slots[0], party->state().slots[0], "cure_wounds");
+    }
+    catch (const std::exception &e)
+    {
+        refused = std::string_view(e.what()) == "No one can cast spells in this area";
+    }
+    check(town.magic_barred() && refused && last_encounter && last_encounter->no_magic,
+          "No one casts a spell in the lizard men's keep, in its fights or out of them");
     // The stairs down to the flooded lower level, and one of its pools.
     heal(*party);
     walk_to(town, party, 9, 8, noting, true, false, "0",
@@ -5467,6 +5887,7 @@ void play_lizard_keep(Expedition &trip)
     settle(town, party, prefer({"LEAVE"}));
     check(town.snapshot().overland && town.snapshot().script_id == 27,
           "The drawbridge leads back out to the eastern wilderness");
+    check(!town.magic_barred(), "Out of the keep, magic works again");
 }
 
 void lizard_keep(const std::filesystem::path &directory)
@@ -5582,6 +6003,10 @@ void play_stojanow_gate(Expedition &trip, std::string &heard)
               "The tower's stairs lead back down");
     };
     climb(4);
+    // The tower's fight rings the alarm, which lasts an hour from the hour it
+    // rang (ECL2:9 0x9C0C, fixed: ORIGINAL-RULES.md, Bugs).
+    check(gate(0x4A64) != 0 && gate(0x4A64) == gate(0x4A62) + 1,
+          "Stojanow Gate's alarm lasts an hour from when it rang");
     climb(11);
     check((gate(0x4A77) & 12) == 12, "Both towers' garrisons are beaten");
     // North of the gate lies Valjevo's old town.
@@ -7504,12 +7929,21 @@ void stay_at_inn(Expedition &trip)
     walk_to(town, party, 4, 11);
     step(town, party, 2, inn_answer(true, party->member(party->leader()).character.sheet().name));
     keep_rest_choices(*party);
+    if (earned_campaign)
+    {
+        // Under the original rules the paid room opens the camp, where the
+        // party rests as long as it likes: a day, the camp's Long Rest.
+        check(town.snapshot().camp_offered && route_camp(town, RestKind::long_rest),
+              "The party rests a day in its paid room");
+        settle(town, party);
+    }
     if (earned_campaign && town.script_variable(por::ecl_clock_hour) >= 14)
     {
-        // Original Rules' default rest can be a whole day, leaving the
-        // hall shut at the same hour. Choose an actual timed rest in the
-        // paid room rather than adding time directly to the party.
-        check(town.camp(std::chrono::hours{8}), "The party waits eight hours in its paid room");
+        // A day's rest leaves the hall shut at the same hour: the party
+        // rests on in its paid room until six in the morning.
+        const auto hour = static_cast<int>(town.script_variable(por::ecl_clock_hour));
+        check(town.camp(std::chrono::hours{24 + 6 - hour}),
+              "The party rests until morning in its paid room");
         settle(town, party);
     }
     if (earned_campaign)
@@ -9791,8 +10225,13 @@ int main(int argc, char **argv)
                 return 0;
             }
             original_hall_tests();
+            staged_monster_records(directory);
             original_rules_orcs(directory);
             original_script_treasure_experience();
+            original_inn(directory);
+            flight_experience(directory);
+            npc_treasure_share(directory);
+            trap_door_glance_stones_on_a_failed_save(directory);
             std::cout << "Original-rules campaign tests passed\n";
             return 0;
         }
@@ -9887,6 +10326,7 @@ int main(int argc, char **argv)
             }
             encounter_overrides(directory);
             encounter_chances(directory);
+            pool_script_fixes(directory);
             std::cout << "Encounter override tests passed.\n";
             return 0;
         }

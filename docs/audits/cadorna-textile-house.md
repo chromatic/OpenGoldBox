@@ -68,9 +68,12 @@ for it never returned with; `0x4A97` = 255.
   party: "You have taken my family treasure. I don't forget such things."
 - **Sealed:** the clerk's reward list has an entry for it, slot 18 at
   `0xA389`, "Councilman Cadorna left this payment for some service you had
-  rendered", worth 20 gems by the clerk's tables. But no script in `ECL1`-`ECL8` sets
-  `0x4AB8` to 254, so the original never pays it, though the cluebook says the
-  clerk rewards an unopened box. Question 8.
+  rendered", worth 20 gems by the clerk's tables. The town's script sets it
+  due: at New Phlan's west gate (`ECL3:0`, event at (0,4), `0xAB2A`) the city
+  watch takes a sealed box from the party (`0x4AC8` = 255) and sends it to the
+  clerk for the reward (`0x4AB8` = 254), which the clerk then pays once.
+  (An earlier reading of this audit missed that script and said the original
+  never pays; corrected 2026-11-30.)
 
 ### Events
 
@@ -273,9 +276,9 @@ stage after Podol Plaza.
    makes a Strength (Athletics) check against DC 15 to climb down (the SRD's
    climbing check); anyone else falls, as in the original. The fall is the
    original's 15d6 Bludgeoning, also the SRD's damage for 150 feet.
-9. **Cadorna's payment.** Recommend the clerk pays the 20 gems of slot 18 when
-   the party brings back the box sealed, as the cluebook says, though the
-   original's scripts never set it.
+9. **Cadorna's payment.** Settled by the original (2026-11-30): the watch at
+   the west gate takes the sealed box and the clerk pays the 20 gems of slot
+   18, as the game now plays it with no shortcut of its own.
 
 ## Status
 

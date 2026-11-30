@@ -152,6 +152,8 @@ class RolfTourView : public godot::Control
     void show_original_walls(bool original);
 
     [[nodiscard]] godot::Dictionary tour_visuals();
+    // Whether the area map, and with it most games' coordinates, are hidden now.
+    [[nodiscard]] bool map_withheld() const;
 
   protected:
     static void _bind_methods();
@@ -205,6 +207,8 @@ class RolfTourView : public godot::Control
     unsigned monster_picture_check_frames_{};
     std::optional<opengold::por::PartyPose> rendered_pose_;
     bool original_walls_{};
+    // The Options screen's Always show the position.
+    bool always_show_position_{};
     godot::Ref<godot::Image> wall_image_; // what wall_view_ shows
     // The wilderness square and direction last drawn: x, y, direction.
     std::array<unsigned, 3> rendered_overland_{};
@@ -446,6 +450,9 @@ class RolfTourView : public godot::Control
     // At a treasure: the selected member takes the pile's `item` (-1: none
     // highlighted).
     void take_treasure(std::int64_t item);
+    // At a treasure: the selected member casts its Detect Magic, which marks
+    // the pile's magic items.
+    void detect_treasure_magic();
     void movement(opengold::por::ExplorationCommand command);
     godot::Ref<godot::Texture2D> npc_portrait(std::string_view file);
     void check_run();

@@ -1,6 +1,7 @@
 // The tour's encounters (encounter_host.h): the monsters a script stages, the
 // original's encounter menu, the fight handed to combat and its end.
 #include "opengold/encounter_host.h"
+#include "opengold/ecl_party_host.h"
 #include "opengold/tour_host.h"
 #include "opengold/phlan_resources.h"
 #include "opengold/vga_host.h"
@@ -14,6 +15,7 @@
 #include "opengold/encounter_formation.h"
 #include "opengold/game_traits.h"
 #include <algorithm>
+#include <functional>
 #include <limits>
 #include <set>
 
@@ -32,6 +34,103 @@ opengold::Surprise script_surprise(std::uint16_t bits)
         throw EclError("Unsupported encounter surprise " + std::to_string(bits));
     }
     return static_cast<opengold::Surprise>(bits);
+}
+
+using Coins = std::array<unsigned, 7>;
+
+// The NPCs' part of a won fight's coins, and the NPCs who take it.
+struct NpcShares
+{
+    Coins coins{};
+    std::vector<std::string> takers;
+};
+
+// A Pool of Radiance NPC's weight in the shares of a won fight's coins: its
+// creature record's share count (the low three bits), while it is up. Nothing
+// for a player character, a member who is down, or one with no record.
+std::optional<unsigned> npc_share_weight(const TourHost &tour, const PartyMember &member)
+{
+    constexpr std::string_view prefix = "por:MON", record_mark = "CHA:";
+    const auto &source = member.npc_source;
+    const auto mark = source.find(record_mark);
+    if (!source.starts_with(prefix) || mark == std::string::npos || member.vitals.dead ||
+        member.vitals.hit_points <= 0 || !tour.town_resources().creatures)
+    {
+        return std::nullopt;
+    }
+    const auto bank = std::stoul(source.substr(prefix.size(), mark - prefix.size()));
+    const auto record = std::stoul(source.substr(mark + record_mark.size()));
+    const auto creature = tour.town_resources().creatures->find(
+        {static_cast<std::uint8_t>(bank), static_cast<std::uint8_t>(record)});
+    if (!creature)
+    {
+        return std::nullopt;
+    }
+    constexpr unsigned share_bits = 7;
+    return creature->get().stored.npc_treasure_share & share_bits;
+}
+
+// Pool of Radiance's NPCs who are up after a won fight take their shares of
+// its coins first (postcbt.pas, NpcTreasureShare): each counts its share
+// weight, every other member one share, and each kind of coin is cut into that
+// many shares. The original kept a share in a byte, so from a large pile it
+// took only the share's low byte; the whole share is taken here
+// (ORIGINAL-RULES.md, Bugs).
+NpcShares npc_shares(const TourHost &tour, const Coins &won)
+{
+    NpcShares shares;
+    if (tour.game() != GoldBoxGame::pool_of_radiance)
+    {
+        return shares;
+    }
+    unsigned npc_weight = 0, total = 0;
+    std::vector<std::string> sharers;
+    for (const auto id : tour.campaign()->state().slots)
+    {
+        if (!id)
+        {
+            continue;
+        }
+        const auto &member = tour.campaign()->member(id);
+        const auto weight = npc_share_weight(tour, member);
+        if (!weight)
+        {
+            ++total;
+            continue;
+        }
+        npc_weight += *weight;
+        total += *weight;
+        if (*weight)
+        {
+            sharers.push_back(member.character.sheet().name);
+        }
+    }
+    const bool any_coins = std::ranges::any_of(won,
+                                               [](unsigned coins)
+                                               {
+                                                   return coins > 0;
+                                               });
+    if (!npc_weight || !any_coins)
+    {
+        return shares;
+    }
+    for (std::size_t coin = 0; coin < won.size(); ++coin)
+    {
+        shares.coins[coin] = won[coin] / total * npc_weight;
+    }
+    shares.takers = std::move(sharers);
+    return shares;
+}
+
+// Takes what it can of `owed` from `wealth`, leaving in `owed` what is still due.
+void take_coins(Coins &wealth, Coins &owed)
+{
+    for (std::size_t coin = 0; coin < wealth.size(); ++coin)
+    {
+        const auto taken = std::min(wealth[coin], owed[coin]);
+        wealth[coin] -= taken;
+        owed[coin] -= taken;
+    }
 }
 } // namespace
 
@@ -182,6 +281,43 @@ unsigned EncounterHost::experience_share(const TourHost &tour, unsigned total) c
                               });
     return members ? total / static_cast<unsigned>(members) : total;
 }
+
+namespace
+{
+// Lets the NPCs take their shares of a won fight's coins, from the monsters'
+// loot first and then from the script's treasure, and says who took them.
+void take_npc_shares(TourHost &tour, std::optional<PendingLoot> &loot)
+{
+    auto &treasure = tour.treasure_service();
+    Coins won{};
+    for (const auto part : {std::cref(loot), std::cref(treasure.staged())})
+    {
+        if (const auto &found = part.get())
+        {
+            std::ranges::transform(won, found->wealth, won.begin(), std::plus{});
+        }
+    }
+    auto shares = npc_shares(tour, won);
+    if (shares.takers.empty())
+    {
+        return;
+    }
+    if (loot)
+    {
+        take_coins(loot->wealth, shares.coins);
+    }
+    if (treasure.staged())
+    {
+        auto staged = treasure.take_staged();
+        take_coins(staged.wealth, shares.coins);
+        treasure.stage(std::move(staged));
+    }
+    for (const auto &name : shares.takers)
+    {
+        tour.screen().dialogue += "\n" + name + " takes a share of the treasure.";
+    }
+}
+} // namespace
 
 EncounterHost::TurncoatLoot EncounterHost::part_with_turncoats(TourHost &tour,
                                                                const rules::Snapshot &result)
@@ -458,8 +594,10 @@ bool EncounterHost::resolve_combat(TourHost &tour, const rules::Snapshot &result
         if (fled)
         {
             // The party fled (the original's rule): members left on the field are
-            // lost for good, and only the monsters it killed are worth experience.
-            // The treasure stays with the monsters.
+            // lost for good, and the treasure stays with the monsters. Under
+            // the SRD the monsters it killed are worth experience (FLEE-1);
+            // Pool of Radiance's original pays only a fight won (postcbt.pas,
+            // DetermineCombatResults).
             tour.screen().dialogue = "Your party flees the battle.";
             // Original members left on the field are lost regardless of a
             // charm changing their side (Native postcmbt.c, hero_drop). Lent
@@ -489,7 +627,9 @@ bool EncounterHost::resolve_combat(TourHost &tour, const rules::Snapshot &result
                     experience += record_experience(tour, staged_records_.at(unit.id - 1000));
                 }
             }
-            if (experience && pays_experience)
+            const bool flight_pays =
+                tour.game() != GoldBoxGame::pool_of_radiance || !tour.plays_original_records();
+            if (experience && pays_experience && flight_pays)
             {
                 tour.campaign()->award_experience(experience_share(tour, experience), reward);
             }
@@ -553,6 +693,7 @@ bool EncounterHost::resolve_combat(TourHost &tour, const rules::Snapshot &result
                                       ? treasure_experience(tour, *tour.treasure_service().staged())
                                       : 0;
             // Monsters that all got away leave no monster loot to pay.
+            std::optional<PendingLoot> loot;
             if (!paying.empty())
             {
                 for (auto record : paying)
@@ -563,12 +704,17 @@ bool EncounterHost::resolve_combat(TourHost &tour, const rules::Snapshot &result
                 // come from the root archive. Keep that source with unclaimed
                 // loot as well, including after an ordinary save and reload.
                 const auto loot_area = tour.in_curse_wilderness() ? 0 : tour.current_area();
-                auto loot = tour.encounter_loot(
+                loot = tour.encounter_loot(
                     loot_area, std::move(paying), reward + ":loot",
                     tour.script_machine().variable(tour.game_cell(EclAddress{0x6DE3})) != 1,
                     std::move(spent));
-                experience += treasure_experience(tour, loot);
-                tour.treasure_service().add_loot(std::move(loot));
+                experience += treasure_experience(tour, *loot);
+            }
+            // The NPCs take their shares after the experience is counted.
+            take_npc_shares(tour, loot);
+            if (loot)
+            {
+                tour.treasure_service().add_loot(std::move(*loot));
                 tour.treasure_service().pile_loot(tour);
             }
             if (pays_experience && (has_monster_loot || experience))
@@ -614,8 +760,8 @@ bool EncounterHost::resolve_combat(TourHost &tour, const rules::Snapshot &result
                   {tour.game_cell(ecl_monsters_defeated), static_cast<std::uint16_t>(defeated)},
                   {tour.game_cell(ecl_encounter_surprise), 0},
                   {tour.game_cell(EclAddress{0x6DE3}), 0},
-                  {tour.game_cell(EclAddress{0x6E70}), 0},
-                  {tour.game_cell(EclAddress{0x6E71}), 0},
+                  {tour.game_cell(ecl_monster_thac0_modifier), 0},
+                  {tour.game_cell(ecl_party_thac0_modifier), 0},
                   {tour.game_cell(EclAddress{0x6E72}), 0},
                   // Whether a member attacked its own side (Attack Ally),
                   // which the nomads hold against the party (ECL7:17 0x9ABA).
@@ -716,6 +862,7 @@ bool EncounterHost::resolve_combat(TourHost &tour, const rules::Snapshot &result
     staged_enemies_.clear();
     staged_art_.clear();
     staged_records_.clear();
+    party_side_monsters_.clear();
     staged_undead_loads_ = 0;
     staged_allies_.clear();
     staged_ally_art_.clear();
@@ -924,11 +1071,9 @@ bool EncounterHost::choose_encounter(TourHost &tour, std::size_t choice)
         // The party carries its dead with it, as in the original, so they never slow it.
         if (id && !tour.campaign()->member(id).vitals.dead)
         {
-            // Conversion boundary: original movement 12 corresponds to a modern
-            // ordinary 30-foot creature. Unconscious members cannot escape on foot.
-            const int movement = tour.campaign()->member(id).vitals.hit_points <= 0
-                                     ? 0
-                                     : tour.campaign()->profile(id).movement_feet * 2 / 5;
+            // In the original's units, as the script's figures are; unconscious
+            // members cannot escape on foot.
+            const int movement = static_cast<int>(por::member_movement(*tour.campaign(), id));
             slowest = std::min(slowest, movement);
             fastest = std::max(fastest, movement);
         }
@@ -1194,6 +1339,7 @@ bool EncounterHost::fight(TourHost &tour, const EclRequest &request)
     {
         stage_mirror(tour);
     }
+    field_party_side_monsters();
     // New Phlan's own fights too: the city watch's, Tempus's priests'.
     if (!staged_enemies_.empty())
     {
@@ -1365,6 +1511,15 @@ bool EncounterHost::fight(TourHost &tour, const EclRequest &request)
             encounter_->party_move_modifier =
                 static_cast<int>(tour.script_machine().variable(darkness_party_move_mod) & 0xFF);
         }
+        // Pool of Radiance's spell ban, which the lizard men's keep sets: no
+        // Cast in the fight's menu and no item Use (combat.pas; viewchar.pas).
+        // Its computer-run fighters, who the original let cast through it
+        // (combatai.pas, SelectSpellToCast), are held to it too
+        // (ORIGINAL-RULES.md, Bugs).
+        if (tour.game() == GoldBoxGame::pool_of_radiance)
+        {
+            encounter_->no_magic = tour.magic_barred();
+        }
         if (tour.game() == GoldBoxGame::dark_queen_of_krynn)
         {
             // Native LOAD MONSTER counts undead loads, not copies, for
@@ -1455,6 +1610,7 @@ void EncounterHost::ward_off()
     staged_enemies_.clear();
     staged_art_.clear();
     staged_records_.clear();
+    party_side_monsters_.clear();
     staged_undead_loads_ = 0;
 }
 
@@ -1463,6 +1619,7 @@ void EncounterHost::forget_staged()
     staged_enemies_.clear();
     staged_art_.clear();
     staged_records_.clear();
+    party_side_monsters_.clear();
     staged_undead_loads_ = 0;
     staged_allies_.clear();
     staged_ally_art_.clear();
@@ -1497,6 +1654,53 @@ void EncounterHost::turn(MemberId id, bool hostile)
     }
 }
 
+void EncounterHost::side_with_party(std::size_t monster)
+{
+    if (monster < staged_enemies_.size())
+    {
+        party_side_monsters_.insert(monster);
+    }
+}
+
+void EncounterHost::set_staged_npc_byte(std::size_t monster, std::uint8_t npc_byte)
+{
+    if (monster < staged_enemies_.size())
+    {
+        auto &fighter = staged_enemies_[monster];
+        fighter.morale = npc_byte_morale(npc_byte);
+        fighter.npc_byte = npc_byte;
+    }
+}
+
+void EncounterHost::field_party_side_monsters()
+{
+    std::vector<rules::Participant> enemies;
+    std::vector<opengold::CombatArt> art;
+    std::vector<unsigned> records;
+    for (std::size_t n = 0; n < staged_enemies_.size(); ++n)
+    {
+        auto fighter = std::move(staged_enemies_[n]);
+        auto picture = std::move(staged_art_[n]);
+        if (party_side_monsters_.contains(n))
+        {
+            fighter.id = picture.entity =
+                static_cast<rules::EntityId>(opengold::first_ally_id + staged_allies_.size());
+            fighter.side = rules::Side::party;
+            staged_allies_.push_back(std::move(fighter));
+            staged_ally_art_.push_back(std::move(picture));
+            continue;
+        }
+        fighter.id = picture.entity = static_cast<rules::EntityId>(1000 + enemies.size());
+        enemies.push_back(std::move(fighter));
+        art.push_back(std::move(picture));
+        records.push_back(staged_records_[n]);
+    }
+    staged_enemies_ = std::move(enemies);
+    staged_art_ = std::move(art);
+    staged_records_ = std::move(records);
+    party_side_monsters_.clear();
+}
+
 void EncounterHost::begin_event() noexcept
 {
     encounter_outcome_.clear();
@@ -1527,6 +1731,7 @@ void EncounterHost::reset()
     staged_enemies_.clear();
     staged_art_.clear();
     staged_records_.clear();
+    party_side_monsters_.clear();
     staged_undead_loads_ = 0;
     encounter_menu_.reset();
     encounter_.reset();
@@ -1542,6 +1747,7 @@ void EncounterHost::forget_for_load()
     combat_request_ = 0;
     staged_enemies_.clear();
     staged_art_.clear();
+    party_side_monsters_.clear();
     staged_undead_loads_ = 0;
     staged_allies_.clear();
     staged_ally_art_.clear();

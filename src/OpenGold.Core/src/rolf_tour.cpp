@@ -11,6 +11,7 @@
 #include <utility>
 #include "opengold/exploration_view.h"
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <fstream>
 #include <iterator>
@@ -90,6 +91,56 @@ std::vector<std::string> read_closing_story(std::span<const std::uint8_t> overla
     return pages;
 }
 
+namespace
+{
+// An obvious slip in one of Pool of Radiance's area scripts, mended by
+// reading one operand anew where the player's script holds `original` there
+// (ORIGINAL-RULES.md, Bugs).
+struct ScriptFix
+{
+    unsigned bank{}, script{};
+    std::uint16_t address{};
+    std::uint8_t operand{};
+    std::uint16_t original{}, fixed{};
+};
+
+void fix_pool_scripts(PhlanResources &town)
+{
+    static constexpr std::array<ScriptFix, 4> fixes{{
+        // Sokal Keep's camp is safe once four patrols are beaten, the number
+        // at which they stop coming on foot (ECL4:21 0x9D99), not five.
+        {4, 21, 0x9A29, 1, 4, 3},
+        // The western wilderness's roaming roll 15 meets the buccaneers' group
+        // (0xAD76), which nothing else reaches, not the arrival at their base.
+        {6, 25, 0xAB70, 17, 0x9D87, 0xAD76},
+        // The lizard men's keep counts the giant lizards left from those
+        // killed (0x4A5F), not from the pools' treasure flags (0x4A5E).
+        {8, 16, 0x99AD, 0, 0x4A5E, 0x4A5F},
+        // Stojanow Gate's alarm ends an hour after it rings: its end is the
+        // hour (0x49C9) and one, not scratch memory at 0x9800 and one.
+        {2, 9, 0x9C0C, 1, 0x9800, 0x49C9},
+    }};
+    for (const auto &fix : fixes)
+    {
+        const auto program = town.programs.find(fix.script);
+        const auto bank = town.script_banks.find(fix.script);
+        if (program == town.programs.end() || bank == town.script_banks.end() ||
+            bank->second != fix.bank)
+        {
+            continue;
+        }
+        const auto instruction = program->second->instruction(fix.address);
+        if (instruction.operands.size() <= fix.operand ||
+            instruction.operands[fix.operand].value != fix.original)
+        {
+            continue;
+        }
+        program->second = std::make_shared<const EclProgram>(
+            program->second->with_operand_overrides({{fix.address, fix.operand, fix.fixed}}));
+    }
+}
+} // namespace
+
 // The area scripts with data/encounters/chances.json's numbers read in place
 // of the original's, each checked against the player's script: a RANDOM's
 // range, a number a COMPARE tests, or a SAVE to the rest check's cells, written
@@ -138,6 +189,40 @@ void apply_chances(const EncounterData &encounters, PhlanResources &town)
         program = std::make_shared<const EclProgram>(
             program->with_operand_overrides(std::move(overrides)));
     }
+}
+
+// Valjevo Castle's trap door (ECL5:7) turns the member who looks down to
+// stone when its d20 is at or above the member's petrification save, so the
+// better the save, the likelier the stoning: an obvious bug (DEVIATIONS.md).
+// The roll is made one higher and compared the other way round, so the
+// member is stoned when the d20 is below the save, a failed save.
+void fix_trap_door_glance(PhlanResources &town)
+{
+    constexpr unsigned castle_script = 7, castle_bank = 5;
+    constexpr std::uint16_t roll_raised = 0x9C54, roll_compared = 0x9C5D;
+    constexpr std::uint16_t roll_cell = 0x6E82, petrification_save = 0x6B9B;
+    const auto bank = town.script_banks.find(castle_script);
+    if (bank == town.script_banks.end() || bank->second != castle_bank)
+    {
+        return;
+    }
+    auto &program = town.programs.at(castle_script);
+    const auto add = program->instruction(roll_raised);
+    const auto compare = program->instruction(roll_compared);
+    const auto named = [](const EclInstruction &instruction, std::string_view name)
+    {
+        return ecl_opcode(instruction.opcode, GoldBoxGame::pool_of_radiance).name == name;
+    };
+    if (!named(add, "ADD") || add.operands.size() != 3 || !is_written(add.operands[0]) ||
+        add.operands[0].value != 1 || !named(compare, "COMPARE") || compare.operands.size() != 2 ||
+        compare.operands[0].value != roll_cell || compare.operands[1].value != petrification_save)
+    {
+        return;
+    }
+    program = std::make_shared<const EclProgram>(
+        program->with_operand_overrides({{roll_raised, 0, 2},
+                                         {roll_compared, 0, petrification_save},
+                                         {roll_compared, 1, roll_cell}}));
 }
 
 // The overrides, each checked against the player's script: its site is a LOAD
@@ -587,6 +672,8 @@ RolfTourSession RolfTourSession::load(const std::filesystem::path &directory,
     town->bank = town_bank;
     town->combat_archive = read_archive(resolve_archive(directory, "CPIC3.DAX"));
     town->terrain_art = terrain_art;
+    fix_pool_scripts(*town);
+    fix_trap_door_glance(*town);
     apply_chances(encounters, *town);
     town->encounter_overrides = checked_overrides(encounters, *town);
     return RolfTourSession(map->get(), program, std::move(sprites), 0xB071, std::move(*wall_art),
@@ -742,6 +829,17 @@ const std::optional<Image> &RolfTourSession::picture() const noexcept
 std::uint16_t RolfTourSession::script_variable(EclAddress address) const
 {
     return machine_.variable(address);
+}
+
+bool RolfTourSession::position_hidden() const
+{
+    // The 256-color games keep it in their own cell 1Ah (areaRestricted,
+    // mapHidden, STATE_MAP_RESTRICTED); the others where Pool of Radiance's
+    // state zone moved.
+    constexpr EclAddress pool_no_automap{0x49FB}, vga_map_restricted{0x1A};
+    const auto cell =
+        vga_engine(game()) ? vga_map_restricted : game_address(pool_no_automap, game());
+    return machine_.variable(cell) != 0;
 }
 
 bool RolfTourSession::turns_on_party(MemberId id) const

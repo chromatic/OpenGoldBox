@@ -95,9 +95,23 @@ inline constexpr EclAddress ecl_training_class_mask{0x6DA8};
 // The loaded character's allegiance (the record's byte 0x10C): 0x81 when it
 // fights for the monsters, 0x80 when the computer runs it on the party's side.
 inline constexpr EclAddress ecl_character_allegiance{0x6C0C};
+// The loaded character's NPC byte (the record's byte 0xB8): from 0x80 up the
+// computer runs it, and its low seven bits are half its morale.
+inline constexpr EclAddress ecl_character_npc{0x6BB8};
 
 // 1 when a member attacked its own side in the last fight (Attack Ally).
 inline constexpr EclAddress ecl_allies_attacked{0x6E33};
+
+// Pool of Radiance's spell ban (types.pas, antimagic): nonzero while the
+// area's script forbids magic, as the lizard men's keep does (ECL8:16
+// 0x9BEE). Every script load clears it (eclmenu.pas).
+inline constexpr EclAddress pool_anti_magic{0x49E5};
+
+// What a script adds to the monsters' and the party's side's attack rolls in
+// the next fight, a signed byte each (fxengine.pas, AttackRoll), cleared as
+// the fight ends.
+inline constexpr EclAddress ecl_monster_thac0_modifier{0x6E70};
+inline constexpr EclAddress ecl_party_thac0_modifier{0x6E71};
 
 // The number of members in the party, companions and the dead included.
 inline constexpr EclAddress ecl_party_size{0x6E3E};

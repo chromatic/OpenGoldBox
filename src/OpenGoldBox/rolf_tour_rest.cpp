@@ -567,8 +567,8 @@ std::optional<String> RolfTourView::use_outside_combat(opengold::MemberId user,
                                                        const String &action_text,
                                                        const String &target_text)
 {
-    // Where a Pools of Darkness script bars magic, the Cast menu refuses
-    // (camp.pas, CanDoSpellActivity).
+    // Where a Pools of Darkness or Pool of Radiance script bars magic, the
+    // Cast menu refuses (camp.pas, CanDoSpellActivity).
     if (dax() && dax()->magic_barred())
     {
         return i18n::format(
