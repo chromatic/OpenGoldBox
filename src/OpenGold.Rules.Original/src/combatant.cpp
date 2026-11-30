@@ -1448,6 +1448,25 @@ bool is_spiritual_hammer(const por::ItemRecord &item, GoldBoxGame game) noexcept
     return item.type == making.type && item.name_components[2] == making.name_word;
 }
 
+por::ItemRecord spiritual_hammer_record(GoldBoxGame game) noexcept
+{
+    // Its power is the spell's effect, 23.
+    constexpr std::uint8_t spiritual_hammer_effect = 23;
+    const auto making = hammer_making(game);
+    por::ItemRecord item;
+    item.type = making.type;
+    item.name_components = {0, making.type, making.name_word};
+    item.magic_bonus = 1;
+    item.effect_codes = {0, spiritual_hammer_effect, making.special};
+    item.raw[46] = item.type;
+    item.raw[47 + 1] = item.name_components[1];
+    item.raw[47 + 2] = item.name_components[2];
+    item.raw[50] = 1;
+    item.raw[61] = item.effect_codes[1];
+    item.raw[62] = item.effect_codes[2];
+    return item;
+}
+
 namespace
 {
 constexpr std::string_view rested_format = "rested";

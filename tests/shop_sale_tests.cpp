@@ -111,7 +111,7 @@ void unidentified(const RolfTourSession &town)
     };
     for (int tries = 0; tries < 10000; ++tries)
     {
-        for (auto &record : random_treasure_items(1, roll))
+        for (auto &record : random_treasure_items(1, roll, GoldBoxGame::pool_of_radiance))
         {
             if (record.type != long_sword)
             {

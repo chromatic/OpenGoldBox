@@ -671,6 +671,17 @@ struct GainedItem
     bool readied{};
 };
 
+// What a spell cast outside a fight leaves the campaign to keep, for rules
+// whose camp actions do not keep it themselves (the original rules'): how
+// long the party's item lists mark magic items (Detect Magic), the caster's
+// Charisma is raised (Friends) and the party is warned of traps (Find
+// Traps), and the item the caster gains (Spiritual Hammer's hammer).
+struct CampSpellOutcome
+{
+    std::chrono::minutes detect_magic{}, friends{}, find_traps{};
+    std::optional<GainedItem> gained;
+};
+
 struct CarriedEquipment
 {
     std::uint64_t inventory_id{};
@@ -1932,6 +1943,50 @@ class CampMagicRules
     // combat, none when the member cannot read the scroll.
     [[nodiscard]] virtual std::vector<CampAction>
     scroll_actions(const CharacterSheet &, const VitalState &, std::string_view scroll) const = 0;
+
+    // Reads one of scroll_actions() from an original scroll (`scroll`, a
+    // record's key), for rules that play the original records, as
+    // use_camp_action() and use_party_camp_action() use a camp action; the
+    // campaign erases the spell from the scroll. Rules that read the
+    // campaign's scroll keys read them through rest_resources().
+    virtual void use_original_scroll(const CharacterSheet &user, VitalState &user_state,
+                                     const CharacterSheet &target, VitalState &target_state,
+                                     std::string_view scroll, std::string_view action,
+                                     RandomState &random_state) const
+    {
+        (void)user;
+        (void)user_state;
+        (void)target;
+        (void)target_state;
+        (void)scroll;
+        (void)action;
+        (void)random_state;
+        throw std::runtime_error("These rules read no original scrolls");
+    }
+
+    virtual void use_original_party_scroll(const CharacterSheet &user, VitalState &user_state,
+                                           std::span<CampTarget> party, std::string_view scroll,
+                                           std::string_view action, RandomState &random_state) const
+    {
+        (void)user;
+        (void)user_state;
+        (void)party;
+        (void)scroll;
+        (void)action;
+        (void)random_state;
+        throw std::runtime_error("These rules read no original scrolls");
+    }
+
+    // What the camp action `action`, or the scroll action read so, leaves the
+    // campaign to keep once used by `caster` (CampSpellOutcome); nothing by
+    // default.
+    [[nodiscard]] virtual CampSpellOutcome camp_spell_outcome(const CharacterSheet &caster,
+                                                              std::string_view action) const
+    {
+        (void)caster;
+        (void)action;
+        return {};
+    }
     // The spell's level when the member can copy it into a spellbook (MAGIC-6):
     // a Wizard spell of a level the Wizard can prepare, not yet in its book.
     [[nodiscard]] virtual std::optional<unsigned>

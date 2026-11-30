@@ -450,6 +450,9 @@ class RolfTourView : public godot::Control
     // At a treasure: the selected member takes the pile's `item` (-1: none
     // highlighted).
     void take_treasure(std::int64_t item);
+    // At a treasure: the selected member casts its Detect Magic, which marks
+    // the pile's magic items.
+    void detect_treasure_magic();
     void movement(opengold::por::ExplorationCommand command);
     godot::Ref<godot::Texture2D> npc_portrait(std::string_view file);
     void check_run();
