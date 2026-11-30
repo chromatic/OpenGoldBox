@@ -36,7 +36,9 @@ cells. A new game starts with script 17 on disk 2. One command is new:
 | 41h | AWARD EXPERIENCE | 2 |
 
 AWARD EXPERIENCE gives its second operand in experience to the whole party
-when its first is not 0, else to the selected character, saying so; each
+when its first is not 0, else to the selected character, saying so. The
+amount is a whole 16-bit word, as the original's EclAwardExperience reads it
+(a staff piece's 10,000, the giants' 30,000 and 60,000); each
 member's share is divided among its classes, and only members in play gain
 it. PROTECTION (3Ch) does nothing in *Secret*.
 
