@@ -9618,6 +9618,9 @@ std::vector<RouteBeat> treasure_earned_route()
     std::vector<RouteBeat> second_training{downstairs};
     second_training.insert(second_training.end(), training_trip.begin(),
                            training_trip.begin() + static_cast<std::ptrdiff_t>(trip_to_the_hall));
+    // The road from the Way Inn can leave the magic-user unconscious, and the
+    // hall trains only the conscious: the party rests at the inn first.
+    second_training.insert(std::prev(second_training.end(), 2), recovery);
     second_training.insert(second_training.end(),
                            training_trip.begin() +
                                static_cast<std::ptrdiff_t>(trip_back_to_the_inn),
