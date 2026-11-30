@@ -472,6 +472,12 @@ map 49, so both maps are the Mines of Verdigris.
 New Verdigris's Temple of Gond heals the town's champions for nothing: its
 HealMenu takes no money, so every service costs 0.
 
+## The Hall of Training
+
+New Verdigris's Hall of Training trains for nothing, as the original's
+TrainingMenu takes no money, and it names no fee: it only asks who will
+train.
+
 ## The shops
 
 A shop's script sets its price level in cell 7F6Dh before it opens, and each
