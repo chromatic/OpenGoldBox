@@ -135,6 +135,9 @@ original has them (ORIGINAL-RULES.md, *Secret*'s combat):
 - Scroll of Protection from Dragon Breath (spell 95): readable out of a
   fight; its protection lasts 12 minutes and into the next fight.
   `opengold_original_creation_tests` reads it before one.
+- Stone of Good Luck (78): 1 better on every saving throw, a trap's or a
+  script's too. `opengold_original_creation_tests` saves against a trap
+  with it.
 
 Not yet: the Ring of Wizardry (81h), which doubles a magic-user's
 fifth-level spells while readied.

@@ -1295,7 +1295,12 @@ lines in all:
      its d20 is above 1 and the roll with the script's figure (60 less a
      THAC0) tops the member's stored Armor Class (`AttackRollNoAttacker`), a
      saving throw of the script's category and modifier avoids the damage
-     (`RollSavingThrow`), and a member falls at 0 and dies at −10.
+     (`RollSavingThrow`), and a member falls at 0 and dies at −10. The
+     script's saving throw counts the member's own effects as a fight's does
+     (condition 12, every game): a luckstone, Shield, blindness, Bestow
+     Curse, Constitution against poison, spells and wands, from its readied
+     items and the conditions it carries; nothing that needs a caster or an
+     element (2026-11-30).
    - **Coins are worth what the original's are** (`gdconsts.pas`,
      `coinValues`): 20 silver, 2 electrum or 1/5 platinum to the gold piece
      (the SRD's 10, 2 and 1/10 under the SRD), in prices, fees and what a

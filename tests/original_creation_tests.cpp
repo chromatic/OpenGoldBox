@@ -2468,6 +2468,40 @@ void a_dragon_breath_scroll_protects_before_combat()
     }
 }
 
+// A script's saving throw (eclvm.pas, EclDamage; fxengine.pas,
+// RollSavingThrow) counts the member's own effects as a fight's does: a
+// readied Stone of Good Luck (Secret's effect 78) saves a trap's dart 1 better.
+void a_script_save_counts_the_members_effects()
+{
+    constexpr auto game = GoldBoxGame::secret_of_the_silver_blades;
+    std::vector<por::ItemTemplate> types(256);
+    constexpr std::uint8_t stone_type = 47;
+    types[stone_type].class_restrictions = 0xFF;
+    const std::shared_ptr<const rules::CharacterRules> creation =
+        original::character_rules(original::default_aging, game);
+    CampaignParty party(original::rules_module({{}, types, game}), creation);
+    const auto id = member_with(party, creation, "fighter", "Lucky");
+    const auto &sheet = party.member(id).character.sheet();
+    std::array<std::uint8_t, 63> raw{};
+    raw[46] = stone_type;
+    raw[61] = 78;
+    raw[62] = 0x80;
+    const std::vector<std::string> stone{por::original_item_key(por::decode_items(raw)->front())};
+    rules::HazardAttack dart{0, 1, 1, 0, "piercing"};
+    dart.automatic = true;
+    dart.original_save = 3;
+    for (std::uint64_t seed = 1; seed < 20; ++seed)
+    {
+        rules::VitalState bare{sheet.hit_points, false, {}, {}}, lucky = bare;
+        RandomState bare_dice{seed}, lucky_dice{seed};
+        const auto plain = party.rule_module().hazard_attack(bare, sheet, {}, dart, bare_dice);
+        const auto stoned =
+            party.rule_module().hazard_attack(lucky, sheet, stone, dart, lucky_dice);
+        check(stoned.save_total == plain.save_total + 1,
+              "The Stone of Good Luck saves the trap's dart 1 better");
+    }
+}
+
 // An NPC who joins under the original rules is its record: its scores,
 // class levels and Hit Points.
 void an_npc_joins_as_its_record()
@@ -3311,6 +3345,7 @@ int main()
         scripts_harm_as_the_original();
         a_potion_heals_outside_a_fight();
         a_dragon_breath_scroll_protects_before_combat();
+        a_script_save_counts_the_members_effects();
         an_npc_joins_as_its_record();
         a_drain_lasts_beyond_the_fight();
         a_camp_cure_keeps_a_training_since_the_fight();
