@@ -537,6 +537,8 @@ class RolfTourSession final : private TourHost
     // Whether a data/shops location's map is the one the party is on.
     [[nodiscard]] bool on_map(const std::string &archive, unsigned record) const override;
     void configure_town();
+    // Secret's own cells of the member at `slot` added to its record `reply`.
+    void add_secret_record(PartySlot slot, EclHostReply &reply) const;
     void synchronize_clock() override;
     // Moves the campaign clock on to a time a script instruction wrote into
     // the clock cells.

@@ -424,6 +424,12 @@ What *Secret*'s scripts need beyond *Curse*'s (found by walking every map):
   casts nothing, as the original's EclSpell. When the player casts it, the
   script clears that place in the member's spells (SAVE TABLE to 7C1Bh and
   on), which spends that one spell.
+- **The current character's record** serves, beyond *Pool of Radiance*'s
+  cells, those of its own SpecialReadZ1 that the scripts read: Charisma
+  (7C19h, a parley's odds in the mines), the maximum Hit Points (7C76h, which
+  Derf heals everyone to after the staff) and the ranger level (7CD0h, the
+  crevasses' trail). 7C9Eh, which the Dungeon's illusions read as a save, is
+  not one of them: the original leaves it unset.
 - **The play level** (4CF4h, the camp's Novice 0 to Champion 4) is Veteran,
   2, a new game's level in the original (its GameInit) and the original's
   own play, which the original rules play. The maps' scripts read it for the
