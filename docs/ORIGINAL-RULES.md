@@ -480,6 +480,22 @@ chosen by the game as *Curse*'s are. In progress (2026-11-13):
   and an elf's bows and swords 18, 19 and 22 to 26 (`WeaponAdjust`); its
   races' innate effects are its own (`chargen.pas`): a gnome has no defense
   against giants, and no race saves better against poison.
+- **Strength items** (2026-11-30; `viewchar.pas`, ToggleItemEffect;
+  `fxengine.pas`, RecalcAbility): readied Gauntlets of Ogre Power (83h) make
+  Strength 18/00 and the Girdle of Giant Strength (85h, its second byte 5) 23
+  where better than the wearer's own, as in *Pools of Darkness* and
+  *Treasures* (Bugs), in fights, checks and on the sheet (Readied items'
+  powers, below).
+- **Boots of Speed** (2026-11-30; `EffBootsOfSpeed`) leave both Armor
+  Classes 2 better, after Shield's, besides doubling movement.
+- **The Ring of Fire Resistance** (2026-11-30; `EffRingFireRes`) takes 2 a
+  die off magical fire, never under 1 a die, none at all from ordinary fire
+  (a hell hound's), and saves against fire 4 better, as the kit's,
+  *Gateway*'s and *Pools of Darkness*'s ring does; *Treasures*' takes the 2
+  a die one die at a time and lets small fire reach 0.
+- **The Scroll of Protection from Dragon Breath** (2026-11-30; `UseItem`)
+  may be read out of a fight, as in the 256-color games; its protection
+  lasts a minute a level, 12 at its item level (its spell table, row 95).
 - **The AI near clouds** (2026-11-14; `AiCanStep`): it balks at a step into a
   cloudkill when its movement is below 7, unless proof against poison and
   paralysis (its effect 99) or turned, and at a step into a stinking cloud
@@ -1358,7 +1374,12 @@ lines in all:
      its d20 is above 1 and the roll with the script's figure (60 less a
      THAC0) tops the member's stored Armor Class (`AttackRollNoAttacker`), a
      saving throw of the script's category and modifier avoids the damage
-     (`RollSavingThrow`), and a member falls at 0 and dies at −10.
+     (`RollSavingThrow`), and a member falls at 0 and dies at −10. The
+     script's saving throw counts the member's own effects as a fight's does
+     (condition 12, every game): a luckstone, Shield, blindness, Bestow
+     Curse, Constitution against poison, spells and wands, from its readied
+     items and the conditions it carries; nothing that needs a caster or an
+     element (2026-11-30).
    - **Coins are worth what the original's are** (`gdconsts.pas`,
      `coinValues`): 20 silver, 2 electrum or 1/5 platinum to the gold piece
      (the SRD's 10, 2 and 1/10 under the SRD), in prices, fees and what a
@@ -2291,6 +2312,10 @@ SRD's `hit_points_percent` and `attack_bonus` stay the SRD's).
   Nightmare, which their quarters match; Infernal goes two levels past
   Champion, twice the Hit Points. Their Novice, half the Hit Points, has no
   level here.
+- **What *Secret*'s scripts read** of the level, 4CF4h (the odds of a rest
+  being interrupted and of fleeing), is Veteran at every level: the original's
+  own play, as a new game starts in its GameInit. The levels change the
+  monsters only.
 - *Pool of Radiance* and *Curse* had no levels: the camp's Alter menu offers
   only Order, Drop, Speed, Icon and Pics. The table's Hit Points are theirs.
 - **The Buck Rogers games** (the user, 2026-11-20) play their own five levels
@@ -2426,6 +2451,7 @@ scales Hit Points takes only the table's to-hit and Armor Class.
 | *Secret:* the Fix's casting time adds up from a count it never sets to 0, so whether a party missing few Hit Points rests less depends on what that memory held (`camp.pas`, `CampFixMenu`, ComputeFixTime) | Counted from 0 |
 | *Secret:* the Fix gives a member who cannot cast the casting times of the member before it, so a party rests longer for its unconscious (`camp.pas`, `CampFixMenu`, ComputeFixTime) | One who cannot cast adds no time |
 | *Secret:* the Fix's Cure Disease and Cure Blindness are never spent, and its Cure Blindness lifts the blindness of whichever member is current, not of the member it cures (`camp.pas`, `CampFixMenu`, CureStatusEffects) | Each cures the member it is for, one a member, and is spent |
+| *Secret*, *Pools of Darkness* and *Treasures:* the readied items' Strength takes 18/00 over a Strength of 19 or more, so Gauntlets of Ogre Power after a Girdle of Giant Strength in the pack bring its wearer down from 23 to 18/00 (`fxengine.pas`, RecalcAbility, StrClamp) | An item's Strength counts only where better than what the wearer has |
 | *Treasures:* the Fix's second rest gives a raising its time only when no one has Resurrection, and then sets the raisings left to none, so the dead it was timed for are never raised (`camp.pas`, `CampFixMenu`, ComputeCureTime) | The raisings it was timed for are cast |
 | *Treasures:* the Fix's Cure Blindness lifts the blindness of whichever member is current, not of the member it cures, and is never spent (`camp.pas`, `CampFixMenu`) | The blind member regains sight, one cure a member |
 | *Treasures:* the Fix's first rest counts a magic-user's Remove Curse by its third-level slots, its second by its fourth-level ones, where the spell is (`camp.pas`, `CampFixMenu`) | Fourth-level slots in both |

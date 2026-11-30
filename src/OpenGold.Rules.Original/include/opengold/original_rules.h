@@ -631,11 +631,5 @@ enum class DifficultyLevel : unsigned
 // times the scale over 16; the value itself at scale 0. The Buck Rogers
 // games take any scale.
 [[nodiscard]] std::uint32_t scaled_shop_price(std::uint32_t value, std::uint8_t scale) noexcept;
-// Curse's (shop.pas, ShopBuyMenu): its seven scales, 1, 2, 4 and 8 a
-// sixteenth to a half, 20h, 40h and 80h twice to eight times the value.
-// Any other scale shows the value and left the price unset, which charged
-// what the last price was; here it charges the value it shows
-// (docs/ORIGINAL-RULES.md, Bugs).
-[[nodiscard]] std::uint32_t curse_shop_price(std::uint32_t value, std::uint8_t scale) noexcept;
 } // namespace opengold::original
 #endif

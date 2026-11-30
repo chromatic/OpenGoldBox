@@ -91,7 +91,9 @@ void ShopService::shops(const PhlanResources *town, std::vector<opengold::ShopSi
         for (const auto &offering : site.offerings)
         {
             // A record may still list arrows or quarrels; there is no ammunition.
+            // New Phlan's records number their items as Pool of Radiance.
             if (offering.item_type < 128 && opengold::original_item::is_ammunition(
+                                                opengold::GoldBoxGame::pool_of_radiance,
                                                 static_cast<std::uint8_t>(offering.item_type)))
             {
                 continue;
@@ -118,26 +120,49 @@ void ShopService::shops(const PhlanResources *town, std::vector<opengold::ShopSi
     shop_stocks_ = std::move(stocks);
 }
 
-std::uint32_t ShopService::asking_price(const TownServiceHost &host, const Equipment &item)
-{
-    if (host.game() != GoldBoxGame::curse_of_the_azure_bonds)
-    {
-        return item.stored.value;
-    }
-    constexpr EclAddress price_scale{0x7F6D};
-    return opengold::original::curse_shop_price(
-        item.stored.value,
-        static_cast<std::uint8_t>(host.script_machine().variable(price_scale) & 0xFF));
-}
-
-void ShopService::enter_shop(TownServiceHost &host, std::uint64_t request)
+void ShopService::enter_shop(TownServiceHost &host, std::uint64_t request,
+                             std::optional<std::uint16_t> price_level)
 {
     shop_request_ = request;
+    price_level_ = price_level;
     host.screen().phase = TourPhase::shopping;
     host.screen().continue_ticket = host.new_ticket();
     host.screen().choices.clear();
     host.screen().diagnostic.clear();
     ++host.screen().revision;
+}
+
+std::uint32_t ShopService::price(const Equipment &item) const noexcept
+{
+    const std::uint32_t value = item.stored.value;
+    if (!price_level_)
+    {
+        return value;
+    }
+    // Secret's and Curse's levels: 10h asks the value, each bit lower halves
+    // it and each bit higher doubles it. Any other level asks the value, as
+    // the listing shows: the original's Buy left such a price unset, charging
+    // the last one (docs/ORIGINAL-RULES.md, Bugs).
+    const std::uint32_t worth = std::max(value, 1U);
+    switch (*price_level_)
+    {
+    case 0x01:
+        return worth / 16;
+    case 0x02:
+        return worth / 8;
+    case 0x04:
+        return worth / 4;
+    case 0x08:
+        return worth / 2;
+    case 0x20:
+        return worth * 2;
+    case 0x40:
+        return worth * 4;
+    case 0x80:
+        return worth * 8;
+    default:
+        return worth;
+    }
 }
 
 bool ShopService::buy(TownServiceHost &host, std::uint64_t ticket, std::size_t item)
@@ -156,8 +181,7 @@ bool ShopService::buy(TownServiceHost &host, std::uint64_t ticket, std::size_t i
         const auto before = host.held_items();
         try
         {
-            host.campaign()->purchase(host.campaign()->selected(), offered,
-                                      asking_price(host, offered));
+            host.campaign()->purchase(host.campaign()->selected(), offered, price(offered));
             host.screen().diagnostic = "Bought " + offered.label();
         }
         catch (const std::exception &e)
@@ -170,8 +194,8 @@ bool ShopService::buy(TownServiceHost &host, std::uint64_t ticket, std::size_t i
         ++host.screen().revision;
         return true;
     }
-    const auto price = asking_price(host, offered);
-    if (host.town_party().inventory.size() >= 16 || gold_value(host.town_party().wealth) < price)
+    const auto asked = price(offered);
+    if (host.town_party().inventory.size() >= 16 || gold_value(host.town_party().wealth) < asked)
     {
         host.screen().diagnostic = host.town_party().inventory.size() >= 16
                                        ? "Inventory is full (16 items)."
@@ -183,9 +207,9 @@ bool ShopService::buy(TownServiceHost &host, std::uint64_t ticket, std::size_t i
     purchased.index = host.town_party().inventory.size();
     purchased.stored.readied_raw = 0;
     host.town_party().inventory.push_back(std::move(purchased)); // Allocate before charging.
-    host.town_party().wealth = pay_gold(host.town_party().wealth, price).purse;
+    host.town_party().wealth = pay_gold(host.town_party().wealth, asked).purse;
     host.screen().diagnostic =
-        "Bought " + offered.label() + " for " + std::to_string(price) + " gp.";
+        "Bought " + offered.label() + " for " + std::to_string(asked) + " gp.";
     ++host.screen().revision;
     return true;
 }
@@ -318,7 +342,7 @@ void ShopService::open_own_shop(TownServiceHost &host)
         }
         host.choose_shopper();
         treasure_ = shop_stocks_[n];
-        enter_shop(host, 0);
+        enter_shop(host, 0, std::nullopt);
         return;
     }
 }

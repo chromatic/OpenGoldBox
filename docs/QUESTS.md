@@ -126,6 +126,11 @@ item type numbers match Pool of Radiance's (chain mail 55, shield 59, leather
   d5 spell level table. 93-98: d15 1-9 a potion (d8 picks one of two preset
   potions), 10 item type 84, 11-15 a wand. 99-100: a shield.
 
+Secret of the Silver Blades rolls its own tables and builds its items by its
+own type numbers and words (its `eclvm.pas` EclTreasure and `money.pas`
+GenerateRandomItem; [secret.md](games/secret.md#random-treasure)). The other
+games roll the tables above.
+
 Dice come from the script's own saved random stream at the TREASURE
 instruction, so a reload or a rolled-back event generates the same items. The
 items are original records with empty names, converted like any found item

@@ -6,6 +6,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <utility>
 #include <vector>
 
@@ -51,15 +52,18 @@ class ShopService
     // next shop with its record's items.
     bool stock_from_site(const TownServiceHost &host);
     // Opens the shop screen on shop_stock(), answering the script's `request`
-    // when the party leaves, or 0 for a shop the party walked into.
-    void enter_shop(TownServiceHost &host, std::uint64_t request);
+    // when the party leaves, or 0 for a shop the party walked into. A Secret
+    // or Curse shop's script names its `price_level` (cell 7F6Dh); other
+    // shops have none and ask each item's value.
+    void enter_shop(TownServiceHost &host, std::uint64_t request,
+                    std::optional<std::uint16_t> price_level);
+    // What the open shop asks for `item`, in gold: its value, or under a price
+    // level that value scaled as Secret's shop.pas scales it, an item worth 0
+    // counting as worth 1.
+    [[nodiscard]] std::uint32_t price(const Equipment &item) const noexcept;
     // OpenGoldBox's shop on the party's square opens (SECRET-1).
     void open_own_shop(TownServiceHost &host);
     bool buy(TownServiceHost &host, std::uint64_t ticket, std::size_t item);
-    // What the open shop asks for `item`: its stored value, which Curse
-    // scales by the price scale its script saved (cell 7F6Dh, shop.pas).
-    [[nodiscard]] static std::uint32_t asking_price(const TownServiceHost &host,
-                                                    const Equipment &item);
     bool leave_shop(TownServiceHost &host, std::uint64_t ticket);
 
     // Whether the party left a shop since the last call: once the shop's
@@ -75,6 +79,7 @@ class ShopService
     {
         treasure_.clear();
         shop_request_ = 0;
+        price_level_.reset();
     }
 
   private:
@@ -84,6 +89,7 @@ class ShopService
     // The script's shop request the party is shopping for; 0 at a shop
     // OpenGoldBox opens itself (SECRET-1).
     std::uint64_t shop_request_{};
+    std::optional<std::uint16_t> price_level_; // the open shop's, if it has one
     // Set when the party leaves a shop: once the shop's script ends, the party
     // stands outside its door (step_out_of_shop).
     bool step_out_after_shop_{};

@@ -159,6 +159,15 @@ constexpr std::uint8_t locked_door = 2, wizard_locked_door = 3;
 // Strength (Athletics) check. A wizard-locked door takes DC 35, the user's
 // choice (PODOL-1); Knock always opens either.
 constexpr int locked_door_difficulty = 15, wizard_locked_difficulty = 35;
+// Secret's play level, which its scripts read for the odds of a rest being
+// interrupted and of fleeing (zone 0's difficulty word, types.pas). A new game
+// starts at Veteran, 2 (gameinit.pas): the original's own play, which the
+// original rules play (ORIGINAL-RULES.md, Decisions).
+constexpr EclAddress secret_play_level{0x4CF4};
+constexpr std::uint16_t secret_veteran_level = 2;
+// The price level a Secret or Curse shop's script sets (zone 1's price mode,
+// types.pas).
+constexpr EclAddress shop_price_level{0x7F6D};
 
 [[nodiscard]] constexpr bool lock(std::uint8_t door) noexcept
 {
@@ -426,6 +435,10 @@ void RolfTourSession::configure_town()
     }
     machine_.bind_variable(game_cell(EclAddress{0xB8}), 0);
     machine_.bind_variable(game_cell(EclAddress{0xB9}), 0);
+    if (game() == GoldBoxGame::secret_of_the_silver_blades)
+    {
+        machine_.bind_variable(secret_play_level, secret_veteran_level);
+    }
     machine_.bind_variable(game_cell(ecl_clock_hour), 12);
     machine_.bind_variable(game_cell(ecl_clock_day), 1);
     if (game() == GoldBoxGame::dark_queen_of_krynn)
@@ -634,6 +647,48 @@ EclHostReply RolfTourSession::clock_reply() const
     return reply;
 }
 
+void RolfTourSession::add_secret_record(PartySlot slot, EclHostReply &reply) const
+{
+    const auto id = campaign_->state().slots[slot.index];
+    if (!id || !campaign_->member(id).character.sheet().original)
+    {
+        return;
+    }
+    const auto at = [&reply, this](std::uint16_t offset) -> std::uint16_t &
+    {
+        const auto address = game_cell(
+            EclAddress(static_cast<std::uint16_t>(ecl_character_record.location + offset)));
+        return std::ranges::find(reply.writes, address, &EclMemoryWrite::address)->value;
+    };
+    // The cells of the current character Secret's scripts read beyond
+    // Pool of Radiance's (its SpecialReadZ1): the Charisma a parley rolls
+    // against (the mines' WHO SPEAKS?, ECL2:49 8F83h), the maximum Hit Points
+    // Derf heals to after the staff (ECL2:52 8B3Bh) and the ranger's level the
+    // crevasses' trail asks for (ECL3:80 9A8Dh).
+    const auto &sheet = campaign_->member(id).character.sheet();
+    at(0x19) = static_cast<std::uint16_t>(sheet.scores[rules::Ability::charisma]);
+    at(0x76) = static_cast<std::uint16_t>(campaign_->hit_point_maximum(id));
+    at(0xD0) = static_cast<std::uint16_t>(
+        sheet.original->class_levels.at(static_cast<std::size_t>(original::ClassSlot::ranger)));
+    // Its eight thief skills, from Pick Pockets at 7CA5h: Find/Remove Traps,
+    // 7CA7h, is what the trapped chests, the trapdoor and the castle's traps
+    // roll against.
+    for (std::size_t skill = 0; skill < sheet.original->thief_skills.size(); ++skill)
+    {
+        at(static_cast<std::uint16_t>(0xA5 + skill)) =
+            static_cast<std::uint16_t>(std::max(sheet.original->thief_skills[skill], 0));
+    }
+    // Its status by the original's numbers: okay 1, dead 3, unconscious 5
+    // and turned to stone 7 (0 is a slot with no one), so an illusion's test
+    // of okay (1) tells a fallen member apart.
+    constexpr std::uint16_t okay = 1, dead = 3, unconscious = 5, stone = 7;
+    const auto &vitals = campaign_->member(id).vitals;
+    at(0x100) = vitals.dead                                                                 ? dead
+                : campaign_->temple_service_helps(id, rules::TempleService::stone_to_flesh) ? stone
+                : vitals.hit_points == 0 ? unconscious
+                                         : okay;
+}
+
 EclHostReply RolfTourSession::character_reply(PartySlot slot) const
 {
     // A Buck Rogers character is its record (buck_rogers_host.cpp).
@@ -777,6 +832,10 @@ EclHostReply RolfTourSession::character_reply(PartySlot slot) const
                 }
             }
         }
+        if (game() == GoldBoxGame::secret_of_the_silver_blades && slot.index < 8)
+        {
+            add_secret_record(slot, reply);
+        }
         // The party's size, which the scripts loop over member by member
         // (Tyranthraxus's vote) and test before a companion joins.
         const auto &slots = campaign_->state().slots;
@@ -852,21 +911,27 @@ void RolfTourSession::read_character()
     if (campaign_)
     {
         const bool curse = game() == GoldBoxGame::curse_of_the_azure_bonds;
-        if (krynn_game(game()) || curse)
+        if (krynn_game(game()) || curse || game() == GoldBoxGame::secret_of_the_silver_blades)
         {
-            // Champions' and Curse's SPELL only locates a prepared copy. The
-            // script's later write into its selected character's spell
-            // window spends that copy, after the player has actually chosen
-            // to cast it.
+            // Champions', Curse's and Secret's SPELL only locates a prepared
+            // copy. The script's later write into its selected character's
+            // spell window spends that copy, after the player has actually
+            // chosen to cast it.
             const auto id = selected_character_.index < 8
                                 ? campaign_->state().slots[selected_character_.index]
                                 : MemberId{};
             const auto spells = id ? campaign_->memorized_spells(id) : std::vector<std::string>{};
             const bool death_knights = game() == GoldBoxGame::death_knights_of_krynn;
-            const std::uint16_t start = death_knights ? 0x6B1B : 0x6B20;
+            // Secret's window is 7C1Bh to 7C65h (its SpecialWriteZ1).
+            const bool secret = game() == GoldBoxGame::secret_of_the_silver_blades;
+            const std::uint16_t start = death_knights || secret ? 0x6B1B : 0x6B20;
             const bool dark_queen = game() == GoldBoxGame::dark_queen_of_krynn;
             // Curse's window is 7C20h to 7C70h (its SpecialWriteZ1).
-            const std::uint16_t count = dark_queen ? 137 : death_knights ? 74 : curse ? 81 : 58;
+            const std::uint16_t count = dark_queen      ? 137
+                                        : curse         ? 81
+                                        : secret        ? 75
+                                        : death_knights ? 74
+                                                        : 58;
             for (std::uint16_t n = 0; n < count; ++n)
             {
                 const auto address =
@@ -1157,6 +1222,12 @@ void RolfTourSession::begin_event(EventTrigger trigger, std::optional<std::size_
         machine_.variable(game_cell(ecl_party_y)) < map_.height)
     {
         bind_pose(snapshot_.pose);
+    }
+    // Set again at each event, so a game saved before the cell held it reads it
+    // too.
+    if (game() == GoldBoxGame::secret_of_the_silver_blades)
+    {
+        machine_.bind_variable(secret_play_level, secret_veteran_level);
     }
     // The Buck Rogers scripts read the difficulty level from zone 0.
     if (is_buck_rogers(game()))
@@ -2679,20 +2750,19 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         // looked only at the first member's spells, by a slip in its code;
         // every member is asked here (KOVEL-1).
         constexpr unsigned knock = 31;
-        // Secret's Hall of the Dead asks for a cleric's or a magic-user's
-        // Dispel Magic (ECL1:34 0x8E6D); whoever has it memorized casts it,
-        // and the script's own clearing of the spell's cell does nothing more.
-        constexpr unsigned cleric_dispel = 41, magic_user_dispel = 46;
         // Gateway's squid tank asks for each fire spell (ECL2:2 0x9263): every
         // memorized one the water ruins is gone, one a question, until none is left.
         const bool gateway = game() == GoldBoxGame::gateway_to_the_savage_frontier;
         const auto asked =
             original::spell_id(gateway ? original::canonical_spell(static_cast<int>(arg(0)), game())
                                        : static_cast<int>(arg(0)));
-        const bool dispel = (game() == GoldBoxGame::secret_of_the_silver_blades &&
-                             (arg(0) == cleric_dispel || arg(0) == magic_user_dispel)) ||
-                            (gateway && !asked.empty());
-        if (krynn_game(game()))
+        const bool dispel = gateway && !asked.empty();
+        // Secret's SPELL, as the Krynn games', only finds who has the spell
+        // memorized (its EclSpell); the script spends it by clearing that
+        // place in the member's spells (read_character). The Headquarters'
+        // flame sphere asks for a cleric's or a magic-user's Dispel Magic
+        // before the player chooses to cast one (ECL1:34 9CBAh).
+        if (krynn_game(game()) || game() == GoldBoxGame::secret_of_the_silver_blades)
         {
             read_character();
             reply = character_reply(selected_character_);
@@ -2853,9 +2923,19 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         {
             break;
         }
+        // Secret's NPC joins as its record stands, with its experience and
+        // its Hit Points (AddCreatureToParty): Vala with hers, Sir Deric hurt.
+        const auto standing =
+            original && game() == GoldBoxGame::secret_of_the_silver_blades
+                ? std::optional<CampaignParty::RecordedStanding>{{.experience =
+                                                                      original->stored.experience,
+                                                                  .hit_points =
+                                                                      original->stored.current
+                                                                          .hit_points_raw}}
+                : std::nullopt;
         const auto joined =
             campaign_->recruit("por:MON" + std::to_string(bank) + "CHA:" + std::to_string(arg(0)),
-                               std::move(*companion), arg(1));
+                               std::move(*companion), arg(1), standing);
         // Under the original rules it brings its record's own gear, with what
         // the record has readied in use.
         std::vector<std::uint64_t> readied;
@@ -2945,9 +3025,10 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         }
         // A shop list without its arrows and quarrels: there is no ammunition.
         std::ranges::copy_if(found->second, std::back_inserter(shop_service_.shop_stock()),
-                             [](const auto &item)
+                             [game = game()](const auto &item)
                              {
-                                 return !opengold::original_item::is_ammunition(item.stored.type);
+                                 return !opengold::original_item::is_ammunition(game,
+                                                                                item.stored.type);
                              });
         break;
     }
@@ -3010,7 +3091,14 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
             {
                 shop_service_.shop_stock() = treasure_service_.take_staged().items;
             }
-            shop_service_.enter_shop(*this, request.id);
+            // Secret's and Curse's scripts set the shop's price level first
+            // (SAVE to 7F6Dh).
+            const bool priced = game() == GoldBoxGame::secret_of_the_silver_blades ||
+                                game() == GoldBoxGame::curse_of_the_azure_bonds;
+            const auto price_level =
+                priced ? std::optional<std::uint16_t>{machine_.variable(shop_price_level)}
+                       : std::nullopt;
+            shop_service_.enter_shop(*this, request.id, price_level);
             return true;
         }
         if (treasure_service_.staged())

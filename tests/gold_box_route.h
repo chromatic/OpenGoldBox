@@ -173,6 +173,9 @@ struct RouteBeat
     // Look when a cleared-room waypoint needs no further command.
     bool arrive_only = false;
     std::vector<std::pair<std::string, std::string>> ready_names;
+    // Ready these only when the holder carries one identified: a pile's
+    // random items differ from play to play.
+    std::vector<std::pair<std::string, std::string>> ready_names_if_carried;
     // Drink actual carried potions through the ordinary campaign service
     // immediately before this beat, preserving the next fight's first action.
     std::vector<std::pair<std::string, std::string>> drink_names;

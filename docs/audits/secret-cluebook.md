@@ -48,6 +48,27 @@ engine's services and item effects:
 | D19 | Script saves (traps) ignore effects such as the Stone of Good Luck and Bless (`rules_module.cpp:2958`) | Traps everywhere |
 | D20 | ROB takes only money, from the pooled purse; the original also loses items and can rob one member | Sargatha's sign, the storm giants' map (see question 3) |
 
+### Fixed (2026-11-30)
+
+Each fix follows the original (the reconstructed source) and has its own
+test; `docs/games/secret.md` describes what the player now sees.
+
+- D1–D6, D8–D14 and D16–D19 are fixed. AWARD EXPERIENCE's whole word also
+  fixes *Gateway*'s awards, and D19's shared save modifier changes trap and
+  script saves in every game played under the original rules.
+- D5's play level is Veteran, Secret's Normal, whatever difficulty is chosen
+  (original rules play at Normal).
+- D9's healing of everyone not an empty slot also raises the dead and the
+  stoned, as the original's script does.
+- D15, the Ring of Wizardry, comes with the *Curse* fixes' readied-item
+  powers, which cover Secret's ring.
+- D7 (the vault) and D20 (robbery) wait on questions 1 and 3.
+
+The routes were changed, not the game, where the fixes changed their dice:
+the crevasses and the soul's chamber replay a lost fight, the party rests on
+until its wards and spells are memorized, and it readies the Bracers AC 3
+only when a play's pile held them.
+
 ## By area
 
 ### New Verdigris, the Well, the Black Circle Headquarters, the Temple of Tyr (pages 2–9)
