@@ -91,6 +91,37 @@ bool giant_bane_strikes(const Fighter &attacker, const Fighter &defender, GoldBo
            (defender.numbers.traits & trait::giant_bane) != 0;
 }
 
+// A weapon's bonus against the defender's creature type (its record's type
+// byte), to the attack roll and the damage alike: a flame tongue's 1 against
+// a regenerating creature (type 10), 2 against a cold-using or avian one (9
+// and 12) and 3 against the undead (4); Curse's bane weapon's 3 against
+// type 8 (effhndlr.pas, EffFlameTongue and EffBaneWeapon).
+int creature_type_bonus(const Fighter &attacker, const Fighter &defender)
+{
+    const int type = defender.numbers.creature_type;
+    int bonus = 0;
+    if (attacker.has(effect::flame_tongue))
+    {
+        bonus += type == 10 ? 1 : type == 9 || type == 12 ? 2 : type == 4 ? 3 : 0;
+    }
+    if (attacker.has(effect::type_eight_bane) && type == 8)
+    {
+        bonus += 3;
+    }
+    return bonus;
+}
+
+// Whether a dragon slayer bites on the defender: Champions' on a dragon its
+// record flags, Curse's on one of creature type 3 (EffDragonSlayer).
+bool slays_dragon(const Fighter &attacker, const Fighter &defender)
+{
+    const bool champions_dragon = attacker.has(effect::dragon_slayer) &&
+                                  (defender.numbers.traits & champions_dragon_trait) != 0;
+    const bool curse_dragon =
+        attacker.has(effect::curse_dragon_slayer) && defender.numbers.creature_type == 3;
+    return champions_dragon || curse_dragon;
+}
+
 // Haste doubles a creature's rates of movement and attacks and Slow halves
 // them; together they cancel (effhndlr.pas, EffHasted, EffSlowed).
 int paced(const Fighter &f, int rate)
@@ -802,7 +833,8 @@ void Session::make_attack(Fighter &attacker, Fighter &defender, bool from_behind
                 damage = 0;
             }
             striker_ = attacker.id;
-            inflict(defender, damage);
+            // A flame tongue's blow is magical fire (EffFlameTongue).
+            inflict(defender, damage, attacker.has(effect::flame_tongue) ? 9 : 0);
             striker_ = 0;
             // In Secret only a blow that did damage carries anything (RollAttacks).
             if (defender.able() && (damage > 0 || !secret_engine()))
@@ -832,7 +864,12 @@ void Session::make_attack(Fighter &attacker, Fighter &defender, bool from_behind
             // Native MakeAttack stops the remaining blows of a disabled
             // attacker. The triggering hit still lands after retaliation;
             // neither this form nor a later one can attack from death.
-            if (game_of(identity_) == GoldBoxGame::dark_queen_of_krynn && !attacker.able())
+            // Curse's and Gateway's RollAttacks stopped only this form's,
+            // so one a Fire Shield killed struck on with its other (an
+            // obvious bug, fixed).
+            if ((game_of(identity_) == GoldBoxGame::dark_queen_of_krynn ||
+                 game_of(identity_) == GoldBoxGame::curse_of_the_azure_bonds || gateway()) &&
+                !attacker.able())
             {
                 attacker.attacks_left = {};
                 break;
@@ -899,10 +936,8 @@ int attack_modifier(const Fighter &attacker, const Fighter &defender, GoldBoxGam
     // after the roll, where it changed nothing (an obvious bug, fixed;
     // fxcombat.c, fx_damage_vs_immunity1).
     modifier += giant_bane_strikes(attacker, defender, game) ? 1 : 0;
-    modifier +=
-        attacker.has(effect::dragon_slayer) && (defender.numbers.traits & champions_dragon_trait)
-            ? 2
-            : 0;
+    modifier += slays_dragon(attacker, defender) ? 2 : 0;
+    modifier += creature_type_bonus(attacker, defender);
     return modifier;
 }
 
@@ -1156,7 +1191,7 @@ bool Session::can_bandage(const Fighter &bandager, const Fighter &dying) const
 
 // Exactly 0 Hit Points leaves a creature unconscious, below 0 dying, and
 // more than 9 below 0 dead (charhlp.pas, InflictDamage).
-void Session::inflict(Fighter &target, int damage)
+void Session::inflict(Fighter &target, int damage, int element)
 {
     if (target.ground)
     {
@@ -1200,7 +1235,7 @@ void Session::inflict(Fighter &target, int damage)
     }
     target.initiative = 0;
     end_effects_at_zero(target);
-    went_down(target);
+    went_down(target, element);
 }
 
 // It loses the effects that end at 0 Hit Points; a hold or a drain it had
@@ -2733,18 +2768,15 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
     case 185:
     {
         // Fire Shield, hot or cold as its caster chose (the AI and Quick at
-        // random, hot on a d10 above 5). Darkness pairs them with its
-        // retaliating shield (magic.pas, SpellFireShield).
+        // random, hot on a d10 above 5), each with the shield that strikes
+        // back (magic.pas, SpellFireShield: Curse's and Gateway's effect 143,
+        // Secret's 112, Pools of Darkness's and Treasures' FIRE_SHIELD).
         const int minutes = known.minutes_fixed + known.minutes_per_level * level;
         const bool hot =
             !underwater_ && (flames == Flames::random ? roll(10) > 5 : flames == Flames::hot);
         (void)add_with_message(caster, {hot ? 250 : 254, minutes, level, false}, false, false, 0,
                                level, &known);
-        caster.numbers.effects.push_back(
-            {darkness() || game_of(identity_) == GoldBoxGame::dark_queen_of_krynn
-                 ? effect::retaliating_shield
-                 : 335,
-             minutes, level, false});
+        caster.numbers.effects.push_back({effect::retaliating_shield, minutes, level, false});
         break;
     }
     case 183:
@@ -2833,26 +2865,19 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
     }
     case 198:
     {
-        // A blast (Curse's Wand of Defoliation, a monster's): 6d6 along a path
-        // to 3 squares; a plant takes it whole, with no save (ovr023, sub_61727).
+        // A blast (Curse's Wand of Defoliation, a monster's): 6d6 rolled for
+        // each creature along a path to 3 squares; a plant takes it whole,
+        // anything else always counts as saved, which takes none of it
+        // (magic.pas, SpellConeBlast).
         constexpr int plant = 18;
         const auto dice = shared_dice(number, level);
-        const int damage = roll_dice(dice.count, dice.sides) + dice.bonus;
-        std::vector<EntityId> others;
         for (const auto id : path_area(caster, aim, 3, 1))
         {
             auto &target = *find(id);
-            if (target.numbers.creature_type == plant)
-            {
-                nonweapon_damage(target, damage, game_spell(number)->save_result, false, 8, level,
-                                 number, false);
-            }
-            else
-            {
-                others.push_back(id);
-            }
+            const int damage = roll_dice(dice.count, dice.sides) + dice.bonus;
+            nonweapon_damage(target, damage, game_spell(number)->save_result,
+                             target.numbers.creature_type != plant, 8, level, number, false);
         }
-        cast_generic(caster, number, level, others, damage, 8);
         break;
     }
     case 194:
@@ -3186,6 +3211,14 @@ void Session::rework_gear(Fighter &f, const std::vector<Held> &before_held,
     n.weapon_type = after.weapon_type;
     n.backstabs = after.backstabs;
     n.strength_counts = after.strength_counts;
+    // A girdle or gauntlets readied give their Strength (RecalcAbility).
+    if (after.natural_strength != before.natural_strength ||
+        after.natural_exceptional_strength != before.natural_exceptional_strength)
+    {
+        n.strength = n.natural_strength = after.natural_strength;
+        n.exceptional_strength = n.natural_exceptional_strength =
+            after.natural_exceptional_strength;
+    }
     // What an effect gives (Secret's reflection) stays.
     n.wards_gaze = after.wards_gaze || (n.wards_gaze && !before.wards_gaze);
     n.mirror = after.mirror || (n.mirror && !before.mirror);
@@ -4601,7 +4634,7 @@ void Session::nonweapon_damage(Fighter &target, int damage, int save_result, boo
     }
     log({"{name} takes {damage}.",
          {{"name", target.name}, {"damage", std::to_string(defended.damage)}}});
-    inflict(target, defended.damage);
+    inflict(target, defended.damage, element);
 }
 
 // What an iron golem, a flesh golem or one that fire heals does with a
@@ -6156,8 +6189,8 @@ void Session::round_end_effects()
 // A creature just gone down (fxengine.pas, HIT_POINTS_ZERO): one that fights
 // on while down stands again, dying less than 6 below 0 or unconscious, with
 // 6 less its wounds, for 1d4+1 rounds; a troll downed by anything but fire or
-// acid (any weapon) comes back in 3d6 rounds.
-void Session::went_down(Fighter &f)
+// acid (any weapon but a flame tongue) comes back in 3d6 rounds (EffTrollBurn).
+void Session::went_down(Fighter &f, int element)
 {
     if (f.has(dq_effect::spore_burst))
     {
@@ -6279,7 +6312,9 @@ void Session::went_down(Fighter &f)
         f.numbers.effects.push_back({effect::fighting_on, roll(4) + 1, 0, true});
         return;
     }
-    if (f.has(effect::troll_burn) && !f.able() && !f.has(effect::troll_return))
+    constexpr int fire = 0x01, acid = 0x10;
+    if (f.has(effect::troll_burn) && !f.able() && !f.has(effect::troll_return) &&
+        (element & (fire | acid)) == 0)
     {
         f.numbers.effects.push_back({effect::troll_return, roll(6) + roll(6) + roll(6), 0, true});
     }
@@ -6505,16 +6540,18 @@ int Session::weapon_damage_defenses(Fighter &attacker, Fighter &defender, int da
                            strength_damage_bonus(attacker.numbers.strength,
                                                  attacker.numbers.exceptional_strength);
     }
+    // A dragon slayer's blow at a dragon is three times one d12, 4 and the
+    // Strength bonus, whatever the weapon's own (EffDragonSlayer).
+    if (slays_dragon(attacker, defender))
+    {
+        damage =
+            3 * roll(12) + 4 +
+            strength_damage_bonus(attacker.numbers.strength, attacker.numbers.exceptional_strength);
+    }
+    damage += creature_type_bonus(attacker, defender);
     if (champions())
     {
         const bool dragon = (defender.numbers.traits & champions_dragon_trait) != 0;
-        if (dragon && attacker.has(effect::dragon_slayer))
-        {
-            // The native handler triples one d12, then adds 4 and Strength.
-            damage = 3 * roll(12) + 4 +
-                     strength_damage_bonus(attacker.numbers.strength,
-                                           attacker.numbers.exceptional_strength);
-        }
         if (dragon && attacker.has(effect::dragonlance))
         {
             damage = attacker.hit_points;
@@ -6623,12 +6660,11 @@ int Session::weapon_damage_defenses(Fighter &attacker, Fighter &defender, int da
     {
         damage /= 2;
     }
-    // Darkness's shield returns twice the damage of an adjacent weapon
-    // as magic, before the blow lands (effhndlr.pas, EffZapAttacker).
+    // A Fire Shield returns twice the damage of an adjacent weapon as
+    // magic, before the blow lands (effhndlr.pas, EffZapAttacker).
     // A returned magical hit is not another weapon attack, so shields
     // cannot recursively return one another's retaliation.
-    if ((darkness() || game_of(identity_) == GoldBoxGame::dark_queen_of_krynn) &&
-        defender.has(effect::retaliating_shield) && damage > 0 && distance(attacker, defender) < 2)
+    if (defender.has(effect::retaliating_shield) && damage > 0 && distance(attacker, defender) < 2)
     {
         const int returned = damage > std::numeric_limits<int>::max() / 2
                                  ? std::numeric_limits<int>::max()
@@ -7492,7 +7528,8 @@ std::vector<rules::Command> Session::legal_commands() const
     {
         return ground_commands(*actor);
     }
-    // A lover in a frenzy fights under the computer's control (EffInLove).
+    // A lover in a frenzy fights under the computer's control (EffInLove), as
+    // a berserker does (EffBerserk).
     if (frenzied(*actor))
     {
         rules::Command quick;

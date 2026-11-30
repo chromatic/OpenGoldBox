@@ -2660,7 +2660,12 @@ bool CampaignParty::drain_level(MemberId id)
 
 rules::SpellChoiceOptions CampaignParty::spell_choice_options(MemberId id) const
 {
-    return rules_->spell_choice_options(member(id).character.sheet(), rest_spell_context());
+    return rules_->spell_choice_options(sheet_as_worn(member(id)), rest_spell_context());
+}
+
+rules::CharacterSheet CampaignParty::sheet_as_worn(const PartyMember &m) const
+{
+    return rules_->sheet_as_worn(m.character.sheet(), equipped_definitions(m));
 }
 
 rules::SpellChoiceContext CampaignParty::rest_spell_context() const

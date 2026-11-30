@@ -190,7 +190,8 @@ int Session::love_modifier(const Fighter &attacker, const Fighter &defender) con
 bool Session::frenzied(const Fighter &f) const
 {
     const auto *love = f.find_effect(effect::in_love);
-    return love && love->strength == effect::frenzied_love && f.side == Side::party;
+    const bool frenzy = love && love->strength == effect::frenzied_love;
+    return (frenzy || f.has(effect::berserk)) && f.side == Side::party;
 }
 
 // Pools of Darkness's gazes, played only where the game's option asks
@@ -1253,15 +1254,45 @@ void Session::beholder_rays(Fighter &f)
     }
 }
 
+// A berserker turns on the creature nearest it, of either side, and joins
+// the side against it; false when no other creature stands.
+bool Session::turn_on_nearest(Fighter &f)
+{
+    const Fighter *nearest = nullptr;
+    for (const auto &other : fighters_)
+    {
+        if (other.id != f.id && other.able() &&
+            (!nearest || distance(f, other) < distance(f, *nearest)))
+        {
+            nearest = &other;
+        }
+    }
+    if (!nearest)
+    {
+        return false;
+    }
+    log({"{name} goes berserk.", {{"name", f.name}}});
+    f.own_side = f.has(effect::charm) ? f.own_side : f.side;
+    f.side = nearest->side == Side::party ? Side::opposition : Side::party;
+    f.lock = nearest->id;
+    return true;
+}
+
 // Curse's conditions at a turn's start (its reconstruction's ovr013): one
 // entangled cannot move; a feebleminded one cannot cast; one fighting snakes
 // spends its turn on them until its attacks wear them out; a confused one
-// rolls what it does, then may shake it off.
+// rolls what it does, then may shake it off. One a Sword of Berserking holds
+// turns on the creature nearest it at each of its turns and fights it under
+// the computer's control, casting nothing (effhndlr.pas, EffBerserk).
 void Session::curse_turn_start(Fighter &f)
 {
     if (!f.able())
     {
         return;
+    }
+    if (f.has(effect::berserk) && turn_on_nearest(f))
+    {
+        f.cast_allowed = false;
     }
     if (f.has(336))
     {
@@ -1309,21 +1340,8 @@ void Session::curse_turn_start(Fighter &f)
         else if (roll_100 <= 80)
         {
             // Berserk for a round: against the nearest creature, of either side.
-            const Fighter *nearest = nullptr;
-            for (const auto &other : fighters_)
+            if (turn_on_nearest(f))
             {
-                if (other.id != f.id && other.able() &&
-                    (!nearest || distance(f, other) < distance(f, *nearest)))
-                {
-                    nearest = &other;
-                }
-            }
-            if (nearest)
-            {
-                log({"{name} goes berserk.", {{"name", f.name}}});
-                f.own_side = f.has(effect::charm) ? f.own_side : f.side;
-                f.side = nearest->side == Side::party ? Side::opposition : Side::party;
-                f.lock = nearest->id;
                 f.numbers.effects.push_back({337, 1, 0, true});
             }
         }

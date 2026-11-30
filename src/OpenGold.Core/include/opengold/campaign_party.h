@@ -527,8 +527,11 @@ class CampaignParty
     void keep_lasting_change(MemberId id, const rules::AdvancementChoice &change);
     // Roll and commit a module-defined scripted drain atomically.
     bool drain_level(MemberId id);
-    // Long Rest spell choices for a member offered them by the completed rest.
+    // Long Rest spell choices for a member offered them by the completed rest,
+    // by the slots its readied gear allows.
     [[nodiscard]] rules::SpellChoiceOptions spell_choice_options(MemberId id) const;
+    // The member's sheet as its readied gear makes it (rules::EquipmentRules::sheet_as_worn).
+    [[nodiscard]] rules::CharacterSheet sheet_as_worn(const PartyMember &member) const;
     // The rest the pending spell choices follow: a Long Rest, or a Short Rest
     // for Memorize Spell.
     [[nodiscard]] rules::SpellChoiceContext rest_spell_context() const;

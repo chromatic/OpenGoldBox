@@ -1,5 +1,6 @@
 #ifndef OPENGOLD_ORIGINAL_COMBAT_H
 #define OPENGOLD_ORIGINAL_COMBAT_H
+#include "opengold/original_rules.h"
 #include "opengold/pool_radiance.h"
 #include "opengold/rules.h"
 
@@ -325,6 +326,36 @@ struct CarriedItem
 [[nodiscard]] Combatant combatant_from_record(const por::CharacterRecord &record,
                                               std::span<const CarriedItem> carried = {},
                                               std::span<const por::EffectRecord> effects = {});
+
+// A creature's ability scores as its readied items make them (fxengine.pas,
+// RecalcAbility, as viewchar.pas's ToggleItemEffect calls it), by the item's
+// special byte from 81h: each score an item changes worked out again from the
+// record's own, the others as they are now. Girdles of giant strength (85h,
+// by their effect byte) and gauntlets of ogre power (83h, not in Curse or
+// Gateway) give their Strength where it is better, in every game after Pool
+// of Radiance; Gauntlets of Dexterity (82h), ioun stones (88h, 1 to the score
+// their effect byte names, below 18) and Gauntlets of Fumbling (8Ah) change
+// Dexterity in Curse, Gateway and Treasures; and Curse's and Gateway's
+// ioun stones raise any score, a Girdle of the Dwarves (86h) gives 1
+// Constitution for 1 Charisma, a Hat of Stupidity (8Ch) leaves
+// Intelligence 7 and a Robe of Powerlessness (8Dh) Strength and
+// Intelligence 3.
+[[nodiscard]] por::AbilityScores abilities_with_items(const por::CharacterRecord &record,
+                                                      std::span<const CarriedItem> carried);
+
+// The readied item that makes a thief better, the first one (classcal.pas,
+// RecalcThiefSkills): Curse's, Gateway's and Champions'.
+[[nodiscard]] ThiefSkillItem thief_skill_item(std::span<const CarriedItem> carried,
+                                              GoldBoxGame game);
+
+// Magic-user slots with each readied Ring of Wizardry (special byte 81h):
+// those of spell levels 1 to 3 doubled in Curse, Gateway and Champions
+// (classcal.pas, RecalcSpellSlots), of level 5 in Secret, Treasures and
+// Pools of Darkness, and in Dark Queen by its first ring alone (herostat.c,
+// recalc_spells); Death Knights doubles none.
+[[nodiscard]] std::array<int, 9> magic_user_slots_with_items(std::array<int, 9> slots,
+                                                             std::span<const CarriedItem> carried,
+                                                             GoldBoxGame game);
 
 // The item types of a game's arrows and quarrels (charhlp.pas, RecalcStats):
 // 73 and 28 in Pool of Radiance and Curse, 30 and 12 in Secret, Pools of

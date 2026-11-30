@@ -3979,6 +3979,267 @@ void fire_shield_flames_are_chosen()
           "A magic-user's Remove Curse lifts a curse in a fight");
 }
 
+// Curse's Fire Shield strikes back at an adjacent attacker with twice its
+// blow's damage, as magic (its effect 143, effhndlr.pas, EffZapAttacker),
+// and does not make its caster proof against lightning (magic.pas,
+// SpellFireShield). An attacker it kills strikes no more.
+void curse_fire_shield_strikes_back()
+{
+    constexpr auto game = GoldBoxGame::curse_of_the_azure_bonds;
+    constexpr int shield = 343, lightning_proof = 335;
+    auto blade = creature(200);
+    blade.thac0 = -100;
+    blade.attacks[0] = {2, 1, 1, 4};
+    auto guarded = victim(200);
+    guarded.effects = {{shield, 0, 0, false}};
+    const auto hit = [](const rules::CombatSession &session)
+    {
+        return logged(session, "{attacker} hits {name} for {damage}.", "Monster") > 0;
+    };
+    auto melee = attack_until(blade, guarded, hit, 47, game);
+    const auto struck = view_of(melee.session->snapshot(), "Victim");
+    const auto striker = view_of(melee.session->snapshot(), "Monster");
+    check(struck.hit_points == 195 && striker.hit_points == 190 &&
+              logged(*melee.session, "{name}'s Fire Shield strikes {attacker}.") == 1,
+          "Curse's Fire Shield returns twice the adjacent blow's damage");
+
+    auto fragile = blade;
+    fragile.hit_points = fragile.max_hit_points = 10;
+    fragile.attacks[0] = {8, 1, 1, 4};
+    fragile.attacks[1] = {4, 1, 1, 10};
+    auto lethal = attack_until(fragile, guarded, hit, 47, game);
+    check(view_of(lethal.session->snapshot(), "Monster").hit_points == 0 &&
+              logged(*lethal.session, "{attacker} hits {name} for {damage}.", "Monster") == 1,
+          "An attacker the shield kills strikes no more, with neither attack form");
+
+    auto cast = arrange(
+        {{"Mage", rules::Side::party, {0, 3}, caster(original::ClassSlot::magic_user, 9, {185})},
+         {"Kobold", rules::Side::opposition, {7, 7}, victim(20)}},
+        319, {}, 100, game);
+    cast_now(*cast.session, "Mage", 185,
+             [&]
+             {
+                 return offered(*cast.session, "flames");
+             });
+    const auto mage = left_by_fight(*cast.session, "Mage");
+    const auto has = [&mage](int code)
+    {
+        return std::ranges::any_of(mage.effects,
+                                   [code](const original::Effect &effect)
+                                   {
+                                       return effect.code == code;
+                                   });
+    };
+    check(has(shield) && !has(lightning_proof),
+          "Curse's cast shield strikes back and leaves its caster open to lightning");
+}
+
+// Curse's weapons by the defender's creature type (effhndlr.pas): a flame
+// tongue 1 to 3 better at hitting and harming a regenerating (10), cold or
+// avian (9, 12) or undead (4) creature, its blow fire, so a troll it fells
+// stays down (EffFlameTongue, EffTrollBurn); a dragon slayer's blow at a
+// dragon (3) three times a d12 and 4, and 2 better at hitting
+// (EffDragonSlayer); a bane weapon 3 better against type 8 (EffBaneWeapon).
+void curse_weapons_know_their_foes()
+{
+    constexpr auto game = GoldBoxGame::curse_of_the_azure_bonds;
+    constexpr int flame_tongue = 6, dragon_slayer = 275, bane = 276, troll_burn = 100,
+                  troll_return = 102;
+    const auto first_swing = [](const rules::CombatSession &session)
+    {
+        return logged(session, "{attacker} hits {name} for {damage}.", "Monster") +
+                   logged(session, "{attacker} misses {name}.", "Monster") >
+               0;
+    };
+    // One blow of 1d1+4 from a wielder that never misses, or that hits on
+    // the dice alone with a THAC0 of 20, and the victim it leaves.
+    const auto blow = [&](int power, int type, int thac0 = -100, std::uint64_t seed = 47,
+                          int hit_points = 2000, std::vector<original::Effect> effects = {})
+    {
+        auto wielder = creature(200);
+        wielder.thac0 = thac0;
+        wielder.strength = wielder.natural_strength = 10;
+        wielder.attacks[0] = {2, 1, 1, 4};
+        if (power != 0)
+        {
+            wielder.effects = {{power, 0, 255, true}};
+        }
+        auto target = victim(hit_points);
+        target.creature_type = type;
+        target.armor_class = 10;
+        target.effects = std::move(effects);
+        auto fight = attack_until(wielder, target, first_swing, seed, game);
+        return std::pair{2000 - view_of(fight.session->snapshot(), "Victim").hit_points,
+                         left_by_fight(*fight.session, "Victim")};
+    };
+    check(blow(flame_tongue, 4).first == 8 && blow(flame_tongue, 9).first == 7 &&
+              blow(flame_tongue, 10).first == 6 && blow(flame_tongue, 0).first == 5,
+          "A flame tongue harms the undead, the cold and the regenerating more");
+    check(blow(bane, 8).first == 8 && blow(bane, 4).first == 5,
+          "A bane weapon harms creature type 8 by 3 more");
+    const int slain = blow(dragon_slayer, 3).first;
+    check(slain >= 7 && slain <= 40 && (slain - 4) % 3 == 0 && blow(dragon_slayer, 4).first == 5,
+          "A dragon slayer's blow at a dragon is three times a d12 and 4");
+    bool better_aim = false;
+    for (std::uint64_t seed = 1; seed <= 64 && !better_aim; ++seed)
+    {
+        better_aim = blow(0, 4, 20, seed).first == 0 && blow(flame_tongue, 4, 20, seed).first > 0;
+    }
+    check(better_aim, "A flame tongue also hits the undead more often");
+
+    const auto troll = std::vector<original::Effect>{{troll_burn, 0, 255, false}};
+    const auto returns = [&](int power)
+    {
+        const auto felled = blow(power, 0, -100, 47, 3, troll).second;
+        return std::ranges::any_of(felled.effects,
+                                   [](const original::Effect &effect)
+                                   {
+                                       return effect.code == troll_return;
+                                   });
+    };
+    check(returns(0) && !returns(flame_tongue),
+          "A troll felled by a flame tongue's fire does not come back");
+}
+
+// Curse's Sword of Berserking (its effect 77): at each of its turns its
+// bearer turns on the creature nearest it, of either side, joining the side
+// against it, and the computer plays it (effhndlr.pas, EffBerserk).
+void a_berserker_turns_on_the_nearest()
+{
+    constexpr auto game = GoldBoxGame::curse_of_the_azure_bonds;
+    constexpr int berserk = 277;
+    auto bearer = creature(50);
+    bearer.effects = {{berserk, 0, 255, true}};
+    auto near_friend = arrange({{"Bearer", rules::Side::party, {1, 3}, bearer},
+                                {"Friend", rules::Side::party, {2, 3}, creature(50)},
+                                {"Kobold", rules::Side::opposition, {7, 7}, creature(20, 0)}},
+                               71, {}, 100, game);
+    until_turn_of(*near_friend.session, "Bearer");
+    check(logged(*near_friend.session, "{name} goes berserk.") == 1 &&
+              view_of(near_friend.session->snapshot(), "Bearer").side == rules::Side::opposition,
+          "A berserker turns on the friend beside it");
+
+    auto near_foe = arrange({{"Bearer", rules::Side::party, {1, 3}, bearer},
+                             {"Friend", rules::Side::party, {7, 7}, creature(50)},
+                             {"Kobold", rules::Side::opposition, {2, 3}, creature(20, 0)}},
+                            71, {}, 100, game);
+    until_turn_of(*near_foe.session, "Bearer");
+    const auto commands = near_foe.session->legal_commands();
+    check(view_of(near_foe.session->snapshot(), "Bearer").side == rules::Side::party &&
+              view_of(near_foe.session->snapshot(), "Bearer").computer_plays &&
+              commands.size() == 1 && commands.front().verb == "quick",
+          "A berserker beside a foe fights it under the computer's control");
+}
+
+// A Curse magic-user's readied Ring of Wizardry doubles its first- to
+// third-level slots, which its rest offers it and its fights cast; put away,
+// its fights cast only its own slots' worth (classcal.pas, RecalcSpellSlots;
+// viewchar.pas, ToggleItemEffect). Its sheet and its fights take the
+// Strength its girdle gives (fxengine.pas, RecalcAbility).
+void curse_rings_and_girdles_change_the_sheet()
+{
+    constexpr auto game = GoldBoxGame::curse_of_the_azure_bonds;
+    const std::shared_ptr<const rules::CharacterRules> creation =
+        original::character_rules(original::default_aging, game);
+    CharacterCreator creator(creation, 92);
+    creator.select(rules::CreationField::race, "human");
+    creator.select(rules::CreationField::character_class, "magic_user");
+    creator.name("Ringed mage");
+    test::walk_original_creation(creator);
+    const auto character = creator.create_character();
+    original::Content content;
+    content.game = game;
+    content.item_types.resize(1);
+    content.item_types[0].worn_location = 9;
+    const auto module = original::rules_module(content);
+    // The item keys hold the records' bytes: the effect byte at 61, the
+    // special byte at 62.
+    por::ItemRecord ring, girdle;
+    ring.raw[62] = 0x81;
+    girdle.raw[61] = 6;
+    girdle.raw[62] = 0x85;
+    const std::vector<std::string> ringed{por::original_item_key(ring)},
+        girdled{por::original_item_key(girdle)};
+    const auto &sheet = character.sheet();
+    const int own = sheet.original->magic_user_slots[0];
+    const auto worn = module->sheet_as_worn(sheet, ringed);
+    check(own > 0 && worn.original->magic_user_slots[0] == 2 * own &&
+              worn.original->magic_user_slots[3] == sheet.original->magic_user_slots[3],
+          "The ring doubles the first-level slots on the sheet");
+    const auto girded = module->sheet_as_worn(sheet, girdled);
+    check(girded.scores[rules::Ability::strength] == 24 &&
+              module->sheet_as_worn(sheet, {}).scores == sheet.scores,
+          "The girdle's Strength 24 shows on the sheet, and nothing readied changes nothing");
+
+    // Every copy of the first spell the rest offers, as it offers them.
+    const auto copies = [&](const rules::CharacterSheet &offering)
+    {
+        const auto offered =
+            module->spell_choice_options(offering, rules::SpellChoiceContext::long_rest);
+        std::vector<std::string> ids;
+        for (const auto &option : offered.preparation)
+        {
+            if (option.id.substr(0, option.id.find('#')) == offered.preparation.front().id)
+            {
+                ids.push_back(option.id);
+            }
+        }
+        return ids;
+    };
+    const auto chosen = copies(worn);
+    const auto bare = copies(sheet).size();
+    auto memorizing = sheet;
+    module->apply_spell_choices(memorizing, {{}, chosen}, rules::SpellChoiceContext::long_rest,
+                                rules::ChoiceCompleteness::complete);
+    check(bare > 0 && chosen.size() == 2 * bare && memorizing.prepared_spells == chosen,
+          "With the ring the rest memorizes twice the spells");
+    const auto cast_in_a_fight = [&](const std::vector<std::string> &gear)
+    {
+        const auto numbers =
+            original::Combatant::decode(module->character_profile(memorizing, gear).data);
+        check(numbers.has_value(), "The fight fields the mage");
+        return numbers->spells.size();
+    };
+    check(cast_in_a_fight(ringed) == chosen.size() && cast_in_a_fight({}) == bare,
+          "A fight casts the ring's spells only while it is readied");
+    const auto strong = original::Combatant::decode(module->character_profile(sheet, girdled).data);
+    check(strong && strong->strength == 24, "A fight takes the girdle's Strength");
+}
+
+// Curse's Wand of Defoliation (its Blast): 6d6 rolled for each creature on
+// its path; a plant takes it whole, any other always counts as saved, and a
+// save takes none of it (magic.pas, SpellConeBlast; the spell's saveResult 1).
+void defoliation_harms_only_plants()
+{
+    constexpr auto game = GoldBoxGame::curse_of_the_azure_bonds;
+    constexpr int blast = 198, plant = 18;
+    const auto lost_to_blast = [](int type, std::uint64_t seed)
+    {
+        auto target = victim(100);
+        target.creature_type = type;
+        auto fight = arrange({{"Mage",
+                               rules::Side::party,
+                               {1, 3},
+                               caster(original::ClassSlot::magic_user, 9, {blast})},
+                              {"Target", rules::Side::opposition, {3, 3}, target}},
+                             seed, {}, 100, game);
+        cast_now(*fight.session, "Mage", blast,
+                 [&]
+                 {
+                     return aim_at_cell(*fight.session, {3, 3});
+                 });
+        return 100 - view_of(fight.session->snapshot(), "Target").hit_points;
+    };
+    bool spared = true, plant_whole = false;
+    for (std::uint64_t seed = 1; seed <= 12; ++seed)
+    {
+        const int whole = lost_to_blast(plant, seed);
+        spared = spared && lost_to_blast(0, seed) == 0 && whole >= 6 && whole <= 36;
+        plant_whole = plant_whole || whole > 18;
+    }
+    check(spared && plant_whole, "The blast harms only plants, which take it whole");
+}
+
 // Dispel Magic: an effect of level 0 goes for a level-10 caster; one of
 // strength 255 (a race's own) never does (magic.pas, the dispel).
 void dispel_magic_strips()
@@ -9376,6 +9637,11 @@ int main()
         cloudkill_poisons();
         secret_ai_shuns_clouds();
         fire_shield_flames_are_chosen();
+        curse_fire_shield_strikes_back();
+        curse_weapons_know_their_foes();
+        a_berserker_turns_on_the_nearest();
+        defoliation_harms_only_plants();
+        curse_rings_and_girdles_change_the_sheet();
         darkness_fire_shield_retaliates();
         dispel_magic_strips();
         the_dead_rise();

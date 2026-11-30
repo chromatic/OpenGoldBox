@@ -354,11 +354,27 @@ enum class ThiefSkill : unsigned
     read_languages
 };
 
+// The readied item that makes a thief better (classcal.pas, RecalcThiefSkills,
+// in Curse, Gateway and Champions): Gloves of Thievery (special byte 8Bh) or
+// Gauntlets of Dexterity (82h).
+enum class ThiefSkillItem
+{
+    none,
+    gloves_of_thievery,
+    gauntlets_of_dexterity
+};
+
 // A thief's chance in percent for each skill, by its thief level, race and
 // Dexterity. Dexterity below 9 counts as 9 and above 19 as 19, the ends of
-// the original's table; no chance falls below 0.
+// the original's table; no chance falls below 0. Gloves of Thievery pick
+// pockets as at level 5 at least and open locks as at level 7 at least,
+// and a thief past those levels gets 5 more at them; from level 7 the 5
+// carries on to every other skill too, as the original's left-over sum did.
+// Gauntlets of Dexterity make a thief below level 4 one of level 4, and give
+// one of level 4 or more 10 more at every skill.
 [[nodiscard]] std::array<int, 8> thief_skills(Race race, int thief_level, int dexterity,
-                                              GoldBoxGame game = GoldBoxGame::pool_of_radiance);
+                                              GoldBoxGame game = GoldBoxGame::pool_of_radiance,
+                                              ThiefSkillItem item = ThiefSkillItem::none);
 
 [[nodiscard]] constexpr int skill_chance(const std::array<int, 8> &skills,
                                          ThiefSkill skill) noexcept

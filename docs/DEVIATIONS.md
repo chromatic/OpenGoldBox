@@ -205,6 +205,16 @@ Departures from the original game's own rules, when OpenGoldBox plays by them
   Constitution, a halfling −1 Strength and +1 Dexterity, a half-orc +1
   Strength, +1 Constitution and −2 Charisma. An elf can now have a Dexterity
   of 19, and a dwarf a Constitution of 19.
+- **A Ring of Wizardry put away** (2026-11-30). The original forgets the
+  memorized magic-user spells past the slots it leaves as the ring comes off
+  (`ToggleItemEffect`). OpenGoldBox keeps them memorized but casts none past
+  the slots the readied rings give, so they come back if the ring is
+  readied again before a rest. A character may memorize as many as two
+  rings would give; the rest offers it what its readied rings allow.
+- **Fire Shield's kills and Gloves of Thievery** (2026-11-30, obvious bugs,
+  [ORIGINAL-RULES.md](ORIGINAL-RULES.md), Bugs). In *Curse* and *Gateway* a
+  creature a Fire Shield kills mid-attack strikes no more with its other
+  attack form; Gloves of Thievery's 5 never makes a skill fall to none.
 - **The computer's way round walls** (the user, 2026-11-13, answers 2 and
   3). The original's AI steps straight toward the enemy it has locked onto,
   trying five directions in its approach pattern's order; when none is open,
