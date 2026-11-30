@@ -1081,10 +1081,103 @@ void every_game_has_a_rule_set()
           "The Realms games share one row and the Krynn games have their own");
 }
 
+// A readied item of this special byte and effect byte.
+CarriedItem readied_item(int special, int effect = 0, bool readied = true)
+{
+    CarriedItem carried;
+    carried.item.effect_codes = {0, static_cast<std::uint8_t>(effect),
+                                 static_cast<std::uint8_t>(special)};
+    carried.item.readied_raw = readied ? 1 : 0;
+    return carried;
+}
+
+// Readied items change scores, thief skills and magic-user slots by their
+// special byte from 81h (fxengine.pas, RecalcAbility; classcal.pas,
+// RecalcThiefSkills and RecalcSpellSlots; viewchar.pas, ToggleItemEffect).
+void readied_items_change_scores()
+{
+    const auto secret = opengold::GoldBoxGame::secret_of_the_silver_blades;
+    const auto death_knights = opengold::GoldBoxGame::death_knights_of_krynn;
+    opengold::por::CharacterRecord record;
+    record.game = curse;
+    record.abilities = record.current_abilities = {12, 12, 12, 10, 12, 12, 0};
+    const auto with =
+        [&record](std::initializer_list<CarriedItem> items, opengold::GoldBoxGame game = curse)
+    {
+        auto in = record;
+        in.game = game;
+        const std::vector<CarriedItem> carried(items);
+        return abilities_with_items(in, carried);
+    };
+    const auto giant = with({readied_item(0x85, 6)});
+    check(giant.strength == 24 && giant.exceptional_strength == 0,
+          "A Girdle of Storm Giant Strength gives Strength 24");
+    check(with({readied_item(0x85, 0)}).exceptional_strength == 100,
+          "A girdle of effect 0 gives 18/00");
+    check(with({readied_item(0x85, 6, false)}).strength == 12, "A girdle put away gives nothing");
+    check(with({readied_item(0x83)}).strength == 12 &&
+              with({readied_item(0x83)}, secret).strength == 18 &&
+              with({readied_item(0x83)}, secret).exceptional_strength == 100,
+          "Gauntlets of ogre power give 18/00 in Secret, nothing in Curse");
+    check(with({readied_item(0x82)}).dexterity == 12 &&
+              with({readied_item(0x82)}, secret).dexterity == 10,
+          "Curse's Gauntlets of Dexterity give 2 to Dexterity 10; Secret's nothing");
+    check(with({readied_item(0x88, 3)}).dexterity == 11 &&
+              with({readied_item(0x88, 1)}).intelligence == 13,
+          "An ioun stone raises the score it names by 1");
+    record.abilities.dexterity = record.current_abilities.dexterity = 18;
+    check(with({readied_item(0x88, 3)}).dexterity == 18, "An ioun stone raises no score from 18");
+    check(with({readied_item(0x8A)}).dexterity == 16, "Gauntlets of Fumbling take 2 Dexterity");
+    record.abilities.dexterity = record.current_abilities.dexterity = 10;
+    const auto dwarves = with({readied_item(0x86)});
+    check(dwarves.constitution == 13 && dwarves.charisma == 11,
+          "A Girdle of the Dwarves trades a Charisma for a Constitution");
+    check(with({readied_item(0x8C)}).intelligence == 7, "A Hat of Stupidity leaves Intelligence 7");
+    const auto robe = with({readied_item(0x8D), readied_item(0x85, 6)});
+    check(robe.strength == 3 && robe.intelligence == 3,
+          "A Robe of Powerlessness leaves Strength and Intelligence 3, a girdle or not");
+    check(with({readied_item(0x85, 6)}, opengold::GoldBoxGame::pool_of_radiance).strength == 12,
+          "Pool of Radiance's special bytes name handlers, not these powers");
+    record.current_abilities.strength = 15;
+    check(with({readied_item(0x82)}).strength == 15, "A score no item touches stays as it is now");
+
+    const std::vector<CarriedItem> gloves{readied_item(0x8B)}, gauntlets{readied_item(0x82)};
+    const auto plain = thief_skills(Race::human, 3, 13, curse);
+    check(thief_skills(Race::human, 3, 13, curse, thief_skill_item(gloves, curse)) ==
+              std::array<int, 8>{thief_skills(Race::human, 5, 13, curse)[0],
+                                 thief_skills(Race::human, 7, 13, curse)[1], plain[2], plain[3],
+                                 plain[4], plain[5], plain[6], plain[7]},
+          "Gloves of Thievery pick pockets at level 5 and open locks at level 7");
+    const auto eighth = thief_skills(Race::human, 8, 13, curse);
+    const auto gloved = thief_skills(Race::human, 8, 13, curse, ThiefSkillItem::gloves_of_thievery);
+    check(gloved[0] == eighth[0] + 5 && gloved[1] == eighth[1] + 5 && gloved[6] == eighth[6] + 5,
+          "From level 7 the gloves give every skill 5 more");
+    check(thief_skills(Race::human, 2, 13, curse, thief_skill_item(gauntlets, curse)) ==
+                  thief_skills(Race::human, 4, 13, curse) &&
+              thief_skills(Race::human, 6, 13, curse, ThiefSkillItem::gauntlets_of_dexterity)[3] ==
+                  thief_skills(Race::human, 6, 13, curse)[3] + 10,
+          "Gauntlets of Dexterity make a low thief one of level 4, a higher one 10 better");
+    check(thief_skill_item(gloves, secret) == ThiefSkillItem::none,
+          "Secret's thief skills take no items");
+
+    const std::vector<CarriedItem> ring{readied_item(0x81)},
+        two_rings{readied_item(0x81), readied_item(0x81)};
+    const std::array<int, 9> slots{4, 4, 4, 3, 1, 0, 0, 0, 0};
+    check(magic_user_slots_with_items(slots, ring, curse) ==
+                  std::array<int, 9>{8, 8, 8, 3, 1, 0, 0, 0, 0} &&
+              magic_user_slots_with_items(slots, two_rings, curse)[0] == 16,
+          "Each Ring of Wizardry doubles Curse's first- to third-level slots");
+    check(magic_user_slots_with_items(slots, ring, secret) ==
+                  std::array<int, 9>{4, 4, 4, 3, 2, 0, 0, 0, 0} &&
+              magic_user_slots_with_items(slots, ring, death_knights) == slots,
+          "Secret's ring doubles fifth-level slots, Death Knights' none");
+}
+
 int main()
 {
     try
     {
+        readied_items_change_scores();
         every_offered_profession_fits_its_race();
         rolled_characters_keep_the_limits();
         racial_adjustments_apply();

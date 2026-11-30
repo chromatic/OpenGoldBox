@@ -112,6 +112,10 @@ namespace effect
 // Curse's holds: a shambling mound's engulfing (339) and its victim's
 // suffocating (213), and an owlbear's hug (344).
 constexpr int engulfing = 339, suffocating = 213, hugging = 344;
+// The weapons' own: a flame tongue's (6, Pool of Radiance's and Curse's),
+// and Curse's dragon slayer (275), bane of creature type 8 (276) and
+// berserking sword (277).
+constexpr int flame_tongue = 6, curse_dragon_slayer = 275, type_eight_bane = 276, berserk = 277;
 constexpr int bite_hold = 74, blood_drain = 75, rot = 50, poisoned = 55, mummy_rot = 57,
               paralysis = 52, immobile = 58, see_invisible = 24, invisible = 25, blink = 37,
               regenerating_soon = 59, camouflage = 72, mummy_fear = 82, displacement = 89,
@@ -1014,12 +1018,15 @@ class Session final : public rules::CombatSession
     void free_attacks(Fighter &mover, Cell next);
     void guards_strike(Fighter &mover);
     [[nodiscard]] bool can_bandage(const Fighter &bandager, const Fighter &dying) const;
-    void inflict(Fighter &target, int damage);
+    // Harm by its element's bits (the original's elementMask): 1 fire, 0x10 acid.
+    void inflict(Fighter &target, int damage, int element = 0);
     void slay_helpless(Fighter &attacker, Fighter &defender);
     void end_effects_at_zero(Fighter &f);
     void give_up_crystal(Fighter &f);
     void love_at_fall(Fighter &fallen);
     [[nodiscard]] int love_modifier(const Fighter &attacker, const Fighter &defender) const;
+    // Whether the computer plays a party member: a lover in a frenzy or a
+    // berserker.
     [[nodiscard]] bool frenzied(const Fighter &f) const;
     void release(Fighter &holder, int code);
     void on_hit(Fighter &attacker, Fighter &defender, int phase, int primary_hits, int natural,
@@ -1042,6 +1049,7 @@ class Session final : public rules::CombatSession
     void rake(Fighter &attacker, Fighter &victim);
     void attached_turn(Fighter &f);
     void curse_turn_start(Fighter &f);
+    bool turn_on_nearest(Fighter &f);
     void turn_undead(Fighter &cleric);
     void treasures_turn_undead(Fighter &turner);
     [[nodiscard]] bool may_turn(const Fighter &f) const;
@@ -1260,7 +1268,7 @@ class Session final : public rules::CombatSession
     void combat_start();
     void round_end_effects();
     void expire(Fighter &f, const Effect &ended);
-    void went_down(Fighter &f);
+    void went_down(Fighter &f, int element = 0);
     void aurak_final_form(Fighter &f, bool revived);
     void draconian_explosion(Fighter &f, int dice, bool stuns);
     void champions_turn_start(Fighter &f);

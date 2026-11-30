@@ -19,5 +19,12 @@ original_numbers(const rules::CharacterSheet &sheet);
 // The character as a fight fields it, readying `carried`.
 [[nodiscard]] Combatant character_combatant(const rules::CharacterSheet &sheet,
                                             std::span<const CarriedItem> carried = {});
+
+// The sheet as the character's readied items make it (viewchar.pas,
+// ToggleItemEffect): its scores (abilities_with_items), its thief skills,
+// its magic-user slots, and only the memorized magic-user spells it has
+// slots for.
+[[nodiscard]] rules::CharacterSheet worn_sheet(const rules::CharacterSheet &sheet,
+                                               std::span<const CarriedItem> carried);
 } // namespace opengold::original
 #endif
