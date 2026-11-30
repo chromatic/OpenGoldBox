@@ -19,6 +19,7 @@
 #include "opengold/diagnostic_log.h"
 #include "inventory_label.h"
 #include "opengold/campaign_party.h"
+#include "opengold/magic_item_catalog.h"
 #include "opengold/npc_portraits.h"
 #include "opengold/srd5.h"
 #include "opengold/scroll_key.h"
@@ -60,6 +61,7 @@
 #include <array>
 #include <cmath>
 #include <filesystem>
+#include <limits>
 #include <vector>
 
 using namespace godot;
@@ -469,6 +471,7 @@ void RolfTourView::_ready()
                               [&]
                               {
                                   original_walls_ = settings::original_wall_art();
+                                  always_show_position_ = settings::always_show_position();
                                   prepare_view();
                               });
 }
@@ -566,6 +569,8 @@ void RolfTourView::prepare_view()
         .connect("close_requested", presentation::guarded(this, &RolfTourView::close_sheet));
     required_node<Button>(*this, "%LeaveShop")
         .connect("pressed", presentation::guarded(this, &RolfTourView::leave_shop));
+    required_node<Button>(*this, "%DetectMagic")
+        .connect("pressed", presentation::guarded(this, &RolfTourView::detect_treasure_magic));
     connect_solar_map();
     auto &menu = required_node<Button>(*this, "%Menu");
     menu.connect("pressed", presentation::guarded(this, &RolfTourView::request_menu));
@@ -978,11 +983,15 @@ void RolfTourView::apply_settings()
         campaign->encounter_challenge(settings::encounter_challenge());
         campaign->set_auto_equip(auto_equip_setting());
     }
+    const bool showed_position = always_show_position_;
+    always_show_position_ = settings::always_show_position();
     apply_design_difficulty();
-    // The solar map's options show at once (rolf_tour_solar_map.cpp).
-    if (on_solar_map())
+    // The solar map's options show at once (rolf_tour_solar_map.cpp), and so
+    // do the position and the area map.
+    if (on_solar_map() || showed_position != always_show_position_)
     {
         refresh();
+        required_node<Control>(*this, "TourVisuals").queue_redraw();
     }
 }
 
@@ -1034,6 +1043,51 @@ void RolfTourView::leave_shop()
     treasure_leave_warned_ = false;
     treasure_notice_ = String();
     dax_session().leave_treasure(s.continue_ticket);
+    refresh();
+}
+
+namespace
+{
+// The camp action that casts a member's Detect Magic under the original
+// rules, as their treasure menu offers it (postcbt.pas, LootMenu): its first
+// memorized.
+std::optional<std::string> detect_magic_action(const opengold::CampaignParty &campaign,
+                                               opengold::MemberId id)
+{
+    if (!campaign.rule_module().plays_original_records())
+    {
+        return std::nullopt;
+    }
+    for (const auto &action : campaign.camp_actions(id))
+    {
+        if (action.id.ends_with(":detect_magic"))
+        {
+            return action.id;
+        }
+    }
+    return std::nullopt;
+}
+} // namespace
+
+void RolfTourView::detect_treasure_magic()
+{
+    if (!campaign_ || !campaign_->selected())
+    {
+        return;
+    }
+    const auto id = campaign_->selected();
+    const auto action = detect_magic_action(*campaign_, id);
+    if (!action)
+    {
+        return;
+    }
+    campaign_->use_camp_action(id, id, *action);
+    treasure_leave_warned_ = false;
+    treasure_notice_ = i18n::format(
+        N_("{name} casts Detect Magic: a * marks each magic item."),
+        {{"name", String::utf8(campaign_->member(id).character.sheet().name.c_str())}});
+    // The pile is listed again, marked, at the next refresh.
+    displayed_ticket_ = std::numeric_limits<std::uint64_t>::max();
     refresh();
 }
 
@@ -1159,15 +1213,13 @@ void RolfTourView::inventory_selected(std::int64_t index)
     // scroll whose spell the member can read or copy now (MAGIC-6).
     give_up_warned_.reset();
     const auto &item = items[index];
-    const bool scroll = opengold::rules::parse_scroll_key(item.definition_id).has_value();
-    // Where a Pools of Darkness script bars magic, the items menu offers no
-    // Use (viewchar.pas, UseItemMenu).
+    // Where a Pools of Darkness or Pool of Radiance script bars magic, the
+    // items menu offers no Use (viewchar.pas, UseItemMenu).
     required_node<Button>(*this, "InventoryPanel/%UseItem")
-        .set_visible(
-            !(dax() && dax()->magic_barred()) &&
-            (campaign_->rule_module().usable_outside_combat(item.definition_id) ||
-             !campaign_->copyable_spells(campaign_->selected(), item.id).empty() ||
-             (scroll && !campaign_->scroll_actions(campaign_->selected(), item.id).empty())));
+        .set_visible(!(dax() && dax()->magic_barred()) &&
+                     (campaign_->rule_module().usable_outside_combat(item.definition_id) ||
+                      !campaign_->copyable_spells(campaign_->selected(), item.id).empty() ||
+                      !campaign_->scroll_actions(campaign_->selected(), item.id).empty()));
     try
     {
         required_node<Label>(*this, "InventoryPanel/%Status")
@@ -1395,7 +1447,8 @@ void RolfTourView::use_inventory_item()
         // A scroll's spells are read, or copied, from the Cast menu (MAGIC-6);
         // an original scroll's are scribed.
         if (opengold::rules::parse_scroll_key(item.definition_id) ||
-            !campaign_->copyable_spells(id, item.id).empty())
+            !campaign_->copyable_spells(id, item.id).empty() ||
+            !campaign_->scroll_actions(id, item.id).empty())
         {
             scroll_item_ = item.id;
             required_node<Control>(*this, "InventoryPanel").hide();
@@ -2135,9 +2188,10 @@ String rest_notice(const std::string &resource, const std::string &text)
     {
         result = result.replace(String::utf8(source), i18n::text(source));
     }
-    // The parley's spokesman and the members lost in a flight are named.
+    // The parley's spokesman, the members lost in a flight and the NPCs who
+    // take their shares of a fight's treasure are named.
     const String speaks = " speaks for the party.", lost = " is left behind and lost.",
-                 gains = " gains experience.";
+                 gains = " gains experience.", shares = " takes a share of the treasure.";
     auto lines = result.split("\n");
     for (int n = 0; n < lines.size(); ++n)
     {
@@ -2152,6 +2206,12 @@ String rest_notice(const std::string &resource, const std::string &text)
             lines[n] =
                 i18n::format(N_("{name} is left behind and lost."),
                              {{"name", lines[n].substr(0, lines[n].length() - lost.length())}});
+        }
+        else if (lines[n].ends_with(shares))
+        {
+            lines[n] =
+                i18n::format(N_("{name} takes a share of the treasure."),
+                             {{"name", lines[n].substr(0, lines[n].length() - shares.length())}});
         }
         else if (lines[n].begins_with("The party rests ") && lines[n].ends_with(" minutes."))
         {
@@ -2706,8 +2766,11 @@ void RolfTourView::refresh()
                  : i18n::format("{district} / {direction} view",
                                 {{"district", district},
                                  {"direction", i18n::text(direction_name[index(s.pose.facing)])}}));
+    const bool map_hidden = map_withheld();
     required_node<Label>(*this, "%MapTitle")
-        .set_text(i18n::format("{district}    N ↑", {{"district", district}}));
+        .set_text(map_hidden
+                      ? i18n::format(N_("{district}    No map here"), {{"district", district}})
+                      : i18n::format("{district}    N ↑", {{"district", district}}));
     // Rolf's welcome names the opening tour; afterwards the title names the area.
     required_node<Label>(*this, "%Title")
         .set_text(s.tour_finished
@@ -2725,6 +2788,15 @@ void RolfTourView::refresh()
             {{"x", s.overland_x},
              {"y", s.overland_y},
              {"direction", i18n::text(wilderness_direction_name[s.overland_direction % 8])}});
+    }
+    // Where the area keeps the party lost, only its facing shows, except in
+    // Secret and the Buck Rogers games, which hide only the map.
+    if (map_hidden && game != opengold::GoldBoxGame::secret_of_the_silver_blades &&
+        !opengold::is_buck_rogers(game))
+    {
+        coordinates =
+            i18n::format(N_("Party facing {direction}"),
+                         {{"direction", i18n::text(direction_name[index(s.pose.facing)])}});
     }
     if (s.searching)
     {
@@ -2811,6 +2883,10 @@ void RolfTourView::refresh()
     required_node<Button>(*this, "%Right")
         .set_text(i18n::text(overland ? N_("East →") : N_("Turn →")));
     required_node<Button>(*this, "%LeaveShop").set_visible(shopping);
+    required_node<Button>(*this, "%DetectMagic")
+        .set_visible(treasure && campaign_ && campaign_->selected() &&
+                     !dax_session().treasure_pile().empty() &&
+                     detect_magic_action(*campaign_, campaign_->selected()));
     required_node<Button>(*this, "%LeaveShop")
         .set_text(i18n::text(!treasure                ? N_("Leave shop")
                              : treasure_leave_warned_ ? N_("Leave it behind")
@@ -2835,9 +2911,12 @@ void RolfTourView::refresh()
         choices->clear();
         if (treasure)
         {
+            // Detect Magic marks the magic items, as the original's lists did.
+            const bool sensing = campaign_ && campaign_->detecting_magic();
             for (const auto &item : dax_session().treasure_pile())
             {
-                choices->add_item(i18n::text(item.label()));
+                const bool sensed = sensing && opengold::por::is_magic(item.stored);
+                choices->add_item((sensed ? String("* ") : String()) + i18n::text(item.label()));
             }
         }
         else if (shopping)
@@ -3218,6 +3297,15 @@ Ref<Texture2D> RolfTourView::npc_portrait(std::string_view file)
     return found->second;
 }
 
+// The original refuses the area map (and most games the coordinates) while
+// the area's script keeps the party lost, unless the Options screen's Always
+// show the position is on.
+bool RolfTourView::map_withheld() const
+{
+    const auto *tour = dax();
+    return tour && tour->position_hidden() && !always_show_position_;
+}
+
 Dictionary RolfTourView::tour_visuals()
 {
     Dictionary data;
@@ -3262,7 +3350,7 @@ Dictionary RolfTourView::tour_visuals()
         return data;
     }
     const auto *map = session_->area_map();
-    if (!map)
+    if (!map || map_withheld())
     {
         return data;
     }

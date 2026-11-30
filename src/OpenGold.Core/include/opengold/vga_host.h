@@ -49,9 +49,10 @@ class VgaHost
     // drawn again.
     bool turn_colors(TourHost &tour, double seconds);
     // True while a Pools of Darkness script bars magic (its cell 2,
-    // antiMagic): no one casts a spell, in a fight or in camp ("cannot cast
-    // spells in this area", camp.pas, CanDoSpellActivity), and no one uses an
-    // item (viewchar.pas, UseItemMenu).
+    // antiMagic), or a Pool of Radiance one (pool_anti_magic): no one casts a
+    // spell, in a fight or in camp ("cannot cast spells in this area",
+    // camp.pas, CanDoSpellActivity), and no one uses an item (viewchar.pas,
+    // UseItemMenu).
     [[nodiscard]] bool magic_barred(const TourHost &tour) const;
     // Treasures', Secret's and Curse's camp menus (camp.pas, CampMainMenu). Fix camps
     // as a rest does, but the party rests only while its casters cure and

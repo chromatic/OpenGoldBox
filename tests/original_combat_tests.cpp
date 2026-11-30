@@ -25,9 +25,19 @@
 
 namespace
 {
+
 using namespace opengold;
 using opengold::test::check;
 using rules::Ability;
+
+// A checkpoint as formats 27 to 31 wrote it: without the ending of 32 and 33,
+// no Attack Ally and no member a win woke.
+std::string without_ally_ending(std::string checkpoint)
+{
+    check(checkpoint.ends_with("0 0 "), "The checkpoint ends with no ally attacked or woken");
+    checkpoint.erase(checkpoint.size() - 4);
+    return checkpoint;
+}
 
 constexpr std::string_view kobold_key = "MON2CHA.DAX:0";
 
@@ -564,7 +574,7 @@ void a_checkpoint_keeps_the_costs()
                               encounter.battlefield.move_cost.assign(64, 2);
                           });
     const auto save = costly.session->save();
-    check(save.find("OGORIGINALCOMBAT 30") != std::string::npos, "Checkpoints are format 30");
+    check(save.find("OGORIGINALCOMBAT 32") != std::string::npos, "Checkpoints are format 32");
     const auto restored = costly.module->restore(save);
     check(restored->snapshot().battlefield.move_cost == std::vector<std::uint8_t>(64, 2) &&
               restored->save() == save,
@@ -581,9 +591,9 @@ void a_checkpoint_keeps_the_costs()
         at = now.find(' ', at) + 1;
     }
     check(now.compare(at, 2, "0 ") == 0, "A fight without costs records none");
-    auto older = now;
+    auto older = without_ally_ending(now);
     older.erase(at, 2);
-    older.replace(older.find("OGORIGINALCOMBAT 30"), 19, "OGORIGINALCOMBAT 27");
+    older.replace(older.find("OGORIGINALCOMBAT 32"), 19, "OGORIGINALCOMBAT 27");
     const auto read = plain.module->restore(older);
     check(read->snapshot().battlefield.move_cost.empty() && read->save() == now,
           "A format 27 checkpoint reads with no costs");
@@ -774,14 +784,25 @@ void delay_acts_later_in_the_round()
 }
 
 // A thief behind a defender that has stopped turning to face its attackers
-// backstabs: against its Armor Class from behind, for its level div 4 + 2
-// times the damage (cbtacts.pas, IsBackstab). Another in that place does not.
+// backstabs: against its Armor Class from behind (cbtacts.pas, IsBackstab),
+// for (level - 1) div 4 + 2 times the damage, x2 to level 4, x3 to 8 and x4
+// from 9, with Pool's level div 4 + 2 fixed (docs/DEVIATIONS.md,
+// BACKSTAB-1). Another in that place does not.
 void a_thief_backstabs_from_behind()
 {
-    for (const bool thief : {true, false})
+    struct Case
     {
+        int thief_level, multiple;
+    };
+
+    for (const auto [thief_level, multiple] :
+         {Case{1, 2}, Case{4, 2}, Case{5, 3}, Case{8, 3}, Case{9, 4}, Case{0, 0}})
+    {
+        const bool thief = thief_level > 0;
         auto third = creature(50);
-        third.thief_level = thief ? 1 : 0;
+        // A 1-point blow, so the backstab's damage is its multiple.
+        third.attacks[0] = {2, 1, 1, 0};
+        third.thief_level = thief_level;
         third.backstabs = thief;
         auto fight = arrange({{"A", rules::Side::party, {2, 3}, creature(50)},
                               {"B", rules::Side::party, {3, 2}, creature(50)},
@@ -815,8 +836,9 @@ void a_thief_backstabs_from_behind()
             if (entries[n].message.source == "{attacker} backstabs {name}." &&
                 entries[n + 1].message.source == "{attacker} hits {name} for {damage}.")
             {
-                check(std::stoi(entries[n + 1].message.arguments[2].value) % 2 == 0,
-                      "A level-1 thief's backstab does double damage");
+                check(std::stoi(entries[n + 1].message.arguments[2].value) == multiple,
+                      "A level-" + std::to_string(thief_level) + " thief's backstab does " +
+                          std::to_string(multiple) + " times the damage");
             }
         }
     }
@@ -1026,6 +1048,122 @@ void curse_scrolls_need_a_caster()
             }
         }
     }
+}
+
+// A member of the party's side may strike its own side, which the original
+// asks first ("Attack Ally", cbtacts.pas CheckAttackAlly). Yes tells the
+// scripts the party attacked its own (Snapshot::allies_attacked, the cell
+// 6E33h the nomads read) and turns each NPC still standing against it. The
+// monsters are never offered one another.
+void a_member_may_attack_an_ally()
+{
+    auto fight = arrange({{"Fighter", rules::Side::party, {3, 3}, creature(50)},
+                          {"Companion", rules::Side::party, {4, 3}, creature(50)},
+                          {"Kobold", rules::Side::opposition, {3, 4}, creature(50, 0)},
+                          {"Orc", rules::Side::opposition, {4, 4}, creature(50, 0)}},
+                         3);
+    auto &session = *fight.session;
+    until_turn_of(session, "Fighter");
+    check(offered(session, "melee", "Companion").has_value() && !session.snapshot().allies_attacked,
+          "A member may strike an ally beside it");
+    const auto companion = view_of(session.snapshot(), "Companion").id;
+    session.turn_against_party({companion});
+    const auto turned = session.snapshot();
+    check(turned.allies_attacked && view_of(turned, "Companion").side == rules::Side::opposition,
+          "Attacking an ally turns the NPC against the party, and the scripts hear of it");
+    check(fight.module->restore(session.save())->snapshot().allies_attacked,
+          "A restored fight still knows a member attacked an ally");
+    check(session.submit(order(session, "melee", "Companion")), "The attack goes ahead");
+    play_until(
+        session,
+        [&](const std::string &actor)
+        {
+            if (actor == "Kobold" || actor == "Orc")
+            {
+                const auto other = actor == "Kobold" ? "Orc" : "Kobold";
+                check(!offered(session, "melee", other), "A monster is not offered another");
+            }
+            return order(session, "end");
+        },
+        [&]
+        {
+            return session.snapshot().round > 2;
+        });
+}
+
+// A round that ends with the party standing and no enemy able to fight asks
+// "Continue Battle" (combat.pas, EndOfRound): the win stands unless the party
+// fights on, when another round begins and a member the win woke is dying
+// again; the question comes back as that round ends.
+void the_party_may_continue_the_battle()
+{
+    auto weak = creature(2);
+    auto kobold = creature(1, 0);
+    kobold.attacks[0] = {2, 1, 1, 2};
+    bool won_with_one_dying = false;
+    for (std::uint64_t seed = 1; seed <= 40 && !won_with_one_dying; ++seed)
+    {
+        auto fight = arrange({{"Fighter", rules::Side::party, {2, 3}, creature(500)},
+                              {"Weak", rules::Side::party, {4, 3}, weak},
+                              {"Kobold", rules::Side::opposition, {3, 3}, kobold}},
+                             seed);
+        auto &session = *fight.session;
+        const auto weak_status = [&]
+        {
+            return view_of(session.snapshot(), "Weak").status;
+        };
+        play_until(
+            session,
+            [&](const std::string &actor)
+            {
+                if (actor == "Kobold" && offered(session, "melee", "Weak"))
+                {
+                    return order(session, "melee", "Weak");
+                }
+                if (actor == "Fighter" && weak_status() == "dying")
+                {
+                    return order(session, "melee", "Kobold");
+                }
+                return order(session, "end");
+            },
+            []
+            {
+                return false;
+            });
+        const auto won = session.snapshot();
+        if (won.outcome != rules::Outcome::victory || weak_status() != "unconscious")
+        {
+            continue;
+        }
+        won_with_one_dying = true;
+        check(won.battle_may_continue && session.legal_commands().size() == 1,
+              "With the field cleared the party is asked to continue the battle");
+        auto restored = fight.module->restore(session.save());
+        check(restored->submit(order(*restored, "continue_battle")) &&
+                  view_of(restored->snapshot(), "Weak").status == "dying",
+              "A restored fight remembers whom the win woke");
+        check(session.submit(order(session, "continue_battle")), "The party fights on");
+        const auto going_on = session.snapshot();
+        check(going_on.outcome == rules::Outcome::ongoing && !going_on.battle_may_continue &&
+                  going_on.round == won.round + 1 && weak_status() == "dying" &&
+                  logged(session, "The party fights on.") == 1,
+              "Fighting on starts a new round, the wounded member dying again");
+        play_until(
+            session,
+            [&](const std::string &)
+            {
+                return order(session, "end");
+            },
+            []
+            {
+                return false;
+            });
+        const auto asked_again = session.snapshot();
+        check(asked_again.outcome == rules::Outcome::victory && asked_again.battle_may_continue &&
+                  asked_again.round == going_on.round,
+              "The question comes back as that round ends");
+    }
+    check(won_with_one_dying, "Some fight is won with a member dying");
 }
 
 // A fighter among more level-0 enemies than its attacks sweeps through as
@@ -3294,7 +3432,8 @@ void a_fight_without_attacks_ends_after_15_rounds()
         play_quietly(*fight.session, 0, 40);
         const auto ended = fight.session->snapshot();
         check(ended.outcome == rules::Outcome::victory && ended.round_limit_reached &&
-                  ended.round == 15 && view_of(ended, "Kobold").conscious,
+                  ended.round == 15 && view_of(ended, "Kobold").conscious &&
+                  !ended.battle_may_continue,
               "A fight with no attack ends won after its 15th round, the monster standing");
     }
     // An attack in round 5 puts the end off to 14 rounds after it, through
@@ -5198,10 +5337,10 @@ void native_legacy_mind_targets_preserve_checkpoint_bytes()
 
             for (const int format : {29, 30, 31})
             {
-                auto legacy = canonical;
-                constexpr std::string_view header = "OGORIGINALCOMBAT 31";
+                auto legacy = without_ally_ending(canonical);
+                constexpr std::string_view header = "OGORIGINALCOMBAT 33";
                 const auto header_at = legacy.find(header);
-                check(header_at != std::string::npos, "The fixture uses Native checkpoint31");
+                check(header_at != std::string::npos, "The fixture uses Native checkpoint 33");
                 if (format == 29)
                 {
                     // The existing 8x8 Native layout: no plants or heights,
@@ -7438,7 +7577,7 @@ void native_knights_can_lead_allied_creatures()
               "Each native rank uses a strict roll comparison and current Charisma's bonus");
         const auto unled = boundary.session->save();
         auto unled_restored = boundary.module->restore(unled);
-        check(unled.find("OGORIGINALCOMBAT 31") != std::string::npos &&
+        check(unled.find("OGORIGINALCOMBAT 33") != std::string::npos &&
                   unled_restored->save() == unled &&
                   !view_of(unled_restored->snapshot(), "Ally").player_controls_ally &&
                   view_of(unled_restored->snapshot(), "Ally").computer_plays,
@@ -9667,7 +9806,7 @@ void dark_queen_underwater_context_changes_combat()
                           });
     const auto costly_checkpoint = costly.session->save();
     auto costly_restored = costly.module->restore(costly_checkpoint);
-    check(costly_checkpoint.find("OGORIGINALCOMBAT 31") != std::string::npos &&
+    check(costly_checkpoint.find("OGORIGINALCOMBAT 33") != std::string::npos &&
               costly_restored->snapshot().battlefield.move_cost ==
                   costly.session->snapshot().battlefield.move_cost &&
               costly_restored->save() == costly_checkpoint,
@@ -9719,17 +9858,17 @@ void dark_queen_underwater_context_changes_combat()
         "Native underwater casting keeps Lightning Bolt and Ice Storm while suppressing Fireball");
     const auto checkpoint = session.save();
     auto restored = fight.module->restore(checkpoint);
-    check(checkpoint.find("OGORIGINALCOMBAT 31") != std::string::npos &&
+    check(checkpoint.find("OGORIGINALCOMBAT 33") != std::string::npos &&
               restored->save() == checkpoint && !cast_command(*restored, 47),
-          "Native format 31 roundtrips underwater combat and its starting calendar");
+          "Native format 33 roundtrips underwater combat and its starting calendar");
     // Released Native format 29 has both context fields, but no cost count.
     // It upgrades to 31 with an empty cost vector without losing the active turn.
     const auto costs_at_empty = cost_offset(checkpoint);
     check(checkpoint.compare(costs_at_empty, 2, "0 ") == 0,
           "The legacy Native fixture has no square costs");
-    auto legacy = checkpoint;
+    auto legacy = without_ally_ending(checkpoint);
     legacy.erase(costs_at_empty, 2);
-    legacy.replace(legacy.find("OGORIGINALCOMBAT 31"), 19, "OGORIGINALCOMBAT 29");
+    legacy.replace(legacy.find("OGORIGINALCOMBAT 33"), 19, "OGORIGINALCOMBAT 29");
     auto legacy_restored = fight.module->restore(legacy);
     check(
         legacy_restored->snapshot().battlefield.move_cost.empty() &&
@@ -9737,7 +9876,7 @@ void dark_queen_underwater_context_changes_combat()
             cast_command(*legacy_restored, 51),
         "A released Native 29 checkpoint upgrades with its calendar, underwater rules and turn intact");
     auto unsupported = checkpoint;
-    unsupported.replace(unsupported.find("OGORIGINALCOMBAT 31"), 19, "OGORIGINALCOMBAT 32");
+    unsupported.replace(unsupported.find("OGORIGINALCOMBAT 33"), 19, "OGORIGINALCOMBAT 34");
     test::rejects(
         [&]
         {
@@ -9913,6 +10052,8 @@ int main()
         curse_defender_turns_only_for_its_first_attacker();
         curse_armor_keeps_magic_user_spells_back();
         curse_scrolls_need_a_caster();
+        the_party_may_continue_the_battle();
+        a_member_may_attack_an_ally();
         a_fighter_sweeps_level_0_enemies();
         bandage_needs_a_neighbor();
         readied_missiles_count();

@@ -431,6 +431,9 @@ struct HammerMaking
 // Whether an item is Spiritual Hammer's hammer, which the original knows by
 // its type and name word (EffSpiritualHammer).
 [[nodiscard]] bool is_spiritual_hammer(const por::ItemRecord &item, GoldBoxGame game) noexcept;
+// The hammer +1 Spiritual Hammer gives its caster, unreadied, as the game
+// makes it (EffSpiritualHammer).
+[[nodiscard]] por::ItemRecord spiritual_hammer_record(GoldBoxGame game) noexcept;
 // The marker of the Strength a disease has wasted outside fights.
 inline constexpr int strength_wasted = 601;
 // Unlimited Adventures' rot (the kit's 172, kit_effect_offset higher): its

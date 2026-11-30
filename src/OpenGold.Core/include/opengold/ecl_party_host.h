@@ -20,8 +20,12 @@ inline constexpr std::array<EclAddress, 7> ecl_coin_addresses{
 [[nodiscard]] bool party_has_item(const CampaignParty &party, unsigned original_type);
 // Whether a member, living or not, has a Ranger level, as PARTY SURPRISE asks.
 [[nodiscard]] bool has_ranger(const CampaignParty &party);
-// The original PARTY STRENGTH value.
+// The original PARTY STRENGTH value: the original's own rating of members
+// made under the original rules, an AD&D-equivalent one of SRD members.
 [[nodiscard]] unsigned party_strength(const CampaignParty &party);
+// The member's current movement in the original's units, as its record holds
+// it (0x11B) and an encounter's flight compares it: 0 when dead or down.
+[[nodiscard]] unsigned member_movement(const CampaignParty &party, MemberId id);
 // CHECK PARTY: the lowest, highest and average of a party attribute (movement
 // or a thief skill), or, for attribute 0, whether a spell effect is on the
 // party in the fourth value (coab CMD_CheckParty). Secret also asks whether a

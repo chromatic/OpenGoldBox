@@ -51,9 +51,10 @@ unsigned original_chance(const CharacterSheet &sheet, Ability ability, std::stri
     return 0;
 }
 
-// Krynn's BashDoor uses separate exact dice for ordinary and magical
-// barriers. Exceptional Strength 18/91 is the first that can force magic.
-std::pair<unsigned, unsigned> krynn_door_die(const CharacterSheet &sheet, bool magical)
+// BashDoor's exact dice: Champions of Krynn's for ordinary and magical
+// barriers; Pool of Radiance's barred column is the same as the magical one.
+// Exceptional Strength 18/91 is the first that can force magic.
+std::pair<unsigned, unsigned> bash_door_die(const CharacterSheet &sheet, bool magical)
 {
     const int strength = sheet.scores[Ability::strength];
     const int exceptional = original_numbers(sheet).exceptional_strength;

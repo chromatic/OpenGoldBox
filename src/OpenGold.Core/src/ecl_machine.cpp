@@ -177,9 +177,10 @@ bool cleared_by_new_script(std::uint16_t address, GoldBoxGame game)
     {
         return address >= first && address <= last;
     };
+    // Pool of Radiance's also lifts the area's spell ban (antimagic, 49E5h).
     if (game == GoldBoxGame::pool_of_radiance)
     {
-        return within(0x4A00, 0x4A1F) || within(0x6E79, 0x6E82);
+        return within(0x4A00, 0x4A1F) || within(0x6E79, 0x6E82) || address == 0x49E5;
     }
     if (game == GoldBoxGame::dark_queen_of_krynn)
     {

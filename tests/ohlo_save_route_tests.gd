@@ -75,8 +75,24 @@ func explore() -> void:
     require(town().visible, "Explore shows the saved district")
     require(label("Location").begins_with("Slums / ") and label("Speaker") == "Slums",
         "The loaded campaign is in the Slums: " + label("Location"))
+    if not label("Coordinates").begins_with("Party ("):
+        await show_hidden_position()
     require(label("Coordinates").begins_with("Party (14, 10)"),
         "The loaded party stands at Ohlo's door: " + label("Coordinates"))
+
+# Ohlo's door is in the old Rope Guild, whose script keeps the party lost
+# (ECL2:20 0xad55 sets 49FBh): as in the original only the facing shows and
+# the area map is empty, until Options' Always show the position is on.
+func show_hidden_position() -> void:
+    require(label("Coordinates").begins_with("Party facing ") and label("MapTitle").ends_with("No map here"),
+        "The Rope Guild hides the party's coordinates and the area map: " + label("Coordinates"))
+    await press("CampaignTown/%Menu")
+    await press("GameMenu/Menu/Options")
+    var always: OptionButton = current_scene.get_node("GameMenu/Options/Gameplay/Scroll/Page/Choices/AlwaysShowPosition")
+    always.select(0)
+    always.item_selected.emit(0)
+    await press("GameMenu/Options/Close")
+    await press("GameMenu/Menu/Resume")
 
 func face_west() -> void:
     for turn in range(4):

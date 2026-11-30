@@ -253,22 +253,31 @@ std::optional<unsigned> enchant(GeneratedItem &item, const DieRoller &roll)
     return preset;
 }
 
-void write_scroll(GeneratedItem &item, const DieRoller &roll)
+// A random scroll's spells, each of a rolled level, by Curse's table (its
+// money.pas), which reaches the fifth level; Pool of Radiance's reaches the
+// third, its clerical third level running from 36 to 44 (money.pas, the
+// scrolls).
+void write_scroll(GeneratedItem &item, const DieRoller &roll, GoldBoxGame game)
 {
     const auto spells = rolled(roll, 3);
     const bool magic_user = item.type == magic_user_scroll;
+    const bool pool = game == GoldBoxGame::pool_of_radiance;
     item.name3 = magic_user ? 0xD1 : 0xD0;
     item.name2 = spells + 0xD1;
     item.plus = 1;
     item.weight = 25;
     for (unsigned n = 0; n < spells; ++n)
     {
-        const auto level = rolled(roll, 5);
+        const auto level = rolled(roll, pool ? 3 : 5);
         static constexpr std::array<std::array<unsigned, 2>, 5> magic_user_spells{
             {{13, 8}, {7, 28}, {11, 44}, {9, 80}, {4, 90}}};
         static constexpr std::array<std::array<unsigned, 2>, 5> cleric_spells{
             {{8, 0}, {7, 0x15}, {8, 0x24}, {5, 0x41}, {6, 0x46}}};
-        const auto &[sides, first] = (magic_user ? magic_user_spells : cleric_spells)[level - 1];
+        static constexpr std::array<std::array<unsigned, 2>, 3> pool_cleric_spells{
+            {{8, 0}, {7, 0x15}, {9, 0x23}}};
+        const auto &[sides, first] = magic_user ? magic_user_spells[level - 1]
+                                     : pool     ? pool_cleric_spells[level - 1]
+                                                : cleric_spells[level - 1];
         item.effects[n] = rolled(roll, sides) + first;
         item.value += level * 300;
     }
@@ -302,7 +311,7 @@ ItemRecord encoded(const GeneratedItem &item, GoldBoxGame game)
     return std::move(decoded->front());
 }
 
-ItemRecord generate_item(unsigned type, const DieRoller &roll)
+ItemRecord generate_item(unsigned type, const DieRoller &roll, GoldBoxGame game)
 {
     GeneratedItem item;
     item.type = type;
@@ -313,7 +322,7 @@ ItemRecord generate_item(unsigned type, const DieRoller &roll)
     }
     else if (type == magic_user_scroll || type == cleric_scroll)
     {
-        write_scroll(item, roll);
+        write_scroll(item, roll, game);
     }
     else if (type == gauntlets || type == type_67)
     {
@@ -734,7 +743,7 @@ std::vector<ItemRecord> random_treasure_items(unsigned count, const DieRoller &r
             type = roll_type();
         }
         items.push_back(secret_tables ? secret::generate_item(type, roll)
-                                      : generate_item(type, roll));
+                                      : generate_item(type, roll, game));
     }
     return items;
 }

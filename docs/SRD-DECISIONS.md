@@ -683,7 +683,10 @@ original script receives its "fled" result (129; a party wiped out is 128, as
 the original engine wrote them; corrected on 2026-10-22, docs/audits/podol-plaza.md).
 Experience comes from the monsters the party killed (the user's ruling): a
 flight earns the experience of those it killed, and members who fled share
-the experience of a fight the rest went on to win.
+the experience of a fight the rest went on to win. This is the SRD's rule
+only: under the original rules a flight from Pool of Radiance's fights earns
+nothing, as the original pays experience only for a fight won (postcbt.pas,
+DetermineCombatResults; 2026-11-30).
 
 The user added a **Flee** button beside End turn (not in the original): it
 hands every party member to the game AI until the fight ends. A member who can
@@ -1619,8 +1622,11 @@ The user decided on 2026-10-22 how Podol Plaza's original events that SRD
 - **Robbery** takes coins only, as in Kuto's Well: the bribe (10%) and the
   drunken stupor (all coins) take no items.
 - **The tavern free-for-all**: all its goblins, hobgoblins and ogres are
-  ordinary enemies of the party; none goes berserk to attack the nearest
-  creature, as 21 of them did in the original.
+  ordinary enemies of the party; none fights on the party's side, as 21 of
+  them did in the original (the audit then took them for berserk). This
+  covers the SRD rules only: since 2026-11-30 the original rules field the
+  21 on the party's side, as the original does, and under both rules they
+  never break (morale 100).
 - **The cancelled auction**: when no roaming group was rolled this visit, the
   crowd that attacks is a freshly rolled plaza group, not whatever group
   another area left behind.
@@ -1676,8 +1682,11 @@ monsters and events that SRD 5.2.1 cannot copy work
   in the original. The check's chance becomes the original's climbing chance,
   which the script rolls. The fall is the original's 15d6 Bludgeoning.
 - **Cadorna's payment:** the clerk pays reward slot 18 (20 gems) for the
-  family treasure brought back sealed, as the cluebook says, though the
-  original's scripts never set it.
+  family treasure brought back sealed. Corrected 2026-11-30: this is the
+  original's own payment (the watch at New Phlan's west gate takes the box
+  and sends the party to the clerk), not a change; the game's earlier
+  shortcut, which marked it due on entering City Hall and could pay it
+  twice, is gone.
 
 
 ## MENDOR-1 (2026-10-24): Mendor's Library
@@ -1869,8 +1878,12 @@ they await the user's review ([audit](audits/lizard-keep.md)):
 
 - **Drythh** is the Lizardfolk with the original's 18 Hit Points, the row the
   Central Wilderness's mutant lizard men use.
-- **The anti-magic shell** the entry announces forbids nothing, as in the
-  original, whose script never sets the area's spell ban.
+- **The anti-magic shell** the entry announces is the original's spell ban
+  (corrected 2026-11-30: the keep's script sets it as the party enters,
+  ECL8:16 0x9BEE). In the keep and its lower level no one casts a spell in
+  camp or uses an item, and in its fights no one casts a spell or uses a
+  magic item, as if an Antimagic Field covered the battlefield. Leaving lifts
+  it.
 
 ## GRAVE-1 (2026-10-25): Valhingen Graveyard
 

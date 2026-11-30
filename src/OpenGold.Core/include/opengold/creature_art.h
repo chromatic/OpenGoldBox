@@ -24,6 +24,12 @@ creature_art(const std::vector<std::uint8_t> &archive, unsigned icon,
              const ExportedMonster *exported, bool archer,
              GoldBoxGame game = GoldBoxGame::pool_of_radiance);
 
+// The morale, 0-100, a record's NPC byte gives the creature (Pool of
+// Radiance's 0x84): from 0x80 up its own is (byte & 0x7F) * 2, and above 102
+// it has none, 0, which leaves it to the encounter's (combatai.pas,
+// CheckMorale). 0xB2 is 100, which never breaks.
+[[nodiscard]] unsigned npc_byte_morale(std::uint8_t npc_byte) noexcept;
+
 // A creature as any fight stages it, the one way the game, demos and tools do:
 // the squares it fills, its morale and Intelligence from its original record and
 // the gear its export gives it. A human-shaped creature fights with the weapons

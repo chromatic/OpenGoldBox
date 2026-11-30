@@ -824,23 +824,22 @@ void Session::make_attack(Fighter &attacker, Fighter &defender, bool from_behind
                          strength_damage_bonus(attacker.numbers.strength,
                                                attacker.numbers.exceptional_strength);
             }
-            // Secret multiplies a backstab after the effects on the blow, so the
-            // multiple covers a ranger's bonus too (CalcWeaponDamage), with
-            // (level - 1) div 4 + 2; Pools of Darkness by 5 at most.
-            if (backstab && curse_engine())
+            // A backstab multiplies the blow by (thief level - 1) div 4 + 2: x2
+            // at levels 1-4, x3 at 5-8, x4 from 9 (CalcWeaponDamage). Pool's
+            // own level div 4 + 2 is a bug fixed (docs/DEVIATIONS.md,
+            // BACKSTAB-1). Secret multiplies after the effects on the blow, so
+            // the multiple covers a ranger's bonus too; Pools of Darkness by 5
+            // at most.
+            const int backstab_multiple = (attacker.numbers.thief_level - 1) / 4 + 2;
+            if (backstab && !secret_engine())
             {
-                damage *= (attacker.numbers.thief_level - 1) / 4 + 2;
-            }
-            else if (backstab && !secret_engine())
-            {
-                damage *= attacker.numbers.thief_level / 4 + 2;
+                damage *= backstab_multiple;
             }
             damage = weapon_damage_defenses(attacker, defender, damage, phase, primary_attacks,
                                             primary_hits);
             if (backstab && secret_engine())
             {
-                const int multiple = (attacker.numbers.thief_level - 1) / 4 + 2;
-                damage *= darkness() ? std::min(multiple, 5) : multiple;
+                damage *= darkness() ? std::min(backstab_multiple, 5) : backstab_multiple;
             }
             log({"{attacker} hits {name} for {damage}.",
                  {{"attacker", attacker.name},
@@ -3314,17 +3313,7 @@ void Session::conjure_hammer(Fighter &caster)
         return;
     }
     Held hammer;
-    auto &item = hammer.carried.item;
-    item.type = making.type;
-    item.name_components = {0, making.type, making.name_word};
-    item.magic_bonus = 1;
-    item.effect_codes = {0, effect::spiritual_hammer, making.special};
-    item.raw[46] = item.type;
-    item.raw[47 + 1] = item.name_components[1];
-    item.raw[47 + 2] = item.name_components[2];
-    item.raw[50] = 1;
-    item.raw[61] = item.effect_codes[1];
-    item.raw[62] = item.effect_codes[2];
+    hammer.carried.item = spiritual_hammer_record(game_of(identity_));
     hammer.carried.type = item_types_[making.type];
     hammer.name = "Spiritual Hammer";
     hammer.conjured = true;
@@ -7034,36 +7023,46 @@ int saving_throw_modifier(const Combatant &saver, int save, int modifier, int el
 // natural 20 saves; otherwise the roll with the creature's save bonus and the
 // modifier must reach its number for the save. A total below 0 fails, where
 // the original's byte wrapped it to a success (an obvious bug, fixed).
-bool Session::saves_with(const Fighter &f, int natural, int save, int modifier,
-                         const Fighter *caster, int element) const
+bool makes_saving_throw(const Combatant &saver, GoldBoxGame game, int natural, int save,
+                        int modifier, const SaveSurroundings &around)
 {
     if (natural == 1 || natural == 20)
     {
         return natural == 20;
     }
+    const auto has = [&saver](int code)
+    {
+        return std::ranges::find(saver.effects, code, &Effect::code) != saver.effects.end();
+    };
     // Immunity to paralysis and poison makes those saves (effhndlr.pas, 111 and 125).
-    if (save == 0 && (f.has(111) || f.has(125)))
+    if (save == 0 && (has(111) || has(125)))
     {
         return true;
     }
-    // Prayer, and protection against a caster of that alignment.
-    modifier += prayer_bonus(f);
+    modifier += around.prayer;
+    modifier += around.warded_from_caster ? 2 : 0;
+    modifier = saving_throw_modifier(saver, save, modifier, around.element, game);
+    const int total = natural + saver.save_bonus + modifier;
+    return total >= 0 && total >= saver.saving_throws[static_cast<std::size_t>(save)];
+}
+
+// A saving throw in a fight: the saver's surroundings are the Prayer it is
+// in and whether a protection wards it against the caster's alignment.
+bool Session::saves_with(const Fighter &f, int natural, int save, int modifier,
+                         const Fighter *caster, int element) const
+{
+    SaveSurroundings around{.prayer = prayer_bonus(f), .element = element};
     if (caster)
     {
         const int alignment = caster->numbers.alignment;
         const bool evil = alignment == 2 || alignment == 5 || alignment == 8;
         const bool good = alignment == 0 || alignment == 3 || alignment == 6;
-        if ((evil &&
-             protected_from(f, effect::protection_from_evil, effect::protection_from_evil_aura)) ||
-            (good &&
-             protected_from(f, effect::protection_from_good, effect::protection_from_good_aura)))
-        {
-            modifier += 2;
-        }
+        around.warded_from_caster = (evil && protected_from(f, effect::protection_from_evil,
+                                                            effect::protection_from_evil_aura)) ||
+                                    (good && protected_from(f, effect::protection_from_good,
+                                                            effect::protection_from_good_aura));
     }
-    modifier = saving_throw_modifier(f.numbers, save, modifier, element, game_of(identity_));
-    const int total = natural + f.numbers.save_bonus + modifier;
-    return total >= 0 && total >= f.numbers.saving_throws[static_cast<std::size_t>(save)];
+    return makes_saving_throw(f.numbers, game_of(identity_), natural, save, modifier, around);
 }
 
 // The opposition's Hit Points left, those of the creatures still fighting
@@ -7341,14 +7340,45 @@ void Session::settle_outcome()
 void Session::win_fight()
 {
     outcome_ = rules::Outcome::victory;
+    woken_by_win_.clear();
     for (auto &f : fighters_)
     {
         if (f.side == Side::party && f.condition == Condition::dying)
         {
+            woken_by_win_.emplace_back(f.id, f.overkill);
             f.condition = Condition::unconscious;
             f.overkill = 0;
         }
     }
+}
+
+// Every game but Buck Rogers asks whether to continue the battle as a round
+// ends with the party standing and no enemy able to fight (combat.pas,
+// EndOfRound): not after a quiet fight's round limit, with enemies still
+// standing, nor in Gateway's maze fights (its combat mode 1).
+bool Session::may_continue_battle() const
+{
+    return outcome_ == rules::Outcome::victory && !buck_rogers() && !round_limit_reached_ &&
+           !escape_ends_fight_;
+}
+
+// Yes to "Continue Battle": the fight goes on into a new round, and those the
+// win woke are dying again, as the original ends the fight only on No.
+void Session::continue_battle()
+{
+    outcome_ = rules::Outcome::ongoing;
+    for (const auto &[id, overkill] : std::exchange(woken_by_win_, {}))
+    {
+        if (auto *f = find(id); f && f->condition == Condition::unconscious)
+        {
+            f->condition = Condition::dying;
+            f->overkill = overkill;
+        }
+    }
+    log({"The party fights on.", {}});
+    join_arrivals();
+    begin_round();
+    next_actor();
 }
 
 // A fight in which no one has attacked for 15 rounds ends (combat.pas,
@@ -7420,6 +7450,8 @@ rules::Snapshot Session::snapshot() const
     state.crystal = crystal_;
     state.romance = romance_;
     state.round_limit_reached = round_limit_reached_;
+    state.battle_may_continue = may_continue_battle();
+    state.allies_attacked = allies_attacked_;
     state.battlefield = board_;
     state.log_entries = log_;
     // Buck Rogers chaff and aerosol mist are shown where they lie, as the
@@ -7590,6 +7622,14 @@ rules::Snapshot Session::snapshot() const
 std::vector<rules::Command> Session::legal_commands() const
 {
     std::vector<rules::Command> commands;
+    if (may_continue_battle())
+    {
+        rules::Command fight_on;
+        fight_on.revision = revision_;
+        fight_on.verb = "continue_battle";
+        commands.push_back(fight_on);
+        return commands;
+    }
     const auto *actor = find(actor_);
     if (outcome_ != rules::Outcome::ongoing || !actor)
     {
@@ -7628,8 +7668,12 @@ std::vector<rules::Command> Session::legal_commands() const
         for (const auto &f : fighters_)
         {
             // A creature down is out of the fight (charhlp.pas, InflictDamage
-            // clears its enabled flag) and is no target.
-            if (f.side == actor->side || !f.able())
+            // clears its enabled flag) and is no target. The party's side may
+            // strike its own too, which the original's Attack Ally asks first
+            // (cbtacts.pas, CheckAttackAlly; the game asks, then calls
+            // turn_against_party).
+            const bool own_side = f.side == actor->side;
+            if (f.id == actor->id || !f.able() || (own_side && actor->side != Side::party))
             {
                 continue;
             }
@@ -7854,6 +7898,12 @@ bool Session::submit(const rules::Command &command)
     {
         return false;
     }
+    if (command.verb == "continue_battle")
+    {
+        ++revision_;
+        continue_battle();
+        return true;
+    }
     auto &actor = *find(actor_);
     if (actor.ground && ground_submit(actor, command))
     {
@@ -8026,13 +8076,18 @@ bool Session::submit(const rules::Command &command)
     return true;
 }
 
+// Yes to "Attack Ally" (cbtacts.pas, CheckAttackAlly): the scripts hear that
+// the party attacked its own (ATTACKED_ALLIES), and each NPC still on its feet
+// turns hostile and drops its target.
 void Session::turn_against_party(const std::vector<EntityId> &turning)
 {
+    allies_attacked_ = true;
     for (const auto id : turning)
     {
-        if (auto *f = find(id))
+        if (auto *f = find(id); f && f->condition == Condition::okay)
         {
             f->side = Side::opposition;
+            f->lock = 0;
         }
     }
     ++revision_;
@@ -8252,6 +8307,10 @@ std::unique_ptr<rules::CombatSession> create_session(rules::Identity identity,
                  found != content.bestiary.end())
         {
             f.numbers = found->second;
+            if (p.npc_byte)
+            {
+                f.numbers.morale = *p.npc_byte;
+            }
             if (const auto gear = content.gear.find(p.definition); gear != content.gear.end())
             {
                 take_monster_gear(f, gear->second);

@@ -234,14 +234,13 @@ int camp_caster_level(const CharacterSheet &caster, const Spell &known)
 // Slow Poison in camp (magic.pas, SpellSlowPoison): one poison killed stands
 // with 1 Hit Point for an hour a caster level, and dies again if the poison
 // outlasts it (recover).
-void hold_poison_back(const CharacterSheet &caster, const CharacterSheet &target, VitalState &state)
+void hold_poison_back(int caster_level, const CharacterSheet &target, VitalState &state)
 {
-    constexpr int slow_poison_number = 26;
     if (!has_any(target, state, std::array{poisoned}))
     {
         return;
     }
-    const int hour_a_level = 60 * camp_caster_level(caster, *spell(slow_poison_number));
+    const int hour_a_level = 60 * caster_level;
     if (state.dead)
     {
         stand_unpoisoned(target, state);
@@ -260,13 +259,14 @@ void hold_poison_back(const CharacterSheet &caster, const CharacterSheet &target
 
 // Enlarge, Reduce and Strength cast in camp (magic.pas): their effects last
 // into the next fight, which works out the Strength they give.
-void strengthen_in_camp(const CharacterSheet &caster, const CharacterSheet &target,
-                        VitalState &state, int number, RandomState &random_state)
+void strengthen_in_camp(const CharacterSheet &caster, int caster_level,
+                        const CharacterSheet &target, VitalState &state, int number,
+                        RandomState &random_state)
 {
     constexpr int enlarge_number = 12, reduce_number = 13, enlarged = 12, strength_effect = 38;
     const auto &known = *spell(number, game_of(caster.identity));
     const auto game = game_of(target.identity);
-    const int level = camp_caster_level(caster, known);
+    const int level = caster_level;
     const int minutes = known.minutes_fixed + known.minutes_per_level * level;
     const auto &numbers = original_numbers(target);
     if (number == reduce_number)
@@ -318,12 +318,12 @@ void strengthen_in_camp(const CharacterSheet &caster, const CharacterSheet &targ
 // A camp spell's effect on its target (magic.pas, ResolveSpell): its minutes
 // by the caster's level, its strength the caster's level; Mirror Image's the
 // 1d4 images, Prayer's the party's side (bit 4 clear) and the level.
-void lay_camp_effect(const CharacterSheet &caster, const CharacterSheet &target, VitalState &state,
-                     int number, RandomState &random_state)
+void lay_camp_effect(const CharacterSheet &caster, int caster_level, const CharacterSheet &target,
+                     VitalState &state, int number, RandomState &random_state)
 {
     constexpr int mirror_image = 32;
     const auto &known = *spell(number, game_of(caster.identity));
-    const int level = camp_caster_level(caster, known);
+    const int level = caster_level;
     int minutes = known.minutes_fixed + known.minutes_per_level * level;
     int strength = known.caster_class == SpellClass::item ? 0
                    : number == mirror_image               ? roll_die(random_state, 4)
@@ -357,6 +357,40 @@ void lay_camp_effect(const CharacterSheet &caster, const CharacterSheet &target,
                                             return e.code == code;
                                         });
                           effects.push_back({code, minutes, strength, false});
+                      });
+}
+
+// Dispel Magic on a member in camp (magic.pas, SpellDispelMagic): each
+// condition it carries of a strength below 255 has its level in the
+// strength's low 4 bits, and goes on a d100 within 50%, 5% more for each
+// level the caster has above it or 2% less for each below. OpenGoldBox's own
+// markers (a paladin's gifts used, its numbers from 600 on) are no effects
+// of the original's and stay.
+void dispel_in_camp(int caster_level, const CharacterSheet &target, VitalState &state,
+                    RandomState &random_state)
+{
+    const auto game = game_of(target.identity);
+    const auto dispellable = [game](const Effect &e)
+    {
+        constexpr int first_marker = 600;
+        return lasting_condition(e, game) && e.strength < 255 && e.code != laid_on_hands &&
+               e.code != cured_this_week && e.code < first_marker;
+    };
+    const auto chance = [caster_level](const Effect &e)
+    {
+        const int effect_level = e.strength & 0x0F;
+        return caster_level >= effect_level ? 50 + 5 * (caster_level - effect_level)
+                                            : 50 - 2 * (effect_level - caster_level);
+    };
+    change_conditions(target, state,
+                      [&](std::vector<Effect> &effects)
+                      {
+                          std::erase_if(effects,
+                                        [&](const Effect &e)
+                                        {
+                                            return dispellable(e) &&
+                                                   roll_die(random_state, 100) <= chance(e);
+                                        });
                       });
 }
 

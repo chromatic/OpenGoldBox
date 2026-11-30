@@ -120,6 +120,11 @@ std::string Session::save() const
     {
         write_ground(out);
     }
+    out(allies_attacked_, woken_by_win_.size());
+    for (const auto &[id, overkill] : woken_by_win_)
+    {
+        out(id, overkill);
+    }
     return out.text();
 }
 
@@ -187,9 +192,13 @@ std::unique_ptr<Session> Session::restored(rules::Identity identity, std::string
 {
     Reader in(checkpoint);
     const auto format = in.text();
-    const bool has_costs = format == checkpoint_format || format == dark_queen_checkpoint_format;
-    const bool dark_queen =
-        format == dark_queen_checkpoint_format || format == costless_dark_queen_checkpoint_format;
+    const bool remembers_allies =
+        format == checkpoint_format || format == dark_queen_checkpoint_format;
+    const bool has_costs = remembers_allies || format == allyless_checkpoint_format ||
+                           format == allyless_dark_queen_checkpoint_format;
+    const bool dark_queen = format == dark_queen_checkpoint_format ||
+                            format == allyless_dark_queen_checkpoint_format ||
+                            format == costless_dark_queen_checkpoint_format;
     if (!has_costs && format != costless_checkpoint_format &&
         format != costless_death_knights_checkpoint_format && !dark_queen)
     {
@@ -197,7 +206,8 @@ std::unique_ptr<Session> Session::restored(rules::Identity identity, std::string
     }
     const bool native_calendar =
         dark_queen || format == costless_death_knights_checkpoint_format ||
-        (format == checkpoint_format && game_of(identity) == GoldBoxGame::death_knights_of_krynn);
+        ((format == checkpoint_format || format == allyless_checkpoint_format) &&
+         game_of(identity) == GoldBoxGame::death_knights_of_krynn);
     std::unique_ptr<Session> session(new Session);
     session->identity_ = std::move(identity);
     session->item_types_ = content.item_types;
@@ -446,6 +456,20 @@ std::unique_ptr<Session> Session::restored(rules::Identity identity, std::string
     if (session->buck_rogers())
     {
         session->read_ground(in);
+    }
+    if (remembers_allies)
+    {
+        session->allies_attacked_ = in.as<bool>();
+        const auto woken = in.as<std::size_t>();
+        if (woken > session->fighters_.size())
+        {
+            throw std::runtime_error("Invalid original-rules combat checkpoint");
+        }
+        for (std::size_t n = 0; n < woken; ++n)
+        {
+            const auto id = in.as<EntityId>();
+            session->woken_by_win_.emplace_back(id, in.as<int>());
+        }
     }
     const bool order_known = std::ranges::all_of(session->turn_order_,
                                                  [&session](EntityId id)
