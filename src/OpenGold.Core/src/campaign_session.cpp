@@ -620,6 +620,7 @@ por::RolfTourSession load_later_campaign(const std::filesystem::path &folder, Go
     const auto root_disk = std::to_string(campaign.root_disk);
     root->creatures = creatures;
     root->item_templates = *templates;
+    root->item_words = item_words;
     root->bank = campaign.root_disk;
     root->opening_script = campaign.opening_script;
     root->encounter_creatures = disk_creatures(campaign.root_disk);
