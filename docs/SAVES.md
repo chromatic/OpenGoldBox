@@ -96,7 +96,7 @@ its win for `opengold_winner_bank_matrix_from_countdown`.
 
 ## One save version
 
-A campaign save (`.ogs`) starts with its header, `OPENGOLD-CAMPAIGN 56`: the
+A campaign save (`.ogs`) starts with its header, `OPENGOLD-CAMPAIGN 57`: the
 save version, then a line with the checksum of what follows. A build reads
 and writes exactly one save version, the same for every game
 (`opengold::save_version`, `opengold/save_version.h`), decided by the owner

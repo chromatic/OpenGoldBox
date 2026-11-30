@@ -215,6 +215,10 @@ Departures from the original game's own rules, when OpenGoldBox plays by them
   [ORIGINAL-RULES.md](ORIGINAL-RULES.md), Bugs). In *Curse* and *Gateway* a
   creature a Fire Shield kills mid-attack strikes no more with its other
   attack form; Gloves of Thievery's 5 never makes a skill fall to none.
+- **A Pool of Radiance character's items in Curse** (2026-11-30, an obvious
+  bug, [ORIGINAL-RULES.md](ORIGINAL-RULES.md#bugs-in-the-original)). The
+  original looks for them in a file *Pool of Radiance* never writes, so a
+  character brought across arrives without them; OpenGoldBox brings them.
 - **A dual-class human's saving throws** (2026-11-30, *Curse* and
   *Gateway*). The original never lets the earlier class's saving throws
   count again, though its other powers do; OpenGoldBox counts them once the

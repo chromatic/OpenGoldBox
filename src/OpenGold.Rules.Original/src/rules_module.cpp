@@ -461,9 +461,10 @@ CharacterSheet worn_sheet(const CharacterSheet &sheet, std::span<const CarriedIt
     if (helper != ThiefSkillItem::none ||
         worn.scores[Ability::dexterity] != sheet.scores[Ability::dexterity])
     {
-        numbers.thief_skills = thief_skills(static_cast<Race>(numbers.race),
-                                            level_in(numbers.class_levels, ClassSlot::thief),
-                                            worn.scores[Ability::dexterity], game, helper);
+        numbers.thief_skills =
+            thief_skills(static_cast<Race>(numbers.race),
+                         level_in(active_class_levels(numbers), ClassSlot::thief),
+                         worn.scores[Ability::dexterity], game, helper);
     }
     numbers.magic_user_slots = magic_user_slots_with_items(numbers.magic_user_slots, carried, game);
     worn.prepared_spells = spells_with_slots(worn);
