@@ -1340,13 +1340,16 @@ std::vector<RouteBeat> secret_earned_opening()
 {
     using D = opengold::por::MapDirection;
     std::vector<RouteBeat> beats;
+    // The armoury: banded mail for the four members the mayor's pile leaves
+    // without armor, a broad sword for the ranger and a mace for the second
+    // cleric, and a mirror each.
     RouteBeat shop{16,
                    14,
                    7,
                    D::north,
                    {"YES", "sell:LEATHER ARMOR@ranger 3", "sell:SCALE MAIL@cleric 5",
-                    "buy:SCALE ARMOR@paladin 2,ranger 3,cleric 4,cleric 5",
-                    "buy:BROAD SWORD@ranger 3", "buy:MORNING STAR@cleric 5", "buy:MIRROR"}};
+                    "buy:BANDED MAIL@paladin 2,ranger 3,cleric 4,cleric 5",
+                    "buy:BROAD SWORD@ranger 3", "buy:MACE@cleric 5", "buy:MIRROR"}};
     shop.step = true;
     shop.searching = false;
     beats.push_back(shop);
@@ -9479,6 +9482,52 @@ void secret_opening_reaches_the_first_map()
         check(session.choose(session.snapshot().continue_ticket, 0), "The words go on");
         settle();
     }
+}
+
+// Secret numbers its item types as Champions of Krynn does, not as Pool of
+// Radiance: its items that are not magic are named by its own words, as its
+// charhlp.pas PrintItemString names them. The Armoury's list (ITEM1 16) sells
+// leather armor, not Pool's spear, and a canary, not scale armor; the
+// monsters' gear is named the same way.
+void secret_names_its_plain_items()
+{
+    const auto folder =
+        opengold::test::installed_game_folder(GoldBoxGame::secret_of_the_silver_blades);
+    if (folder.empty())
+    {
+        std::cout << "Secret's files are not here; its items are not named.\n";
+        return;
+    }
+    const auto session = opengold::load_campaign(folder, GoldBoxGame::secret_of_the_silver_blades);
+    std::vector<std::string> armoury;
+    for (const auto &item : opengold::test::TourAccess::item_list(session, 16, 16))
+    {
+        armoury.push_back(item.label());
+    }
+    const std::vector<std::string> sold{"Leather Armor",   "Banded Mail", "Shield",
+                                        "Long Bow",        "Short Bow",   "Sling",
+                                        "Staff Sling",     "Mace",        "Quarter Staff",
+                                        "Arrow",           "Dart",        "Broad Sword",
+                                        "Silver Necklace", "Mirror",      "Cute Yellow Canary"};
+    std::string shown;
+    for (const auto &label : armoury)
+    {
+        shown += label + "; ";
+    }
+    check(armoury == sold, "The Armoury's list is named by Secret's words: " + shown);
+    const auto creatures =
+        opengold::por::CreatureCatalog::load(folder, GoldBoxGame::secret_of_the_silver_blades);
+    std::size_t named = 0;
+    for (const auto &[id, creature] : creatures.all())
+    {
+        for (const auto &item : creature.equipment)
+        {
+            check(!item.decoded_name.empty(),
+                  "A monster's item is named by Secret's words: " + item.label());
+            ++named;
+        }
+    }
+    check(named > 0, "Secret's monsters carry items");
 }
 
 // Secret's camp Fix (its camp.pas, CampFixMenu): the party rests only while
@@ -23620,6 +23669,7 @@ int main(int argc, char **argv)
         shared_map_saves_reload(GoldBoxGame::curse_of_the_azure_bonds);
         shared_map_saves_reload(GoldBoxGame::secret_of_the_silver_blades);
         secret_opening_reaches_the_first_map();
+        secret_names_its_plain_items();
         secret_camp_fixes_the_party();
         the_font_has_eight_bytes_a_glyph();
         std::cout << "Gold Box games passed.\n";

@@ -205,9 +205,21 @@ scripts.
 `opengold_secret_earned_opening` uses creation's actual 200,000 XP per
 single-class PC, starting money and no granted equipment. Priam's real gift
 supplies the first magic arms, armor and ice-storm wand. The party sells its
-unused leather and scale magic armor for 400/412 gp, then buys the armory's
-actual scale armor, ordinary weapons and six mirrors. The store has no plate
-or shields; the earlier assisted route's starting loadout hid that gap.
+unused leather and scale magic armor for 400/412 gp, then buys at the
+armory banded mail for the four members without armor, a broad sword, a mace
+and six mirrors. The armory (`ITEM1` list 16) sells leather armor, banded
+mail, a shield, long and short bows, a sling and a staff sling, a mace, a
+quarterstaff, darts, a broad sword, a silver necklace, a mirror and a cute
+yellow canary (its arrows are left out: there is no ammunition); it has no
+plate.
+
+*Secret* numbers its item types as *Champions of Krynn* does, not as *Pool
+of Radiance*: its leather armor is type 31, where *Pool*'s 31 is a spear, and
+its canary 54, *Pool*'s scale armor. Every item, magic or not, is therefore
+named by *Secret*'s own words, in its shops, its treasure and its monsters'
+gear (`renumbers_item_types`), as *Death Knights*, *Treasures* and *Pools of
+Darkness* already were. Before 2026-11-30 the armory showed *Pool*'s names
+(spear, partisan, scale armor), and the route's "scale armor" bought canaries.
 
 The armory is entered from `(14,7)` north. Physical visits step in from
 outside: its script ejects the party when the service ends. Marcus's corridor
