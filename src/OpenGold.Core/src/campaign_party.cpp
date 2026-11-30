@@ -1155,6 +1155,12 @@ void CampaignParty::rejoin(MemberId id)
     join(id, !member(id).npc_source.empty());
 }
 
+void CampaignParty::rename(MemberId id, std::string name)
+{
+    editable();
+    edit(id).character.rename(std::move(name));
+}
+
 void CampaignParty::remove(MemberId id)
 {
     editable();
@@ -1989,6 +1995,42 @@ CoinRates CampaignParty::coin_rates() const
 std::uint64_t CampaignParty::purse_gold() const
 {
     return gold_value(state_.wealth, coin_rates());
+}
+
+// The original lowered the chance for good at the first heavy item, so every
+// item after it went at the lower chance too: a slip, since the weight is
+// the item's own. Each item's chance is lowered by its own weight here
+// (docs/ORIGINAL-RULES.md, Bugs).
+void CampaignParty::rob_items(MemberId id, unsigned chance_percent)
+{
+    editable();
+    constexpr unsigned light_limit = 24, heavy_limit = 255;
+    constexpr unsigned light_loss = 50, heavy_loss = 90;
+    auto holder = member(id);
+    std::vector<std::uint64_t> taken;
+    for (const auto &item : holder.character.inventory().items())
+    {
+        const auto source = holder.item_sources.find(item.id);
+        // The weight in coins, ten to the pound.
+        const unsigned weight =
+            source != holder.item_sources.end()
+                ? source->second.stored.weight
+                : entry_weight(*rules_, item.definition_id, item.quantity, nullptr) / 10;
+        const unsigned loss = weight > heavy_limit   ? heavy_loss
+                              : weight > light_limit ? light_loss
+                                                     : 0;
+        const unsigned chance = chance_percent > loss ? chance_percent - loss : 0;
+        const RollPurpose purpose(holder.character.sheet().name + ": robbed of " + item.name);
+        if (static_cast<unsigned>(roll_die(state_.random_state, 100)) <= chance)
+        {
+            taken.push_back(item.id);
+        }
+    }
+    for (const auto item : taken)
+    {
+        remove_item(holder, item);
+    }
+    edit(id) = std::move(holder);
 }
 
 void CampaignParty::destroy_items(std::uint8_t type)

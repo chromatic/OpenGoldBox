@@ -262,6 +262,19 @@ unsigned thief_skill(const CampaignParty &party, MemberId id, unsigned field)
     }
 }
 
+// Curse's record keeps the thief skills from 0xA5 in the original's order,
+// picking pockets first (its CheckParty and SpecialReadZ1): the Zhentil
+// Keep pickpocket asks for 0xA5 (ECL4:32 0x8A42).
+unsigned record_thief_skill(const CampaignParty &party, MemberId id, unsigned field)
+{
+    const auto &numbers = party.member(id).character.sheet().original;
+    if (!numbers)
+    {
+        return 0;
+    }
+    return static_cast<unsigned>(std::max(numbers->thief_skills.at(field - 0xA5), 0));
+}
+
 unsigned member_movement(const CampaignParty &party, MemberId id)
 {
     const auto &m = party.member(id);
@@ -413,8 +426,10 @@ std::array<unsigned, 4> check_party(const CampaignParty &party, EclAddress attri
     {
         if (id)
         {
-            const unsigned value =
-                movement ? member_movement(party, id) : thief_skill(party, id, field);
+            const unsigned value = movement ? member_movement(party, id)
+                                   : game == GoldBoxGame::curse_of_the_azure_bonds
+                                       ? record_thief_skill(party, id, field)
+                                       : thief_skill(party, id, field);
             low = std::min(low, value);
             high = std::max(high, value);
             total += value;

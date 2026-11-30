@@ -357,6 +357,9 @@ class CampaignParty
                      por::CharacterAppearance appearance);
     void rejoin(MemberId id);
     void remove(MemberId id);
+    // The name a script writes into the member's record, which it keeps
+    // (Curse's rakshasa joins as Tirsheya, ECL6:66 0x8A1F).
+    void rename(MemberId id, std::string name);
     // Moves a player character to `place` (from 0) among the party's player
     // characters, the others keeping their order. A fight stands the party
     // in this order, the first half in the front rank (PLACE-1). The
@@ -440,6 +443,10 @@ class CampaignParty
     // gold at them.
     [[nodiscard]] CoinRates coin_rates() const;
     [[nodiscard]] std::uint64_t purse_gold() const;
+    // Curse's ROB of the member's items (eclmenu.pas, RobItems): each goes
+    // when 1d100 is at most `chance_percent`, 50 less for an item heavier
+    // than 24 coins and 90 less for one heavier than 255.
+    void rob_items(MemberId id, unsigned chance_percent);
     // The original's DESTROY ITEMS (Curse's opcode 0x40): every item of this
     // original type the party's members carry is gone, cursed or not.
     void destroy_items(std::uint8_t type);

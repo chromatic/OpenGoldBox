@@ -395,7 +395,14 @@ void curse_selected_damage()
             }
             if (whole_party)
             {
-                (void)party->hazard_attack(state.slots[0], harm);
+                // One roll for the party, before the saves (EclDamage).
+                harm.original_roll_damage_first = true;
+                const auto first = party->hazard_attack(state.slots[0], harm);
+                if (first && !first->damage_dice.empty())
+                {
+                    harm.dice = 0;
+                    harm.damage_bonus = first->damage_rolled;
+                }
             }
             const auto expected = party->hazard_attack(target, harm);
             check(expected.has_value(), "The runes have a healthy selected target");

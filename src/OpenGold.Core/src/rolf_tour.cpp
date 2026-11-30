@@ -802,6 +802,7 @@ void RolfTourSession::reset_run()
     snapshot_.choosing_member = false;
     victory_ = false;
     who_slots_.clear();
+    found_spell_.reset();
     vault_service_ = {};
     temple_service_.close();
     hall_service_.close();
@@ -947,6 +948,7 @@ void RolfTourSession::roll_back_event()
     snapshot_.choosing_member = false;
     snapshot_.game_won = victory_ = false;
     who_slots_.clear();
+    found_spell_.reset();
     vault_service_.close();
     temple_service_.close();
     hall_service_.close();
