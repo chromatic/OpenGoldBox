@@ -530,7 +530,11 @@ in the game: answering YES at a hall lists its services in the dialogue
   without ammunition, and there are no arrows or quarrels: no shop, treasure or
   monster gives any, a random roll for them is rolled again, and Arrow +1 is
   gone. A shot has the bow's own magic. Darts and javelins stay as thrown
-  weapons, and a throw never spends them.
+  weapons, and a throw never spends them. Each game's arrows and quarrels are
+  known by its own item types: 73 and 28 in Pool of Radiance, Curse and
+  Gateway, 30 and 12 in the games that renumber their types (Champions and
+  Death Knights of Krynn, Secret, Treasures, Pools of Darkness), where 28 is
+  a sling and stays (2026-11-30).
   [AMMO-UNLIMITED](SRD-DECISIONS.md#unlimited-ranged-ammunition--approved-exception).
 - **Shop stock and prices** (2026-10-23). With Original shops off (Options;
   the user, 2026-11-13; on, the shops sell the original's items at their

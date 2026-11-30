@@ -2,6 +2,7 @@
 #define OPENGOLD_TESTS_TOUR_ACCESS_H
 
 #include "opengold/overland.h"
+#include "opengold/random_treasure.h"
 #include "opengold/rolf_tour.h"
 #include <cstdint>
 #include <map>
@@ -97,6 +98,15 @@ struct TourAccess
                                                         unsigned map, unsigned list)
     {
         return town.town_->districts.at(map)->treasure.at(list);
+    }
+
+    // The items a TREASURE of `count` random items gives, rolled with `roll`,
+    // from the game's item types and words as the session's TREASURE builds them.
+    static std::vector<por::Equipment> random_treasure(const por::RolfTourSession &town,
+                                                       unsigned count, const por::DieRoller &roll)
+    {
+        return por::random_treasure(town.game(), count, roll, town.town_->item_templates,
+                                    town.town_->item_words);
     }
 
     // The wilderness map the session travels, to plan a journey on.
