@@ -2484,7 +2484,9 @@ void defeat_four_orcs(Expedition &trip)
 // Under the original rules, six human fighters armed with long swords walk into
 // the Slums and beat the four orcs there with the original's own records,
 // earning the original's experience for them.
-void original_rules_orcs(const std::filesystem::path &directory)
+// Six created fighters under the original rules, each with a long sword
+// equipped and the new-character purse.
+std::shared_ptr<CampaignParty> original_fighters(const std::filesystem::path &directory)
 {
     auto party =
         new_campaign_party({GameRules::Set::original, original::default_aging}, rules_files());
@@ -2519,6 +2521,12 @@ void original_rules_orcs(const std::filesystem::path &directory)
         party->equip(id, party->member(id).character.inventory().items().back().id,
                      rules::EquipmentOperation::equip);
     }
+    return party;
+}
+
+void original_rules_orcs(const std::filesystem::path &directory)
+{
+    auto party = original_fighters(directory);
     const auto created = party->checkpoint();
     auto town = por::RolfTourSession::load(directory, repository_encounters(), {}, game_monsters());
     town.campaign_party(party);
@@ -2720,6 +2728,42 @@ Answer inn_answer(bool stay, std::string payer)
 Purse party_purse(const CampaignParty &party)
 {
     return party.state().wealth;
+}
+
+// Under the original rules the inn's platinum opens the camp (eclvm.pas
+// PROGRAM 9, EnterCamp): the party rests as long as it likes, and the paid
+// room's chance of zero lets nothing interrupt it, rest after rest.
+void original_inn(const std::filesystem::path &directory)
+{
+    auto party = original_fighters(directory);
+    party->add_coins(Coin::platinum, 1);
+    auto town = por::RolfTourSession::load(directory, repository_encounters(), {}, game_monsters());
+    town.campaign_party(party);
+    settle(town, party);
+    auto state = party->checkpoint();
+    state.roster.front().vitals.hit_points = 1;
+    party->restore(std::move(state));
+    walk_to(town, party, 4, 11);
+    const auto before = party->checkpoint();
+    step(town, party, 2, inn_answer(true, "Arden"));
+    auto paid = before.wealth;
+    coins(paid, Coin::platinum) -= 1;
+    check(town.snapshot().camp_offered && party->state().wealth == paid &&
+              party->state().time_minutes - before.time_minutes < 60,
+          "Under the original rules the inn's platinum opens the camp");
+    for (const auto days : {3, 2})
+    {
+        const auto rested = party->checkpoint();
+        check(town.camp(std::chrono::hours{24 * days}), "The paid room's camp rests any length");
+        settle(town, party);
+        check(party->state().time_minutes - rested.time_minutes >=
+                      static_cast<std::uint64_t>(24 * 60 * days) &&
+                  town.snapshot().dialogue.find("interrupted") == std::string::npos &&
+                  party->state().roster.front().vitals.hit_points ==
+                      rested.roster.front().vitals.hit_points + days,
+              "The inn's rest is never interrupted and heals a Hit Point a day");
+    }
+    check(party->state().wealth == paid, "The inn's long stay costs one platinum");
 }
 
 // The original inn (ECL3:0, south of (4,11)) asks the chosen character for one platinum.
@@ -7478,9 +7522,10 @@ void stay_at_inn(Expedition &trip)
     keep_rest_choices(*party);
     if (earned_campaign && town.script_variable(por::ecl_clock_hour) >= 14)
     {
-        // Original Rules' default rest can be a whole day, leaving the
-        // hall shut at the same hour. Choose an actual timed rest in the
-        // paid room rather than adding time directly to the party.
+        // Under the original rules the paid room opens the camp, whose
+        // default rest is a whole day and would leave the hall shut at the
+        // same hour. Choose an actual timed rest in the paid room rather
+        // than adding time directly to the party.
         check(town.camp(std::chrono::hours{8}), "The party waits eight hours in its paid room");
         settle(town, party);
     }
@@ -9765,6 +9810,7 @@ int main(int argc, char **argv)
             original_hall_tests();
             original_rules_orcs(directory);
             original_script_treasure_experience();
+            original_inn(directory);
             std::cout << "Original-rules campaign tests passed\n";
             return 0;
         }
