@@ -116,6 +116,21 @@ the 41 name bytes at the start of an item hold whatever was last built there,
 often not a name. OpenGoldBox reads the games after *Pool of Radiance* without
 them (`decode_items(bytes, game)`). `START.EXE` holds 123 name words, not 255.
 
+### What readied items do (2026-11-30)
+
+An item's special byte (its third effect byte) from 80h says what it does
+while readied (`viewchar.pas`, ToggleItemEffect). 80h lays the effect its
+second byte names (`granted_effect`); the cluebook's items play as the
+original has them (ORIGINAL-RULES.md, *Secret*'s combat):
+
+- Gauntlets of Ogre Power (83h): Strength 18/00 in fights; the Girdle of
+  Giant Strength (85h, second byte 5): 23 (`item_strength`). The Strength
+  counts in fights only, not at a door or in a load.
+  `opengold_original_combat_tests` readies them.
+
+Not yet: the Ring of Wizardry (81h), which doubles a magic-user's
+fifth-level spells while readied.
+
 ## Walls
 
 The original draws every wall from one space of symbols: the 45 shared ones,

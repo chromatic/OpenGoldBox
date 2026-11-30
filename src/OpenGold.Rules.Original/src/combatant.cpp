@@ -666,26 +666,43 @@ int dark_queen_traits(const por::CharacterRecord &record)
     return traits;
 }
 
-// An Unlimited Adventures item's special effect when readied: its third
-// effect byte from 80h, its low bits saying what (the kit's charview.c,
-// item_effect). 80h gives its wielder the effect its second byte names
-// (granted_effect); 83h and 85h change its Strength (fxcore.c, fx_stat_recalc).
-constexpr std::uint8_t kit_strength_18_00 = 0x83, kit_giant_strength = 0x85;
+// An item's special effect when readied: its third effect byte from 80h,
+// its low bits saying what (viewchar.pas, ToggleItemEffect; the kit's
+// charview.c, item_effect). 80h gives its wielder the effect its second byte
+// names (granted_effect); 83h and 85h change its Strength (fxengine.pas,
+// RecalcAbility; the kit's fxcore.c, fx_stat_recalc).
+constexpr std::uint8_t strength_18_00 = 0x83, giant_strength = 0x85;
+
+// The games whose readied gauntlets of ogre power and girdles of giant
+// strength give Strength by 83h and 85h: Secret, Pools of Darkness, Treasures
+// and the kit (their RecalcAbility and fx_stat_recalc). Curse and Gateway
+// read 85h by a table of their own and 83h not at all.
+constexpr bool reads_strength_items(GoldBoxGame game) noexcept
+{
+    return game == GoldBoxGame::secret_of_the_silver_blades ||
+           game == GoldBoxGame::pools_of_darkness ||
+           game == GoldBoxGame::treasures_of_the_savage_frontier ||
+           game == GoldBoxGame::unlimited_adventures;
+}
 
 // The Strength a creature's readied items give it, where better than its
-// own (fx_stat_recalc): 18/00 with gauntlets of ogre power (83h), 18 and the
-// item's second byte with a girdle of giant strength (85h).
-std::pair<int, int> kit_item_strength(int strength, int exceptional,
-                                      std::span<const CarriedItem> carried)
+// own (RecalcAbility, fx_stat_recalc): 18/00 with gauntlets of ogre power
+// (83h), 18 and the item's second byte with a girdle of giant strength (85h),
+// 18/00 for a second byte of 0. Secret's, Pools' and Treasures' comparison
+// (StrClamp) let 18/00 replace a Strength of 19 or more, so gauntlets after a
+// girdle in the pack lowered it; here they do not (an obvious bug, fixed;
+// docs/ORIGINAL-RULES.md, Bugs).
+std::pair<int, int> item_strength(int strength, int exceptional,
+                                  std::span<const CarriedItem> carried)
 {
     for (const auto &r : carried)
     {
         const auto &bytes = r.item.effect_codes;
-        if (!r.item.readied() || (bytes[2] != kit_strength_18_00 && bytes[2] != kit_giant_strength))
+        if (!r.item.readied() || (bytes[2] != strength_18_00 && bytes[2] != giant_strength))
         {
             continue;
         }
-        const int given = bytes[2] == kit_strength_18_00 ? 18 : 18 + bytes[1];
+        const int given = bytes[2] == strength_18_00 ? 18 : 18 + bytes[1];
         const int given_exceptional = given == 18 ? 100 : 0;
         if (given > strength || (given == strength && given_exceptional > exceptional))
         {
@@ -1142,8 +1159,9 @@ Combatant combatant_from_record(const por::CharacterRecord &record,
     Combatant c;
     const bool kit = record.game == GoldBoxGame::unlimited_adventures;
     const auto [strength, exceptional] =
-        kit ? kit_item_strength(record.current_abilities.strength,
-                                record.current_abilities.exceptional_strength, carried)
+        reads_strength_items(record.game)
+            ? item_strength(record.current_abilities.strength,
+                            record.current_abilities.exceptional_strength, carried)
             : std::pair<int, int>{record.current_abilities.strength,
                                   record.current_abilities.exceptional_strength};
     const int dexterity = record.current_abilities.dexterity;

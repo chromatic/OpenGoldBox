@@ -7722,6 +7722,53 @@ void readied_items_give_their_effects()
           "Gateway's and Unlimited Adventures' cloaks of displacement displace their wearers");
 }
 
+// Readied gauntlets of ogre power (special 83h) make Strength 18/00 and a
+// girdle of giant strength (85h, its second byte 5: Secret's) 23 in Secret,
+// Pools of Darkness and Treasures, as in the kit (fxengine.pas,
+// RecalcAbility); not when put away, never lower than the wearer's own, and
+// gauntlets after the girdle leave its 23 (Bugs). Curse and Gateway read 83h
+// not at all.
+void strength_items_give_their_strength()
+{
+    const auto strength_with =
+        [](GoldBoxGame game, int own, std::vector<std::array<std::uint8_t, 3>> worn, bool readied)
+    {
+        auto record = kobold_record();
+        record.game = game;
+        record.current_abilities.strength = static_cast<std::uint8_t>(own);
+        std::vector<original::CarriedItem> gear;
+        for (const auto &bytes : worn)
+        {
+            por::ItemRecord item;
+            item.readied_raw = readied ? 1 : 0;
+            item.effect_codes = bytes;
+            por::ItemTemplate place;
+            place.worn_location = 9;
+            gear.push_back({item, place});
+        }
+        const auto c = original::combatant_from_record(record, gear);
+        return std::pair{c.strength, c.exceptional_strength};
+    };
+    constexpr std::array<std::uint8_t, 3> gauntlets{0, 0, 0x83}, girdle{0, 5, 0x85};
+    for (const auto game : {secret_game, GoldBoxGame::pools_of_darkness,
+                            GoldBoxGame::treasures_of_the_savage_frontier})
+    {
+        const auto name = std::string(opengold::game_title(game));
+        check(strength_with(game, 12, {gauntlets}, true) == std::pair{18, 100} &&
+                  strength_with(game, 12, {girdle}, true) == std::pair{23, 0},
+              name + ": gauntlets give Strength 18/00 and the girdle 23, while readied");
+        check(strength_with(game, 12, {gauntlets, girdle}, false) == std::pair{12, 0},
+              name + ": put away, they give nothing");
+        check(strength_with(game, 12, {girdle, gauntlets}, true) == std::pair{23, 0},
+              name + ": gauntlets after the girdle leave its 23");
+    }
+    check(strength_with(GoldBoxGame::curse_of_the_azure_bonds, 12, {gauntlets}, true) ==
+                  std::pair{12, 0} &&
+              strength_with(GoldBoxGame::gateway_to_the_savage_frontier, 12, {gauntlets}, true) ==
+                  std::pair{12, 0},
+          "Curse's and Gateway's 83h gives no Strength");
+}
+
 // The original rules' difficulty changes the monsters only (Difficulty,
 // 2026-11-15): their to-hit, Hit Points and Armor Class, Normal nothing; a game
 // that scales Hit Points by its own levels keeps that scaling.
@@ -9320,6 +9367,7 @@ int main()
         a_quarrel_of_slaying_slays_its_quarry();
         a_blessed_bolt_slays_the_rakshasa();
         readied_items_give_their_effects();
+        strength_items_give_their_strength();
         later_games_effects_take_their_own_numbers();
         gateway_effects_play_their_own();
         each_game_bolts_its_own_length();
