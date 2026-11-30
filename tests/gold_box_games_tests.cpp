@@ -9955,6 +9955,43 @@ void secret_hall_names_no_fee()
           "The hall asks who will train and names no fee: " + hall.dialogue + hall.diagnostic);
 }
 
+// A Secret NPC joins as its record stands (AddCreatureToParty): Vala, freed
+// in the mines (ECL2:50 886Ch), with her record's 1,500,300 experience before
+// the awards that follow, and Sir Deric (ECL2:68 8168h) hurt, at 18 of his
+// 70 Hit Points.
+void secret_npcs_join_as_recorded()
+{
+    auto town = secret_party_in_town({"fighter"});
+    if (!town)
+    {
+        std::cout << "Secret's files are not here; its NPCs do not join.\n";
+        return;
+    }
+    auto &party = *town->party;
+    const auto joined = [&](std::string_view name) -> const opengold::PartyMember &
+    {
+        for (const auto &member : party.state().roster)
+        {
+            if (member.character.sheet().name == name)
+            {
+                return member;
+            }
+        }
+        throw std::runtime_error(std::string(name) + " did not join");
+    };
+    opengold::test::TourAccess::run_from(town->session, 50, 0x886C);
+    settle_secret_town(town->session);
+    const auto &vala = joined("Vala");
+    check(vala.experience >= 1'500'300,
+          "Vala joins with her record's experience: " + std::to_string(vala.experience));
+    opengold::test::TourAccess::run_from(town->session, 68, 0x8168);
+    settle_secret_town(town->session);
+    const auto &deric = joined("Sir Deric");
+    check(deric.vitals.hit_points == 18 && deric.character.sheet().hit_points == 70,
+          "Sir Deric joins at 18 of 70 Hit Points: " + std::to_string(deric.vitals.hit_points) +
+              " of " + std::to_string(deric.character.sheet().hit_points));
+}
+
 // Treasures' overland script (51) loads the map its cell 2EEh names and puts
 // the party where cells 2EBh to 2EDh say (facing, x and y), which the way
 // there sets; entering an overland map directly, the walk sets them.
@@ -23997,6 +24034,7 @@ int main(int argc, char **argv)
         secret_traps_read_find_remove_traps();
         secret_status_takes_the_original_values();
         secret_hall_names_no_fee();
+        secret_npcs_join_as_recorded();
         the_font_has_eight_bytes_a_glyph();
         std::cout << "Gold Box games passed.\n";
     }

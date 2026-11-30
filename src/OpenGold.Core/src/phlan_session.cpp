@@ -2784,9 +2784,19 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         {
             break;
         }
+        // Secret's NPC joins as its record stands, with its experience and
+        // its Hit Points (AddCreatureToParty): Vala with hers, Sir Deric hurt.
+        const auto standing =
+            original && game() == GoldBoxGame::secret_of_the_silver_blades
+                ? std::optional<CampaignParty::RecordedStanding>{{.experience =
+                                                                      original->stored.experience,
+                                                                  .hit_points =
+                                                                      original->stored.current
+                                                                          .hit_points_raw}}
+                : std::nullopt;
         const auto joined =
             campaign_->recruit("por:MON" + std::to_string(bank) + "CHA:" + std::to_string(arg(0)),
-                               std::move(*companion), arg(1));
+                               std::move(*companion), arg(1), standing);
         // Under the original rules it brings its record's own gear, with what
         // the record has readied in use.
         std::vector<std::uint64_t> readied;
