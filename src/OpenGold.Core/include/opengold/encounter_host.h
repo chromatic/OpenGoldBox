@@ -123,6 +123,11 @@ class EncounterHost
     // A script made the member hostile (the record's byte 0x10C set to
     // 0x81, as a vote to join Tyranthraxus does), or turned it back.
     void turn(MemberId id, bool hostile);
+    // A script put the staged monster `monster` (counted from 0 in the order
+    // LOAD MONSTER staged them) on the party's side, its record's byte 0x10C
+    // set to 0x80: the nomads beside the party against the kobolds (ECL7:17
+    // 0x9A74). It fights as the party's ally in the next COMBAT.
+    void side_with_party(std::size_t monster);
 
     // The experience a creature record of the area awards: its conversion's,
     // or under rules that play the original's records, the record's own.
@@ -204,6 +209,12 @@ class EncounterHost
     std::vector<rules::Participant> staged_allies_;
     std::vector<opengold::CombatArt> staged_ally_art_;
     std::vector<unsigned> staged_records_;
+    // The staged monsters a script put on the party's side (side_with_party),
+    // by their place among staged_enemies_.
+    std::set<std::size_t> party_side_monsters_;
+    // Moves those monsters to the allies before a fight; the other enemies
+    // keep their order and are numbered afresh.
+    void field_party_side_monsters();
     // Pools of Darkness: the LOAD MONSTERs since the last fight that brought
     // undead, each a try at turning them (rules::Encounter::turning_tries).
     unsigned staged_undead_loads_{};

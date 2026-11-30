@@ -11,6 +11,7 @@
 #include <utility>
 #include "opengold/exploration_view.h"
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <fstream>
 #include <iterator>
@@ -89,6 +90,56 @@ std::vector<std::string> read_closing_story(std::span<const std::uint8_t> overla
     }
     return pages;
 }
+
+namespace
+{
+// An obvious slip in one of Pool of Radiance's area scripts, mended by
+// reading one operand anew where the player's script holds `original` there
+// (ORIGINAL-RULES.md, Bugs).
+struct ScriptFix
+{
+    unsigned bank{}, script{};
+    std::uint16_t address{};
+    std::uint8_t operand{};
+    std::uint16_t original{}, fixed{};
+};
+
+void fix_pool_scripts(PhlanResources &town)
+{
+    static constexpr std::array<ScriptFix, 4> fixes{{
+        // Sokal Keep's camp is safe once four patrols are beaten, the number
+        // at which they stop coming on foot (ECL4:21 0x9D99), not five.
+        {4, 21, 0x9A29, 1, 4, 3},
+        // The western wilderness's roaming roll 15 meets the buccaneers' group
+        // (0xAD76), which nothing else reaches, not the arrival at their base.
+        {6, 25, 0xAB70, 17, 0x9D87, 0xAD76},
+        // The lizard men's keep counts the giant lizards left from those
+        // killed (0x4A5F), not from the pools' treasure flags (0x4A5E).
+        {8, 16, 0x99AD, 0, 0x4A5E, 0x4A5F},
+        // Stojanow Gate's alarm ends an hour after it rings: its end is the
+        // hour (0x49C9) and one, not scratch memory at 0x9800 and one.
+        {2, 9, 0x9C0C, 1, 0x9800, 0x49C9},
+    }};
+    for (const auto &fix : fixes)
+    {
+        const auto program = town.programs.find(fix.script);
+        const auto bank = town.script_banks.find(fix.script);
+        if (program == town.programs.end() || bank == town.script_banks.end() ||
+            bank->second != fix.bank)
+        {
+            continue;
+        }
+        const auto instruction = program->second->instruction(fix.address);
+        if (instruction.operands.size() <= fix.operand ||
+            instruction.operands[fix.operand].value != fix.original)
+        {
+            continue;
+        }
+        program->second = std::make_shared<const EclProgram>(
+            program->second->with_operand_overrides({{fix.address, fix.operand, fix.fixed}}));
+    }
+}
+} // namespace
 
 // The area scripts with data/encounters/chances.json's numbers read in place
 // of the original's, each checked against the player's script: a RANDOM's
@@ -587,6 +638,7 @@ RolfTourSession RolfTourSession::load(const std::filesystem::path &directory,
     town->bank = town_bank;
     town->combat_archive = read_archive(resolve_archive(directory, "CPIC3.DAX"));
     town->terrain_art = terrain_art;
+    fix_pool_scripts(*town);
     apply_chances(encounters, *town);
     town->encounter_overrides = checked_overrides(encounters, *town);
     return RolfTourSession(map->get(), program, std::move(sprites), 0xB071, std::move(*wall_art),

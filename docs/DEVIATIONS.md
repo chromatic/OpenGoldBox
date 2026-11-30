@@ -69,6 +69,11 @@ Add an entry whenever a new departure is decided.
   fled by moving off the battlefield's edge, which OpenGoldBox keeps. A
   **Flee** button beside End turn hands the party to the AI to run for the
   edges. [FLEE-1](SRD-DECISIONS.md#flee-1-2026-10-08-fleeing-a-fight-as-the-original-game-did).
+- **Experience for a flight, SRD rules** (2026-10-08). The original pays no
+  experience to a party that flees; under the SRD a flight earns the
+  experience of the monsters it killed. Under the original rules a flight
+  earns nothing, as in the original (2026-11-30).
+  [FLEE-1](SRD-DECISIONS.md#flee-1-2026-10-08-fleeing-a-fight-as-the-original-game-did).
 - **Flame Tongue** (2026-10-17). The original's Long Sword +2 Flame Tongue
   becomes the SRD's Flame Tongue with its +2 kept: a Bonus Action lights the
   blade for an extra 2d6 Fire damage. Like every item, it needs no
@@ -363,6 +368,23 @@ Departures from the original game's own rules, when OpenGoldBox plays by them
   away, the original's fight never ends. After a round in which the enemy did
   nothing that could change the fight, it breaks off, and the fight ends as
   when the enemy is lost from the scanners: outcome 1, no experience.
+- **The NPCs' share of the treasure** (2026-11-30). After a won fight in
+  *Pool of Radiance*, each NPC still up takes its record's share of every
+  kind of coin, as the original does. The original kept each share in a
+  byte, so a share of more than 255 coins came out as its remainder after
+  256; OpenGoldBox takes the whole share. This also plays under the SRD's
+  rules.
+- **The lizard men's keep's spell ban holds for everyone** (2026-11-30). The
+  original took Cast and item Use from the player's menus there, but its
+  computer still chose spells for monsters and for members on Quick.
+  OpenGoldBox lets no one cast while the ban holds.
+- **Pool of Radiance's script slips** (2026-11-30), mended under both rules
+  ([ORIGINAL-RULES.md](ORIGINAL-RULES.md#bugs-in-the-original), Bugs):
+  Sokal Keep is safe to rest in once four patrols are beaten, not five;
+  Norris's loot still waits for a party that left Kuto's Well before taking
+  it; buccaneers roam the western wilderness, where the original sent that
+  roll to their base's door; the lizard men's keep counts the giant lizards
+  left from those killed; and Stojanow Gate's alarm lasts an hour.
 
 ## Party and parley
 
@@ -477,9 +499,9 @@ in the game: answering YES at a hall lists its services in the dialogue
   Wight and the Large Scorpion keep the original's Hit Points (23 and 10, the
   latter on the Giant Scorpion's stat block). Only a Rogue in Light or no
   armor can climb down the dry well, with a Strength (Athletics) check, where
-  the original rolled a thief's climb-walls chance. The clerk pays Cadorna's
-  20 gems for the family treasure brought back sealed, which the cluebook
-  promises but the original's scripts never set.
+  the original rolled a thief's climb-walls chance. (Cadorna's 20 gems for
+  the sealed box are the original's own: the watch at the west gate takes the
+  box and the clerk pays.)
   [CADORNA-1](SRD-DECISIONS.md#cadorna-1-2026-10-24-the-cadorna-textile-house).
 - **Mendor's Library** (2026-10-24). Its monsters are SRD stat blocks with the
   original's Hit Points; the Spectre drains Hit Point maximums instead of

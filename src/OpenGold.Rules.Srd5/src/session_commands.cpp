@@ -2128,14 +2128,14 @@ std::vector<Command> Session::offered_commands() const
                                          });
                   });
     // Antimagic Field: no spell or other magic in it, nor reaching into it;
-    // none from a befuddled creature.
+    // none from a befuddled creature, nor where the area bans magic.
     std::erase_if(
         offered,
         [&](const Command &command)
         {
             const bool magic = magical_command(command.verb) || is_smite(command.verb) ||
                                (detail::find_spell(command.verb) && command.verb != "flee");
-            return magic && (in_antimagic(a.source.cell) ||
+            return magic && (no_magic_ || in_antimagic(a.source.cell) ||
                              detail::has_effect(a.effects, detail::EffectKind::befuddled) ||
                              (command.target && in_antimagic(actor(command.target).source.cell)));
         });

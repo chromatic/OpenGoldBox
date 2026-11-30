@@ -78,6 +78,9 @@ struct CharacterRecord
     ClassLevels levels_before_class_change;
     // The NPC byte; for a monster, from 0x80 up, its morale (creature_art.cpp).
     std::uint8_t npc_flag{};
+    // An NPC's weight in the treasure it takes after a won fight (its low
+    // three bits; postcbt.pas, NpcTreasureShare).
+    std::uint8_t npc_treasure_share{};
     // The race by Pool of Radiance's numbers (0 a monster, 1 to 7 dwarf, elf,
     // gnome, half-elf, halfling, half-orc and human), Secret's translated.
     std::uint8_t race{}, character_class{}, gender{}, alignment{}, type{};

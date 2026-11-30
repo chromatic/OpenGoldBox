@@ -79,6 +79,12 @@ Missing before this audit, now done:
    (coab: TryEncamp, then exit). The game view shows its camp dialog; the
    camp's checks use the interruption the script set.
 5. **The location label** names the areas added since Kuto's Well.
+6. **The nomads as allies (2026-11-30).** Before each kobold fight the script
+   puts the nomads it loaded, and at the last Hassad and his two guards, on
+   the party's side (`0x9A74`: `LOAD CHARACTER` of each monster, counted on
+   from the party's size, with its byte `0x10C` set to `0x80`). The game now
+   fields them as the party's allies, under both rules; before, they fought
+   for the kobolds.
 
 ## Party level and balance
 

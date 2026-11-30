@@ -150,7 +150,8 @@ class EclProgram
         return memory_;
     }
 
-    // This program with those operands read in place of its record's. The
+    // This program with those operands read in place of its record's, after
+    // any it already reads (a later change of the same operand wins). The
     // record and a running script's image keep the original bytes, so a save
     // holds none of them.
     [[nodiscard]] EclProgram
