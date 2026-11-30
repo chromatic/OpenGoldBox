@@ -130,6 +130,8 @@ original has them (ORIGINAL-RULES.md, *Secret*'s combat):
 - Boots of Speed (its effect 74): twice the movement, and both Armor
   Classes 2 better as a blow is weighed (`EffBootsOfSpeed`).
   `opengold_original_combat_tests` strikes one in them.
+- Ring of Fire Resistance (61): the kit's ring, the fight's 661
+  (`EffRingFireRes`). `opengold_original_combat_tests` burns its wearer.
 
 Not yet: the Ring of Wizardry (81h), which doubles a magic-user's
 fifth-level spells while readied.

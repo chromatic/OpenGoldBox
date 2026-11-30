@@ -8642,6 +8642,87 @@ void the_kits_items_strike_as_the_kit_has_them()
     check(booted_feet == 2 * feet("Walker"), "Boots of speed double their wearer's movement");
 }
 
+// Secret's ring of fire resistance (its 61, EffRingFireRes) as the kit's:
+// 2 a die off magical fire, never under 1 a die; no harm at all from a hell
+// hound's ordinary fire. Treasures' lets small fire reach 0 on the way: a
+// 1d6 fireball's 1 or 2 burns its wearer for nothing, where Secret's leaves 1.
+// Pools of Darkness's and Gateway's ring is the same effect.
+void the_ring_of_fire_resistance_guards_its_wearer()
+{
+    using original::ClassSlot;
+    const auto ring = [](GoldBoxGame game)
+    {
+        return original::Effect{original::canonical_effect(61, game), 0, 255, true};
+    };
+    for (const auto game :
+         {GoldBoxGame::pools_of_darkness, GoldBoxGame::gateway_to_the_savage_frontier,
+          GoldBoxGame::treasures_of_the_savage_frontier})
+    {
+        check(ring(game).code == ring(secret_game).code,
+              std::string(opengold::game_title(game)) + "'s ring is Secret's");
+    }
+    // Plain and ringed burn in one fireball of `level` dice; neither saves
+    // but on a natural 20, the ring's 4 better too.
+    const auto burned = [&](GoldBoxGame game, int level, std::uint64_t seed)
+    {
+        auto plain = victim(100);
+        plain.saving_throws = {25, 25, 25, 25, 25};
+        auto ringed = plain;
+        ringed.effects.push_back(ring(game));
+        auto burning = arrange(
+            {{"Mage", rules::Side::party, {0, 0}, caster(ClassSlot::magic_user, level, {47})},
+             {"Plain", rules::Side::opposition, {6, 5}, plain},
+             {"Ringed", rules::Side::opposition, {5, 5}, ringed}},
+            seed, {}, 100, game);
+        cast_now(*burning.session, "Mage", 47,
+                 [&]
+                 {
+                     return aim_at_cell(*burning.session, {6, 5});
+                 });
+        const auto state = burning.session->snapshot();
+        return std::pair{100 - view_of(state, "Plain").hit_points,
+                         100 - view_of(state, "Ringed").hit_points};
+    };
+    const auto [plain, ringed] = burned(secret_game, 5, 105);
+    check(plain >= 5 && ringed == std::max(plain - 10, 5),
+          "Secret's ring takes 2 a die off the fireball's 5");
+    // The first seed whose 1d6 fireball burns for 1 or 2, and the burns.
+    const auto small_burns = [&](GoldBoxGame game)
+    {
+        for (std::uint64_t seed = 1; seed < 60; ++seed)
+        {
+            if (const auto burns = burned(game, 1, seed); burns.first <= 2)
+            {
+                return std::optional{burns};
+            }
+        }
+        return std::optional<std::pair<int, int>>{};
+    };
+    const auto secret_small = small_burns(secret_game);
+    check(secret_small && secret_small->second == 1, "Secret's ring leaves 1 of a die's 1 or 2");
+    const auto treasures_small = small_burns(GoldBoxGame::treasures_of_the_savage_frontier);
+    check(treasures_small && treasures_small->second == 0,
+          "Treasures' ring leaves nothing of a die's 1 or 2");
+
+    auto hound = creature(1000, 4);
+    hound.effects.push_back({original::canonical_effect(80, secret_game), 0, 0, false});
+    auto wearer = victim(100);
+    wearer.effects.push_back(ring(secret_game));
+    auto breathing = arrange_secret({{"Hound", rules::Side::opposition, {3, 3}, hound},
+                                     {"Wearer", rules::Side::party, {4, 3}, wearer}},
+                                    47);
+    ai_plays(
+        *breathing.session, "Hound",
+        [&]
+        {
+            return logged(*breathing.session, "{name} breathes fire.") > 0;
+        },
+        4);
+    check(logged(*breathing.session, "{name} breathes fire.") > 0 &&
+              view_of(breathing.session->snapshot(), "Wearer").hit_points == 100,
+          "A hell hound's ordinary fire does nothing to the ring's wearer");
+}
+
 // Secret's boots of speed leave both Armor Classes 2 better
 // (EffBootsOfSpeed): with the same dice, a blow that needs an 11 against the
 // bare hits more often than one that needs a 13 against the booted.
@@ -9512,6 +9593,7 @@ int main()
         the_kits_mummy_rots();
         the_kits_rangers_know_their_foes();
         the_kits_items_strike_as_the_kit_has_them();
+        the_ring_of_fire_resistance_guards_its_wearer();
         secret_boots_of_speed_guard_their_wearer();
         the_kits_monsters_differ_as_the_kit_has_them();
         dark_queen_elemental_and_weapon_defenses();
