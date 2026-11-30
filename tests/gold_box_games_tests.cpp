@@ -1600,8 +1600,13 @@ std::vector<RouteBeat> secret_earned_route(SecretProgress progress)
         sanctum.cure_first = true;
         sanctum.cure_to_full = true;
         sanctum.reloads_until_won = 1200;
-        sanctum.take_items = {
-            {"Girdle", "paladin 1"}, {"Bracers", "magic_user 6"}, {"Wand", "magic_user 6"}};
+        // The pile may hold a Black Circle wizard's Bracers AC 6 beside the
+        // Bracers AC 3, both unidentified alike: the magic-user takes both,
+        // and readies the AC 3 once the armoury names them.
+        sanctum.take_items = {{"Girdle", "paladin 1"},
+                              {"Bracers", "magic_user 6"},
+                              {"Bracers", "magic_user 6"},
+                              {"Wand", "magic_user 6"}};
         sanctum.expect_cell = script_cell(0x4C98, 255);
         beats.push_back(sanctum);
         town_recovery(true);
@@ -20227,10 +20232,13 @@ bool walk_census(GoldBoxGame game, bool route, CurseProgress progress = CursePro
                     }
                     return count;
                 };
+                // Secret's whole route too: the Dreadlord's guards may break
+                // the camp before the soul's chamber, and the party rests on
+                // until its haste and invisibility are memorized again.
                 const bool missing_plan =
-                    (game == GoldBoxGame::pools_of_darkness || second_bond || earned_secret ||
-                     earned_treasure || earned_champions || earned_death_knights ||
-                     earned_dark_queen) &&
+                    (game == GoldBoxGame::pools_of_darkness || second_bond ||
+                     game == GoldBoxGame::secret_of_the_silver_blades || earned_treasure ||
+                     earned_champions || earned_death_knights || earned_dark_queen) &&
                     keeps_preparation && a_night_first &&
                     (std::ranges::any_of(wanted_spells,
                                          [&](const std::string &wanted)
