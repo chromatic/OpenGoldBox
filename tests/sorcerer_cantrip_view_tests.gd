@@ -20,6 +20,12 @@ func settle() -> void:
 
 func press(path: String) -> void:
 	var button: Button = current_scene.get_node(path)
+	# A step the screen times (the dice roll) can take more than settle()'s
+	# frames on a loaded machine: wait for the control to come on.
+	for frame in range(300):
+		if not button.disabled:
+			break
+		await process_frame
 	require(not button.disabled, "Disabled control: " + path)
 	button.pressed.emit()
 	await settle()

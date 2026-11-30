@@ -9316,6 +9316,9 @@ std::vector<RouteBeat> treasure_earned_route()
     rescue_approach.reload_event = true;
     rescue_approach.reloads_until_won = 600;
     rescue_approach.keep_preparation = true;
+    // The guards passing (10,3) are fought with weapons, as on the return
+    // below: their fight otherwise spends the Minor Globe the door casts.
+    rescue_approach.sparing_spells_for = "HTOWER SORCSS";
     auto protection_at_door = rescue_approach;
     protection_at_door.ward_each_with = "protection_from_evil";
     protection_at_door.ward_members = rescuers;
