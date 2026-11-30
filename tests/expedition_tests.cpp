@@ -2821,6 +2821,60 @@ void flight_experience(const std::filesystem::path &directory)
     }
 }
 
+// After a won fight a hired NPC who is up takes its share of every kind of
+// coin first (postcbt.pas, NpcTreasureShare): its record's share count, of
+// shares that count one for each other member, and the game says so. A
+// hireling of New Phlan's hall (MON3CHA) with a share joins six fighters,
+// who beat one Slums orc guarding 140 gp and 13 pp.
+void npc_treasure_share(const std::filesystem::path &directory)
+{
+    for (const bool original_rules : {true, false})
+    {
+        auto party = original_rules ? original_fighters(directory) : create_party(directory).party;
+        const auto town =
+            por::RolfTourSession::load(directory, repository_encounters(), {}, game_monsters());
+        const auto &creatures = *town.resources()->creatures;
+        unsigned hireling = 0, weight = 0;
+        for (const unsigned record : {108U, 103U, 122U, 36U, 111U, 112U, 109U, 110U})
+        {
+            const auto found = creatures.find({3, static_cast<std::uint8_t>(record)});
+            if (found && (found->get().stored.npc_treasure_share & 7) != 0)
+            {
+                hireling = record;
+                weight = found->get().stored.npc_treasure_share & 7;
+                break;
+            }
+        }
+        check(weight > 0, "A hireling's record holds a treasure share");
+        auto companion = party->member(party->state().slots[0]).character;
+        companion.rename("Hireling");
+        (void)party->recruit("por:MON3CHA:" + std::to_string(hireling), std::move(companion), 70);
+
+        auto resources = std::make_shared<por::PhlanResources>(*town.resources()->districts.at(20));
+        resources->creatures = town.resources()->creatures;
+        auto &orc = resources->encounter_creatures.at(4);
+        orc.stored.wealth.fill(0);
+        orc.equipment.clear();
+        por::RolfTourSession site({}, program({11, 0, 4,   0, 1,  0, 4, 39, 0, 0, 0,   0,  0,
+                                               0,  0, 140, 0, 13, 0, 0, 0,  0, 0, 255, 36, 0}),
+                                  {}, 0x9914, {}, resources);
+        site.campaign_party(party);
+        settle_synthetic(site);
+        const auto before = party->state().wealth;
+        check(route_explore(site, por::ExplorationCommand::look),
+              "The guarded treasure's fight starts");
+        settle(site, party);
+        const unsigned shares = 6 + weight;
+        auto paid = before;
+        coins(paid, Coin::gold) += 140 - weight * (140 / shares);
+        coins(paid, Coin::platinum) += 13 - weight * (13 / shares);
+        check(party->state().wealth == paid &&
+                  site.snapshot().dialogue.find("Hireling takes a share of the treasure.") !=
+                      std::string::npos,
+              "A hired NPC takes its share of a won fight's coins, and says so");
+    }
+}
+
 // The original inn (ECL3:0, south of (4,11)) asks the chosen character for one platinum.
 void rest_at_inn(Expedition &trip)
 {
@@ -9867,6 +9921,7 @@ int main(int argc, char **argv)
             original_script_treasure_experience();
             original_inn(directory);
             flight_experience(directory);
+            npc_treasure_share(directory);
             std::cout << "Original-rules campaign tests passed\n";
             return 0;
         }

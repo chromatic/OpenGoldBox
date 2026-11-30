@@ -368,6 +368,12 @@ Departures from the original game's own rules, when OpenGoldBox plays by them
   away, the original's fight never ends. After a round in which the enemy did
   nothing that could change the fight, it breaks off, and the fight ends as
   when the enemy is lost from the scanners: outcome 1, no experience.
+- **The NPCs' share of the treasure** (2026-11-30). After a won fight in
+  *Pool of Radiance*, each NPC still up takes its record's share of every
+  kind of coin, as the original does. The original kept each share in a
+  byte, so a share of more than 255 coins came out as its remainder after
+  256; OpenGoldBox takes the whole share. This also plays under the SRD's
+  rules.
 
 ## Party and parley
 
