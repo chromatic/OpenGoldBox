@@ -2420,15 +2420,17 @@ void a_potion_heals_outside_a_fight()
           "The Potion of Healing heals 2d4+2");
 }
 
-// Darkness's protection scroll is usable before combat (viewchar.pas,
-// UseItem; spell table 95), at item level 12, and protects only its user.
+// Secret's and Darkness's protection scroll is usable before combat
+// (viewchar.pas, UseItem; spell table 95, cast anywhere), at item level 12,
+// and protects only its user. Secret's scroll is item type 38.
 void a_dragon_breath_scroll_protects_before_combat()
 {
-    for (const auto game :
-         {GoldBoxGame::pools_of_darkness, GoldBoxGame::treasures_of_the_savage_frontier})
+    for (const auto &[game, scroll_type] :
+         {std::pair<GoldBoxGame, std::uint8_t>{GoldBoxGame::secret_of_the_silver_blades, 38},
+          {GoldBoxGame::pools_of_darkness, 66},
+          {GoldBoxGame::treasures_of_the_savage_frontier, 66}})
     {
         std::vector<por::ItemTemplate> types(256);
-        constexpr std::uint8_t scroll_type = 66;
         types[scroll_type].class_restrictions = 0xFF;
         const std::shared_ptr<const rules::CharacterRules> creation =
             original::character_rules(original::default_aging, game);

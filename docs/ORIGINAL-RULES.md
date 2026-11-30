@@ -417,6 +417,9 @@ chosen by the game as *Curse*'s are. In progress (2026-11-13):
   (a hell hound's), and saves against fire 4 better, as the kit's,
   *Gateway*'s and *Pools of Darkness*'s ring does; *Treasures*' takes the 2
   a die one die at a time and lets small fire reach 0.
+- **The Scroll of Protection from Dragon Breath** (2026-11-30; `UseItem`)
+  may be read out of a fight, as in the 256-color games; its protection
+  lasts a minute a level, 12 at its item level (its spell table, row 95).
 - **The AI near clouds** (2026-11-14; `AiCanStep`): it balks at a step into a
   cloudkill when its movement is below 7, unless proof against poison and
   paralysis (its effect 99) or turned, and at a step into a stinking cloud

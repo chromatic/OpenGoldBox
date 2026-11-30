@@ -132,6 +132,9 @@ original has them (ORIGINAL-RULES.md, *Secret*'s combat):
   `opengold_original_combat_tests` strikes one in them.
 - Ring of Fire Resistance (61): the kit's ring, the fight's 661
   (`EffRingFireRes`). `opengold_original_combat_tests` burns its wearer.
+- Scroll of Protection from Dragon Breath (spell 95): readable out of a
+  fight; its protection lasts 12 minutes and into the next fight.
+  `opengold_original_creation_tests` reads it before one.
 
 Not yet: the Ring of Wizardry (81h), which doubles a magic-user's
 fifth-level spells while readied.

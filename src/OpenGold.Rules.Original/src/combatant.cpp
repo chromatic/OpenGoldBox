@@ -1438,9 +1438,7 @@ bool lasting_condition(const Effect &effect, GoldBoxGame game) noexcept
     const bool kit_rot = game == GoldBoxGame::unlimited_adventures &&
                          (code == rot || code == kit_rotting || code == charisma_rotted);
     const bool helpless_for_good = code == helpless && effect.minutes == 0;
-    // The 256-color games let a protection scroll be read before combat.
-    const bool breath_scroll =
-        (vga_engine(game) || game == GoldBoxGame::dark_queen_of_krynn) && code == 273;
+    const bool breath_scroll = breath_scroll_before_fights(game) && code == 273;
     const bool native_venom =
         game == GoldBoxGame::dark_queen_of_krynn &&
         (code == dark_queen_effect::venomed || code == dark_queen_effect::rot_recovery ||

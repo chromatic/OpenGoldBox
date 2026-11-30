@@ -822,6 +822,19 @@ const Spell *spell(int number, GoldBoxGame game) noexcept
         }();
         return &far_bolt;
     }
+    // Secret's Protection from Dragon Breath lasts a minute a caster level,
+    // as the 256-color games' does, not Curse's no time (its spell table, row 95).
+    constexpr int dragon_breath_protection = 195;
+    if (number == dragon_breath_protection && game == GoldBoxGame::secret_of_the_silver_blades)
+    {
+        static const Spell lasting = []
+        {
+            auto protection = *spell(dragon_breath_protection);
+            protection.minutes_per_level = 1;
+            return protection;
+        }();
+        return &lasting;
+    }
     if (game == GoldBoxGame::gateway_to_the_savage_frontier)
     {
         for (const auto &entry : gateway_rows)

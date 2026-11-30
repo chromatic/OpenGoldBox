@@ -3325,8 +3325,9 @@ bool OriginalModule::cursed_item(std::string_view item) const
 
 // Out of a fight the original's Potion of Healing heals 2d4+2, and Keoghtum's
 // Ointment takes poison away, else disease, else heals 1d4+8, as in one
-// (magic.pas). The 256-color games also allow their dragon-breath
-// protection scroll before a fight (viewchar.pas, UseItem).
+// (magic.pas). Secret and the 256-color games also allow their dragon-breath
+// protection scroll before a fight (viewchar.pas, UseItem; its spell may be
+// cast anywhere, castContext 2).
 bool OriginalModule::usable_outside_combat(std::string_view item) const
 {
     const auto power = item_power(item, content_.game);
@@ -3334,8 +3335,7 @@ bool OriginalModule::usable_outside_combat(std::string_view item) const
            (content_.game == GoldBoxGame::dark_queen_of_krynn &&
             (power == native_elixir_youth || power == 199 || power == 57 || power == 59 ||
              power == 197)) ||
-           ((vga_engine(content_.game) || content_.game == GoldBoxGame::dark_queen_of_krynn) &&
-            power == 195);
+           (breath_scroll_before_fights(content_.game) && power == 195);
 }
 
 void OriginalModule::drink_potion(const CharacterSheet &sheet, VitalState &state,
