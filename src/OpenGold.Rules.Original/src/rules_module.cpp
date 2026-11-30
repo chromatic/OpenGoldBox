@@ -2922,13 +2922,17 @@ void OriginalModule::temple_service(VitalState &state, const CharacterSheet &she
 // hits when its d20 is above 1 and the roll with the script's figure tops the
 // target's stored Armor Class (fxengine.pas, AttackRollNoAttacker); a saving
 // throw of the script's category and modifier avoids the damage
-// (RollSavingThrow); the damage takes a member down at 0 and kills it at -10.
+// (RollSavingThrow), counting the member's own effects as a fight's does
+// (condition 12: a luckstone, Shield, blindness, Constitution against
+// poison, spells and wands), from its items and the conditions it carries;
+// the damage takes a member down at 0 and kills it at -10.
 HazardAttackResult OriginalModule::hazard_attack(VitalState &state, const CharacterSheet &sheet,
                                                  std::span<const std::string> gear,
                                                  const HazardAttack &attack,
                                                  RandomState &random_state) const
 {
-    const auto c = character_combatant(sheet, readied(gear));
+    auto c = character_combatant(sheet, readied(gear));
+    std::ranges::copy(conditions_of(sheet, state), std::back_inserter(c.effects));
     HazardAttackResult result;
     result.armor_class = c.armor_class;
     result.hit = true;
@@ -2959,7 +2963,10 @@ HazardAttackResult OriginalModule::hazard_attack(VitalState &state, const Charac
     if (attack.original_save >= 0 && attack.original_save < 5)
     {
         const int roll = roll_die(random_state, 20);
-        result.save_total = roll + c.save_bonus + attack.original_save_modifier;
+        result.save_total =
+            roll + c.save_bonus +
+            detail::saving_throw_modifier(c, attack.original_save, attack.original_save_modifier, 0,
+                                          game_of(sheet.identity));
         result.saved =
             roll == 20 ||
             (roll > 1 &&
