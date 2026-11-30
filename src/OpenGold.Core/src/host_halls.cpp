@@ -314,10 +314,9 @@ void HallService::show_original_hall(TownServiceHost &host, std::vector<Message>
     }
     else
     {
-        // Pools of Darkness trains for nothing, and its hall names no price
-        // (chargen.pas, TrainingMenu).
-        if (dialogue.empty() &&
-            (host.game() == GoldBoxGame::pools_of_darkness || krynn_game(host.game())))
+        // Secret, Pools of Darkness and the Krynn games train for nothing,
+        // and their halls name no price (chargen.pas, TrainingMenu).
+        if (dialogue.empty() && opengold::original_training_fee(host.game()) == 0)
         {
             dialogue.push_back({"Who will train?", {}});
         }

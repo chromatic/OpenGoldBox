@@ -365,6 +365,16 @@ struct AmmunitionTypes
 // strength the points); and Spiritual Hammer (23), whose hammer goes with it.
 [[nodiscard]] bool lasting_condition(const Effect &effect, GoldBoxGame game) noexcept;
 
+// Whether the game lets its Scroll of Protection from Dragon Breath be read
+// outside a fight, its protection (273) lasting into the next: Secret's, the
+// 256-color games' and Dark Queen's (viewchar.pas, UseItem; their spell may be
+// cast anywhere).
+[[nodiscard]] constexpr bool breath_scroll_before_fights(GoldBoxGame game) noexcept
+{
+    return game == GoldBoxGame::secret_of_the_silver_blades || vga_engine(game) ||
+           game == GoldBoxGame::dark_queen_of_krynn;
+}
+
 // Spiritual Hammer's hammer as each game makes it (effhndlr.pas,
 // EffSpiritualHammer): a hammer +1 named "Spiritual Hammer", whose effect
 // byte is the spell's effect (23); Pool of Radiance's special byte names the

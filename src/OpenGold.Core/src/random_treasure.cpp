@@ -1,7 +1,9 @@
 #include "opengold/random_treasure.h"
 #include "opengold/authored_items.h"
+#include <algorithm>
 #include <array>
 #include <optional>
+#include <span>
 #include <stdexcept>
 
 namespace opengold::por
@@ -281,6 +283,34 @@ void write_scroll(GeneratedItem &item, const DieRoller &roll, GoldBoxGame game)
     }
 }
 
+// The generated item as the game's own record.
+ItemRecord encoded(const GeneratedItem &item, GoldBoxGame game)
+{
+    std::array<std::uint8_t, 63> raw{};
+    raw[46] = static_cast<std::uint8_t>(item.type);
+    raw[47] = static_cast<std::uint8_t>(item.name1);
+    raw[48] = static_cast<std::uint8_t>(item.name2);
+    raw[49] = static_cast<std::uint8_t>(item.name3);
+    raw[50] = static_cast<std::uint8_t>(item.plus);
+    raw[51] = static_cast<std::uint8_t>(item.plus_save);
+    raw[53] = static_cast<std::uint8_t>(item.hidden_names);
+    raw[55] = static_cast<std::uint8_t>(item.weight & 255);
+    raw[56] = static_cast<std::uint8_t>(item.weight >> 8);
+    raw[57] = static_cast<std::uint8_t>(item.count);
+    raw[58] = static_cast<std::uint8_t>(item.value & 255);
+    raw[59] = static_cast<std::uint8_t>((item.value >> 8) & 255);
+    for (unsigned n = 0; n < 3; ++n)
+    {
+        raw[60 + n] = static_cast<std::uint8_t>(item.effects[n]);
+    }
+    auto decoded = decode_items(raw, game);
+    if (!decoded || decoded->size() != 1)
+    {
+        throw std::runtime_error("Generated treasure item is not a valid record");
+    }
+    return std::move(decoded->front());
+}
+
 ItemRecord generate_item(unsigned type, const DieRoller &roll, GoldBoxGame game)
 {
     GeneratedItem item;
@@ -323,31 +353,368 @@ ItemRecord generate_item(unsigned type, const DieRoller &roll, GoldBoxGame game)
         item.value = p.value;
         item.effects = p.effects;
     }
-
-    std::array<std::uint8_t, 63> raw{};
-    raw[46] = static_cast<std::uint8_t>(item.type);
-    raw[47] = static_cast<std::uint8_t>(item.name1);
-    raw[48] = static_cast<std::uint8_t>(item.name2);
-    raw[49] = static_cast<std::uint8_t>(item.name3);
-    raw[50] = static_cast<std::uint8_t>(item.plus);
-    raw[51] = static_cast<std::uint8_t>(item.plus_save);
-    raw[53] = static_cast<std::uint8_t>(item.hidden_names);
-    raw[55] = static_cast<std::uint8_t>(item.weight & 255);
-    raw[56] = static_cast<std::uint8_t>(item.weight >> 8);
-    raw[57] = static_cast<std::uint8_t>(item.count);
-    raw[58] = static_cast<std::uint8_t>(item.value & 255);
-    raw[59] = static_cast<std::uint8_t>((item.value >> 8) & 255);
-    for (unsigned n = 0; n < 3; ++n)
-    {
-        raw[60 + n] = static_cast<std::uint8_t>(item.effects[n]);
-    }
-    auto decoded = decode_items(raw);
-    if (!decoded || decoded->size() != 1)
-    {
-        throw std::runtime_error("Generated treasure item is not a valid record");
-    }
-    return std::move(decoded->front());
+    return encoded(item, GoldBoxGame::pool_of_radiance);
 }
+
+// Secret of the Silver Blades' random treasure: its own odds (eclvm.pas,
+// EclTreasure) and items (money.pas, GenerateRandomItem), by its item types
+// and name words.
+namespace secret
+{
+// Secret's item types the generator treats apart.
+constexpr unsigned dart = 5, javelin = 7, quarrels = 12, staff_sling = 29, arrows = 30,
+                   leather_armor = 31, ring_mail = 32, scale_mail = 33, chain_mail = 34,
+                   banded_mail = 35, plate_mail = 36, shield = 37, magic_user_scroll = 39,
+                   cleric_scroll = 40, potion = 47, bracers = 50, wand = 52,
+                   giant_strength_potion = 53, ring_of_protection = 59, flail = 70, halberd = 71;
+
+// Secret's name words the generator writes.
+constexpr unsigned sling_word = 28, cleric_word = 38, scroll_word = 39, magic_user_word = 40,
+                   ring_word = 46, mail_word = 47, armor_word = 48, protection_word = 49,
+                   of_word = 90, one_spell_word = 100, ac_6_word = 107, plus_one_word = 111;
+
+// A die's faces up to `up_to` give `type`.
+struct Odds
+{
+    unsigned up_to, type;
+};
+
+unsigned pick(const DieRoller &roll, unsigned sides, std::span<const Odds> odds)
+{
+    const auto face = rolled(roll, sides);
+    return std::ranges::find_if(odds,
+                                [face](const Odds &odd)
+                                {
+                                    return face <= odd.up_to;
+                                })
+        ->type;
+}
+
+// Hammer, mace, flail, quarterstaff, staff sling.
+constexpr std::array<Odds, 5> blunt{{{2, 6}, {6, 8}, {8, flail}, {9, 15}, {10, staff_sling}}};
+constexpr std::array<Odds, 3> missiles{{{1, dart}, {2, quarrels}, {3, arrows}}};
+// Javelin, long bow, composite long bow, short bow, composite short bow,
+// sling, quarterstaff.
+constexpr std::array<Odds, 7> launchers{
+    {{3, javelin}, {6, 24}, {9, 22}, {12, 25}, {14, 23}, {17, 28}, {20, 15}}};
+// Long, broad, scimitar, bastard, short and two-handed swords.
+constexpr std::array<Odds, 6> swords{{{8, 18}, {13, 17}, {14, 13}, {15, 16}, {18, 19}, {20, 20}}};
+// Battle axe, dagger, morning star, military pick, spear, halberd.
+constexpr std::array<Odds, 6> hafted{{{1, 1}, {3, 4}, {5, 9}, {6, 10}, {7, 14}, {8, halberd}}};
+constexpr std::array<Odds, 6> armor{{{3, leather_armor},
+                                     {11, banded_mail},
+                                     {16, plate_mail},
+                                     {17, ring_mail},
+                                     {18, scale_mail},
+                                     {20, chain_mail}}};
+constexpr std::array<Odds, 4> wonders{
+    {{2, bracers}, {4, potion}, {5, wand}, {6, giant_strength_potion}}};
+
+unsigned weapon_type(const DieRoller &roll)
+{
+    const auto kind = rolled(roll, 100);
+    if (kind <= 20)
+    {
+        return pick(roll, 10, blunt);
+    }
+    if (kind <= 44)
+    {
+        return pick(roll, 3, missiles);
+    }
+    if (kind <= 60)
+    {
+        return pick(roll, 20, launchers);
+    }
+    return rolled(roll, 4) < 4 ? pick(roll, 20, swords) : pick(roll, 8, hafted);
+}
+
+unsigned item_type(const DieRoller &roll)
+{
+    const auto kind = rolled(roll, 100);
+    if (kind <= 31)
+    {
+        return weapon_type(roll);
+    }
+    if (kind <= 62)
+    {
+        return magic_user_scroll;
+    }
+    if (kind <= 70)
+    {
+        return cleric_scroll;
+    }
+    if (kind <= 80)
+    {
+        return shield;
+    }
+    if (kind <= 85)
+    {
+        return ring_of_protection;
+    }
+    if (kind <= 95)
+    {
+        return pick(roll, 20, armor);
+    }
+    return pick(roll, 6, wonders);
+}
+
+// Preset records (randItemW): three name words, weight, value and three
+// effects.
+constexpr std::array<PresetItem, 7> presets{{{95, 94, 53, 1, 400, {3, 99, 0}},
+                                             {80, 90, 53, 1, 550, {1, 59, 0}},
+                                             {95, 90, 53, 1, 200, {1, 62, 0}},
+                                             {92, 90, 53, 1, 225, {1, 57, 0}},
+                                             {98, 90, 51, 1, 5500, {30, 65, 0}},
+                                             {104, 90, 53, 1, 500, {1, 97, 0}},
+                                             {88, 90, 7, 20, 1500, {1, 60, 0}}}};
+constexpr std::size_t extra_healing = 0, giant_strength = 1, healing = 2, speed = 3,
+                      magic_missiles = 4, invisibility = 5, lightning_javelin = 6;
+
+// The spells a random scroll can hold, by level, as many of each level as
+// the generator's die has faces (spellsByLevel, clericSpellsByLevel).
+struct ScrollLevel
+{
+    unsigned faces;
+    std::array<unsigned, 11> spells;
+};
+
+constexpr std::array<ScrollLevel, 7> magic_user_levels{
+    {{10, {9, 10, 13, 16, 17, 19, 20, 14, 15, 12}},
+     {7, {29, 30, 31, 32, 33, 34, 35}},
+     {11, {45, 46, 48, 49, 50, 51, 52, 53, 54, 55, 47}},
+     {10, {81, 82, 83, 84, 85, 86, 87, 88, 89, 100}},
+     {4, {91, 92, 93, 94}},
+     {5, {111, 112, 113, 114, 110}},
+     {3, {115, 116, 117}}}};
+constexpr std::array<ScrollLevel, 6> cleric_levels{{{8, {1, 2, 3, 4, 5, 6, 7, 8}},
+                                                    {7, {22, 23, 24, 25, 26, 27, 28}},
+                                                    {8, {37, 38, 39, 40, 46, 42, 43, 44}},
+                                                    {6, {58, 66, 67, 68, 69, 70}},
+                                                    {6, {71, 72, 73, 74, 75, 76}},
+                                                    {2, {36, 56}}}};
+
+// A weapon's or armor's plus (RandomBonus): +1 on a d10's 1-6, +2 on 7-9, +3
+// on 10.
+int random_plus(const DieRoller &roll)
+{
+    const auto face = rolled(roll, 10);
+    return face <= 6 ? 1 : face <= 9 ? 2 : 3;
+}
+
+bool enchanted(unsigned type)
+{
+    return (type >= 1 && type <= shield) || type == bracers || type == ring_of_protection ||
+           type == flail || type == halberd;
+}
+
+unsigned item_weight(unsigned type, unsigned &count)
+{
+    switch (type)
+    {
+    case 1:
+    case 17:
+        return 75;
+    case 6:
+    case 14:
+    case 15:
+    case 23:
+    case 25:
+    case shield:
+    case staff_sling:
+        return 50;
+    case 9:
+        return 125;
+    case 8:
+    case 16:
+    case 24:
+        return 100;
+    case flail:
+    case leather_armor:
+        return 150;
+    case halberd:
+        return 175;
+    case 4:
+    case bracers:
+        return 10;
+    case dart:
+        count = 20;
+        return 5;
+    case 10:
+    case 18:
+        return 60;
+    case 22:
+        return 80;
+    case javelin:
+        return 20;
+    case 13:
+        return 40;
+    case 19:
+        return 35;
+    case 20:
+    case ring_mail:
+        return 250;
+    case scale_mail:
+        return 400;
+    case chain_mail:
+        return 300;
+    case banded_mail:
+        return 350;
+    case plate_mail:
+        return 450;
+    case 28:
+    case ring_of_protection:
+        return 1;
+    default:
+        count = 20;
+        return 4;
+    }
+}
+
+unsigned value_per_plus(unsigned type)
+{
+    switch (type)
+    {
+    case dart:
+    case quarrels:
+    case arrows:
+        return 50;
+    case shield:
+        return 1250;
+    case ring_mail:
+    case scale_mail:
+    case bracers:
+        return 1500;
+    case chain_mail:
+        return 1750;
+    case banded_mail:
+        return 2000;
+    case plate_mail:
+        return 2500;
+    default:
+        return 1000;
+    }
+}
+
+// A weapon, armor, bracers or a ring of protection, with its plus; a javelin
+// may be one of lightning instead.
+std::optional<std::size_t> add_plus(GeneratedItem &item, const DieRoller &roll)
+{
+    std::optional<std::size_t> preset;
+    item.plus = random_plus(roll);
+    const auto plus_word = static_cast<unsigned>(item.plus) + plus_one_word - 1;
+    if (item.type == staff_sling)
+    {
+        item.name3 = staff_sling;
+        item.name2 = sling_word;
+        item.name1 = plus_word;
+        item.hidden_names = 4;
+    }
+    else if (item.type == leather_armor || (item.type >= ring_mail && item.type <= plate_mail))
+    {
+        item.name3 = item.type;
+        item.name2 = item.type == leather_armor ? armor_word : mail_word;
+        item.name1 = plus_word;
+        item.hidden_names = 4;
+    }
+    else if (item.type == bracers)
+    {
+        item.plus = 4;
+        item.name3 = bracers;
+        item.name2 = of_word;
+        item.name1 = ac_6_word;
+    }
+    else if (item.type == ring_of_protection)
+    {
+        item.plus = 1;
+        item.plus_save = 1;
+        item.name3 = ring_word;
+        item.name2 = protection_word;
+        item.name1 = plus_one_word;
+    }
+    else
+    {
+        if (item.type == javelin && rolled(roll, 5) == 5)
+        {
+            preset = lightning_javelin;
+        }
+        item.name3 = item.type;
+        item.name2 = plus_word;
+    }
+    item.weight = item_weight(item.type, item.count);
+    item.value = static_cast<unsigned>(item.plus) * value_per_plus(item.type);
+    return preset;
+}
+
+// A scroll of d3 spells, each of a random level, worth 150 a level.
+void write_spells(GeneratedItem &item, const DieRoller &roll)
+{
+    const bool magic_user = item.type == magic_user_scroll;
+    const auto spells = rolled(roll, 3);
+    item.name1 = spells + one_spell_word - 1;
+    item.name2 = scroll_word;
+    item.name3 = magic_user ? magic_user_word : cleric_word;
+    item.plus = 1;
+    item.weight = 25;
+    // A magic-user's scroll hides its count of spells; a cleric's is known.
+    item.hidden_names = magic_user ? 4 : 0;
+    for (unsigned n = 0; n < spells; ++n)
+    {
+        const auto level = rolled(roll, magic_user ? 7 : 6);
+        const auto &spell_level =
+            magic_user ? magic_user_levels.at(level - 1) : cleric_levels.at(level - 1);
+        item.effects[n] = spell_level.spells.at(rolled(roll, spell_level.faces) - 1);
+        item.value += level * 150;
+    }
+}
+
+std::optional<std::size_t> potion_preset(const DieRoller &roll)
+{
+    const auto face = rolled(roll, 8);
+    return face <= 2 ? extra_healing : face <= 4 ? healing : face <= 6 ? speed : invisibility;
+}
+
+ItemRecord generate_item(unsigned type, const DieRoller &roll)
+{
+    GeneratedItem item;
+    item.type = type;
+    std::optional<std::size_t> preset;
+    if (enchanted(type))
+    {
+        preset = add_plus(item, roll);
+    }
+    else if (type == magic_user_scroll || type == cleric_scroll)
+    {
+        write_spells(item, roll);
+    }
+    else if (type == wand)
+    {
+        preset = magic_missiles;
+    }
+    else if (type == giant_strength_potion)
+    {
+        preset = giant_strength;
+    }
+    else if (type == potion)
+    {
+        preset = potion_preset(roll);
+    }
+    if (preset)
+    {
+        const auto &p = presets.at(*preset);
+        item.name1 = p.name1;
+        item.name2 = p.name2;
+        item.name3 = p.name3;
+        item.plus = 1;
+        item.plus_save = 0;
+        item.weight = p.weight;
+        item.count = 0;
+        item.value = p.value;
+        item.effects = p.effects;
+    }
+    return encoded(item, GoldBoxGame::secret_of_the_silver_blades);
+}
+} // namespace secret
+
 } // namespace
 
 std::vector<ItemRecord> random_treasure_items(unsigned count, const DieRoller &roll,
@@ -357,18 +724,57 @@ std::vector<ItemRecord> random_treasure_items(unsigned count, const DieRoller &r
     {
         throw std::runtime_error("Too many random treasure items");
     }
+    // Secret rolls its own tables; the other games roll Curse's, in Pool of
+    // Radiance's item types.
+    const bool secret_tables = game == GoldBoxGame::secret_of_the_silver_blades;
+    const auto table_game = secret_tables ? game : GoldBoxGame::pool_of_radiance;
+    const auto roll_type = [&]
+    {
+        return secret_tables ? secret::item_type(roll) : random_item_type(roll);
+    };
     std::vector<ItemRecord> items;
     for (unsigned n = 0; n < count; ++n)
     {
         // OpenGoldBox has no ammunition: an arrows or quarrels roll is rolled
         // again, so every other item keeps its share of the original's odds.
-        auto type = random_item_type(roll);
-        while (original_item::is_ammunition(static_cast<std::uint8_t>(type)))
+        auto type = roll_type();
+        while (original_item::is_ammunition(table_game, static_cast<std::uint8_t>(type)))
         {
-            type = random_item_type(roll);
+            type = roll_type();
         }
-        items.push_back(generate_item(type, roll, game));
+        items.push_back(secret_tables ? secret::generate_item(type, roll)
+                                      : generate_item(type, roll, game));
     }
     return items;
+}
+
+std::vector<Equipment> random_treasure(GoldBoxGame game, unsigned count, const DieRoller &roll,
+                                       std::span<const ItemTemplate> templates,
+                                       std::span<const std::string> words)
+{
+    std::vector<Equipment> treasure;
+    for (auto &record : random_treasure_items(count, roll, game))
+    {
+        Equipment item;
+        if (!templates.empty())
+        {
+            if (record.type >= templates.size())
+            {
+                throw std::runtime_error("Missing item template for generated treasure");
+            }
+            item.base = templates[record.type];
+        }
+        item.bonuses = equipment_bonuses(record, item.base);
+        // A game that renumbers its item types names its items by its words,
+        // not by Pool of Radiance's type names.
+        if (renumbers_item_types(game) && !words.empty())
+        {
+            item.decoded_name = item_name(record, words);
+            item.unidentified_name = item_name(record, words, record.hidden_name_words);
+        }
+        item.stored = std::move(record);
+        treasure.push_back(std::move(item));
+    }
+    return treasure;
 }
 } // namespace opengold::por

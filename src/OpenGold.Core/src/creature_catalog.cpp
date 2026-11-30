@@ -639,16 +639,10 @@ CreatureCatalog CreatureCatalog::load(const std::filesystem::path &directory, Go
                         equipment.base = (*templates)[item.type];
                         equipment.bonuses = equipment_bonuses(item, equipment.base);
                         equipment.stored = std::move(item);
-                        // Pools and Treasures number their types otherwise
-                        // than the generic labels. Name every monster item
-                        // by that game's own words, just as its shops do.
-                        const bool by_words =
-                            item_type_name(equipment.stored.type).empty() ||
-                            ((game == GoldBoxGame::death_knights_of_krynn ||
-                              game == GoldBoxGame::champions_of_krynn ||
-                              game == GoldBoxGame::pools_of_darkness ||
-                              game == GoldBoxGame::treasures_of_the_savage_frontier) &&
-                             !item_words.empty());
+                        // A game that renumbers its item types names every
+                        // monster item by its own words, just as its shops do.
+                        const bool by_words = item_type_name(equipment.stored.type).empty() ||
+                                              (renumbers_item_types(game) && !item_words.empty());
                         if (by_words && equipment.stored.stored_name.empty())
                         {
                             equipment.decoded_name = item_name(equipment.stored, item_words);

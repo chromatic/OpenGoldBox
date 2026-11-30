@@ -185,7 +185,7 @@ void VgaHost::open_vga_store(TourHost &tour, const EclRequest &request)
     }
     tour.choose_shopper();
     tour.read_character();
-    tour.shop_service().enter_shop(tour, request.id);
+    tour.shop_service().enter_shop(tour, request.id, std::nullopt);
 }
 
 bool VgaHost::vga_area_map(const TourHost &tour) const

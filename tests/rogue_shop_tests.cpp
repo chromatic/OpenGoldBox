@@ -850,6 +850,7 @@ void original_shop_checks(const std::filesystem::path &directory)
         {
             if (offering.archive.empty() ||
                 (offering.item_type < 128 && opengold::original_item::is_ammunition(
+                                                 opengold::GoldBoxGame::pool_of_radiance,
                                                  static_cast<std::uint8_t>(offering.item_type))))
             {
                 continue;

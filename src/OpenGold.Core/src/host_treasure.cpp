@@ -279,7 +279,7 @@ PendingLoot RolfTourSession::encounter_loot(unsigned area, std::vector<unsigned>
         for (auto &item : gear)
         {
             // There is no ammunition: a monster's arrows are not left behind.
-            if (item && !opengold::original_item::is_ammunition(item->stored.type))
+            if (item && !opengold::original_item::is_ammunition(game(), item->stored.type))
             {
                 loot.items.push_back(std::move(*item));
             }
@@ -341,7 +341,7 @@ void RolfTourSession::stage_treasure(const EclRequest &request)
         for (auto item : found->second)
         {
             // There is no ammunition, so a list's arrows and quarrels are not found.
-            if (opengold::original_item::is_ammunition(item.stored.type))
+            if (opengold::original_item::is_ammunition(game(), item.stored.type))
             {
                 continue;
             }
@@ -356,21 +356,10 @@ void RolfTourSession::stage_treasure(const EclRequest &request)
         {
             return machine_.host_random(request.id, sides) + 1;
         };
-        for (auto &record : random_treasure_items(items - 128, roll, game()))
+        for (auto &item :
+             random_treasure(game(), items - 128, roll, town_->item_templates, town_->item_words))
         {
-            Equipment item;
             item.index = loot.items.size();
-            const auto &templates = town_->item_templates;
-            if (!templates.empty())
-            {
-                if (record.type >= templates.size())
-                {
-                    throw EclError("Missing item template for generated treasure");
-                }
-                item.base = templates[record.type];
-            }
-            item.bonuses = equipment_bonuses(record, item.base);
-            item.stored = std::move(record);
             loot.items.push_back(std::move(item));
         }
     }
