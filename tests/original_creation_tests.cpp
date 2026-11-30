@@ -3515,6 +3515,14 @@ void scripts_read_the_save_and_movement_and_stone()
     check(por::check_party(*party, por::EclAddress{0x6C1B}, 0, GoldBoxGame::pool_of_radiance)[0] ==
               12,
           "CHECK PARTY reads the same movement");
+    check(por::member_movement(*party, fighter) == 12,
+          "An encounter's flight compares the original's movement, not twice it");
+    auto curse = std::make_shared<CampaignParty>(
+        original::rules_module(),
+        original::character_rules(original::default_aging, GoldBoxGame::curse_of_the_azure_bonds));
+    const auto curse_fighter = original_member(*curse, "fighter", "Tarl");
+    check(por::member_movement(*curse, curse_fighter) == 12,
+          "Every game's original-rules character moves 12, as its record holds it");
 
     // On a Look: SAVE 87h to the status; LOAD CHARACTER 128 stores the record.
     const auto stoning = synthetic_program({9, 0, 0x87, 1, 0x00, 0x6C, 10, 0, 128, 0});

@@ -324,20 +324,21 @@ unsigned thief_skill(const CampaignParty &party, MemberId id, unsigned field)
     }
 }
 
-// The member's current movement as the record holds it (0x11B): Pool of
-// Radiance's and Death Knights' original characters have the original's own
-// figure, five feet a point; otherwise 30 feet are the original's ordinary 12.
+} // namespace
+
+// Characters under the original rules (and every Death Knights character)
+// have the original's own figure, five feet a point; an SRD character's 30
+// feet are the original's ordinary 12.
 unsigned member_movement(const CampaignParty &party, MemberId id)
 {
     const auto &m = party.member(id);
     const auto &sheet = m.character.sheet();
-    const bool original_figure = pool_original(sheet) || original::game_of(sheet.identity) ==
-                                                             GoldBoxGame::death_knights_of_krynn;
+    const bool original_figure =
+        sheet.original || original::game_of(sheet.identity) == GoldBoxGame::death_knights_of_krynn;
     return m.vitals.dead || m.vitals.hit_points == 0
                ? 0
                : party.profile(id).movement_feet * (original_figure ? 1 : 2) / 5;
 }
-} // namespace
 
 namespace
 {
