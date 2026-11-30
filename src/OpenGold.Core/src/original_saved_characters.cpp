@@ -76,7 +76,7 @@ por::CharacterAppearance record_appearance(const por::CharacterRecord &record)
     look.combat_body = raw[at + 3];
     constexpr std::uint8_t short_icon = 1;
     look.icon_size = raw[at + 5] == short_icon ? por::IconSize::small : por::IconSize::regular;
-    constexpr std::array<std::size_t, 6> parts{1, 4, 5, 2, 3, 0};
+    static constexpr std::array<std::size_t, 6> parts{1, 4, 5, 2, 3, 0};
     for (std::size_t color = 0; color < parts.size(); ++color)
     {
         const auto pair = raw[at + 6 + color];

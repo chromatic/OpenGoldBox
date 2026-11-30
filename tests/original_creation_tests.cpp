@@ -1349,7 +1349,7 @@ std::vector<std::uint8_t> pool_record(std::string_view name, std::size_t class_s
     std::vector<std::uint8_t> record(285);
     record[0] = static_cast<std::uint8_t>(name.size());
     std::ranges::copy(name, record.begin() + 1);
-    constexpr std::array<std::uint8_t, 6> scores{17, 10, 13, 14, 15, 11};
+    static constexpr std::array<std::uint8_t, 6> scores{17, 10, 13, 14, 15, 11};
     std::ranges::copy(scores, record.begin() + 16);
     record[45] = 60 - 19; // THAC0 19
     record[46] = 7;       // human
@@ -1363,8 +1363,8 @@ std::vector<std::uint8_t> pool_record(std::string_view name, std::size_t class_s
     }
     record[177] = hit_points;
     // Portrait head and body, icon head and body, order, icon size, colors.
-    constexpr std::array<std::uint8_t, 12> look{3,    2,    4,    5,    0,    2,
-                                                0x91, 0xA2, 0xB3, 0xC4, 0xE6, 0xF7};
+    static constexpr std::array<std::uint8_t, 12> look{3,    2,    4,    5,    0,    2,
+                                                       0x91, 0xA2, 0xB3, 0xC4, 0xE6, 0xF7};
     std::ranges::copy(look, record.begin() + 187);
     return record;
 }
