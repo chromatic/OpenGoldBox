@@ -262,17 +262,18 @@ unsigned thief_skill(const CampaignParty &party, MemberId id, unsigned field)
     }
 }
 
-// Curse's record keeps the thief skills from 0xA5 in the original's order,
-// picking pockets first (its CheckParty and SpecialReadZ1): the Zhentil
-// Keep pickpocket asks for 0xA5 (ECL4:32 0x8A42).
-unsigned record_thief_skill(const CampaignParty &party, MemberId id, unsigned field)
+// A member's thief skill at Secret's or Curse's record byte `field` (A5h to
+// ACh), picking pockets first: the skill its sheet's original numbers hold, 0
+// for one with none.
+unsigned record_thief_skill(const CampaignParty &party, MemberId id, std::ptrdiff_t field)
 {
-    const auto &numbers = party.member(id).character.sheet().original;
-    if (!numbers)
+    const auto &sheet = party.member(id).character.sheet();
+    if (!sheet.original)
     {
         return 0;
     }
-    return static_cast<unsigned>(std::max(numbers->thief_skills.at(field - 0xA5), 0));
+    return static_cast<unsigned>(
+        std::max(sheet.original->thief_skills.at(static_cast<std::size_t>(field - 0xA5)), 0));
 }
 
 unsigned member_movement(const CampaignParty &party, MemberId id)
@@ -416,6 +417,12 @@ std::array<unsigned, 4> check_party(const CampaignParty &party, EclAddress attri
             return *values;
         }
     }
+    // Secret's and Curse's thief skill fields are their record's eight skills,
+    // from Pick Pockets at A5h (EclCheckParty): A7h is Find/Remove Traps; the
+    // Zhentil Keep pickpocket asks for A5h (ECL4:32 0x8A42).
+    const bool record_skill = (game == GoldBoxGame::secret_of_the_silver_blades ||
+                               game == GoldBoxGame::curse_of_the_azure_bonds) &&
+                              field >= 0xA5 && field <= 0xAC;
     const bool movement = attribute == EclAddress{0x6C1B} || (krynn_game(game) && field == 0x9F);
     if (effect || (!movement && (field < 0xA5 || field > 0xAC)))
     {
@@ -426,10 +433,9 @@ std::array<unsigned, 4> check_party(const CampaignParty &party, EclAddress attri
     {
         if (id)
         {
-            const unsigned value = movement ? member_movement(party, id)
-                                   : game == GoldBoxGame::curse_of_the_azure_bonds
-                                       ? record_thief_skill(party, id, field)
-                                       : thief_skill(party, id, field);
+            const unsigned value = movement       ? member_movement(party, id)
+                                   : record_skill ? record_thief_skill(party, id, field)
+                                                  : thief_skill(party, id, field);
             low = std::min(low, value);
             high = std::max(high, value);
             total += value;

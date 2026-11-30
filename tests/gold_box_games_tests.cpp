@@ -14,6 +14,7 @@
 #include "opengold/ecl.h"
 #include "opengold/ecl_address.h"
 #include "opengold/ecl_machine.h"
+#include "opengold/ecl_party_host.h"
 #include "opengold/formats.h"
 #include "opengold/coin_purse.h"
 #include "opengold/overland.h"
@@ -833,10 +834,6 @@ void curse_shops_scale_their_prices()
 {
     using namespace opengold;
     using por::TourPhase;
-    check(original::curse_shop_price(100, 8) == 50 && original::curse_shop_price(100, 1) == 6 &&
-              original::curse_shop_price(100, 0x80) == 800 &&
-              original::curse_shop_price(100, 3) == 100 && original::curse_shop_price(0, 0x20) == 2,
-          "Curse's seven scales divide or multiply the list price; any other asks it");
     const auto folder = test::installed_game_folder(GoldBoxGame::curse_of_the_azure_bonds);
     if (folder.empty())
     {
@@ -852,8 +849,7 @@ void curse_shops_scale_their_prices()
           "The Tilverton shop opens: " + session.snapshot().diagnostic);
     const auto item = session.shop_stock().front();
     const std::uint32_t value = std::max<std::uint32_t>(item.stored.value, 1);
-    check(session.script_variable(por::EclAddress{0x7F6D}) == 16 &&
-              session.shop_price(item) == value,
+    check(session.script_variable(por::EclAddress{0x7F6D}) == 16 && session.shop_price(0) == value,
           "Scale 16 asks the list price");
     check(session.leave_shop(session.snapshot().continue_ticket), "The party leaves the shop");
     (void)run_curse_script_on(session);
@@ -865,14 +861,12 @@ void curse_shops_scale_their_prices()
     test::TourAccess::set_variable(session, por::EclAddress{0x7F6D}, 0x40);
     test::TourAccess::run_from(session, 1, 0x83FE);
     (void)run_curse_script_on(session);
-    check(session.snapshot().phase == TourPhase::shopping &&
-              session.shop_price(session.shop_stock().front()) == value * 4,
+    check(session.snapshot().phase == TourPhase::shopping && session.shop_price(0) == value * 4,
           "Scale 40h asks four times the list price: phase " +
               std::to_string(static_cast<int>(session.snapshot().phase)) + ", scale " +
               std::to_string(session.script_variable(por::EclAddress{0x7F6D})) + ", price " +
-              (session.shop_stock().empty()
-                   ? std::string("none")
-                   : std::to_string(session.shop_price(session.shop_stock().front()))) +
+              (session.shop_stock().empty() ? std::string("none")
+                                            : std::to_string(session.shop_price(0))) +
               " of " + std::to_string(value));
     const auto before = party.purse_gold();
     check(session.buy(session.snapshot().continue_ticket, 0),
@@ -1626,13 +1620,16 @@ std::vector<RouteBeat> secret_earned_opening()
 {
     using D = opengold::por::MapDirection;
     std::vector<RouteBeat> beats;
+    // The armoury: banded mail for the four members the mayor's pile leaves
+    // without armor, a broad sword for the ranger and a mace for the second
+    // cleric, and a mirror each.
     RouteBeat shop{16,
                    14,
                    7,
                    D::north,
                    {"YES", "sell:LEATHER ARMOR@ranger 3", "sell:SCALE MAIL@cleric 5",
-                    "buy:SCALE ARMOR@paladin 2,ranger 3,cleric 4,cleric 5",
-                    "buy:BROAD SWORD@ranger 3", "buy:MORNING STAR@cleric 5", "buy:MIRROR"}};
+                    "buy:BANDED MAIL@paladin 2,ranger 3,cleric 4,cleric 5",
+                    "buy:BROAD SWORD@ranger 3", "buy:MACE@cleric 5", "buy:MIRROR"}};
     shop.step = true;
     shop.searching = false;
     beats.push_back(shop);
@@ -1880,11 +1877,22 @@ std::vector<RouteBeat> secret_earned_route(SecretProgress progress)
         beats.back().arrive_only = true;
         auto sanctum = RouteBeat{34, 13, 14, D::south, {"ATTACK", "YES"}};
         sanctum.arrive_only = true;
+        // The camps on the way may be broken and the hatchlings spend the
+        // magic-user's spells: the party rests for them by the pool.
+        sanctum.rest_first = true;
+        sanctum.rest_for_spells = true;
+        sanctum.memorize_first_of = prepare_beat.memorize_first_of;
         sanctum.cure_first = true;
         sanctum.cure_to_full = true;
         sanctum.reloads_until_won = 1200;
-        sanctum.take_items = {
-            {"Girdle", "paladin 1"}, {"Bracers", "magic_user 6"}, {"Wand", "magic_user 6"}};
+        // The pile may hold a Black Circle wizard's Bracers AC 6 beside the
+        // Bracers AC 3, both unidentified alike: the magic-user takes both,
+        // and readies the AC 3, when a play's pile held them, once the
+        // armoury names them.
+        sanctum.take_items = {{"Girdle", "paladin 1"},
+                              {"Bracers", "magic_user 6"},
+                              {"Bracers", "magic_user 6"},
+                              {"Wand", "magic_user 6"}};
         sanctum.expect_cell = script_cell(0x4C98, 255);
         beats.push_back(sanctum);
         town_recovery(true);
@@ -1893,8 +1901,8 @@ std::vector<RouteBeat> secret_earned_route(SecretProgress progress)
                                      "cure_serious_wounds"};
         recover.cast_after.clear();
         recover.ready_names = {{"Girdle of Giant Strength", "paladin 1"},
-                               {"Bracers AC 3", "magic_user 6"},
                                {"Wand of Lightning", "magic_user 6"}};
+        recover.ready_names_if_carried = {{"Bracers AC 3", "magic_user 6"}};
         beats.push_back(recover);
         for (auto at = first_hq_beat; at < beats.size(); ++at)
         {
@@ -3159,7 +3167,10 @@ const std::vector<RouteBeat> &secret_route()
                        {2, 15, D::west}},
                       true, false, false, {"BASH", "BASH", "BASH", "CASTLE"});
         // The Eastern Crevasses (script 82) to the Castle of the Twins' gate, which Oswulf's spirit
-        // opens to the bearer of his staff (script 96).
+        // opens to the bearer of his staff (script 96). The castle's guards
+        // may break a camp here at the Veteran's odds (4CF4h); a fight lost to
+        // them is played again, as a player reloads.
+        const auto crevasses = static_cast<std::ptrdiff_t>(route.size());
         walk_passages(
             route, 82,
             {{1, 11, D::east},   {2, 11, D::east},   {3, 11, D::north},  {3, 10, D::east},
@@ -3240,6 +3251,10 @@ const std::vector<RouteBeat> &secret_route()
              {12, 15, D::east},  {13, 15, D::east},  {14, 15, D::east},  {15, 15, D::north},
              {15, 14, D::north}, {15, 13, D::north}, {15, 12, D::north}},
             true);
+        for (auto beat = route.begin() + crevasses; beat != route.end(); ++beat)
+        {
+            beat->reload_event = true;
+        }
         route.push_back(step_beat(82, 15, 11, D::east, {"YES"}));
         // The Castle Entrance (script 96), where the castle's guards break
         // every camp: hurt from the crevasses, the party does not rest there
@@ -3401,20 +3416,19 @@ const std::vector<RouteBeat> &secret_route()
             {
                 beat.cast_after = {"mirror_image"};
             }
-            // The same again on the way to the soul's chamber: the party
-            // first camps where the Dreadlord fell for its spells again (the
-            // guards who come are fought), as a player rests before a known
-            // fight; only passing by, it would just Fix there (the castle's
-            // guards break its camps) and have neither spell left.
+            // Haste again on the way to the soul's chamber: the party first
+            // camps where the Dreadlord fell for its spells again (the guards
+            // who come are fought), as a player rests before a known fight;
+            // only passing by, it would just Fix there (the castle's guards
+            // break its camps) and have no Haste left. At the Veteran's odds
+            // (4CF4h) the guards often break that camp before the magic-user
+            // has Mass Invisibility again, so the chamber is fought without
+            // it, its fight played again with new dice as the others are.
             if (beat.map == 98 && beat.x == 2 && beat.y == 4)
             {
                 beat.rest_first = true;
                 beat.rest_for_spells = true;
                 beat.cast_after = {"haste"};
-            }
-            if (beat.map == 98 && beat.x == 2 && beat.y == 3)
-            {
-                beat.cast_after = {"mass_invisibility"};
             }
         }
         RouteBeat secret_door{98, 1, 3, D::north, {}};
@@ -9715,8 +9729,9 @@ void secret_opening_reaches_the_first_map()
     // C04Dh).
     const auto &snapshot = session.snapshot();
     // Priam, the mayor, welcomes the party and gives it what the town could
-    // gather (TREASURE with item list 18), then tells it where to go.
-    check(snapshot.phase == TourPhase::treasure && session.treasure_pile().size() == 12,
+    // gather (TREASURE with item list 18: twelve items, less its 30 Arrows +1,
+    // as there is no ammunition), then tells it where to go.
+    check(snapshot.phase == TourPhase::treasure && session.treasure_pile().size() == 11,
           "The mayor gives the party the town's equipment: " + diagnostics());
     check(session.leave_treasure(snapshot.continue_ticket), "The party leaves the pile");
     settle();
@@ -9782,6 +9797,166 @@ void secret_opening_reaches_the_first_map()
         check(session.choose(session.snapshot().continue_ticket, 0), "The words go on");
         settle();
     }
+}
+
+// Secret numbers its item types as Champions of Krynn does, not as Pool of
+// Radiance: its items that are not magic are named by its own words, as its
+// charhlp.pas PrintItemString names them. The Armoury's list (ITEM1 16) sells
+// leather armor, not Pool's spear, and a canary, not scale armor; the
+// monsters' gear is named the same way.
+void secret_names_its_plain_items()
+{
+    const auto folder =
+        opengold::test::installed_game_folder(GoldBoxGame::secret_of_the_silver_blades);
+    if (folder.empty())
+    {
+        std::cout << "Secret's files are not here; its items are not named.\n";
+        return;
+    }
+    const auto session = opengold::load_campaign(folder, GoldBoxGame::secret_of_the_silver_blades);
+    std::vector<std::string> armoury;
+    for (const auto &item : opengold::test::TourAccess::item_list(session, 16, 16))
+    {
+        armoury.push_back(item.label());
+    }
+    const std::vector<std::string> sold{"Leather Armor",   "Banded Mail", "Shield",
+                                        "Long Bow",        "Short Bow",   "Sling",
+                                        "Staff Sling",     "Mace",        "Quarter Staff",
+                                        "Arrow",           "Dart",        "Broad Sword",
+                                        "Silver Necklace", "Mirror",      "Cute Yellow Canary"};
+    std::string shown;
+    for (const auto &label : armoury)
+    {
+        shown += label + "; ";
+    }
+    check(armoury == sold, "The Armoury's list is named by Secret's words: " + shown);
+    const auto creatures =
+        opengold::por::CreatureCatalog::load(folder, GoldBoxGame::secret_of_the_silver_blades);
+    std::size_t named = 0;
+    for (const auto &[id, creature] : creatures.all())
+    {
+        for (const auto &item : creature.equipment)
+        {
+            check(!item.decoded_name.empty(),
+                  "A monster's item is named by Secret's words: " + item.label());
+            ++named;
+        }
+    }
+    check(named > 0, "Secret's monsters carry items");
+}
+
+// A TREASURE of random items rolls Secret's own tables and names its items by
+// Secret's words (eclvm.pas EclTreasure, money.pas GenerateRandomItem): a
+// long sword +2 that hides its plus, a cleric's scroll known at once.
+void secret_random_treasure_is_named()
+{
+    const auto folder =
+        opengold::test::installed_game_folder(GoldBoxGame::secret_of_the_silver_blades);
+    if (folder.empty())
+    {
+        std::cout << "Secret's files are not here; its random treasure is not named.\n";
+        return;
+    }
+    const auto session = opengold::load_campaign(folder, GoldBoxGame::secret_of_the_silver_blades);
+    std::vector<unsigned> rolls{10, 70, 1, 5, 8, 65, 2, 1, 3, 6, 2, 97, 3, 6};
+    std::size_t next = 0;
+    const opengold::por::DieRoller roll = [&](unsigned sides)
+    {
+        check(next < rolls.size() && rolls[next] <= sides, "Scripted roll fits its die");
+        return rolls[next++];
+    };
+    const auto items = opengold::test::TourAccess::random_treasure(session, 3, roll);
+    std::string shown;
+    for (const auto &item : items)
+    {
+        shown += item.label() + "; ";
+    }
+    check(items.size() == 3 && items[0].label() == "Long Sword (unidentified magic)" &&
+              items[1].label() == "Cler Scroll 2 Spells" &&
+              items[2].label() == "Potion (unidentified magic)",
+          "Secret's random items carry its words: " + shown);
+    auto sword = items[0];
+    sword.identify();
+    check(sword.label() == "Long Sword +2" && sword.bonuses.weapon_to_hit == 2,
+          "Identified, the sword shows its plus and hits as a long sword +2: " + sword.label());
+    auto potion = items[2];
+    potion.identify();
+    check(potion.label() == "Potion of Speed", "The potion is one of speed: " + potion.label());
+}
+
+// There is no ammunition (AMMO-UNLIMITED), known by each game's own item
+// types: the Armoury leaves out Secret's arrows (30) but sells its Sling (28),
+// which in Pool of Radiance's numbers would be quarrels.
+void secret_armoury_keeps_its_sling()
+{
+    using opengold::por::TourPhase;
+    const auto folder =
+        opengold::test::installed_game_folder(GoldBoxGame::secret_of_the_silver_blades);
+    if (folder.empty())
+    {
+        std::cout << "Secret's files are not here; its Armoury is not visited.\n";
+        return;
+    }
+    auto session = opengold::load_campaign(folder, GoldBoxGame::secret_of_the_silver_blades);
+    std::shared_ptr<const opengold::rules::CharacterRules> creation =
+        opengold::original::character_rules(opengold::original::default_aging,
+                                            GoldBoxGame::secret_of_the_silver_blades);
+    auto party = std::make_shared<opengold::CampaignParty>(
+        opengold::original::rules_module(
+            opengold::load_original_content(folder, GoldBoxGame::secret_of_the_silver_blades)),
+        creation);
+    opengold::CharacterCreator creator(creation, 70);
+    creator.select(opengold::rules::CreationField::race, "human");
+    creator.select(opengold::rules::CreationField::character_class, "fighter");
+    creator.name("Buyer");
+    opengold::test::walk_original_creation(creator, learned_first);
+    static_cast<void>(party->add_pc(creator.create_character()));
+    session.campaign_party(party);
+    const auto play_on = [&session]
+    {
+        for (int step = 0; step < 400; ++step)
+        {
+            const auto &s = session.snapshot();
+            if (s.phase == TourPhase::running)
+            {
+                session.advance(1.0);
+            }
+            else if (s.phase == TourPhase::awaiting_continue)
+            {
+                check(session.choose(s.continue_ticket, 0), "The words go on");
+            }
+            else if (s.phase == TourPhase::treasure)
+            {
+                check(session.leave_treasure(s.continue_ticket), "The party leaves the pile");
+            }
+            else
+            {
+                return;
+            }
+        }
+    };
+    play_on();
+    check(session.can_leave(), "The opening ends in New Verdigris");
+    opengold::test::TourAccess::place(session, {14, 8, opengold::por::MapDirection::north});
+    // The sign over the door, then the armourer, who asks whether the party
+    // buys; the first answer is yes.
+    for (int door = 0; door < 2 && session.snapshot().phase != TourPhase::shopping; ++door)
+    {
+        check(session.explore(opengold::por::ExplorationCommand::forward), "The party steps in");
+        play_on();
+    }
+    check(session.snapshot().phase == TourPhase::shopping,
+          "The Armoury opens: " + session.snapshot().dialogue);
+    std::string stock;
+    for (const auto &item : session.shop_stock())
+    {
+        stock += item.label() + "; ";
+    }
+    check(stock.find("Sling; ") != std::string::npos &&
+              stock.find("Staff Sling") != std::string::npos,
+          "The Armoury sells its slings: " + stock);
+    check(stock.find("Arrow") == std::string::npos, "The Armoury sells no arrows: " + stock);
+    (void)session.leave_shop(session.snapshot().continue_ticket);
 }
 
 // Secret's camp Fix (its camp.pas, CampFixMenu): the party rests only while
@@ -10076,6 +10251,411 @@ bool write_curse_hall_fixture(const char *fixture)
         fixture, opengold::encode_campaign(*party, &session,
                                            opengold::campaign_asset_identity(folder), curse));
     return true;
+}
+
+// Plays on through words and piles until the party may act again.
+void settle_secret_town(opengold::por::RolfTourSession &session)
+{
+    using opengold::por::TourPhase;
+    for (int step = 0; step < 400 && !session.can_leave(); ++step)
+    {
+        const auto &s = session.snapshot();
+        if (s.phase == TourPhase::running)
+        {
+            session.advance(1.0);
+        }
+        else if (s.phase == TourPhase::awaiting_continue)
+        {
+            check(session.choose(s.continue_ticket, 0), "The words go on");
+        }
+        else if (s.phase == TourPhase::treasure)
+        {
+            check(session.leave_treasure(s.continue_ticket), "The party leaves the pile");
+        }
+        else
+        {
+            break;
+        }
+    }
+}
+
+// A Secret party of the given classes, made under its original rules, that
+// has played the opening to New Verdigris.
+struct SecretTown
+{
+    opengold::por::RolfTourSession session;
+    std::shared_ptr<opengold::CampaignParty> party;
+    std::vector<opengold::MemberId> members;
+};
+
+std::optional<SecretTown> secret_party_in_town(const std::vector<std::string> &classes)
+{
+    using opengold::por::TourPhase;
+    const auto folder =
+        opengold::test::installed_game_folder(GoldBoxGame::secret_of_the_silver_blades);
+    if (folder.empty())
+    {
+        return std::nullopt;
+    }
+    SecretTown town{
+        opengold::load_campaign(folder, GoldBoxGame::secret_of_the_silver_blades), nullptr, {}};
+    std::shared_ptr<const opengold::rules::CharacterRules> creation =
+        opengold::original::character_rules(opengold::original::default_aging,
+                                            GoldBoxGame::secret_of_the_silver_blades);
+    town.party = std::make_shared<opengold::CampaignParty>(
+        opengold::original::rules_module(
+            opengold::load_original_content(folder, GoldBoxGame::secret_of_the_silver_blades)),
+        creation);
+    for (const auto &klass : classes)
+    {
+        opengold::CharacterCreator creator(creation,
+                                           80 + static_cast<unsigned>(town.members.size()));
+        creator.select(opengold::rules::CreationField::race, "human");
+        creator.select(opengold::rules::CreationField::character_class, klass);
+        creator.name(klass + " " + std::to_string(town.members.size() + 1));
+        opengold::test::walk_original_creation(creator, learned_first);
+        town.members.push_back(town.party->add_pc(creator.create_character()));
+    }
+    town.session.campaign_party(town.party);
+    settle_secret_town(town.session);
+    check(town.session.can_leave(), "The opening ends in New Verdigris");
+    return town;
+}
+
+// Secret's scripts read its play level, 4CF4h, for their odds: the Well's
+// step entry (ECL1:33 81B0h) sets the odds of a rest being interrupted to
+// 20 + 5 x the level. The original rules play the original's own Veteran, 2,
+// so they are 30.
+void secret_scripts_read_the_veteran_level()
+{
+    auto town = secret_party_in_town({"fighter"});
+    if (!town)
+    {
+        std::cout << "Secret's files are not here; its play level is not read.\n";
+        return;
+    }
+    opengold::test::TourAccess::run_from(town->session, 33, 0x81B0);
+    settle_secret_town(town->session);
+    const auto machine = opengold::test::TourAccess::machine(town->session);
+    check(machine.variable(opengold::por::EclAddress{0x4CF4}) == 2,
+          "Secret's scripts read the Veteran level");
+    check(machine.variable(opengold::por::EclAddress{0x7F7A}) == 30,
+          "The Well's rest odds are the Veteran's: " +
+              std::to_string(machine.variable(opengold::por::EclAddress{0x7F7A})));
+}
+
+// Answers YES to New Verdigris's question (its subroutine 9B20h: YES is the
+// first choice) and plays on until the shop opens.
+void open_secret_shop(SecretTown &town, std::uint32_t address)
+{
+    using opengold::por::TourPhase;
+    opengold::test::TourAccess::run_from(town.session, 16, address);
+    for (int step = 0; step < 100 && town.session.snapshot().phase != TourPhase::shopping; ++step)
+    {
+        const auto &s = town.session.snapshot();
+        if (s.phase == TourPhase::running)
+        {
+            town.session.advance(1.0);
+        }
+        else if (s.phase == TourPhase::awaiting_continue)
+        {
+            check(town.session.choose(s.continue_ticket, 0), "The shopkeeper is answered");
+        }
+        else
+        {
+            break;
+        }
+    }
+    check(town.session.snapshot().phase == TourPhase::shopping &&
+              !town.session.shop_stock().empty(),
+          "The shop opens: " + town.session.snapshot().dialogue);
+}
+
+// A Secret shop asks the price its script's level (7F6Dh) sets, as shop.pas
+// does: Marcus's men sell his trinkets at four times their value (level 40h),
+// the town's sale of his stash at their value (10h), and an item worth 0
+// costs 1. The bought item keeps its value.
+void secret_shops_ask_their_price_level()
+{
+    auto town = secret_party_in_town({"fighter"});
+    if (!town)
+    {
+        std::cout << "Secret's files are not here; its shops are not visited.\n";
+        return;
+    }
+    opengold::Purse rich{};
+    opengold::coins(rich, opengold::Coin::gold) = 1'000'000;
+    town->party->set_wealth(rich);
+    const auto worth = [](const opengold::por::Equipment &item)
+    {
+        return std::max<std::uint32_t>(item.stored.value, 1);
+    };
+    // Marcus's men, at his door (ECL1:16 87AFh).
+    open_secret_shop(*town, 0x87AF);
+    const auto &trinkets = town->session.shop_stock();
+    for (std::size_t n = 0; n < trinkets.size(); ++n)
+    {
+        check(town->session.shop_price(n) == 4 * worth(trinkets[n]),
+              "Marcus's men ask four times the value of " + trinkets[n].label());
+    }
+    const auto gold_before =
+        opengold::gold_value(town->party->state().wealth, town->party->coin_rates());
+    const auto bought = trinkets.front();
+    const auto asked = town->session.shop_price(0);
+    check(town->session.buy(town->session.snapshot().continue_ticket, 0),
+          "The fighter buys a trinket: " + town->session.snapshot().diagnostic);
+    check(opengold::gold_value(town->party->state().wealth, town->party->coin_rates()) ==
+              gold_before - asked,
+          "The trinket costs four times its value");
+    const auto &carried = town->party->member(town->members.front()).item_sources;
+    check(std::ranges::any_of(carried,
+                              [&](const auto &entry)
+                              {
+                                  return entry.second.label() == bought.label() &&
+                                         entry.second.stored.value == bought.stored.value;
+                              }),
+          "The bought trinket keeps its value");
+    check(town->session.leave_shop(town->session.snapshot().continue_ticket), "The party leaves");
+    settle_secret_town(town->session);
+    // The town's sale of the stash (ECL1:16 8959h).
+    open_secret_shop(*town, 0x8959);
+    const auto &stash = town->session.shop_stock();
+    for (std::size_t n = 0; n < stash.size(); ++n)
+    {
+        check(town->session.shop_price(n) == worth(stash[n]),
+              "The stash sells at the value of " + stash[n].label());
+    }
+}
+
+// Secret's SPELL only finds who has a spell memorized (its EclSpell): the
+// Headquarters' flame sphere asks for Dispel Magic before the player chooses
+// (ECL1:34 9CBAh) and spends nothing. Only when the cleric casts it does the
+// script clear that place in the cleric's spells (8E6Dh, then SAVE TABLE),
+// which spends that one spell.
+void secret_spell_finds_without_casting()
+{
+    auto town = secret_party_in_town({"cleric"});
+    if (!town)
+    {
+        std::cout << "Secret's files are not here; its SPELL is not asked.\n";
+        return;
+    }
+    auto &party = *town->party;
+    const auto cleric = town->members.front();
+    opengold::test::modify_to_the_highest(party, cleric);
+    for (int level = 0;
+         level < 6 && party.member(cleric).character.sheet().original->cleric_slots[2] == 0;
+         ++level)
+    {
+        party.award_experience(1'000'000, "test:dispel-" + std::to_string(level), cleric);
+        party.train_at_hall_level(cleric, 0xFFU, {});
+    }
+    check(party.member(cleric).character.sheet().original->cleric_slots[2] > 0,
+          "The cleric has third-level slots");
+    check(static_cast<bool>(party.rest()), "The cleric rests to pray");
+    party.choose_spells(
+        cleric, {{}, std::vector<std::string>{"cleric:dispel_magic", "cleric:cure_light_wounds"}});
+    const auto count = [&](std::string_view spell)
+    {
+        return std::ranges::count(party.memorized_spells(cleric), spell);
+    };
+    check(count("cleric:dispel_magic") == 1 && count("cleric:cure_light_wounds") == 1,
+          "The cleric has Dispel Magic and Cure Light Wounds memorized");
+    // The sphere rolls in: the script asks who has a Dispel Magic, then
+    // whether the party tries it (ECL1:34 8E2Bh).
+    using opengold::por::TourPhase;
+    opengold::test::TourAccess::run_from(town->session, 34, 0x8E2B);
+    for (int step = 0; step < 50 && town->session.snapshot().phase == TourPhase::running; ++step)
+    {
+        town->session.advance(1.0);
+    }
+    const auto &asking = town->session.snapshot();
+    check(asking.phase == TourPhase::awaiting_continue &&
+              asking.dialogue.find("DISPEL IT?") != std::string::npos,
+          "The party is asked whether it dispels the sphere: " + asking.dialogue +
+              asking.diagnostic);
+    check(count("cleric:dispel_magic") == 1, "Asking who has the spell spends none");
+    // YES: the cleric casts it.
+    check(town->session.choose(asking.continue_ticket, 0), "The party tries to dispel it");
+    settle_secret_town(town->session);
+    check(count("cleric:dispel_magic") == 0 && count("cleric:cure_light_wounds") == 1,
+          "Casting spends that Dispel Magic and no other spell: " +
+              town->session.snapshot().dialogue + town->session.snapshot().diagnostic);
+}
+
+// Derf heals the party after the staff by setting each member's Hit Points
+// to its maximum, cell 7C76h (ECL2:52 8B1Dh), which Secret's record serves
+// (its SpecialReadZ1).
+void secret_derf_heals_to_the_maximum()
+{
+    auto town = secret_party_in_town({"fighter", "cleric"});
+    if (!town)
+    {
+        std::cout << "Secret's files are not here; Derf does not heal.\n";
+        return;
+    }
+    auto &party = *town->party;
+    const auto fighter = town->members.front();
+    auto hurt = party.checkpoint();
+    for (auto &member : hurt.roster)
+    {
+        if (member.id == fighter)
+        {
+            member.vitals.hit_points = 1;
+        }
+    }
+    party.restore(std::move(hurt));
+    opengold::test::TourAccess::run_from(town->session, 52, 0x8B1D);
+    settle_secret_town(town->session);
+    check(party.member(fighter).vitals.hit_points == party.hit_point_maximum(fighter),
+          "Derf heals the fighter to its maximum: " +
+              std::to_string(party.member(fighter).vitals.hit_points) + " of " +
+              std::to_string(party.hit_point_maximum(fighter)) + " " +
+              town->session.snapshot().diagnostic);
+}
+
+// Secret's traps roll against the thief's Find/Remove Traps, its record's
+// cell 7CA7h (SpecialReadZ1 serves the eight skills from Pick Pockets at
+// 7CA5h), both as the current character's and in CHECK PARTY.
+void secret_traps_read_find_remove_traps()
+{
+    auto town = secret_party_in_town({"thief"});
+    if (!town)
+    {
+        std::cout << "Secret's files are not here; its traps are not read.\n";
+        return;
+    }
+    using opengold::original::ThiefSkill;
+    const auto thief = town->members.front();
+    const auto &skills = town->party->member(thief).character.sheet().original->thief_skills;
+    const auto traps = opengold::original::skill_chance(skills, ThiefSkill::find_remove_traps);
+    const auto locks = opengold::original::skill_chance(skills, ThiefSkill::open_locks);
+    check(traps != locks, "The thief's trap and lock skills differ");
+    // The current character's record, the thief alone in the party.
+    const auto machine = opengold::test::TourAccess::machine(town->session);
+    check(machine.variable(opengold::por::EclAddress{0x7CA7}) == static_cast<unsigned>(traps),
+          "The record's 7CA7h is Find/Remove Traps: " +
+              std::to_string(machine.variable(opengold::por::EclAddress{0x7CA7})));
+    // CHECK PARTY over the party (its field A7h in Pool of Radiance's numbering).
+    const auto found = opengold::por::check_party(*town->party, opengold::por::EclAddress{0x6BA7},
+                                                  0, GoldBoxGame::secret_of_the_silver_blades);
+    check(found[1] == static_cast<unsigned>(traps), "CHECK PARTY's best trap skill");
+}
+
+// A Secret member's status, cell 7D00h, takes the original's numbers (okay 1,
+// dead 3, unconscious 5, stone 7; 0 for no one), and a script's write of okay
+// makes the member okay and in play. Derf's healing after the staff
+// (ECL2:52 8B1Dh) skips only empty slots, so it raises the dead and the
+// stoned to their full Hit Points too.
+void secret_status_takes_the_original_values()
+{
+    auto town = secret_party_in_town({"fighter", "fighter", "fighter"});
+    if (!town)
+    {
+        std::cout << "Secret's files are not here; its statuses are not read.\n";
+        return;
+    }
+    auto &party = *town->party;
+    const auto fallen = town->members[0], dead = town->members[1], stoned = town->members[2];
+    auto hurt = party.checkpoint();
+    for (auto &member : hurt.roster)
+    {
+        if (member.id == fallen || member.id == dead)
+        {
+            member.vitals.hit_points = 0;
+        }
+        if (member.id == dead)
+        {
+            member.vitals.dead = true;
+        }
+        if (member.id == stoned)
+        {
+            member.vitals.description = std::string(opengold::original::stoned_description);
+        }
+    }
+    party.restore(std::move(hurt));
+    const auto status_of = [&](unsigned slot)
+    {
+        const auto record =
+            opengold::test::TourAccess::character_reply(town->session, opengold::PartySlot{slot});
+        const auto found = std::ranges::find(record.writes, opengold::por::EclAddress{0x7D00},
+                                             &opengold::por::EclMemoryWrite::address);
+        return found == record.writes.end() ? 255U : static_cast<unsigned>(found->value);
+    };
+    check(status_of(0) == 5 && status_of(1) == 3 && status_of(2) == 7 && status_of(3) == 0,
+          "The statuses are unconscious, dead, stone and no one: " + std::to_string(status_of(0)) +
+              " " + std::to_string(status_of(1)) + " " + std::to_string(status_of(2)) + " " +
+              std::to_string(status_of(3)));
+    opengold::test::TourAccess::run_from(town->session, 52, 0x8B1D);
+    settle_secret_town(town->session);
+    for (const auto id : town->members)
+    {
+        const auto &vitals = party.member(id).vitals;
+        check(!vitals.dead && vitals.description.empty() &&
+                  vitals.hit_points == party.hit_point_maximum(id),
+              "Derf brings " + party.member(id).character.sheet().name + " back whole: " +
+                  std::to_string(vitals.hit_points) + " " + town->session.snapshot().diagnostic);
+    }
+}
+
+// Secret's Hall of Training trains for nothing (its TrainingMenu takes no
+// money), so it names no fee: New Verdigris's hall (ECL1:16 8C8Ch) only asks
+// who will train.
+void secret_hall_names_no_fee()
+{
+    auto town = secret_party_in_town({"fighter"});
+    if (!town)
+    {
+        std::cout << "Secret's files are not here; its hall is not visited.\n";
+        return;
+    }
+    using opengold::por::TourPhase;
+    opengold::test::TourAccess::run_from(town->session, 16, 0x8C8C);
+    for (int step = 0; step < 50 && town->session.snapshot().phase == TourPhase::running; ++step)
+    {
+        town->session.advance(1.0);
+    }
+    const auto &hall = town->session.snapshot();
+    check(hall.dialogue.find("Who will train?") != std::string::npos &&
+              hall.dialogue.find("gp") == std::string::npos,
+          "The hall asks who will train and names no fee: " + hall.dialogue + hall.diagnostic);
+}
+
+// A Secret NPC joins as its record stands (AddCreatureToParty): Vala, freed
+// in the mines (ECL2:50 886Ch), with her record's 1,500,300 experience before
+// the awards that follow, and Sir Deric (ECL2:68 8168h) hurt, at 18 of his
+// 70 Hit Points.
+void secret_npcs_join_as_recorded()
+{
+    auto town = secret_party_in_town({"fighter"});
+    if (!town)
+    {
+        std::cout << "Secret's files are not here; its NPCs do not join.\n";
+        return;
+    }
+    auto &party = *town->party;
+    const auto joined = [&](std::string_view name) -> const opengold::PartyMember &
+    {
+        for (const auto &member : party.state().roster)
+        {
+            if (member.character.sheet().name == name)
+            {
+                return member;
+            }
+        }
+        throw std::runtime_error(std::string(name) + " did not join");
+    };
+    opengold::test::TourAccess::run_from(town->session, 50, 0x886C);
+    settle_secret_town(town->session);
+    const auto &vala = joined("Vala");
+    check(vala.experience >= 1'500'300,
+          "Vala joins with her record's experience: " + std::to_string(vala.experience));
+    opengold::test::TourAccess::run_from(town->session, 68, 0x8168);
+    settle_secret_town(town->session);
+    const auto &deric = joined("Sir Deric");
+    check(deric.vitals.hit_points == 18 && deric.character.sheet().hit_points == 70,
+          "Sir Deric joins at 18 of 70 Hit Points: " + std::to_string(deric.vitals.hit_points) +
+              " of " + std::to_string(deric.character.sheet().hit_points));
 }
 
 // Treasures' overland script (51) loads the map its cell 2EEh names and puts
@@ -20627,11 +21207,19 @@ bool walk_census(GoldBoxGame game, bool route, CurseProgress progress = CursePro
                     }
                     return count;
                 };
+                // Secret's whole route too: the Dreadlord's guards may break
+                // the camp before the soul's chamber, and the party rests on
+                // until its haste and invisibility are memorized again.
+                // A Secret beat's ward is wanted even where the route keeps
+                // no preparation: a broken camp before a dragon's lair rests
+                // on until every member can be warded.
+                const bool secret_ward_wanted =
+                    game == GoldBoxGame::secret_of_the_silver_blades && !ward_spell.empty();
                 const bool missing_plan =
-                    (game == GoldBoxGame::pools_of_darkness || second_bond || earned_secret ||
-                     earned_treasure || earned_champions || earned_death_knights ||
-                     earned_dark_queen) &&
-                    keeps_preparation && a_night_first &&
+                    (game == GoldBoxGame::pools_of_darkness || second_bond ||
+                     game == GoldBoxGame::secret_of_the_silver_blades || earned_treasure ||
+                     earned_champions || earned_death_knights || earned_dark_queen) &&
+                    (keeps_preparation || secret_ward_wanted) && a_night_first &&
                     (std::ranges::any_of(wanted_spells,
                                          [&](const std::string &wanted)
                                          {
@@ -21294,8 +21882,8 @@ bool walk_census(GoldBoxGame game, bool route, CurseProgress progress = CursePro
                         beat.map == 62 && beat.x == 21 && beat.y == 9 && name == "knight 2";
                     ready_type(sword_opening ? 19 : type, name);
                 }
-                const auto prepare_item =
-                    [&](const std::string &name, const std::string &holder, bool drink)
+                const auto prepare_item = [&](const std::string &name, const std::string &holder,
+                                              bool drink, bool required = true)
                 {
                     const auto member = std::ranges::find_if(
                         party->state().slots,
@@ -21314,6 +21902,10 @@ bool walk_census(GoldBoxGame game, bool route, CurseProgress progress = CursePro
                             return source.identified() &&
                                    source.label().find(name) != std::string::npos;
                         });
+                    if (item == items.end() && !required)
+                    {
+                        return;
+                    }
                     if (item == items.end())
                     {
                         for (const auto &entry : items)
@@ -21340,6 +21932,10 @@ bool walk_census(GoldBoxGame game, bool route, CurseProgress progress = CursePro
                 for (const auto &[name, holder] : beat.ready_names)
                 {
                     prepare_item(name, holder, false);
+                }
+                for (const auto &[name, holder] : beat.ready_names_if_carried)
+                {
+                    prepare_item(name, holder, false, false);
                 }
                 for (const auto &[name, holder] : beat.drink_names)
                 {
@@ -24199,8 +24795,19 @@ int main(int argc, char **argv)
         shared_map_saves_reload(GoldBoxGame::curse_of_the_azure_bonds);
         shared_map_saves_reload(GoldBoxGame::secret_of_the_silver_blades);
         secret_opening_reaches_the_first_map();
+        secret_names_its_plain_items();
+        secret_armoury_keeps_its_sling();
+        secret_random_treasure_is_named();
         secret_camp_fixes_the_party();
         (void)curse_camp_fixes_the_party();
+        secret_scripts_read_the_veteran_level();
+        secret_shops_ask_their_price_level();
+        secret_spell_finds_without_casting();
+        secret_derf_heals_to_the_maximum();
+        secret_traps_read_find_remove_traps();
+        secret_status_takes_the_original_values();
+        secret_hall_names_no_fee();
+        secret_npcs_join_as_recorded();
         the_font_has_eight_bytes_a_glyph();
         std::cout << "Gold Box games passed.\n";
     }

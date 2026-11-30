@@ -161,6 +161,19 @@ inline constexpr std::array<GoldBoxGame, 12> gold_box_games{
     return game == GoldBoxGame::death_knights_of_krynn || vga_engine(game);
 }
 
+// Whether the game numbers its item types otherwise than Pool of Radiance,
+// Curse and Gateway: Champions of Krynn's numbers, which Death Knights, Secret,
+// Treasures and Pools of Darkness keep (a long sword 18 for Pool's 36, arrows
+// 30 for Pool's 73). Such a game's items are named by its own words, magic or
+// not, never by Pool's type names (item_type_name).
+[[nodiscard]] constexpr bool renumbers_item_types(GoldBoxGame game) noexcept
+{
+    return game == GoldBoxGame::champions_of_krynn || game == GoldBoxGame::death_knights_of_krynn ||
+           game == GoldBoxGame::secret_of_the_silver_blades ||
+           game == GoldBoxGame::treasures_of_the_savage_frontier ||
+           game == GoldBoxGame::pools_of_darkness;
+}
+
 // The file of the game's item types: Gateway to the Savage Frontier names it
 // ITEMS.1.
 [[nodiscard]] constexpr std::string_view item_types_file(GoldBoxGame game) noexcept

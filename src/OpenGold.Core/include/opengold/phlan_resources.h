@@ -84,6 +84,8 @@ struct PhlanResources
     std::map<unsigned, VgaPaletteRange> picture_colors;
     // ITEMS templates, indexed by original item type, for generated treasure.
     std::vector<ItemTemplate> item_templates;
+    // The later games' item words, which name their generated treasure.
+    std::vector<std::string> item_words;
     std::vector<std::uint8_t> sprite_archive;
     // Native cross-disk sprites, decoded once on the root resources.
     std::map<unsigned, std::array<Image, 3>> shared_sprites;

@@ -2725,13 +2725,6 @@ std::uint32_t scaled_shop_price(std::uint32_t value, std::uint8_t scale) noexcep
     return price * scale / 16;
 }
 
-std::uint32_t curse_shop_price(std::uint32_t value, std::uint8_t scale) noexcept
-{
-    static constexpr std::array<std::uint8_t, 7> named_scales{1, 2, 4, 8, 0x20, 0x40, 0x80};
-    const bool named = std::ranges::find(named_scales, scale) != named_scales.end();
-    return scaled_shop_price(value, named ? scale : 0);
-}
-
 namespace
 {
 // The Realms games' rules; the functions read the game for the differences

@@ -2872,7 +2872,8 @@ void RolfTourView::refresh()
                                         : N_("{item} / {price} steel / cannot be equipped"))
                               : (usable ? N_("{item} / {price} gp")
                                         : N_("{item} / {price} gp / cannot be equipped")),
-                    {{"item", names[n]}, {"price", dax_session().shop_price(item)}}));
+                    {{"item", names[n]},
+                     {"price", static_cast<std::int64_t>(dax_session().shop_price(n))}}));
             }
         }
         else if (!s.host_choices.empty())
@@ -2920,8 +2921,9 @@ void RolfTourView::refresh()
         for (int row = 0; row < choices->get_item_count() && row < static_cast<int>(listed.size());
              ++row)
         {
-            const auto &item = listed[treasure ? static_cast<std::size_t>(row)
-                                               : shop_rows_.at(static_cast<std::size_t>(row))];
+            const auto index = treasure ? static_cast<std::size_t>(row)
+                                        : shop_rows_.at(static_cast<std::size_t>(row));
+            const auto &item = listed[index];
             // The theme's shop_item_* colors: dark red for an item the chosen
             // member cannot use fully, yellow for one the purse cannot pay for,
             // gray for armor or a shield that would not raise its Armor Class.
@@ -2931,7 +2933,7 @@ void RolfTourView::refresh()
                 any_unusable = true;
                 color = get_theme_color("shop_item_unusable", "OpenGoldPalette");
             }
-            else if (!treasure && dax_session().shop_price(item) > purse)
+            else if (!treasure && dax_session().shop_price(index) > purse)
             {
                 any_unaffordable = true;
                 color = get_theme_color("shop_item_unaffordable", "OpenGoldPalette");
@@ -2946,7 +2948,7 @@ void RolfTourView::refresh()
             {
                 choices->set_item_tooltip(
                     row, shop_item_hover(campaign_->preview(chosen, item), i18n::text(item.label()),
-                                         name, dax_session().shop_price(item), game));
+                                         name, dax_session().shop_price(index), game));
             }
         }
         std::vector<String> notes;

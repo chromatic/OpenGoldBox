@@ -289,8 +289,8 @@ class RolfTourSession final : private TourHost
 
     [[nodiscard]] const TownParty &party() const noexcept;
     [[nodiscard]] const std::vector<Equipment> &shop_stock() const noexcept;
-    // What the open shop asks for one of shop_stock() (ShopService::asking_price).
-    [[nodiscard]] std::uint32_t shop_price(const Equipment &item) const;
+    // What the open shop asks, in gold, for its item `item` of shop_stock().
+    [[nodiscard]] std::uint32_t shop_price(std::size_t item) const;
     // The items of the treasure the party stands at (TourPhase::treasure).
     [[nodiscard]] const std::vector<Equipment> &treasure_pile() const noexcept;
     [[nodiscard]] const std::vector<std::string> &script_diagnostics() const noexcept;
@@ -550,6 +550,8 @@ class RolfTourSession final : private TourHost
     // Whether a data/shops location's map is the one the party is on.
     [[nodiscard]] bool on_map(const std::string &archive, unsigned record) const override;
     void configure_town();
+    // Secret's own cells of the member at `slot` added to its record `reply`.
+    void add_secret_record(PartySlot slot, EclHostReply &reply) const;
     void synchronize_clock() override;
     // Moves the campaign clock on to a time a script instruction wrote into
     // the clock cells.

@@ -36,7 +36,9 @@ cells. A new game starts with script 17 on disk 2. One command is new:
 | 41h | AWARD EXPERIENCE | 2 |
 
 AWARD EXPERIENCE gives its second operand in experience to the whole party
-when its first is not 0, else to the selected character, saying so; each
+when its first is not 0, else to the selected character, saying so. The
+amount is a whole 16-bit word, as the original's EclAwardExperience reads it
+(a staff piece's 10,000, the giants' 30,000 and 60,000); each
 member's share is divided among its classes, and only members in play gain
 it. PROTECTION (3Ch) does nothing in *Secret*.
 
@@ -116,6 +118,54 @@ the 41 name bytes at the start of an item hold whatever was last built there,
 often not a name. OpenGoldBox reads the games after *Pool of Radiance* without
 them (`decode_items(bytes, game)`). `START.EXE` holds 123 name words, not 255.
 
+### What readied items do (2026-11-30)
+
+An item's special byte (its third effect byte) from 80h says what it does
+while readied (`viewchar.pas`, ToggleItemEffect). 80h lays the effect its
+second byte names (`granted_effect`); the cluebook's items play as the
+original has them (ORIGINAL-RULES.md, *Secret*'s combat):
+
+- Gauntlets of Ogre Power (83h): Strength 18/00 in fights; the Girdle of
+  Giant Strength (85h, second byte 5): 23 (`abilities_with_items`), in
+  fights, checks and on the sheet.
+  `opengold_original_combat_tests` readies them.
+- Boots of Speed (its effect 74): twice the movement, and both Armor
+  Classes 2 better as a blow is weighed (`EffBootsOfSpeed`).
+  `opengold_original_combat_tests` strikes one in them.
+- Ring of Fire Resistance (61): the kit's ring, the fight's 661
+  (`EffRingFireRes`). `opengold_original_combat_tests` burns its wearer.
+- Scroll of Protection from Dragon Breath (spell 95): readable out of a
+  fight; its protection lasts 12 minutes and into the next fight.
+  `opengold_original_creation_tests` reads it before one.
+- Stone of Good Luck (78): 1 better on every saving throw, a trap's or a
+  script's too. `opengold_original_creation_tests` saves against a trap
+  with it.
+
+Not yet: the Ring of Wizardry (81h), which doubles a magic-user's
+fifth-level spells while readied.
+
+### Random treasure
+
+A TREASURE whose item code is 80h + n gives n items rolled on *Secret*'s own
+tables (`eclvm.pas` EclTreasure, `money.pas` GenerateRandomItem), built with
+its own item types and named by its own words (`random_treasure.cpp`). A d100
+picks the kind: 1–31 a weapon (a second d100: 1–20 a hammer, mace, flail,
+quarterstaff or staff sling; 21–44 darts, quarrels or arrows; 45–60 a javelin,
+a bow, a sling or a quarterstaff; 61–100 three times in four a sword, else an
+axe, dagger, morning star, pick, spear or halberd), 32–62 a magic-user's
+scroll, 63–70 a cleric's scroll, 71–80 a shield, 81–85 a Ring of Protection
++1, 86–95 armor, 96–100 Bracers AC 6, a potion (extra healing, healing, speed
+or invisibility), a Wand of Magic Missiles or a Potion of Giant Strength. A
+weapon or armor is +1 (d10 1–6), +2 (7–9) or +3 (10), worth 1,000 gp a plus
+(more for shields and mail, 50 for missiles); a javelin is one of Lightning on
+a d5 of 5. A scroll holds d3 spells, each of a random level (magic-user 1–7,
+cleric 1–6), worth 150 gp a level. A weapon or armor hides its plus until
+identified, a potion what it is and a magic-user's scroll its number of
+spells; a cleric's scroll is known at once. Arrows and quarrels are rolled
+again (there is no ammunition). Before 2026-11-30 these treasures rolled
+*Curse*'s table in *Pool of Radiance*'s item types and named the items by
+*Pool*'s types.
+
 ## Walls
 
 The original draws every wall from one space of symbols: the 45 shared ones,
@@ -191,8 +241,9 @@ numbers are unique across the disks, as in *Curse*, so a script's disk is the
 
 There Priam, the mayor, welcomes the party, gives it what the town could
 gather (TREASURE: item list 18 of `ITEM1.DAX`, twelve items such as plate
-mail +1 and a Wand of Ice Storm, and 20 gems), and tells it of his house, the
-Black Circle and the teleporter to the Well of Knowledge.
+mail +1 and a Wand of Ice Storm, of which the party finds eleven, its 30
+Arrows +1 left out as there is no ammunition, and 20 gems), and tells it of
+his house, the Black Circle and the teleporter to the Well of Knowledge.
 
 `load_campaign(folder, GoldBoxGame::secret_of_the_silver_blades)` plays it
 with *Curse*'s loader (`campaign_session.cpp`), which differs only in the
@@ -205,9 +256,21 @@ scripts.
 `opengold_secret_earned_opening` uses creation's actual 200,000 XP per
 single-class PC, starting money and no granted equipment. Priam's real gift
 supplies the first magic arms, armor and ice-storm wand. The party sells its
-unused leather and scale magic armor for 400/412 gp, then buys the armory's
-actual scale armor, ordinary weapons and six mirrors. The store has no plate
-or shields; the earlier assisted route's starting loadout hid that gap.
+unused leather and scale magic armor for 400/412 gp, then buys at the
+armory banded mail for the four members without armor, a broad sword, a mace
+and six mirrors. The armory (`ITEM1` list 16) sells leather armor, banded
+mail, a shield, long and short bows, a sling and a staff sling, a mace, a
+quarterstaff, darts, a broad sword, a silver necklace, a mirror and a cute
+yellow canary (its arrows are left out: there is no ammunition); it has no
+plate.
+
+*Secret* numbers its item types as *Champions of Krynn* does, not as *Pool
+of Radiance*: its leather armor is type 31, where *Pool*'s 31 is a spear, and
+its canary 54, *Pool*'s scale armor. Every item, magic or not, is therefore
+named by *Secret*'s own words, in its shops, its treasure and its monsters'
+gear (`renumbers_item_types`), as *Death Knights*, *Treasures* and *Pools of
+Darkness* already were. Before 2026-11-30 the armory showed *Pool*'s names
+(spear, partisan, scale armor), and the route's "scale armor" bought canaries.
 
 The armory is entered from `(14,7)` north. Physical visits step in from
 outside: its script ejects the party when the service ends. Marcus's corridor
@@ -409,15 +472,41 @@ What *Secret*'s scripts need beyond *Curse*'s (found by walking every map):
   share is divided among its classes, with no bonus for its prime scores.
 - **ADD NPC** names a record of the one creature file, whatever the disk; a
   party already eight strong takes no one, as the original's
-  AddCreatureToParty adds no one.
+  AddCreatureToParty adds no one. The NPC joins as its record stands, with
+  the record's experience and current Hit Points: Vala with her 1,500,300
+  experience, Sir Deric hurt, at 18 of his 70 Hit Points.
 - **DAMAGE**: bit 10h of the first operand hurts a member who saves as much
   as one who fails (the whole party's D0h form).
 - **CHECK PARTY** asks whether a race is in the party (by *Secret*'s race
   numbers: elf 1, half-elf 2, dwarf 3, gnome 4, halfling 5, human 6), and for
   Charisma and class levels (the lowest and highest of those at least the
   second operand, and the average of all).
-- **SPELL** asks who has a cleric's (41) or a magic-user's (46) Dispel Magic
-  memorized; that member casts it.
+- **SPELL** only asks who has a spell memorized (the Headquarters asks for a
+  cleric's, 41, or a magic-user's, 46, Dispel Magic): it gives the spell's
+  place in that member's spells, or 255 for no one, and the member, and
+  casts nothing, as the original's EclSpell. When the player casts it, the
+  script clears that place in the member's spells (SAVE TABLE to 7C1Bh and
+  on), which spends that one spell.
+- **The current character's record** serves, beyond *Pool of Radiance*'s
+  cells, those of its own SpecialReadZ1 that the scripts read: Charisma
+  (7C19h, a parley's odds in the mines), the maximum Hit Points (7C76h, which
+  Derf heals everyone to after the staff) and the ranger level (7CD0h, the
+  crevasses' trail). Its thief skills are its own eight in Secret's order,
+  from Pick Pockets at 7CA5h, so 7CA7h, which the trapped chests, the mine's
+  trapdoor and the castle's traps roll against, is Find/Remove Traps (and so
+  is CHECK PARTY's A7h), not Open Locks. Its status (7D00h) takes the
+  original's numbers: okay 1, dead 3, unconscious 5, turned to stone 7, and
+  0 for a slot with no one, so a test of okay (1), as an illusion's, tells a
+  fallen member apart, and loops over the party skip only empty slots. A
+  script's write of okay makes the member okay and in play, raising the dead
+  and the stoned (its SpecialWriteZ1): Derf's healing after the staff
+  brings every member back whole. 7C9Eh, which the Dungeon's illusions read as a save, is
+  not one of them: the original leaves it unset.
+- **The play level** (4CF4h, the camp's Novice 0 to Champion 4) is Veteran,
+  2, a new game's level in the original (its GameInit) and the original's
+  own play, which the original rules play. The maps' scripts read it for the
+  odds of a rest being interrupted (the Well's are 20 + 5 x the level) and of
+  fleeing. It is set as each event starts, so an older save reads it too.
 - The colour-selector cells C059h and C05Fh (and C05Ah, which the original
   ignores) are stored with no effect yet.
 
@@ -445,6 +534,24 @@ map 49, so both maps are the Mines of Verdigris.
 
 New Verdigris's Temple of Gond heals the town's champions for nothing: its
 HealMenu takes no money, so every service costs 0.
+
+## The Hall of Training
+
+New Verdigris's Hall of Training trains for nothing, as the original's
+TrainingMenu takes no money, and it names no fee: it only asks who will
+train.
+
+## The shops
+
+A shop's script sets its price level in cell 7F6Dh before it opens, and each
+item costs its value scaled by that level, as the original's shop.pas has
+it: 10h asks the value, 20h, 40h and 80h twice, four and eight times it, and
+8, 4, 2 and 1 a half, a quarter, an eighth and a sixteenth. An item worth 0
+counts as worth 1. Marcus's men sell his trinkets at 40h, four times their
+value; the town's later sale of his stash asks 10h, their value. A bought
+item keeps its own value. A level outside these asks the value (the
+original's listing shows that, though its Buy leaves such a price unset; no
+script sets one).
 
 ## Rooms joined by passages
 
