@@ -2135,9 +2135,10 @@ String rest_notice(const std::string &resource, const std::string &text)
     {
         result = result.replace(String::utf8(source), i18n::text(source));
     }
-    // The parley's spokesman and the members lost in a flight are named.
+    // The parley's spokesman, the members lost in a flight and the NPCs who
+    // take their shares of a fight's treasure are named.
     const String speaks = " speaks for the party.", lost = " is left behind and lost.",
-                 gains = " gains experience.";
+                 gains = " gains experience.", shares = " takes a share of the treasure.";
     auto lines = result.split("\n");
     for (int n = 0; n < lines.size(); ++n)
     {
@@ -2152,6 +2153,12 @@ String rest_notice(const std::string &resource, const std::string &text)
             lines[n] =
                 i18n::format(N_("{name} is left behind and lost."),
                              {{"name", lines[n].substr(0, lines[n].length() - lost.length())}});
+        }
+        else if (lines[n].ends_with(shares))
+        {
+            lines[n] =
+                i18n::format(N_("{name} takes a share of the treasure."),
+                             {{"name", lines[n].substr(0, lines[n].length() - shares.length())}});
         }
         else if (lines[n].begins_with("The party rests ") && lines[n].ends_with(" minutes."))
         {
