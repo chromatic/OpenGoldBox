@@ -8869,6 +8869,20 @@ std::vector<RouteBeat> treasure_earned_route()
     RouteBeat inn = step_beat(16, 12, 2, D::north, {"YES"});
     inn.memorize_first_of = {"fireball"};
     beats.insert(boat, {temple, inn});
+    // Before Lord Geildarr's chamber the party climbs back to Llorkh for the
+    // temple and a night at the inn, then returns down the stairs: a camp
+    // in the Keep after Cortarra's fight draws its patrols, whose fights
+    // spend the Fireballs and the strength the Hosttower mages beside the
+    // giant skeleton call for.
+    const auto geildarr =
+        std::ranges::find_if(beats,
+                             [](const RouteBeat &beat)
+                             {
+                                 return beat.map == 17 && beat.x == 15 && beat.y == 4;
+                             });
+    check(geildarr != beats.end(), "The earned route reaches Lord Geildarr's chamber");
+    beats.insert(geildarr,
+                 {step_beat(17, 11, 10, D::west), temple, inn, step_beat(16, 9, 10, D::east)});
     // Follow the real river west from Llorkh. The assisted route's
     // waypoints skip most of this river and approach Secomber from land.
     const auto river = std::ranges::find_if(beats,
