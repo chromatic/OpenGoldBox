@@ -8,14 +8,17 @@
 #include "opengold/original_combat.h"
 #include "opengold/original.h"
 #include "opengold/original_content.h"
+#include "opengold/original_saved_characters.h"
 #include "opengold/original_spells.h"
 #include "installed_games.h"
 #include "original_creation_support.h"
 #include "test_support.h"
+#include <chrono>
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
 #include <iterator>
+#include <span>
 
 using namespace opengold;
 using opengold::test::check;
@@ -1291,6 +1294,229 @@ void a_pool_character_comes_to_curse()
         write_campaign_file(fixture,
                             encode_campaign(first, nullptr, campaign_asset_identity(game)));
     }
+}
+
+// A folder of saves for one check, removed after it.
+class SaveFolder
+{
+  public:
+    SaveFolder()
+        : path_(std::filesystem::temp_directory_path() /
+                ("opengold-original-saves-" +
+                 std::to_string(std::chrono::steady_clock::now().time_since_epoch().count())))
+    {
+        check(std::filesystem::create_directory(path_), "A save folder of its own");
+    }
+
+    ~SaveFolder()
+    {
+        std::error_code ignored;
+        std::filesystem::remove_all(path_, ignored);
+    }
+
+    SaveFolder(const SaveFolder &) = delete;
+    SaveFolder &operator=(const SaveFolder &) = delete;
+
+    [[nodiscard]] const std::filesystem::path &path() const noexcept
+    {
+        return path_;
+    }
+
+    void write(const std::string &name, std::span<const std::uint8_t> bytes) const
+    {
+        std::ofstream file(path_ / name, std::ios::binary);
+        file.write(reinterpret_cast<const char *>(bytes.data()),
+                   static_cast<std::streamsize>(bytes.size()));
+    }
+
+  private:
+    std::filesystem::path path_;
+};
+
+std::vector<std::uint8_t> file_bytes(const std::filesystem::path &path)
+{
+    std::ifstream file(path, std::ios::binary);
+    return {std::istreambuf_iterator<char>(file), {}};
+}
+
+// A Pool of Radiance character's 285-byte record as its SaveChar writes it
+// (types.pas, TCharRecord): a human of one class and level, with its
+// portrait, combat icon and the icon's colors.
+std::vector<std::uint8_t> pool_record(std::string_view name, std::size_t class_slot,
+                                      std::uint8_t level, std::uint32_t experience,
+                                      std::uint8_t hit_points, std::uint8_t npc = 0)
+{
+    std::vector<std::uint8_t> record(285);
+    record[0] = static_cast<std::uint8_t>(name.size());
+    std::ranges::copy(name, record.begin() + 1);
+    constexpr std::array<std::uint8_t, 6> scores{17, 10, 13, 14, 15, 11};
+    std::ranges::copy(scores, record.begin() + 16);
+    record[45] = 60 - 19; // THAC0 19
+    record[46] = 7;       // human
+    record[48] = 25;      // age
+    record[50] = hit_points;
+    record[132] = npc;
+    record[150 + class_slot] = level;
+    for (std::size_t at = 0; at < 4; ++at)
+    {
+        record[172 + at] = static_cast<std::uint8_t>(experience >> (8 * at));
+    }
+    record[177] = hit_points;
+    // Portrait head and body, icon head and body, order, icon size, colors.
+    constexpr std::array<std::uint8_t, 12> look{3,    2,    4,    5,    0,    2,
+                                                0x91, 0xA2, 0xB3, 0xC4, 0xE6, 0xF7};
+    std::ranges::copy(look, record.begin() + 187);
+    return record;
+}
+
+// An item record, readied, of a type and weight (no name: Curse's are
+// named by their words).
+std::array<std::uint8_t, 63> readied_item(std::uint8_t type, std::uint16_t weight)
+{
+    std::array<std::uint8_t, 63> raw{};
+    raw[46] = type;
+    raw[52] = 1;
+    raw[55] = static_cast<std::uint8_t>(weight & 0xFF);
+    raw[56] = static_cast<std::uint8_t>(weight >> 8);
+    return raw;
+}
+
+std::vector<por::ItemTemplate> item_types_of(const std::filesystem::path &folder, GoldBoxGame game)
+{
+    return *por::decode_item_templates(file_bytes(folder / "ITEMS"), game);
+}
+
+// The characters the original games saved, as Curse's Add Character takes
+// them (its LoadCharlist and LoadChar): Pool of Radiance's, saved alone or
+// in a saved game, come across as a Pool save's characters do; Curse's own
+// join as they were saved.
+void original_saved_characters_come_to_curse()
+{
+    const auto pool_folder = opengold::test::installed_game_folder(GoldBoxGame::pool_of_radiance);
+    const auto curse_folder =
+        opengold::test::installed_game_folder(GoldBoxGame::curse_of_the_azure_bonds);
+    if (pool_folder.empty() || curse_folder.empty())
+    {
+        std::cout << "Pool of Radiance's or Curse's files are not here; the original games' "
+                     "saved characters are not checked.\n";
+        return;
+    }
+    constexpr std::size_t cleric = 0, fighter = 2, paladin = 3;
+    constexpr std::uint8_t long_sword = 36, protection_from_evil = 8;
+
+    // Pool of Radiance's SAVE folder: Gareth saved alone with his items and
+    // an effect, saved game A's Elmira, and its NPC, whom the list leaves out.
+    const SaveFolder pool_saves;
+    pool_saves.write("GARETH.CHA", pool_record("GARETH", fighter, 2, 2001, 14));
+    pool_saves.write("gareth.itm", readied_item(long_sword, 60));
+    pool_saves.write("GARETH.SPC", std::array<std::uint8_t, 9>{protection_from_evil, 0, 0, 0xFF});
+    pool_saves.write("CHRDATA1.SAV", pool_record("ELMIRA", cleric, 1, 0, 6));
+    pool_saves.write("CHRDATA2.SAV", pool_record("SKUNK", fighter, 1, 0, 8, 0x80));
+    pool_saves.write("SAVGAMA.DAT", std::vector<std::uint8_t>(400));
+    const auto pool_saved = read_original_saved_characters(pool_saves.path(), pool_folder,
+                                                           GoldBoxGame::pool_of_radiance);
+    check(pool_saved.size() == 2 && pool_saved[0].creature.stored.name == "GARETH" &&
+              !pool_saved[0].saved_game && pool_saved[1].creature.stored.name == "ELMIRA" &&
+              pool_saved[1].saved_game == 'A',
+          "Pool of Radiance's saved character and saved game member are listed, its NPC not");
+    const auto &gareth = pool_saved[0];
+    check(gareth.creature.equipment.size() == 1 && gareth.creature.equipment[0].stored.readied() &&
+              gareth.creature.effects.size() == 1 &&
+              gareth.creature.effects[0].stored.code == protection_from_evil,
+          "A saved character's items and effects are read beside it");
+    check(gareth.appearance.portrait_head == 3 && gareth.appearance.combat_body == 5 &&
+              gareth.appearance.icon_size == por::IconSize::regular &&
+              gareth.appearance.colors[0][1] == 1 && gareth.appearance.colors[1][0] == 15,
+          "Its portrait, combat icon and colors are its record's");
+
+    std::shared_ptr<const rules::CharacterRules> pool_rules = original::character_rules();
+    original::Content pool_content;
+    pool_content.item_types = item_types_of(pool_folder, GoldBoxGame::pool_of_radiance);
+    CampaignParty pool_party(original::rules_module(pool_content), pool_rules);
+    const auto veteran = add_original_saved_character(pool_party, gareth);
+    const auto &veteran_member = pool_party.member(veteran);
+    check(veteran_member.experience == 2001 &&
+              veteran_member.character.sheet().original->class_levels[fighter] == 2 &&
+              veteran_member.character.sheet().hit_points == 14 &&
+              veteran_member.equipped.size() == 1,
+          "Pool of Radiance's rules take the record whole, its sword readied");
+
+    const auto curse_game = GoldBoxGame::curse_of_the_azure_bonds;
+    std::shared_ptr<const rules::CharacterRules> curse_rules =
+        original::character_rules(original::default_aging, curse_game);
+    original::Content curse_content;
+    curse_content.game = curse_game;
+    curse_content.item_types = item_types_of(curse_folder, curse_game);
+    CampaignParty brought(original::rules_module(curse_content), curse_rules);
+    const auto arrived = brought.member(brought.bring_across(veteran_member));
+    check(arrived.character.sheet().original->class_levels[fighter] == 2 &&
+              arrived.experience == 2001 && arrived.equipped.size() == 1 &&
+              brought.state().wealth[static_cast<std::size_t>(Coin::platinum)] == 300,
+          "Curse takes the Pool of Radiance character in as ConvertPoolRadPlayer does");
+
+    // The player's own Pool of Radiance SAVE folder: six saved alone, saved
+    // games A, B and J, and saved game A's NPC Skullcrusher, left out.
+    const auto real_pool = read_original_saved_characters(
+        original_save_folder(pool_folder), pool_folder, GoldBoxGame::pool_of_radiance);
+    const auto named = [&](std::string_view name)
+    {
+        return std::ranges::find(real_pool, name,
+                                 [](const auto &saved)
+                                 {
+                                     return saved.creature.stored.name;
+                                 });
+    };
+    if (real_pool.size() == 24 && named("DRAMENE") != real_pool.end())
+    {
+        const auto &dramene = *named("DRAMENE");
+        check(real_pool[0].creature.stored.name == "DANE BACKROCK" && !real_pool[0].saved_game &&
+                  dramene.saved_game == 'A' && dramene.creature.equipment.size() == 10 &&
+                  named("SKULLCRUSHER") == real_pool.end(),
+              "The player's Pool of Radiance saves are listed with their items, the NPC left out");
+        CampaignParty from_save(original::rules_module(pool_content), pool_rules);
+        const auto &saved_dramene =
+            from_save.member(add_original_saved_character(from_save, dramene));
+        const auto &came = brought.member(brought.bring_across(saved_dramene));
+        check(came.character.sheet().original->class_levels[fighter] == 6 &&
+                  came.experience == 38512 && !came.character.inventory().items().empty(),
+              "and a saved game's fighter comes to Curse with its levels, experience and items");
+    }
+    else
+    {
+        std::cout << "The player's Pool of Radiance saves are not the ones checked; only the "
+                     "made ones are.\n";
+    }
+
+    // Curse's own SAVE folder: saved games A and B, six each.
+    const auto curse_saved = read_original_saved_characters(original_save_folder(curse_folder),
+                                                            curse_folder, curse_game);
+    check(curse_saved.size() == 12 && curse_saved[0].creature.stored.name == "MATHEW" &&
+              curse_saved[0].saved_game == 'A' && curse_saved[6].saved_game == 'B' &&
+              curse_saved[2].creature.effects.size() == 3,
+          "Curse's saved games' twelve characters are listed, with their effects");
+    CampaignParty curse_party(original::rules_module(curse_content), curse_rules);
+    const auto mathew =
+        curse_party.member(add_original_saved_character(curse_party, curse_saved[0]));
+    check(mathew.character.sheet().name == "Mathew" &&
+              mathew.character.sheet().original->class_levels[paladin] == 5 &&
+              mathew.experience == 25000 && mathew.character.sheet().hit_points == 49 &&
+              curse_party.state().wealth[static_cast<std::size_t>(Coin::platinum)] == 300,
+          "A Curse character joins as it was saved, its platinum into the purse");
+    curse_party.award_experience(20000, "test:saved-paladin");
+    curse_party.train_at_hall_level(mathew.id, TrainingHall::fighters, {});
+    check(curse_party.member(mathew.id).character.sheet().original->class_levels[paladin] == 6,
+          "and trains on from its saved levels");
+
+    // A Curse character saved alone, its items in its .SWG.
+    const SaveFolder curse_saves;
+    curse_saves.write("MATHEW.GUY", file_bytes(curse_saved[0].record_file));
+    curse_saves.write("MATHEW.SWG", readied_item(long_sword, 60));
+    const auto alone = read_original_saved_characters(curse_saves.path(), curse_folder, curse_game);
+    check(alone.size() == 1 && !alone[0].saved_game && alone[0].creature.equipment.size() == 1,
+          "Curse's saved character is read with its items");
+    CampaignParty armed(original::rules_module(curse_content), curse_rules);
+    const auto knight = armed.member(add_original_saved_character(armed, alone[0]));
+    check(knight.equipped.size() == 1, "and joins with its sword readied");
 }
 
 // Curse's paladin is protected from evil and lays on hands once a day for 2
@@ -3395,6 +3621,7 @@ int main()
         secret_clerics_heal_in_camp();
         darkness_spells_in_camp();
         a_pool_character_comes_to_curse();
+        original_saved_characters_come_to_curse();
         curse_paladins_and_rangers();
         secret_rangers_memorize_their_spells();
         secret_characters_start_trained();

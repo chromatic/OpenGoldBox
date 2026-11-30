@@ -3,12 +3,16 @@ extends SceneTree
 # Curse's Add Character to Party, From Where: Pool, on the real party screen:
 # a Curse game under the original rules picks a Pool of Radiance save, sees its
 # characters with their classes and levels, and brings one in with its levels
-# and items, while the party's six PC positions last. Run by
+# and items, while the party's six PC positions last; From Where: Curse
+# brings in a character the original Curse saved (its SAVE folder's saved
+# games, found with Curse's files). Run by
 # tests/curse_from_pool.cmake with --pool-save=<a Pool of Radiance save under
 # the original rules>; --pool-game plays Pool of Radiance instead, whose party
 # screen does not offer it.
 
 const SAVE_NAME := "Pool veterans"
+const POOL_ORIGINAL := "Saved in the original Pool of Radiance"
+const CURSE_ORIGINAL := "Saved in the original Curse of the Azure Bonds"
 
 var pool_save := ""
 var pool_game := false
@@ -109,11 +113,13 @@ func run_checks() -> void:
 		print("Curse from Pool passed: Pool of Radiance's party screen does not offer it.")
 		quit(0)
 		return
+	require(from_pool.text == "Add from Pool or Curse", "The party screen offers Pool's and Curse's characters: " + from_pool.text)
 	await press(screen, "PartyPanel/FromPool")
 	var dialog: Window = screen.get_node("FromPoolModal")
-	require(dialog.visible, "Add from Pool of Radiance opens its dialog")
+	require(dialog.visible, "Add from Pool or Curse opens its dialog")
 	var saves: ItemList = dialog.get_node("Margin/Rows/Lists/SaveColumn/Saves")
-	require(rows(saves) == [SAVE_NAME], "The dialog lists the Pool of Radiance save: " + str(rows(saves)))
+	require(rows(saves) == [SAVE_NAME, POOL_ORIGINAL, CURSE_ORIGINAL],
+		"The dialog lists the Pool of Radiance save and the original games' saves: " + str(rows(saves)))
 	await pick(saves, 0)
 	var members: ItemList = dialog.get_node("Margin/Rows/Lists/MemberColumn/Members")
 	var shown := rows(members)
@@ -140,8 +146,41 @@ func run_checks() -> void:
 	var modify: Button = screen.get_node("PartyPanel/ActionRow1/Modify")
 	require(modify.visible and modify.disabled, "A character with experience cannot be modified")
 
-	# Five more fill the party's six PC positions; then the cleric cannot come.
-	for index in range(2, 7):
+	# The original Pool of Radiance saved six characters alone and three
+	# games (its saved game A's NPC left out): saved game A's Dramene comes
+	# as a Pool of Radiance save's characters do.
+	await pick(saves, 1)
+	var pool_originals := rows(members)
+	require(pool_originals.size() == 24 and pool_originals[0] == "Dane Backrock / Fighter / Level 1"
+		and pool_originals[6] == "Dramene / Fighter / Level 6, saved game A",
+		"The original Pool of Radiance's characters show with their classes and levels: " + str(pool_originals))
+	await pick(members, 6)
+	await press(dialog, "Margin/Rows/Buttons/Add")
+	require(roster.item_count == 2 and status.text == "Brought into the party.", "Dramene joins the party: " + status.text)
+	sheet = screen.get_node("PartyPanel/Sheet").get_parsed_text()
+	for text in ["Dramene", "Level 6", "XP 38512"]:
+		require(sheet.contains(text), "Dramene's sheet shows " + text + ":\n" + sheet)
+
+	# The original Curse saved two games of six, whose first member, Mathew,
+	# joins as he was saved.
+	await pick(saves, 2)
+	var originals := rows(members)
+	require(originals.size() == 12 and originals[0] == "Mathew / Paladin / Level 5, saved game A"
+		and originals[6].ends_with(", saved game B"),
+		"The original Curse's saved games' twelve characters show with their classes and levels: " + str(originals))
+	await pick(members, 0)
+	require(status.text == "Joins as it was saved: its levels, experience, spells, items and money.",
+		"A Curse character joins as it was saved: " + status.text)
+	await press(dialog, "Margin/Rows/Buttons/Add")
+	require(roster.item_count == 3, "Mathew joins the party")
+	sheet = screen.get_node("PartyPanel/Sheet").get_parsed_text()
+	for text in ["Mathew", "Paladin", "Level 5"]:
+		require(sheet.contains(text), "Mathew's sheet shows " + text + ":\n" + sheet)
+
+	# Three more of the Pool save fill the party's six PC positions; then the
+	# cleric cannot come.
+	await pick(saves, 0)
+	for index in range(2, 5):
 		await pick(members, index)
 		await press(dialog, "Margin/Rows/Buttons/Add")
 	require(roster.item_count == 6, "The party holds six characters: " + str(roster.item_count))
@@ -150,5 +189,5 @@ func run_checks() -> void:
 		"No one comes when the six PC positions are taken: " + status.text)
 	await press(dialog, "Margin/Rows/Buttons/Close")
 	require(not dialog.visible, "Close puts the dialog away")
-	print("Curse from Pool passed: the save's characters, their levels, the fighter brought in with its sword, and a full party.")
+	print("Curse from Pool passed: the save's characters, their levels, the fighter brought in with its sword, the original games' Dramene and Mathew, and a full party.")
 	quit(0)

@@ -898,8 +898,8 @@ if(OPENGOLD_BUILD_TESTS)
     endfunction()
     opengold_winner_bank_check(secret_from_curse CURSE SECRET "Add from Curse"
         "Add character from Curse of the Azure Bonds" -DNPC=ON)
-    opengold_winner_bank_check(winner_curse_from_pool POOLRAD CURSE "Add from Pool of Radiance"
-        "Add character from Pool of Radiance" -DNPC=ON)
+    opengold_winner_bank_check(winner_curse_from_pool POOLRAD CURSE "Add from Pool or Curse"
+        "Add character from Pool of Radiance or Curse" -DNPC=ON)
     opengold_winner_bank_check(winner_darkness_from_secret SECRET DARKNESS "Add from Secret"
         "Add character from Secret of the Silver Blades" -DNPC=ON)
     opengold_winner_bank_check(winner_treasure_from_gateway GATEWAY TREASURE "Add from Gateway"

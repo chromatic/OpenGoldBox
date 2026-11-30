@@ -93,7 +93,8 @@ func run_checks() -> void:
 	var title: Label = dialog.get_node("Margin/Rows/Title")
 	require(title.text == title_text, "The dialog names the earlier game: " + title.text)
 	var saves: ItemList = dialog.get_node("Margin/Rows/Lists/SaveColumn/Saves")
-	require(rows(saves) == ["Winning party (banked at the win)", SAVE_NAME], "The winning party comes first: " + str(rows(saves)))
+	# Curse also lists the original games' saved characters after the saves.
+	require(rows(saves).slice(0, 2) == ["Winning party (banked at the win)", SAVE_NAME], "The winning party comes first: " + str(rows(saves)))
 	var members: ItemList = dialog.get_node("Margin/Rows/Lists/MemberColumn/Members")
 	var status: Label = dialog.get_node("Margin/Rows/Status")
 	var add: Button = dialog.get_node("Margin/Rows/Buttons/Add")

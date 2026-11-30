@@ -1,4 +1,5 @@
-# Curse's Add Character from Pool of Radiance on the party screen
+# Curse's Add Character from Pool of Radiance and from the original games' saves
+# on the party screen
 # (curse_from_pool_tests.gd). Skipped unless Pool of Radiance's and Curse's
 # files are found (find_games.cmake).
 #
