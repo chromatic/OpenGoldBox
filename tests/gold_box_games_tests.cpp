@@ -1341,13 +1341,16 @@ std::vector<RouteBeat> secret_earned_opening()
 {
     using D = opengold::por::MapDirection;
     std::vector<RouteBeat> beats;
+    // The armoury: banded mail for the four members the mayor's pile leaves
+    // without armor, a broad sword for the ranger and a mace for the second
+    // cleric, and a mirror each.
     RouteBeat shop{16,
                    14,
                    7,
                    D::north,
                    {"YES", "sell:LEATHER ARMOR@ranger 3", "sell:SCALE MAIL@cleric 5",
-                    "buy:SCALE ARMOR@paladin 2,ranger 3,cleric 4,cleric 5",
-                    "buy:BROAD SWORD@ranger 3", "buy:MORNING STAR@cleric 5", "buy:MIRROR"}};
+                    "buy:BANDED MAIL@paladin 2,ranger 3,cleric 4,cleric 5",
+                    "buy:BROAD SWORD@ranger 3", "buy:MACE@cleric 5", "buy:MIRROR"}};
     shop.step = true;
     shop.searching = false;
     beats.push_back(shop);
@@ -1598,8 +1601,13 @@ std::vector<RouteBeat> secret_earned_route(SecretProgress progress)
         sanctum.cure_first = true;
         sanctum.cure_to_full = true;
         sanctum.reloads_until_won = 1200;
-        sanctum.take_items = {
-            {"Girdle", "paladin 1"}, {"Bracers", "magic_user 6"}, {"Wand", "magic_user 6"}};
+        // The pile may hold a Black Circle wizard's Bracers AC 6 beside the
+        // Bracers AC 3, both unidentified alike: the magic-user takes both,
+        // and readies the AC 3 once the armoury names them.
+        sanctum.take_items = {{"Girdle", "paladin 1"},
+                              {"Bracers", "magic_user 6"},
+                              {"Bracers", "magic_user 6"},
+                              {"Wand", "magic_user 6"}};
         sanctum.expect_cell = script_cell(0x4C98, 255);
         beats.push_back(sanctum);
         town_recovery(true);
@@ -9419,8 +9427,9 @@ void secret_opening_reaches_the_first_map()
     // C04Dh).
     const auto &snapshot = session.snapshot();
     // Priam, the mayor, welcomes the party and gives it what the town could
-    // gather (TREASURE with item list 18), then tells it where to go.
-    check(snapshot.phase == TourPhase::treasure && session.treasure_pile().size() == 12,
+    // gather (TREASURE with item list 18: twelve items, less its 30 Arrows +1,
+    // as there is no ammunition), then tells it where to go.
+    check(snapshot.phase == TourPhase::treasure && session.treasure_pile().size() == 11,
           "The mayor gives the party the town's equipment: " + diagnostics());
     check(session.leave_treasure(snapshot.continue_ticket), "The party leaves the pile");
     settle();
@@ -9486,6 +9495,166 @@ void secret_opening_reaches_the_first_map()
         check(session.choose(session.snapshot().continue_ticket, 0), "The words go on");
         settle();
     }
+}
+
+// Secret numbers its item types as Champions of Krynn does, not as Pool of
+// Radiance: its items that are not magic are named by its own words, as its
+// charhlp.pas PrintItemString names them. The Armoury's list (ITEM1 16) sells
+// leather armor, not Pool's spear, and a canary, not scale armor; the
+// monsters' gear is named the same way.
+void secret_names_its_plain_items()
+{
+    const auto folder =
+        opengold::test::installed_game_folder(GoldBoxGame::secret_of_the_silver_blades);
+    if (folder.empty())
+    {
+        std::cout << "Secret's files are not here; its items are not named.\n";
+        return;
+    }
+    const auto session = opengold::load_campaign(folder, GoldBoxGame::secret_of_the_silver_blades);
+    std::vector<std::string> armoury;
+    for (const auto &item : opengold::test::TourAccess::item_list(session, 16, 16))
+    {
+        armoury.push_back(item.label());
+    }
+    const std::vector<std::string> sold{"Leather Armor",   "Banded Mail", "Shield",
+                                        "Long Bow",        "Short Bow",   "Sling",
+                                        "Staff Sling",     "Mace",        "Quarter Staff",
+                                        "Arrow",           "Dart",        "Broad Sword",
+                                        "Silver Necklace", "Mirror",      "Cute Yellow Canary"};
+    std::string shown;
+    for (const auto &label : armoury)
+    {
+        shown += label + "; ";
+    }
+    check(armoury == sold, "The Armoury's list is named by Secret's words: " + shown);
+    const auto creatures =
+        opengold::por::CreatureCatalog::load(folder, GoldBoxGame::secret_of_the_silver_blades);
+    std::size_t named = 0;
+    for (const auto &[id, creature] : creatures.all())
+    {
+        for (const auto &item : creature.equipment)
+        {
+            check(!item.decoded_name.empty(),
+                  "A monster's item is named by Secret's words: " + item.label());
+            ++named;
+        }
+    }
+    check(named > 0, "Secret's monsters carry items");
+}
+
+// A TREASURE of random items rolls Secret's own tables and names its items by
+// Secret's words (eclvm.pas EclTreasure, money.pas GenerateRandomItem): a
+// long sword +2 that hides its plus, a cleric's scroll known at once.
+void secret_random_treasure_is_named()
+{
+    const auto folder =
+        opengold::test::installed_game_folder(GoldBoxGame::secret_of_the_silver_blades);
+    if (folder.empty())
+    {
+        std::cout << "Secret's files are not here; its random treasure is not named.\n";
+        return;
+    }
+    const auto session = opengold::load_campaign(folder, GoldBoxGame::secret_of_the_silver_blades);
+    std::vector<unsigned> rolls{10, 70, 1, 5, 8, 65, 2, 1, 3, 6, 2, 97, 3, 6};
+    std::size_t next = 0;
+    const opengold::por::DieRoller roll = [&](unsigned sides)
+    {
+        check(next < rolls.size() && rolls[next] <= sides, "Scripted roll fits its die");
+        return rolls[next++];
+    };
+    const auto items = opengold::test::TourAccess::random_treasure(session, 3, roll);
+    std::string shown;
+    for (const auto &item : items)
+    {
+        shown += item.label() + "; ";
+    }
+    check(items.size() == 3 && items[0].label() == "Long Sword (unidentified magic)" &&
+              items[1].label() == "Cler Scroll 2 Spells" &&
+              items[2].label() == "Potion (unidentified magic)",
+          "Secret's random items carry its words: " + shown);
+    auto sword = items[0];
+    sword.identify();
+    check(sword.label() == "Long Sword +2" && sword.bonuses.weapon_to_hit == 2,
+          "Identified, the sword shows its plus and hits as a long sword +2: " + sword.label());
+    auto potion = items[2];
+    potion.identify();
+    check(potion.label() == "Potion of Speed", "The potion is one of speed: " + potion.label());
+}
+
+// There is no ammunition (AMMO-UNLIMITED), known by each game's own item
+// types: the Armoury leaves out Secret's arrows (30) but sells its Sling (28),
+// which in Pool of Radiance's numbers would be quarrels.
+void secret_armoury_keeps_its_sling()
+{
+    using opengold::por::TourPhase;
+    const auto folder =
+        opengold::test::installed_game_folder(GoldBoxGame::secret_of_the_silver_blades);
+    if (folder.empty())
+    {
+        std::cout << "Secret's files are not here; its Armoury is not visited.\n";
+        return;
+    }
+    auto session = opengold::load_campaign(folder, GoldBoxGame::secret_of_the_silver_blades);
+    std::shared_ptr<const opengold::rules::CharacterRules> creation =
+        opengold::original::character_rules(opengold::original::default_aging,
+                                            GoldBoxGame::secret_of_the_silver_blades);
+    auto party = std::make_shared<opengold::CampaignParty>(
+        opengold::original::rules_module(
+            opengold::load_original_content(folder, GoldBoxGame::secret_of_the_silver_blades)),
+        creation);
+    opengold::CharacterCreator creator(creation, 70);
+    creator.select(opengold::rules::CreationField::race, "human");
+    creator.select(opengold::rules::CreationField::character_class, "fighter");
+    creator.name("Buyer");
+    opengold::test::walk_original_creation(creator, learned_first);
+    static_cast<void>(party->add_pc(creator.create_character()));
+    session.campaign_party(party);
+    const auto play_on = [&session]
+    {
+        for (int step = 0; step < 400; ++step)
+        {
+            const auto &s = session.snapshot();
+            if (s.phase == TourPhase::running)
+            {
+                session.advance(1.0);
+            }
+            else if (s.phase == TourPhase::awaiting_continue)
+            {
+                check(session.choose(s.continue_ticket, 0), "The words go on");
+            }
+            else if (s.phase == TourPhase::treasure)
+            {
+                check(session.leave_treasure(s.continue_ticket), "The party leaves the pile");
+            }
+            else
+            {
+                return;
+            }
+        }
+    };
+    play_on();
+    check(session.can_leave(), "The opening ends in New Verdigris");
+    opengold::test::TourAccess::place(session, {14, 8, opengold::por::MapDirection::north});
+    // The sign over the door, then the armourer, who asks whether the party
+    // buys; the first answer is yes.
+    for (int door = 0; door < 2 && session.snapshot().phase != TourPhase::shopping; ++door)
+    {
+        check(session.explore(opengold::por::ExplorationCommand::forward), "The party steps in");
+        play_on();
+    }
+    check(session.snapshot().phase == TourPhase::shopping,
+          "The Armoury opens: " + session.snapshot().dialogue);
+    std::string stock;
+    for (const auto &item : session.shop_stock())
+    {
+        stock += item.label() + "; ";
+    }
+    check(stock.find("Sling; ") != std::string::npos &&
+              stock.find("Staff Sling") != std::string::npos,
+          "The Armoury sells its slings: " + stock);
+    check(stock.find("Arrow") == std::string::npos, "The Armoury sells no arrows: " + stock);
+    (void)session.leave_shop(session.snapshot().continue_ticket);
 }
 
 // Secret's camp Fix (its camp.pas, CampFixMenu): the party rests only while
@@ -20475,10 +20644,13 @@ bool walk_census(GoldBoxGame game, bool route, CurseProgress progress = CursePro
                     }
                     return count;
                 };
+                // Secret's whole route too: the Dreadlord's guards may break
+                // the camp before the soul's chamber, and the party rests on
+                // until its haste and invisibility are memorized again.
                 const bool missing_plan =
-                    (game == GoldBoxGame::pools_of_darkness || second_bond || earned_secret ||
-                     earned_treasure || earned_champions || earned_death_knights ||
-                     earned_dark_queen) &&
+                    (game == GoldBoxGame::pools_of_darkness || second_bond ||
+                     game == GoldBoxGame::secret_of_the_silver_blades || earned_treasure ||
+                     earned_champions || earned_death_knights || earned_dark_queen) &&
                     keeps_preparation && a_night_first &&
                     (std::ranges::any_of(wanted_spells,
                                          [&](const std::string &wanted)
@@ -24032,6 +24204,9 @@ int main(int argc, char **argv)
         shared_map_saves_reload(GoldBoxGame::curse_of_the_azure_bonds);
         shared_map_saves_reload(GoldBoxGame::secret_of_the_silver_blades);
         secret_opening_reaches_the_first_map();
+        secret_names_its_plain_items();
+        secret_armoury_keeps_its_sling();
+        secret_random_treasure_is_named();
         secret_camp_fixes_the_party();
         secret_scripts_read_the_veteran_level();
         secret_shops_ask_their_price_level();

@@ -144,6 +144,28 @@ original has them (ORIGINAL-RULES.md, *Secret*'s combat):
 Not yet: the Ring of Wizardry (81h), which doubles a magic-user's
 fifth-level spells while readied.
 
+### Random treasure
+
+A TREASURE whose item code is 80h + n gives n items rolled on *Secret*'s own
+tables (`eclvm.pas` EclTreasure, `money.pas` GenerateRandomItem), built with
+its own item types and named by its own words (`random_treasure.cpp`). A d100
+picks the kind: 1–31 a weapon (a second d100: 1–20 a hammer, mace, flail,
+quarterstaff or staff sling; 21–44 darts, quarrels or arrows; 45–60 a javelin,
+a bow, a sling or a quarterstaff; 61–100 three times in four a sword, else an
+axe, dagger, morning star, pick, spear or halberd), 32–62 a magic-user's
+scroll, 63–70 a cleric's scroll, 71–80 a shield, 81–85 a Ring of Protection
++1, 86–95 armor, 96–100 Bracers AC 6, a potion (extra healing, healing, speed
+or invisibility), a Wand of Magic Missiles or a Potion of Giant Strength. A
+weapon or armor is +1 (d10 1–6), +2 (7–9) or +3 (10), worth 1,000 gp a plus
+(more for shields and mail, 50 for missiles); a javelin is one of Lightning on
+a d5 of 5. A scroll holds d3 spells, each of a random level (magic-user 1–7,
+cleric 1–6), worth 150 gp a level. A weapon or armor hides its plus until
+identified, a potion what it is and a magic-user's scroll its number of
+spells; a cleric's scroll is known at once. Arrows and quarrels are rolled
+again (there is no ammunition). Before 2026-11-30 these treasures rolled
+*Curse*'s table in *Pool of Radiance*'s item types and named the items by
+*Pool*'s types.
+
 ## Walls
 
 The original draws every wall from one space of symbols: the 45 shared ones,
@@ -219,8 +241,9 @@ numbers are unique across the disks, as in *Curse*, so a script's disk is the
 
 There Priam, the mayor, welcomes the party, gives it what the town could
 gather (TREASURE: item list 18 of `ITEM1.DAX`, twelve items such as plate
-mail +1 and a Wand of Ice Storm, and 20 gems), and tells it of his house, the
-Black Circle and the teleporter to the Well of Knowledge.
+mail +1 and a Wand of Ice Storm, of which the party finds eleven, its 30
+Arrows +1 left out as there is no ammunition, and 20 gems), and tells it of
+his house, the Black Circle and the teleporter to the Well of Knowledge.
 
 `load_campaign(folder, GoldBoxGame::secret_of_the_silver_blades)` plays it
 with *Curse*'s loader (`campaign_session.cpp`), which differs only in the
@@ -233,9 +256,21 @@ scripts.
 `opengold_secret_earned_opening` uses creation's actual 200,000 XP per
 single-class PC, starting money and no granted equipment. Priam's real gift
 supplies the first magic arms, armor and ice-storm wand. The party sells its
-unused leather and scale magic armor for 400/412 gp, then buys the armory's
-actual scale armor, ordinary weapons and six mirrors. The store has no plate
-or shields; the earlier assisted route's starting loadout hid that gap.
+unused leather and scale magic armor for 400/412 gp, then buys at the
+armory banded mail for the four members without armor, a broad sword, a mace
+and six mirrors. The armory (`ITEM1` list 16) sells leather armor, banded
+mail, a shield, long and short bows, a sling and a staff sling, a mace, a
+quarterstaff, darts, a broad sword, a silver necklace, a mirror and a cute
+yellow canary (its arrows are left out: there is no ammunition); it has no
+plate.
+
+*Secret* numbers its item types as *Champions of Krynn* does, not as *Pool
+of Radiance*: its leather armor is type 31, where *Pool*'s 31 is a spear, and
+its canary 54, *Pool*'s scale armor. Every item, magic or not, is therefore
+named by *Secret*'s own words, in its shops, its treasure and its monsters'
+gear (`renumbers_item_types`), as *Death Knights*, *Treasures* and *Pools of
+Darkness* already were. Before 2026-11-30 the armory showed *Pool*'s names
+(spear, partisan, scale armor), and the route's "scale armor" bought canaries.
 
 The armory is entered from `(14,7)` north. Physical visits step in from
 outside: its script ejects the party when the service ends. Marcus's corridor

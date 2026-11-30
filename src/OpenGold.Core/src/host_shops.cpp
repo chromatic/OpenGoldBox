@@ -90,7 +90,9 @@ void ShopService::shops(const PhlanResources *town, std::vector<opengold::ShopSi
         for (const auto &offering : site.offerings)
         {
             // A record may still list arrows or quarrels; there is no ammunition.
+            // New Phlan's records number their items as Pool of Radiance.
             if (offering.item_type < 128 && opengold::original_item::is_ammunition(
+                                                opengold::GoldBoxGame::pool_of_radiance,
                                                 static_cast<std::uint8_t>(offering.item_type)))
             {
                 continue;
