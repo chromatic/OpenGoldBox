@@ -477,9 +477,9 @@ in the game: answering YES at a hall lists its services in the dialogue
   Wight and the Large Scorpion keep the original's Hit Points (23 and 10, the
   latter on the Giant Scorpion's stat block). Only a Rogue in Light or no
   armor can climb down the dry well, with a Strength (Athletics) check, where
-  the original rolled a thief's climb-walls chance. The clerk pays Cadorna's
-  20 gems for the family treasure brought back sealed, which the cluebook
-  promises but the original's scripts never set.
+  the original rolled a thief's climb-walls chance. (Cadorna's 20 gems for
+  the sealed box are the original's own: the watch at the west gate takes the
+  box and the clerk pays.)
   [CADORNA-1](SRD-DECISIONS.md#cadorna-1-2026-10-24-the-cadorna-textile-house).
 - **Mendor's Library** (2026-10-24). Its monsters are SRD stat blocks with the
   original's Hit Points; the Spectre drains Hit Point maximums instead of
