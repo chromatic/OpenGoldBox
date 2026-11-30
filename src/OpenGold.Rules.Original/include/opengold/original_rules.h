@@ -136,6 +136,14 @@ using ClassLevels = std::array<int, class_slot_count>;
     return levels[static_cast<std::size_t>(slot)];
 }
 
+// The levels a character's powers count by: its current classes', and a
+// human's earlier class's too once its new class has passed the highest
+// level it had at its change of class (classcal.pas, EarlierClassActive).
+// Its earlier levels are 0 when it never changed class.
+[[nodiscard]] ClassLevels active_class_levels(const ClassLevels &current,
+                                              const ClassLevels &earlier, int level_at_change);
+[[nodiscard]] ClassLevels active_class_levels(const rules::CharacterSheet::Original &numbers);
+
 // The classes a profession holds levels in.
 [[nodiscard]] std::span<const ClassSlot> classes_of(Profession profession);
 // A class's stable ID ("magic_user"), as sheets list the classes of their levels.
@@ -177,6 +185,19 @@ struct AbilityLimits
 // What the race adds to each 3d6 roll. The original's creation never applied
 // these (a bug, docs/ORIGINAL-RULES.md); OpenGoldBox does.
 [[nodiscard]] rules::AbilityArray<int> racial_adjustments(Race race);
+// The classes a human may change to (Curse's and Gateway's classcal.pas,
+// ChangeClass, from the party menu at a training hall): one that never
+// changed, of 15 or more in each prime score of its class, may take another
+// class its race allows whose prime scores are each 17 or more and whose
+// alignments include its own. None in the other games, or for anyone else.
+[[nodiscard]] std::vector<ClassSlot> class_change_options(const rules::CharacterSheet &sheet);
+// Whether the character is one who may change class at all: a human that
+// never changed, in a game with the change of class.
+[[nodiscard]] bool changes_class(const rules::CharacterSheet &sheet);
+// The change of class to `slot`, for the party to keep
+// (CampaignParty::keep_class_change): its experience goes to 0, its class's
+// level is kept as its earlier level, and it is a level 1 of the new class.
+[[nodiscard]] rules::AdvancementChoice class_change(ClassSlot slot);
 // Pools of Darkness asks a Charisma of 6 of every class besides.
 [[nodiscard]] rules::AbilityArray<int>
 class_minimums(Profession profession, GoldBoxGame game = GoldBoxGame::pool_of_radiance);

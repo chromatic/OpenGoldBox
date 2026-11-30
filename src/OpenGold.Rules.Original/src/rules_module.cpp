@@ -223,11 +223,28 @@ int slots_for(const CharacterSheet::Original &numbers, const Spell &known)
                : 0;
 }
 
+// The classes whose items a character may use: its current ones, and a
+// dual-class human's earlier one once it is below the highest level it has
+// (classcal.pas, RecalcClassStats).
+ClassLevels usable_class_levels(const CharacterSheet::Original &numbers)
+{
+    auto levels = numbers.class_levels;
+    const int highest = *std::ranges::max_element(numbers.class_levels);
+    for (std::size_t at = 0; at < levels.size(); ++at)
+    {
+        const int earlier = numbers.earlier_class_levels[at];
+        levels[at] += earlier > 0 && earlier < highest ? earlier : 0;
+    }
+    return levels;
+}
+
 // The sheet's numbers that follow from its class levels, worked out again.
 void recount_levels(CharacterSheet &sheet)
 {
     auto &numbers = *sheet.original;
-    const auto &levels = numbers.class_levels;
+    // A dual-class human's earlier class counts once its new class has
+    // passed it (classcal.pas, RecalcClassStats and RecalcSpellSlots).
+    const auto levels = active_class_levels(numbers);
     const auto game = game_of(sheet.identity);
     numbers.thac0 = thac0(levels, game);
     numbers.saving_throws = saving_throws(levels, game);
@@ -278,7 +295,8 @@ por::CharacterRecord character_record(const CharacterSheet &sheet)
     record.game = game_of(sheet.identity);
     record.name = sheet.name;
     // The items its classes may use (chargen.pas, the item limits).
-    record.item_limit = usability_of(original.class_levels, record.game);
+    record.item_limit = usability_of(usable_class_levels(original), record.game);
+    const int highest = *std::ranges::max_element(original.class_levels);
     record.current_abilities = {score(Ability::strength),
                                 score(Ability::intelligence),
                                 score(Ability::wisdom),
@@ -292,7 +310,7 @@ por::CharacterRecord character_record(const CharacterSheet &sheet)
     // paladin strikes four times above level 12, a ranger above 14
     // (classcal.pas, RecalcClassStats).
     record.strength_bonus_flag_raw = 1;
-    const auto &l = original.class_levels;
+    const auto l = active_class_levels(original);
     const auto fighter = level_in(l, ClassSlot::fighter);
     // Curse and Gateway give a paladin above level 6 and a ranger above 7
     // the same (their RecalcClassStats).
@@ -333,15 +351,23 @@ por::CharacterRecord character_record(const CharacterSheet &sheet)
     record.saves = {static_cast<std::uint8_t>(t[0]), static_cast<std::uint8_t>(t[1]),
                     static_cast<std::uint8_t>(t[2]), static_cast<std::uint8_t>(t[3]),
                     static_cast<std::uint8_t>(t[4])};
-    const auto level = [&l](ClassSlot slot)
+    // The record keeps the current levels and, apart, the earlier ones and
+    // the level at the change of class, as the original's does.
+    const auto levels_of = [](const ClassLevels &levels)
     {
-        return static_cast<std::uint8_t>(level_in(l, slot));
+        const auto level = [&levels](ClassSlot slot)
+        {
+            return static_cast<std::uint8_t>(level_in(levels, slot));
+        };
+        return por::ClassLevels{level(ClassSlot::cleric),  level(ClassSlot::druid),
+                                level(ClassSlot::fighter), level(ClassSlot::paladin),
+                                level(ClassSlot::ranger),  level(ClassSlot::magic_user),
+                                level(ClassSlot::thief),   level(ClassSlot::monk)};
     };
-    record.levels = {level(ClassSlot::cleric),  level(ClassSlot::druid),
-                     level(ClassSlot::fighter), level(ClassSlot::paladin),
-                     level(ClassSlot::ranger),  level(ClassSlot::magic_user),
-                     level(ClassSlot::thief),   level(ClassSlot::monk)};
-    record.highest_level_raw = static_cast<std::uint8_t>(*std::max_element(l.begin(), l.end()));
+    record.levels = levels_of(original.class_levels);
+    record.levels_before_class_change = levels_of(original.earlier_class_levels);
+    record.level_at_class_change = static_cast<std::uint8_t>(original.level_at_class_change);
+    record.highest_level_raw = static_cast<std::uint8_t>(highest);
     // The original's race numbers run from 1 (dwarf) to 7 (human).
     record.race =
         static_cast<std::uint8_t>(record_race(static_cast<Race>(original.race), record.game));
@@ -643,6 +669,7 @@ class OriginalModule final : public RulesModule
     }
 
     void drain_character(CharacterSheet &sheet, VitalState &state, const Drain &drain) const;
+    static void change_class(CharacterSheet &sheet, ClassSlot slot);
     void restore_character(CharacterSheet &sheet, VitalState &state,
                            const Restoration &given_back) const;
     [[nodiscard]] unsigned experience_after_lasting_change(const CharacterSheet &after,
@@ -921,7 +948,7 @@ namespace
 // The usability bits of the character's classes (usability_of).
 std::uint8_t usability(const CharacterSheet &sheet)
 {
-    return usability_of(original_numbers(sheet).class_levels, game_of(sheet.identity));
+    return usability_of(usable_class_levels(original_numbers(sheet)), game_of(sheet.identity));
 }
 
 // A d20 hit's chance against THAC0 and an Armor Class: a 1 misses, a 20 hits.
@@ -1837,6 +1864,11 @@ void OriginalModule::take_advancement(CharacterSheet &sheet, VitalState &state,
         restore_character(sheet, state, *given_back);
         return;
     }
+    if (const auto slot = decode_class_change(choice.rules_data))
+    {
+        change_class(sheet, *slot);
+        return;
+    }
     const auto training = decode_training(choice.rules_data);
     // The spell a magic-user learns, when the level is one of its own; and
     // Unlimited Adventures' ranger past level 8, when its ranger level rises.
@@ -1896,12 +1928,20 @@ void OriginalModule::take_advancement(CharacterSheet &sheet, VitalState &state,
         }
     }
     recount_levels(next);
-    const int gain = training_hit_points(static_cast<Profession>(numbers.profession),
-                                         training.rolled, next.scores[Ability::constitution],
-                                         game_of(next.identity), levels, trained);
+    // A dual-class human gains no Hit Points until its new class passes the
+    // level it had at the change (chargen.pas, TrainingMenu).
+    const bool gains_hit_points =
+        *std::ranges::max_element(levels) > next.original->level_at_class_change;
+    const int gain = gains_hit_points
+                         ? training_hit_points(static_cast<Profession>(numbers.profession),
+                                               training.rolled, next.scores[Ability::constitution],
+                                               game_of(next.identity), levels, trained)
+                         : 0;
     next.hit_points += gain;
     next.original->rolled_hit_points +=
-        training_rolled_hit_points(static_cast<Profession>(numbers.profession), training.rolled);
+        gains_hit_points ? training_rolled_hit_points(static_cast<Profession>(numbers.profession),
+                                                      training.rolled)
+                         : 0;
     ++next.level;
     sheet = std::move(next);
     state.hit_points += gain;
@@ -1948,6 +1988,46 @@ void OriginalModule::drain_character(CharacterSheet &sheet, VitalState &state,
     numbers.drained_levels += total;
     numbers.drained_hit_points += drain.hit_points;
     state.hit_points = std::min(state.hit_points, next.hit_points);
+    sheet = std::move(next);
+}
+
+// A human's change of class (classcal.pas, ChangeClass): its class's level
+// is kept as its earlier level and its highest level as the level at the
+// change; it is a level 1 of the new class, with no spells memorized, and a
+// new magic-user knows Detect Magic, Enlarge, Read Magic and Sleep. Its Hit
+// Points stay; its experience goes to 0 (experience_after_lasting_change).
+void OriginalModule::change_class(CharacterSheet &sheet, ClassSlot slot)
+{
+    const auto options = class_change_options(sheet);
+    if (std::ranges::find(options, slot) == options.end())
+    {
+        throw std::invalid_argument("The character cannot change to that class");
+    }
+    static constexpr std::array<std::string_view, class_slot_count> labels{
+        "Cleric", "Druid", "Fighter", "Paladin", "Ranger", "Magic-User", "Thief", "Monk"};
+    auto next = sheet;
+    auto &numbers = *next.original;
+    const auto old_slot = classes_of(static_cast<Profession>(numbers.profession)).front();
+    numbers.level_at_class_change = *std::ranges::max_element(numbers.class_levels);
+    level_in(numbers.earlier_class_levels, old_slot) = level_in(numbers.class_levels, old_slot);
+    numbers.class_levels = {};
+    level_in(numbers.class_levels, slot) = 1;
+    numbers.profession = static_cast<int>(slot);
+    next.character_class = std::string(labels[static_cast<std::size_t>(slot)]);
+    next.level_classes = {std::string(class_slot_id(slot, game_of(sheet.identity)))};
+    next.level = 1;
+    next.prepared_spells.clear();
+    if (slot == ClassSlot::magic_user)
+    {
+        for (const int first_spell : {11, 12, 18, 21})
+        {
+            if (std::ranges::find(numbers.known_spells, first_spell) == numbers.known_spells.end())
+            {
+                numbers.known_spells.push_back(first_spell);
+            }
+        }
+    }
+    recount_levels(next);
     sheet = std::move(next);
 }
 
@@ -2025,6 +2105,10 @@ unsigned OriginalModule::experience_after_lasting_change(const CharacterSheet &a
     if (const auto loss = decode_native_drain(change.rules_data))
     {
         return loss->experience;
+    }
+    if (decode_class_change(change.rules_data))
+    {
+        return 0;
     }
     const auto given_back = decode_restoration(change.rules_data);
     if (!given_back)
@@ -3118,10 +3202,10 @@ void OriginalModule::use_camp_action(const CharacterSheet &user, VitalState &use
         if (laying)
         {
             // Two Hit Points a paladin level (PaladinHeal in Curse's reconstruction).
-            target_state.hit_points =
-                std::min(target_state.hit_points +
-                             2 * level_in(original_numbers(user).class_levels, ClassSlot::paladin),
-                         target.hit_points);
+            target_state.hit_points = std::min(
+                target_state.hit_points +
+                    2 * level_in(active_class_levels(original_numbers(user)), ClassSlot::paladin),
+                target.hit_points);
         }
         else
         {

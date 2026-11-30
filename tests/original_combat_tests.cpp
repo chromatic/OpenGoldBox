@@ -822,6 +822,212 @@ void a_thief_backstabs_from_behind()
     }
 }
 
+// Curse's thief backstabs in any armor with a weapon of type 97 too, as a
+// dual-class human with thief levels does once its new class passes the
+// level it had at the change, those levels then counting (cbtacts.pas,
+// IsBackstab, CalcWeaponDamage; classcal.pas, EarlierClassActive). Pool's
+// thief in mail does not.
+void curse_backstabs_in_armor_and_from_an_earlier_class()
+{
+    por::ItemTemplate mail_type;
+    mail_type.worn_location = 2;
+    por::ItemRecord mail;
+    mail.type = 54;
+    mail.readied_raw = 1;
+    por::ItemTemplate weapon_type;
+    weapon_type.worn_location = 0;
+    por::ItemRecord weapon;
+    weapon.type = 97;
+    weapon.readied_raw = 1;
+    const std::array carried{original::CarriedItem{mail, mail_type},
+                             original::CarriedItem{weapon, weapon_type}};
+    por::CharacterRecord thief;
+    thief.race = 7;
+    thief.levels.thief = 1;
+    for (const auto game : {GoldBoxGame::pool_of_radiance, GoldBoxGame::curse_of_the_azure_bonds})
+    {
+        thief.game = game;
+        const bool curse = game == GoldBoxGame::curse_of_the_azure_bonds;
+        check(original::combatant_from_record(thief, carried).backstabs == curse,
+              curse ? "Curse's thief backstabs in mail with a weapon of type 97"
+                    : "Pool's thief in mail does not");
+    }
+    por::CharacterRecord changed;
+    changed.game = GoldBoxGame::curse_of_the_azure_bonds;
+    changed.race = 7;
+    changed.levels.fighter = 5;
+    changed.levels_before_class_change.thief = 4;
+    changed.level_at_class_change = 4;
+    const auto active = original::combatant_from_record(changed, {});
+    check(active.backstabs && active.thief_level == 4,
+          "A fighter of level 5, a thief of 4 before, backstabs as a level-4 thief");
+    changed.level_at_class_change = 5;
+    check(!original::combatant_from_record(changed, {}).backstabs,
+          "Before passing its level at the change, it does not");
+}
+
+// Curse's defender turns to face only its first attacker, so a thief
+// opposite that one after a second attacker backstabs, for (level - 1) div 4
+// + 2 times the damage; Pool's turns for the second too, and the thief is
+// then at its side (cbtacts.pas, MakeAttack, IsBackstab, CalcWeaponDamage).
+void curse_defender_turns_only_for_its_first_attacker()
+{
+    for (const auto game : {GoldBoxGame::curse_of_the_azure_bonds, GoldBoxGame::pool_of_radiance})
+    {
+        const bool curse = game == GoldBoxGame::curse_of_the_azure_bonds;
+        auto fourth = creature(50);
+        fourth.thief_level = 4;
+        fourth.backstabs = true;
+        auto fight = arrange({{"A", rules::Side::party, {2, 3}, creature(50)},
+                              {"B", rules::Side::party, {3, 2}, creature(50)},
+                              {"Thief", rules::Side::party, {4, 3}, fourth},
+                              {"Ogre", rules::Side::opposition, {3, 3}, creature(1000, 0)}},
+                             13, {}, 100, game);
+        auto &session = *fight.session;
+        const std::vector<std::string> order_of_attacks{"A", "B", "Thief"};
+        std::size_t attacked = 0;
+        play_until(
+            session,
+            [&](const std::string &actor)
+            {
+                if (actor == "Ogre")
+                {
+                    return order(session, "end");
+                }
+                if (attacked >= order_of_attacks.size() || actor != order_of_attacks[attacked])
+                {
+                    return order(session, "delay");
+                }
+                ++attacked;
+                return order(session, "melee", "Ogre");
+            },
+            [&]
+            {
+                return attacked == order_of_attacks.size() || session.snapshot().round > 1;
+            });
+        check(attacked == order_of_attacks.size(), "All three attack in the first round");
+        check((logged(session, "{attacker} backstabs {name}.", "Thief") > 0) == curse,
+              curse ? "Curse's ogre still faces A, and the thief behind it backstabs"
+                    : "Pool's ogre turned to B, and the thief does not backstab");
+        const auto &entries = session.snapshot().log_entries;
+        for (std::size_t n = 0; n + 1 < entries.size(); ++n)
+        {
+            if (entries[n].message.source == "{attacker} backstabs {name}." &&
+                entries[n + 1].message.source == "{attacker} hits {name} for {damage}.")
+            {
+                const int damage = std::stoi(entries[n + 1].message.arguments[2].value);
+                check(damage == 2 || damage == 4,
+                      "A level-4 thief backstabs for twice a 1d2 blow in Curse");
+            }
+        }
+    }
+}
+
+original::Combatant left_by_fight(const rules::CombatSession &session, std::string_view name);
+std::optional<rules::Command> use_command(const rules::CombatSession &session, int ordinal,
+                                          int spell);
+
+// Whether the creature is offered a spell from its Cast menu.
+bool offered_to_cast(const rules::CombatSession &session, int spell)
+{
+    return std::ranges::any_of(session.legal_commands(),
+                               [spell](const rules::Command &c)
+                               {
+                                   return c.verb == "cast" &&
+                                          c.item == static_cast<unsigned>(spell);
+                               });
+}
+
+// Curse's human with armor readied is not offered a magic-user's spell in a
+// fight; a ranger above level 8 is (magic.pas, ClassCanCastSpell). Pool of
+// Radiance offers it.
+void curse_armor_keeps_magic_user_spells_back()
+{
+    constexpr int magic_missile = 15;
+    std::vector<std::uint8_t> raw_mail(63);
+    raw_mail[46] = 1;
+    raw_mail[52] = raw_mail[57] = 1;
+    const auto mail = opengold::por::decode_items(raw_mail)->front();
+    opengold::por::ItemTemplate mail_type;
+    mail_type.worn_location = 2;
+    mail_type.class_restrictions = 255;
+    mail_type.protection_raw = 0x80 | 55;
+    const std::array<original::CarriedItem, 1> gear{{{mail, mail_type}}};
+    std::vector<opengold::por::ItemTemplate> item_types(2);
+    item_types[1] = mail_type;
+    for (const auto game : {GoldBoxGame::curse_of_the_azure_bonds, GoldBoxGame::pool_of_radiance})
+    {
+        for (const bool ranger : {false, true})
+        {
+            auto caster = kobold_record();
+            caster.game = game;
+            caster.race = 7;
+            caster.item_limit = 255;
+            caster.max_hit_points = caster.current.hit_points_raw = 50;
+            caster.current_abilities.intelligence = 17;
+            caster.levels.mage = ranger ? 0 : 1;
+            caster.levels.ranger = ranger ? 9 : 0;
+            caster.memorized_spells = {magic_missile};
+            auto fight = arrange(
+                {{"Caster",
+                  rules::Side::party,
+                  {3, 3},
+                  original::combatant_from_record(caster, gear)},
+                 {"Kobold", rules::Side::opposition, {6, 3}, creature(50, 0)}},
+                61, {}, 100, game, false, false,
+                [&](rules::Encounter &encounter)
+                {
+                    auto &hero = encounter.participants.front();
+                    hero.character_record = original::encode_fight_record(caster);
+                    hero.inventory.push_back(
+                        {7, opengold::por::original_item_key(mail), 1, 0, "Mail"});
+                },
+                item_types);
+            until_turn_of(*fight.session, "Caster");
+            const bool curse = game == GoldBoxGame::curse_of_the_azure_bonds;
+            const bool offered = !curse || ranger;
+            check(offered_to_cast(*fight.session, magic_missile) == offered,
+                  !curse   ? "Pool's magic-user in mail may cast Magic Missile"
+                  : ranger ? "Curse's ranger of level 9 in mail may cast it"
+                           : "Curse's human magic-user in mail may not");
+        }
+    }
+}
+
+// Curse's scroll is read by a magic-user or cleric; anyone else (a thief at
+// most level 9) says "oops!", and its spell is spent with the turn
+// (viewchar.pas, UseItem). Pool of Radiance lets anyone read it.
+void curse_scrolls_need_a_caster()
+{
+    constexpr int magic_missile = 15;
+    for (const auto game : {GoldBoxGame::curse_of_the_azure_bonds, GoldBoxGame::pool_of_radiance})
+    {
+        for (const auto slot : {original::ClassSlot::fighter, original::ClassSlot::magic_user})
+        {
+            auto reader = creature(50);
+            reader.class_levels[static_cast<std::size_t>(slot)] = 1;
+            reader.items = {{0, true, true, 11, true, {magic_missile, 0, 0}, 0, 1}};
+            auto fight = arrange({{"Reader", rules::Side::party, {3, 3}, reader},
+                                  {"Kobold", rules::Side::opposition, {6, 3}, creature(50, 0)}},
+                                 67, {}, 100, game);
+            auto &session = *fight.session;
+            until_turn_of(session, "Reader");
+            const auto use = use_command(session, 0, magic_missile);
+            check(use && session.submit(*use), "The reader uses the scroll");
+            const bool misreads = game == GoldBoxGame::curse_of_the_azure_bonds &&
+                                  slot == original::ClassSlot::fighter;
+            check((logged(session, "{name} oops!") == 1) == misreads,
+                  misreads ? "Curse's fighter misreads the scroll" : "The scroll is read");
+            if (misreads)
+            {
+                check(left_by_fight(session, "Reader").items.empty() &&
+                          logged(session, "{name} casts {spell}.") == 0,
+                      "Its spell is spent, and nothing is cast");
+            }
+        }
+    }
+}
+
 // A fighter among more level-0 enemies than its attacks sweeps through as
 // many as its level (cbtacts.pas, SweepAttack); a level-1 fighter does not.
 void a_fighter_sweeps_level_0_enemies()
@@ -9279,6 +9485,10 @@ int main()
         leaving_an_enemy_draws_a_free_attack();
         delay_acts_later_in_the_round();
         a_thief_backstabs_from_behind();
+        curse_backstabs_in_armor_and_from_an_earlier_class();
+        curse_defender_turns_only_for_its_first_attacker();
+        curse_armor_keeps_magic_user_spells_back();
+        curse_scrolls_need_a_caster();
         a_fighter_sweeps_level_0_enemies();
         bandage_needs_a_neighbor();
         readied_missiles_count();

@@ -10,6 +10,7 @@
 #include "opengold/original_content.h"
 #include "opengold/original_spells.h"
 #include "installed_games.h"
+#include "original_creation_support.h"
 #include "test_support.h"
 #include <cstdlib>
 #include <fstream>
@@ -182,6 +183,77 @@ void a_fighter_trains_and_keeps_the_level()
     check(party.member(id).character.sheet().original->class_levels[2] == 3 &&
               party.member(id).experience == 8000,
           "Training takes one level and keeps just short of the next but one");
+}
+
+// Curse's change of class for a human (classcal.pas, ChangeClass and
+// EarlierClassActive): a fighter of 18 in every score may become a cleric,
+// not a fighter again; it is then a level 1 cleric with no experience, its
+// fighter's levels kept apart. Its fighter's THAC0, attacks and saves stop
+// counting, and it gains no Hit Points by training, until its cleric level
+// passes its fighter level; then they count again. It never changes again,
+// and a save makes it again the same.
+void curse_humans_change_class()
+{
+    using original::ClassSlot;
+    constexpr auto curse = GoldBoxGame::curse_of_the_azure_bonds;
+    std::shared_ptr<const rules::CharacterRules> creation =
+        original::character_rules(original::default_aging, curse);
+    original::Content content;
+    content.game = curse;
+    CampaignParty party(original::rules_module(content), creation);
+    CharacterCreator creator(creation, 31);
+    creator.select(CreationField::race, "human");
+    creator.select(CreationField::character_class, "fighter");
+    creator.name("Dual");
+    test::walk_original_creation(creator);
+    const auto id = party.add_pc(creator.create_character());
+    test::modify_to_the_highest(party, id);
+    const auto before = party.member(id).character.sheet();
+    const int fighter = before.original->class_levels[static_cast<std::size_t>(ClassSlot::fighter)];
+    const auto options = original::class_change_options(before);
+    check(original::changes_class(before) &&
+              std::ranges::find(options, ClassSlot::cleric) != options.end() &&
+              std::ranges::find(options, ClassSlot::fighter) == options.end(),
+          "A human fighter of 18s may become a cleric, not a fighter again");
+    party.keep_class_change(id, original::class_change(ClassSlot::cleric));
+    const auto changed = party.member(id).character.sheet();
+    const auto &numbers = *changed.original;
+    check(numbers.class_levels[static_cast<std::size_t>(ClassSlot::cleric)] == 1 &&
+              numbers.class_levels[static_cast<std::size_t>(ClassSlot::fighter)] == 0 &&
+              numbers.earlier_class_levels[static_cast<std::size_t>(ClassSlot::fighter)] ==
+                  fighter &&
+              numbers.level_at_class_change == fighter && changed.character_class == "Cleric" &&
+              party.member(id).experience == 0,
+          "It is a level 1 cleric with no experience, its fighter levels kept apart");
+    check(numbers.thac0 > before.original->thac0, "Its fighter's THAC0 stops counting");
+    check(!original::changes_class(changed) && original::class_change_options(changed).empty(),
+          "It never changes class again");
+    check(numbers.cleric_slots[0] > 0, "It has a cleric's first-level slots");
+    party.add_coins(Coin::gold, 100000);
+    int level = 1;
+    while (level <= fighter)
+    {
+        const int hit_points = party.member(id).character.sheet().hit_points;
+        party.award_experience(2'000'000, "test:dual-" + std::to_string(level), id);
+        party.train_at_hall_level(id, 127U, {});
+        const auto &trained = *party.member(id).character.sheet().original;
+        level = trained.class_levels[static_cast<std::size_t>(ClassSlot::cleric)];
+        const int gained = party.member(id).character.sheet().hit_points - hit_points;
+        check(level <= fighter ? gained == 0 : gained > 0,
+              "Training gains Hit Points only past the fighter's level: cleric " +
+                  std::to_string(level));
+    }
+    const auto &passed = *party.member(id).character.sheet().original;
+    check(passed.thac0 <= before.original->thac0,
+          "Past its fighter level, its fighter's THAC0 counts again");
+    const auto saved = encode_campaign(party, nullptr, "dual-check", curse);
+    const auto loaded =
+        decode_campaign(saved, *creation, party.rule_module(), "dual-check", nullptr);
+    const auto &reloaded = *loaded.party.roster.front().character.sheet().original;
+    check(reloaded.class_levels == passed.class_levels &&
+              reloaded.earlier_class_levels == passed.earlier_class_levels &&
+              reloaded.level_at_class_change == passed.level_at_class_change,
+          "A save makes the change of class again the same");
 }
 
 // An item of a type, as a shop sells it: no name of its own, with its weight.
@@ -3287,6 +3359,7 @@ int main()
     {
         the_original_pages_in_their_order();
         a_fighter_trains_and_keeps_the_level();
+        curse_humans_change_class();
         characters_ready_original_gear();
         the_pool_offers_original_characters();
         arrows_spent_leave_the_inventory();

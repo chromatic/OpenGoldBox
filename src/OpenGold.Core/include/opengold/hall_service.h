@@ -53,7 +53,12 @@ class HallService
             // train, training it, and a magic-user's new spell.
             train,
             confirm,
-            learn
+            learn,
+            // Curse's and Gateway's change of class for a human (classcal.pas,
+            // ChangeClass): a member to change, and the new class, its slot
+            // in `grant`.
+            class_change,
+            new_class
         };
         Kind kind{};
         opengold::MemberId member{};
@@ -76,6 +81,7 @@ class HallService
     // members, what one will become, and a magic-user's new spell.
     void show_original_hall(TownServiceHost &host, std::vector<opengold::rules::Message> notice);
     [[nodiscard]] bool choose_at_original_hall(TownServiceHost &host, const HallChoice &picked);
+    [[nodiscard]] bool choose_class_change(TownServiceHost &host, const HallChoice &picked);
 };
 } // namespace opengold::por
 #endif

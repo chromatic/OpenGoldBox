@@ -93,9 +93,9 @@ constexpr unsigned non_player = 0x80;
 // ANIMATED_PLAYER); 0 again once that ends.
 constexpr unsigned animated_player = 0xB3;
 
-// The original's race number of an elf (its records' races run from 1, a
-// dwarf, to 7, a human; 0 is a monster).
-constexpr int elf_race = 2;
+// The original's race numbers of an elf and a human (its records' races run
+// from 1, a dwarf, to 7, a human; 0 is a monster).
+constexpr int elf_race = 2, human_race = 7;
 
 // The effects that leave a creature helpless: nausea, snake charm, paralysis
 // and sleep (charhlp.pas, IsHelpless).
@@ -867,6 +867,26 @@ class Session final : public rules::CombatSession
         return game_of(identity_) == GoldBoxGame::secret_of_the_silver_blades;
     }
 
+    // Curse's and Gateway's fights, from the same cbtacts.pas: their own
+    // backstab and turning to face an attacker.
+    [[nodiscard]] bool curse_engine() const
+    {
+        return curse() || game_of(identity_) == GoldBoxGame::gateway_to_the_savage_frontier;
+    }
+
+    // Every game from Curse to Death Knights on the Gold Box engine keeps a
+    // human in armor from casting a magic-user's spell in a fight, and lets
+    // only casters and high-level thieves read scrolls (their magic.pas,
+    // ClassCanCastSpell, and viewchar.pas, UseItem); Pool of Radiance has
+    // neither rule.
+    [[nodiscard]] bool class_bound_magic() const
+    {
+        const auto game = game_of(identity_);
+        return curse_engine() || secret_engine() || treasures() ||
+               game == GoldBoxGame::champions_of_krynn ||
+               game == GoldBoxGame::death_knights_of_krynn;
+    }
+
     [[nodiscard]] bool kit() const
     {
         return game_of(identity_) == GoldBoxGame::unlimited_adventures;
@@ -1053,6 +1073,9 @@ class Session final : public rules::CombatSession
                        Flames flames = Flames::random);
     void lose_spell(Fighter &caster);
     void spend_item(Fighter &user, int ordinal, int number);
+    [[nodiscard]] bool armor_bars_spell(const Fighter &caster, int number) const;
+    [[nodiscard]] bool scroll_in_use(const Fighter &reader) const;
+    [[nodiscard]] bool reads_scroll(const Fighter &reader);
     [[nodiscard]] std::vector<rules::Command> aiming_commands(const Fighter &caster) const;
     [[nodiscard]] bool reachable_by_spell(const Fighter &caster, const Fighter &target,
                                           int spell) const;

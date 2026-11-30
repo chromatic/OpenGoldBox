@@ -244,6 +244,56 @@ and a save each know which tables they use.
   item (`RulesModule::cursed_item`, by the record's flag).
 - **The rakshasa** (its effect 130) struck by a quarrel of name word 135 is
   gone for good (`EffBanishByWeapon`).
+- **Change of class** (2026-11-30, the cluebook audit; `classcal.pas`,
+  ChangeClass and EarlierClassActive, the same in *Gateway*): at a training
+  hall a human that never changed class may become another class its race
+  allows, if each prime score of its class is 15 or more and each of the new
+  class's 17 or more, and the new class allows its alignment ("{name}:
+  change class" in the hall's list; "doesn't qualify" otherwise). Its
+  class's level is kept apart as its earlier level, and its highest level as
+  the level at the change; it is a level 1 of the new class with no
+  experience and no spells memorized (a new magic-user knows Detect Magic,
+  Enlarge, Read Magic and Sleep), and its readied items the new class may
+  not use, but cursed ones, are put away. Until its new class passes the
+  level at the change it gains no Hit Points by training and its earlier
+  class counts for nothing but its items; then its earlier levels count
+  again for THAC0, attacks, saving throws, spell slots and the spells it
+  knows, thief skills, backstab, Lay on Hands and Cure Disease, its casting
+  level, and a ranger's casting in armor. It reads scrolls as a magic-user
+  or cleric if it was one. It never changes class again.
+- **Backstab** (2026-11-30, the cluebook audit; `cbtacts.pas`, IsBackstab,
+  CalcWeaponDamage, RollAttacks and MakeAttack, the same in *Gateway*): a
+  thief backstabs in any armor, with no weapon, a club, a dagger, a broad,
+  long or short sword or an item of type 97, a defender of one square that
+  has been attacked more than once and faces away from it, against its
+  Armor Class from behind less 4, for (thief level − 1) div 4 + 2 times the
+  blow's dice and bonus (twice at levels 1 to 4, up to four times at 9 to
+  12). A defender turns to face only its first attacker in a round, so one
+  opposite that attacker strikes its back. A human's thief levels from
+  before a change of class count, added, once its new class has passed the
+  level it had at the change.
+- **Magic-user spells in armor** (2026-11-30; `magic.pas`,
+  ClassCanCastSpell): in a fight a human with body armor readied is not
+  offered a magic-user's spell, unless a ranger above level 8. *Gateway*,
+  *Secret*, *Pools of Darkness*, *Treasures*, *Champions* and *Death
+  Knights* keep the same rule.
+- **Scrolls** (2026-11-30; `viewchar.pas`, UseItem): a scroll's spell goes
+  off for a magic-user or a cleric, now or before a change of class, and
+  for a thief above level 9 three times in four; anyone else says "oops!",
+  and the spell is spent with the turn. The same games as above keep it.
+- **The camp's Fix** (2026-11-30; `camp.pas`, CampFixMenu): nothing when no
+  member is missing Hit Points. Otherwise each Cure Light, Serious or
+  Critical Wounds a standing member (alive, awake, not stone) has memorized
+  is rolled into the healing (1d8, 2d8+1, 3d8+3), none spent. The party
+  rests as long as the longest caster's casting takes (four hours with
+  first-level cleric slots, six with fourth- or fifth-level ones, and a
+  quarter hour, an hour and an hour and a quarter a slot of them), as many
+  times less as the casters' minutes (27 for first-level slots, 34 for
+  fourth-level and 78 with fifth-level ones) exceed the Hit Points missing,
+  rolled for interruption as a camp is. After it each such slot adds a roll,
+  and the healing is spent on the living in the party's order, waking the
+  unconscious. It cures nothing else. Its bugs are fixed as *Secret*'s
+  (Bugs).
 
 ## Secret of the Silver Blades
 
@@ -2302,6 +2352,8 @@ scales Hit Points takes only the table's to-hit and Armor Class.
 | *Pools of Darkness:* a giant-slaying sword's blow sets the damage after Ray of Enfeeblement, the ranger's bonus and dragon fear have changed it, so none of them touches it (`fxengine.pas`, the attacker's weapon damage) | They change its 6d6 too, as for the kit's sword |
 | *Pools of Darkness:* bringing a *Secret* character across copies its attack level (record byte 230) into the known spells' place of Fire Touch (118), so every one arrives knowing it (`saveload.pas`, LoadChar) | It knows only the spells it knew |
 | *Curse:* the wilderness script (ECL1 80) marks a camp with a cell Tilverton's sage and Kybor's library also set for themselves (0x4C13), so a party that paid the sage reaches the wilderness as if back from camp: it skips loading the roads from Tilverton, and the first journey goes where stale cells say | Arriving from another script, the party is not back from camp |
+| *Curse* and *Gateway:* a dual-class human's saving throws never take its earlier class's, though its THAC0, slots and skills do once that class counts again: the check meant for each earlier class reads a loop variable after its loop, so it looks at the monk's slot alone (`classcal.pas`, RecalcSaves) | The earlier class's saving throws count once it counts again |
+| *Curse:* the Fix's casting time adds up from a count it never sets to 0, so whether a party missing few Hit Points rests less depends on what that memory held, and it gives a member who cannot cast the casting times of the member before it (`camp.pas`, `CampFixMenu`, ComputeFixTime) | Counted from 0; one who cannot cast adds no time |
 | *Secret:* the Fix's casting time adds up from a count it never sets to 0, so whether a party missing few Hit Points rests less depends on what that memory held (`camp.pas`, `CampFixMenu`, ComputeFixTime) | Counted from 0 |
 | *Secret:* the Fix gives a member who cannot cast the casting times of the member before it, so a party rests longer for its unconscious (`camp.pas`, `CampFixMenu`, ComputeFixTime) | One who cannot cast adds no time |
 | *Secret:* the Fix's Cure Disease and Cure Blindness are never spent, and its Cure Blindness lifts the blindness of whichever member is current, not of the member it cures (`camp.pas`, `CampFixMenu`, CureStatusEffects) | Each cures the member it is for, one a member, and is spent |

@@ -46,11 +46,11 @@ Scripts are named `ECLdisk:record`, addresses are the script's own.
 | Tirsheya the rakshasa (N1) | Joins and stays: the script's rename of his record is dropped, so the DUMP after the fight finds no one | Leaves after the fight |
 | Zhentil Keep's pickpocket (not a key) | Record byte A5h is read as picking locks | In *Curse* it is picking pockets |
 | The margoyles' rocks (N7) | Reported as arrows | Rocks |
-| Change of class (the cluebook's sample parties all rely on it) | None | The party menu's class change; the earlier class's powers return once the new level passes it |
-| Camp Fix | Only in *Secret* and *Treasures* | Casts every cure, heals in party order, can be repeated |
-| Magic-user spells in armor | No test | A human with armor readied cannot cast magic-user spells in combat unless a ranger above level 8 |
-| Reading scrolls | Anyone | A magic-user or cleric (now or before a change of class), or a thief above level 9 at 75% |
-| Backstab | *Pool of Radiance*'s rule | *Curse*'s: ×2 at levels 1 to 4 up to ×4 at 9 to 12, no armor limit, the defender of man size or smaller, rear Armor Class 4 worse, and the defender turns only for its first attacker |
+| Change of class (the cluebook's sample parties all rely on it) | Fixed 2026-11-30: the training hall's list offers it to a human, and the earlier class counts again once the new one passes it (ORIGINAL-RULES.md, Curse) | The party menu's class change; the earlier class's powers return once the new level passes it |
+| Camp Fix | Fixed 2026-11-30: the camp dialog's Fix, as Curse's | Casts every cure, heals in party order, can be repeated |
+| Magic-user spells in armor | Fixed 2026-11-30 | A human with armor readied cannot cast magic-user spells in combat unless a ranger above level 8 |
+| Reading scrolls | Fixed 2026-11-30 | A magic-user or cleric (now or before a change of class), or a thief above level 9 at 75% |
+| Backstab | Fixed 2026-11-30 | *Curse*'s: ×2 at levels 1 to 4 up to ×4 at 9 to 12, no armor limit, the defender of man size or smaller, rear Armor Class 4 worse, and the defender turns only for its first attacker |
 | Fire Shield | Makes its caster immune to lightning and never strikes back | Strikes back at melee attackers |
 | Wand of Defoliation | Other creatures save or take full damage | Other creatures always take half |
 | Characters from earlier games | *Pool of Radiance* characters from OpenGoldBox's own saves | Also the original *Pool of Radiance*'s and *Hillsfar*'s files, and *Curse*'s own saved characters |

@@ -1,6 +1,7 @@
 #include "opengold/hall_service.h"
 #include "opengold/town_service_host.h"
 #include "host_services.h"
+#include "opengold/original_rules.h"
 
 #include <algorithm>
 #include <array>
@@ -182,6 +183,9 @@ bool HallService::choose_at_hall(TownServiceHost &host, std::size_t choice)
     case HallChoice::Kind::confirm:
     case HallChoice::Kind::learn:
         return choose_at_original_hall(host, picked);
+    case HallChoice::Kind::class_change:
+    case HallChoice::Kind::new_class:
+        return choose_class_change(host, picked);
     case HallChoice::Kind::leave:
     {
         if (!host.script_machine().resume_host(visit.request,
@@ -329,8 +333,14 @@ void HallService::show_original_hall(TownServiceHost &host, std::vector<Message>
         {
             if (id)
             {
-                add({"{name}", {{"name", host.campaign()->member(id).character.sheet().name}}},
-                    {HallChoice::Kind::train, id});
+                const auto &sheet = host.campaign()->member(id).character.sheet();
+                add({"{name}", {{"name", sheet.name}}}, {HallChoice::Kind::train, id});
+                // The party menu's Human Change Class, at a hall (chargen.pas).
+                if (opengold::original::changes_class(sheet))
+                {
+                    add({"{name}: change class", {{"name", sheet.name}}},
+                        {HallChoice::Kind::class_change, id});
+                }
                 for (const auto &lesson :
                      host.campaign()->hall_lessons(id, visit.class_mask).options)
                 {
@@ -408,6 +418,49 @@ bool HallService::choose_at_original_hall(TownServiceHost &host, const HallChoic
     host.campaign()->train_at_hall_level(picked.member, visit.class_mask, std::move(spells));
     visit.member = 0;
     show_hall(host, {{"Congratulations... {name} has trained.", {{"name", name}}}});
+    return true;
+}
+
+// A human's change of class (classcal.pas, ChangeClass): the classes it
+// qualifies for, or that it does not; the class picked, it is a level 1 of
+// it.
+bool HallService::choose_class_change(TownServiceHost &host, const HallChoice &picked)
+{
+    auto &visit = *hall_visit_;
+    const auto &sheet = host.campaign()->member(picked.member).character.sheet();
+    const auto name = sheet.name;
+    if (picked.kind == HallChoice::Kind::class_change)
+    {
+        const auto options = opengold::original::class_change_options(sheet);
+        if (options.empty())
+        {
+            show_hall(host, {{"{name} doesn't qualify.", {{"name", name}}}});
+            return true;
+        }
+        std::vector<Message> choices;
+        visit.choices.clear();
+        for (const auto slot : options)
+        {
+            const auto at = static_cast<std::size_t>(slot);
+            choices.push_back(
+                {"{class}", {{"class", std::string(original_classes[at].second), true}}});
+            visit.choices.push_back(
+                {HallChoice::Kind::new_class, picked.member, std::to_string(at)});
+        }
+        choices.push_back({"Back", {}});
+        visit.choices.push_back({HallChoice::Kind::back});
+        host.show_host_menu({{"Pick a new class for {name}.", {{"name", name}}}},
+                            std::move(choices));
+        return true;
+    }
+    const auto at = static_cast<std::size_t>(std::stoul(picked.grant));
+    host.campaign()->keep_class_change(
+        picked.member,
+        opengold::original::class_change(static_cast<opengold::original::ClassSlot>(at)));
+    visit.member = 0;
+    show_hall(host,
+              {{"{name} is now a 1st level {class}.",
+                {{"name", name}, {"class", std::string(original_classes[at].second), true}}}});
     return true;
 }
 
