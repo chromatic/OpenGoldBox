@@ -19195,6 +19195,20 @@ bool walk_census(GoldBoxGame game, bool route, CurseProgress progress = CursePro
                           "Continue through the dragon-damaged door on the actual route");
                     continue;
                 }
+                // Kristophan's wandering thieves demand all the party's steel.
+                // A player fights them (the cluebook: they "quickly learn not
+                // to fool with the party") and keeps the purse that later buys
+                // Bai'or's Potions of Speed.
+                if (earned_dark_queen &&
+                    s.dialogue.find("GIVE US ALL YOUR STEEL") != std::string::npos)
+                {
+                    const auto fight = std::ranges::find(s.choices, "ATTACK");
+                    check(fight != s.choices.end() &&
+                              session.choose(s.continue_ticket,
+                                             static_cast<std::size_t>(fight - s.choices.begin())),
+                          "Fight Kristophan's thieves rather than hand them the party's steel");
+                    continue;
+                }
                 bool answered_question = false;
                 if (!route && game == GoldBoxGame::dark_queen_of_krynn)
                 {
