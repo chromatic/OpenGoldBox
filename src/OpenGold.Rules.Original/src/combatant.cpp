@@ -840,11 +840,12 @@ namespace
 // effects but for five: immunity to electricity (6, Curse's 135), a gnome's
 // blow at its foes (7, Pool of Radiance's 18), Barkskin (13), the half-elf's
 // resistance (18, Pool of Radiance's 124) and Dispel Evil's touch (32,
-// Curse's 145). From 57 its effects are new or moved.
+// Curse's 145). From 57 its effects are new or moved: its ring of fire
+// resistance (61, EffRingFireRes) is the kit's (661).
 int secret_canonical_effect(int code) noexcept
 {
     static constexpr std::array<std::pair<int, int>, 27> moved{{
-        {6, 335},   {7, 18},    {18, 124},  {32, 345},  {59, 127},  {61, 61},   {63, 263},
+        {6, 335},   {7, 18},    {18, 124},  {32, 345},  {59, 127},  {61, 661},  {63, 263},
         {68, 268},  {69, 269},  {71, 207},  {73, 273},  {77, 277},  {89, 89},   {91, 291},
         {93, 112},  {95, 107},  {96, 108},  {97, 97},   {98, 310},  {99, 111},  {103, 119},
         {105, 334}, {107, 337}, {108, 338}, {110, 341}, {111, 342}, {112, 343},
@@ -968,13 +969,18 @@ int kit_canonical_effect(int code) noexcept
 // Gateway's effects by the fight's numbers (effhndlr.pas in its
 // reconstruction, judged by what each does): Curse's, code for code, but for
 // its own new ones (126, 148 to 159 and 161), which no earlier game's effect
-// does, and 160, which ends Spiritual Hammer as Pool of Radiance's 137 does.
+// does, 160, which ends Spiritual Hammer as Pool of Radiance's 137 does, and
+// its ring of fire resistance (61, EffStrongFireResistance), the kit's 661.
 int gateway_canonical_effect(int code) noexcept
 {
-    constexpr int hammer_gone = 160;
+    constexpr int hammer_gone = 160, fire_resistance_ring = 61;
     if (code == hammer_gone)
     {
         return 137;
+    }
+    if (code == fire_resistance_ring)
+    {
+        return 661;
     }
     if (code == 126 || (code >= 148 && code <= 161))
     {

@@ -412,6 +412,11 @@ chosen by the game as *Curse*'s are. In progress (2026-11-13):
   and *Treasures* (Bugs).
 - **Boots of Speed** (2026-11-30; `EffBootsOfSpeed`) leave both Armor
   Classes 2 better, after Shield's, besides doubling movement.
+- **The Ring of Fire Resistance** (2026-11-30; `EffRingFireRes`) takes 2 a
+  die off magical fire, never under 1 a die, none at all from ordinary fire
+  (a hell hound's), and saves against fire 4 better, as the kit's,
+  *Gateway*'s and *Pools of Darkness*'s ring does; *Treasures*' takes the 2
+  a die one die at a time and lets small fire reach 0.
 - **The AI near clouds** (2026-11-14; `AiCanStep`): it balks at a step into a
   cloudkill when its movement is below 7, unless proof against poison and
   paralysis (its effect 99) or turned, and at a step into a stinking cloud
