@@ -1,5 +1,6 @@
 #include "opengold/buck_rogers_upkeep.h"
 #include "opengold/dice.h"
+#include "opengold/original_rules.h"
 
 #include <algorithm>
 #include <array>
@@ -628,12 +629,7 @@ std::vector<Item> shop_stock(unsigned list, std::span<const Item> templates)
 
 std::uint32_t shop_price(const Item &item, std::uint8_t multiplier) noexcept
 {
-    const std::uint32_t value = std::max<std::uint32_t>(item.value, 1);
-    if (multiplier == 0)
-    {
-        return value;
-    }
-    return value * multiplier / 16;
+    return scaled_shop_price(item.value, multiplier);
 }
 
 PurchaseResult buy_item(TeamMember &buyer, const Item &item, std::uint8_t multiplier,

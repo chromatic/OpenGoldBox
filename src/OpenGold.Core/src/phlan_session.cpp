@@ -3656,6 +3656,13 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         {
             const bool darkness_won = game() == GoldBoxGame::pools_of_darkness;
             read_character();
+            // Curse's win heals and raises every member (eclvm.pas,
+            // EclProgram 8), so the party the win banks (WinnerCapture) and
+            // plays on with is whole.
+            if (game() == GoldBoxGame::curse_of_the_azure_bonds)
+            {
+                campaign_->restore_every_member();
+            }
             snapshot_.dialogue.clear();
             for (const auto &page : town_->closing_story)
             {

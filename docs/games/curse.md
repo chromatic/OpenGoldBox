@@ -297,6 +297,27 @@ its ending in six screens of four lines, Pascal strings in GAME.OVR (at
 them from the player's copy and tells them, followed by "You have won.".
 Another release shows only that line.
 
+As the original's win does, every member is healed and raised then
+(`eclvm.pas`, `EclProgram`), and the party is saved at once as the winning
+party. The original then opens its party menu, with training in any class
+for nothing, offers to save and quits; OpenGoldBox plays on instead
+([DEVIATIONS.md](../DEVIATIONS.md)). `curse_win_restores_the_party` in
+`opengold_gold_box_games_tests` runs ECL6:67 0x93E7 on the player's files.
+
+## Fights lost without dying, and shop prices
+
+A script that sets cell 7EE6h before COMBAT lets the party lose the fight
+without its end: the guards' waves and checkpoints in Tilverton and its
+sewers, the cave's guards and Crimdrac, Yulash's spies and Red Plumes, the
+Pit's push-back fights and Zhentil Keep's street fights, court and arena.
+Lost, the fallen stand at 1 Hit Point and the script hears 80h, and goes on
+to jail, robbery, the brig, capture or the court; won, the fallen stand at
+1 Hit Point too ([ORIGINAL-RULES.md](../ORIGINAL-RULES.md#curse-of-the-azure-bonds);
+`curse_fights_may_be_lost_without_dying`, the Tilverton guards' first wave).
+
+A shop asks the list price scaled by cell 7F6Dh, which the scripts set per
+town (`curse_shops_scale_their_prices`).
+
 ## The route
 
 `opengold_curse_route` plays the story from the opening to the ending
