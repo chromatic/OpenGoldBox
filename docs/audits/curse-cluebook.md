@@ -51,18 +51,13 @@ Scripts are named `ECLdisk:record`, addresses are the script's own.
 | Magic-user spells in armor | No test | A human with armor readied cannot cast magic-user spells in combat unless a ranger above level 8 |
 | Reading scrolls | Anyone | A magic-user or cleric (now or before a change of class), or a thief above level 9 at 75% |
 | Backstab | *Pool of Radiance*'s rule | *Curse*'s: ×2 at levels 1 to 4 up to ×4 at 9 to 12, no armor limit, the defender of man size or smaller, rear Armor Class 4 worse, and the defender turns only for its first attacker |
-| Fire Shield | Makes its caster immune to lightning and never strikes back | Strikes back at melee attackers |
-| Wand of Defoliation | Other creatures save or take full damage | Other creatures always take half |
 | Characters from earlier games | *Pool of Radiance* characters from OpenGoldBox's own saves | Also the original *Pool of Radiance*'s and *Hillsfar*'s files, and *Curse*'s own saved characters |
 
 ## Item powers not played
 
 | Cluebook item | Power missing |
 |---|---|
-| Ring of Wizardry | Doubled magic-user spells |
-| Gauntlets of Dexterity (F6), Girdle of Storm Giant Strength, ioun stones (B2), Girdle of the Dwarves, Gloves of Thievery | Their scores and thief skills |
-| Robe of Powerlessness, Hat of Stupidity, Gauntlets of Fumbling | Their lowered scores (their curses do hold) |
-| Flame Tongue, Frost Brand, Dragon Slayer, Sword of Berserking | Their bonuses against creature types, fire, berserking |
+| Girdle of the Dwarves | The Hit Points of its Constitution (its scores are played) |
 
 ## Present and working
 
@@ -77,7 +72,12 @@ apart from class; every Overland encounter, town and dungeon entrance;
 Oxam's Tower, its dungeon and caverns; the dungeons below Shadowdale,
 Ashabenford and Essembra and the ruins of Voonlar, Phlan, Teshwave and
 Hillsfar; the Dust of Disappearance, the Necklace of Missiles, the wands,
-bracers, Cloak of Displacement and the royal treasures' blessed quarrels.
+bracers, Cloak of Displacement and the royal treasures' blessed quarrels;
+since 2026-11-30 Fire Shield's strike back, the Wand of Defoliation, which
+harms only plants (its other targets count as saved, and its save takes
+none: the audit's "always take half" misread the save), the Ring of Wizardry, the girdles, gauntlets, ioun
+stones, gloves, hat and robe, and the Flame Tongue, Frost Brand, Dragon
+Slayer and Sword of Berserking.
 The code wheel's question at the Overland's bridge is passed without asking,
 as Pool's rune scrolls are (SOKAL-1).
 

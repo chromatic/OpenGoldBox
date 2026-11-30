@@ -50,7 +50,9 @@ std::string number_table(std::span<const char *const> labels, std::span<const in
 std::string original_identity_and_attributes(const Character &character, const PartyMember *member,
                                              const CampaignParty *party)
 {
-    const auto &s = character.sheet();
+    // A member's scores, thief skills and spell slots as its readied gear
+    // makes them, as the original's sheet shows them.
+    const auto s = member && party ? party->sheet_as_worn(*member) : character.sheet();
     const auto &original = *s.original;
     std::string levels;
     for (const int level : original.class_levels)

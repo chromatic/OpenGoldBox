@@ -1657,13 +1657,13 @@ int dexterity_missile_bonus(int dexterity) noexcept
     return dexterity <= 21 ? 4 : 5;
 }
 
-std::array<int, 8> thief_skills(Race race, int thief_level, int dexterity, GoldBoxGame game)
+namespace
 {
-    std::array<int, 8> skills{};
-    if (thief_level < 1)
-    {
-        return skills;
-    }
+// One thief skill's chance at a level, with an item's bonus (classcal.pas,
+// RecalcThiefSkills).
+int thief_skill(Race race, int thief_level, int dexterity, GoldBoxGame game, std::size_t skill,
+                int bonus)
+{
     const int top = game == GoldBoxGame::pool_of_radiance ? 9 : curse_tables(game) ? 12 : 18;
     const auto level = std::min(thief_level, top);
     auto base = thief_base[static_cast<std::size_t>(level - 1)];
@@ -1675,18 +1675,45 @@ std::array<int, 8> thief_skills(Race race, int thief_level, int dexterity, GoldB
                                              : thief_race_adjustments[index(race)];
     const auto &nimble =
         thief_dexterity_adjustments[static_cast<std::size_t>(std::clamp(dexterity, 9, 19) - 9)];
+    // A racial penalty larger than the chance leaves none at all, as in the
+    // original. The original kept the chance in a byte, so a Dexterity
+    // penalty larger than the chance wrapped around to more than 200
+    // percent; OpenGoldBox stops at 0.
+    if (racial[skill] < 0 && -racial[skill] > base[skill] + bonus)
+    {
+        return 0;
+    }
+    const int dexterity_change = skill < nimble.size() ? nimble[skill] : 0;
+    return std::max(0, base[skill] + bonus + racial[skill] + dexterity_change);
+}
+} // namespace
+
+std::array<int, 8> thief_skills(Race race, int thief_level, int dexterity, GoldBoxGame game,
+                                ThiefSkillItem item)
+{
+    std::array<int, 8> skills{};
+    if (thief_level < 1)
+    {
+        return skills;
+    }
+    if (item == ThiefSkillItem::gauntlets_of_dexterity && thief_level < 4)
+    {
+        return thief_skills(race, 4, dexterity, game);
+    }
+    const int gauntlets = item == ThiefSkillItem::gauntlets_of_dexterity ? 10 : 0;
+    // The gloves' bonus at the last skill they set, which the original
+    // never cleared for the skills after it.
+    int gloves = 0;
     for (std::size_t skill = 0; skill < skills.size(); ++skill)
     {
-        // A racial penalty larger than the chance leaves none at all, as in the
-        // original. The original kept the chance in a byte, so a Dexterity
-        // penalty larger than the chance wrapped around to more than 200
-        // percent; OpenGoldBox stops at 0.
-        if (racial[skill] < 0 && -racial[skill] > base[skill])
+        int level = thief_level;
+        if (item == ThiefSkillItem::gloves_of_thievery && skill < 2)
         {
-            continue;
+            const int least = skill == 0 ? 5 : 7;
+            gloves = thief_level < least ? 0 : 5;
+            level = std::max(thief_level, least);
         }
-        const int dexterity_change = skill < nimble.size() ? nimble[skill] : 0;
-        skills[skill] = std::max(0, base[skill] + racial[skill] + dexterity_change);
+        skills[skill] = thief_skill(race, level, dexterity, game, skill, gloves) + gauntlets;
     }
     return skills;
 }

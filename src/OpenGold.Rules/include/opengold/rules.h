@@ -1440,6 +1440,12 @@ class EquipmentRules
     // the Strength it asks; any other item suits everyone.
     [[nodiscard]] virtual bool suits(const CharacterSheet &, std::string_view key) const = 0;
 
+    // The member's sheet as the gear it has readied makes it: the original
+    // rules' girdles, gauntlets and rings change its scores, thief skills
+    // and spell slots while worn. The sheet itself by default.
+    [[nodiscard]] virtual CharacterSheet sheet_as_worn(const CharacterSheet &sheet,
+                                                       std::span<const std::string> gear) const;
+
     // A note on what an item does for the member, as the inventory shows it;
     // empty when the rules have none.
     [[nodiscard]] virtual std::string equipment_note(const CharacterSheet &sheet,
