@@ -417,6 +417,11 @@ Departures from the original game's own rules, when OpenGoldBox plays by them
   2026-11-04), and the town shows the party's money as its coins' worth in gold.
   [TRAINING-HALL.md](TRAINING-HALL.md#decisions-2026-10-13),
   [PHLAN.md](PHLAN.md#coin-payments).
+- **Curse's unnamed price scales** (2026-11-30). *Curse*'s shops scale the
+  list price by cell 7F6Dh; a scale other than its seven (the 16 that
+  Tilverton's shops save) lists the item's value but charges whatever price
+  was set last, an original bug. OpenGoldBox charges the value it lists
+  ([ORIGINAL-RULES.md](ORIGINAL-RULES.md#bugs-in-the-original)).
 - **Treasure pile** (2026-11-05, user's request). The original's after-combat
   Treasure Menu (View, Take, Pool, Share, Detect, Exit) becomes a shop-like
   list of the items: the selected member takes the highlighted one. Coins go
@@ -649,6 +654,14 @@ in the game: answering YES at a hall lists its services in the dialogue
   won." is shown (the win, with its film when one is there) until the player
   goes on, and the game then goes on as the original's does
   ([secret.md](games/secret.md), The ending).
+- **Curse of the Azure Bonds goes on after its win** (the user,
+  2026-11-30). The original's win (PROGRAM 8 after Tyranthraxus falls) heals
+  and raises the party, opens the party menu with training in any class for
+  nothing, offers to save and quits to DOS. OpenGoldBox heals and raises the
+  party as the original does, saves it at once as the winning party (the
+  bank of [SAVES.md](SAVES.md#the-winning-party), which Load game lists as
+  "Winning party") and plays on as the script goes; there is no party menu,
+  free training or quit.
 - **Treasures of the Savage Frontier has a win** (2026-11-14, as *Secret*'s).
   The original has no ending of its own: script 38 tells of Freezefire's
   fall in its lair (it sets cell 25Ch to 1), the dwarves carrying the party to

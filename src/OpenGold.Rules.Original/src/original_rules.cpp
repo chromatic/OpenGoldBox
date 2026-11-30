@@ -2595,6 +2595,23 @@ int hit_damage(int dice_total, int modifier) noexcept
     return std::max(dice_total + modifier, 0);
 }
 
+std::uint32_t scaled_shop_price(std::uint32_t value, std::uint8_t scale) noexcept
+{
+    const std::uint32_t price = std::max<std::uint32_t>(value, 1);
+    if (scale == 0)
+    {
+        return price;
+    }
+    return price * scale / 16;
+}
+
+std::uint32_t curse_shop_price(std::uint32_t value, std::uint8_t scale) noexcept
+{
+    static constexpr std::array<std::uint8_t, 7> named_scales{1, 2, 4, 8, 0x20, 0x40, 0x80};
+    const bool named = std::ranges::find(named_scales, scale) != named_scales.end();
+    return scaled_shop_price(value, named ? scale : 0);
+}
+
 namespace
 {
 // The Realms games' rules; the functions read the game for the differences

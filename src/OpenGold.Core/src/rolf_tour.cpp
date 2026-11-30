@@ -719,6 +719,11 @@ const std::vector<Equipment> &RolfTourSession::shop_stock() const noexcept
     return shop_service_.shop_stock();
 }
 
+std::uint32_t RolfTourSession::shop_price(const Equipment &item) const
+{
+    return ShopService::asking_price(*this, item);
+}
+
 const std::vector<Equipment> &RolfTourSession::treasure_pile() const noexcept
 {
     return treasure_service_.treasure_pile();

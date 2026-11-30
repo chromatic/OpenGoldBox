@@ -2872,7 +2872,7 @@ void RolfTourView::refresh()
                                         : N_("{item} / {price} steel / cannot be equipped"))
                               : (usable ? N_("{item} / {price} gp")
                                         : N_("{item} / {price} gp / cannot be equipped")),
-                    {{"item", names[n]}, {"price", item.stored.value}}));
+                    {{"item", names[n]}, {"price", dax_session().shop_price(item)}}));
             }
         }
         else if (!s.host_choices.empty())
@@ -2931,7 +2931,7 @@ void RolfTourView::refresh()
                 any_unusable = true;
                 color = get_theme_color("shop_item_unusable", "OpenGoldPalette");
             }
-            else if (!treasure && item.stored.value > purse)
+            else if (!treasure && dax_session().shop_price(item) > purse)
             {
                 any_unaffordable = true;
                 color = get_theme_color("shop_item_unaffordable", "OpenGoldPalette");
@@ -2944,9 +2944,9 @@ void RolfTourView::refresh()
             choices->set_item_custom_fg_color(row, color);
             if (!treasure)
             {
-                choices->set_item_tooltip(row, shop_item_hover(campaign_->preview(chosen, item),
-                                                               i18n::text(item.label()), name,
-                                                               item.stored.value, game));
+                choices->set_item_tooltip(
+                    row, shop_item_hover(campaign_->preview(chosen, item), i18n::text(item.label()),
+                                         name, dax_session().shop_price(item), game));
             }
         }
         std::vector<String> notes;

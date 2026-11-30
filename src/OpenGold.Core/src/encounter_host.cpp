@@ -416,9 +416,18 @@ bool EncounterHost::resolve_combat(TourHost &tour, const rules::Snapshot &result
                              {
                                  return id && !tour.campaign()->member(id).vitals.dead;
                              });
-    const bool native_recovery = tour.game() == GoldBoxGame::dark_queen_of_krynn &&
-                                 tour.script_machine().variable(EclAddress{0x1D}) != 0 &&
-                                 !none_left;
+    // Curse's fights the party may lose without dying (cell 7EE6h, its
+    // MIRROR_DUEL): while anyone lives, a lost fight is not the party's end;
+    // the fallen get up and the script hears 128 (postcbt.pas,
+    // DetermineCombatResults and PostCombatSummary).
+    const bool curse_spares_party =
+        tour.game() == GoldBoxGame::curse_of_the_azure_bonds &&
+        (tour.script_machine().variable(tour.game_cell(ecl_fight_spares_party)) & 0xFF) != 0 &&
+        !none_left;
+    const bool native_recovery =
+        (tour.game() == GoldBoxGame::dark_queen_of_krynn &&
+         tour.script_machine().variable(EclAddress{0x1D}) != 0 && !none_left) ||
+        curse_spares_party;
     if ((result.outcome == rules::Outcome::defeat && !duel_lost && !native_recovery) ||
         (!champion && none_left))
     {
@@ -594,13 +603,14 @@ bool EncounterHost::resolve_combat(TourHost &tour, const rules::Snapshot &result
             }
         }
         // The original's combat results (coab ovr006): 0 won, 128 (0x80) a
-        // duel lost, 129 (0x81) the party fled; scripts test "above 128" for a
-        // flight.
+        // duel or a fight Curse's cell 7EE6h spares lost, 129 (0x81) the
+        // party fled; scripts test "above 128" for a flight.
+        const bool lost = duel_lost || (curse_spares_party && native_lost);
         std::vector<EclMemoryWrite> results;
         for (auto write : std::array<EclMemoryWrite, 8>{
-                 {{tour.game_cell(ecl_combat_result), static_cast<std::uint16_t>(fled        ? 129
-                                                                                 : duel_lost ? 128
-                                                                                             : 0)},
+                 {{tour.game_cell(ecl_combat_result), static_cast<std::uint16_t>(fled   ? 129
+                                                                                 : lost ? 128
+                                                                                        : 0)},
                   {tour.game_cell(ecl_monsters_defeated), static_cast<std::uint16_t>(defeated)},
                   {tour.game_cell(ecl_encounter_surprise), 0},
                   {tour.game_cell(EclAddress{0x6DE3}), 0},
@@ -613,6 +623,11 @@ bool EncounterHost::resolve_combat(TourHost &tour, const rules::Snapshot &result
                    static_cast<std::uint16_t>(result.allies_attacked)}}})
         {
             results.push_back(write);
+        }
+        // Curse's fight's end clears its cell 7EE6h, whatever the outcome.
+        if (tour.game() == GoldBoxGame::curse_of_the_azure_bonds)
+        {
+            results.push_back({tour.game_cell(ecl_fight_spares_party), 0});
         }
         const auto conditions =
             vga_combat_conditions(tour.game(), !fled && !duel_lost && !native_lost);

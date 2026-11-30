@@ -34,15 +34,15 @@ Scripts are named `ECLdisk:record`, addresses are the script's own.
 
 | Cluebook | OpenGoldBox | Original |
 |---|---|---|
-| Fights the party may lose without dying: the guards' first wave (A9), the sewer and hideout checkpoints (C1, C2, D), the cave's guards, patrols and Crimdrac (F, F14), Yulash's spies and Red Plumes (H1, H4, H5), the Pit's push-back fights (I5), Zhentil Keep's street fights, court, trial and arena (J, J7, J8, J11) | A lost fight ends the game; cell 7EE6h is read only for *Buck Rogers* | With 7EE6h set, a lost fight leaves the fallen at 1 Hit Point, writes 80h to the fight's result and the script goes on to jail, robbery, the brig, capture or the court (`postcbt.pas`) |
+| Fights the party may lose without dying: the guards' first wave (A9), the sewer and hideout checkpoints (C1, C2, D), the cave's guards, patrols and Crimdrac (F, F14), Yulash's spies and Red Plumes (H1, H4, H5), the Pit's push-back fights (I5), Zhentil Keep's street fights, court, trial and arena (J, J7, J8, J11) | Fixed (2026-11-30): as the original; was a lost fight ending the game | With 7EE6h set, a lost fight leaves the fallen at 1 Hit Point, writes 80h to the fight's result and the script goes on to jail, robbery, the brig, capture or the court (`postcbt.pas`) |
 | Script to-hit changes: Burly's Symbol of Pain (G3), dark elves in the light (E), Daemir's blessing or curse, which reaches the final battle (M3, O18), the spider nests (M17), the Shadowdale dungeon's dragons (Q) | Cells 7F70h (monsters) and 7F71h (party) are ignored for *Curse* | Added to every attack roll (`fxengine.pas`) |
 | The member's class and magic-user level: the explosive rune paper (G7, so the spike trap G9 always springs), the sphere duel (G13), the Commander's judgement of class (H, item E) | Read as 0 | Served from the record (`eclmenu.pas`, SpecialReadZ1) |
 | The member's status, in loops over the party (H10, H11) and WHO | 1 alive, 0 dead | 1 able to act, 80h dead or unconscious, 0 no such member |
 | Robbery: the sewer surrender (C1, C2), cave patrols (F), Burly's bribe (G5), the sphere (G13), the trial (J) | Coins only, as decided for *Pool of Radiance* under the SRD (PODOL-1) | Also a chance on each item, by its weight |
-| Shop prices: Zhentil Keep's inflated shops (J3 to J5), Dagger Falls to bond-bearers, Oxam's magic shop, Ashabenford, Voonlar, Phlan, Yulash | List price everywhere | Scaled by cell 7F6Dh (÷16 to ×8); any other value leaves the price unset, an original bug |
+| Shop prices: Zhentil Keep's inflated shops (J3 to J5), Dagger Falls to bond-bearers, Oxam's magic shop, Ashabenford, Voonlar, Phlan, Yulash | Fixed (2026-11-30): scaled as the original, an unnamed scale charging the list price; was the list price everywhere | Scaled by cell 7F6Dh (÷16 to ×8); any other value leaves the price unset, an original bug |
 | Journeys take days (P) | ECL CLOCK's amount × 6 seconds | Unit 4 is a day |
 | Whole-party script damage (S8 and others) | Rolled for each member | One roll for the party |
-| The win (O18) | The ending's text; play goes on | Heals and raises everyone, opens training in any class, offers a save and returns to the menu |
+| The win (O18) | Fixed (2026-11-30): heals and raises everyone and banks the winning party; play goes on (the user's choice: no menu, training or quit) | Heals and raises everyone, opens training in any class, offers a save and returns to the menu |
 | Tirsheya the rakshasa (N1) | Joins and stays: the script's rename of his record is dropped, so the DUMP after the fight finds no one | Leaves after the fight |
 | Zhentil Keep's pickpocket (not a key) | Record byte A5h is read as picking locks | In *Curse* it is picking pockets |
 | The margoyles' rocks (N7) | Reported as arrows | Rocks |
