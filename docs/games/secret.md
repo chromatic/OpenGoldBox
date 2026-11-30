@@ -118,6 +118,32 @@ the 41 name bytes at the start of an item hold whatever was last built there,
 often not a name. OpenGoldBox reads the games after *Pool of Radiance* without
 them (`decode_items(bytes, game)`). `START.EXE` holds 123 name words, not 255.
 
+### What readied items do (2026-11-30)
+
+An item's special byte (its third effect byte) from 80h says what it does
+while readied (`viewchar.pas`, ToggleItemEffect). 80h lays the effect its
+second byte names (`granted_effect`); the cluebook's items play as the
+original has them (ORIGINAL-RULES.md, *Secret*'s combat):
+
+- Gauntlets of Ogre Power (83h): Strength 18/00 in fights; the Girdle of
+  Giant Strength (85h, second byte 5): 23 (`item_strength`). The Strength
+  counts in fights only, not at a door or in a load.
+  `opengold_original_combat_tests` readies them.
+- Boots of Speed (its effect 74): twice the movement, and both Armor
+  Classes 2 better as a blow is weighed (`EffBootsOfSpeed`).
+  `opengold_original_combat_tests` strikes one in them.
+- Ring of Fire Resistance (61): the kit's ring, the fight's 661
+  (`EffRingFireRes`). `opengold_original_combat_tests` burns its wearer.
+- Scroll of Protection from Dragon Breath (spell 95): readable out of a
+  fight; its protection lasts 12 minutes and into the next fight.
+  `opengold_original_creation_tests` reads it before one.
+- Stone of Good Luck (78): 1 better on every saving throw, a trap's or a
+  script's too. `opengold_original_creation_tests` saves against a trap
+  with it.
+
+Not yet: the Ring of Wizardry (81h), which doubles a magic-user's
+fifth-level spells while readied.
+
 ## Walls
 
 The original draws every wall from one space of symbols: the 45 shared ones,
