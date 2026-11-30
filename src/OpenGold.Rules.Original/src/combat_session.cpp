@@ -695,10 +695,12 @@ void Session::make_attack(Fighter &attacker, Fighter &defender, bool from_behind
     // bad (EffCoughing).
     // Faerie Fire leaves both 2 worse (Curse made them better, docs/ORIGINAL-RULES.md, Bugs).
     // Pools of Darkness's dance leaves both 4 worse and Iron Skin 4 better
-    // (effhndlr.pas, EffDancing, EffIronSkin).
+    // (effhndlr.pas, EffDancing, EffIronSkin). Secret's boots of speed leave
+    // both 2 better, after Shield's (EffBootsOfSpeed, last of condition 11).
     const int blind = (defender.has(effect::blind) ? 4 : 0) + (defender.has(207) ? 2 : 0) +
                       (defender.has(effect::dancing) ? 4 : 0) -
-                      (defender.has(effect::iron_skin) ? 4 : 0);
+                      (defender.has(effect::iron_skin) ? 4 : 0) -
+                      (secret() && defender.has(effect::boots_of_speed) ? 2 : 0);
     const bool coughs = defender.has(effect::coughing);
     const int rear = coughs ? std::max(std::min(defender.numbers.rear_armor_class + 2, 10),
                                        defender.numbers.rear_armor_class)

@@ -8642,6 +8642,38 @@ void the_kits_items_strike_as_the_kit_has_them()
     check(booted_feet == 2 * feet("Walker"), "Boots of speed double their wearer's movement");
 }
 
+// Secret's boots of speed leave both Armor Classes 2 better
+// (EffBootsOfSpeed): with the same dice, a blow that needs an 11 against the
+// bare hits more often than one that needs a 13 against the booted.
+void secret_boots_of_speed_guard_their_wearer()
+{
+    const auto hits_on = [](bool booted)
+    {
+        auto attacker = monster({2, 1, 1, 0}, {0, 0, 0, 0}, {});
+        attacker.thac0 = 11;
+        auto target = creature(1000, 0);
+        target.armor_class = target.rear_armor_class = 0;
+        if (booted)
+        {
+            target.effects.push_back({original::canonical_effect(74, secret_game), 0, 255, true});
+        }
+        const auto fight = strike_until(
+            attacker, target,
+            [](const rules::CombatSession &)
+            {
+                return false;
+            },
+            53, secret_game);
+        return std::pair{logged(*fight.session, "{attacker} hits {name} for {damage}.", "Attacker"),
+                         logged(*fight.session, "{attacker} misses {name}.", "Attacker")};
+    };
+    const auto [bare_hits, bare_misses] = hits_on(false);
+    const auto [booted_hits, booted_misses] = hits_on(true);
+    check(bare_hits + bare_misses == booted_hits + booted_misses && booted_hits < bare_hits &&
+              booted_hits > 0,
+          "Boots of speed turn the blows that needed an 11 or a 12");
+}
+
 // The kit's monsters where its effects differ from every game's
 // (docs/games/ua.md, Monsters' effects): the need of a +1 or +3 weapon, as
 // its +2 (103, 60); a ghoul's paralysing blow, never on an elf (224), and a
@@ -9480,6 +9512,7 @@ int main()
         the_kits_mummy_rots();
         the_kits_rangers_know_their_foes();
         the_kits_items_strike_as_the_kit_has_them();
+        secret_boots_of_speed_guard_their_wearer();
         the_kits_monsters_differ_as_the_kit_has_them();
         dark_queen_elemental_and_weapon_defenses();
         dark_queen_rays_and_touches();

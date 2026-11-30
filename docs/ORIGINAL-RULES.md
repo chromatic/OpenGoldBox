@@ -410,6 +410,8 @@ chosen by the game as *Curse*'s are. In progress (2026-11-13):
   Strength 18/00 and the Girdle of Giant Strength (85h, its second byte 5) 23
   in fights, where better than the wearer's own, as in *Pools of Darkness*
   and *Treasures* (Bugs).
+- **Boots of Speed** (2026-11-30; `EffBootsOfSpeed`) leave both Armor
+  Classes 2 better, after Shield's, besides doubling movement.
 - **The AI near clouds** (2026-11-14; `AiCanStep`): it balks at a step into a
   cloudkill when its movement is below 7, unless proof against poison and
   paralysis (its effect 99) or turned, and at a step into a stinking cloud
