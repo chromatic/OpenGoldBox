@@ -132,6 +132,7 @@ add_library(opengold_original_systems STATIC
     src/OpenGold.Rules.Original/src/dark_queen_rules.cpp
     src/OpenGold.Rules.Original/src/combatant.cpp
     src/OpenGold.Rules.Original/src/spells.cpp
+    src/OpenGold.Rules.Original/src/history_entries.cpp
 )
 target_include_directories(opengold_original_systems PUBLIC src/OpenGold.Rules.Original/include)
 # The original's monster records come decoded from the Formats library.
@@ -149,7 +150,6 @@ add_library(opengold_rules_original STATIC
     src/OpenGold.Rules.Original/src/combat_checkpoint.cpp
     src/OpenGold.Rules.Original/src/game_specials.cpp
     src/OpenGold.Rules.Original/src/monster_ai.cpp
-    src/OpenGold.Rules.Original/src/history_entries.cpp
     src/OpenGold.Rules.Original/src/line_walk.cpp
     src/OpenGold.Rules.Original/src/outlook_dice.cpp
     src/OpenGold.Rules.Original/src/rules_module.cpp

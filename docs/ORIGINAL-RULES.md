@@ -2311,6 +2311,7 @@ scales Hit Points takes only the table's to-hit and Armor Class.
 
 | Bug | Direction |
 |---|---|
+| *Curse:* a *Pool of Radiance* character brought across looks for its items in `NAME.SWG`, a file *Pool of Radiance* never writes (it keeps them in `NAME.ITM`), so it arrives with none (`saveload.pas`, `LoadChar`) | Its items come across, as they were readied (2026-11-30) |
 | *Curse* and *Gateway:* a creature a Fire Shield kills while it attacks goes on striking with its other attack form (`RollAttacks` stops only the form it struck with) | It strikes no more (2026-11-30) |
 | *Curse*, *Gateway* and *Champions:* Gloves of Thievery's 5 makes a skill a racial penalty lowers more likely to fall to none (`RecalcThiefSkills` tests the penalty against the chance less the 5) | A skill falls to none only where the penalty is more than the chance and the 5 (2026-11-30) |
 | *Pools of Darkness:* the Palace of Gothmenes' wandering selector clears its random index instead of its used-group mask after all eight groups have appeared (ECL1:65, 8B72h), then loops forever rejecting every group | Clear the used-group mask (A9h), starting another cycle; guarded operand override, original files unchanged (2026-11-16) |
