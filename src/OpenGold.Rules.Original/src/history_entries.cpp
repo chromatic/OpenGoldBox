@@ -141,6 +141,27 @@ std::optional<int> decode_age(std::string_view data)
     return years;
 }
 
+std::string encode_class_change(ClassSlot slot)
+{
+    return std::string(class_change_word) + ' ' + std::to_string(static_cast<unsigned>(slot));
+}
+
+std::optional<ClassSlot> decode_class_change(std::string_view data)
+{
+    if (!data.starts_with(class_change_word))
+    {
+        return std::nullopt;
+    }
+    std::istringstream in{std::string(data.substr(class_change_word.size()))};
+    unsigned slot{};
+    std::string rest;
+    if (!(in >> slot) || (in >> rest) || slot >= class_slot_count)
+    {
+        throw std::invalid_argument("Unreadable original-rules change of class");
+    }
+    return static_cast<ClassSlot>(slot);
+}
+
 std::string encode_charisma_loss(int points)
 {
     return std::string(charisma_word) + ' ' + std::to_string(points);

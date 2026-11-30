@@ -70,6 +70,10 @@ struct Restoration
     std::optional<unsigned> native_experience;
 };
 
+// A human's change of class (classcal.pas, ChangeClass), as a level history
+// entry: "class_change" and the new class's slot.
+inline constexpr std::string_view class_change_word = "class_change";
+
 inline constexpr std::string_view restore_word = "restore";
 inline constexpr std::string_view native_restore_word = "native_restore";
 
@@ -88,5 +92,7 @@ inline constexpr std::string_view native_restore_word = "native_restore";
 [[nodiscard]] std::optional<Drain> decode_drain(std::string_view data);
 [[nodiscard]] std::string encode_restoration(const Restoration &restoration);
 [[nodiscard]] std::optional<Restoration> decode_restoration(std::string_view data);
+[[nodiscard]] std::string encode_class_change(ClassSlot slot);
+[[nodiscard]] std::optional<ClassSlot> decode_class_change(std::string_view data);
 } // namespace opengold::original::history
 #endif

@@ -205,6 +205,16 @@ Departures from the original game's own rules, when OpenGoldBox plays by them
   Constitution, a halfling −1 Strength and +1 Dexterity, a half-orc +1
   Strength, +1 Constitution and −2 Charisma. An elf can now have a Dexterity
   of 19, and a dwarf a Constitution of 19.
+- **A dual-class human's saving throws** (2026-11-30, *Curse* and
+  *Gateway*). The original never lets the earlier class's saving throws
+  count again, though its other powers do; OpenGoldBox counts them once the
+  new class has passed the earlier one, as it counts the rest
+  ([ORIGINAL-RULES.md](ORIGINAL-RULES.md#bugs-in-the-original)).
+- **Curse's camp Fix** (2026-11-30). Its rest's length is counted from a
+  count the original never sets to 0, and a member who cannot cast takes the
+  casting times of the member before it. OpenGoldBox counts from 0 and adds
+  no time for one who cannot cast, as for *Secret*'s Fix
+  ([ORIGINAL-RULES.md](ORIGINAL-RULES.md#bugs-in-the-original)).
 - **The computer's way round walls** (the user, 2026-11-13, answers 2 and
   3). The original's AI steps straight toward the enemy it has locked onto,
   trying five directions in its approach pattern's order; when none is open,

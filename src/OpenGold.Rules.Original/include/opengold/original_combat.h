@@ -326,6 +326,12 @@ struct CarriedItem
                                               std::span<const CarriedItem> carried = {},
                                               std::span<const por::EffectRecord> effects = {});
 
+// The levels of a human's class before a change of class that count again:
+// all of them once its new class has passed the highest level it had at
+// the change, in Curse and Gateway (their classcal.pas, EarlierClassActive);
+// none before that, nor for anyone else.
+[[nodiscard]] por::ClassLevels active_earlier_levels(const por::CharacterRecord &record);
+
 // The item types of a game's arrows and quarrels (charhlp.pas, RecalcStats):
 // 73 and 28 in Pool of Radiance and Curse, 30 and 12 in Secret, Pools of
 // Darkness and Unlimited Adventures; Pools of Darkness's crossbows also

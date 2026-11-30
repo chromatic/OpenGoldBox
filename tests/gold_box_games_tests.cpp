@@ -9586,6 +9586,195 @@ void secret_camp_fixes_the_party()
     check(party->memorized_spells(cleric) == spells_before, "The Fix spends no memorized spell");
 }
 
+// Plays Curse's opening for the session's party, until it explores Tilverton.
+void play_curse_opening(opengold::por::RolfTourSession &session)
+{
+    using opengold::por::TourPhase;
+    for (int step = 0; step < 400 && !session.can_leave(); ++step)
+    {
+        const auto &s = session.snapshot();
+        if (s.phase == TourPhase::running)
+        {
+            session.advance(1.0);
+        }
+        else if (s.phase == TourPhase::awaiting_continue)
+        {
+            check(session.choose(s.continue_ticket, 0), "The opening goes on");
+        }
+        else
+        {
+            break;
+        }
+    }
+    check(session.can_leave(), "The opening ends in Tilverton");
+}
+
+// Curse's camp Fix (its camp.pas, CampFixMenu): the party rests only while
+// its cleric's cures heal it, rolled from its memorized cures and its slots,
+// waking the unconscious; no memorized spell is spent, and the rest takes
+// hours, not a night. With a fixture path, the party is saved instead, in
+// Tilverton with its fighter unconscious, for the camp screen's check
+// (opengold_godot_curse_camp), and nothing is checked.
+bool curse_camp_fixes_the_party(const char *fixture = nullptr)
+{
+    using opengold::por::TourPhase;
+    constexpr auto curse = GoldBoxGame::curse_of_the_azure_bonds;
+    const auto folder = opengold::test::installed_game_folder(curse);
+    if (folder.empty())
+    {
+        std::cout << "Curse's files are not here; its Fix is not played.\n";
+        return fixture == nullptr;
+    }
+    auto session = opengold::load_campaign(folder, curse);
+    std::shared_ptr<const opengold::rules::CharacterRules> creation =
+        opengold::original::character_rules(opengold::original::default_aging, curse);
+    auto party = std::make_shared<opengold::CampaignParty>(
+        opengold::original::rules_module(opengold::load_original_content(folder, curse)), creation);
+    std::vector<opengold::MemberId> members;
+    for (const char *klass : {"cleric", "fighter"})
+    {
+        opengold::CharacterCreator creator(creation, 80 + static_cast<unsigned>(members.size()));
+        creator.select(opengold::rules::CreationField::race, "human");
+        creator.select(opengold::rules::CreationField::character_class, klass);
+        creator.name(std::string(klass) + " " + std::to_string(members.size() + 1));
+        opengold::test::walk_original_creation(creator);
+        members.push_back(party->add_pc(creator.create_character()));
+    }
+    const auto cleric = members[0], fallen = members[1];
+    session.campaign_party(party);
+    play_curse_opening(session);
+    auto hurt = party->checkpoint();
+    for (auto &member : hurt.roster)
+    {
+        if (member.id == fallen)
+        {
+            member.vitals.hit_points = 0;
+        }
+    }
+    party->restore(std::move(hurt));
+    // No interruption: the rest is not rolled for.
+    opengold::test::TourAccess::set_variable(
+        session, opengold::por::game_address(opengold::por::ecl_rest_interruption_chance, curse),
+        0);
+    if (fixture)
+    {
+        opengold::write_campaign_file(
+            fixture, opengold::encode_campaign(*party, &session,
+                                               opengold::campaign_asset_identity(folder), curse));
+        return true;
+    }
+    check(party->member(cleric).character.sheet().original->cleric_slots[0] > 0,
+          "The cleric has first-level slots");
+    const auto spells_before = party->memorized_spells(cleric);
+    const auto minutes_before = party->state().time_minutes;
+    check(session.camp_offers_fix() && session.camp_fix(), "Curse's camp offers its Fix");
+    for (int step = 0; step < 50 && session.snapshot().phase == TourPhase::running; ++step)
+    {
+        session.advance(1.0);
+    }
+    check(party->member(fallen).vitals.hit_points > 0,
+          "The cure slots wake the fallen fighter: " + session.snapshot().dialogue);
+    check(party->state().time_minutes > minutes_before &&
+              party->state().time_minutes < minutes_before + 24 * 60,
+          "The Fix takes hours, not a night");
+    check(party->memorized_spells(cleric) == spells_before, "The Fix spends no memorized spell");
+    return true;
+}
+
+// The save the change of class's check plays (curse_class_change.cmake): a
+// human fighter of 18 in each score, with gold for the hall, in Tilverton a
+// step from its training hall, facing it. The hall is found as a player finds
+// it: from each square beside one of its event, a step forward asks "DO YOU
+// WANT TO TRAIN?".
+bool write_curse_hall_fixture(const char *fixture)
+{
+    using opengold::por::MapDirection;
+    using opengold::por::TourPhase;
+    using opengold::test::TourAccess;
+    constexpr auto curse = GoldBoxGame::curse_of_the_azure_bonds;
+    const auto folder = opengold::test::installed_game_folder(curse);
+    if (folder.empty())
+    {
+        return false;
+    }
+    std::shared_ptr<const opengold::rules::CharacterRules> creation =
+        opengold::original::character_rules(opengold::original::default_aging, curse);
+    const auto start = [&]
+    {
+        auto party = std::make_shared<opengold::CampaignParty>(
+            opengold::original::rules_module(opengold::load_original_content(folder, curse)),
+            creation);
+        opengold::CharacterCreator creator(creation, 91);
+        creator.select(opengold::rules::CreationField::race, "human");
+        creator.select(opengold::rules::CreationField::character_class, "fighter");
+        creator.name("Gareth");
+        opengold::test::walk_original_creation(creator);
+        const auto id = party->add_pc(creator.create_character());
+        opengold::test::modify_to_the_highest(*party, id);
+        party->add_coins(opengold::Coin::gold, 2000);
+        auto session = opengold::load_campaign(folder, curse);
+        session.campaign_party(party);
+        play_curse_opening(session);
+        return std::pair{std::move(session), party};
+    };
+    std::optional<opengold::por::PartyPose> before_the_hall;
+    {
+        auto [session, party] = start();
+        const auto &map = TourAccess::district_map(session, session.snapshot().area_id);
+        for (unsigned y = 0; y < map.height && !before_the_hall; ++y)
+        {
+            for (unsigned x = 0; x < map.width && !before_the_hall; ++x)
+            {
+                const auto event = map.at(x, y).event_number();
+                if (event != 12 && event != 13)
+                {
+                    continue;
+                }
+                for (unsigned facing = 0; facing < 4 && !before_the_hall; ++facing)
+                {
+                    const auto direction = MapDirection{facing};
+                    const int from_x = static_cast<int>(x) - opengold::por::step_x(direction);
+                    const int from_y = static_cast<int>(y) - opengold::por::step_y(direction);
+                    if (from_x < 0 || from_y < 0 || from_x >= static_cast<int>(map.width) ||
+                        from_y >= static_cast<int>(map.height))
+                    {
+                        continue;
+                    }
+                    auto [trial, trial_party] = start();
+                    const opengold::por::PartyPose pose{static_cast<unsigned>(from_x),
+                                                        static_cast<unsigned>(from_y), direction};
+                    TourAccess::place(trial, pose);
+                    if (!trial.explore(opengold::por::ExplorationCommand::forward))
+                    {
+                        continue;
+                    }
+                    for (int step = 0; step < 50 && trial.snapshot().phase == TourPhase::running;
+                         ++step)
+                    {
+                        trial.advance(1.0);
+                    }
+                    if (trial.snapshot().dialogue.find("DO YOU WANT TO TRAIN?") !=
+                        std::string::npos)
+                    {
+                        before_the_hall = pose;
+                    }
+                }
+            }
+        }
+    }
+    if (!before_the_hall)
+    {
+        std::cout << "Tilverton's training hall was not found.\n";
+        return false;
+    }
+    auto [session, party] = start();
+    TourAccess::place(session, *before_the_hall);
+    opengold::write_campaign_file(
+        fixture, opengold::encode_campaign(*party, &session,
+                                           opengold::campaign_asset_identity(folder), curse));
+    return true;
+}
+
 // Treasures' overland script (51) loads the map its cell 2EEh names and puts
 // the party where cells 2EBh to 2EDh say (facing, x and y), which the way
 // there sets; entering an overland map directly, the walk sets them.
@@ -22754,6 +22943,18 @@ int main(int argc, char **argv)
 {
     try
     {
+        // The save the change of class's check plays (curse_class_change.cmake).
+        if (argc == 2 && std::string_view(argv[1]) == "--curse-hall-fixture")
+        {
+            const char *fixture = std::getenv("OPENGOLD_CURSE_HALL_FIXTURE");
+            return fixture && write_curse_hall_fixture(fixture) ? 0 : 1;
+        }
+        // The save the camp screen's check plays (curse_camp.cmake).
+        if (argc == 2 && std::string_view(argv[1]) == "--curse-camp-fixture")
+        {
+            const char *fixture = std::getenv("OPENGOLD_CURSE_CAMP_FIXTURE");
+            return fixture && curse_camp_fixes_the_party(fixture) ? 0 : 1;
+        }
         if (argc == 2 && std::string_view(argv[1]) == "--curse-walk")
         {
             return walk_census(GoldBoxGame::curse_of_the_azure_bonds, false) ? 0 : 1;
@@ -23621,6 +23822,7 @@ int main(int argc, char **argv)
         shared_map_saves_reload(GoldBoxGame::secret_of_the_silver_blades);
         secret_opening_reaches_the_first_map();
         secret_camp_fixes_the_party();
+        (void)curse_camp_fixes_the_party();
         the_font_has_eight_bytes_a_glyph();
         std::cout << "Gold Box games passed.\n";
     }
