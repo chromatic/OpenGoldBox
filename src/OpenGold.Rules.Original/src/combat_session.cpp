@@ -6867,15 +6867,19 @@ double Session::save_chance(const Fighter &f, int save, int modifier, const Figh
 // natural 20 saves; otherwise the roll with the creature's save bonus and the
 // modifier must reach its number for the save. A total below 0 fails, where
 // the original's byte wrapped it to a success (an obvious bug, fixed).
-bool Session::saves_with(const Fighter &f, int natural, int save, int modifier,
-                         const Fighter *caster, int element) const
+bool makes_saving_throw(const Combatant &saver, GoldBoxGame game, int natural, int save,
+                        int modifier, const SaveSurroundings &around)
 {
     if (natural == 1 || natural == 20)
     {
         return natural == 20;
     }
+    const auto has = [&saver](int code)
+    {
+        return std::ranges::find(saver.effects, code, &Effect::code) != saver.effects.end();
+    };
     // Immunity to paralysis and poison makes those saves (effhndlr.pas, 111 and 125).
-    if (save == 0 && (f.has(111) || f.has(125)))
+    if (save == 0 && (has(111) || has(125)))
     {
         return true;
     }
@@ -6883,7 +6887,7 @@ bool Session::saves_with(const Fighter &f, int natural, int save, int modifier,
     // dwarf, gnome or halfling against poison, spells and wands; Shield;
     // protection against a caster of that alignment; and resistance to the
     // cold or fire the spell carries.
-    const int constitution = f.numbers.constitution;
+    const int constitution = saver.constitution;
     const int hardiness = constitution < 4     ? 0
                           : constitution <= 6  ? 1
                           : constitution <= 10 ? 2
@@ -6893,8 +6897,8 @@ bool Session::saves_with(const Fighter &f, int natural, int save, int modifier,
                                                : 0;
     // Secret's 94 counts Constitution against all three (EffConPsnSave).
     const bool poison_spell_or_wand = save == 0 || save == 2 || save == 4;
-    if ((f.has(90) && save == 0) || (f.has(97) && (save == 4 || save == 2)) ||
-        (f.has(effect::hardy) && poison_spell_or_wand))
+    if ((has(90) && save == 0) || (has(97) && (save == 4 || save == 2)) ||
+        (has(effect::hardy) && poison_spell_or_wand))
     {
         modifier += hardiness;
     }
@@ -6903,43 +6907,30 @@ bool Session::saves_with(const Fighter &f, int natural, int save, int modifier,
     // magic stone, which shares the luckstone's number, is not among them,
     // and its Barkskin saves 1 better against what is not magic
     // (effects.c, fx_barkskin).
-    const bool native = game_of(identity_) == GoldBoxGame::dark_queen_of_krynn;
-    modifier += f.has(effect::luck) && !native ? 1 : 0;
+    const int element = around.element;
+    const bool native = game == GoldBoxGame::dark_queen_of_krynn;
+    modifier += has(effect::luck) && !native ? 1 : 0;
     modifier +=
-        native && !(element & 8) && f.has(canonical_effect(13, GoldBoxGame::dark_queen_of_krynn))
-            ? 1
-            : 0;
-    modifier += f.has(effect::shield) ? 1 : 0;
-    modifier -= f.has(effect::blind) ? 4 : 0;
-    modifier -= f.has(effect::bestow_curse) ? 4 : 0;
-    modifier += prayer_bonus(f);
-    if (caster)
-    {
-        const int alignment = caster->numbers.alignment;
-        const bool evil = alignment == 2 || alignment == 5 || alignment == 8;
-        const bool good = alignment == 0 || alignment == 3 || alignment == 6;
-        if ((evil &&
-             protected_from(f, effect::protection_from_evil, effect::protection_from_evil_aura)) ||
-            (good &&
-             protected_from(f, effect::protection_from_good, effect::protection_from_good_aura)))
-        {
-            modifier += 2;
-        }
-    }
-    if (((element & 2) && f.has(effect::resist_cold)) ||
-        ((element & 1) && f.has(effect::resist_fire)))
+        native && !(element & 8) && has(canonical_effect(13, GoldBoxGame::dark_queen_of_krynn)) ? 1
+                                                                                                : 0;
+    modifier += has(effect::shield) ? 1 : 0;
+    modifier -= has(effect::blind) ? 4 : 0;
+    modifier -= has(effect::bestow_curse) ? 4 : 0;
+    modifier += around.prayer;
+    modifier += around.warded_from_caster ? 2 : 0;
+    if (((element & 2) && has(effect::resist_cold)) || ((element & 1) && has(effect::resist_fire)))
     {
         modifier += 3;
     }
-    modifier += (element & 1) && f.has(effect::fire_resistance_ring) ? 4 : 0;
-    modifier += (element & 1) && f.has(dq_effect::resists_fire) ? 4 : 0;
-    if ((element & 16) && f.has(dq_effect::mask_16_save_bonus))
+    modifier += (element & 1) && has(effect::fire_resistance_ring) ? 4 : 0;
+    modifier += (element & 1) && has(dq_effect::resists_fire) ? 4 : 0;
+    if ((element & 16) && has(dq_effect::mask_16_save_bonus))
     {
         modifier = 20;
     }
     // Curse's fire shields: the hot one saves 2 better against cold, the
     // cold one against fire (HotFireShield, ColdFireShield).
-    if (((element & 2) && f.has(250)) || ((element & 1) && f.has(254)))
+    if (((element & 2) && has(250)) || ((element & 1) && has(254)))
     {
         modifier += 2;
     }
@@ -6948,14 +6939,35 @@ bool Session::saves_with(const Fighter &f, int natural, int save, int modifier,
     // move its caster level.
     if (native)
     {
-        if (const auto *moon = f.find_effect(dkk_effect::casting_moon))
+        if (const auto moon =
+                std::ranges::find(saver.effects, dkk_effect::casting_moon, &Effect::code);
+            moon != saver.effects.end())
         {
             const int phase = moon->strength % 4;
             modifier += phase == 0 ? -1 : phase == 2 ? 1 : 0;
         }
     }
-    const int total = natural + f.numbers.save_bonus + modifier;
-    return total >= 0 && total >= f.numbers.saving_throws[static_cast<std::size_t>(save)];
+    const int total = natural + saver.save_bonus + modifier;
+    return total >= 0 && total >= saver.saving_throws[static_cast<std::size_t>(save)];
+}
+
+// A saving throw in a fight: the saver's surroundings are the Prayer it is
+// in and whether a protection wards it against the caster's alignment.
+bool Session::saves_with(const Fighter &f, int natural, int save, int modifier,
+                         const Fighter *caster, int element) const
+{
+    SaveSurroundings around{.prayer = prayer_bonus(f), .element = element};
+    if (caster)
+    {
+        const int alignment = caster->numbers.alignment;
+        const bool evil = alignment == 2 || alignment == 5 || alignment == 8;
+        const bool good = alignment == 0 || alignment == 3 || alignment == 6;
+        around.warded_from_caster = (evil && protected_from(f, effect::protection_from_evil,
+                                                            effect::protection_from_evil_aura)) ||
+                                    (good && protected_from(f, effect::protection_from_good,
+                                                            effect::protection_from_good_aura));
+    }
+    return makes_saving_throw(f.numbers, game_of(identity_), natural, save, modifier, around);
 }
 
 // The opposition's Hit Points left, those of the creatures still fighting

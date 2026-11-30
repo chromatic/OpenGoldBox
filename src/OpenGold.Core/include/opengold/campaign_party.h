@@ -596,6 +596,11 @@ class CampaignParty
     // with a DC 15 Dexterity (Sleight of Hand) check: a conscious Rogue only,
     // doubled with Thieves' Tools (LOCK-1, KOVEL-1).
     [[nodiscard]] unsigned thieves_tools_chance(MemberId id) const;
+    // A script turns the member to stone (RulesModule::turn_to_stone).
+    void turn_to_stone(MemberId id);
+    // The chance in percent that the member forces a door of this difficulty
+    // with a Strength (Athletics) check.
+    [[nodiscard]] unsigned bash_chance(MemberId id, int difficulty) const;
     // The member's current Hit Point maximum, raised by Aid.
     [[nodiscard]] int hit_point_maximum(MemberId id) const;
     // A Buck Rogers member's record as it is now (buck_rogers_characters.h):
