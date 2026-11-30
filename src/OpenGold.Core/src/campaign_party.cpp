@@ -1683,13 +1683,18 @@ std::optional<GearChange> CampaignParty::auto_equip(MemberId id, std::uint64_t i
 
 void CampaignParty::purchase(MemberId id, const por::Equipment &item)
 {
+    purchase(id, item, item.stored.value);
+}
+
+void CampaignParty::purchase(MemberId id, const por::Equipment &item, std::uint32_t price_gp)
+{
     editable();
-    if (gold_value(state_.wealth, coin_rates()) < item.stored.value)
+    if (gold_value(state_.wealth, coin_rates()) < price_gp)
     {
         throw std::runtime_error("Not enough gold");
     }
     take_item(id, item);
-    state_.wealth = pay_gold(state_.wealth, item.stored.value, coin_rates()).purse;
+    state_.wealth = pay_gold(state_.wealth, price_gp, coin_rates()).purse;
 }
 
 void CampaignParty::take_item(MemberId id, const por::Equipment &item)
@@ -3320,6 +3325,28 @@ bool CampaignParty::heal_living_members()
         healed = true;
     }
     return healed;
+}
+
+void CampaignParty::restore_every_member()
+{
+    editable();
+    auto next = state_;
+    for (const auto id : next.slots)
+    {
+        if (!id)
+        {
+            continue;
+        }
+        auto &restored = member_in(next, id);
+        // The original sets each status to okay: a statue's stone and death
+        // go, and nothing else the member carries changes.
+        restored.vitals.dead = false;
+        restored.vitals.description.clear();
+        rules_->set_hit_points(
+            restored.vitals, restored.character.sheet(),
+            rules_->hit_point_maximum(restored.character.sheet(), restored.vitals));
+    }
+    state_ = std::move(next);
 }
 
 int CampaignParty::restore_hit_points(MemberId id, int amount)

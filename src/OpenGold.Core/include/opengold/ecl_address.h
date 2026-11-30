@@ -72,6 +72,9 @@ inline constexpr EclAddress ecl_encounter_morale{0x6DC6};
 inline constexpr EclAddress ecl_encounter_surprise{0x6DCB};
 inline constexpr EclAddress ecl_combat_result{0x6DC7};
 inline constexpr EclAddress ecl_monsters_defeated{0x6DC8};
+// Curse's MIRROR_DUEL (its 7EE6h): set, the next fight may be lost without
+// the party's end (postcbt.pas, DetermineCombatResults).
+inline constexpr EclAddress ecl_fight_spares_party{0x6DE6};
 
 // Camp: how many five-minute rest steps pass between interruption checks, and
 // the d100 chance of one (255 forbids resting here).

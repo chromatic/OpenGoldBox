@@ -5,6 +5,7 @@
 #include "opengold/random_state.h"
 #include "opengold/rules.h"
 #include <array>
+#include <cstdint>
 #include <optional>
 #include <span>
 #include <string_view>
@@ -624,5 +625,17 @@ enum class DifficultyLevel : unsigned
 // (its (level + 2) / 4, the original's Squire to Champion as Easy to
 // Nightmare), and Infernal twice the Hit Points, two levels past Champion.
 [[nodiscard]] unsigned game_hit_points_percent(DifficultyLevel level) noexcept;
+
+// What a shop asks for an item worth `value` at the price scale a script
+// saved in cell 7F6Dh (shop.pas, ItemPrice): the value, 1 when it has none,
+// times the scale over 16; the value itself at scale 0. The Buck Rogers
+// games take any scale.
+[[nodiscard]] std::uint32_t scaled_shop_price(std::uint32_t value, std::uint8_t scale) noexcept;
+// Curse's (shop.pas, ShopBuyMenu): its seven scales, 1, 2, 4 and 8 a
+// sixteenth to a half, 20h, 40h and 80h twice to eight times the value.
+// Any other scale shows the value and left the price unset, which charged
+// what the last price was; here it charges the value it shows
+// (docs/ORIGINAL-RULES.md, Bugs).
+[[nodiscard]] std::uint32_t curse_shop_price(std::uint32_t value, std::uint8_t scale) noexcept;
 } // namespace opengold::original
 #endif
