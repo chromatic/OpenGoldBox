@@ -178,12 +178,8 @@ Edge edge_ahead(const GeoMap &map, PartyPose pose)
     return {pose.x, pose.y, pose.facing, map.wrapped_x(x), map.wrapped_y(y), reversed(pose.facing)};
 }
 
-// City Hall's script (ECL3:8), and the Cadorna Textile House's quest cells it
-// reads: the family treasure (1 sealed, 128 opened) and its reward slot.
-constexpr unsigned city_hall_script = 8;
 // The Pyramid's poisoned rivers open once its sorcerer is beaten.
 constexpr EclAddress pyramid_valley_healed{0x4AA2};
-constexpr EclAddress cadorna_box{0x4AC8}, cadorna_payment{0x4AB8};
 
 // The areas next to the loaded ones that the game cannot enter yet.
 // The original's saving throws (paralysis, poison or death; petrification or
@@ -2921,13 +2917,6 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         reply.writes = {
             {game_cell(EclAddress{0x49F2}), static_cast<std::uint16_t>(current_script_)},
             {game_cell(ecl_script_bank), static_cast<std::uint16_t>(bank)}};
-        // Cadorna's payment (CADORNA-1): the clerk's reward slot 18 pays for the
-        // family treasure brought back sealed, which no original script sets.
-        if (arg(0) == city_hall_script && machine_.variable(game_cell(cadorna_box)) == 1 &&
-            machine_.variable(game_cell(cadorna_payment)) == 0)
-        {
-            reply.writes.push_back({cadorna_payment, 254});
-        }
         // Curse's wilderness keeps its back-from-camp flag in a cell Tilverton's
         // sage and Kybor's library set for themselves: arriving with it set,
         // the original skipped loading the roads from where the party stands,

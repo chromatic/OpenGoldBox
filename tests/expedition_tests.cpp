@@ -3933,12 +3933,14 @@ void city_hall_rewards(const std::filesystem::path &directory)
     }
 }
 
-// City Hall's clerk pays Cadorna's 20 gems (reward slot 18) for the family
-// treasure brought back sealed (0x4AC8 = 1), which no original script sets
-// (CADORNA-1); once paid, 0x4AB8 is 255. An opened box (128) earns Cadorna's
-// threat on entering City Hall, which settles the payment unpaid (0x4AB8 =
-// 255). A new party in New Phlan stands in for one back
-// from the textile house, with the flag that script sets.
+// Cadorna's family treasure brought back sealed (0x4AC8 = 1) is taken by the
+// city watch at New Phlan's west gate (ECL3:0 0xAB2A, at (0,4)), which marks
+// the reward due (0x4AB8 = 254) and the box handed in (255); City Hall's clerk
+// then pays its 20 gems (reward slot 18) once, and 0x4AB8 becomes 255. A
+// party calling on the clerk before the watch takes the box is paid nothing
+// yet. An opened box (128) earns Cadorna's threat on entering City Hall, which
+// settles the payment unpaid (0x4AB8 = 255). A new party in New Phlan stands
+// in for one back from the textile house, with the flag that script sets.
 void cadorna_payment(const std::filesystem::path &directory)
 {
     for (const std::uint16_t box : std::initializer_list<std::uint16_t>{1, 128})
@@ -3946,24 +3948,44 @@ void cadorna_payment(const std::filesystem::path &directory)
         auto trip = create_party(directory);
         auto &[party, town] = trip;
         opengold::test::TourAccess::set_variable(town, por::EclAddress{0x4AC8}, box);
-        bool thanked = false;
+        unsigned thanks = 0;
         const Answer clerk = [&](const por::TourSnapshot &s) -> std::size_t
         {
-            thanked = thanked || s.dialogue.find("CADORNA LEFT THIS PAYMENT") != std::string::npos;
+            if (s.dialogue.find("CADORNA LEFT THIS PAYMENT") != std::string::npos)
+            {
+                ++thanks;
+            }
             return peaceful(s);
         };
-        walk_to(town, party, 4, 5, clerk);
-        const auto before = party->state().wealth;
-        walk_to(town, party, 5, 5, clerk);
-        auto paid = before;
-        if (box == 1)
+        const auto call_on_clerk = [&]
         {
-            coins(paid, Coin::gems) += 20;
+            walk_to(town, party, 4, 5, clerk);
+            walk_to(town, party, 5, 5, clerk);
+            walk_to(town, party, 4, 5, clerk);
+        };
+        const auto before = party->state().wealth;
+        call_on_clerk();
+        if (box == 128)
+        {
+            check(thanks == 0 && party->state().wealth == before &&
+                      town.script_variable(por::EclAddress{0x4AB8}) == 255,
+                  "Cadorna pays nothing to a party that opened his box");
+            continue;
         }
-        check(thanked == (box == 1) && party->state().wealth == paid &&
+        check(thanks == 0 && party->state().wealth == before &&
+                  town.script_variable(por::EclAddress{0x4AB8}) == 0,
+              "City Hall pays nothing for Cadorna's box the watch has not taken");
+        walk_to(town, party, 0, 4, clerk);
+        check(town.script_variable(por::EclAddress{0x4AC8}) == 255 &&
+                  town.script_variable(por::EclAddress{0x4AB8}) == 254,
+              "The watch at the west gate takes Cadorna's sealed box");
+        call_on_clerk();
+        call_on_clerk();
+        auto paid = before;
+        coins(paid, Coin::gems) += 20;
+        check(thanks == 1 && party->state().wealth == paid &&
                   town.script_variable(por::EclAddress{0x4AB8}) == 255,
-              box == 1 ? "City Hall's clerk pays 20 gems for Cadorna's sealed treasure"
-                       : "Cadorna pays nothing to a party that opened his box");
+              "City Hall's clerk pays 20 gems for Cadorna's sealed treasure, once");
     }
 }
 

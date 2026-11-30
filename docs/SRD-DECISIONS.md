@@ -1676,8 +1676,11 @@ monsters and events that SRD 5.2.1 cannot copy work
   in the original. The check's chance becomes the original's climbing chance,
   which the script rolls. The fall is the original's 15d6 Bludgeoning.
 - **Cadorna's payment:** the clerk pays reward slot 18 (20 gems) for the
-  family treasure brought back sealed, as the cluebook says, though the
-  original's scripts never set it.
+  family treasure brought back sealed. Corrected 2026-11-30: this is the
+  original's own payment (the watch at New Phlan's west gate takes the box
+  and sends the party to the clerk), not a change; the game's earlier
+  shortcut, which marked it due on entering City Hall and could pay it
+  twice, is gone.
 
 
 ## MENDOR-1 (2026-10-24): Mendor's Library
