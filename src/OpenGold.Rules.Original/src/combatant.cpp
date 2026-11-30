@@ -666,36 +666,6 @@ int dark_queen_traits(const por::CharacterRecord &record)
     return traits;
 }
 
-// An Unlimited Adventures item's special effect when readied: its third
-// effect byte from 80h, its low bits saying what (the kit's charview.c,
-// item_effect). 80h gives its wielder the effect its second byte names
-// (granted_effect); 83h and 85h change its Strength (fxcore.c, fx_stat_recalc).
-constexpr std::uint8_t kit_strength_18_00 = 0x83, kit_giant_strength = 0x85;
-
-// The Strength a creature's readied items give it, where better than its
-// own (fx_stat_recalc): 18/00 with gauntlets of ogre power (83h), 18 and the
-// item's second byte with a girdle of giant strength (85h).
-std::pair<int, int> kit_item_strength(int strength, int exceptional,
-                                      std::span<const CarriedItem> carried)
-{
-    for (const auto &r : carried)
-    {
-        const auto &bytes = r.item.effect_codes;
-        if (!r.item.readied() || (bytes[2] != kit_strength_18_00 && bytes[2] != kit_giant_strength))
-        {
-            continue;
-        }
-        const int given = bytes[2] == kit_strength_18_00 ? 18 : 18 + bytes[1];
-        const int given_exceptional = given == 18 ? 100 : 0;
-        if (given > strength || (given == strength && given_exceptional > exceptional))
-        {
-            strength = given;
-            exceptional = given_exceptional;
-        }
-    }
-    return {strength, exceptional};
-}
-
 // Treasures' monster a Charm Person may take: bit 2 of its "immunities"
 // (its magic.pas, SpellCharmPerson). Its other flags are not checked yet.
 int treasures_traits(const por::CharacterRecord &record)
@@ -1141,12 +1111,9 @@ Combatant combatant_from_record(const por::CharacterRecord &record,
 {
     Combatant c;
     const bool kit = record.game == GoldBoxGame::unlimited_adventures;
-    const auto [strength, exceptional] =
-        kit ? kit_item_strength(record.current_abilities.strength,
-                                record.current_abilities.exceptional_strength, carried)
-            : std::pair<int, int>{record.current_abilities.strength,
-                                  record.current_abilities.exceptional_strength};
-    const int dexterity = record.current_abilities.dexterity;
+    const auto scores = abilities_with_items(record, carried);
+    const int strength = scores.strength, exceptional = scores.exceptional_strength;
+    const int dexterity = scores.dexterity;
     const bool uses_strength = record.strength_bonus_flag_raw != 0;
     c.max_hit_points = std::max<int>(record.max_hit_points, 1);
     c.hit_points = record.current.hit_points_raw ? record.current.hit_points_raw : c.max_hit_points;
@@ -1258,7 +1225,7 @@ Combatant combatant_from_record(const por::CharacterRecord &record,
     c.attack_level = l.fighter > 0 && combat_race(record) > monster_race ? l.fighter : 1;
     c.initiative_bonus = dexterity_missile_bonus(dexterity);
     c.morale = record.npc_flag;
-    c.intelligence = record.current_abilities.intelligence;
+    c.intelligence = scores.intelligence;
     c.thief_level = l.thief;
     // A backstab needs no armor or leather (type 50), and no weapon, a club (7),
     // a dagger (8) or a broad, long or short sword (35 to 37) (cbtacts.pas, IsBackstab).
@@ -1286,7 +1253,7 @@ Combatant combatant_from_record(const por::CharacterRecord &record,
     c.strength_counts =
         uses_strength && (!weapon || weapon->type.has(por::item_property::strength_bonus));
     c.undead_level = record.undead_level;
-    c.constitution = record.current_abilities.constitution;
+    c.constitution = scores.constitution;
     c.alignment = record.alignment;
     c.creature_type = record.type;
     c.kin = record.game == GoldBoxGame::dark_queen_of_krynn ? kit_kin(record)
@@ -1364,6 +1331,304 @@ Combatant combatant_from_record(const por::CharacterRecord &record,
         }
     }
     return c;
+}
+
+namespace
+{
+// What a game's readied items do to scores (fxengine.pas, RecalcAbility, as
+// its ToggleItemEffect calls it): Curse and Gateway every score; Treasures
+// Strength and Dexterity; the others, and Unlimited Adventures (the kit's
+// fxcore.c, fx_stat_recalc), Strength alone; Pool of Radiance none, its
+// special byte naming a handler of its own.
+enum class ItemScores
+{
+    none,
+    strength,
+    strength_and_dexterity,
+    every_score
+};
+
+ItemScores item_scores(GoldBoxGame game) noexcept
+{
+    switch (game)
+    {
+    case GoldBoxGame::curse_of_the_azure_bonds:
+    case GoldBoxGame::gateway_to_the_savage_frontier:
+        return ItemScores::every_score;
+    case GoldBoxGame::treasures_of_the_savage_frontier:
+        return ItemScores::strength_and_dexterity;
+    case GoldBoxGame::secret_of_the_silver_blades:
+    case GoldBoxGame::pools_of_darkness:
+    case GoldBoxGame::unlimited_adventures:
+    case GoldBoxGame::champions_of_krynn:
+    case GoldBoxGame::death_knights_of_krynn:
+    case GoldBoxGame::dark_queen_of_krynn:
+        return ItemScores::strength;
+    default:
+        return ItemScores::none;
+    }
+}
+
+// The powers a readied item's special byte gives from 81h, by its low bits
+// (viewchar.pas, ToggleItemEffect).
+namespace power
+{
+constexpr int wizardry = 1, dexterity = 2, strength_18_00 = 3, giant_strength = 5, dwarves = 6,
+              ioun_stone = 8, fumbling = 10, thievery = 11, stupidity = 12, powerlessness = 13;
+} // namespace power
+
+// A readied item's power, none for one put away or with no power. Treasures
+// passes over its items of types 27h and 28h (its IsSpecialItem).
+std::optional<int> item_power(const CarriedItem &carried, GoldBoxGame game)
+{
+    const int special = carried.item.effect_codes[2];
+    if (!carried.item.readied() || special <= 0x80)
+    {
+        return std::nullopt;
+    }
+    if (game == GoldBoxGame::treasures_of_the_savage_frontier &&
+        (carried.item.type == 0x27 || carried.item.type == 0x28))
+    {
+        return std::nullopt;
+    }
+    return special & 0x7F;
+}
+
+// The ability an ioun stone's effect byte names (the original's C_Stat).
+enum class Score
+{
+    strength,
+    intelligence,
+    wisdom,
+    dexterity,
+    constitution,
+    charisma
+};
+
+// Strength as the items give it: the best of the creature's own and each
+// girdle's, gauntlets' or ioun stone's, unless a Robe of Powerlessness
+// leaves it 3. A girdle (85h) gives 18/00 at effect 0 and 18 more than its
+// effect above, up to 24 in the games with Curse's table, without end in
+// Treasures', Pools of Darkness's, Dark Queen's and the kit's; 83h gives
+// 18/00 in all but Curse and Gateway, which have no such power.
+std::pair<int, int> strength_with_items(const por::AbilityScores &own,
+                                        std::span<const CarriedItem> carried, GoldBoxGame game)
+{
+    const ItemScores scores = item_scores(game);
+    const bool capped = game == GoldBoxGame::curse_of_the_azure_bonds ||
+                        game == GoldBoxGame::gateway_to_the_savage_frontier ||
+                        game == GoldBoxGame::secret_of_the_silver_blades ||
+                        game == GoldBoxGame::champions_of_krynn ||
+                        game == GoldBoxGame::death_knights_of_krynn;
+    int strength = own.strength, exceptional = own.exceptional_strength;
+    bool powerless = false;
+    const auto offer = [&](int given, int given_exceptional)
+    {
+        if (stronger_than(given, given_exceptional, strength, exceptional))
+        {
+            strength = given;
+            exceptional = given_exceptional;
+        }
+    };
+    for (const auto &item : carried)
+    {
+        const auto code = item_power(item, game);
+        const int effect = item.item.effect_codes[1];
+        if (code == power::giant_strength && (!capped || effect <= 6))
+        {
+            offer(std::min(18 + effect, 25), effect == 0 ? 100 : 0);
+        }
+        if (code == power::strength_18_00 && scores != ItemScores::every_score)
+        {
+            offer(18, 100);
+        }
+        if (scores != ItemScores::every_score)
+        {
+            continue;
+        }
+        if (code == power::ioun_stone && effect == static_cast<int>(Score::strength) &&
+            own.strength < 18)
+        {
+            offer(own.strength + 1, 0);
+        }
+        powerless = powerless || code == power::powerlessness;
+    }
+    return powerless ? std::pair{3, 0} : std::pair{strength, exceptional};
+}
+
+// What an ioun stone adds to the score it names: 1 below 18.
+int ioun_bonus(int code, int effect, Score score, int own) noexcept
+{
+    return code == power::ioun_stone && effect == static_cast<int>(score) && own < 18 ? 1 : 0;
+}
+} // namespace
+
+por::AbilityScores abilities_with_items(const por::CharacterRecord &record,
+                                        std::span<const CarriedItem> carried)
+{
+    const auto game = record.game;
+    const auto &own = record.abilities;
+    auto scores = record.current_abilities;
+    const ItemScores kind = item_scores(game);
+    if (kind == ItemScores::none)
+    {
+        return scores;
+    }
+    std::array<bool, 6> touched{};
+    int dexterity = own.dexterity, constitution = own.constitution, intelligence = own.intelligence,
+        wisdom = own.wisdom, charisma = own.charisma;
+    std::optional<int> wit; // Intelligence set outright, the last item's.
+    for (const auto &item : carried)
+    {
+        const auto code = item_power(item, game);
+        if (!code)
+        {
+            continue;
+        }
+        const int effect = item.item.effect_codes[1];
+        const auto touch = [&touched](Score score)
+        {
+            touched[static_cast<std::size_t>(score)] = true;
+        };
+        if (*code == power::giant_strength || *code == power::strength_18_00 ||
+            *code == power::powerlessness ||
+            (*code == power::ioun_stone && effect == static_cast<int>(Score::strength)))
+        {
+            touch(Score::strength);
+        }
+        if (kind == ItemScores::strength)
+        {
+            continue;
+        }
+        // Gauntlets of Dexterity give 4 to a Dexterity up to 6, 2 up to 13,
+        // 1 above; Gauntlets of Fumbling take 2.
+        if (*code == power::dexterity)
+        {
+            dexterity += own.dexterity <= 6 ? 4 : own.dexterity <= 13 ? 2 : 1;
+            touch(Score::dexterity);
+        }
+        if (*code == power::fumbling)
+        {
+            dexterity -= 2;
+            touch(Score::dexterity);
+        }
+        dexterity += ioun_bonus(*code, effect, Score::dexterity, own.dexterity);
+        if (*code == power::ioun_stone && effect == static_cast<int>(Score::dexterity))
+        {
+            touch(Score::dexterity);
+        }
+        if (kind == ItemScores::strength_and_dexterity)
+        {
+            continue;
+        }
+        // A Girdle of the Dwarves gives 1 Constitution and takes 1 Charisma;
+        // a Hat of Stupidity leaves Intelligence 7 and a Robe of
+        // Powerlessness 3.
+        if (*code == power::dwarves)
+        {
+            ++constitution;
+            --charisma;
+            touch(Score::constitution);
+            touch(Score::charisma);
+        }
+        if (*code == power::stupidity || *code == power::powerlessness)
+        {
+            wit = *code == power::stupidity ? 7 : 3;
+            touch(Score::intelligence);
+        }
+        if (*code == power::ioun_stone)
+        {
+            constitution += ioun_bonus(*code, effect, Score::constitution, own.constitution);
+            intelligence += ioun_bonus(*code, effect, Score::intelligence, own.intelligence);
+            wisdom += ioun_bonus(*code, effect, Score::wisdom, own.wisdom);
+            charisma += ioun_bonus(*code, effect, Score::charisma, own.charisma);
+            if (effect >= 0 && effect < 6)
+            {
+                touch(static_cast<Score>(effect));
+            }
+        }
+    }
+    const auto byte = [](int score)
+    {
+        return static_cast<std::uint8_t>(std::clamp(score, 0, 255));
+    };
+    const auto is = [&touched](Score score)
+    {
+        return touched[static_cast<std::size_t>(score)];
+    };
+    if (is(Score::strength))
+    {
+        const auto [strength, exceptional] = strength_with_items(own, carried, game);
+        scores.strength = byte(strength);
+        scores.exceptional_strength = byte(exceptional);
+    }
+    scores.dexterity = is(Score::dexterity) ? byte(dexterity) : scores.dexterity;
+    scores.constitution = is(Score::constitution) ? byte(constitution) : scores.constitution;
+    scores.intelligence =
+        is(Score::intelligence) ? byte(wit.value_or(intelligence)) : scores.intelligence;
+    scores.wisdom = is(Score::wisdom) ? byte(wisdom) : scores.wisdom;
+    scores.charisma = is(Score::charisma) ? byte(charisma) : scores.charisma;
+    return scores;
+}
+
+ThiefSkillItem thief_skill_item(std::span<const CarriedItem> carried, GoldBoxGame game)
+{
+    if (game != GoldBoxGame::curse_of_the_azure_bonds &&
+        game != GoldBoxGame::gateway_to_the_savage_frontier &&
+        game != GoldBoxGame::champions_of_krynn)
+    {
+        return ThiefSkillItem::none;
+    }
+    for (const auto &item : carried)
+    {
+        const auto code = item_power(item, game);
+        if (code == power::thievery)
+        {
+            return ThiefSkillItem::gloves_of_thievery;
+        }
+        if (code == power::dexterity)
+        {
+            return ThiefSkillItem::gauntlets_of_dexterity;
+        }
+    }
+    return ThiefSkillItem::none;
+}
+
+std::array<int, 9> magic_user_slots_with_items(std::array<int, 9> slots,
+                                               std::span<const CarriedItem> carried,
+                                               GoldBoxGame game)
+{
+    const bool lower_levels = game == GoldBoxGame::curse_of_the_azure_bonds ||
+                              game == GoldBoxGame::gateway_to_the_savage_frontier ||
+                              game == GoldBoxGame::champions_of_krynn;
+    const bool fifth_level = game == GoldBoxGame::secret_of_the_silver_blades ||
+                             game == GoldBoxGame::treasures_of_the_savage_frontier ||
+                             game == GoldBoxGame::pools_of_darkness ||
+                             game == GoldBoxGame::dark_queen_of_krynn;
+    for (const auto &item : carried)
+    {
+        if (!item.item.readied() || item.item.effect_codes[2] != 0x80 + power::wizardry)
+        {
+            continue;
+        }
+        if (lower_levels)
+        {
+            for (std::size_t level = 0; level < 3; ++level)
+            {
+                slots[level] *= 2;
+            }
+        }
+        if (fifth_level)
+        {
+            slots[4] *= 2;
+        }
+        // Dark Queen counts its first ring alone (herostat.c, recalc_spells).
+        if (game == GoldBoxGame::dark_queen_of_krynn)
+        {
+            break;
+        }
+    }
+    return slots;
 }
 
 AmmunitionTypes ammunition_types(GoldBoxGame game) noexcept

@@ -378,6 +378,75 @@ por::CharacterRecord character_record(const CharacterSheet &sheet)
     return record;
 }
 
+// The memorized magic-user spells a character has slots for, the first
+// memorized first: those past the slots a Ring of Wizardry put away leaves
+// are not cast (the original forgot them as the ring came off,
+// docs/DEVIATIONS.md). Only the games whose rings double slots trim them;
+// Dark Queen's moons give slots of their own, so its spells are kept whole.
+std::vector<std::string> spells_with_slots(const CharacterSheet &sheet)
+{
+    const auto game = game_of(sheet.identity);
+    static constexpr std::array ring_games{GoldBoxGame::curse_of_the_azure_bonds,
+                                           GoldBoxGame::gateway_to_the_savage_frontier,
+                                           GoldBoxGame::champions_of_krynn,
+                                           GoldBoxGame::secret_of_the_silver_blades,
+                                           GoldBoxGame::treasures_of_the_savage_frontier,
+                                           GoldBoxGame::pools_of_darkness};
+    if (std::ranges::find(ring_games, game) == ring_games.end())
+    {
+        return sheet.prepared_spells;
+    }
+    std::map<int, int> memorized;
+    std::vector<std::string> kept;
+    for (const auto &id : sheet.prepared_spells)
+    {
+        const auto number = spell_number(id, game);
+        const auto *known = number ? spell(*number, game) : nullptr;
+        if (known && known->caster_class == SpellClass::magic_user &&
+            ++memorized[known->level] > slots_for(*sheet.original, *known))
+        {
+            continue;
+        }
+        kept.push_back(id);
+    }
+    return kept;
+}
+
+} // namespace
+
+CharacterSheet worn_sheet(const CharacterSheet &sheet, std::span<const CarriedItem> carried)
+{
+    if (!sheet.original)
+    {
+        return sheet;
+    }
+    const auto game = game_of(sheet.identity);
+    auto worn = sheet;
+    auto &numbers = *worn.original;
+    const auto scores = abilities_with_items(character_record(sheet), carried);
+    worn.scores[Ability::strength] = scores.strength;
+    worn.scores[Ability::intelligence] = scores.intelligence;
+    worn.scores[Ability::wisdom] = scores.wisdom;
+    worn.scores[Ability::dexterity] = scores.dexterity;
+    worn.scores[Ability::constitution] = scores.constitution;
+    worn.scores[Ability::charisma] = scores.charisma;
+    numbers.exceptional_strength = scores.exceptional_strength;
+    const auto helper = thief_skill_item(carried, game);
+    if (helper != ThiefSkillItem::none ||
+        worn.scores[Ability::dexterity] != sheet.scores[Ability::dexterity])
+    {
+        numbers.thief_skills = thief_skills(static_cast<Race>(numbers.race),
+                                            level_in(numbers.class_levels, ClassSlot::thief),
+                                            worn.scores[Ability::dexterity], game, helper);
+    }
+    numbers.magic_user_slots = magic_user_slots_with_items(numbers.magic_user_slots, carried, game);
+    worn.prepared_spells = spells_with_slots(worn);
+    return worn;
+}
+
+namespace
+{
+
 // A character's numbers with its readied items, as the original works them
 // out at the start of every fight and turn (charhlp.pas, RecalcStats), and
 // the innate effects each race gets at creation (chargen.pas).
@@ -404,7 +473,11 @@ NativeProgression native_progression_of(const CharacterSheet &sheet)
 
 Combatant character_combatant(const CharacterSheet &sheet, std::span<const CarriedItem> carried)
 {
-    auto c = combatant_from_record(character_record(sheet), carried);
+    // Its own scores, which its items change as the record's (abilities_with_items),
+    // and the spells it has slots for with them.
+    auto memorizing = sheet;
+    memorizing.prepared_spells = worn_sheet(sheet, carried).prepared_spells;
+    auto c = combatant_from_record(character_record(memorizing), carried);
     if (game_of(sheet.identity) == GoldBoxGame::dark_queen_of_krynn)
     {
         c.native_progression = native_progression_of(sheet);
@@ -537,6 +610,8 @@ class OriginalModule final : public RulesModule
     [[nodiscard]] std::vector<EquipmentChoice> equipment_choices(const CharacterSheet &,
                                                                  std::span<const std::string>,
                                                                  unsigned) const override;
+    [[nodiscard]] CharacterSheet sheet_as_worn(const CharacterSheet &,
+                                               std::span<const std::string> gear) const override;
     [[nodiscard]] EquipmentChange equipment_change(const CharacterSheet &,
                                                    std::span<const std::string> candidates,
                                                    unsigned selected,
@@ -977,6 +1052,23 @@ bool OriginalModule::can_use_item(const CharacterSheet &sheet, std::string_view 
     return (item.type.class_restrictions & usability(sheet)) != 0;
 }
 
+// Gear that is none of the original's items changes nothing.
+CharacterSheet OriginalModule::sheet_as_worn(const CharacterSheet &sheet,
+                                             std::span<const std::string> gear) const
+{
+    std::vector<CarriedItem> carried;
+    for (const auto &key : gear)
+    {
+        const auto record = por::item_of_original_key(key);
+        if (record && record->type < content_.item_types.size())
+        {
+            carried.push_back({*record, content_.item_types[record->type]});
+            carried.back().item.readied_raw = 1;
+        }
+    }
+    return worn_sheet(sheet, carried);
+}
+
 // The original readies an item or refuses; it never chooses a hand.
 std::vector<EquipmentChoice> OriginalModule::equipment_choices(const CharacterSheet &,
                                                                std::span<const std::string>,
@@ -1141,6 +1233,10 @@ SpellChoiceOptions OriginalModule::spell_choice_options(const CharacterSheet &sh
     return options;
 }
 
+// Memorizing is checked against the most slots a character's rings could
+// give, a Ring of Wizardry on each hand, since its sheet does not hold the
+// items it has readied: the rest offers it what its readied rings allow
+// (sheet_as_worn), and a fight casts no more than those (worn_sheet).
 void OriginalModule::apply_spell_choices(CharacterSheet &sheet, const SpellChoices &choices,
                                          SpellChoiceContext context, ChoiceCompleteness) const
 {
@@ -1148,7 +1244,17 @@ void OriginalModule::apply_spell_choices(CharacterSheet &sheet, const SpellChoic
     {
         return;
     }
-    const auto offered = spell_choice_options(sheet, context).preparation;
+    CarriedItem ring;
+    ring.item.readied_raw = 1;
+    ring.item.effect_codes[2] = 0x81;
+    const std::array two_rings{ring, ring};
+    auto ringed = sheet;
+    if (ringed.original)
+    {
+        ringed.original->magic_user_slots = magic_user_slots_with_items(
+            ringed.original->magic_user_slots, two_rings, game_of(sheet.identity));
+    }
+    const auto offered = spell_choice_options(ringed, context).preparation;
     std::map<std::pair<SpellClass, int>, int> taken;
     const auto game = game_of(sheet.identity);
     const int moon =
@@ -1168,7 +1274,7 @@ void OriginalModule::apply_spell_choices(CharacterSheet &sheet, const SpellChoic
             throw std::runtime_error("That spell cannot be memorized");
         }
         const auto *chosen = spell(*spell_number(id, game), game);
-        const int base = slots_for(*sheet.original, *chosen);
+        const int base = slots_for(*ringed.original, *chosen);
         if (++taken[{chosen->caster_class, chosen->level}] > base)
         {
             if (chosen->caster_class != SpellClass::magic_user || base == 0 || ++extra > moon)
@@ -1191,22 +1297,23 @@ AbilityCheckModifier OriginalModule::ability_check(const CharacterSheet &,
 }
 
 unsigned OriginalModule::climbing_chance(const CharacterSheet &sheet, const VitalState &,
-                                         std::span<const std::string>) const
+                                         std::span<const std::string> gear) const
 {
-    return thief_chance(sheet, ThiefSkill::climb_walls);
+    return thief_chance(sheet_as_worn(sheet, gear), ThiefSkill::climb_walls);
 }
 
 unsigned OriginalModule::check_chance(const CharacterSheet &sheet, const VitalState &,
-                                      std::span<const std::string>, Ability ability,
+                                      std::span<const std::string> gear, Ability ability,
                                       std::string_view skill, int difficulty) const
 {
+    const auto worn = sheet_as_worn(sheet, gear);
     if (game_of(sheet.identity) == GoldBoxGame::champions_of_krynn &&
         ability == Ability::strength && skill == "athletics")
     {
-        const auto [faces, sides] = krynn_door_die(sheet, difficulty == 35);
+        const auto [faces, sides] = krynn_door_die(worn, difficulty == 35);
         return faces * 100 / sides;
     }
-    return original_chance(sheet, ability, skill);
+    return original_chance(worn, ability, skill);
 }
 
 AbilityCheckRoll OriginalModule::roll_ability_check_against(
@@ -1218,7 +1325,7 @@ AbilityCheckRoll OriginalModule::roll_ability_check_against(
     {
         return roll_ability_check(sheet, state, gear, ability, skill, random_state);
     }
-    const auto [faces, sides] = krynn_door_die(sheet, difficulty == 35);
+    const auto [faces, sides] = krynn_door_die(sheet_as_worn(sheet, gear), difficulty == 35);
     const int die = faces ? roll_die(random_state, static_cast<int>(sides)) : 0;
     const bool opened = faces && die <= static_cast<int>(faces);
     return {die, opened ? difficulty : difficulty - 1};
@@ -1227,12 +1334,13 @@ AbilityCheckRoll OriginalModule::roll_ability_check_against(
 // A d20 whose modifier gives the original's chance against the game's usual
 // difficulty of 15, to the nearest 5 percent.
 AbilityCheckRoll OriginalModule::roll_ability_check(const CharacterSheet &sheet, const VitalState &,
-                                                    std::span<const std::string>, Ability ability,
-                                                    std::string_view skill,
+                                                    std::span<const std::string> gear,
+                                                    Ability ability, std::string_view skill,
                                                     RandomState &random_state) const
 {
     constexpr int usual_difficulty = 15;
-    const int winning_faces = (static_cast<int>(original_chance(sheet, ability, skill)) + 2) / 5;
+    const auto worn = sheet_as_worn(sheet, gear);
+    const int winning_faces = (static_cast<int>(original_chance(worn, ability, skill)) + 2) / 5;
     AbilityCheckRoll roll;
     roll.die = roll_die(random_state, 20);
     roll.total = roll.die + winning_faces - (21 - usual_difficulty);

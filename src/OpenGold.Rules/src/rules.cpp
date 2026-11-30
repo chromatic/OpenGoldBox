@@ -1,4 +1,5 @@
 #include "opengold/rules.h"
+#include "opengold/character_rules.h"
 #include "opengold/item_key.h"
 #include <cstdlib>
 
@@ -68,6 +69,12 @@ bool has_line_of_sight(const Battlefield &board, Cell from, Cell to)
         }
     }
     return true;
+}
+
+CharacterSheet EquipmentRules::sheet_as_worn(const CharacterSheet &sheet,
+                                             std::span<const std::string>) const
+{
+    return sheet;
 }
 
 bool EquipmentRules::cursed_item(std::string_view item) const

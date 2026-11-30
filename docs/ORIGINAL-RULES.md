@@ -171,8 +171,12 @@ and a save each know which tables they use.
   Entangle holds one still; Dispel Evil keeps the evil 7 worse off and sends
   away one it strikes that fails to save (whether a creature is evil is read
   from its alignment); Fire Shield, hot or cold, doubles what it is made of
-  and saves 2 better against the other (picked at random until the player
-  can choose); Dimension Door moves the caster out of any hold; Curse's blink
+  and saves 2 better against the other, and strikes back at a creature
+  next to it that hits its caster with twice the blow's damage, as magic,
+  before the blow lands (its effect 143, `EffZapAttacker`); one it kills
+  strikes no more, with neither of its attack forms (its `RollAttacks`
+  stopped only the form it was striking with, Bugs, below);
+  Dimension Door moves the caster out of any hold; Curse's blink
   hides one once it has acted; an animal cannot single out one invisible to
   animals.
 - **Paladins and rangers:** a paladin is protected from evil and lays on
@@ -204,9 +208,11 @@ and a save each know which tables they use.
   original never shows and which is sometimes in *Pool of Radiance*'s words
   (ITEM3.DAX calls the Wand of Defoliation "Wand of Beaker"), so OpenGoldBox
   drops it.
-- **Blast** (the Wand of Defoliation's power, and monsters'): 6d6 along a
-  path of three squares; a plant (creature type 18) takes it whole with no
-  save (`ovr023`, `sub_61727`).
+- **Blast** (the Wand of Defoliation's power, and monsters'): 6d6, rolled
+  for each creature along a path of three squares; a plant (creature type
+  18) takes it whole with no save, and any other creature always counts as
+  saved, which spares it whole (`SpellConeBlast`; the spell's save takes
+  none). Before 2026-11-30 the others saved or took it all.
 - **Fights out of doors** (a script's 3D-area cell clear: the wilderness, its
   roads and camps) are on open ground built as *Pool of Radiance*'s wilderness
   fields are, from *Curse*'s own battlefield tiles and the terrain flags of the
@@ -554,8 +560,11 @@ Journal), chosen by the game as the others' are (2026-11-14):
   innate on Bane minions as well as granted by the spell, returns twice an
   adjacent weapon hit's damage as magic before that blow lands. It does not
   return distant shots or zero damage. The spell grants this retaliation
-  alongside the chosen flames; it grants no electricity immunity. Other
-  games' shield mappings are unchanged. Creation and combat regressions
+  alongside the chosen flames; it grants no electricity immunity. Since
+  2026-11-30 every game's Fire Shield does the same (*Curse*'s and
+  *Gateway*'s effect 143, *Secret*'s 112, *Treasures*' `FIRE_SHIELD`, all
+  `EffZapAttacker`); before, the others' made the caster proof against
+  lightning (*Curse*'s 135) and never struck back. Creation and combat regressions
   cover the scroll lifecycle, retaliation and cast effects.
 - **Its spell table** (its `gdconsts.pas`, 2026-11-15, late) is the
   256-color engine's: in the 45 rows *Treasures* changes from the earlier
@@ -1599,7 +1608,8 @@ gear.
      silver), halving by slashing, piercing, bludgeoning or magic, missile
      and boulder evasion from afar, holy water and oil. A troll regenerates 3
      a round from the third round after its first wound and rises again,
-     whole, 3d6 rounds after a weapon downs it; plain regeneration heals 3 a
+     whole, 3d6 rounds after anything but fire or acid downs it (a flame
+     tongue's blow is fire); plain regeneration heals 3 a
      round. One that fights while down stands again with 6 less its wounds
      and falls dead 1d4+1 rounds later. Displacement turns aside the first
      attack each round, blinking every attack until the blinker has acted.
@@ -1693,15 +1703,51 @@ gear.
      on the byte's 0x80 alone does, the effect read by the fight's numbers
      (rings of invisibility, cloaks of displacement, *Secret*'s luckstone and
      giant-bane sword). A record that holds the effect already, as a
-     monster's saved with its items does, keeps one. The effects the fight
-     does not play yet do nothing: *Pool of Radiance*'s undead slayer (3) and
-     flame tongue (6), *Curse*'s spell failure, dragon slayer, bane weapon
-     and berserk (74 to 77). *Gateway*, *Pools of Darkness* and *Unlimited
+     monster's saved with its items does, keeps one. A flame tongue (6, in
+     *Pool of Radiance*, *Curse* and *Gateway*) strikes 1 better and harder
+     at a regenerating creature (creature type 10), 2 at a cold-using or
+     avian one (9, 12) and 3 at the undead (4), and its blow is magical
+     fire, so a troll it fells stays down (`EffFlameTongue`, `EffTrollBurn`,
+     as fire and acid spells keep one down). *Curse*'s dragon slayer (75)
+     strikes a dragon (type 3) 2 better for three times a d12, 4 and the
+     Strength bonus, as *Champions*' does (`EffDragonSlayer`); its bane
+     weapon (76, the Frost Brand) strikes creature type 8 3 better and
+     harder (`EffBaneWeapon`); and its berserking sword (77) turns its bearer
+     at each of its turns on the creature nearest it, of either side, joining
+     the side against it, fighting under the computer's control and casting
+     nothing (`EffBerserk`). The effects the fight does not play yet do
+     nothing: *Pool of Radiance*'s undead slayer (3) and *Curse*'s spell
+     failure (74) (2026-11-30). *Gateway*, *Pools of Darkness* and *Unlimited
      Adventures* grant by the byte's 0x80 alone, as *Curse* does (the kit's
      `item_effect`); *Treasures* by 0x0F and 0x8F too, but never Spiritual
      Hammer's own effect (23); each read by its game's numbers (Effects of the
-     later games, below). The special byte's other kinds (Strength, spell
-     slots, the aligned weapon) are their own items.
+     later games, below). The aligned weapon is its own item.
+   - **Readied items' powers** (2026-11-30; `ToggleItemEffect`,
+     `RecalcAbility`, `RecalcSpellSlots`, `RecalcThiefSkills`): a special
+     byte from 81h gives, while its item is readied, a power by its low
+     bits, worked out from the character's own scores
+     (`abilities_with_items`): a girdle of giant strength (85h) the Strength
+     its effect byte gives (0 for 18/00, 18 more than the byte above, up to
+     24 in *Curse*'s table) and gauntlets of ogre power (83h, from *Secret*
+     on) 18/00, where better than its own; in *Curse* and *Gateway* (and
+     *Treasures* for Dexterity) Gauntlets of Dexterity (82h) 4 Dexterity up
+     to 6, 2 up to 13 and 1 above, an ioun stone (88h) 1 to the score its
+     effect byte names below 18, Gauntlets of Fumbling (8Ah) 2 less
+     Dexterity, a Girdle of the Dwarves (86h) 1 Constitution for 1
+     Charisma, a Hat of Stupidity (8Ch) Intelligence 7 and a Robe of
+     Powerlessness (8Dh) Strength and Intelligence 3. A Ring of Wizardry
+     (81h) doubles the magic-user slots of spell levels 1 to 3 in *Curse*,
+     *Gateway* and *Champions*, of level 5 in *Secret*, *Treasures*, *Pools
+     of Darkness* and *Dark Queen* (its first ring alone); Gloves of
+     Thievery (8Bh) pick pockets at level 5 and open locks at level 7 at
+     least, 5 better past them, and from level 7 every skill 5 better (the
+     original's left-over sum), and Gauntlets of Dexterity make a thief
+     below level 4 one of level 4 and give a higher one 10 more at every
+     skill (*Curse*, *Gateway*, *Champions*). The sheet, the rest's
+     memorizing, the checks and the fights all take them. A ring put away
+     leaves the spells memorized past its slots uncast until it is readied
+     again (docs/DEVIATIONS.md). Not yet: the Girdle of the Dwarves'
+     Constitution changes no Hit Points.
    - **Effects of the later games** (2026-11-15; `canonical_effect`, their
      `effhndlr.pas`, judged by what each handler does): *Gateway*'s are
      *Curse*'s, code for code, but for 160, which ends Spiritual Hammer as
@@ -2212,6 +2258,8 @@ scales Hit Points takes only the table's to-hit and Armor Class.
 
 | Bug | Direction |
 |---|---|
+| *Curse* and *Gateway:* a creature a Fire Shield kills while it attacks goes on striking with its other attack form (`RollAttacks` stops only the form it struck with) | It strikes no more (2026-11-30) |
+| *Curse*, *Gateway* and *Champions:* Gloves of Thievery's 5 makes a skill a racial penalty lowers more likely to fall to none (`RecalcThiefSkills` tests the penalty against the chance less the 5) | A skill falls to none only where the penalty is more than the chance and the 5 (2026-11-30) |
 | *Pools of Darkness:* the Palace of Gothmenes' wandering selector clears its random index instead of its used-group mask after all eight groups have appeared (ECL1:65, 8B72h), then loops forever rejecting every group | Clear the used-group mask (A9h), starting another cycle; guarded operand override, original files unchanged (2026-11-16) |
 | Creation never applies racial ability adjustments: a leftover variable makes every character human (`chargen.pas`, the ability roll) | Fixed (the user, 2026-11-11) |
 | *Unlimited Adventures:* a ranger above level 8 learns a magic-user spell at every training, its ranger level risen or not (`train.c`, `train_hero`) | Only when its ranger level rises (the user, 2026-11-14) |
