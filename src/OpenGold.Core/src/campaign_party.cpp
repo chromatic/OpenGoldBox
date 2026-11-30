@@ -3220,6 +3220,20 @@ unsigned CampaignParty::thieves_tools_chance(MemberId id) const
     return carries_thieves_tools(m) ? std::min(100U, chance * 2) : chance;
 }
 
+void CampaignParty::turn_to_stone(MemberId id)
+{
+    outside_combat();
+    auto &m = edit(id);
+    rules_->turn_to_stone(m.vitals, m.character.sheet());
+}
+
+unsigned CampaignParty::bash_chance(MemberId id, int difficulty) const
+{
+    const auto &m = member(id);
+    return rules_->check_chance(m.character.sheet(), m.vitals, equipped_definitions(m),
+                                rules::Ability::strength, "athletics", difficulty);
+}
+
 int CampaignParty::hit_point_maximum(MemberId id) const
 {
     const auto &m = member(id);

@@ -363,6 +363,19 @@ Departures from the original game's own rules, when OpenGoldBox plays by them
   away, the original's fight never ends. After a round in which the enemy did
   nothing that could change the fight, it breaks off, and the fight ends as
   when the enemy is lost from the scanners: outcome 1, no experience.
+- **Kovel Mansion's lock** (2026-11-30, an obvious bug). The script that lets
+  a member pick the lock (ECL3:14 0x9F91) rolls against the record's first
+  thief skill, pick pockets, not open locks. In *Pool of Radiance* that byte
+  holds the member's open-locks chance, the only script that reads it; every
+  other thief skill byte holds its own skill.
+- **Valjevo Castle's trap door** (2026-11-30, an obvious bug). A member who
+  looks down through it (ECL5:7 0x9C4E) turns to stone in the original when
+  its d20 is at or above its petrification save, so a better save makes the
+  stoning likelier: a 5 is stoned 80% of the time, a 13 40%. Here the member
+  is stoned on a failed save, a d20 below it. The script's own numbers are
+  read differently (OpenGoldBox reads its roll one higher and compares it the
+  other way round); the files are unchanged. Under the SRD rules a member has
+  no petrification save to roll, so the glance never stones one.
 
 ## Party and parley
 

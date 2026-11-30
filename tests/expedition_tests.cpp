@@ -2639,6 +2639,27 @@ void original_hall_tests()
 
 // A script's TREASURE is followed by COMBAT even with no monsters. The
 // original still awards its treasure experience there (EclCombat/PostCombat).
+// Valjevo Castle's trap door (ECL5:7): the member who looks down turns to
+// stone on a failed petrification save, the d20 below it (DEVIATIONS.md). The
+// original stones on a d20 at or above the save; the loaded script reads its
+// roll one higher (0x9C54) and compares the save with it (0x9C5D), so "save
+// at or above the roll" is "d20 below the save".
+void trap_door_glance_stones_on_a_failed_save(const std::filesystem::path &directory)
+{
+    const auto loaded =
+        por::RolfTourSession::load(directory, repository_encounters(), {}, game_monsters());
+    const auto &castle = *loaded.resources()->programs.at(7);
+    const auto raise = castle.instruction(0x9C54);
+    const auto compare = castle.instruction(0x9C5D);
+    check(raise.operands.at(0).value == 2 && raise.operands.at(1).value == 0x6E82,
+          "The trap door's roll is read one higher");
+    check(compare.operands.at(0).value == 0x6B9B && compare.operands.at(1).value == 0x6E82,
+          "The trap door compares the petrification save with the roll");
+    const auto next = castle.instruction(compare.next);
+    check(por::ecl_opcode(next.opcode, GoldBoxGame::pool_of_radiance).name == "IF >=",
+          "A save at or above the roll leads to the stoning");
+}
+
 void original_script_treasure_experience()
 {
     auto party =
@@ -9743,6 +9764,7 @@ int main(int argc, char **argv)
             original_hall_tests();
             original_rules_orcs(directory);
             original_script_treasure_experience();
+            trap_door_glance_stones_on_a_failed_save(directory);
             std::cout << "Original-rules campaign tests passed\n";
             return 0;
         }

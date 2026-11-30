@@ -1862,6 +1862,16 @@ class RestRules
     [[nodiscard]] virtual HazardAttackResult
     hazard_attack(VitalState &state, const CharacterSheet &sheet, std::span<const std::string> gear,
                   const HazardAttack &attack, RandomState &random_state) const = 0;
+
+    // A script turns the member to stone (Pool of Radiance's status 87h,
+    // which Valjevo Castle's trap door writes): a statue until Stone to
+    // Flesh. The SRD rules give the scripts no petrification save to roll, so
+    // no script stones one of their members, and by default nothing changes.
+    virtual void turn_to_stone(VitalState &state, const CharacterSheet &sheet) const
+    {
+        (void)state;
+        (void)sheet;
+    }
     // The current Hit Point maximum, which a lasting effect such as Aid raises
     // above the sheet's.
     [[nodiscard]] virtual int hit_point_maximum(const CharacterSheet &,

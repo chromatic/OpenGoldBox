@@ -1,6 +1,7 @@
 #include "opengold/ecl_party_host.h"
 #include "opengold/item_key.h"
 #include "opengold/coin_purse.h"
+#include "opengold/original_combat.h"
 #include "opengold/original_rules.h"
 #include "opengold/original_game.h"
 #include <algorithm>
@@ -11,6 +12,7 @@
 #include <stdexcept>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 namespace opengold::por
 {
@@ -211,6 +213,38 @@ bool has_ranger(const CampaignParty &party)
                                });
 }
 
+namespace
+{
+// Whether the member was made under Pool of Radiance's original rules, whose
+// record the scripts below read as the original's own.
+bool pool_original(const rules::CharacterSheet &sheet)
+{
+    return sheet.original && original::game_of(sheet.identity) == GoldBoxGame::pool_of_radiance;
+}
+
+// A member's share of PARTY STRENGTH under the original rules, the original's
+// own (eclvm.pas, EclPartyStrength): cleric level x 4, magic-user level x 8,
+// current Hit Points, 5 per point of Armor Class below 0 and 5 per point of
+// THAC0 below 21, as the member stands with its gear, over 10. The dead count
+// too, as the original's party list holds them.
+unsigned original_strength_share(const CampaignParty &party, MemberId id)
+{
+    const auto &m = party.member(id);
+    const auto &levels = m.character.sheet().original->class_levels;
+    const auto numbers = original::Combatant::decode(party.profile(id).data);
+    if (!numbers)
+    {
+        throw std::runtime_error("An original-rules member has no fighting numbers");
+    }
+    const int cleric_levels = levels[static_cast<std::size_t>(original::ClassSlot::cleric)];
+    const int magic_user_levels = levels[static_cast<std::size_t>(original::ClassSlot::magic_user)];
+    const int share = cleric_levels * 4 + std::max(0, m.vitals.hit_points) +
+                      5 * std::max(0, -numbers->armor_class) +
+                      5 * std::max(0, 21 - numbers->thac0) + magic_user_levels * 8;
+    return static_cast<unsigned>(share / 10);
+}
+} // namespace
+
 unsigned party_strength(const CampaignParty &party)
 {
     unsigned result = 0;
@@ -219,6 +253,11 @@ unsigned party_strength(const CampaignParty &party)
         if (id)
         {
             const auto &m = party.member(id);
+            if (pool_original(m.character.sheet()))
+            {
+                result += original_strength_share(party, id);
+                continue;
+            }
             if (m.vitals.dead)
             {
                 continue;
@@ -244,12 +283,35 @@ unsigned party_strength(const CampaignParty &party)
 
 namespace
 {
-// A member's thief skill as the character record's byte `field` holds it:
-// picking a lock (0xA5, which Kovel Mansion's locks read) and finding or
-// removing traps (0xA7) are Thieves' Tools checks, climbing walls (0xAB) an
-// Athletics check.
+// The record's thief skills, eight bytes from 0xA5 in the original's order
+// (pick pockets, open locks, find/remove traps, ...; eclmenu.pas
+// SpecialReadZ1).
+constexpr unsigned first_thief_skill_field = 0xA5, last_thief_skill_field = 0xAC;
+
+// A thief's skill under Pool of Radiance's original rules, as the record's
+// byte `field` holds it. Kovel Mansion's lock reads pick pockets (ECL3:14
+// 0x9F91), an obvious bug, so 0xA5 holds open locks (DEVIATIONS.md).
+unsigned original_thief_skill(const rules::CharacterSheet &sheet, unsigned field)
+{
+    auto skill = static_cast<original::ThiefSkill>(field - first_thief_skill_field);
+    if (skill == original::ThiefSkill::pick_pockets)
+    {
+        skill = original::ThiefSkill::open_locks;
+    }
+    return static_cast<unsigned>(
+        std::max(original::skill_chance(sheet.original->thief_skills, skill), 0));
+}
+
+// A member's thief skill as the character record's byte `field` holds it.
+// Otherwise picking a lock (0xA5, which Kovel Mansion's locks read) and
+// finding or removing traps (0xA7) are Thieves' Tools checks, climbing walls
+// (0xAB) an Athletics check.
 unsigned thief_skill(const CampaignParty &party, MemberId id, unsigned field)
 {
+    if (const auto &sheet = party.member(id).character.sheet(); pool_original(sheet))
+    {
+        return original_thief_skill(sheet, field);
+    }
     switch (field)
     {
     case 0xA5:
@@ -262,14 +324,18 @@ unsigned thief_skill(const CampaignParty &party, MemberId id, unsigned field)
     }
 }
 
+// The member's current movement as the record holds it (0x11B): Pool of
+// Radiance's and Death Knights' original characters have the original's own
+// figure, five feet a point; otherwise 30 feet are the original's ordinary 12.
 unsigned member_movement(const CampaignParty &party, MemberId id)
 {
     const auto &m = party.member(id);
-    const bool death_knights =
-        original::game_of(m.character.sheet().identity) == GoldBoxGame::death_knights_of_krynn;
+    const auto &sheet = m.character.sheet();
+    const bool original_figure = pool_original(sheet) || original::game_of(sheet.identity) ==
+                                                             GoldBoxGame::death_knights_of_krynn;
     return m.vitals.dead || m.vitals.hit_points == 0
                ? 0
-               : party.profile(id).movement_feet * (death_knights ? 1 : 2) / 5;
+               : party.profile(id).movement_feet * (original_figure ? 1 : 2) / 5;
 }
 } // namespace
 
@@ -404,7 +470,8 @@ std::array<unsigned, 4> check_party(const CampaignParty &party, EclAddress attri
         }
     }
     const bool movement = attribute == EclAddress{0x6C1B} || (krynn_game(game) && field == 0x9F);
-    if (effect || (!movement && (field < 0xA5 || field > 0xAC)))
+    if (effect || (!movement && (std::cmp_less(field, first_thief_skill_field) ||
+                                 std::cmp_greater(field, last_thief_skill_field))))
     {
         throw std::runtime_error("Unsupported CHECK PARTY attribute/effect conversion");
     }
@@ -464,12 +531,25 @@ EclHostReply party_character_reply(const CampaignParty &party, PartySlot slot)
         fields[0x18] = static_cast<std::uint16_t>(sheet.scores[rules::Ability::constitution]);
         fields[0x72] = adnd_race_code(m.character.creation_data().race);
         fields[0xD8] = adnd_alignment_code(m.character.creation_data().alignment);
-        // The thief's climb-walls chance, which the Cadorna Textile House's
-        // dry well rolls (ECL4:2 0xACC5).
-        fields[0xAB] = static_cast<std::uint16_t>(party.climbing_chance(id));
-        // Picking a lock and removing traps, which Kovel Mansion's lock and
-        // traps roll (ECL3:14 0x9F91, 0xB3A2).
-        fields[0xA5] = fields[0xA7] = static_cast<std::uint16_t>(party.thieves_tools_chance(id));
+        // The thief skills: Kovel Mansion's lock and traps roll picking a
+        // lock and removing traps (ECL3:14 0x9F91, 0xB3A2), the Cadorna
+        // Textile House's dry well climbing walls (ECL4:2 0xACC5). Only Pool
+        // of Radiance's original rules have all eight.
+        for (const auto field : pool_original(sheet) ? std::vector<unsigned>{0xA5, 0xA6, 0xA7, 0xA8,
+                                                                             0xA9, 0xAA, 0xAB, 0xAC}
+                                                     : std::vector<unsigned>{0xA5, 0xA7, 0xAB})
+        {
+            fields[field] = static_cast<std::uint16_t>(thief_skill(party, id, field));
+        }
+        // The petrification save, which Valjevo Castle's trap door rolls
+        // (ECL5:7 0x9C5D); the SRD rules have none.
+        if (pool_original(sheet))
+        {
+            fields[0x9B] = static_cast<std::uint16_t>(sheet.original->saving_throws[1]);
+        }
+        // The current movement, which the castle's well slows a swimmer by
+        // (ECL5:3 0xAEF9).
+        fields[0x11B] = static_cast<std::uint16_t>(member_movement(party, id));
         // The high bit of the control byte marks a companion (coab's
         // control_morale, NPC_Base 0x80); the Temple of Bane looks for it
         // before Dirten takes his leave (ECL1:24 0xAC5D).

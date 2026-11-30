@@ -1631,8 +1631,12 @@ gear.
      surrendered, is beaten.
    - **Checks outside fights** take the original's chances: picking a lock by
      Open Locks, climbing by Climb Walls and forcing a door by Strength's
-     open-doors table (`BashDoor`). The original's own door menu comes with
-     step 6.
+     open-doors table (`BashDoor`). In *Pool of Radiance* a wizard lock, the
+     original's barred door, is forced on that table's barred column
+     (Strength 18/91 and up, from 1 in 6 to always, the column *Champions*
+     rolls too); a weaker member who tries takes Bash away there until the
+     party moves, and no Pick opens one. The
+     original's own door menu comes with step 6.
    - **Rest:** the camp's long rest is a day, which heals each member 1 Hit
      Point (`CheckRestingHeal`); the short rest heals nothing. The original's
      rest of any length, and memorizing, come with magic (plan step 5).
@@ -2265,6 +2269,8 @@ scales Hit Points takes only the table's to-hit and Armor Class.
 | A level drain keeps the drained class's level as the victim's highest level, so a fighter 5 / thief 6 drained in fighter counts as level 4 (`effhndlr.pas`, the level drain) | The highest of its classes |
 | Each hit of a holding bite's own bite starts another hold, stacking holds on the biter and immobility on the victim, which can outlast the fight (`effhndlr.pas`, `EffBiteHold`) | One hold at a time |
 | Strength 19 and above has no row in the open-doors table, so a member that strong never forces an ordinary door (`explore.pas`, `BashDoor`) | It forces one as 18/00 does, 5 in 6 |
+| *Pool of Radiance:* Kovel Mansion's lock is picked against the member's pick-pockets chance (ECL3:14 9F91h reads record byte A5h) | Its open-locks chance (2026-11-30) |
+| *Pool of Radiance:* Valjevo Castle's trap door stones the member who looks down when its d20 is at or above its petrification save, so the better the save, the likelier the stoning (ECL5:7 9C5Dh) | Stoned on a failed save, the d20 below it; the roll is read one higher and compared the other way round, the files unchanged (2026-11-30) |
 | *Curse* to *Treasures:* past a class's Hit Dice, training's fixed Hit Points (3 a fighter or paladin, 2 a cleric, ranger or thief, 1 a magic-user) replace the other classes' rolls instead of adding to them (`ovr018`, `sub_509E0`; *Secret*'s `RollFirstLevelHp`, the later games' `AdjustLevelHitPoints`) | Added to them |
 | *Curse*, *Secret* and *Unlimited Adventures:* the paladin's saving throws, otherwise 2 better than a fighter's, are 1 worse against petrification at levels 5 and 6 and against death at level 8 than that (`ovr026`, `SaveThrowValues`) | 2 better throughout |
 | *Curse* and *Secret:* their starting-age tables have no row for a half-elf ranger, which starts aged 0 (`Gbl.cs`, `halfelf_ages` in its reconstruction) | A half-elf fighter's age |

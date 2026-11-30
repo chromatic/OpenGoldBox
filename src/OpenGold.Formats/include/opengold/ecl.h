@@ -150,9 +150,10 @@ class EclProgram
         return memory_;
     }
 
-    // This program with those operands read in place of its record's. The
-    // record and a running script's image keep the original bytes, so a save
-    // holds none of them.
+    // This program with those operands, besides any it already reads, read in
+    // place of its record's; a later override of an operand wins. The record
+    // and a running script's image keep the original bytes, so a save holds
+    // none of them.
     [[nodiscard]] EclProgram
     with_operand_overrides(std::vector<EclOperandOverride> overrides) const;
 

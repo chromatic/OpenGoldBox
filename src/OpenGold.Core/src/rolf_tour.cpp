@@ -140,6 +140,40 @@ void apply_chances(const EncounterData &encounters, PhlanResources &town)
     }
 }
 
+// Valjevo Castle's trap door (ECL5:7) turns the member who looks down to
+// stone when its d20 is at or above the member's petrification save, so the
+// better the save, the likelier the stoning: an obvious bug (DEVIATIONS.md).
+// The roll is made one higher and compared the other way round, so the
+// member is stoned when the d20 is below the save, a failed save.
+void fix_trap_door_glance(PhlanResources &town)
+{
+    constexpr unsigned castle_script = 7, castle_bank = 5;
+    constexpr std::uint16_t roll_raised = 0x9C54, roll_compared = 0x9C5D;
+    constexpr std::uint16_t roll_cell = 0x6E82, petrification_save = 0x6B9B;
+    const auto bank = town.script_banks.find(castle_script);
+    if (bank == town.script_banks.end() || bank->second != castle_bank)
+    {
+        return;
+    }
+    auto &program = town.programs.at(castle_script);
+    const auto add = program->instruction(roll_raised);
+    const auto compare = program->instruction(roll_compared);
+    const auto named = [](const EclInstruction &instruction, std::string_view name)
+    {
+        return ecl_opcode(instruction.opcode, GoldBoxGame::pool_of_radiance).name == name;
+    };
+    if (!named(add, "ADD") || add.operands.size() != 3 || !is_written(add.operands[0]) ||
+        add.operands[0].value != 1 || !named(compare, "COMPARE") || compare.operands.size() != 2 ||
+        compare.operands[0].value != roll_cell || compare.operands[1].value != petrification_save)
+    {
+        return;
+    }
+    program = std::make_shared<const EclProgram>(
+        program->with_operand_overrides({{roll_raised, 0, 2},
+                                         {roll_compared, 0, petrification_save},
+                                         {roll_compared, 1, roll_cell}}));
+}
+
 // The overrides, each checked against the player's script: its site is a LOAD
 // MONSTER of the original's record and count, both written in the script, and
 // every map of that script converts the record it now loads.
@@ -587,6 +621,7 @@ RolfTourSession RolfTourSession::load(const std::filesystem::path &directory,
     town->bank = town_bank;
     town->combat_archive = read_archive(resolve_archive(directory, "CPIC3.DAX"));
     town->terrain_art = terrain_art;
+    fix_trap_door_glance(*town);
     apply_chances(encounters, *town);
     town->encounter_overrides = checked_overrides(encounters, *town);
     return RolfTourSession(map->get(), program, std::move(sprites), 0xB071, std::move(*wall_art),
