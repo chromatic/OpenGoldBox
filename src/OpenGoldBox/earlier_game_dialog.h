@@ -3,6 +3,7 @@
 #include "dialog_host.h"
 #include "opengold/campaign_party.h"
 #include "opengold/gold_box_game.h"
+#include "opengold/original_saved_characters.h"
 #include <godot_cpp/classes/window.hpp>
 #include <cstdint>
 #include <exception>
@@ -23,6 +24,9 @@ class GameFolderQuestions;
 // the original rules; the winners of the winning party, its permanent NPCs
 // among them, or the player characters of a save; and brings each into the
 // campaign's party as its rules take it in (CampaignParty::bring_across).
+// Curse also lists the characters the original Pool of Radiance and the
+// original Curse saved (opengold::read_original_saved_characters), as its
+// From Where: Curse and Pool read them.
 // The controls come from the creation scene.
 class EarlierGameDialog : public godot::Window
 {
@@ -58,6 +62,8 @@ class EarlierGameDialog : public godot::Window
     [[nodiscard]] std::optional<opengold::GoldBoxGame> folder_to_ask() const;
     void ask_folder(opengold::GoldBoxGame game, std::int64_t save_index);
     void list_members(std::int64_t save_index);
+    // Lists the characters the original `game` saved.
+    void list_original_members(opengold::GoldBoxGame game);
     // Turns Add on or off for the chosen character and says why.
     void show_member_state();
     // The game whose characters come into the campaign's: Pool of Radiance
@@ -76,6 +82,12 @@ class EarlierGameDialog : public godot::Window
     GameFolderQuestions *folder_questions_{};
     // The winning party's file, when there is one, first.
     std::vector<std::filesystem::path> saves_;
+    // The original games whose saved characters the list offers after the
+    // saves, and the one chosen, if any.
+    std::vector<opengold::GoldBoxGame> original_games_;
+    std::optional<opengold::GoldBoxGame> chosen_original_;
+    // The chosen original game's characters, in members_' order.
+    std::vector<opengold::OriginalSavedCharacter> original_characters_;
     // The chosen save's members to bring in, its player characters first and
     // then a winning party's permanent NPCs, and which of them have been
     // brought in since the save was chosen.

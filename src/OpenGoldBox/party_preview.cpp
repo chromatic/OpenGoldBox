@@ -734,7 +734,8 @@ void CharacterCreationView::refresh_party()
         required_node<Button>(*this, gs(std::string("PartyPanel/ActionRow2/") + name))
             .set_disabled(state.roster.empty());
     }
-    // Curse adds characters from Pool of Radiance, Secret from Curse,
+    // Curse adds characters from Pool of Radiance and its own original
+    // saves, Secret from Curse,
     // Treasures from Gateway, Pools of Darkness from Secret, the Krynn games
     // from the one before and Matrix Cubed from Countdown; the party's rules
     // take them in.
@@ -748,7 +749,7 @@ void CharacterCreationView::refresh_party()
                    : game == GoldBoxGame::pools_of_darkness              ? N_("Add from Secret")
                    : game == GoldBoxGame::death_knights_of_krynn         ? N_("Add from Champions")
                    : game == GoldBoxGame::dark_queen_of_krynn ? N_("Add from Death Knights")
-                                                              : N_("Add from Pool of Radiance")));
+                                                              : N_("Add from Pool or Curse")));
     // Only an active member who is not already the leader can be made leader.
     const auto chosen = state.roster.empty() ? MemberId{} : state.roster[roster_index_].id;
     // The original games' party menu offers Modify for a character before

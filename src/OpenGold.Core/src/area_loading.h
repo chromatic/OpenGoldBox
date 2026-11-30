@@ -15,6 +15,7 @@
 #include <filesystem>
 #include <map>
 #include <memory>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -26,6 +27,17 @@ namespace opengold::por::detail
 [[nodiscard]] std::filesystem::path resolve_archive(const std::filesystem::path &directory,
                                                     std::string_view name);
 [[nodiscard]] std::vector<std::uint8_t> read_archive(const std::filesystem::path &path);
+
+// A game folder's item types (ITEMS) and the words its program names items
+// with (item_words_program).
+struct ItemNaming
+{
+    std::vector<ItemTemplate> templates;
+    std::vector<std::string> words;
+};
+
+// Throws when the folder's item types or item words cannot be read.
+[[nodiscard]] ItemNaming read_item_naming(const std::filesystem::path &folder, GoldBoxGame game);
 
 // LOAD PIECES's bank 255 loads nothing: its five wall appearances stay blank.
 inline constexpr unsigned no_wall_bank = 255;
@@ -104,6 +116,11 @@ class AreaFiles
     // An archive's fixed item lists (shop stock in town, script treasure in areas).
     [[nodiscard]] std::map<unsigned, std::vector<Equipment>>
     item_lists(const std::string &name) const;
+    // An item list in the game's layout (a record of item_lists, or the
+    // items a saved character carries), named as item_lists names them.
+    // Throws EclError naming `source` when it cannot be read.
+    [[nodiscard]] std::vector<Equipment> equipment_list(std::span<const std::uint8_t> bytes,
+                                                        const std::string &source) const;
     // A record of item definitions numbered from 1 (Pools of Darkness's
     // ITEM0), without the empty ones (type FFh).
     [[nodiscard]] std::map<unsigned, Equipment> item_definitions(const std::string &name,

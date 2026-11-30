@@ -53,7 +53,7 @@ Scripts are named `ECLdisk:record`, addresses are the script's own.
 | Backstab | *Pool of Radiance*'s rule | *Curse*'s: ×2 at levels 1 to 4 up to ×4 at 9 to 12, no armor limit, the defender of man size or smaller, rear Armor Class 4 worse, and the defender turns only for its first attacker |
 | Fire Shield | Makes its caster immune to lightning and never strikes back | Strikes back at melee attackers |
 | Wand of Defoliation | Other creatures save or take full damage | Other creatures always take half |
-| Characters from earlier games | *Pool of Radiance* characters from OpenGoldBox's own saves | Also the original *Pool of Radiance*'s and *Hillsfar*'s files, and *Curse*'s own saved characters |
+| Characters from earlier games | Fixed 2026-11-30: OpenGoldBox's *Pool of Radiance* saves, and the original *Pool of Radiance*'s and *Curse*'s saved characters and saved games ([games/curse.md](../games/curse.md#characters-from-the-original-games)); *Hillsfar*'s are not read, by the user's choice ([DEVIATIONS.md](../DEVIATIONS.md#party-and-parley)) | Also the original *Pool of Radiance*'s and *Hillsfar*'s files, and *Curse*'s own saved characters |
 
 ## Item powers not played
 

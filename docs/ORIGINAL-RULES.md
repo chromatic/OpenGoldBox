@@ -197,7 +197,10 @@ and a save each know which tables they use.
   (held within *Curse*'s limits for its race and gender), levels, Hit Points,
   age, experience and drained levels, its magic-user spell book but Animate
   Dead, and its items; it starts with 300 platinum and none of its money
-  (`ConvertPoolRadPlayer`).
+  (`ConvertPoolRadPlayer`). A character the original *Pool of Radiance*
+  saved comes the same way; one the original *Curse* saved joins as its
+  record holds it, with its own coins
+  ([games/curse.md](games/curse.md#characters-from-the-original-games)).
 - **Item names:** an item is named by its record's name words in *Curse*'s
   own table, as its original names one each time it shows it
   (`GenerateName`). Its item lists' records also store name text, which the

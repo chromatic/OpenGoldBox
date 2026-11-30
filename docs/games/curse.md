@@ -158,6 +158,47 @@ Constitution at every level creation trained it to. OpenGoldBox's party
 screen offers it so
 ([ORIGINAL-RULES.md](../ORIGINAL-RULES.md#modify-character)).
 
+## Characters from the original games
+
+The party menu's Add Character asks *From where? Curse Pool Hillsfar* and
+lists the characters saved in the save folder `CURSE.CFG` names (`SAVE`
+under the game's folder as installed): `saveload.pas`, `LoadCharlist` and
+`LoadChar`. A file is listed when it is its game's record size and the
+record's NPC byte is below 80h; a member of a saved game shows *from saved
+game* and its letter.
+
+| From | Record | Items | Effects |
+|---|---|---|---|
+| *Curse*, saved alone | `NAME.GUY`, 422 bytes, NPC byte at 247 | `NAME.SWG` | `NAME.FX` |
+| *Curse*'s saved game A to J (`SAVGAMx.DAT`) | `CHRDATx1.SAV` to `CHRDATx8.SAV`, 422 bytes | `.SWG` | `.FX` |
+| *Pool of Radiance*, saved alone | `NAME.CHA`, 285 bytes, NPC byte at 132 | `NAME.ITM` | `NAME.SPC` |
+| *Pool of Radiance*'s saved game A to J | `CHRDATx1.SAV`, 285 bytes | `.ITM` | `.SPC` |
+
+Items are 63-byte records and effects 9-byte ones, one after another. A
+record keeps its portrait and combat icon after the experience for
+defeating it (*Pool of Radiance* from byte 187, *Curse* from 319): portrait
+head and body, icon head and body, order, icon size (1 short, 2 tall) and
+six color bytes, each coloring the icon's pixels of index 1, 2, 3, 4, 6 and
+7 with its low nibble and of that index + 8 with its high one.
+
+OpenGoldBox's party screen (Add from Pool or Curse, under the original
+rules) offers, after the *Pool of Radiance* saves, *Saved in the original
+Pool of Radiance* and *Saved in the original Curse of the Azure Bonds*,
+each showing its characters with their classes and levels
+(`opengold::read_original_saved_characters`, from the folders the game
+finds). A *Pool of Radiance* character is read from that game's `SAVE`
+folder and from *Curse*'s and comes across as a *Pool of Radiance* save's
+does (`ConvertPoolRadPlayer`); a *Curse* character joins as its record
+holds it, with its experience, its items readied as they were and its
+coins into the party's purse. *Curse*'s saved games are offered too, and
+*Hillsfar*'s characters are not
+([DEVIATIONS.md](../DEVIATIONS.md#party-and-parley), the user,
+2026-11-30). The effects saved with a character stay behind: those of a
+character just made are its race's and class's (Protection from Evil for
+a paladin, 8; the save bonus of the short races, 97; elves' resistance,
+107; a ranger's damage bonus, 134), which the rules give it
+(`opengold_original_creation_tests`, `opengold_godot_curse_from_pool_curse`).
+
 ## Sound effects
 
 The PC speaker's driver is linked into `START.EXE` as in *Pool of Radiance*, but

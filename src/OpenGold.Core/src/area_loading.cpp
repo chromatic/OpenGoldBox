@@ -6,8 +6,10 @@
 #include "opengold/gateway_formats.h"
 #include "opengold/magic_item_catalog.h"
 #include "opengold/path_text.h"
+#include "opengold/por_sound.h"
 #include "opengold/vga_picture.h"
 
+#include <stdexcept>
 #include <utility>
 
 namespace opengold::por::detail
@@ -24,6 +26,24 @@ std::vector<std::uint8_t> read_archive(const std::filesystem::path &path)
     return read_archive_bytes<EclError>(path, "Archive exceeds size limit",
                                         "Cannot open " + path_text(path),
                                         "Incomplete archive read");
+}
+
+ItemNaming read_item_naming(const std::filesystem::path &folder, GoldBoxGame game)
+{
+    auto types =
+        decode_item_templates(read_archive(resolve_archive(folder, item_types_file(game))), game);
+    if (!types)
+    {
+        throw std::runtime_error("The game's ITEMS file cannot be read");
+    }
+    const auto program = item_words_program(game);
+    auto words = decode_item_words(
+        unpack_sound_executable(read_archive(resolve_archive(folder, program))), game);
+    if (!words)
+    {
+        throw std::runtime_error(std::string(program) + " has no item name table");
+    }
+    return {std::move(*types), std::move(*words)};
 }
 
 AreaFiles::AreaFiles(std::filesystem::path directory, std::vector<ItemTemplate> templates,
@@ -141,37 +161,44 @@ std::map<unsigned, std::vector<Equipment>> AreaFiles::item_lists(const std::stri
     std::map<unsigned, std::vector<Equipment>> lists;
     for (const auto &record : archive(name).records)
     {
-        // The later games' records carry no name text (decode_items).
-        const auto items = decode_items(record.bytes, game_);
-        if (!items)
-        {
-            throw EclError("Invalid treasure record in " + name);
-        }
-        auto &stock = lists[record.id];
-        for (const auto &item : *items)
-        {
-            if (item.type >= templates_.size())
-            {
-                throw EclError("Invalid item type in " + name);
-            }
-            Equipment equipment;
-            equipment.index = stock.size();
-            equipment.stored = item;
-            equipment.base = templates_[item.type];
-            equipment.bonuses = equipment_bonuses(item, equipment.base);
-            // Fixed lists name their magic items as the original does ("Long
-            // Sword +2 Flame Tongue"); without START.EXE's words they keep the
-            // generic label and bonus. Treasures names every item by its
-            // words: its item types are not numbered as the generic labels.
-            if ((is_magic(item) || names_every_item(game_)) && !item_words_.empty())
-            {
-                equipment.decoded_name = item_name(item, item_words_);
-                equipment.unidentified_name = item_name(item, item_words_, item.hidden_name_words);
-            }
-            stock.push_back(std::move(equipment));
-        }
+        lists[record.id] = equipment_list(record.bytes, name);
     }
     return lists;
+}
+
+std::vector<Equipment> AreaFiles::equipment_list(std::span<const std::uint8_t> bytes,
+                                                 const std::string &source) const
+{
+    // The later games' records carry no name text (decode_items).
+    const auto items = decode_items(bytes, game_);
+    if (!items)
+    {
+        throw EclError("Invalid item list in " + source);
+    }
+    std::vector<Equipment> list;
+    for (const auto &item : *items)
+    {
+        if (item.type >= templates_.size())
+        {
+            throw EclError("Invalid item type in " + source);
+        }
+        Equipment equipment;
+        equipment.index = list.size();
+        equipment.stored = item;
+        equipment.base = templates_[item.type];
+        equipment.bonuses = equipment_bonuses(item, equipment.base);
+        // Fixed lists name their magic items as the original does ("Long
+        // Sword +2 Flame Tongue"); without START.EXE's words they keep the
+        // generic label and bonus. Treasures names every item by its
+        // words: its item types are not numbered as the generic labels.
+        if ((is_magic(item) || names_every_item(game_)) && !item_words_.empty())
+        {
+            equipment.decoded_name = item_name(item, item_words_);
+            equipment.unidentified_name = item_name(item, item_words_, item.hidden_name_words);
+        }
+        list.push_back(std::move(equipment));
+    }
+    return list;
 }
 
 std::map<unsigned, Equipment> AreaFiles::item_definitions(const std::string &name,

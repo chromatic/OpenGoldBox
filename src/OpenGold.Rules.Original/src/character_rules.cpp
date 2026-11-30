@@ -12,6 +12,7 @@
 #include "opengold/pool_radiance.h"
 #include "opengold/original_spells.h"
 #include <algorithm>
+#include <limits>
 #include <span>
 #include <cctype>
 #include <optional>
@@ -1526,6 +1527,13 @@ class OriginalCharacterRules final : public rules::CharacterRules
         numbers.rolled_hit_points = record.rolled_hit_points;
         numbers.age = record.age;
         numbers.aging_changes_scores = aging_ == Aging::add;
+        // A character the original saved comes with its experience and the
+        // drains it has not had back (Curse's Add Character); recruiting an
+        // NPC leaves the experience out.
+        numbers.experience = static_cast<int>(std::min<std::uint32_t>(
+            record.experience, static_cast<std::uint32_t>(std::numeric_limits<int>::max())));
+        numbers.drained_levels = record.drained_levels;
+        numbers.drained_hit_points = record.drained_hit_points;
         numbers.race = static_cast<int>(race);
         numbers.profession = static_cast<int>(profession);
         numbers.alignment = static_cast<int>(alignment);
