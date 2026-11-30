@@ -1329,6 +1329,9 @@ unsigned wilderness_fights = 0;
 
 // The last encounter fight() played, as the town staged it.
 std::optional<CampaignEncounter> last_encounter;
+// The fights whose script set a to-hit cell (PARTY_THAC0_MODIFIER 0x6E71 or
+// MONSTER_THAC0_MODIFIER 0x6E70).
+unsigned script_to_hit_fights = 0;
 
 // The monsters every fight in the game has: the catalog's export in data/monsters,
 // with its art from new-art-pack/monsters.
@@ -1402,6 +1405,22 @@ void fight(por::RolfTourSession &town, const std::shared_ptr<CampaignParty> &par
         allies_fought.push_back(ally.definition);
     }
     last_encounter = *town.pending_encounter();
+    // A script's to-hit cells, signed bytes, are added to the attack rolls of
+    // the party's side and of the monsters (fxengine.pas, AttackRoll).
+    const auto script_to_hit = [&town](std::uint16_t cell)
+    {
+        return static_cast<int>(
+            static_cast<std::int8_t>(town.script_variable(por::EclAddress{cell}) & 0xFF));
+    };
+    const int party_to_hit = script_to_hit(0x6E71), monsters_to_hit = script_to_hit(0x6E70);
+    script_to_hit_fights += party_to_hit != 0 || monsters_to_hit != 0 ? 1 : 0;
+    check(last_encounter->party_to_hit == party_to_hit &&
+              std::ranges::all_of(last_encounter->enemies,
+                                  [monsters_to_hit](const auto &enemy)
+                                  {
+                                      return enemy.original_strength.to_hit == monsters_to_hit;
+                                  }),
+          "The script's to-hit cells reach the fight");
     const auto before_fight = party->checkpoint();
     FightStart start{town.snapshot().pose, town.pending_encounter()->distance, {}};
     check(town.snapshot().overland ||
@@ -5317,7 +5336,12 @@ void kobold_caves(const std::filesystem::path &directory)
         }
     }
     opengold::test::TourAccess::set_variable(town, por::EclAddress{0x4AA7}, 255);
+    const auto fights_before = script_to_hit_fights;
     play_kobold_caves(trip);
+    // The narrow caves' fights make the kobolds 2 better to hit and the party
+    // 2 worse (ECL8:13 0x9D2F, 0x9DF2, 0xB3FA).
+    check(script_to_hit_fights > fights_before,
+          "A narrow cave's fight takes the script's to-hit cells");
 }
 
 // The lizard men's keep (docs/audits/lizard-keep.md), the ruined castle in
