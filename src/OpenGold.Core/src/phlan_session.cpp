@@ -3776,14 +3776,16 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         // coins; arg(0) 0 robs the chosen member (the kobold caves' pool, ECL8:13
         // 0x9AF6), which here takes that member's share of the party's purse.
         // The original also takes arg(2)% of the items; in Pool of Radiance, by
-        // the user's choice, only money is taken (PODOL-1). Curse takes the
-        // items too, from the chosen member or everyone (its EclRob).
+        // the user's choice, only money is taken (PODOL-1). Curse and Secret
+        // take the items too, from the chosen member or everyone (their
+        // EclRob): Sargatha's scroll (ECL3:96 8549h) takes half the light ones.
         if (!campaign_ || arg(0) > 1 || arg(1) > 100)
         {
             throw EclError("Unsupported ROB form");
         }
         read_character();
-        if (game() == GoldBoxGame::curse_of_the_azure_bonds)
+        if (game() == GoldBoxGame::curse_of_the_azure_bonds ||
+            game() == GoldBoxGame::secret_of_the_silver_blades)
         {
             const auto &slots = campaign_->state().slots;
             const auto robbed = arg(0) == 1

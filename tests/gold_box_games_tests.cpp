@@ -10787,6 +10787,93 @@ void secret_illusions_test_the_save_against_spells()
     check(seen_through && fooled, "The prisoner's illusion is sometimes seen through");
 }
 
+// Sargatha's scroll, signed unread (ECL3:96 8549h, ROB 1, 30, 50), takes 30%
+// of the money and each member's items, half the light ones and none heavier
+// than 24 coins (50 less), each by its own weight, as Secret's EclRob does.
+void secret_sargatha_robs_items()
+{
+    const auto weighs = [](const opengold::por::Equipment &item, bool heavy_item)
+    {
+        return heavy_item == (item.stored.weight > 24 && item.stored.weight <= 255);
+    };
+    bool light_taken = false, light_kept = false;
+    for (std::uint64_t seed = 1; seed <= 20; ++seed)
+    {
+        auto town = secret_party_in_town({"fighter"});
+        if (!town)
+        {
+            std::cout << "Secret's files are not here; Sargatha robs no one.\n";
+            return;
+        }
+        auto &party = *town->party;
+        const auto robbed = town->members.front();
+        // Two light items and one heavy, from the areas' treasure lists.
+        std::vector<opengold::por::Equipment> light, heavy;
+        for (const auto &[map, script] : opengold::test::TourAccess::area_scripts(town->session))
+        {
+            for (unsigned list = 1; list < 128 && (light.size() < 2 || heavy.empty()); ++list)
+            {
+                try
+                {
+                    for (const auto &item :
+                         opengold::test::TourAccess::item_list(town->session, map, list))
+                    {
+                        if (weighs(item, false) && light.size() < 2)
+                        {
+                            light.push_back(item);
+                        }
+                        else if (weighs(item, true) && heavy.empty())
+                        {
+                            heavy.push_back(item);
+                        }
+                    }
+                }
+                catch (const std::out_of_range &)
+                {
+                }
+            }
+        }
+        check(light.size() == 2 && heavy.size() == 1, "Light and heavy items are found");
+        for (const auto *items : {&light, &heavy})
+        {
+            for (const auto &item : *items)
+            {
+                party.take_item(robbed, item);
+            }
+        }
+        const auto carried = [&](bool heavy_item)
+        {
+            const auto &m = party.member(robbed);
+            return std::ranges::count_if(m.character.inventory().items(),
+                                         [&](const opengold::InventoryItem &item)
+                                         {
+                                             const auto source = m.item_sources.find(item.id);
+                                             return source != m.item_sources.end() &&
+                                                    weighs(source->second, heavy_item);
+                                         });
+        };
+        const auto light_before = carried(false), heavy_before = carried(true);
+        auto state = party.checkpoint();
+        state.random_state = opengold::RandomState{seed};
+        party.restore(state);
+        const auto wealth_before = party.state().wealth;
+        opengold::test::TourAccess::run_from(town->session, 96, 0x8549);
+        settle_secret_town(town->session);
+        check(town->session.snapshot().diagnostic.empty(),
+              "The scroll is signed: " + town->session.snapshot().diagnostic);
+        check(carried(true) == heavy_before, "A heavy item is never taken");
+        light_taken = light_taken || carried(false) < light_before;
+        light_kept = light_kept || carried(false) > 0;
+        for (std::size_t coin = 0; coin < wealth_before.size(); ++coin)
+        {
+            check(party.state().wealth[coin] == wealth_before[coin] * 70 / 100,
+                  "Sargatha takes 30% of the money: " + std::to_string(party.state().wealth[coin]) +
+                      " of " + std::to_string(wealth_before[coin]));
+        }
+    }
+    check(light_taken && light_kept, "A light item is taken one time in two");
+}
+
 // Treasures' overland script (51) loads the map its cell 2EEh names and puts
 // the party where cells 2EBh to 2EDh say (facing, x and y), which the way
 // there sets; entering an overland map directly, the walk sets them.
@@ -25006,6 +25093,7 @@ int main(int argc, char **argv)
         secret_npcs_join_as_recorded();
         secret_mine_chests_keep_the_other_flags();
         secret_illusions_test_the_save_against_spells();
+        secret_sargatha_robs_items();
         the_font_has_eight_bytes_a_glyph();
         std::cout << "Gold Box games passed.\n";
     }

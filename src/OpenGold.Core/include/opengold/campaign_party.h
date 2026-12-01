@@ -459,9 +459,10 @@ class CampaignParty
     // gold at them.
     [[nodiscard]] CoinRates coin_rates() const;
     [[nodiscard]] std::uint64_t purse_gold() const;
-    // Curse's ROB of the member's items (eclmenu.pas, RobItems): each goes
-    // when 1d100 is at most `chance_percent`, 50 less for an item heavier
-    // than 24 coins and 90 less for one heavier than 255.
+    // Curse's and Secret's ROB of the member's items (eclmenu.pas, RobItems):
+    // each goes, readied or not, when 1d100 is at most `chance_percent`, 50
+    // less for an item heavier than 24 coins and 90 less for one heavier
+    // than 255.
     void rob_items(MemberId id, unsigned chance_percent);
     // The original's DESTROY ITEMS (Curse's opcode 0x40): every item of this
     // original type the party's members carry is gone, cursed or not.

@@ -402,7 +402,8 @@ Departures from the original game's own rules, when OpenGoldBox plays by them
   spells (ECL4:34 0x87EF), so the original left Find Traps memorized and cut
   the caster's name short. OpenGoldBox spends the spell, as the Shrine of
   Bane's altar does, and keeps the name ([Bugs](ORIGINAL-RULES.md#bugs-in-the-original)).
-- **Curse's robbery, item by item** (the user, 2026-11-30). ROB takes each
+- **Curse's and Secret's robbery, item by item** (the user, 2026-11-30;
+  *Secret* 2026-12-01). ROB takes each
   item at its chance, 50 less for one heavier than 24 coins and 90 less above
   255. The original lowered the chance for good at the first heavy item, so
   every item after it was safer; here each item counts its own weight
