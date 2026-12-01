@@ -60,8 +60,9 @@ test; `docs/games/secret.md` describes what the player now sees.
   (original rules play at Normal).
 - D9's healing of everyone not an empty slot also raises the dead and the
   stoned, as the original's script does.
-- D15, the Ring of Wizardry, comes with the *Curse* fixes' readied-item
-  powers, which cover Secret's ring.
+- D15 is fixed by the *Curse* fixes' readied-item powers (cff11df43): a
+  readied Ring of Wizardry doubles a Secret magic-user's fifth-level slots
+  (`magic_user_slots_with_items`, `opengold_original_rules_tests`).
 - D7 (the vault) and D20 (robbery) were fixed on 2026-12-01, below.
 
 The routes were changed, not the game, where the fixes changed their dice:
