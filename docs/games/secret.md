@@ -483,6 +483,14 @@ What *Secret*'s scripts need beyond *Curse*'s (found by walking every map):
   experience, Sir Deric hurt, at 18 of his 70 Hit Points.
 - **DAMAGE**: bit 10h of the first operand hurts a member who saves as much
   as one who fails (the whole party's D0h form).
+- **ROB** takes the money as in *Pool of Radiance* and, as *Curse*'s, the
+  items: each, readied or not, at the third operand's chance, 50 less for one
+  heavier than 24 coins and 90 less above 255, by its own weight (the user,
+  2026-12-01; DEVIATIONS.md). Only Sargatha's scroll, signed unread
+  (ECL3:96 8549h), asks for items: half of everyone's light ones go, with
+  30% of the money. The sphinxes' tithes and the mines' tolls take money
+  alone, and the storm giants' false map (ECL3:97 864Eh) all of one member's
+  share.
 - **CHECK PARTY** asks whether a race is in the party (by *Secret*'s race
   numbers: elf 1, half-elf 2, dwarf 3, gnome 4, halfling 5, human 6), and for
   Charisma and class levels (the lowest and highest of those at least the
