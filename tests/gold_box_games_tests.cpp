@@ -10675,6 +10675,41 @@ void secret_npcs_join_as_recorded()
               " of " + std::to_string(deric.character.sheet().hit_points));
 }
 
+// Mine level 2's two trapped-chest rooms (ECL2:49 8863h and 88ABh) test
+// their chest's flag without wiping the other flags of its cell (4C72h,
+// 4C73h), as the original's slip did: the level's other loot and its staff
+// piece stay taken.
+void secret_mine_chests_keep_the_other_flags()
+{
+    auto town = secret_party_in_town({"thief"});
+    if (!town)
+    {
+        std::cout << "Secret's files are not here; mine level 2's chests are not opened.\n";
+        return;
+    }
+    using opengold::por::EclAddress;
+
+    struct Chest
+    {
+        std::uint32_t room;
+        EclAddress cell;
+        std::uint16_t chest_flag;
+    };
+
+    for (const auto &chest :
+         {Chest{0x8863, EclAddress{0x4C72}, 0x80}, Chest{0x88AB, EclAddress{0x4C73}, 0x01}})
+    {
+        const auto others = static_cast<std::uint16_t>(0xFF & ~chest.chest_flag);
+        opengold::test::TourAccess::set_variable(town->session, chest.cell, others);
+        opengold::test::TourAccess::run_from(town->session, 49, chest.room);
+        settle_secret_town(town->session);
+        const auto flags = opengold::test::TourAccess::machine(town->session).variable(chest.cell);
+        check((flags & others) == others,
+              "The chest's room keeps its cell's other flags: " + std::to_string(flags) + " " +
+                  town->session.snapshot().diagnostic);
+    }
+}
+
 // Treasures' overland script (51) loads the map its cell 2EEh names and puts
 // the party where cells 2EBh to 2EDh say (facing, x and y), which the way
 // there sets; entering an overland map directly, the walk sets them.
@@ -24892,6 +24927,7 @@ int main(int argc, char **argv)
         secret_status_takes_the_original_values();
         secret_hall_names_no_fee();
         secret_npcs_join_as_recorded();
+        secret_mine_chests_keep_the_other_flags();
         the_font_has_eight_bytes_a_glyph();
         std::cout << "Gold Box games passed.\n";
     }

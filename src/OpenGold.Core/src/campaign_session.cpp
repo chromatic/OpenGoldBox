@@ -14,6 +14,7 @@
 #include "opengold/vga_picture.h"
 
 #include <algorithm>
+#include <array>
 #include <map>
 #include <optional>
 #include <span>
@@ -363,6 +364,49 @@ void fix_darkness_scripts(por::PhlanResources &town)
     }
     palace->second = std::make_shared<const por::EclProgram>(
         palace->second->with_operand_overrides({{reset_groups, 1, used_groups}}));
+}
+
+// Secret's mine level 2 (ECL2:49) tests two trapped chests' flags with an AND
+// whose result goes back into the flag cell itself, 4C72h at 8869h and 4C73h
+// at 88B1h, so walking into either room wipes the cell's other flags and the
+// level's loot and staff pieces can be taken again. Every other such test
+// writes the scratch cell 7F79h: these do too (ORIGINAL-RULES.md, Bugs).
+void fix_secret_scripts(por::PhlanResources &town)
+{
+    constexpr unsigned mine_level_two = 49, mine_bank = 2;
+    constexpr std::uint8_t result_operand = 2;
+    constexpr std::uint16_t scratch = 0x7F79;
+
+    struct WipedFlags
+    {
+        std::uint16_t address, mask, cell;
+    };
+
+    static constexpr std::array<WipedFlags, 2> tests{
+        {{0x8869, 0x80, 0x4C72}, {0x88B1, 0x01, 0x4C73}}};
+    const auto program = town.programs.find(mine_level_two);
+    const auto bank = town.script_banks.find(mine_level_two);
+    if (program == town.programs.end() || bank == town.script_banks.end() ||
+        bank->second != mine_bank)
+    {
+        return;
+    }
+    std::vector<por::EclOperandOverride> fixes;
+    for (const auto &test : tests)
+    {
+        const auto instruction = program->second->instruction(test.address);
+        const auto &operands = instruction.operands;
+        if (por::ecl_opcode(instruction.opcode, GoldBoxGame::secret_of_the_silver_blades).name ==
+                "AND" &&
+            operands.size() == 3 && operands[0].tag == 0 && operands[0].value == test.mask &&
+            operands[1].tag == 1 && operands[1].value == test.cell && operands[2].tag == 1 &&
+            operands[2].value == test.cell)
+        {
+            fixes.push_back({test.address, result_operand, scratch});
+        }
+    }
+    program->second =
+        std::make_shared<const por::EclProgram>(program->second->with_operand_overrides(fixes));
 }
 
 void add_treasures_overland(const por::detail::AreaFiles &files, por::PhlanResources &root)
@@ -748,6 +792,10 @@ por::RolfTourSession load_later_campaign(const std::filesystem::path &folder, Go
     if (game == GoldBoxGame::pools_of_darkness)
     {
         fix_darkness_scripts(*root);
+    }
+    if (game == GoldBoxGame::secret_of_the_silver_blades)
+    {
+        fix_secret_scripts(*root);
     }
     for (const auto &[script, load] : loads)
     {
