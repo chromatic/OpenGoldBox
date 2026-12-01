@@ -112,6 +112,10 @@ struct EclHostReply
     // Ends the script after the operation, as PROGRAM 9 does once the camp
     // menu closes (coab CMD_Program).
     bool exit{};
+    // Where the script goes on after the operation instead of its next
+    // instruction: the host mends a check an original script leaves out
+    // (Secret's Vala's cage, ECL2:50). Not with `exit` or `next_program`.
+    std::optional<std::uint32_t> continue_at;
 };
 
 struct EclRequest

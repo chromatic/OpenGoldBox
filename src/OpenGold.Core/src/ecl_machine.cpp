@@ -1584,7 +1584,8 @@ bool EclMachine::resume_host(std::uint64_t id, const EclHostReply &reply)
         (opcode == combat &&
          (vga_engine(program_->game()) || program_->game() == GoldBoxGame::dark_queen_of_krynn));
     if ((opcode == 32) != static_cast<bool>(reply.next_program) || (finds && !reply.conditions) ||
-        (reply.conditions && !may_answer))
+        (reply.conditions && !may_answer) ||
+        (reply.continue_at && (reply.exit || reply.next_program)))
     {
         return false;
     }
@@ -1612,6 +1613,10 @@ bool EclMachine::resume_host(std::uint64_t id, const EclHostReply &reply)
         for (const auto &[address, text] : reply.strings)
         {
             validate_string(address, text);
+        }
+        if (reply.continue_at)
+        {
+            (void)decode(*reply.continue_at);
         }
         for (std::size_t n = 0; !is_buck_rogers(program_->game()) && n < pending_->arguments.size();
              ++n)
@@ -1642,6 +1647,10 @@ bool EclMachine::resume_host(std::uint64_t id, const EclHostReply &reply)
         conditions_ = *reply.conditions;
     }
     finish_request();
+    if (reply.continue_at)
+    {
+        jump(*reply.continue_at);
+    }
     if (reply.exit)
     {
         state_ = EclState::completed;

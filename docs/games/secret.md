@@ -58,6 +58,16 @@ and 88B1h) test their chest's flag in the scratch cell 7F79h, where the
 original wrote the test's result back into the flag cell and cleared the
 level's other flags with it (the user, 2026-12-01).
 
+Only the Ring of Tyr opens Vala's cage in the Lizard King's throne room on
+mine level 6 (ECL2:50), as the cluebook has it; the original's script frees
+her as soon as the king's fight is won and never asks for the ring, Derf's
+gift (cell 4C85h at 1). Without the ring the king's fight is fought and won
+as a plain fight ends (898Ch), and his treasure taken; on a return the
+cage's force pushes the party back in the words of Oswulf's tomb (8FE3h)
+until it has the ring, and with the ring the room skips the fight and frees
+her (868Eh). The host's reply to the room's SETUP MONSTER and the king's
+TREASURE sends the script on there (the user, 2026-12-01; DEVIATIONS.md).
+
 CALL's engine routines moved: the view's redraw is 2DCBh and the sound B203h
 (*Curse*'s addresses less 7FFFh are compared, as there), the wall ahead and the
 step forward keep *Curse*'s, and the duels are gone.
