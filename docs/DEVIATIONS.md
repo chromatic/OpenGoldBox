@@ -234,6 +234,10 @@ Departures from the original game's own rules, when OpenGoldBox plays by them
   casting times of the member before it. OpenGoldBox counts from 0 and adds
   no time for one who cannot cast, as for *Secret*'s Fix
   ([ORIGINAL-RULES.md](ORIGINAL-RULES.md#bugs-in-the-original)).
+- **Secret's Periapt of Health** (the user, 2026-12-01). The original's
+  handler for its effect is empty, so a readied periapt does nothing.
+  OpenGoldBox keeps disease off its wearer, from Cause Disease and Harm, as
+  the cluebook says it should. A disease taken before it is readied stays.
 - **The computer's way round walls** (the user, 2026-11-13, answers 2 and
   3). The original's AI steps straight toward the enemy it has locked onto,
   trying five directions in its approach pattern's order; when none is open,

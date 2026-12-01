@@ -140,6 +140,10 @@ original has them (ORIGINAL-RULES.md, *Secret*'s combat):
 - Stone of Good Luck (78): 1 better on every saving throw, a trap's or a
   script's too. `opengold_original_creation_tests` saves against a trap
   with it.
+- Periapt of Health (76, the fight's 476): its wearer takes no disease,
+  from Cause Disease or Harm (the user, 2026-12-01; DEVIATIONS.md). The
+  original's handler for 76 is empty, so its periapt does nothing.
+  `opengold_original_combat_tests` casts both at a wearer.
 
 Not yet: the Ring of Wizardry (81h), which doubles a magic-user's
 fifth-level spells while readied.

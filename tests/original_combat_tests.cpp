@@ -6710,6 +6710,63 @@ void secret_heal_and_harm()
     check(left >= 1 && left <= 4, "Harm leaves 1d4 Hit Points");
 }
 
+// Secret's Periapt of Health: readied, its effect (76) keeps disease off its
+// wearer, from Cause Disease and from Harm, though the original's handler for
+// it is empty (the user, 2026-12-01; docs/DEVIATIONS.md). Put away, it does
+// nothing.
+void secret_periapt_of_health_keeps_disease_off()
+{
+    using original::ClassSlot;
+    auto record = kobold_record();
+    record.game = secret_game;
+    record.max_hit_points = 100;
+    record.current.hit_points_raw = 100;
+    por::ItemRecord periapt;
+    periapt.type = 47;
+    periapt.readied_raw = 1;
+    periapt.effect_codes = {0, 76, 0x80};
+    const std::vector<original::CarriedItem> worn{{periapt, por::ItemTemplate{}}};
+    auto put_away = worn;
+    put_away[0].item.readied_raw = 0;
+    auto wearer = original::combatant_from_record(record, worn);
+    auto bearer = original::combatant_from_record(record, put_away);
+    // Both fail every save but on a natural 20, as victim()'s do.
+    wearer.saving_throws = bearer.saving_throws = {21, 21, 21, 21, 21};
+    auto healer = caster(ClassSlot::cleric, 12, {40, 40, 256});
+    healer.thac0 = -20;
+    auto fight = arrange_secret({{"Cleric", rules::Side::party, {3, 3}, healer},
+                                 {"Wearer", rules::Side::opposition, {4, 3}, wearer},
+                                 {"Bearer", rules::Side::opposition, {3, 4}, bearer}},
+                                107);
+    auto &session = *fight.session;
+    const auto cast_at = [&](int spell, std::string_view name)
+    {
+        cast_now(session, "Cleric", spell,
+                 [&]
+                 {
+                     return aim_at(session, name);
+                 });
+        const auto left = left_by_fight(session, name);
+        return std::ranges::find(left.effects, 34, &original::Effect::code) != left.effects.end();
+    };
+    check(std::ranges::any_of(wearer.effects,
+                              [](const original::Effect &e)
+                              {
+                                  return e.code == original::canonical_effect(76, secret_game);
+                              }) &&
+              std::ranges::none_of(bearer.effects,
+                                   [](const original::Effect &e)
+                                   {
+                                       return e.code == original::canonical_effect(76, secret_game);
+                                   }),
+          "Readied, the periapt lays its effect on its wearer; put away, not");
+    check(cast_at(40, "Bearer"), "Cause Disease takes hold on one who only carries the periapt");
+    check(!cast_at(40, "Wearer"), "But not on its wearer");
+    check(!cast_at(256, "Wearer"), "Nor does Harm disease its wearer");
+    const int left = view_of(session.snapshot(), "Wearer").hit_points;
+    check(left >= 1 && left <= 4, "Harm still leaves it 1d4 Hit Points");
+}
+
 // Secret's slaying spells (SpellDeathSpell, SpellDisintegrate,
 // SpellFleshToStone, SpellStoneToFlesh): Death Spell drops the weak its
 // budget pays for, never the mighty or the unliving; Disintegrate and Flesh
@@ -10202,6 +10259,7 @@ int main()
         secret_rounds();
         secret_spells_take_their_own_numbers();
         secret_heal_and_harm();
+        secret_periapt_of_health_keeps_disease_off();
         secret_spells_slay();
         secret_spells_stun_hide_and_burn();
         the_kits_defenses_weigh_the_blow();

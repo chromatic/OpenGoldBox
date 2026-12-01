@@ -149,10 +149,10 @@ constexpr int renew_invisibility = 56, reflectable_gaze = 127, fear = 342;
 // secret_effect_offset).
 constexpr int globe_of_invulnerability = 457, petrifying_gaze = 458, needs_plus_three = 460,
               poison_touch = 464, stone_touch = 465, swallows_whole = 466, fire_beside = 467,
-              confusing_gaze = 470, boots_of_speed = 474, giant_bane = 475, luck = 478,
-              iron_golem = 479, fire_at_target = 480, spits_acid = 481, dragon_fear = 482,
-              cold_breath = 483, strong_poison_touch = 486, ghoul_touch = 488, bashing_proof = 490,
-              fearless = 492, hardy = 494, fire_breath = 504, stunned = 506;
+              confusing_gaze = 470, boots_of_speed = 474, giant_bane = 475, disease_immunity = 476,
+              luck = 478, iron_golem = 479, fire_at_target = 480, spits_acid = 481,
+              dragon_fear = 482, cold_breath = 483, strong_poison_touch = 486, ghoul_touch = 488,
+              bashing_proof = 490, fearless = 492, hardy = 494, fire_breath = 504, stunned = 506;
 // Unlimited Adventures' own (canonical_effect, its code plus kit_effect_offset).
 // Pools of Darkness plays four of them by the same rules: the Rakshasa's
 // protection is the kit's spell_proof, its weapons below +3 and +4 halving,
@@ -1567,6 +1567,10 @@ bool Session::refuses_effect(const Fighter &target, int code, int element, int c
     immune = immune || (target.has(effect::spell_proof) && spell_effect && known->level < 8);
     constexpr int diseased = 34;
     immune = immune || (target.has(effect::disease_proof) && code == diseased);
+    // A readied Periapt of Health keeps disease off its wearer, though the
+    // original's handler for its effect (76) is empty (the user, 2026-12-01;
+    // docs/DEVIATIONS.md).
+    immune = immune || (secret() && target.has(effect::disease_immunity) && code == diseased);
     // A Treasures stone guardian takes no effect at all (its 142, NullifyAttack),
     // and a stone golem none from a spell but Stone to Flesh (EffSlowAura).
     immune = immune || target.has(effect::effects_proof);
