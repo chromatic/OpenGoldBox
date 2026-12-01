@@ -472,6 +472,16 @@ bool save_original_movement(opengold::GoldBoxGame game, bool on)
     return save_game_switch("original_movement", game, on);
 }
 
+bool ring_spells_forgotten(opengold::GoldBoxGame game)
+{
+    return game_switch("ring_spells", game, true);
+}
+
+bool save_ring_spells_forgotten(opengold::GoldBoxGame game, bool forgotten)
+{
+    return save_game_switch("ring_spells", game, forgotten);
+}
+
 opengold::rules::AreaSpellLimits party_spell_limits()
 {
     opengold::rules::AreaSpellLimits limits;

@@ -1419,6 +1419,30 @@ class CombatRules
         (void)limits;
     }
 
+    // Whether a member forgets the memorized spells its readied gear no
+    // longer gives slots for as the gear comes off (the original's Ring of
+    // Wizardry: the game's option, on by default), or keeps them memorized
+    // but uncast until the gear is readied again. A module whose items give
+    // no slots has nothing to change.
+    virtual void forget_spells_past_worn_slots(bool on)
+    {
+        (void)on;
+    }
+
+    // As a member's readied gear goes from `gear_before` to `gear_after`:
+    // the memorized spells it no longer has slots for, forgotten from
+    // `state` when the option above is on. A module whose items give no
+    // slots forgets none.
+    virtual void forget_spells_lost_with_gear(VitalState &state, const CharacterSheet &sheet,
+                                              std::span<const std::string> gear_before,
+                                              std::span<const std::string> gear_after) const
+    {
+        (void)state;
+        (void)sheet;
+        (void)gear_before;
+        (void)gear_after;
+    }
+
   protected:
     // Implementations may copy themselves (a session's rollback does), but an
     // interface reference must not copy or assign only its empty base part
