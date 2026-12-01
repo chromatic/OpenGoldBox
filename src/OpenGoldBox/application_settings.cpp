@@ -422,6 +422,18 @@ bool save_darkness_gazes(bool played)
     return save_game_switch("darkness_gazes", opengold::GoldBoxGame::pools_of_darkness, played);
 }
 
+bool secret_mines_stay_safe()
+{
+    return game_switch("mines_stay_safe", opengold::GoldBoxGame::secret_of_the_silver_blades,
+                       false);
+}
+
+bool save_secret_mines_stay_safe(bool safe)
+{
+    return save_game_switch("mines_stay_safe", opengold::GoldBoxGame::secret_of_the_silver_blades,
+                            safe);
+}
+
 bool command_every_round(opengold::GoldBoxGame game)
 {
     return game_switch("command_every_round", game, false);

@@ -10638,6 +10638,47 @@ void secret_hall_names_no_fee()
           "The hall asks who will train and names no fee: " + hall.dialogue + hall.diagnostic);
 }
 
+// Secret's mines are safe once Eldamar's soul is freed (4CD9h at 1), and the
+// mayor's thanks set the cell to 255 (the user, 2026-12-01). The original's
+// mines then turn dangerous again; the Secret's mines option keeps them safe.
+// Mine level 1's camp check (ECL2:49 8055h) sets a rest's interruption odds
+// (7ED3h, 5 + 5 x the play level) only while the mines are dangerous.
+void secret_mines_after_the_mayors_thanks()
+{
+    using opengold::por::EclAddress;
+    const auto rest_odds = [](std::uint16_t soul, bool keep_safe) -> std::optional<unsigned>
+    {
+        auto town = secret_party_in_town({"fighter"});
+        if (!town)
+        {
+            return std::nullopt;
+        }
+        auto &session = town->session;
+        opengold::test::TourAccess::set_variable(session, EclAddress{0x4C69}, 1);
+        opengold::test::TourAccess::set_variable(session, EclAddress{0x4C6E}, 1);
+        opengold::test::TourAccess::enter_script(session, 49, 48,
+                                                 {7, 14, opengold::por::MapDirection::south});
+        settle_secret_town(session);
+        opengold::test::TourAccess::set_variable(session, EclAddress{0x4CD9}, soul);
+        opengold::test::TourAccess::set_variable(session, EclAddress{0x7ED3}, 0);
+        session.keep_mines_safe(keep_safe);
+        check(session.camp(opengold::RestKind::long_rest), "The party camps in the mines");
+        return opengold::test::TourAccess::machine(session).variable(EclAddress{0x7ED3});
+    };
+    const auto before = rest_odds(0, false);
+    if (!before)
+    {
+        std::cout << "Secret's files are not here; its mines are not visited.\n";
+        return;
+    }
+    check(*before == 15,
+          "Before the soul is freed a rest in the mines may be broken: " + std::to_string(*before));
+    check(rest_odds(1, false) == 0u, "Once it is freed the mines are safe");
+    check(rest_odds(255, false) == 15u,
+          "After the mayor's thanks the original's mines are dangerous again");
+    check(rest_odds(255, true) == 0u, "With Secret's mines kept safe they stay safe");
+}
+
 // A Secret NPC joins as its record stands (AddCreatureToParty): Vala, freed
 // in the mines (ECL2:50 886Ch), with her record's 1,500,300 experience before
 // the awards that follow, and Sir Deric (ECL2:68 8168h) hurt, at 18 of his
@@ -24892,6 +24933,7 @@ int main(int argc, char **argv)
         secret_status_takes_the_original_values();
         secret_hall_names_no_fee();
         secret_npcs_join_as_recorded();
+        secret_mines_after_the_mayors_thanks();
         the_font_has_eight_bytes_a_glyph();
         std::cout << "Gold Box games passed.\n";
     }

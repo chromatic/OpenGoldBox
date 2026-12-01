@@ -71,6 +71,11 @@ bool save_gateway_money_kept(bool kept);
 // never runs; otherwise they do nothing, as in the original.
 bool darkness_gazes();
 bool save_darkness_gazes(bool played);
+// [mines_stay_safe] SECRET: "on" keeps Secret of the Silver Blades' mines
+// safe after the mayor's thanks, as its cluebook says; otherwise they turn
+// dangerous again, as in the original.
+bool secret_mines_stay_safe();
+bool save_secret_mines_stay_safe(bool safe);
 // The Buck Rogers games' ship-combat options, by game folder
 // (opengold::original::ShipCombatOptions). [command_every_round]: "on"
 // offers COMMAND once a round even while the pilot is well, as the original

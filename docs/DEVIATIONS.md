@@ -238,6 +238,12 @@ Departures from the original game's own rules, when OpenGoldBox plays by them
   handler for its effect is empty, so a readied periapt does nothing.
   OpenGoldBox keeps disease off its wearer, from Cause Disease and Harm, as
   the cluebook says it should. A disease taken before it is readied stays.
+- **Secret's mines after the mayor's thanks** (the user, 2026-12-01; an
+  option, off by default). The original's mines turn dangerous again once
+  the mayor has thanked the party, as his script leaves the soul's cell at a
+  value the mines' scripts do not know. With the Options screen's Secret's
+  mines on they stay safe, as the cluebook says
+  ([CONFIGURATION.md](CONFIGURATION.md)).
 - **The computer's way round walls** (the user, 2026-11-13, answers 2 and
   3). The original's AI steps straight toward the enemy it has locked onto,
   trying five directions in its approach pattern's order; when none is open,

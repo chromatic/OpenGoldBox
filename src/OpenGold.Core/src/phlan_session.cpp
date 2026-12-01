@@ -1430,6 +1430,7 @@ void RolfTourSession::begin_event(EventTrigger trigger, std::optional<std::size_
         }
     }
     keep_norris_loot_offered();
+    show_mines_safety();
     // A camp made from Treasures' open camp menu ran its entry and told the
     // romance as the menu opened (open_camp): it goes straight on to its rest.
     camp_from_menu_ = std::exchange(camp_menu_open_, false) && trigger == EventTrigger::camp;
@@ -1573,6 +1574,18 @@ void RolfTourSession::keep_norris_loot_offered()
         return;
     }
     machine_.bind_variable(loot_offered, offered);
+}
+
+void RolfTourSession::show_mines_safety()
+{
+    if (game() != GoldBoxGame::secret_of_the_silver_blades)
+    {
+        return;
+    }
+    constexpr std::uint16_t soul_freed = 1, mayor_thanked = 255;
+    const auto soul = machine_.variable(secret_soul_cell);
+    const bool safe = soul == soul_freed || (mines_stay_safe_ && soul == mayor_thanked);
+    machine_.bind_variable(secret_mines_safe, safe ? 1 : 0);
 }
 
 void RolfTourSession::enter_script(unsigned script, const TeleportArrival &arrival)
