@@ -668,6 +668,13 @@ void RolfTourSession::add_secret_record(PartySlot slot, EclHostReply &reply) con
     at(0x76) = static_cast<std::uint16_t>(campaign_->hit_point_maximum(id));
     at(0xD0) = static_cast<std::uint16_t>(
         sheet.original->class_levels.at(static_cast<std::size_t>(original::ClassSlot::ranger)));
+    // Its save against spells, Pool of Radiance's fifth save cell, which the
+    // Dungeon's illusions (ECL2:64 9B8Eh, 65 9CCBh, 66 9C4Dh) and ECL1:34
+    // 9D0Eh beat with a roll of 0 to 20 to see through them. The original
+    // never fills it, so its first member up always saw through
+    // (DEVIATIONS.md).
+    at(0x9E) = static_cast<std::uint16_t>(
+        original::saving_throw(sheet.original->saving_throws, original::Save::spell));
     // Its eight thief skills, from Pick Pockets at 7CA5h: Find/Remove Traps,
     // 7CA7h, is what the trapped chests, the trapdoor and the castle's traps
     // roll against.
