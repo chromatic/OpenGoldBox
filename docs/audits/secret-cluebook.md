@@ -69,6 +69,26 @@ the crevasses and the soul's chamber replay a lost fight, the party rests on
 until its wards and spells are memorized, and it readies the Bracers AC 3
 only when a play's pile held them.
 
+### Fixed (2026-12-01): questions 1, 2 and 6
+
+The user answered; each fix has its own test, and `docs/games/secret.md`
+describes it.
+
+- Question 1, D7: the vault works. Its keepers open OpenGoldBox's menu of
+  the original's PoolVault: Pool, Deposit, Take and Exit. The Options
+  screen's Vaults keeps it as the original (one vault for all of Secret's
+  saved games, written as the party leaves, in OpenGoldBox's own file), with
+  each saved game (save version 58), or one vault for every game that has
+  one, whose items another game takes only where it takes that game's
+  characters. *Gateway*'s, *Pools of Darkness*'s and *Treasures*' vaults,
+  opened the same way, work too, each with a vault per saved game as its
+  original keeps.
+- Question 2: a readied Periapt of Health keeps Cause Disease and Harm's
+  disease off its wearer (DEVIATIONS.md).
+- Question 6: the Options screen's Secret's mines, off by default as the
+  original, keeps the mines and the Temple of Tyr below them safe after the
+  mayor's thanks.
+
 ## By area
 
 ### New Verdigris, the Well, the Black Circle Headquarters, the Temple of Tyr (pages 2–9)
