@@ -506,8 +506,14 @@ What *Secret*'s scripts need beyond *Curse*'s (found by walking every map):
   fallen member apart, and loops over the party skip only empty slots. A
   script's write of okay makes the member okay and in play, raising the dead
   and the stoned (its SpecialWriteZ1): Derf's healing after the staff
-  brings every member back whole. 7C9Eh, which the Dungeon's illusions read as a save, is
-  not one of them: the original leaves it unset.
+  brings every member back whole. 7C9Eh, *Pool of Radiance*'s cell for the
+  save against spells, holds the member's own save against spells (the
+  record's number, before the effects a fight's roll adds): the Dungeon's
+  illusions (the tortured prisoner, the weeping image) and the
+  Headquarters' illusion (ECL1:34) let each member up roll 0 to 20, and the
+  first to roll the save or more sees through. The original never fills the
+  cell, so its first member up always saw through (the user, 2026-12-01;
+  DEVIATIONS.md).
 - **The play level** (4CF4h, the camp's Novice 0 to Champion 4) is Veteran,
   2, a new game's level in the original (its GameInit) and the original's
   own play, which the original rules play. The maps' scripts read it for the

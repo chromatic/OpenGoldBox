@@ -414,6 +414,13 @@ Departures from the original game's own rules, when OpenGoldBox plays by them
   room cleared the level's other flags and its loot and staff piece could be
   taken again. The test writes the scratch cell, as every other such test
   does ([Bugs](ORIGINAL-RULES.md#bugs-in-the-original)).
+- **Secret's illusions take a save** (the user, 2026-12-01). The Dungeon's
+  tortured prisoner and weeping image, and the Headquarters' illusion, let
+  each member up roll 0 to 20 against the record's cell 7C9Eh to see
+  through them, a cell the original never fills, so its first member up
+  always saw through. The cell holds the member's save against spells
+  (*Pool of Radiance*'s fifth save cell), and the first member to roll it
+  or more sees through.
 - **The NPCs' share of the treasure** (2026-11-30). After a won fight in
   *Pool of Radiance*, each NPC still up takes its record's share of every
   kind of coin, as the original does. The original kept each share in a

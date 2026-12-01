@@ -10710,6 +10710,83 @@ void secret_mine_chests_keep_the_other_flags()
     }
 }
 
+// The Secret party walks onto a square with no event of `map` (by default
+// the first map `script` loads) under `script`, its entry played. The mines'
+// scripts 49 and 50 load no map of their own: the wheel lift's map 48 serves.
+void enter_secret_area_quietly(SecretTown &town, unsigned script, unsigned map = 0)
+{
+    for (const auto &[area_map, loads] : opengold::test::TourAccess::area_scripts(town.session))
+    {
+        if (!map && loads == script)
+        {
+            map = area_map;
+        }
+    }
+    const auto &geo = opengold::test::TourAccess::district_map(town.session, map);
+    for (unsigned y = 0; y < geo.height; ++y)
+    {
+        for (unsigned x = 0; x < geo.width; ++x)
+        {
+            if (geo.at(x, y).event_number() == 0)
+            {
+                opengold::test::TourAccess::enter_script(
+                    town.session, script, map,
+                    opengold::por::PartyPose{x, y, opengold::por::MapDirection::north});
+                settle_secret_town(town.session);
+                check(town.session.can_leave(), "The party stands quietly in script " +
+                                                    std::to_string(script) +
+                                                    "'s map: " + town.session.snapshot().dialogue);
+                return;
+            }
+        }
+    }
+    throw std::runtime_error("No quiet square in script " + std::to_string(script) + "'s map");
+}
+
+// The Dungeon's tortured prisoner (ECL2:64 8B88h) is an illusion each member
+// up tries to see through with a roll of 0 to 20 against its save against
+// spells, the record's cell 7C9Eh: a fighter's 17 at level 1 sees through on
+// 17 and up, so most tries are fooled, where the original's empty cell let
+// the first member always see through.
+void secret_illusions_test_the_save_against_spells()
+{
+    constexpr unsigned dungeon_script = 64;
+    bool seen_through = false, fooled = false;
+    for (std::uint32_t seed = 1; seed <= 12 && !(seen_through && fooled); ++seed)
+    {
+        auto town = secret_party_in_town({"fighter"});
+        if (!town)
+        {
+            std::cout << "Secret's files are not here; its illusions are not tried.\n";
+            return;
+        }
+        const auto fighter = town->members.front();
+        const auto spell_save = opengold::original::saving_throw(
+            town->party->member(fighter).character.sheet().original->saving_throws,
+            opengold::original::Save::spell);
+        const auto record =
+            opengold::test::TourAccess::character_reply(town->session, opengold::PartySlot{0});
+        const auto cell = std::ranges::find(record.writes, opengold::por::EclAddress{0x7C9E},
+                                            &opengold::por::EclMemoryWrite::address);
+        check(cell != record.writes.end() && cell->value == spell_save,
+              "The record's 7C9Eh is the save against spells");
+        enter_secret_area_quietly(*town, dungeon_script);
+        opengold::test::TourAccess::seed_dice(town->session, seed);
+        opengold::test::TourAccess::run_from(town->session, dungeon_script, 0x8B88);
+        // The first words after the members' rolls tell whether one saw through.
+        for (int step = 0;
+             step < 200 && town->session.snapshot().phase == opengold::por::TourPhase::running;
+             ++step)
+        {
+            town->session.advance(1.0);
+        }
+        const auto &told = town->session.snapshot().dialogue;
+        seen_through = seen_through || told.find("IS AN ILLUSION") != std::string::npos;
+        fooled = fooled || told.find("EVERYTHING IN THE ROOM DISAPPEARS") != std::string::npos;
+    }
+    check(seen_through && fooled, "The prisoner's illusion is sometimes seen through");
+}
+
 // Treasures' overland script (51) loads the map its cell 2EEh names and puts
 // the party where cells 2EBh to 2EDh say (facing, x and y), which the way
 // there sets; entering an overland map directly, the walk sets them.
@@ -24928,6 +25005,7 @@ int main(int argc, char **argv)
         secret_hall_names_no_fee();
         secret_npcs_join_as_recorded();
         secret_mine_chests_keep_the_other_flags();
+        secret_illusions_test_the_save_against_spells();
         the_font_has_eight_bytes_a_glyph();
         std::cout << "Gold Box games passed.\n";
     }
