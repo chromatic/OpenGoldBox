@@ -2341,6 +2341,10 @@ bool RolfTourSession::choose(std::uint64_t ticket, std::size_t choice)
     {
         return hall_service_.choose_at_hall(*this, choice);
     }
+    if (vault_service_.visiting_vault())
+    {
+        return vault_service_.choose_at_vault(*this, choice);
+    }
     if (vault_service_.visiting())
     {
         return vault_service_.choose_dark_queen_vault(*this, choice);
@@ -3200,6 +3204,19 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
             }
             read_character();
             vault_service_.open_dark_queen_vault(*this, request.id);
+            return true;
+        }
+        // The original's PoolVault, which a script opens by setting its cell
+        // to 1 before a COMBAT with no monsters (eclvm.pas, EclCombat).
+        if (const auto vault = VaultService::vault_cell(game());
+            vault && machine_.variable(*vault) == 1)
+        {
+            if (!campaign_)
+            {
+                throw EclError("Vault service requires a campaign party");
+            }
+            read_character();
+            vault_service_.open_vault(*this, request.id, *vault, vault_store_);
             return true;
         }
         if (machine_.variable(game_cell(ecl_temple_service)) == 1)

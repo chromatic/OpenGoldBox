@@ -8,6 +8,7 @@
 #include "localization.h"
 #include "game_resources.h"
 #include "shop_data_files.h"
+#include "vault_store.h"
 #include "game_companions.h"
 #include "game_encounters.h"
 #include "game_monsters.h"
@@ -750,6 +751,7 @@ void RolfTourView::restart()
             campaign.difficulty(settings::difficulty_setting());
             campaign.set_auto_equip(auto_equip_setting());
             campaign.keep_mines_safe(settings::secret_mines_stay_safe());
+            campaign.keep_vaults(vault_store(settings));
             if (pool_of_radiance)
             {
                 use_shop_data(settings, campaign);
@@ -984,6 +986,7 @@ void RolfTourView::apply_settings()
         campaign->encounter_challenge(settings::encounter_challenge());
         campaign->set_auto_equip(auto_equip_setting());
         campaign->keep_mines_safe(settings::secret_mines_stay_safe());
+        campaign->keep_vaults(vault_store(application_settings(*this)));
     }
     const bool showed_position = always_show_position_;
     always_show_position_ = settings::always_show_position();

@@ -7,6 +7,7 @@
 #include "opengold/game_finder.h"
 #include "opengold/path_text.h"
 #include "opengold/ua_design.h"
+#include "opengold/vault_service.h"
 #include "godot_game_search.h"
 #include "godot_path.h"
 #include <godot_cpp/classes/config_file.hpp>
@@ -582,6 +583,33 @@ bool save_design_difficulty(opengold::ua::DesignDifficulty plays)
     const std::string folder(opengold::game_folder(opengold::GoldBoxGame::unlimited_adventures));
     return save("design_difficulty", folder.c_str(),
                 design_difficulty_names[static_cast<std::size_t>(plays)]);
+}
+
+// The names settings.cfg spells the vaults' places with, in VaultPlace's order.
+constexpr std::array<const char *, 3> vault_place_names{"original", "saved_game", "all_games"};
+
+opengold::por::VaultPlace vault_place()
+{
+    const auto name = read("vaults", "place").to_lower();
+    for (std::size_t n = 0; n < vault_place_names.size(); ++n)
+    {
+        if (name == vault_place_names[n])
+        {
+            return static_cast<opengold::por::VaultPlace>(n);
+        }
+    }
+    return opengold::por::VaultPlace::as_the_original;
+}
+
+bool save_vault_place(opengold::por::VaultPlace place)
+{
+    return save("vaults", "place", vault_place_names.at(static_cast<std::size_t>(place)));
+}
+
+std::filesystem::path vault_folder()
+{
+    return presentation::path_from_godot(
+        ProjectSettings::get_singleton()->globalize_path("user://vaults"));
 }
 
 bool save_original_wall_art(bool original)

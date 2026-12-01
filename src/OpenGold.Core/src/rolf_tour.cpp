@@ -722,6 +722,11 @@ void RolfTourSession::keep_mines_safe(bool safe) noexcept
     mines_stay_safe_ = safe;
 }
 
+void RolfTourSession::keep_vaults(VaultStore store)
+{
+    vault_store_ = std::move(store);
+}
+
 bool RolfTourSession::can_select_member() const
 {
     return can_leave() || snapshot_.phase == TourPhase::shopping ||
