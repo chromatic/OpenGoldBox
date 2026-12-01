@@ -789,7 +789,7 @@ func check_buck_rogers() -> void:
 		var gameplay: Control = current_scene.get_node("Options/Options/Gameplay/Scroll/Page")
 		require(not gameplay.get_node("Choices/OriginalShops").visible and not gameplay.get_node("Choices/DarknessGazes").visible
 			and not gameplay.get_node("Choices/SecretMines").visible and not gameplay.get_node("Choices/Vaults").visible
-			and not gameplay.get_node("Choices/DesignDifficulty").visible,
+			and not gameplay.get_node("Choices/DesignDifficulty").visible and not gameplay.get_node("Choices/RingSpells").visible,
 			"The other games' options step aside for the ship combat's and the solar map's")
 		require(not gameplay.get_node("Choices/Challenge").is_visible_in_tree()
 			and not gameplay.get_node("Abilities").is_visible_in_tree()
@@ -994,6 +994,16 @@ func check_ua() -> void:
 	require(config.get_value("design_difficulty", "UA", "") == "design",
 		"The design's own difficulty is saved for Unlimited Adventures")
 	await check_party_spell_limits(gameplay)
+	# The Ring of Wizardry's spells (docs/CONFIGURATION.md, ring_spells), shown
+	# under the original rules: On by default, a choice saved under the game.
+	var ring: OptionButton = current_scene.get_node("GameMenu/Options/Gameplay/Scroll/Page/Choices/RingSpells")
+	require(ring.is_visible_in_tree() and ring.selected == 0, "The Ring of Wizardry's spells are forgotten by default")
+	ring.select(1)
+	ring.item_selected.emit(1)
+	config.load(OS.get_environment("OPENGOLD_SETTINGS_FILE"))
+	require(config.get_value("ring_spells", "UA", "") == "off", "Keeping the ring's spells is saved")
+	ring.select(0)
+	ring.item_selected.emit(0)
 	await press("GameMenu/Options/Close")
 	await press("GameMenu/Menu/Save")
 	var slots: Window = current_scene.get_node("SaveSlots")

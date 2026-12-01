@@ -332,6 +332,8 @@ constexpr std::array game_switches{
     GameSwitch{"ShipPictureShrinks", settings::ship_picture_shrinks,
                settings::save_ship_picture_shrinks, true},
     GameSwitch{"OriginalMovement", settings::original_movement, settings::save_original_movement,
+               false},
+    GameSwitch{"RingSpells", settings::ring_spells_forgotten, settings::save_ring_spells_forgotten,
                false}};
 } // namespace
 
@@ -502,6 +504,12 @@ void GameMenuView::show_srd_balance()
     // The party's area spells weigh their risks under the original rules,
     // whose spells a Buck Rogers game has none of.
     const bool party_spells = !srd_balance && !buck_rogers;
+    // So do the Ring of Wizardry's spells, under the original rules only.
+    for (const char *name : {"RingSpellsLabel", "RingSpells", "RingSpellsNote"})
+    {
+        required_node<Control>(gameplay, NodePath(String("Choices/") + name))
+            .set_visible(party_spells);
+    }
     required_node<Control>(gameplay, "PartyLimits").set_visible(party_spells);
     required_node<Control>(gameplay, "PartySpellsHeader").set_visible(party_spells);
     required_node<Control>(gameplay, "PartySpellsNote").set_visible(party_spells);

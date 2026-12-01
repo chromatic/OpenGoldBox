@@ -110,6 +110,12 @@ bool save_course_flown(opengold::GoldBoxGame game, bool on);
 // (rules::RulesModule::move_as_the_original).
 bool original_movement(opengold::GoldBoxGame game);
 bool save_original_movement(opengold::GoldBoxGame game, bool on);
+// [ring_spells], by game folder: "off" keeps memorized the spells a Ring of
+// Wizardry's slots held after it comes off, uncast until it is readied again;
+// otherwise they are forgotten, as in the original
+// (rules::RulesModule::forget_spells_past_worn_slots).
+bool ring_spells_forgotten(opengold::GoldBoxGame game);
+bool save_ring_spells_forgotten(opengold::GoldBoxGame game, bool forgotten);
 // [party_spell_ai]: the player's limits on the area spells a computer-run
 // party member casts under the original rules (rules::AreaSpellLimits), the
 // same for every game. death_limit, hurt_share, hurt_chance and

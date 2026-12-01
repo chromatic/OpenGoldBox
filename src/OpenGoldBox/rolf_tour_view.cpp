@@ -760,6 +760,7 @@ void RolfTourView::restart()
             if (campaign_)
             {
                 campaign.campaign_party(campaign_);
+                campaign_->forget_spells_past_worn_slots(settings::ring_spells_forgotten(game));
             }
             for (unsigned i = 0; i < sprites_.size(); ++i)
             {
@@ -980,6 +981,11 @@ void RolfTourView::apply_design_difficulty()
 
 void RolfTourView::apply_settings()
 {
+    if (campaign_)
+    {
+        campaign_->forget_spells_past_worn_slots(
+            settings::ring_spells_forgotten(application_settings(*this).chosen_game()));
+    }
     if (auto *campaign = dax())
     {
         campaign->difficulty(settings::difficulty_setting());
