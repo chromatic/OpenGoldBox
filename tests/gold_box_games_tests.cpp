@@ -10874,6 +10874,121 @@ void secret_sargatha_robs_items()
     check(light_taken && light_kept, "A light item is taken one time in two");
 }
 
+// Plays a Secret event on: words go on, the menu picks the choice named
+// `pick` (else the first), a fight is won with every enemy dead, and piles are
+// left. Returns all that was told.
+std::string play_secret_event(opengold::por::RolfTourSession &session,
+                              opengold::CampaignParty &party, std::string_view pick)
+{
+    using opengold::por::TourPhase;
+    std::string told;
+    for (int step = 0; step < 400; ++step)
+    {
+        const auto &s = session.snapshot();
+        if (s.phase == TourPhase::running)
+        {
+            session.advance(1.0);
+            continue;
+        }
+        told += s.dialogue + "\n";
+        if (s.phase == TourPhase::awaiting_continue)
+        {
+            const auto named = std::ranges::find(s.choices, pick);
+            check(session.choose(s.continue_ticket,
+                                 named == s.choices.end()
+                                     ? 0
+                                     : static_cast<std::size_t>(named - s.choices.begin())),
+                  "The event goes on");
+        }
+        else if (s.phase == TourPhase::treasure)
+        {
+            check(session.leave_treasure(s.continue_ticket), "The party leaves the pile");
+        }
+        else if (s.phase == TourPhase::combat && session.monster_picture())
+        {
+            (void)session.start_encounter();
+        }
+        else if (s.phase == TourPhase::combat && session.pending_encounter())
+        {
+            opengold::rules::Snapshot won;
+            won.identity = party.identity();
+            won.outcome = opengold::rules::Outcome::victory;
+            for (const auto id : party.state().slots)
+            {
+                if (id)
+                {
+                    opengold::rules::CombatantView member;
+                    member.id = id;
+                    member.side = opengold::rules::Side::party;
+                    member.hit_points = party.member(id).vitals.hit_points;
+                    member.persistent = party.member(id).vitals;
+                    won.combatants.push_back(member);
+                }
+            }
+            for (const auto &enemy : session.pending_encounter()->enemies)
+            {
+                opengold::rules::CombatantView beaten;
+                beaten.id = enemy.id;
+                beaten.side = opengold::rules::Side::opposition;
+                beaten.dead = true;
+                won.combatants.push_back(beaten);
+            }
+            check(session.resolve_combat(won), "The fight is won");
+        }
+        else
+        {
+            break;
+        }
+    }
+    return told;
+}
+
+// Only the Ring of Tyr, Derf's gift (4C85h at 1), opens Vala's cage in the
+// Lizard King's throne room (ECL2:50 856Ah). Without it the king's fight
+// is won and the cage stays shut; a return without the ring is pushed back
+// with no second fight; a return with it frees her.
+void secret_vala_cage_needs_the_ring()
+{
+    auto town = secret_party_in_town({"fighter", "fighter"});
+    if (!town)
+    {
+        std::cout << "Secret's files are not here; Vala's cage is not opened.\n";
+        return;
+    }
+    constexpr unsigned mines_script = 50;
+    constexpr std::uint32_t throne_room = 0x856A;
+    const opengold::por::EclAddress ring_of_tyr{0x4C85};
+    auto &party = *town->party;
+    constexpr unsigned wheel_lift_map = 48;
+    enter_secret_area_quietly(*town, mines_script, wheel_lift_map);
+    const auto vala_joined = [&]
+    {
+        return std::ranges::any_of(party.state().roster,
+                                   [](const opengold::PartyMember &member)
+                                   {
+                                       return member.character.sheet().name == "Vala";
+                                   });
+    };
+    opengold::test::TourAccess::set_variable(town->session, ring_of_tyr, 0);
+    opengold::test::TourAccess::run_from(town->session, mines_script, throne_room);
+    auto told = play_secret_event(town->session, party, "ATTACK");
+    check(told.find("YOU ATTACK") != std::string::npos &&
+              told.find("TOUCH THE BOX") == std::string::npos && !vala_joined(),
+          "Without the ring the king falls and the cage stays shut: " + told +
+              town->session.snapshot().diagnostic);
+    opengold::test::TourAccess::run_from(town->session, mines_script, throne_room);
+    told = play_secret_event(town->session, party, "ATTACK");
+    check(told.find("PUSH YOU BACK") != std::string::npos &&
+              told.find("YOU ATTACK") == std::string::npos && !vala_joined(),
+          "A return without the ring is pushed back: " + told);
+    opengold::test::TourAccess::set_variable(town->session, ring_of_tyr, 1);
+    opengold::test::TourAccess::run_from(town->session, mines_script, throne_room);
+    told = play_secret_event(town->session, party, "LET HER JOIN");
+    check(told.find("TOUCH THE BOX") != std::string::npos &&
+              told.find("YOU ATTACK") == std::string::npos && vala_joined(),
+          "A return with the ring frees Vala: " + told + town->session.snapshot().diagnostic);
+}
+
 // Treasures' overland script (51) loads the map its cell 2EEh names and puts
 // the party where cells 2EBh to 2EDh say (facing, x and y), which the way
 // there sets; entering an overland map directly, the walk sets them.
@@ -25094,6 +25209,7 @@ int main(int argc, char **argv)
         secret_mine_chests_keep_the_other_flags();
         secret_illusions_test_the_save_against_spells();
         secret_sargatha_robs_items();
+        secret_vala_cage_needs_the_ring();
         the_font_has_eight_bytes_a_glyph();
         std::cout << "Gold Box games passed.\n";
     }

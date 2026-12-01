@@ -558,6 +558,9 @@ class RolfTourSession final : private TourHost
     void configure_town();
     // Secret's own cells of the member at `slot` added to its record `reply`.
     void add_secret_record(PartySlot slot, EclHostReply &reply) const;
+    // Where Secret's throne room on mine level 6 goes on after `request`
+    // so that only the Ring of Tyr frees Vala; none to go on as written.
+    [[nodiscard]] std::optional<std::uint32_t> vala_cage_detour(const EclRequest &request) const;
     void synchronize_clock() override;
     // Moves the campaign clock on to a time a script instruction wrote into
     // the clock cells.

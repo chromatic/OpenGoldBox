@@ -422,6 +422,12 @@ Departures from the original game's own rules, when OpenGoldBox plays by them
   always saw through. The cell holds the member's save against spells
   (*Pool of Radiance*'s fifth save cell), and the first member to roll it
   or more sees through.
+- **Vala's cage needs the Ring of Tyr** (the user, 2026-12-01). The
+  original frees Vala as soon as the Lizard King's fight is won, though its
+  words, and the cluebook, have the ring open her cage. Without Derf's ring
+  the king's fight is won and his treasure taken but the cage stays shut;
+  each return pushes the party back until it has the ring, and then the
+  cage opens with no second fight.
 - **The NPCs' share of the treasure** (2026-11-30). After a won fight in
   *Pool of Radiance*, each NPC still up takes its record's share of every
   kind of coin, as the original does. The original kept each share in a

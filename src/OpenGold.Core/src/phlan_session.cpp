@@ -694,6 +694,44 @@ void RolfTourSession::add_secret_record(PartySlot slot, EclHostReply &reply) con
                                          : okay;
 }
 
+// Secret's throne room on mine level 6 (ECL2:50) frees Vala as soon as the
+// Lizard King's fight is won: the original's script never asks for the Ring
+// of Tyr, Derf's gift (4C85h at 1), though its words have the ring open her
+// cage. Without the ring the king's fight ends as a plain fight does
+// (898Ch), and once he is beaten (his treasure, 8671h, taken) a return
+// without the ring is pushed back by the cage's force in the tomb's words
+// (8FE3h), and a return with it frees her (868Eh). DEVIATIONS.md.
+std::optional<std::uint32_t> RolfTourSession::vala_cage_detour(const EclRequest &request) const
+{
+    constexpr unsigned mines_script = 50, mines_bank = 2;
+    constexpr std::uint32_t room_staged = 0x8578, king_treasure = 0x8671;
+    constexpr std::uint32_t plain_fight = 0x898C, pushed_back = 0x8FE3, cage_opens = 0x868E;
+    constexpr EclAddress ring_of_tyr{0x4C85};
+    if (game() != GoldBoxGame::secret_of_the_silver_blades || !campaign_ || !current_area_ ||
+        current_script_ != mines_script || area_resources().bank != mines_bank ||
+        !request.instruction)
+    {
+        return std::nullopt;
+    }
+    const bool ring = machine_.variable(ring_of_tyr) == 1;
+    if (request.instruction->address == king_treasure)
+    {
+        return ring ? std::nullopt : std::optional{plain_fight};
+    }
+    if (request.instruction->address != room_staged)
+    {
+        return std::nullopt;
+    }
+    const auto &claimed = campaign_->state().claimed_rewards;
+    const bool king_beaten =
+        std::ranges::find(claimed, treasure_identity(king_treasure)) != claimed.end();
+    if (!king_beaten)
+    {
+        return std::nullopt;
+    }
+    return ring ? cage_opens : pushed_back;
+}
+
 EclHostReply RolfTourSession::character_reply(PartySlot slot) const
 {
     // A Buck Rogers character is its record (buck_rogers_host.cpp).
@@ -3981,6 +4019,7 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         auto record = character_reply(selected_character_).writes;
         reply.writes.insert(reply.writes.begin(), record.begin(), record.end());
     }
+    reply.continue_at = vala_cage_detour(request);
     if (!machine_.resume_host(request.id, reply))
     {
         throw EclError("Town host reply rejected");
