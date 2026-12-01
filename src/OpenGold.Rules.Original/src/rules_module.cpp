@@ -842,6 +842,15 @@ class OriginalModule final : public RulesModule
         content_.party_spell_limits = limits;
     }
 
+    void forget_spells_past_worn_slots(bool on) override
+    {
+        forgets_past_worn_slots_ = on;
+    }
+
+    void forget_spells_lost_with_gear(VitalState &state, const CharacterSheet &sheet,
+                                      std::span<const std::string> gear_before,
+                                      std::span<const std::string> gear_after) const override;
+
     [[nodiscard]] bool offers_temple_service(TempleService service) const override
     {
         return service != TempleService::resurrection && service != TempleService::cure_feeblemind;
@@ -904,6 +913,9 @@ class OriginalModule final : public RulesModule
     Content content_;
     // Pools of Darkness's gazes are played in later fights (the game's option).
     bool gazes_played_{};
+    // A Ring of Wizardry taken off forgets the spells past the slots it
+    // leaves, as the original does (the game's option, on by default).
+    bool forgets_past_worn_slots_ = true;
 };
 
 } // namespace
@@ -1127,6 +1139,43 @@ bool OriginalModule::can_use_item(const CharacterSheet &sheet, std::string_view 
         return false;
     }
     return (item.type.class_restrictions & usability(sheet)) != 0;
+}
+
+// A Ring of Wizardry taken off (viewchar.pas, ToggleItemEffect): of the
+// magic-user spells still memorized, those of each level past the slots the
+// gear now leaves, in memorized order, are forgotten, where the gear gave
+// more slots of that level before. Other gear leaves the slots as they were.
+void OriginalModule::forget_spells_lost_with_gear(VitalState &state, const CharacterSheet &sheet,
+                                                  std::span<const std::string> gear_before,
+                                                  std::span<const std::string> gear_after) const
+{
+    if (!forgets_past_worn_slots_ || !sheet.original)
+    {
+        return;
+    }
+    const auto before = sheet_as_worn(sheet, gear_before);
+    const auto after = sheet_as_worn(sheet, gear_after);
+    const auto game = game_of(sheet.identity);
+    std::map<int, int> memorized;
+    std::vector<int> forgotten;
+    for (const int number : spells_left(sheet, state))
+    {
+        const auto *known = spell(number, game);
+        if (!known || known->caster_class != SpellClass::magic_user)
+        {
+            continue;
+        }
+        const int slots_left = slots_for(*after.original, *known);
+        if (++memorized[known->level] > slots_left &&
+            slots_left < slots_for(*before.original, *known))
+        {
+            forgotten.push_back(number);
+        }
+    }
+    for (const int number : forgotten)
+    {
+        spend_spell(sheet, state, number);
+    }
 }
 
 // Gear that is none of the original's items changes nothing.

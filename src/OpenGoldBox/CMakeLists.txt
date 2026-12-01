@@ -504,7 +504,11 @@ if(OPENGOLD_BUILD_TESTS)
     function(opengold_creation_check name expected)
         opengold_original_check("creation_${name}" "${expected}" ${ARGN})
     endfunction()
-    opengold_creation_check(character "Godot C++ character check passed" -DCHECK_FLAG=--character-check)
+    # The character check makes every class and race (about 95 seconds alone):
+    # under a full run's load it needs more than the default 300.
+    opengold_creation_check(character "Godot C++ character check passed" -DCHECK_FLAG=--character-check
+        -DTEST_TIMEOUT=600)
+    set_tests_properties(opengold_godot_creation_character PROPERTIES TIMEOUT 620)
     # The party check saves a campaign that the restart check then loads.
     opengold_creation_check(party "Godot party check passed"
         -DCHECK_FLAG=--party-check "-DARGS=--save-check-write"

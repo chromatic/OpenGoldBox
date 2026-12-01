@@ -269,6 +269,10 @@ class CampaignParty
     void set_appearance(MemberId id, por::CharacterAppearance appearance);
     void take_control();
     void set_quick_magic(bool on);
+    // Whether a member forgets the memorized spells its readied gear no
+    // longer gives slots for as the gear comes off (a Ring of Wizardry: the
+    // game's option, on by default; rules::RulesModule).
+    void forget_spells_past_worn_slots(bool on);
     // A member left on the field when the party flees is lost for good: dead
     // and out of the party (the original's rule).
     void lose(MemberId id);
@@ -785,6 +789,11 @@ class CampaignParty
     }
 
   private:
+    // After `member`'s readied gear was `gear_before`: the memorized spells it
+    // no longer has slots for, forgotten as forget_spells_past_worn_slots
+    // has it (a Ring of Wizardry taken off, sold, dropped or taken).
+    void forget_spells_lost_with_gear(PartyMember &member,
+                                      const std::vector<std::string> &gear_before) const;
     // Another game's member made again under this party's rules, with its
     // converted items: bring_across's and bring_npc_across's work. `npc_source`
     // empty takes it as a player character.
