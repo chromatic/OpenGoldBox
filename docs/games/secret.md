@@ -52,6 +52,12 @@ its own (*Pools of Darkness* and *Treasures* 97h to C8h, their area's state),
 and a loaded game keeps them, as the original skips the clearing on its first
 start after a load.
 
+One slip in the original's scripts is mended where the script loads, with
+its bytes unchanged: mine level 2's two trapped-chest rooms (ECL2:49 8869h
+and 88B1h) test their chest's flag in the scratch cell 7F79h, where the
+original wrote the test's result back into the flag cell and cleared the
+level's other flags with it (the user, 2026-12-01).
+
 CALL's engine routines moved: the view's redraw is 2DCBh and the sound B203h
 (*Curse*'s addresses less 7FFFh are compared, as there), the wall ahead and the
 step forward keep *Curse*'s, and the duels are gone.

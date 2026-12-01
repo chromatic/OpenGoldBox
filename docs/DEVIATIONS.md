@@ -408,6 +408,12 @@ Departures from the original game's own rules, when OpenGoldBox plays by them
   every item after it was safer; here each item counts its own weight
   ([Bugs](ORIGINAL-RULES.md#bugs-in-the-original)). *Pool of Radiance* keeps
   its coins-only robbery (PODOL-1).
+- **Secret's mine level 2 keeps its flags** (the user, 2026-12-01). Two
+  trapped-chest rooms test their chest's flag by writing the test's result
+  back into the flag cell (ECL2:49 8869h and 88B1h), so walking into either
+  room cleared the level's other flags and its loot and staff piece could be
+  taken again. The test writes the scratch cell, as every other such test
+  does ([Bugs](ORIGINAL-RULES.md#bugs-in-the-original)).
 - **The NPCs' share of the treasure** (2026-11-30). After a won fight in
   *Pool of Radiance*, each NPC still up takes its record's share of every
   kind of coin, as the original does. The original kept each share in a
