@@ -155,6 +155,10 @@ class RolfTourSession final : private TourHost
     // as the original does; true keeps them safe, as its cluebook says. It
     // applies from the next event on.
     void keep_mines_safe(bool safe) noexcept;
+    // Where the vaults of Secret, Gateway, Pools of Darkness and Treasures
+    // keep their contents, from the game's settings (Vaults). It applies
+    // from the next visit to a vault on.
+    void keep_vaults(VaultStore store);
     // Outside events, and while shopping to choose the buyer or at a treasure
     // to choose who takes. The shop script receives whoever is selected when
     // the shop closes.
@@ -457,6 +461,7 @@ class RolfTourSession final : private TourHost
     bool member_chosen_{};
     std::optional<opengold::UnidentifiedMagic> auto_equip_;
     bool mines_stay_safe_{};
+    VaultStore vault_store_;
     std::optional<Image> picture_;
     std::optional<unsigned> picture_animation_id_; // The PIC record picture_ begins.
 

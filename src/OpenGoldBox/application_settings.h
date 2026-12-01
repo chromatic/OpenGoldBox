@@ -13,6 +13,11 @@
 #include "opengold/gold_box_game.h"
 #include "opengold/rules.h"
 
+namespace opengold::por
+{
+enum class VaultPlace : std::uint8_t;
+}
+
 namespace settings
 {
 bool flag(const char *name);
@@ -123,6 +128,14 @@ bool save_ship_picture_shrinks(opengold::GoldBoxGame game, bool on);
 // "both", the default.
 opengold::ua::DesignDifficulty design_difficulty();
 bool save_design_difficulty(opengold::ua::DesignDifficulty plays);
+// [vaults] place: where the vaults of Secret, Gateway, Pools of Darkness and
+// Treasures keep their contents, "original" (the default: as each game's
+// original), "saved_game" (with each saved game) or "all_games" (one for
+// every game).
+opengold::por::VaultPlace vault_place();
+bool save_vault_place(opengold::por::VaultPlace place);
+// The folder where the vaults kept outside the saved games are written.
+std::filesystem::path vault_folder();
 // [gear] auto_equip: "off" leaves gained gear in the pack; otherwise a better
 // weapon, armor, shield or worn item goes on (EQUIP-1). unidentified_magic: "equip" lets
 // auto-equip put on an unidentified magic item; otherwise it stays packed.
