@@ -593,6 +593,16 @@ that frees the soul ends ([DEVIATIONS.md](../DEVIATIONS.md)): its closing
 words end "You have won." and the session's `game_won` holds until the player
 goes on.
 
+Once the soul is freed the mines and the Temple of Tyr below them are safe:
+their scripts (ECL2:49 to 52) test the soul's cell for 1, the town for 1
+and 255. So after the mayor's thanks the original's mines turn dangerous
+again. Each of those ten tests reads OpenGoldBox's own cell 4CD4 in its
+place (`point_secret_mines_at_their_safety`), which every event sets: safe
+at 1, and at 255 too while the Options screen's Secret's mines is on (the
+user, 2026-12-01; CONFIGURATION.md, DEVIATIONS.md). It is off by default,
+as the original. `opengold_gold_box_games_tests` camps on mine level 1 at
+each value.
+
 ## The route
 
 `opengold_secret_route` (`opengold_gold_box_games_tests --secret-route`) plays

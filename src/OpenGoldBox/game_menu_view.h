@@ -80,6 +80,8 @@ class GameMenuView : public godot::Control
     // Whether a character brought from Gateway into Treasures keeps its money.
     void treasures_money_selected(std::int64_t index);
     void darkness_gazes_selected(std::int64_t index);
+    // Whether Secret's mines stay safe after the mayor's thanks.
+    void secret_mines_selected(std::int64_t index);
     // How the difficulty plays in an Unlimited Adventures design.
     void design_difficulty_selected(std::int64_t index);
     // The game's own on/off options (game_switches): row `option` chose On
