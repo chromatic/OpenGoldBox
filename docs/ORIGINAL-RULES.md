@@ -496,6 +496,9 @@ chosen by the game as *Curse*'s are. In progress (2026-11-13):
 - **The Scroll of Protection from Dragon Breath** (2026-11-30; `UseItem`)
   may be read out of a fight, as in the 256-color games; its protection
   lasts a minute a level, 12 at its item level (its spell table, row 95).
+- **The Periapt of Health** (the user, 2026-12-01; its effect 76) keeps
+  disease off its wearer while readied, from Cause Disease and Harm; the
+  original's handler does nothing (DEVIATIONS.md).
 - **The AI near clouds** (2026-11-14; `AiCanStep`): it balks at a step into a
   cloudkill when its movement is below 7, unless proof against poison and
   paralysis (its effect 99) or turned, and at a step into a stinking cloud
