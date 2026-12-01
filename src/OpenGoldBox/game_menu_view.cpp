@@ -8,6 +8,7 @@
 #include "localization.h"
 #include "monster_ability_options.h"
 #include "opengold/difficulty.h"
+#include "opengold/vault_service.h"
 #include <godot_cpp/classes/button.hpp>
 #include <godot_cpp/classes/h_box_container.hpp>
 #include <godot_cpp/classes/h_slider.hpp>
@@ -249,6 +250,10 @@ void GameMenuView::open_options()
         .select(settings::gateway_money_kept() ? 0 : 1);
     required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/DarknessGazes")
         .select(settings::darkness_gazes() ? 0 : 1);
+    required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/SecretMines")
+        .select(settings::secret_mines_stay_safe() ? 0 : 1);
+    required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/Vaults")
+        .select(static_cast<int>(settings::vault_place()));
     required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/DesignDifficulty")
         .select(static_cast<int>(settings::design_difficulty()));
     show_party_spell_limits();
@@ -355,7 +360,9 @@ void GameMenuView::build_options()
           std::pair{"Options/Gameplay/Scroll/Page/Choices/TreasuresMoney",
                     &GameMenuView::treasures_money_selected},
           std::pair{"Options/Gameplay/Scroll/Page/Choices/DarknessGazes",
-                    &GameMenuView::darkness_gazes_selected}})
+                    &GameMenuView::darkness_gazes_selected},
+          std::pair{"Options/Gameplay/Scroll/Page/Choices/SecretMines",
+                    &GameMenuView::secret_mines_selected}})
     {
         auto &choice = required_node<OptionButton>(*this, path);
         choice.add_item(i18n::text(N_("On")));
@@ -372,6 +379,15 @@ void GameMenuView::build_options()
                        presentation::guarded(this, &GameMenuView::game_switch_selected)
                            .bind(static_cast<std::int64_t>(option)));
     }
+    // Where the vaults keep their contents, in por::VaultPlace's order.
+    auto &vaults =
+        required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/Vaults");
+    for (const char *choice :
+         {N_("As the original"), N_("With each saved game"), N_("Shared by every game")})
+    {
+        vaults.add_item(i18n::text(choice));
+    }
+    vaults.connect("item_selected", presentation::guarded(this, &GameMenuView::vaults_selected));
     // How the difficulty plays in an Unlimited Adventures design, in
     // ua::DesignDifficulty's order.
     auto &design_difficulty =
@@ -659,6 +675,16 @@ void GameMenuView::darkness_gazes_selected(std::int64_t index)
     settings::save_darkness_gazes(index == 0);
 }
 
+void GameMenuView::secret_mines_selected(std::int64_t index)
+{
+    settings::save_secret_mines_stay_safe(index == 0);
+}
+
+void GameMenuView::vaults_selected(std::int64_t index)
+{
+    settings::save_vault_place(static_cast<opengold::por::VaultPlace>(index));
+}
+
 void GameMenuView::design_difficulty_selected(std::int64_t index)
 {
     settings::save_design_difficulty(static_cast<opengold::ua::DesignDifficulty>(index));
@@ -680,7 +706,9 @@ void GameMenuView::show_game_options()
     for (const char *name :
          {"OriginalShopsLabel", "OriginalShops", "OriginalShopsNote", "TreasuresMoneyLabel",
           "TreasuresMoney", "TreasuresMoneyNote", "DarknessGazesLabel", "DarknessGazes",
-          "DarknessGazesNote", "DesignDifficultyLabel", "DesignDifficulty", "DesignDifficultyNote"})
+          "DarknessGazesNote", "SecretMinesLabel", "SecretMines", "SecretMinesNote", "VaultsLabel",
+          "Vaults", "VaultsNote", "DesignDifficultyLabel", "DesignDifficulty",
+          "DesignDifficultyNote"})
     {
         required_node<Control>(gameplay, name).set_visible(!buck_rogers);
     }

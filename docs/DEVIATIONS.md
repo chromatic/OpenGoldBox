@@ -234,6 +234,26 @@ Departures from the original game's own rules, when OpenGoldBox plays by them
   casting times of the member before it. OpenGoldBox counts from 0 and adds
   no time for one who cannot cast, as for *Secret*'s Fix
   ([ORIGINAL-RULES.md](ORIGINAL-RULES.md#bugs-in-the-original)).
+- **Secret's Periapt of Health** (the user, 2026-12-01). The original's
+  handler for its effect is empty, so a readied periapt does nothing.
+  OpenGoldBox keeps disease off its wearer, from Cause Disease and Harm, as
+  the cluebook says it should. A disease taken before it is readied stays.
+- **Secret's mines after the mayor's thanks** (the user, 2026-12-01; an
+  option, off by default). The original's mines turn dangerous again once
+  the mayor has thanked the party, as his script leaves the soul's cell at a
+  value the mines' scripts do not know. With the Options screen's Secret's
+  mines on they stay safe, as the cluebook says
+  ([CONFIGURATION.md](CONFIGURATION.md)).
+- **The vault's menu and where it is kept** (the user, 2026-12-01; D7 of
+  the Secret cluebook audit). *Secret*'s, *Gateway*'s, *Pools of Darkness*'
+  and *Treasures*' vaults open OpenGoldBox's menu, Pool, Deposit, Take and
+  Exit: the original's View, whose item and money menus deposit, becomes
+  Deposit, which leaves an item, and Pool leaves the money; Take takes all
+  the money at once. The Options screen's Vaults can keep a vault with each
+  saved game, or one for every game, which no original does
+  ([CONFIGURATION.md](CONFIGURATION.md)); as the original, *Secret*'s one
+  vault for all its saved games is OpenGoldBox's own file, not its
+  `vault.dat`.
 - **The computer's way round walls** (the user, 2026-11-13, answers 2 and
   3). The original's AI steps straight toward the enemy it has locked onto,
   trying five directions in its approach pattern's order; when none is open,

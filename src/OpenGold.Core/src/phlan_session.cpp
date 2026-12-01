@@ -1475,6 +1475,7 @@ void RolfTourSession::begin_event(EventTrigger trigger, std::optional<std::size_
         }
     }
     keep_norris_loot_offered();
+    show_mines_safety();
     // A camp made from Treasures' open camp menu ran its entry and told the
     // romance as the menu opened (open_camp): it goes straight on to its rest.
     camp_from_menu_ = std::exchange(camp_menu_open_, false) && trigger == EventTrigger::camp;
@@ -1618,6 +1619,18 @@ void RolfTourSession::keep_norris_loot_offered()
         return;
     }
     machine_.bind_variable(loot_offered, offered);
+}
+
+void RolfTourSession::show_mines_safety()
+{
+    if (game() != GoldBoxGame::secret_of_the_silver_blades)
+    {
+        return;
+    }
+    constexpr std::uint16_t soul_freed = 1, mayor_thanked = 255;
+    const auto soul = machine_.variable(secret_soul_cell);
+    const bool safe = soul == soul_freed || (mines_stay_safe_ && soul == mayor_thanked);
+    machine_.bind_variable(secret_mines_safe, safe ? 1 : 0);
 }
 
 void RolfTourSession::enter_script(unsigned script, const TeleportArrival &arrival)
@@ -2372,6 +2385,10 @@ bool RolfTourSession::choose(std::uint64_t ticket, std::size_t choice)
     if (hall_service_.visiting())
     {
         return hall_service_.choose_at_hall(*this, choice);
+    }
+    if (vault_service_.visiting_vault())
+    {
+        return vault_service_.choose_at_vault(*this, choice);
     }
     if (vault_service_.visiting())
     {
@@ -3232,6 +3249,19 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
             }
             read_character();
             vault_service_.open_dark_queen_vault(*this, request.id);
+            return true;
+        }
+        // The original's PoolVault, which a script opens by setting its cell
+        // to 1 before a COMBAT with no monsters (eclvm.pas, EclCombat).
+        if (const auto vault = VaultService::vault_cell(game());
+            vault && machine_.variable(*vault) == 1)
+        {
+            if (!campaign_)
+            {
+                throw EclError("Vault service requires a campaign party");
+            }
+            read_character();
+            vault_service_.open_vault(*this, request.id, *vault, vault_store_);
             return true;
         }
         if (machine_.variable(game_cell(ecl_temple_service)) == 1)

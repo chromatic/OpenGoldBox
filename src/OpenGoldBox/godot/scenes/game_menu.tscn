@@ -380,6 +380,44 @@ autowrap_mode = 3
 theme_type_variation = &"LabelMuted"
 text = "Pools of Darkness. On: the gaze spider's paralyzing gaze and the vampires' charming gaze work. Off: they do nothing, as in the original."
 
+[node name="SecretMinesLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
+layout_mode = 2
+custom_minimum_size = Vector2(220, 0)
+size_flags_horizontal = 0
+autowrap_mode = 3
+text = "Secret's mines"
+
+[node name="SecretMines" type="OptionButton" parent="Options/Gameplay/Scroll/Page/Choices"]
+layout_mode = 2
+custom_minimum_size = Vector2(180, 40)
+size_flags_horizontal = 0
+
+[node name="SecretMinesNote" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
+layout_mode = 2
+size_flags_horizontal = 3
+autowrap_mode = 3
+theme_type_variation = &"LabelMuted"
+text = "Secret of the Silver Blades. On: the mines stay safe after the mayor thanks the party for the game's end. Off: they turn dangerous again, as in the original."
+
+[node name="VaultsLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
+layout_mode = 2
+custom_minimum_size = Vector2(220, 0)
+size_flags_horizontal = 0
+autowrap_mode = 3
+text = "Vaults"
+
+[node name="Vaults" type="OptionButton" parent="Options/Gameplay/Scroll/Page/Choices"]
+layout_mode = 2
+custom_minimum_size = Vector2(180, 40)
+size_flags_horizontal = 0
+
+[node name="VaultsNote" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
+layout_mode = 2
+size_flags_horizontal = 3
+autowrap_mode = 3
+theme_type_variation = &"LabelMuted"
+text = "The vaults of Secret of the Silver Blades, Gateway, Pools of Darkness and Treasures. As the original: Secret's one vault for all its saved games, the others' a vault with each saved game. With each saved game: a saved game brings back its vault as it was. Shared by every game: one vault, whose items another game takes only where it takes that game's characters."
+
 [node name="CommandEveryRoundLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
 custom_minimum_size = Vector2(220, 0)

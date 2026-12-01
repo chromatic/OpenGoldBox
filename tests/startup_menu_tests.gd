@@ -283,10 +283,13 @@ func run_checks() -> void:
 	# the other games' options, not the Buck Rogers games' ship combat.
 	var gameplay: Control = options.get_node("Options/Gameplay/Scroll/Page")
 	require(gameplay.get_node("Choices/OriginalShops").visible and gameplay.get_node("Choices/DarknessGazes").visible
+		and gameplay.get_node("Choices/SecretMines").visible
 		and not gameplay.get_node("Choices/CommandEveryRound").visible and not gameplay.get_node("Choices/EmptyHelmDodges").visible
 		and not gameplay.get_node("Choices/BoardingFuel").visible,
 		"Another game's Options leave out the ship-combat options")
 	require(not menu.visible, "The menu steps aside for Options")
+	check_secret_mines(gameplay)
+	check_vaults(gameplay)
 	await check_speed_and_position(gameplay)
 	await check_options_layout(options)
 	options.get_node("Options/Close").pressed.emit()
@@ -722,6 +725,38 @@ func check_speed_and_position(gameplay: Control) -> void:
 	shown.item_selected.emit(1)
 	await settle()
 
+# Secret's mines (docs/CONFIGURATION.md): Off by default, as the original's
+# mines turn dangerous again after the mayor's thanks; On is saved under
+# Secret's folder.
+func check_secret_mines(gameplay: Control) -> void:
+	var mines: OptionButton = gameplay.get_node("Choices/SecretMines")
+	require(mines.item_count == 2 and mines.get_item_text(0) == "On" and mines.selected == 1,
+		"Secret's mines offers On and Off, Off by default")
+	for choice in [0, 1]:
+		mines.select(choice)
+		mines.item_selected.emit(choice)
+		var config := ConfigFile.new()
+		config.load(OS.get_environment("OPENGOLD_SETTINGS_FILE"))
+		require(config.get_value("mines_stay_safe", "SECRET", "") == ("on" if choice == 0 else "off"),
+			"Secret's mines is saved under Secret's folder")
+
+# Vaults (docs/CONFIGURATION.md): As the original by default; each choice is
+# saved as [vaults] place.
+func check_vaults(gameplay: Control) -> void:
+	var vaults: OptionButton = gameplay.get_node("Choices/Vaults")
+	require(gameplay.get_node("Choices/VaultsLabel").visible and vaults.item_count == 3
+		and vaults.get_item_text(0) == "As the original" and vaults.selected == 0,
+		"Vaults offers three places, As the original by default")
+	var places := ["saved_game", "all_games", "original"]
+	for index in range(places.size()):
+		var choice: int = (index + 1) % 3
+		vaults.select(choice)
+		vaults.item_selected.emit(choice)
+		var config := ConfigFile.new()
+		config.load(OS.get_environment("OPENGOLD_SETTINGS_FILE"))
+		require(config.get_value("vaults", "place", "") == places[index],
+			"Vaults is saved as " + places[index])
+
 # Unlimited Adventures from the menu: the kit's folder found, its design asked
 # (a folder that is not a design refused), no title, its default party offered, the
 # original rules only, then a fighter made under the kit's rules plays the
@@ -753,6 +788,7 @@ func check_buck_rogers() -> void:
 		await settle()
 		var gameplay: Control = current_scene.get_node("Options/Options/Gameplay/Scroll/Page")
 		require(not gameplay.get_node("Choices/OriginalShops").visible and not gameplay.get_node("Choices/DarknessGazes").visible
+			and not gameplay.get_node("Choices/SecretMines").visible and not gameplay.get_node("Choices/Vaults").visible
 			and not gameplay.get_node("Choices/DesignDifficulty").visible,
 			"The other games' options step aside for the ship combat's and the solar map's")
 		require(not gameplay.get_node("Choices/Challenge").is_visible_in_tree()

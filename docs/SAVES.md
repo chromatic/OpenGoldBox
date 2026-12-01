@@ -96,7 +96,7 @@ its win for `opengold_winner_bank_matrix_from_countdown`.
 
 ## One save version
 
-A campaign save (`.ogs`) starts with its header, `OPENGOLD-CAMPAIGN 57`: the
+A campaign save (`.ogs`) starts with its header, `OPENGOLD-CAMPAIGN 58`: the
 save version, then a line with the checksum of what follows. A build reads
 and writes exactly one save version, the same for every game
 (`opengold::save_version`, `opengold/save_version.h`), decided by the owner
@@ -120,7 +120,8 @@ it as text included. Its layout is committed for each version as
 `campaign_save_schema` walks the same `field` visits that write and read a
 save, recording each value's type in order, one element of each collection
 and optional value, and, under its condition, each part only some saves have
-(a town, a design, Dark Queen's vault, Matrix's victory). The records the
+(a town, a design, Dark Queen's vault, the vault of Secret, Gateway, Pools of
+Darkness and Treasures, Matrix's victory). The records the
 rules modules keep as text (`rules::VitalState::resources`: the SRD's
 `SRD13` with its `FX9` effects, the original rules' `combatant14` and
 `combatant15`, Buck Rogers' `OGBUCKROGERS 2`) and an Unlimited Adventures
@@ -221,7 +222,8 @@ The town's part of the save is written by `RolfTourSession::save` in
 `campaign_save.cpp`, the codec's one entry into the session. A service with
 saved state writes it through its own `save` at its place in the field order:
 `CampService` the camp interruption step count, `VaultService` Dark Queen's
-vault, `DoorHost` the hidden entrances and the Wand of Secrets' traps,
+vault and (`save_vault`, since version 58) the vault kept with the saved game,
+`DoorHost` the hidden entrances and the Wand of Secrets' traps,
 `TreasureService` the deferred loot. The order and bytes are those the
 session wrote before its services and hosts were classes of their own
 (#399). The encounter, 256-color and Buck

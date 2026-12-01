@@ -2033,5 +2033,13 @@
   "Shadowing",
   "Read Lips",
   "Notice",
-  "Planetary Survival"
+  "Planetary Survival",
+  "The vault holds {copper} copper, {silver} silver, {electrum} electrum, {gold} gold, {platinum} platinum, {gems} gems, {jewelry} jewelry and {items} items.",
+  "Deposit",
+  "Choose an item to leave in the vault.",
+  "Choose what to take from the vault.",
+  "Who will take {item}?",
+  "{name}: {item}",
+  "{item} ({game})",
+  "{item} is an item of {game}, which this game cannot take."
 ]
