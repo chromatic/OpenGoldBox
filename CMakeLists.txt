@@ -240,6 +240,7 @@ add_library(opengold_core STATIC
     src/OpenGold.Core/src/campaign_session.cpp
     src/OpenGold.Core/src/dark_queen_campaign.cpp
     src/OpenGold.Core/src/dark_queen_vault.cpp
+    src/OpenGold.Core/src/game_vault.cpp
     src/OpenGold.Core/src/dark_queen_import.cpp
     src/OpenGold.Core/src/original_content.cpp
     src/OpenGold.Core/src/ecl_machine.cpp

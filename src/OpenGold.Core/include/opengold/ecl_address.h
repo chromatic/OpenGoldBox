@@ -122,6 +122,14 @@ inline constexpr EclAddress ecl_script_bank{0x6E12};
 // Slums event 1 sets this to 255 once its four-orc fight is won.
 inline constexpr EclAddress ecl_slums_orc_victory{0x4ACA};
 
+// Secret of the Silver Blades' cells, its own and not translated: Eldamar's
+// soul (4CD9h; 1 once the soul is freed, 255 once the mayor has thanked the
+// party), and OpenGoldBox's own cell, which none of Secret's scripts names,
+// that its mines' scripts read in its place for whether they are safe
+// (RolfTourSession::show_mines_safety).
+inline constexpr EclAddress secret_soul_cell{0x4CD9};
+inline constexpr EclAddress secret_mines_safe{0x4CD4};
+
 // The addresses above are Pool of Radiance's. Later games moved the script
 // memory's zones whole: the game's state (Pool of Radiance's 4900h-4CFFh), the
 // party's and the current character's (6B00h-6EFFh) and the strings

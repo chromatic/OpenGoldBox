@@ -560,6 +560,19 @@ template <bool Reading> struct SaveCodec
         fields(v.index, v.stored, v.base, v.bonuses, v.decoded_name, v.unidentified_name);
     }
 
+    void field(Visited<por::VaultItem> v)
+    {
+        auto game = static_cast<unsigned>(v.game);
+        field(game);
+        if constexpr (reading)
+        {
+            const auto numbered = game_numbered(game);
+            require(numbered.has_value(), "Unknown vault item game");
+            v.game = *numbered;
+        }
+        field(v.item);
+    }
+
     void field(Visited<RestTicket> v)
     {
         fields(v.session, v.revision);
@@ -845,6 +858,11 @@ template <class Codec, class Vault> void VaultService::save(Codec &codec, Vault 
     require(vault.dark_queen_vault_items_.size() <= 50, "Native vault is over capacity");
 }
 
+template <class Codec, class Vault> void VaultService::save_vault(Codec &codec, Vault &vault)
+{
+    codec.fields(vault.saved_vault_.money, vault.saved_vault_.items);
+}
+
 template <class Codec, class Treasure, class EncounterLoot>
 void TreasureService::save(Codec &codec, Treasure &treasure, const EncounterLoot &encounter_loot)
 {
@@ -962,6 +980,11 @@ template <class Codec, class Tour> void RolfTourSession::save(Codec &codec, Tour
         codec.field(tour.dark_queen_combat_set_);
         require(tour.dark_queen_combat_set_ <= 255, "Invalid native combat tile set");
         VaultService::save(codec, tour.vault_service_);
+    }
+    if (const auto vault = codec.part("a game whose vault is the original's PoolVault",
+                                      VaultService::vault_cell(tour.game()).has_value()))
+    {
+        VaultService::save_vault(codec, tour.vault_service_);
     }
     // On the wilderness map only in a wilderness script, with its data.
     require(tour.travel_mode_ >= 1 && tour.travel_mode_ <= 4 &&
@@ -1618,5 +1641,41 @@ std::string campaign_asset_identity(const std::filesystem::path &directory)
 void write_campaign_file(const std::filesystem::path &path, std::string_view bytes)
 {
     write_save_file(path, bytes, limit);
+}
+
+namespace
+{
+// A vault kept in a file of its own (game_vault.cpp) is written as a save
+// writes its vault, under its own magic, the save version and a checksum.
+constexpr std::string_view vault_magic = "OPENGOLD-VAULT ";
+} // namespace
+
+std::string por::encode_vault(const por::VaultContents &vault)
+{
+    SaveWriter out;
+    out.fields(vault.money, vault.items);
+    const auto body = out.stream.str();
+    return std::string(vault_magic) + std::to_string(save_version) + "\n" +
+           std::to_string(fingerprint(body)) + "\n" + body;
+}
+
+por::VaultContents por::decode_vault(std::string_view bytes)
+{
+    const auto version_end = bytes.find('\n');
+    require(bytes.starts_with(vault_magic) && version_end != bytes.npos,
+            "This is not an OpenGoldBox vault.");
+    const auto version = bytes.substr(vault_magic.size(), version_end - vault_magic.size());
+    require(version == std::to_string(save_version),
+            "The vault was written by another version of OpenGoldBox.");
+    const auto sum_end = bytes.find('\n', version_end + 1);
+    require(sum_end != bytes.npos, "The vault's file is damaged.");
+    const auto body = bytes.substr(sum_end + 1);
+    require(bytes.substr(version_end + 1, sum_end - version_end - 1) ==
+                std::to_string(fingerprint(body)),
+            "The vault's file is damaged.");
+    SaveReader in(body);
+    por::VaultContents vault;
+    in.fields(vault.money, vault.items);
+    return vault;
 }
 } // namespace opengold

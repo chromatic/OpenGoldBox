@@ -409,6 +409,51 @@ void fix_secret_scripts(por::PhlanResources &town)
         std::make_shared<const por::EclProgram>(program->second->with_operand_overrides(fixes));
 }
 
+// Secret of the Silver Blades' mines and the Temple of Tyr below them
+// (ECL2:49 to 52) are safe while the soul's cell (4CD9h) is 1, and the
+// mayor's thanks set it to 255, so they turn dangerous again. Each of their
+// checks reads OpenGoldBox's own cell in its place, which the session sets
+// as the Options screen's Secret's mines say (show_mines_safety).
+void point_secret_mines_at_their_safety(por::PhlanResources &town)
+{
+    struct SafetyCheck
+    {
+        unsigned script{};
+        std::uint16_t address{};
+    };
+
+    static constexpr std::array<SafetyCheck, 10> checks{{{49, 0x8055},
+                                                         {49, 0x8260},
+                                                         {50, 0x8055},
+                                                         {50, 0x8264},
+                                                         {51, 0x833F},
+                                                         {51, 0x85AF},
+                                                         {51, 0x8628},
+                                                         {52, 0x8282},
+                                                         {52, 0x9473},
+                                                         {52, 0x9AD0}}};
+    for (const auto &check : checks)
+    {
+        const auto found = town.programs.find(check.script);
+        if (found == town.programs.end())
+        {
+            continue;
+        }
+        const auto compare = found->second->instruction(check.address);
+        if (por::ecl_opcode(compare.opcode, GoldBoxGame::secret_of_the_silver_blades).name !=
+                "COMPARE" ||
+            compare.operands.size() != 2 || compare.operands[0].tag != 0 ||
+            compare.operands[0].value != 1 || compare.operands[1].tag != 1 ||
+            compare.operands[1].value != por::secret_soul_cell.location)
+        {
+            continue;
+        }
+        found->second =
+            std::make_shared<const por::EclProgram>(found->second->with_operand_overrides(
+                {{check.address, 1, por::secret_mines_safe.location}}));
+    }
+}
+
 void add_treasures_overland(const por::detail::AreaFiles &files, por::PhlanResources &root)
 {
     std::map<unsigned, VgaPicture> pictures;
@@ -796,6 +841,7 @@ por::RolfTourSession load_later_campaign(const std::filesystem::path &folder, Go
     if (game == GoldBoxGame::secret_of_the_silver_blades)
     {
         fix_secret_scripts(*root);
+        point_secret_mines_at_their_safety(*root);
     }
     for (const auto &[script, load] : loads)
     {

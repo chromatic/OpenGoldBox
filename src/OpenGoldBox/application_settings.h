@@ -13,6 +13,11 @@
 #include "opengold/gold_box_game.h"
 #include "opengold/rules.h"
 
+namespace opengold::por
+{
+enum class VaultPlace : std::uint8_t;
+}
+
 namespace settings
 {
 bool flag(const char *name);
@@ -71,6 +76,11 @@ bool save_gateway_money_kept(bool kept);
 // never runs; otherwise they do nothing, as in the original.
 bool darkness_gazes();
 bool save_darkness_gazes(bool played);
+// [mines_stay_safe] SECRET: "on" keeps Secret of the Silver Blades' mines
+// safe after the mayor's thanks, as its cluebook says; otherwise they turn
+// dangerous again, as in the original.
+bool secret_mines_stay_safe();
+bool save_secret_mines_stay_safe(bool safe);
 // The Buck Rogers games' ship-combat options, by game folder
 // (opengold::original::ShipCombatOptions). [command_every_round]: "on"
 // offers COMMAND once a round even while the pilot is well, as the original
@@ -118,6 +128,14 @@ bool save_ship_picture_shrinks(opengold::GoldBoxGame game, bool on);
 // "both", the default.
 opengold::ua::DesignDifficulty design_difficulty();
 bool save_design_difficulty(opengold::ua::DesignDifficulty plays);
+// [vaults] place: where the vaults of Secret, Gateway, Pools of Darkness and
+// Treasures keep their contents, "original" (the default: as each game's
+// original), "saved_game" (with each saved game) or "all_games" (one for
+// every game).
+opengold::por::VaultPlace vault_place();
+bool save_vault_place(opengold::por::VaultPlace place);
+// The folder where the vaults kept outside the saved games are written.
+std::filesystem::path vault_folder();
 // [gear] auto_equip: "off" leaves gained gear in the pack; otherwise a better
 // weapon, armor, shield or worn item goes on (EQUIP-1). unidentified_magic: "equip" lets
 // auto-equip put on an unidentified magic item; otherwise it stays packed.

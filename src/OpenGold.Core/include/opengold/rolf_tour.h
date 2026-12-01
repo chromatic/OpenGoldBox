@@ -150,6 +150,15 @@ class RolfTourSession final : private TourHost
     // whether an unidentified magic item is put on. It applies to the items
     // bought and found from then on.
     void set_auto_equip(std::optional<opengold::UnidentifiedMagic> auto_equip) noexcept;
+    // Secret of the Silver Blades' mines after the mayor's thanks, from the
+    // game's settings (Secret's mines): false lets them turn dangerous again,
+    // as the original does; true keeps them safe, as its cluebook says. It
+    // applies from the next event on.
+    void keep_mines_safe(bool safe) noexcept;
+    // Where the vaults of Secret, Gateway, Pools of Darkness and Treasures
+    // keep their contents, from the game's settings (Vaults). It applies
+    // from the next visit to a vault on.
+    void keep_vaults(VaultStore store);
     // Outside events, and while shopping to choose the buyer or at a treasure
     // to choose who takes. The shop script receives whoever is selected when
     // the shop closes.
@@ -451,6 +460,8 @@ class RolfTourSession final : private TourHost
     // Whether this event's script asked which member acts (WHO).
     bool member_chosen_{};
     std::optional<opengold::UnidentifiedMagic> auto_equip_;
+    bool mines_stay_safe_{};
+    VaultStore vault_store_;
     std::optional<Image> picture_;
     std::optional<unsigned> picture_animation_id_; // The PIC record picture_ begins.
 
@@ -600,6 +611,11 @@ class RolfTourSession final : private TourHost
     // untaken, each event in Kuto's Well offers it again (ORIGINAL-RULES.md,
     // Bugs).
     void keep_norris_loot_offered();
+    // Secret's mines and the Temple of Tyr below them read OpenGoldBox's own
+    // cell for whether they are safe (secret_mines_safe), in place of the
+    // soul's cell, which the mayor's thanks set from 1 to 255: each event sets
+    // it, safe at 1, and at 255 too while keep_mines_safe holds.
+    void show_mines_safety();
     [[nodiscard]] std::uint16_t native_cell_flags(unsigned x, unsigned y) const;
     void bind_pose(PartyPose pose);
     bool move_party(ExplorationCommand command) override;

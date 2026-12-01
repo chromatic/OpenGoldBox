@@ -42,6 +42,12 @@ POOLRAD="on"
 [darkness_gazes]
 DARKNESS="off"
 
+[mines_stay_safe]
+SECRET="off"
+
+[vaults]
+place="original"
+
 [command_every_round]
 buck-rogers-countdown-to-doomsday="off"
 
@@ -138,7 +144,7 @@ files receive the default. See
 
 The in-game menu's **Options** screen (Escape) sets these settings and writes
 them at once: under Gameplay `difficulty`, `encounter_challenge`, the
-`[gear]` section, `keep_quick`, `combat_speed`, `always_show_position`, `[original_shops]`, `[darkness_gazes]`, the ship-combat
+`[gear]` section, `keep_quick`, `combat_speed`, `always_show_position`, `[original_shops]`, `[darkness_gazes]`, `[mines_stay_safe]`, `[vaults]`, the ship-combat
 and solar-map options, `[design_difficulty]` and the `[monsters]` section below; under Interface `language`, which takes effect the
 next time the game starts, `combat_zoom`, read when a fight opens, the
 `[art]` section below, which takes effect at once, and `[sound]`.
@@ -218,11 +224,33 @@ it saves against paralysis at +3, and the charming gaze casts Charm Person.
 nothing, as in the original. The combat screen reads it when a fight
 starts.
 
+`[mines_stay_safe] SECRET` is the Options screen's Secret's mines (the user,
+2026-12-01). *Secret of the Silver Blades*' mines, and the Temple of Tyr
+below them, are safe once Eldamar's soul is freed, but the mayor's thanks
+leave its cell at a value their scripts do not know, so they turn dangerous
+again ([games/secret.md](games/secret.md), The ending). `off`, the default,
+also used for any value but `on`, plays that, as the original. `on` keeps
+them safe, as the cluebook says. It takes effect at the party's next step.
+
+`[vaults] place` is the Options screen's Vaults (the user, 2026-12-01): where
+the vaults of *Secret of the Silver Blades*, *Gateway*, *Pools of Darkness*
+and *Treasures* keep what is left in them ([games/secret.md](games/secret.md),
+The vault). `original`, the default, also used for any other value, keeps
+each as its original does: *Secret*'s one vault for all its saved games, in
+`vaults/SECRET.vault` in the user's folder, written as the party leaves the
+vault; the others' a vault with each saved game. `saved_game` keeps every
+vault with its saved game, so a loaded save brings its vault back as it was.
+`all_games` keeps one vault, `vaults/all-games.vault`, for every game that
+has one; another game's item there is taken only by a game that takes in
+that game's characters, and turned into its item as they are. A vault file
+is written in the save version's format; one of another version, or
+damaged, is not opened. The game reads it as a vault opens.
+
 The ship-combat options are the Buck Rogers games' (the user, 2026-11-20;
 [games/countdown.md](games/countdown.md), "Ship combat"), one key per game
 named by its folder (`buck-rogers-countdown-to-doomsday`,
 `buck-rogers-matrix-cubed`). The Options screen shows them, in the place of
-Original shops, Gateway's money and Darkness's gazes, only while a Buck
+Original shops, Gateway's money, Darkness's gazes, Secret's mines and Vaults, only while a Buck
 Rogers game is the game, and sets that game's. Each default is the Rule
 Book's or OpenGoldBox's, and the other value plays the original's way
 ([DEVIATIONS.md](DEVIATIONS.md)):
