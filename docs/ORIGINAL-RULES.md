@@ -1900,7 +1900,10 @@ gear.
      Powerlessness (8Dh) Strength and Intelligence 3. A Ring of Wizardry
      (81h) doubles the magic-user slots of spell levels 1 to 3 in *Curse*,
      *Gateway* and *Champions*, of level 5 in *Secret*, *Treasures*, *Pools
-     of Darkness* and *Dark Queen* (its first ring alone); Gloves of
+     of Darkness* and *Dark Queen* (its first ring alone); as it comes off,
+     the memorized magic-user spells of each level past the slots it leaves,
+     in memorized order, are forgotten (`ToggleItemEffect`; the
+     `[ring_spells]` option keeps them, DEVIATIONS.md); Gloves of
      Thievery (8Bh) pick pockets at level 5 and open locks at level 7 at
      least, 5 better past them, and from level 7 every skill 5 better (the
      original's left-over sum), and Gauntlets of Dexterity make a thief

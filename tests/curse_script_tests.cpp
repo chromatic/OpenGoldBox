@@ -414,6 +414,53 @@ void the_gods_disfavor_reaches_the_fight(const std::filesystem::path &folder)
               std::to_string(encounter->party_to_hit));
 }
 
+// A Ring of Wizardry taken off forgets the magic-user spells memorized past
+// the slots it leaves, as the original does (viewchar.pas, ToggleItemEffect:
+// the game's option, on by default); readied again, it gives none back. With
+// the option off they stay memorized. The ring here is the casks' gauntlets
+// given the ring's special byte, 81h.
+void a_ring_of_wizardry_taken_off_forgets_its_spells(const std::filesystem::path &folder)
+{
+    for (const bool forgets : {true, false})
+    {
+        auto made = new_party(folder);
+        const auto mage = add_member(made, "human", "magic_user", "Ringed", 93);
+        made.party->forget_spells_past_worn_slots(forgets);
+        auto session = opened(folder, made);
+        auto ring = TourAccess::item_list(session, 50, 48).at(2);
+        constexpr std::uint8_t wizardry = 0x81;
+        ring.stored.raw[62] = wizardry;
+        ring.stored.effect_codes[2] = wizardry;
+        made.party->take_item(mage, ring);
+        const auto worn = made.party->member(mage).character.inventory().items().back().id;
+        made.party->equip(mage, worn);
+        check(made.party->rest(RestKind::long_rest).has_value(), "The ringed mage rests");
+        // Every copy of the first spell the rest offers, as it offers them.
+        const auto offered = made.party->spell_choice_options(mage);
+        check(!offered.preparation.empty(), "The ringed mage's rest offers spells");
+        const auto first = offered.preparation.front().id;
+        std::vector<std::string> chosen;
+        for (const auto &option : offered.preparation)
+        {
+            if (option.id.substr(0, option.id.find('#')) == first.substr(0, first.find('#')))
+            {
+                chosen.push_back(option.id);
+            }
+        }
+        made.party->choose_spells(mage, {{}, chosen});
+        const auto ringed = made.party->memorized_spells(mage).size();
+        made.party->unequip(mage, worn);
+        const auto bare = made.party->memorized_spells(mage).size();
+        made.party->equip(mage, worn);
+        const auto again = made.party->memorized_spells(mage).size();
+        check(ringed >= 2 && (forgets ? bare == ringed / 2 : bare == ringed) && again == bare,
+              (forgets ? std::string("Off comes the ring, and half its spells are forgotten: ")
+                       : std::string("With the option off the ring's spells stay: ")) +
+                  std::to_string(ringed) + ", " + std::to_string(bare) + ", " +
+                  std::to_string(again));
+    }
+}
+
 // The fight the script started, won: every foe falls, the party stands as
 // the fight's first moment left it.
 void win_fight(por::RolfTourSession &session, const CurseParty &made)
@@ -684,6 +731,7 @@ int main()
             journeys_take_days(folder);
             whole_party_damage_is_one_roll(folder);
             the_gods_disfavor_reaches_the_fight(folder);
+            a_ring_of_wizardry_taken_off_forgets_its_spells(folder);
             tirsheya_leaves_after_the_fight(folder);
             the_margoyles_throw_rocks(folder);
             the_sewer_gang_robs_the_party(folder);

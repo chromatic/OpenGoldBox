@@ -4547,6 +4547,27 @@ void curse_rings_and_girdles_change_the_sheet()
     };
     check(cast_in_a_fight(ringed) == chosen.size() && cast_in_a_fight({}) == bare,
           "A fight casts the ring's spells only while it is readied");
+
+    // Taken off, the ring forgets the spells past the slots it leaves, as the
+    // original does (viewchar.pas, ToggleItemEffect: the game's option, on by
+    // default); readied again, it gives them back no more. Off, they stay.
+    for (const bool forgets : {true, false})
+    {
+        auto keeper = original::rules_module(content);
+        keeper->forget_spells_past_worn_slots(forgets);
+        rules::VitalState state;
+        keeper->forget_spells_lost_with_gear(state, memorizing, ringed, {});
+        const auto left = keeper->memorized_spells(memorizing, state).size();
+        keeper->forget_spells_lost_with_gear(state, memorizing, {}, ringed);
+        check(left == (forgets ? bare : chosen.size()) &&
+                  keeper->memorized_spells(memorizing, state).size() == left,
+              forgets ? "Taking the ring off forgets its spells, and readying it gives none back"
+                      : "With the option off the ring's spells stay memorized");
+        rules::VitalState untouched;
+        keeper->forget_spells_lost_with_gear(untouched, memorizing, girdled, {});
+        check(keeper->memorized_spells(memorizing, untouched).size() == chosen.size(),
+              "Gear that gives no slots forgets nothing");
+    }
     const auto strong = original::Combatant::decode(module->character_profile(sheet, girdled).data);
     check(strong && strong->strength == 24, "A fight takes the girdle's Strength");
 }

@@ -1391,6 +1391,7 @@ void CampaignParty::change_equipment(MemberId id, std::uint64_t item,
                                      "Curse is cast on its wielder.");
         }
     }
+    const auto gear_before = equipped_definitions(before);
     auto &target = edit(id);
     if (inventory_changed)
     {
@@ -1398,6 +1399,19 @@ void CampaignParty::change_equipment(MemberId id, std::uint64_t item,
         target.item_sources = std::move(sources);
     }
     target.equipped = std::move(next);
+    forget_spells_lost_with_gear(target, gear_before);
+}
+
+void CampaignParty::forget_spells_past_worn_slots(bool on)
+{
+    rules_->forget_spells_past_worn_slots(on);
+}
+
+void CampaignParty::forget_spells_lost_with_gear(PartyMember &member,
+                                                 const std::vector<std::string> &gear_before) const
+{
+    rules_->forget_spells_lost_with_gear(member.vitals, member.character.sheet(), gear_before,
+                                         equipped_definitions(member));
 }
 
 rules::EquipmentInfo CampaignParty::equipment_info(MemberId id, std::uint64_t item) const
@@ -1935,7 +1949,9 @@ unsigned CampaignParty::sell(MemberId id, std::uint64_t item, const SaleMarket &
         throw std::runtime_error("The party purse cannot hold more coins");
     }
     auto seller = member(id);
+    const auto gear_before = equipped_definitions(seller);
     give_up_item(seller, item);
+    forget_spells_lost_with_gear(seller, gear_before);
     edit(id) = std::move(seller);
     coins(state_.wealth, Coin::gold) += offer;
     return offer;
@@ -1945,7 +1961,9 @@ void CampaignParty::drop(MemberId id, std::uint64_t item)
 {
     editable();
     auto holder = member(id);
+    const auto gear_before = equipped_definitions(holder);
     give_up_item(holder, item);
+    forget_spells_lost_with_gear(holder, gear_before);
     edit(id) = std::move(holder);
 }
 
@@ -2035,10 +2053,12 @@ void CampaignParty::rob_items(MemberId id, unsigned chance_percent)
             taken.push_back(item.id);
         }
     }
+    const auto gear_before = equipped_definitions(holder);
     for (const auto item : taken)
     {
         remove_item(holder, item);
     }
+    forget_spells_lost_with_gear(holder, gear_before);
     edit(id) = std::move(holder);
 }
 
@@ -2060,10 +2080,12 @@ void CampaignParty::destroy_items(std::uint8_t type)
                 gone.push_back(item);
             }
         }
+        const auto gear_before = equipped_definitions(holder);
         for (const auto item : gone)
         {
             remove_item(holder, item);
         }
+        forget_spells_lost_with_gear(holder, gear_before);
         edit(id) = std::move(holder);
     }
 }
@@ -2094,7 +2116,9 @@ bool CampaignParty::find_named_item(std::uint8_t type, std::array<std::uint8_t, 
             const auto item = match->first;
             editable();
             auto holder = member(id);
+            const auto gear_before = equipped_definitions(holder);
             remove_item(holder, item);
+            forget_spells_lost_with_gear(holder, gear_before);
             edit(id) = std::move(holder);
         }
         return true;

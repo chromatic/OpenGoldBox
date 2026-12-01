@@ -554,6 +554,28 @@ visible = false
 theme_type_variation = &"LabelMuted"
 text = "Original rules. On, as in the original: rough ground costs its terrain's price, a diagonal step may pass a wall's corner, a creature the computer plays needs more movement than a step costs, a large creature pays for its top-left square, and a move ends with less than 2 half-moves left. Off: every walkable square costs one step."
 
+[node name="RingSpellsLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
+layout_mode = 2
+custom_minimum_size = Vector2(220, 0)
+size_flags_horizontal = 0
+autowrap_mode = 3
+visible = false
+text = "Ring of Wizardry's spells"
+
+[node name="RingSpells" type="OptionButton" parent="Options/Gameplay/Scroll/Page/Choices"]
+layout_mode = 2
+custom_minimum_size = Vector2(180, 40)
+size_flags_horizontal = 0
+visible = false
+
+[node name="RingSpellsNote" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
+layout_mode = 2
+size_flags_horizontal = 3
+autowrap_mode = 3
+visible = false
+theme_type_variation = &"LabelMuted"
+text = "Original rules. On, as in the original: taking off a Ring of Wizardry forgets the magic-user spells memorized past the slots it leaves. Off: they stay memorized but cannot be cast until the ring is readied again."
+
 [node name="PartySpellsHeader" type="Label" parent="Options/Gameplay/Scroll/Page"]
 layout_mode = 2
 size_flags_horizontal = 3

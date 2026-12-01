@@ -60,6 +60,9 @@ buck-rogers-countdown-to-doomsday="off"
 [original_movement]
 CURSE="on"
 
+[ring_spells]
+CURSE="on"
+
 [party_spell_ai]
 death_limit=5
 hurt_share=50
@@ -138,7 +141,7 @@ files receive the default. See
 
 The in-game menu's **Options** screen (Escape) sets these settings and writes
 them at once: under Gameplay `difficulty`, `encounter_challenge`, the
-`[gear]` section, `keep_quick`, `combat_speed`, `always_show_position`, `[original_shops]`, `[darkness_gazes]`, the ship-combat
+`[gear]` section, `keep_quick`, `combat_speed`, `always_show_position`, `[original_shops]`, `[darkness_gazes]`, `[original_movement]`, `[ring_spells]`, the ship-combat
 and solar-map options, `[design_difficulty]` and the `[monsters]` section below; under Interface `language`, which takes effect the
 next time the game starts, `combat_zoom`, read when a fight opens, the
 `[art]` section below, which takes effect at once, and `[sound]`.
@@ -269,6 +272,16 @@ the default, also used for any value but `off`, moves the game's fights as
 its original does ([ORIGINAL-RULES.md](ORIGINAL-RULES.md), Movement); `off`
 plays OpenGoldBox's earlier movement ([DEVIATIONS.md](DEVIATIONS.md)). A
 fight takes it as it starts (`rules::RulesModule::move_as_the_original`).
+
+`[ring_spells]`, by game folder, is the Options screen's Ring of Wizardry's
+spells (the user, 2026-12-01), shown under the original rules but for a Buck
+Rogers game: `on`, the default, also used for any value but `off`, forgets
+the memorized magic-user spells past the slots a Ring of Wizardry leaves as
+it comes off, as the original does ([ORIGINAL-RULES.md](ORIGINAL-RULES.md),
+Readied items' powers); `off` keeps them memorized, uncast until the ring is
+readied again ([DEVIATIONS.md](DEVIATIONS.md)). The game takes it as a game
+starts or loads and whenever the Options screen closes
+(`rules::RulesModule::forget_spells_past_worn_slots`).
 
 `[party_spell_ai]` is the Options screen's Party area spells (the user,
 2026-11-21), shown under the original rules but for a Buck Rogers game, the
