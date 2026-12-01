@@ -69,6 +69,28 @@ the crevasses and the soul's chamber replay a lost fight, the party rests on
 until its wards and spells are memorized, and it readies the Bracers AC 3
 only when a play's pile held them.
 
+### Fixed (2026-12-01): the user's answers to questions 3, 4, 5 and 7
+
+- Question 3, D20: ROB takes items as well as money, as Secret's EclRob
+  does, each at the chance less 50 for an item heavier than 24 coins and 90
+  above 255. Each item counts its own weight, as the user decided for
+  *Curse*: the original's RobItems, the same in both games, kept the lowered
+  chance for every item after a heavy one. Only Sargatha's scroll asks for
+  items (half the light ones).
+- Question 4: mine level 2's two trapped-chest rooms (ECL2:49 8869h, 88B1h)
+  test their flag in the scratch cell, so the level's other flags stay set.
+  The script is mended where it loads; its bytes are unchanged.
+- Question 5: only the Ring of Tyr (Derf's gift, cell 4C85h) opens Vala's
+  cage. Without it the Lizard King's fight is won and his treasure taken but
+  the cage stays shut; a return without the ring is pushed back in the words
+  of Oswulf's tomb, and a return with it frees her with no second fight.
+- Question 7: cell 7C9Eh is the save against spells (*Pool of Radiance*'s
+  fifth save cell) and holds the member's own, so the Dungeon's illusions
+  and the Headquarters' illusion (ECL1:34) are seen through on a roll of 0
+  to 20 at or above it.
+
+Each is in `docs/DEVIATIONS.md` and `docs/games/secret.md`.
+
 ## By area
 
 ### New Verdigris, the Well, the Black Circle Headquarters, the Temple of Tyr (pages 2–9)
