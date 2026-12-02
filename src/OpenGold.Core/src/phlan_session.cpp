@@ -1012,12 +1012,15 @@ void RolfTourSession::read_character()
     if (campaign_)
     {
         const bool curse = game() == GoldBoxGame::curse_of_the_azure_bonds;
-        if (krynn_game(game()) || curse || game() == GoldBoxGame::secret_of_the_silver_blades)
+        // Gateway's window is Curse's (its SpecialWriteZ1).
+        const bool curse_window = curse || game() == GoldBoxGame::gateway_to_the_savage_frontier;
+        if (krynn_game(game()) || curse_window ||
+            game() == GoldBoxGame::secret_of_the_silver_blades)
         {
-            // Champions', Curse's and Secret's SPELL only locates a prepared
-            // copy. The script's later write into its selected character's
-            // spell window spends that copy, after the player has actually
-            // chosen to cast it.
+            // Champions', Curse's, Gateway's and Secret's SPELL only locates
+            // a prepared copy. The script's later write into its selected
+            // character's spell window spends that copy, after the player
+            // has actually chosen to cast it.
             const auto id = selected_character_.index < 8
                                 ? campaign_->state().slots[selected_character_.index]
                                 : MemberId{};
@@ -1029,7 +1032,7 @@ void RolfTourSession::read_character()
             const bool dark_queen = game() == GoldBoxGame::dark_queen_of_krynn;
             // Curse's window is 7C20h to 7C70h (its SpecialWriteZ1).
             const std::uint16_t count = dark_queen      ? 137
-                                        : curse         ? 81
+                                        : curse_window  ? 81
                                         : secret        ? 75
                                         : death_knights ? 74
                                                         : 58;
@@ -1305,9 +1308,13 @@ bool RolfTourSession::move_party(ExplorationCommand command)
     }
     if (campaign_ && command == ExplorationCommand::forward)
     {
-        // A step in Search mode takes ten minutes more (coab MovePartyForward).
+        // A step takes a minute in Gateway and the later Krynn games, ten
+        // in Search mode (Gateway's explore.pas, MovePartyForward3D); six
+        // seconds in the others, ten minutes more searching (coab
+        // MovePartyForward).
         if (game() == GoldBoxGame::death_knights_of_krynn ||
-            game() == GoldBoxGame::dark_queen_of_krynn)
+            game() == GoldBoxGame::dark_queen_of_krynn ||
+            game() == GoldBoxGame::gateway_to_the_savage_frontier)
         {
             pass_time(std::chrono::minutes{snapshot_.searching ? 10 : 1});
         }
@@ -2906,14 +2913,17 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
     }
     case 52:
         // ECL CLOCK: time passes as for arg(0) steps, while a script walks the
-        // party (the nomad camp's escort, ECL7:17 0x9D37). Curse's, Death
-        // Knights' and Dark Queen's give the amount of a clock unit: rounds,
-        // minutes, tens of minutes, hours, days (4: Curse's journeys, ECL1:80
-        // 0x8EA7), months or years (GameTime.AdvanceTime).
+        // party (the nomad camp's escort, ECL7:17 0x9D37). Curse's,
+        // Gateway's, Death Knights' and Dark Queen's give the amount of a
+        // clock unit: rounds, minutes, tens of minutes, hours, days (4:
+        // Curse's journeys, ECL1:80 0x8EA7; Gateway's drift to Neverwinter,
+        // ECL4:13 0x8766), months or years (GameTime.AdvanceTime). Gateway's
+        // overland and voyages pass 12 hours (unit 3).
         read_character();
         if (game() == GoldBoxGame::death_knights_of_krynn ||
             game() == GoldBoxGame::dark_queen_of_krynn ||
-            game() == GoldBoxGame::curse_of_the_azure_bonds)
+            game() == GoldBoxGame::curse_of_the_azure_bonds ||
+            game() == GoldBoxGame::gateway_to_the_savage_frontier)
         {
             static constexpr std::array<std::int64_t, 7> seconds{6,     60,      600,     3600,
                                                                  86400, 2592000, 31104000};
@@ -2942,19 +2952,17 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         // looked only at the first member's spells, by a slip in its code;
         // every member is asked here (KOVEL-1).
         constexpr unsigned knock = 31;
-        // Gateway's squid tank asks for each fire spell (ECL2:2 0x9263): every
-        // memorized one the water ruins is gone, one a question, until none is left.
-        const bool gateway = game() == GoldBoxGame::gateway_to_the_savage_frontier;
-        const auto asked =
-            original::spell_id(gateway ? original::canonical_spell(static_cast<int>(arg(0)), game())
-                                       : static_cast<int>(arg(0)));
-        const bool dispel = gateway && !asked.empty();
-        // Secret's SPELL, as the Krynn games', only finds who has the spell
-        // memorized (its EclSpell); the script spends it by clearing that
-        // place in the member's spells (read_character). The Headquarters'
-        // flame sphere asks for a cleric's or a magic-user's Dispel Magic
-        // before the player chooses to cast one (ECL1:34 9CBAh).
-        if (krynn_game(game()) || game() == GoldBoxGame::secret_of_the_silver_blades)
+        // Secret's SPELL, as the Krynn games' and Gateway's, only finds who
+        // has the spell memorized (its EclSpell); the script spends it by
+        // clearing that place in the member's spells (read_character). The
+        // Headquarters' flame sphere asks for a cleric's or a magic-user's
+        // Dispel Magic before the player chooses to cast one (ECL1:34
+        // 9CBAh). Gateway's squid tank asks for each fire spell and clears
+        // every memorized one the water ruins (ECL2:2 0x9263); Ascore's
+        // locked door only asks whether anyone could cast Knock, which
+        // stays memorized (ECL6:20 0x8549).
+        if (krynn_game(game()) || game() == GoldBoxGame::secret_of_the_silver_blades ||
+            game() == GoldBoxGame::gateway_to_the_savage_frontier)
         {
             read_character();
             reply = character_reply(selected_character_);
@@ -3021,24 +3029,14 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
             reply = vga_.vga_spell(*this, arg(0), address_arg(1), address_arg(2));
             break;
         }
-        if (arg(0) != knock && !dispel)
+        if (arg(0) != knock)
         {
             throw EclError("Unsupported SPELL " + std::to_string(arg(0)));
         }
         read_character();
         reply = character_reply(selected_character_);
         std::uint16_t place = 255, slot = 0;
-        if (dispel)
-        {
-            if (const auto caster = campaign_->cast_exploration_spell(asked))
-            {
-                const auto &slots = campaign_->state().slots;
-                place = 0;
-                slot = static_cast<std::uint16_t>(std::find(slots.begin(), slots.end(), *caster) -
-                                                  slots.begin());
-            }
-        }
-        else if (campaign_->can_try_door(DoorMethod::knock))
+        if (campaign_->can_try_door(DoorMethod::knock))
         {
             const auto caster = campaign_->try_door(DoorMethod::knock, 0).front().member;
             const auto &slots = campaign_->state().slots;
@@ -3919,6 +3917,18 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
             }
             reply = character_reply(selected_character_);
             break;
+        }
+        // Gateway's PROGRAM 3 ends the game as a party's defeat does (its
+        // partyDefeated): the statuettes given to Sundabar's fountain
+        // (ECL5:19 0x8FCE).
+        if (arg(0) == 3 && campaign_ && game() == GoldBoxGame::gateway_to_the_savage_frontier)
+        {
+            read_character();
+            snapshot_.phase = TourPhase::defeated;
+            snapshot_.choices.clear();
+            snapshot_.continue_ticket = 0;
+            ++snapshot_.revision;
+            return true;
         }
         // Gateway's PROGRAM 12h brings every member to full Hit Points (the
         // wish Krevish saved for Ascore) and compares equal when it healed

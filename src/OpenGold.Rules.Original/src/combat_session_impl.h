@@ -665,14 +665,15 @@ class Session final : public rules::CombatSession
             std::uint64_t seed, unsigned morale, bool outdoors, bool escape_ends_fight,
             int party_facing, int party_move_modifier, bool crystals, bool frightening_surprise,
             int turning_tries, int turning_penalty, std::uint64_t time_minutes, bool zero_gravity,
-            bool underwater)
+            bool underwater, bool gateway_underwater)
         : identity_(std::move(identity)), board_(std::move(board)), fighters_(std::move(fighters)),
           random_{seed}, morale_threshold_(std::min(morale, 100U)), outdoors_(outdoors),
           underwater_(underwater), escape_ends_fight_(escape_ends_fight),
-          party_facing_(party_facing), party_move_modifier_(party_move_modifier),
-          crystals_(crystals), frightening_surprise_(frightening_surprise),
-          turning_tries_(turning_tries), turning_penalty_(turning_penalty),
-          starting_time_minutes_(time_minutes), zero_gravity_(zero_gravity)
+          gateway_underwater_(gateway_underwater), party_facing_(party_facing),
+          party_move_modifier_(party_move_modifier), crystals_(crystals),
+          frightening_surprise_(frightening_surprise), turning_tries_(turning_tries),
+          turning_penalty_(turning_penalty), starting_time_minutes_(time_minutes),
+          zero_gravity_(zero_gravity)
     {
         rules::validate_battlefield(board_);
         // Each creature starts turned along the party's facing, the party's
@@ -749,6 +750,14 @@ class Session final : public rules::CombatSession
     bool escape_ends_fight_{};
     // Pools of Darkness's gazes are played (play_gazes).
     bool gazes_played_{};
+    // Gateway's underwater fight (its cell 4CF7h, rules::Encounter::
+    // underwater): no one fires a missile or throws a weapon, the
+    // computer's fighters ready their melee weapons, and Fireball does
+    // nothing (charhlp.pas, FindDamagingRangedWeapon; combatai.pas,
+    // EquipWeaponAndArmor; magic.pas, SpellFireball). Dark Queen's slowed
+    // moves and its own list of spells that fail (underwater_) are not
+    // Gateway's. A checkpoint does not keep it: no one saves in a fight.
+    bool gateway_underwater_{};
     bool original_movement_{true};
     // The player's limits on a party member's area spells
     // (Content::party_spell_limits).

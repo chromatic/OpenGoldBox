@@ -64,7 +64,9 @@ Time advances through accepted gameplay, independently of display frames:
 - Recovery checks occur at target turn ends. Imported campaign effects retain
   their duration and align their next check with the new target initiative.
   Combat checkpoint restore preserves the exact existing check schedule.
-- A successful forward exploration step advances six seconds. Turning, looking,
+- A successful forward exploration step advances six seconds; in Gateway,
+  Death Knights and Dark Queen a minute, ten in search mode, as their
+  originals do. Turning, looking,
   blocked steps, menus, drawing, saving and loading advance no time.
 - Existing waits and rests advance their specified game time. Outside combat,
   recovery checks continue every six seconds until success or expiration.
