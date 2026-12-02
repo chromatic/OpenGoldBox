@@ -984,7 +984,7 @@ std::optional<std::string> Session::attack_verb(const Fighter &attacker,
     {
         return "melee";
     }
-    if (underwater_ || distance(attacker, target) > missile->range ||
+    if (underwater_ || gateway_underwater_ || distance(attacker, target) > missile->range ||
         !sees(board_, attacker, target))
     {
         return std::nullopt;
@@ -2607,6 +2607,11 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
     case 64:
     {
         // A Necklace of Missiles: a fireball of 3, 5 or 7 dice.
+        if (gateway_underwater_)
+        {
+            log({"Nothing happens.", {}});
+            break;
+        }
         const auto dice = shared_dice(number, level, roll(3));
         cast_generic(caster, number, level, fireball_reach(targets, aim),
                      roll_dice(dice.count, dice.sides) + dice.bonus, 9);
@@ -2646,6 +2651,11 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
     case 47:
     {
         // Fireball: the caster's level in d6, one roll for all, saved for half.
+        if (gateway_underwater_)
+        {
+            log({"Nothing happens.", {}});
+            break;
+        }
         const auto dice = shared_dice(number, level);
         cast_generic(caster, number, level, fireball_reach(targets, aim),
                      roll_dice(dice.count, dice.sides) + dice.bonus, 9);
@@ -3525,7 +3535,8 @@ void Session::equip_best(Fighter &f)
         thrown_with_strength =
             type.range > 1 && type.has(bit::thrown) && type.has(bit::strength_bonus);
     }
-    const bool shoots = best_ranged && best_ranged_score > best_melee_score / 2 && supplied &&
+    const bool shoots = best_ranged && !gateway_underwater_ &&
+                        best_ranged_score > best_melee_score / 2 && supplied &&
                         (thrown_with_strength || !enemy_next_to(f));
     const auto chosen = shoots ? best_ranged : best_melee;
     const auto cursed = [&after](std::optional<std::size_t> at)
@@ -8393,7 +8404,8 @@ std::unique_ptr<rules::CombatSession> create_session(rules::Identity identity,
         encounter.party_move_modifier, encounter.crystals, encounter.frightening_surprise,
         encounter.turning_tries, encounter.turning_penalty, encounter.time_minutes,
         encounter.zero_gravity,
-        content.game == GoldBoxGame::dark_queen_of_krynn && encounter.underwater);
+        content.game == GoldBoxGame::dark_queen_of_krynn && encounter.underwater,
+        content.game == GoldBoxGame::gateway_to_the_savage_frontier && encounter.underwater);
     session->know_item_types(content.item_types);
     session->know_item_words(content.buck_rogers_item_words);
     session->play_gazes(gazes_played);
