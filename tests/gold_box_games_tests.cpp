@@ -7333,8 +7333,7 @@ const std::vector<RouteBeat> &gateway_route()
             ambush.rest_first = true;
             ambush.expect_cell = script_cell(0x4C2A, 1);
             route.push_back(ambush);
-        }
-        // Out of Neverwinter's south gate and overland east and south, past
+        } // Out of Neverwinter's south gate and overland east and south, past
         // Yartar, to Secomber, where Amanitas lives.
         walk_passages(route, 6,
                       {{1, 1, D::east},
@@ -7357,8 +7356,27 @@ const std::vector<RouteBeat> &gateway_route()
         // beyond it to all else.
         walk_passages(route, 14, {{0, 13, D::west}}, true);
         walk_overland(route, 25, {{15, 10, D::east}});
-        route.push_back(step_beat(26, 4, 10, D::east, {"YES"}));
-        walk_passages(route, 15, {{15, 9, D::east}}, true);
+        {
+            // Rested outside: Loudwater's guards break every camp in its
+            // streets (ECL3:15 0x83E6).
+            auto loudwater = step_beat(26, 4, 10, D::east, {"YES"});
+            loudwater.rest_first = true;
+            route.push_back(loudwater);
+        }
+        // Vaalgamon's roadblock holds Loudwater's main street (4,9) and (6,9)
+        // (ECL3:15 0x96A3). The party goes round it by the north streets,
+        // through the taverns' rooms (leaving each without a brawl), and
+        // fights the three patrols it meets there one at a time (0x92A2,
+        // 0x940D, 0x91C7), as the cluebook bids.
+        walk_passages(route, 15, {{2, 9, D::north}}, true);
+        walk_passages(route, 15, {{4, 2, D::north}}, true, false, false, {"LEAVE"});
+        walk_passages(route, 15,
+                      {{9, 1, D::south},
+                       {12, 4, D::south},
+                       {12, 8, D::south},
+                       {14, 9, D::east},
+                       {15, 9, D::east}},
+                      true);
         {
             // Rested before Llorkh, whose shops trap the party into the arena.
             auto llorkh = step_beat(26, 13, 11, D::east, {"YES"});
@@ -7441,7 +7459,9 @@ const std::vector<RouteBeat> &gateway_route()
                       true);
         // Back down the vale through Loudwater, east gate to west.
         route.push_back(step_beat(26, 6, 10, D::west, {"YES"}));
-        walk_passages(route, 15, {{0, 9, D::west}}, true);
+        walk_passages(route, 15, {{12, 4, D::north}, {9, 2, D::north}, {4, 1, D::south}}, true);
+        walk_passages(route, 15, {{2, 7, D::south}}, true, false, false, {"LEAVE"});
+        walk_passages(route, 15, {{1, 9, D::west}, {0, 9, D::west}}, true);
         {
             // The party helps the aarakocra beset by giant snakes and
             // shambling mounds. The mounds (armor class -4, engulfing on 1

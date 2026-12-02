@@ -345,11 +345,13 @@ Dessarin by the bridge south of Yartar; into Neverwinter from the south and
 Llorkh from the west; up and back down the Delimbiyr Vale through Loudwater;
 into Sundabar from the east and out by its east gate, the gate to Ascore.
 The earned walker plans each overland leg around the barriers, deep water
-and mountains (`gateway_overland_blocks`). The earned route now reaches
-Loudwater, where Vaalgamon's patrols and roadblock bar the main street; the
-cluebook has the party wear the patrols down one at a time in the side
-streets, which the route does not yet plan, so the earned ending stops
-there.
+and mountains (`gateway_overland_blocks`). In Loudwater Vaalgamon's roadblock
+holds the main street; the route goes round it by the north streets, fighting
+the three patrols there one at a time, as the cluebook bids. The earned
+ending does not yet win again: the party now loses two members to the Purple
+Rocks' pearl-chest guards, cannot pay Neverwinter's temple to raise them, and
+falls to Loudwater's first patrol. Its fights need re-tuning for the
+faithful travel.
 
 ## The walk
 
