@@ -4,7 +4,6 @@
 #include "localization.h"
 #include "game_resources.h"
 #include "shop_data_files.h"
-#include "vault_store.h"
 #include "game_companions.h"
 #include "game_encounters.h"
 #include "game_monsters.h"
@@ -509,7 +508,7 @@ void RolfTourView::restore_campaign(std::shared_ptr<CampaignParty> party,
     campaign.difficulty(settings::difficulty_setting());
     campaign.set_auto_equip(auto_equip_setting());
     campaign.keep_mines_safe(settings::secret_mines_stay_safe());
-    campaign.keep_vaults(vault_store(application_settings(*this)));
+    campaign.keep_vaults(settings::vault_folder());
     // OpenGoldBox's shops and companions are Pool of Radiance's, as a new
     // campaign's are.
     if (application_settings(*this).chosen_game() == GoldBoxGame::pool_of_radiance)

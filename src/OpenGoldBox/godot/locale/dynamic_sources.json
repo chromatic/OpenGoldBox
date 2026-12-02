@@ -2040,6 +2040,7 @@
   "Choose what to take from the vault.",
   "Who will take {item}?",
   "{name}: {item}",
-  "{item} ({game})",
-  "{item} is an item of {game}, which this game cannot take."
+  "The vault holds {steel} steel, {gems} gems, {jewelry} jewelry and {items} items.",
+  "Choose the money to leave in the vault.",
+  "Steel"
 ]

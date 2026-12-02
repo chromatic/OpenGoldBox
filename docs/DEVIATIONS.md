@@ -247,16 +247,20 @@ Departures from the original game's own rules, when OpenGoldBox plays by them
   value the mines' scripts do not know. With the Options screen's Secret's
   mines on they stay safe, as the cluebook says
   ([CONFIGURATION.md](CONFIGURATION.md)).
-- **The vault's menu and where it is kept** (the user, 2026-12-01; D7 of
-  the Secret cluebook audit). *Secret*'s, *Gateway*'s, *Pools of Darkness*'
-  and *Treasures*' vaults open OpenGoldBox's menu, Pool, Deposit, Take and
-  Exit: the original's View, whose item and money menus deposit, becomes
-  Deposit, which leaves an item, and Pool leaves the money; Take takes all
-  the money at once. The Options screen's Vaults can keep a vault with each
-  saved game, or one for every game, which no original does
-  ([CONFIGURATION.md](CONFIGURATION.md)); as the original, *Secret*'s one
-  vault for all its saved games is OpenGoldBox's own file, not its
-  `vault.dat`.
+- **The vault's menu** (the user, 2026-12-01; D7 of the Secret cluebook
+  audit). *Secret*'s, *Gateway*'s, *Pools of Darkness*' and *Treasures*'
+  vaults open OpenGoldBox's menu, Pool, Deposit, Take and Exit: the
+  original's View, whose item and money menus deposit, becomes Deposit,
+  which leaves an item, and Pool leaves the money; Take takes all the money
+  at once. *Death Knights*' and *The Dark Queen*'s vaults keep their
+  originals' menu, Take, Pool, Money, Items and Exit, but View, the
+  character sheet, which the menu cannot open: Items is its Deposit and
+  Money its money. Money leaves, and Take takes, all the party's coins of
+  the kind chosen, where the originals ask how many. Every vault is kept
+  where its original keeps it (the user, 2026-12-02: vaults only as the
+  originals have them): *Secret*'s one vault for all its saved games in
+  OpenGoldBox's own file, not its `vault.dat`; the others' with each saved
+  game, in the save.
 - **The computer's way round walls** (the user, 2026-11-13, answers 2 and
   3). The original's AI steps straight toward the enemy it has locked onto,
   trying five directions in its approach pattern's order; when none is open,

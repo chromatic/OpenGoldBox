@@ -448,3 +448,39 @@ The main checkout's pre-existing `docs/GAMES.md` edit is unchanged; its dirty
 checkout exception prevents automatic pull/build there. Dark Queen, both Buck
 Rogers games, the actual installed UA design and the automatic victory roster
 remain sequential work under the original request.
+
+## The vault
+
+Gargath's bank keeper (ECL1:35) tests 4CF8h: at 1 he opens the vault, at
+anything else the scripts' own bank, which takes steel in lots of 100 and
+keeps their count in 4C33h. The original always reads 4CF8h as 1
+(`eclmenu.pas`, ReadGbvm; the manual's "and (on some systems) items"), so
+the vault is what its players met, and OpenGoldBox binds the cell to 1
+(2026-12-02; before, the keeper ran the scripts' bank). The vault's door is
+4D00h, set to 1 before a COMBAT with no monsters (`eclvm.pas`, EclCombat).
+
+The vault is the original's (`vault.pas`, PoolVault; the user, 2026-12-02:
+vaults only as the originals have them), in `game_vault.cpp`, the code that
+serves every game's vault:
+
+- **Take**, offered once the vault holds something, lists its steel, gems and
+  jewelry by kind and its items; a kind of coin comes back whole, and an item
+  goes to the member chosen.
+- **Pool** puts the party's steel, gems and jewelry in the vault.
+- **Money**, offered while the party carries any, puts one kind in.
+- **Items**, offered while a member carries an item, leaves the one chosen.
+- **Exit** keeps the vault, clears 4D00h and lets the script go on.
+
+The original's View, the character sheet whose item menu deposits, is not on
+the menu: Items and Money are its Deposit and money. Where the original asks
+how many coins, Money and Take move all of a kind (DEVIATIONS.md, "The
+vault's menu"). The vault keeps no other coin and any number of items, and
+is kept with each saved game, as the original's `vault<letter>.dat` is
+(`saveload.pas`), in the save since save version 59. The original starts a
+saved game's vault with 100 steel for each lot its 4C33h holds, the bank a
+*Champions* saved game brings when the original loads it whole; OpenGoldBox
+brings *Champions*' characters, not its saved games, so a vault starts empty.
+`opengold_death_knights_tests` (`gargaths_bank_opens_the_original_vault`)
+runs the installed keeper, leaves and takes each kind of coin and an item,
+and finds them again after a save is loaded; `opengold_gold_box_games_tests`
+finds the door in the scripts.

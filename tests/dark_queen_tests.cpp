@@ -1928,6 +1928,14 @@ void installed_records_decode()
     // synthetic; money/item mutations and save/load use campaign commands.
     {
         using namespace opengold;
+        // Steel, gems and jewelry to leave, in the purse before the vault's
+        // session starts, whose script reads the member's coins.
+        const auto outside_vault = party->state();
+        auto vault_purse = outside_vault.wealth;
+        vault_purse[4] = 40;
+        vault_purse[5] = 2;
+        vault_purse[6] = 1;
+        party->set_wealth(vault_purse);
         const auto before_vault = party->state();
         const auto held_count = party->member(hero).character.inventory().items().size();
         Bytes fixture;
@@ -1955,7 +1963,20 @@ void installed_records_decode()
             check(session.snapshot().diagnostic.empty(),
                   "The native vault continues without a fault");
         };
+        // The original's menu (shop.c, vault_menu), but View, the character
+        // sheet: Take only once the vault holds something.
+        check(vault.snapshot().choices ==
+                  std::vector<std::string>{"Pool", "Money", "Items", "Exit"},
+              "The empty native vault offers Pool, Money, Items and Exit");
         choose(vault, "Money");
+        check(vault.snapshot().choices.back() == "Back" &&
+                  std::ranges::find(vault.snapshot().choices, "Steel") !=
+                      vault.snapshot().choices.end(),
+              "Money asks which kind of coin to leave");
+        choose(vault, "Steel");
+        check(party->state().wealth[4] == 0 && party->state().wealth[5] == before_vault.wealth[5],
+              "Money leaves only the steel");
+        choose(vault, "Pool");
         check(party->state().wealth[4] == 0 && party->state().wealth[5] == 0 &&
                   party->state().wealth[6] == 0,
               "Native vault deposits steel, gems and jewelry from the actual purse");
@@ -1980,14 +2001,26 @@ void installed_records_decode()
               "Saved vault money and full equipment roundtrip byte for byte");
         check(saved.town->explore(por::ExplorationCommand::look), "Reenter the saved native vault");
         saved.town->advance(1);
-        choose(*saved.town, "Take");
-        choose(*saved.town, "Money");
+        // The original's Take lists the money by kind (money.pas, TakeMoneyMenu).
+        for (const std::string kind : {"Steel", "Gems", "Jewelry"})
+        {
+            choose(*saved.town, "Take");
+            const auto &offered = saved.town->snapshot().choices;
+            if (std::ranges::find(offered, kind) != offered.end())
+            {
+                choose(*saved.town, kind);
+            }
+            else
+            {
+                choose(*saved.town, "Back");
+            }
+        }
         check(party->state().wealth == before_vault.wealth,
               "Withdrawing restores exactly the deposited purse after reload");
         choose(*saved.town, "Take");
-        check(saved.town->snapshot().choices.size() == 3,
+        check(saved.town->snapshot().choices.size() == 2,
               "The saved vault still holds its one deposited item");
-        choose(*saved.town, saved.town->snapshot().choices.at(1));
+        choose(*saved.town, saved.town->snapshot().choices.at(0));
         choose(*saved.town, party->member(hero).character.sheet().name);
         check(party->member(hero).character.inventory().items().size() == held_count,
               "The saved item is returned to its chosen recipient");
@@ -2014,7 +2047,7 @@ void installed_records_decode()
         check(interrupted.explore(por::ExplorationCommand::look),
               "Visit the rollback fixture's vault");
         interrupted.advance(1);
-        choose(interrupted, "Money");
+        choose(interrupted, "Pool");
         choose(interrupted, "Items");
         choose(interrupted, interrupted.snapshot().choices.front());
         choose(interrupted, "Exit");
@@ -2028,7 +2061,7 @@ void installed_records_decode()
         check(interrupted.snapshot().dialogue.find("0 steel, 0 gems, 0 jewelry and 0 items") !=
                   std::string::npos,
               "A rolled-back vault keeps no duplicate of the restored property");
-        party->restore(before_vault);
+        party->restore(outside_vault);
     }
     // Native rot permits magic healing but replaces ordinary rest recovery
     // with one HP each ten days, and keeps the kit-compatible monthly decay.
