@@ -76,6 +76,11 @@ bool save_darkness_gazes(bool played);
 // dangerous again, as in the original.
 bool secret_mines_stay_safe();
 bool save_secret_mines_stay_safe(bool safe);
+// [win_training] CURSE: "off" wins Curse at once as Tyranthraxus falls;
+// otherwise, as the original does, its training hall opens for every class
+// once the closing story is read, and the game is won as the party leaves it.
+bool curse_win_training();
+bool save_curse_win_training(bool on);
 // The Buck Rogers games' ship-combat options, by game folder
 // (opengold::original::ShipCombatOptions). [command_every_round]: "on"
 // offers COMMAND once a round even while the pilot is well, as the original

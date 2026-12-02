@@ -750,6 +750,7 @@ void RolfTourView::restart()
             campaign.difficulty(settings::difficulty_setting());
             campaign.set_auto_equip(auto_equip_setting());
             campaign.keep_mines_safe(settings::secret_mines_stay_safe());
+            campaign.train_after_win(settings::curse_win_training());
             campaign.keep_vaults(settings::vault_folder());
             if (pool_of_radiance)
             {
@@ -991,6 +992,7 @@ void RolfTourView::apply_settings()
         campaign->encounter_challenge(settings::encounter_challenge());
         campaign->set_auto_equip(auto_equip_setting());
         campaign->keep_mines_safe(settings::secret_mines_stay_safe());
+        campaign->train_after_win(settings::curse_win_training());
         campaign->keep_vaults(settings::vault_folder());
     }
     const bool showed_position = always_show_position_;

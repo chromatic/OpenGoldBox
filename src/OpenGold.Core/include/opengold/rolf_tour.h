@@ -155,6 +155,11 @@ class RolfTourSession final : private TourHost
     // as the original does; true keeps them safe, as its cluebook says. It
     // applies from the next event on.
     void keep_mines_safe(bool safe) noexcept;
+    // Curse's win, from the game's settings (Training after the win): true,
+    // as the original does, opens the training hall for every class once the
+    // closing story is read, and the game is won as the party leaves it;
+    // false wins the game at once.
+    void train_after_win(bool on) noexcept;
     // The folder where Secret's vault, one for all its saved games, is
     // written (VaultService). It applies from the next visit to a vault on.
     void keep_vaults(std::filesystem::path vault_folder);
@@ -460,6 +465,10 @@ class RolfTourSession final : private TourHost
     bool member_chosen_{};
     std::optional<opengold::UnidentifiedMagic> auto_equip_;
     bool mines_stay_safe_{};
+    // Curse's win opens the training hall first (train_after_win), and the
+    // closing story waits on Continue before it opens.
+    bool trains_after_win_ = true;
+    bool win_training_pending_{};
     std::filesystem::path vault_folder_;
     std::optional<Image> picture_;
     std::optional<unsigned> picture_animation_id_; // The PIC record picture_ begins.
@@ -622,6 +631,9 @@ class RolfTourSession final : private TourHost
     // Waits for Continue on what the snapshot shows, then answers the script's
     // `request` (a DAMAGE or a program's report).
     void await_continue(std::uint64_t request) override;
+    // The game won: `dialogue` shown, its Continue answering the script's
+    // `request` (PROGRAM 8, and Pools of Darkness's and Dark Queen's 1).
+    void announce_win(std::uint64_t request, std::string dialogue);
     // Each arrow attacks a random conscious active member; returns a report line for each.
     [[nodiscard]] std::string shoot_arrows(unsigned arrows, std::string_view missile,
                                            const rules::HazardAttack &arrow) override;

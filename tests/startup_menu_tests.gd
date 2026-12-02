@@ -779,7 +779,8 @@ func check_buck_rogers() -> void:
 		var gameplay: Control = current_scene.get_node("Options/Options/Gameplay/Scroll/Page")
 		require(not gameplay.get_node("Choices/OriginalShops").visible and not gameplay.get_node("Choices/DarknessGazes").visible
 			and not gameplay.get_node("Choices/SecretMines").visible
-			and not gameplay.get_node("Choices/DesignDifficulty").visible and not gameplay.get_node("Choices/RingSpells").visible,
+			and not gameplay.get_node("Choices/DesignDifficulty").visible and not gameplay.get_node("Choices/RingSpells").visible
+			and not gameplay.get_node("Choices/CurseWinTraining").visible,
 			"The other games' options step aside for the ship combat's and the solar map's")
 		require(not gameplay.get_node("Choices/Challenge").is_visible_in_tree()
 			and not gameplay.get_node("Abilities").is_visible_in_tree()
@@ -994,6 +995,16 @@ func check_ua() -> void:
 	require(config.get_value("ring_spells", "UA", "") == "off", "Keeping the ring's spells is saved")
 	ring.select(0)
 	ring.item_selected.emit(0)
+	# Curse's Training after the win (docs/CONFIGURATION.md, win_training):
+	# shown under the original rules, On by default, a choice saved for Curse.
+	var training: OptionButton = current_scene.get_node("GameMenu/Options/Gameplay/Scroll/Page/Choices/CurseWinTraining")
+	require(training.is_visible_in_tree() and training.selected == 0, "Curse's win opens its training by default")
+	training.select(1)
+	training.item_selected.emit(1)
+	config.load(OS.get_environment("OPENGOLD_SETTINGS_FILE"))
+	require(config.get_value("win_training", "CURSE", "") == "off", "Skipping the win's training is saved")
+	training.select(0)
+	training.item_selected.emit(0)
 	await press("GameMenu/Options/Close")
 	await press("GameMenu/Menu/Save")
 	var slots: Window = current_scene.get_node("SaveSlots")

@@ -2365,6 +2365,14 @@ void RolfTourSession::notice(std::string message)
     ++snapshot_.revision;
 }
 
+void RolfTourSession::announce_win(std::uint64_t request, std::string dialogue)
+{
+    snapshot_.dialogue = std::move(dialogue);
+    victory_ = true;
+    snapshot_.game_won = true;
+    await_continue(request);
+}
+
 void RolfTourSession::await_continue(std::uint64_t request)
 {
     damage_request_ = request;
@@ -2392,7 +2400,13 @@ bool RolfTourSession::choose(std::uint64_t ticket, std::size_t choice)
     }
     if (hall_service_.visiting())
     {
-        return hall_service_.choose_at_hall(*this, choice);
+        const bool chosen = hall_service_.choose_at_hall(*this, choice);
+        // Curse's win is won as the party leaves the win's training.
+        if (const auto request = hall_service_.finished_win_training())
+        {
+            announce_win(*request, "You have won.");
+        }
+        return chosen;
     }
     if (vault_service_.visiting())
     {
@@ -2401,6 +2415,13 @@ bool RolfTourSession::choose(std::uint64_t ticket, std::size_t choice)
     if (temple_service_.visiting())
     {
         return temple_service_.choose_at_temple(*this, choice);
+    }
+    if (damage_request_ && std::exchange(win_training_pending_, false))
+    {
+        // The closing story read, Curse's win opens its training.
+        snapshot_.host_dialogue.clear();
+        hall_service_.open_hall_after_win(*this, std::exchange(damage_request_, 0));
+        return true;
     }
     if (damage_request_)
     {
@@ -3941,25 +3962,37 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
             // Curse's win heals and raises every member (eclvm.pas,
             // EclProgram 8), so the party the win banks (WinnerCapture) and
             // plays on with is whole.
-            if (game() == GoldBoxGame::curse_of_the_azure_bonds)
+            const bool curse = game() == GoldBoxGame::curse_of_the_azure_bonds;
+            if (curse)
             {
                 campaign_->restore_every_member();
             }
-            snapshot_.dialogue.clear();
+            std::string story;
             for (const auto &page : town_->closing_story)
             {
-                snapshot_.dialogue += page + "\n\n";
+                story += page + "\n\n";
+            }
+            // Curse's original then opens its training for every class
+            // (TRAIN_MASK FFh) before it offers to save: the closing story
+            // waits on Continue, the hall opens, and the game is won as the
+            // party leaves it (the game's option, on by default).
+            if (curse && trains_after_win_)
+            {
+                snapshot_.dialogue = story + "The party may now train in any class.";
+                win_training_pending_ = true;
+                await_continue(request.id);
+                return true;
             }
             // Curse's ending is its own (WinGame); Pool of Radiance's closing
             // story is followed by OpenGoldBox's line.
-            snapshot_.dialogue +=
-                game() == GoldBoxGame::pool_of_radiance
-                    ? "Tyranthraxus is destroyed, and Phlan is free of him. You have won."
-                : darkness_won ? "Gothmenes has fallen, and Bane's crystal is dust. You have won."
-                               : "You have won.";
-            victory_ = true;
-            snapshot_.game_won = true;
-            await_continue(request.id);
+            announce_win(request.id,
+                         story + (game() == GoldBoxGame::pool_of_radiance
+                                      ? "Tyranthraxus is destroyed, and Phlan is free of him. You "
+                                        "have won."
+                                  : darkness_won
+                                      ? "Gothmenes has fallen, and Bane's crystal is dust. You "
+                                        "have won."
+                                      : "You have won."));
             return true;
         }
         if (game() == GoldBoxGame::treasures_of_the_savage_frontier &&

@@ -879,6 +879,12 @@ void curse_shops_scale_their_prices()
 // Curse's win (ECL6:67 0x93E7, PROGRAM 8) heals and raises every member
 // (eclvm.pas, EclProgram), so the party the win saves at once, which Load
 // game lists as "Winning party", is whole; and play goes on.
+// Curse's win (eclvm.pas, EclProgram 8) heals and raises every member and,
+// as the original does, opens the training hall for every class, a human's
+// change of class included, once the closing story is read; the game is won,
+// and its winners banked, as the party leaves it (the game's Training after
+// the win, on by default). With the option off the game is won at once. Play
+// goes on after either.
 void curse_win_restores_the_party()
 {
     using namespace opengold;
@@ -890,52 +896,80 @@ void curse_win_restores_the_party()
         std::cout << "Curse's files are not here; its win is not played.\n";
         return;
     }
-    auto fixture = curse_fixture(folder);
-    auto &session = fixture->session;
-    auto &party = *fixture->party;
-    const auto slots = party.state().slots;
-    rules::HazardAttack wound{0, 0, 0, 1, {}};
-    wound.automatic = true;
-    (void)party.hazard_attack(slots[0], wound);
-    rules::HazardAttack death{0, 0, 0, party.member(slots[1]).vitals.hit_points + 10, {}};
-    death.automatic = true;
-    (void)party.hazard_attack(slots[1], death);
-    check(party.member(slots[1]).vitals.dead &&
-              party.member(slots[0]).vitals.hit_points < party.hit_point_maximum(slots[0]),
-          "One member is wounded and one dead before the win");
-    test::TourAccess::run_from(session, 67, 0x93E7);
-    for (int n = 0; n < 50 && session.snapshot().phase == TourPhase::running; ++n)
+    for (const bool training : {true, false})
     {
-        session.advance(1.0);
+        auto fixture = curse_fixture(folder);
+        auto &session = fixture->session;
+        auto &party = *fixture->party;
+        session.train_after_win(training);
+        const auto slots = party.state().slots;
+        rules::HazardAttack wound{0, 0, 0, 1, {}};
+        wound.automatic = true;
+        (void)party.hazard_attack(slots[0], wound);
+        rules::HazardAttack death{0, 0, 0, party.member(slots[1]).vitals.hit_points + 10, {}};
+        death.automatic = true;
+        (void)party.hazard_attack(slots[1], death);
+        check(party.member(slots[1]).vitals.dead &&
+                  party.member(slots[0]).vitals.hit_points < party.hit_point_maximum(slots[0]),
+              "One member is wounded and one dead before the win");
+        test::TourAccess::run_from(session, 67, 0x93E7);
+        for (int n = 0; n < 50 && session.snapshot().phase == TourPhase::running; ++n)
+        {
+            session.advance(1.0);
+        }
+        for (const auto id : {slots[0], slots[1]})
+        {
+            check(!party.member(id).vitals.dead &&
+                      party.member(id).vitals.hit_points == party.hit_point_maximum(id),
+                  "The win heals and raises every member");
+        }
+        if (training)
+        {
+            check(!session.snapshot().game_won &&
+                      session.snapshot().phase == TourPhase::awaiting_continue,
+                  "The closing story waits before the training: " + session.snapshot().diagnostic);
+            check(session.continue_dialogue(session.snapshot().continue_ticket),
+                  "The closing story is read");
+            const auto choices = session.snapshot().choices;
+            const auto leave = std::ranges::find(choices, "Leave");
+            check(!session.snapshot().game_won && leave != choices.end() &&
+                      std::ranges::count_if(choices,
+                                            [](const std::string &choice)
+                                            {
+                                                return choice.ends_with(": change class");
+                                            }) > 0,
+                  "The training hall opens for every class, a change of class offered");
+            check(session.choose(session.snapshot().continue_ticket,
+                                 static_cast<std::size_t>(leave - choices.begin())),
+                  "The party leaves the training");
+        }
+        check(session.snapshot().game_won &&
+                  session.snapshot().phase == TourPhase::awaiting_continue,
+              training ? "The game is won as the party leaves the training"
+                       : "With the option off PROGRAM 8 wins the game at once: " +
+                             session.snapshot().diagnostic);
+        const auto creation = original::character_rules(original::default_aging, game);
+        const auto assets = campaign_asset_identity(folder);
+        const auto encode = [&]
+        {
+            return encode_campaign(party, nullptr, assets, game);
+        };
+        WinnerCapture capture;
+        const auto banked = capture.observe(true, false, party.state(), {encode, encode});
+        check(banked.has_value(), "The win is saved at once");
+        const auto saved =
+            decode_campaign(*banked, *creation, party.rule_module(), assets, nullptr);
+        for (const auto id : {slots[0], slots[1]})
+        {
+            const auto loaded = std::ranges::find(saved.party.roster, id, &PartyMember::id);
+            check(loaded != saved.party.roster.end() && !loaded->vitals.dead &&
+                      loaded->vitals.hit_points == party.hit_point_maximum(id),
+                  "The saved win loads with every member healed and raised");
+        }
+        check(session.continue_dialogue(session.snapshot().continue_ticket) &&
+                  session.snapshot().phase != TourPhase::defeated,
+              "Play goes on after the win");
     }
-    check(session.snapshot().game_won && session.snapshot().phase == TourPhase::awaiting_continue,
-          "PROGRAM 8 wins the game: " + session.snapshot().diagnostic);
-    for (const auto id : {slots[0], slots[1]})
-    {
-        check(!party.member(id).vitals.dead &&
-                  party.member(id).vitals.hit_points == party.hit_point_maximum(id),
-              "The win heals and raises every member");
-    }
-    const auto creation = original::character_rules(original::default_aging, game);
-    const auto assets = campaign_asset_identity(folder);
-    const auto encode = [&]
-    {
-        return encode_campaign(party, nullptr, assets, game);
-    };
-    WinnerCapture capture;
-    const auto banked = capture.observe(true, false, party.state(), {encode, encode});
-    check(banked.has_value(), "The win is saved at once");
-    const auto saved = decode_campaign(*banked, *creation, party.rule_module(), assets, nullptr);
-    for (const auto id : {slots[0], slots[1]})
-    {
-        const auto loaded = std::ranges::find(saved.party.roster, id, &PartyMember::id);
-        check(loaded != saved.party.roster.end() && !loaded->vitals.dead &&
-                  loaded->vitals.hit_points == party.hit_point_maximum(id),
-              "The saved win loads with every member healed and raised");
-    }
-    check(session.continue_dialogue(session.snapshot().continue_ticket) &&
-              session.snapshot().phase != TourPhase::defeated,
-          "Play goes on after the win");
     std::cout << "Curse's win restores the party.\n";
 }
 
