@@ -40,6 +40,10 @@ class TempleService
     void open_temple(TownServiceHost &host, std::uint64_t request);
     // The party chose the menu's `choice`.
     bool choose_at_temple(TownServiceHost &host, std::size_t choice);
+    // Whether the menu's `choice` is Gateway's Appraise, which the tour's
+    // AppraisalService serves; the temple's menu returns after it (show_again).
+    [[nodiscard]] bool appraisal_chosen(std::size_t choice) const;
+    void show_again(TownServiceHost &host);
 
     [[nodiscard]] bool visiting() const noexcept
     {
@@ -62,6 +66,7 @@ class TempleService
             beyond_raising, // dead too long or turned to dust, on Hard and above
             confirm,
             back,
+            appraise, // Gateway's temples appraise gems and jewelry
             leave
         };
         Kind kind{};

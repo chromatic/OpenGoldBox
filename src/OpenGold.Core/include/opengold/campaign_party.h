@@ -471,14 +471,20 @@ class CampaignParty
     // The original's DESTROY ITEMS (Curse's opcode 0x40): every item of this
     // original type the party's members carry is gone, cursed or not.
     void destroy_items(std::uint8_t type);
-    // Treasures' FIND NAMED ITEM and TAKE NAMED ITEM: whether a member carries
-    // an item of the original type (0 for any) whose three name words are
-    // these, the first word first (a last word of 0 matches any name); with
-    // `take`, the first such item is gone.
+    // Treasures' FIND NAMED ITEM and TAKE NAMED ITEM, and Gateway's FIND ITEM
+    // and DESTROY ITEMS: whether a member carries an item of the original type
+    // (0 for any) whose three name words are these, the first word first (a
+    // last word of 0 matches any name); with `take`, the first such item is
+    // gone.
     bool find_named_item(std::uint8_t type, std::array<std::uint8_t, 3> words, bool take);
     void set_wealth(Purse wealth);
     // Money a joining character brings; throws if the party purse cannot hold it.
     void add_coins(Coin coin, std::uint32_t count);
+    // Gateway's Appraise (money.pas, AppraiseMenu): one of the purse's gems,
+    // or pieces of jewelry, leaves it, and its value in gold is rolled on the
+    // party's dice: a gem's on a d100 at 10 to 5,000, a piece of jewelry's at
+    // 100 to 11,999. Throws when the purse holds none.
+    [[nodiscard]] unsigned appraise_gem(Coin kind);
     // Each living member gains `amount`, or only `only` when it is given (a
     // duel's champion, as the original's other members stand aside).
     void award_experience(unsigned amount, std::string reward_id, MemberId only = {});

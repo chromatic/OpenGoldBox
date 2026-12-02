@@ -137,9 +137,25 @@ void TempleService::show_temple(TownServiceHost &host, std::vector<Message> noti
                  {spell(offering), {"fee", amount(offering.price_gp)}}},
                 {TempleChoice::Kind::service, 0, offering});
         }
+        // Gateway's temples appraise as its shops do (temple.pas, TempleMainMenu).
+        if (host.game() == GoldBoxGame::gateway_to_the_savage_frontier)
+        {
+            add({"Appraise gems and jewelry", {}}, {TempleChoice::Kind::appraise});
+        }
         add({"Leave", {}}, {TempleChoice::Kind::leave});
     }
     host.show_host_menu(std::move(dialogue), std::move(choices));
+}
+
+bool TempleService::appraisal_chosen(std::size_t choice) const
+{
+    return temple_visit_ && choice < temple_visit_->choices.size() &&
+           temple_visit_->choices[choice].kind == TempleChoice::Kind::appraise;
+}
+
+void TempleService::show_again(TownServiceHost &host)
+{
+    show_temple(host, {});
 }
 
 bool TempleService::choose_at_temple(TownServiceHost &host, std::size_t choice)
@@ -217,6 +233,9 @@ bool TempleService::choose_at_temple(TownServiceHost &host, std::size_t choice)
         visit.member = picked.member;
         show_temple(host, {});
         return true;
+    case TempleChoice::Kind::appraise:
+        // The tour's AppraisalService serves it (appraisal_chosen).
+        return false;
     case TempleChoice::Kind::confirm:
         host.campaign()->temple_service(picked.member, picked.offering.service,
                                         picked.offering.price_gp);
