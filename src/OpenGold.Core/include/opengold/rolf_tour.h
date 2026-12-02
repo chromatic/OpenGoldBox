@@ -161,6 +161,9 @@ class RolfTourSession final : private TourHost
     // closing story is read, and the game is won as the party leaves it;
     // false wins the game at once.
     void train_after_win(bool on) noexcept;
+    // How long a step takes, and a step searching, from the game's settings;
+    // StepTimes' defaults are the original's. It applies from the next step.
+    void step_times(StepTimes times) noexcept;
     // Where the vaults of Secret, Gateway, Pools of Darkness and Treasures
     // keep their contents, from the game's settings (Vaults). It applies
     // from the next visit to a vault on.
@@ -480,6 +483,7 @@ class RolfTourSession final : private TourHost
     // closing story waits on Continue before it opens.
     bool trains_after_win_ = true;
     bool win_training_pending_{};
+    StepTimes step_times_;
     VaultStore vault_store_;
     std::optional<Image> picture_;
     std::optional<unsigned> picture_animation_id_; // The PIC record picture_ begins.

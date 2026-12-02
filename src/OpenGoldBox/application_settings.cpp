@@ -6,6 +6,7 @@
 #include "opengold/game_census.h"
 #include "opengold/game_finder.h"
 #include "opengold/path_text.h"
+#include "opengold/tour_snapshot.h"
 #include "opengold/ua_design.h"
 #include "opengold/vault_service.h"
 #include "godot_game_search.h"
@@ -527,6 +528,54 @@ bool ring_spells_forgotten(opengold::GoldBoxGame game)
 bool save_ring_spells_forgotten(opengold::GoldBoxGame game, bool forgotten)
 {
     return save_game_switch("ring_spells", game, forgotten);
+}
+
+namespace
+{
+// A game's time setting in seconds, `original` unless it is one of `choices`.
+template <std::size_t Count>
+std::chrono::seconds game_time(const char *setting, opengold::GoldBoxGame game,
+                               const std::array<int, Count> &choices, std::chrono::seconds original)
+{
+    Ref<ConfigFile> config;
+    config.instantiate();
+    if (config->load(path()) != OK)
+    {
+        return original;
+    }
+    const std::string folder(opengold::game_folder(game));
+    const Variant value = config->get_value(setting, folder.c_str(), Variant());
+    const auto seconds = static_cast<int>(value);
+    const bool number = value.get_type() == Variant::INT;
+    if (!number || std::find(choices.begin(), choices.end(), seconds) == choices.end())
+    {
+        return original;
+    }
+    return std::chrono::seconds{seconds};
+}
+} // namespace
+
+std::chrono::seconds step_time(opengold::GoldBoxGame game)
+{
+    return game_time("step_time", game, step_time_choices, opengold::por::StepTimes{}.step);
+}
+
+std::chrono::seconds search_step_time(opengold::GoldBoxGame game)
+{
+    return game_time("search_step_time", game, search_step_time_choices,
+                     opengold::por::StepTimes{}.searching);
+}
+
+bool save_step_time(opengold::GoldBoxGame game, std::chrono::seconds time)
+{
+    const std::string folder(opengold::game_folder(game));
+    return save("step_time", folder.c_str(), static_cast<int>(time.count()));
+}
+
+bool save_search_step_time(opengold::GoldBoxGame game, std::chrono::seconds time)
+{
+    const std::string folder(opengold::game_folder(game));
+    return save("search_step_time", folder.c_str(), static_cast<int>(time.count()));
 }
 
 opengold::rules::AreaSpellLimits party_spell_limits()

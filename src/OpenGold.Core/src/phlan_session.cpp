@@ -27,8 +27,11 @@ using namespace host_services;
 // Arrow volleys come from Norris the Gray's hidden kobold archers: each arrow is
 // an attack roll with the SRD 5.2.1 Kobold Warrior's +4 ranged bonus.
 constexpr int hidden_archer_attack_bonus = 4;
-// The time a step takes, which ECL CLOCK also counts in.
-constexpr std::chrono::seconds step_time{6};
+// What ECL CLOCK counts in where it does not read its unit: six seconds, the
+// time a step took before steps took the original's (StepTimes). Pool's
+// original counts minutes, the later games' a unit their second operand names
+// (eclvm.pas, EclClock).
+constexpr std::chrono::seconds clock_command_unit{6};
 // The 256-color engine's PLAY SOUND, a host command only there
 // (docs/games/darkness.md, Scripts).
 constexpr std::uint8_t vga_play_sound_command = 0x2C;
@@ -1386,24 +1389,9 @@ bool RolfTourSession::move_party(ExplorationCommand command)
     }
     if (campaign_ && command == ExplorationCommand::forward)
     {
-        // A step takes a minute in Gateway and the later Krynn games, ten
-        // in Search mode (Gateway's explore.pas, MovePartyForward3D); six
-        // seconds in the others, ten minutes more searching (coab
-        // MovePartyForward).
-        if (game() == GoldBoxGame::death_knights_of_krynn ||
-            game() == GoldBoxGame::dark_queen_of_krynn ||
-            game() == GoldBoxGame::gateway_to_the_savage_frontier)
-        {
-            pass_time(std::chrono::minutes{snapshot_.searching ? 10 : 1});
-        }
-        else
-        {
-            pass_time(step_time);
-            if (snapshot_.searching)
-            {
-                pass_time(std::chrono::minutes{10});
-            }
-        }
+        // The game's settings say how long a step takes; StepTimes' defaults
+        // are the original's.
+        pass_time(snapshot_.searching ? step_times_.searching : step_times_.step);
     }
     bind_pose(pose);
     synchronize_clock();
@@ -3039,7 +3027,7 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         break;
     }
     case 52:
-        // ECL CLOCK: time passes as for arg(0) steps, while a script walks the
+        // ECL CLOCK: arg(0) times six seconds pass, while a script walks the
         // party (the nomad camp's escort, ECL7:17 0x9D37). Curse's,
         // Gateway's, Death Knights' and Dark Queen's give the amount of a
         // clock unit: rounds, minutes, tens of minutes, hours, days (4:
@@ -3062,7 +3050,7 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         }
         else
         {
-            campaign_->advance_time(step_time * arg(0));
+            campaign_->advance_time(clock_command_unit * arg(0));
         }
         reply = character_reply(selected_character_);
         for (const auto &w : clock_reply().writes)

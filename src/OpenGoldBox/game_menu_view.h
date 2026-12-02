@@ -76,6 +76,10 @@ class GameMenuView : public godot::Control
     void keep_quick_selected(std::int64_t index);
     void combat_speed_changed(double value);
     void always_show_position_selected(std::int64_t index);
+    // How long this game's steps take, and its steps in Search mode
+    // (settings::step_time_choices, search_step_time_choices).
+    void step_time_selected(std::int64_t index);
+    void search_step_time_selected(std::int64_t index);
     void original_shops_selected(std::int64_t index);
     // Whether a character brought from Gateway into Treasures keeps its money.
     void treasures_money_selected(std::int64_t index);

@@ -853,7 +853,14 @@ void UaSession::step_to(unsigned x, unsigned y, MapDirection facing)
     step_back_pose_ = snapshot_.pose;
     move_party(x, y, facing);
     ++snapshot_.footsteps;
-    advance_minutes(area_.overland() ? 12 * 60 : (snapshot_.searching ? 10 : 1));
+    if (area_.overland())
+    {
+        advance_minutes(12 * 60);
+    }
+    else
+    {
+        advance_time(snapshot_.searching ? step_times_.searching : step_times_.step);
+    }
     tavern_tales_.clear();
     bash_tried_ = pick_tried_ = false;
     run_step_events(square_event(x, y));
@@ -987,13 +994,19 @@ std::uint8_t UaSession::quest_flag(unsigned number) const
 
 void UaSession::advance_minutes(unsigned minutes)
 {
+    advance_time(std::chrono::minutes(minutes));
+}
+
+void UaSession::advance_time(std::chrono::seconds elapsed)
+{
     if (party_)
     {
-        party_->advance_time(std::chrono::minutes(minutes));
+        party_->advance_time(elapsed);
     }
     else
     {
-        clock_minutes_ += minutes;
+        clock_minutes_ += static_cast<std::uint64_t>(
+            std::chrono::duration_cast<std::chrono::minutes>(elapsed).count());
     }
 }
 

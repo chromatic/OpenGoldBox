@@ -21,6 +21,7 @@
 #include <godot_cpp/core/class_db.hpp>
 #include <algorithm>
 #include <array>
+#include <chrono>
 
 using namespace godot;
 using presentation::required_node;
@@ -40,6 +41,15 @@ constexpr std::array<settings::SoundKind, 2> volume_kinds{settings::SoundKind::e
 // GameMenuView::PartySpellLimit's order.
 constexpr std::array<const char *, 5> party_spell_rows{"DeathLimit", "HurtShare", "HurtChance",
                                                        "FightEndChance", "PartyWeight"};
+
+// Where a time setting stands among its row's choices; the settings only
+// return one of them.
+template <std::size_t Count>
+int choice_index(const std::array<int, Count> &choices, std::chrono::seconds time)
+{
+    const auto found = std::find(choices.begin(), choices.end(), static_cast<int>(time.count()));
+    return static_cast<int>(found - choices.begin());
+}
 } // namespace
 
 void GameMenuView::_bind_methods()
@@ -244,6 +254,11 @@ void GameMenuView::open_options()
         .select(settings::keep_quick() ? 0 : 1);
     required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/AlwaysShowPosition")
         .select(settings::always_show_position() ? 0 : 1);
+    const auto game = application_settings(*this).chosen_game();
+    required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/StepTime")
+        .select(choice_index(settings::step_time_choices, settings::step_time(game)));
+    required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/SearchStepTime")
+        .select(choice_index(settings::search_step_time_choices, settings::search_step_time(game)));
     required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/OriginalShops")
         .select(settings::original_shops(opengold::GoldBoxGame::pool_of_radiance) ? 0 : 1);
     required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/TreasuresMoney")
@@ -393,6 +408,26 @@ void GameMenuView::build_options()
                        presentation::guarded(this, &GameMenuView::game_switch_selected)
                            .bind(static_cast<std::int64_t>(option)));
     }
+    // A step's time and a searching step's, in the order of their settings'
+    // choices; the original's is the one marked.
+    auto &step_time =
+        required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/StepTime");
+    for (const char *choice : {N_("6 seconds"), N_("1 minute, as the original"), N_("2 minutes"),
+                               N_("5 minutes"), N_("10 minutes")})
+    {
+        step_time.add_item(i18n::text(choice));
+    }
+    step_time.connect("item_selected",
+                      presentation::guarded(this, &GameMenuView::step_time_selected));
+    auto &search_step_time =
+        required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/SearchStepTime");
+    for (const char *choice :
+         {N_("1 minute"), N_("10 minutes, as the original"), N_("20 minutes"), N_("30 minutes")})
+    {
+        search_step_time.add_item(i18n::text(choice));
+    }
+    search_step_time.connect("item_selected",
+                             presentation::guarded(this, &GameMenuView::search_step_time_selected));
     // Where the vaults keep their contents, in por::VaultPlace's order.
     auto &vaults =
         required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/Vaults");
@@ -714,6 +749,20 @@ void GameMenuView::secret_mines_selected(std::int64_t index)
 void GameMenuView::curse_win_training_selected(std::int64_t index)
 {
     settings::save_curse_win_training(index == 0);
+}
+
+void GameMenuView::step_time_selected(std::int64_t index)
+{
+    settings::save_step_time(
+        application_settings(*this).chosen_game(),
+        std::chrono::seconds{settings::step_time_choices.at(static_cast<std::size_t>(index))});
+}
+
+void GameMenuView::search_step_time_selected(std::int64_t index)
+{
+    settings::save_search_step_time(application_settings(*this).chosen_game(),
+                                    std::chrono::seconds{settings::search_step_time_choices.at(
+                                        static_cast<std::size_t>(index))});
 }
 
 void GameMenuView::vaults_selected(std::int64_t index)

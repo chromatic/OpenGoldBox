@@ -42,6 +42,8 @@ class ExplorationSession
     virtual bool input(std::uint64_t ticket, std::string_view value) = 0;
     // The original's Search mode: each step searches, and takes longer.
     virtual void set_searching(bool searching) = 0;
+    // How long a step takes, and a step searching (the game's settings).
+    virtual void step_times(por::StepTimes times) = 0;
     // The party camps for a rest of `kind`, as the adventure lets it; false
     // when it may not rest now. A rest the adventure interrupts says so.
     virtual bool camp(RestKind kind) = 0;
@@ -157,6 +159,11 @@ class DaxExplorationSession final : public ExplorationSession
     void set_searching(bool searching) override
     {
         session_.set_searching(searching);
+    }
+
+    void step_times(por::StepTimes times) override
+    {
+        session_.step_times(times);
     }
 
     bool camp(RestKind kind) override

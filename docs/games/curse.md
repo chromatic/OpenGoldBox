@@ -622,8 +622,8 @@ Camp in the side room `(13,6)`, where interruptions are occasional, rather
 than the altar corridor, where they are guaranteed. Reload interrupted
 preparation camps; retained battles still require real victories. At `(12,4)`
 north, cast Bless, Enlarge, Prayer and Haste without intervening Look actions.
-Look costs ten minutes; Search adds ten minutes to even the final six-second
-step, so turn Search off before entering the altar. The actual fight snapshot
+Look costs ten minutes, and a step in Search mode ten minutes in place of a
+step's one, so turn Search off before entering the altar. The actual fight snapshot
 then retains Bless, Prayer and Haste instead of silently expiring them.
 Fireball and holds interrupt Mogion's human casters; the Defoliation wand
 attacks plants.

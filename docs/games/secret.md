@@ -363,7 +363,7 @@ Well, decline other portals until reaching the intended destination.
 
 Use normal movement in the headquarters and Look at `(8,4)` to search with
 the actual key, then open the corridor and bash the locked door from `(8,7)`.
-Search on every step adds ten minutes each time and exhausts short protections.
+A step in Search mode takes ten minutes, not one, and exhausts short protections.
 Memorize fire wards at the safe Well, then cast them with Bless and Prayer
 past the door at `(8,8)`. The entrance confrontation ends near `(1,13)`;
 `(7,9)` is already the next practice-room fight. Stop separately at those

@@ -1034,6 +1034,26 @@ func check_ua() -> void:
 	require(config.get_value("win_training", "CURSE", "") == "off", "Skipping the win's training is saved")
 	training.select(0)
 	training.item_selected.emit(0)
+	# The step times (docs/CONFIGURATION.md, step_time): the original's minute,
+	# ten searching, by default, marked as the original's; a choice is saved
+	# under the game.
+	var step_time: OptionButton = current_scene.get_node("GameMenu/Options/Gameplay/Scroll/Page/Choices/StepTime")
+	var search_step_time: OptionButton = current_scene.get_node("GameMenu/Options/Gameplay/Scroll/Page/Choices/SearchStepTime")
+	require(step_time.is_visible_in_tree() and step_time.selected == 1
+		and step_time.get_item_text(1) == "1 minute, as the original"
+		and search_step_time.selected == 1 and search_step_time.get_item_text(1) == "10 minutes, as the original",
+		"A step takes the original's minute, ten searching, by default")
+	step_time.select(0)
+	step_time.item_selected.emit(0)
+	search_step_time.select(3)
+	search_step_time.item_selected.emit(3)
+	config.load(OS.get_environment("OPENGOLD_SETTINGS_FILE"))
+	require(config.get_value("step_time", "UA", 0) == 6 and config.get_value("search_step_time", "UA", 0) == 1800,
+		"The chosen step times are saved for the game")
+	step_time.select(1)
+	step_time.item_selected.emit(1)
+	search_step_time.select(1)
+	search_step_time.item_selected.emit(1)
 	await press("GameMenu/Options/Close")
 	await press("GameMenu/Menu/Save")
 	var slots: Window = current_scene.get_node("SaveSlots")
