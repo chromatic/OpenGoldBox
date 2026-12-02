@@ -26,6 +26,7 @@ uint64
 list
   string
 uint32
+uint32
 uint64
 map
   uint32

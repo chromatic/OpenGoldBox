@@ -33,6 +33,9 @@ namespace opengold
 // its game lets it keep: its share of `source_wealth` as the save's
 // `player_character` of `player_characters` (Treasures' only when
 // `gateway_money_kept`); a permanent NPC joins in an NPC position with none.
+// A Champions save's bank, `champions_bank_lots` of 100 steel (its 4C33h),
+// comes with its characters into Death Knights' vault, as the original's
+// LoadVault starts a vault with it (PartyState::banked_steel).
 struct SequelArrival
 {
     GoldBoxGame earlier{};
@@ -40,6 +43,7 @@ struct SequelArrival
     Purse source_wealth{};
     std::size_t player_character{}, player_characters{};
     bool gateway_money_kept{};
+    std::uint32_t champions_bank_lots{};
 };
 
 MemberId bring_into_sequel(CampaignParty &party, const PartyMember &member,

@@ -11,6 +11,7 @@
 #include "opengold/campaign_party.h"
 #include "opengold/campaign_save.h"
 #include "opengold/death_knights_import.h"
+#include "opengold/winner_bank.h"
 #include "opengold/original_content.h"
 #include "opengold/music_render.h"
 #include "opengold/training_hall.h"
@@ -877,6 +878,80 @@ void settle(opengold::por::RolfTourSession &session)
     check(session.can_leave(), "The party is free to move again");
 }
 
+// The party, between events, enters Gargath, whose script (36) the keeper's
+// NEW ECL returns to, and asks its bank keeper (ECL1:35 8014h).
+void visit_gargaths_bank(opengold::por::RolfTourSession &bank)
+{
+    using namespace opengold;
+    bank.advance(1);
+    check(bank.can_leave(), "The bank fixture begins between events");
+    const auto maps = test::TourAccess::area_scripts(bank);
+    const auto gargath = std::ranges::find_if(maps,
+                                              [](const auto &entry)
+                                              {
+                                                  return entry.second == 36;
+                                              });
+    check(gargath != maps.end(), "A map is Gargath's");
+    test::TourAccess::enter(bank, gargath->first, {0, 1, por::MapDirection::east});
+    settle(bank);
+    test::TourAccess::run_from(bank, 35, 0x8014);
+    bank.advance(1);
+}
+
+// A Champions save's bank (its 4C33h, lots of 100 steel) comes with its
+// characters into Death Knights (bring_into_sequel), and the new game's vault
+// starts with that steel, as the original's LoadVault starts it when it loads
+// a Champions game.
+void a_champions_bank_starts_the_vault()
+{
+    using namespace opengold;
+    constexpr auto champions = GoldBoxGame::champions_of_krynn;
+    const auto folder = test::installed_game_folder(game);
+    const auto champions_folder = test::installed_game_folder(champions);
+    if (folder.empty() || champions_folder.empty())
+    {
+        std::cout << "The Krynn games' files are not here; no bank is brought.\n";
+        return;
+    }
+    std::shared_ptr<const rules::CharacterRules> champions_creation =
+        original::character_rules(original::Aging::original, champions);
+    CampaignParty champions_party(
+        original::rules_module(load_original_content(champions_folder, champions)),
+        champions_creation);
+    CharacterCreator creator(champions_creation, 94);
+    creator.select(rules::CreationField::race, "krynn_human");
+    creator.select(rules::CreationField::character_class, "fighter");
+    creator.name("Banker");
+    test::walk_original_creation(creator);
+    const auto banker = champions_party.add_pc(creator.create_character());
+
+    std::shared_ptr<const rules::CharacterRules> creation =
+        original::character_rules(original::Aging::original, game);
+    auto party = std::make_shared<CampaignParty>(
+        original::rules_module(load_original_content(folder, game)), creation);
+    (void)bring_into_sequel(*party, champions_party.member(banker),
+                            {.earlier = champions,
+                             .earlier_folder = champions_folder,
+                             .sequel_folder = folder,
+                             .player_characters = 1,
+                             .champions_bank_lots = 7});
+    check(party->state().banked_steel == 700, "The Champions bank's 7 lots come as 700 steel");
+
+    const auto native = load_campaign(folder, game);
+    auto resources = std::make_shared<por::PhlanResources>(*native.resources());
+    por::RolfTourSession bank(por::GeoMap{}, script({0x13}), {}, 0, {}, resources);
+    bank.campaign_party(party);
+    check(party->state().banked_steel == 0, "The new game's vault has taken the steel");
+    visit_gargaths_bank(bank);
+    check(std::ranges::find(bank.snapshot().choices, "Take") != bank.snapshot().choices.end() &&
+              bank.snapshot().dialogue.find("700 steel") != std::string::npos,
+          "The vault starts with the bank's steel: " + bank.snapshot().dialogue);
+    const auto steel = party->state().wealth[4];
+    choose_labelled(bank, "Take");
+    choose_labelled(bank, "Steel");
+    check(party->state().wealth[4] == steel + 700, "And the party takes it");
+}
+
 // Gargath's bank keeper (ECL1:35 801Dh) opens the vault when 4CF8h holds 1,
 // which the original always reads it as (eclmenu.pas, ReadGbvm), so its
 // scripts' bank of 100-steel lots never shows. The vault is the original's
@@ -919,21 +994,7 @@ void gargaths_bank_opens_the_original_vault()
     auto resources = std::make_shared<por::PhlanResources>(*native.resources());
     por::RolfTourSession bank(por::GeoMap{}, script({0x13}), {}, 0, {}, resources);
     bank.campaign_party(party);
-    bank.advance(1);
-    check(bank.can_leave(), "The bank fixture begins between events");
-    // In Gargath, whose script (36) the keeper's NEW ECL returns to.
-    const auto maps = test::TourAccess::area_scripts(bank);
-    const auto gargath = std::ranges::find_if(maps,
-                                              [](const auto &entry)
-                                              {
-                                                  return entry.second == 36;
-                                              });
-    check(gargath != maps.end(), "A map is Gargath's");
-    test::TourAccess::enter(bank, gargath->first, {0, 1, por::MapDirection::east});
-    settle(bank);
-
-    test::TourAccess::run_from(bank, 35, 0x8014);
-    bank.advance(1);
+    visit_gargaths_bank(bank);
     check(bank.snapshot().choices ==
               std::vector<std::string>{"View", "Pool", "Money", "Items", "Exit"},
           "The keeper opens the empty vault, not the bank of 100-steel lots: " +
@@ -1205,6 +1266,7 @@ int main()
         knight_petitions_use_death_knights_high_level_progression();
         actual_champions_winners_keep_their_earned_state();
         gargaths_bank_opens_the_original_vault();
+        a_champions_bank_starts_the_vault();
         installed_records();
         std::cout << "Death Knights record checks passed.\n";
     }

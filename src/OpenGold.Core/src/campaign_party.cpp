@@ -2132,6 +2132,18 @@ void CampaignParty::set_wealth(Purse wealth)
     state_.wealth = wealth;
 }
 
+void CampaignParty::bank_steel(std::uint32_t steel)
+{
+    editable();
+    state_.banked_steel = steel;
+}
+
+std::uint32_t CampaignParty::take_banked_steel()
+{
+    editable();
+    return std::exchange(state_.banked_steel, 0);
+}
+
 void CampaignParty::add_coins(Coin coin, std::uint32_t count)
 {
     editable();

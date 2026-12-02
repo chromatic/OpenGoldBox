@@ -197,6 +197,10 @@ struct PartyState
     PartySlot selected_slot{};
     MemberId leader{};  // Speaks for the party and buys in shops; 0 means the first member.
     Purse wealth{};     // All the party's money; no member carries coins of their own.
+    // The steel a Champions saved game's bank held when its characters came
+    // into Death Knights, 100 for each lot in its 4C33h, which Death Knights'
+    // vault starts with (saveload.pas, LoadVault); 0 once the vault has it.
+    std::uint32_t banked_steel{};
     bool quick_magic{}; // Members on Quick may cast spells.
     std::uint64_t time_minutes{};
     // The minute Detect Magic ends; until then item lists mark magic items.
@@ -477,6 +481,11 @@ class CampaignParty
     // `take`, the first such item is gone.
     bool find_named_item(std::uint8_t type, std::array<std::uint8_t, 3> words, bool take);
     void set_wealth(Purse wealth);
+    // The steel a Champions save's bank held, as its characters come in
+    // (PartyState::banked_steel); and that steel, taken as Death Knights'
+    // vault starts with it, which leaves none.
+    void bank_steel(std::uint32_t steel);
+    [[nodiscard]] std::uint32_t take_banked_steel();
     // Money a joining character brings; throws if the party purse cannot hold it.
     void add_coins(Coin coin, std::uint32_t count);
     // Each living member gains `amount`, or only `only` when it is given (a

@@ -480,8 +480,12 @@ kind (DEVIATIONS.md, "The vault's menu"). The vault keeps no other coin and any 
 is kept with each saved game, as the original's `vault<letter>.dat` is
 (`saveload.pas`), in the save since save version 59. The original starts a
 saved game's vault with 100 steel for each lot its 4C33h holds, the bank a
-*Champions* saved game brings when the original loads it whole; OpenGoldBox
-brings *Champions*' characters, not its saved games, so a vault starts empty.
+*Champions* saved game brings when the original loads it whole. OpenGoldBox
+brings that bank with the characters the party screen's Add brings from a
+*Champions* save (`bring_into_sequel`, `SequelArrival::champions_bank_lots`,
+read from the save's 4C33h; the user, 2026-12-02), and the new game's vault
+starts with its steel. A save that holds no world, as the winning party
+banked at the very moment of the win, has no bank to bring.
 `opengold_death_knights_tests` (`gargaths_bank_opens_the_original_vault`)
 runs the installed keeper, leaves and takes each kind of coin and an item,
 and finds them again after a save is loaded; `opengold_gold_box_games_tests`

@@ -63,6 +63,14 @@ class VaultService
         return vault_visit_.has_value();
     }
 
+    // A new game's vault kept with the saved game starts with `steel`, as
+    // Death Knights' does with a Champions save's bank (saveload.pas,
+    // LoadVault: 100 steel for each lot of its 4C33h).
+    void start_with_steel(std::uint32_t steel) noexcept
+    {
+        saved_vault_.money[static_cast<std::size_t>(Coin::platinum)] = steel;
+    }
+
     // Forgets the visit, as a new run of the tour or a loaded save does.
     void close() noexcept
     {

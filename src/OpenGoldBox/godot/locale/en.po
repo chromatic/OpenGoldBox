@@ -776,23 +776,23 @@ msgstr "Add and Subtract change the hours."
 msgid "Add and Subtract change the minutes."
 msgstr "Add and Subtract change the minutes."
 
-#: src/OpenGoldBox/earlier_game_dialog.cpp:167
+#: src/OpenGoldBox/earlier_game_dialog.cpp:180
 msgid "Add character from Champions of Krynn"
 msgstr "Add character from Champions of Krynn"
 
-#: src/OpenGoldBox/earlier_game_dialog.cpp:179
+#: src/OpenGoldBox/earlier_game_dialog.cpp:192
 msgid "Add character from Countdown to Doomsday"
 msgstr "Add character from Countdown to Doomsday"
 
-#: src/OpenGoldBox/earlier_game_dialog.cpp:147
+#: src/OpenGoldBox/earlier_game_dialog.cpp:160
 msgid "Add character from Curse of the Azure Bonds"
 msgstr "Add character from Curse of the Azure Bonds"
 
-#: src/OpenGoldBox/earlier_game_dialog.cpp:173
+#: src/OpenGoldBox/earlier_game_dialog.cpp:186
 msgid "Add character from Death Knights of Krynn"
 msgstr "Add character from Death Knights of Krynn"
 
-#: src/OpenGoldBox/earlier_game_dialog.cpp:159
+#: src/OpenGoldBox/earlier_game_dialog.cpp:172
 msgid "Add character from Gateway to the Savage Frontier"
 msgstr "Add character from Gateway to the Savage Frontier"
 
@@ -800,11 +800,11 @@ msgstr "Add character from Gateway to the Savage Frontier"
 msgid "Add character from Pool of Radiance"
 msgstr "Add character from Pool of Radiance"
 
-#: src/OpenGoldBox/earlier_game_dialog.cpp:186
+#: src/OpenGoldBox/earlier_game_dialog.cpp:199
 msgid "Add character from Pool of Radiance or Curse"
 msgstr "Add character from Pool of Radiance or Curse"
 
-#: src/OpenGoldBox/earlier_game_dialog.cpp:153
+#: src/OpenGoldBox/earlier_game_dialog.cpp:166
 msgid "Add character from Secret of the Silver Blades"
 msgstr "Add character from Secret of the Silver Blades"
 
@@ -1029,7 +1029,7 @@ msgstr "All general"
 msgid "All races"
 msgstr "All races"
 
-#: src/OpenGoldBox/character_pool_dialog.cpp:151 src/OpenGoldBox/earlier_game_dialog.cpp:496
+#: src/OpenGoldBox/character_pool_dialog.cpp:151 src/OpenGoldBox/earlier_game_dialog.cpp:512
 msgid "All six PC positions are occupied."
 msgstr "All six PC positions are occupied."
 
@@ -1943,7 +1943,7 @@ msgstr "Botany"
 msgid "Both"
 msgstr "Both"
 
-#: src/OpenGoldBox/earlier_game_dialog.cpp:495
+#: src/OpenGoldBox/earlier_game_dialog.cpp:511
 msgid "Both NPC positions are occupied."
 msgstr "Both NPC positions are occupied."
 
@@ -2015,31 +2015,31 @@ msgstr "Breath weapon"
 msgid "Breath weapons"
 msgstr "Breath weapons"
 
-#: src/OpenGoldBox/earlier_game_dialog.cpp:170 src/OpenGoldBox/earlier_game_dialog.cpp:176
+#: src/OpenGoldBox/earlier_game_dialog.cpp:183 src/OpenGoldBox/earlier_game_dialog.cpp:189
 msgid "Brings its earned levels, experience, wounds, spells, surviving items and share of all party money."
 msgstr "Brings its earned levels, experience, wounds, spells, surviving items and share of all party money."
 
-#: src/OpenGoldBox/earlier_game_dialog.cpp:189
+#: src/OpenGoldBox/earlier_game_dialog.cpp:202
 msgid "Brings its levels, experience and items, and 300 platinum; its money stays behind."
 msgstr "Brings its levels, experience and items, and 300 platinum; its money stays behind."
 
-#: src/OpenGoldBox/earlier_game_dialog.cpp:164
+#: src/OpenGoldBox/earlier_game_dialog.cpp:177
 msgid "Brings its levels, experience and the items Treasures knows, and 200 platinum; its money stays behind."
 msgstr "Brings its levels, experience and the items Treasures knows, and 200 platinum; its money stays behind."
 
-#: src/OpenGoldBox/earlier_game_dialog.cpp:163
+#: src/OpenGoldBox/earlier_game_dialog.cpp:176
 msgid "Brings its levels, experience and the items Treasures knows, and its share of the party's platinum, gems and jewelry."
 msgstr "Brings its levels, experience and the items Treasures knows, and its share of the party's platinum, gems and jewelry."
 
-#: src/OpenGoldBox/earlier_game_dialog.cpp:150
+#: src/OpenGoldBox/earlier_game_dialog.cpp:163
 msgid "Brings its levels, experience, spells and items, and its share of all the party's money."
 msgstr "Brings its levels, experience, spells and items, and its share of all the party's money."
 
-#: src/OpenGoldBox/earlier_game_dialog.cpp:156
+#: src/OpenGoldBox/earlier_game_dialog.cpp:169
 msgid "Brings its levels, experience, spells and items, and its share of the party's platinum, gems and jewelry."
 msgstr "Brings its levels, experience, spells and items, and its share of the party's platinum, gems and jewelry."
 
-#: src/OpenGoldBox/earlier_game_dialog.cpp:182
+#: src/OpenGoldBox/earlier_game_dialog.cpp:195
 msgid "Brings its whole record as it was: its level, experience, credits, skills and items."
 msgstr "Brings its whole record as it was: its level, experience, credits, skills and items."
 
@@ -2047,7 +2047,7 @@ msgstr "Brings its whole record as it was: its level, experience, credits, skill
 msgid "Bronze"
 msgstr "Bronze"
 
-#: src/OpenGoldBox/earlier_game_dialog.cpp:494
+#: src/OpenGoldBox/earlier_game_dialog.cpp:510
 msgid "Brought into the party."
 msgstr "Brought into the party."
 
@@ -2717,7 +2717,7 @@ msgstr "Choose Temporary HP\n\nCurrent: {current} — {current_source}\nNew: {of
 msgid "Choose [Enter]"
 msgstr "Choose [Enter]"
 
-#: src/OpenGoldBox/earlier_game_dialog.cpp:168
+#: src/OpenGoldBox/earlier_game_dialog.cpp:181
 msgid "Choose a Champions of Krynn save, then a character to bring into the party."
 msgstr "Choose a Champions of Krynn save, then a character to bring into the party."
 
@@ -2725,15 +2725,15 @@ msgstr "Choose a Champions of Krynn save, then a character to bring into the par
 msgid "Choose a Cleave target, or skip."
 msgstr "Choose a Cleave target, or skip."
 
-#: src/OpenGoldBox/earlier_game_dialog.cpp:180
+#: src/OpenGoldBox/earlier_game_dialog.cpp:193
 msgid "Choose a Countdown to Doomsday save, then a character to bring into the party."
 msgstr "Choose a Countdown to Doomsday save, then a character to bring into the party."
 
-#: src/OpenGoldBox/earlier_game_dialog.cpp:148
+#: src/OpenGoldBox/earlier_game_dialog.cpp:161
 msgid "Choose a Curse of the Azure Bonds save, then a character to bring into the party."
 msgstr "Choose a Curse of the Azure Bonds save, then a character to bring into the party."
 
-#: src/OpenGoldBox/earlier_game_dialog.cpp:174
+#: src/OpenGoldBox/earlier_game_dialog.cpp:187
 msgid "Choose a Death Knights of Krynn save, then a character to bring into the party."
 msgstr "Choose a Death Knights of Krynn save, then a character to bring into the party."
 
@@ -2741,7 +2741,7 @@ msgstr "Choose a Death Knights of Krynn save, then a character to bring into the
 msgid "Choose a Fighting Style"
 msgstr "Choose a Fighting Style"
 
-#: src/OpenGoldBox/earlier_game_dialog.cpp:160
+#: src/OpenGoldBox/earlier_game_dialog.cpp:173
 msgid "Choose a Gateway to the Savage Frontier save, then a character to bring into the party."
 msgstr "Choose a Gateway to the Savage Frontier save, then a character to bring into the party."
 
@@ -2749,7 +2749,7 @@ msgstr "Choose a Gateway to the Savage Frontier save, then a character to bring 
 msgid "Choose a Nick weapon and attack. This uses the Light extra attack for this turn and does not spend your Bonus Action."
 msgstr "Choose a Nick weapon and attack. This uses the Light extra attack for this turn and does not spend your Bonus Action."
 
-#: src/OpenGoldBox/earlier_game_dialog.cpp:187
+#: src/OpenGoldBox/earlier_game_dialog.cpp:200
 msgid "Choose a Pool of Radiance save, or an original game's saved characters, then a character to bring into the party."
 msgstr "Choose a Pool of Radiance save, or an original game's saved characters, then a character to bring into the party."
 
@@ -2757,7 +2757,7 @@ msgstr "Choose a Pool of Radiance save, or an original game's saved characters, 
 msgid "Choose a Push destination, or skip."
 msgstr "Choose a Push destination, or skip."
 
-#: src/OpenGoldBox/earlier_game_dialog.cpp:154
+#: src/OpenGoldBox/earlier_game_dialog.cpp:167
 msgid "Choose a Secret of the Silver Blades save, then a character to bring into the party."
 msgstr "Choose a Secret of the Silver Blades save, then a character to bring into the party."
 
@@ -2769,7 +2769,7 @@ msgstr "Choose a career. Careers in gray are not open to your race."
 msgid "Choose a character and press Create Character."
 msgstr "Choose a character and press Create Character."
 
-#: src/OpenGoldBox/earlier_game_dialog.cpp:417 src/OpenGoldBox/earlier_game_dialog.cpp:461
+#: src/OpenGoldBox/earlier_game_dialog.cpp:432 src/OpenGoldBox/earlier_game_dialog.cpp:477
 msgid "Choose a character to bring into the party."
 msgstr "Choose a character to bring into the party."
 
@@ -7093,11 +7093,11 @@ msgstr "Jetpack"
 msgid "Jewelry"
 msgstr "Jewelry"
 
-#: src/OpenGoldBox/earlier_game_dialog.cpp:491
+#: src/OpenGoldBox/earlier_game_dialog.cpp:507
 msgid "Joins as it was saved: its levels, experience, spells, items and money."
 msgstr "Joins as it was saved: its levels, experience, spells, items and money."
 
-#: src/OpenGoldBox/earlier_game_dialog.cpp:490
+#: src/OpenGoldBox/earlier_game_dialog.cpp:506
 msgid "Joins in an NPC position with its levels, experience and items; it brings no money."
 msgstr "Joins in an NPC position with its levels, experience and items; it brings no money."
 
@@ -8842,23 +8842,23 @@ msgstr "No"
 msgid "No Bonus Actions or Reactions, and a d10 decides what it does each turn. A Wisdom save at the end of each of its turns ends it."
 msgstr "No Bonus Actions or Reactions, and a d10 decides what it does each turn. A Wisdom save at the end of each of its turns ends it."
 
-#: src/OpenGoldBox/earlier_game_dialog.cpp:169
+#: src/OpenGoldBox/earlier_game_dialog.cpp:182
 msgid "No Champions of Krynn game saved under the original rules was found."
 msgstr "No Champions of Krynn game saved under the original rules was found."
 
-#: src/OpenGoldBox/earlier_game_dialog.cpp:181
+#: src/OpenGoldBox/earlier_game_dialog.cpp:194
 msgid "No Countdown to Doomsday game saved under the original rules was found."
 msgstr "No Countdown to Doomsday game saved under the original rules was found."
 
-#: src/OpenGoldBox/earlier_game_dialog.cpp:149
+#: src/OpenGoldBox/earlier_game_dialog.cpp:162
 msgid "No Curse of the Azure Bonds game saved under the original rules was found."
 msgstr "No Curse of the Azure Bonds game saved under the original rules was found."
 
-#: src/OpenGoldBox/earlier_game_dialog.cpp:175
+#: src/OpenGoldBox/earlier_game_dialog.cpp:188
 msgid "No Death Knights of Krynn game saved under the original rules was found."
 msgstr "No Death Knights of Krynn game saved under the original rules was found."
 
-#: src/OpenGoldBox/earlier_game_dialog.cpp:161
+#: src/OpenGoldBox/earlier_game_dialog.cpp:174
 msgid "No Gateway to the Savage Frontier game saved under the original rules was found."
 msgstr "No Gateway to the Savage Frontier game saved under the original rules was found."
 
@@ -8866,11 +8866,11 @@ msgstr "No Gateway to the Savage Frontier game saved under the original rules wa
 msgid "No Gems or Jewelry"
 msgstr "No Gems or Jewelry"
 
-#: src/OpenGoldBox/earlier_game_dialog.cpp:188
+#: src/OpenGoldBox/earlier_game_dialog.cpp:201
 msgid "No Pool of Radiance game saved under the original rules was found."
 msgstr "No Pool of Radiance game saved under the original rules was found."
 
-#: src/OpenGoldBox/earlier_game_dialog.cpp:155
+#: src/OpenGoldBox/earlier_game_dialog.cpp:168
 msgid "No Secret of the Silver Blades game saved under the original rules was found."
 msgstr "No Secret of the Silver Blades game saved under the original rules was found."
 
@@ -8882,7 +8882,7 @@ msgstr "No armor"
 msgid "No character created yet."
 msgstr "No character created yet."
 
-#: src/OpenGoldBox/earlier_game_dialog.cpp:459
+#: src/OpenGoldBox/earlier_game_dialog.cpp:475
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "No characters saved by the original game were found in {folder}."
 msgstr "No characters saved by the original game were found in {folder}."
@@ -11534,11 +11534,11 @@ msgstr "Saved at once; they take effect from the next fight."
 msgid "Saved games"
 msgstr "Saved games"
 
-#: src/OpenGoldBox/earlier_game_dialog.cpp:308
+#: src/OpenGoldBox/earlier_game_dialog.cpp:321
 msgid "Saved in the original Curse of the Azure Bonds"
 msgstr "Saved in the original Curse of the Azure Bonds"
 
-#: src/OpenGoldBox/earlier_game_dialog.cpp:307
+#: src/OpenGoldBox/earlier_game_dialog.cpp:320
 msgid "Saved in the original Pool of Radiance"
 msgstr "Saved in the original Pool of Radiance"
 
@@ -13950,7 +13950,7 @@ msgstr "This part is not present in either pose. Choose another head or body to 
 msgid "This petition is unavailable"
 msgstr "This petition is unavailable"
 
-#: src/OpenGoldBox/earlier_game_dialog.cpp:416
+#: src/OpenGoldBox/earlier_game_dialog.cpp:431
 msgid "This save holds no player characters."
 msgstr "This save holds no player characters."
 
@@ -15205,7 +15205,7 @@ msgstr "Wind Wall (vertical)"
 msgid "Winning party"
 msgstr "Winning party"
 
-#: src/OpenGoldBox/earlier_game_dialog.cpp:300
+#: src/OpenGoldBox/earlier_game_dialog.cpp:313
 msgid "Winning party (banked at the win)"
 msgstr "Winning party (banked at the win)"
 
@@ -16356,7 +16356,7 @@ msgstr "{leader} leads {name}."
 msgid "{left} / {full}"
 msgstr "{left} / {full}"
 
-#: src/OpenGoldBox/earlier_game_dialog.cpp:128
+#: src/OpenGoldBox/earlier_game_dialog.cpp:141
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{member} (NPC)"
 msgstr "{member} (NPC)"
@@ -16371,7 +16371,7 @@ msgstr "{member} repairs a {weapon}."
 msgid "{member} repairs the {system}: {points} points."
 msgstr "{member} repairs the {system}: {points} points."
 
-#: src/OpenGoldBox/earlier_game_dialog.cpp:449
+#: src/OpenGoldBox/earlier_game_dialog.cpp:465
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{member}, saved game {letter}"
 msgstr "{member}, saved game {letter}"
@@ -16416,7 +16416,7 @@ msgstr "{name} / Modifiers"
 msgid "{name} / Saving Throws"
 msgstr "{name} / Saving Throws"
 
-#: src/OpenGoldBox/earlier_game_dialog.cpp:124
+#: src/OpenGoldBox/earlier_game_dialog.cpp:137
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} / {class} / Level {levels}"
 msgstr "{name} / {class} / Level {levels}"

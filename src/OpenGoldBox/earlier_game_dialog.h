@@ -97,6 +97,9 @@ class EarlierGameDialog : public godot::Window
     std::size_t member_index_{};
     // The chosen save's money, which the characters brought in share.
     opengold::Purse source_wealth_{};
+    // A Champions save's bank, lots of 100 steel, which its characters bring
+    // into Death Knights' vault (SequelArrival).
+    std::uint32_t champions_bank_lots_{};
 };
 
 // The game whose characters a campaign of `game` brings across on its party
