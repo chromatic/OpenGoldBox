@@ -437,6 +437,60 @@ void the_overland_is_drawn_from_above()
     check(colours(session.observe_view()) > 8, "Yartar's walls show again");
 }
 
+// Leaving a shop, Gateway's script turns the party round ((facing + 2)
+// DIVIDE 4, the remainder from 7F3Fh), steps it out and turns it back
+// (ECL2:3 82EEh); OpenGoldBox moves it no further. The party bought nothing
+// in Nesme's Palisade Weaponry and stands a square back, facing the door.
+void leaving_a_shop_steps_out_once()
+{
+    using opengold::por::MapDirection;
+    using opengold::por::PartyPose;
+    using opengold::test::TourAccess;
+    const auto folder = gateway_folder();
+    if (folder.empty())
+    {
+        std::cout << "Gateway's files are not here; its shops are not left.\n";
+        return;
+    }
+    auto session = opengold::load_campaign(folder, gateway_game);
+    session.campaign_party(gateway_party(folder));
+    const auto play = [&session]
+    {
+        for (int step = 0; step < 200; ++step)
+        {
+            const auto &snapshot = session.snapshot();
+            if (snapshot.phase == TourPhase::running)
+            {
+                session.advance(1.0);
+            }
+            else if (snapshot.phase == TourPhase::awaiting_continue)
+            {
+                check(session.choose(snapshot.continue_ticket, 0), "The screen goes on");
+            }
+            else
+            {
+                return;
+            }
+        }
+    };
+    play();
+    constexpr PartyPose at_the_door{3, 11, MapDirection::north};
+    TourAccess::enter(session, 3, at_the_door);
+    play();
+    TourAccess::place(session, at_the_door);
+    // The shopkeeper's question; its first answer is yes.
+    TourAccess::run_from(session, 3, 0x88F7);
+    play();
+    check(session.snapshot().phase == TourPhase::shopping,
+          "Palisade Weaponry opens: " + session.snapshot().dialogue);
+    check(session.leave_shop(session.snapshot().continue_ticket), "The party leaves the shop");
+    play();
+    const auto pose = session.snapshot().pose;
+    check(pose == PartyPose{3, 12, MapDirection::north},
+          "The party stands a square back, facing the door: " + std::to_string(pose.x) + "," +
+              std::to_string(pose.y) + " facing " + std::to_string(static_cast<int>(pose.facing)));
+}
+
 } // namespace
 
 int main()
@@ -450,6 +504,7 @@ int main()
         the_opening_reaches_yartar();
         overland_fights_are_on_grass();
         the_overland_is_drawn_from_above();
+        leaving_a_shop_steps_out_once();
         the_ending_wins_the_game();
         std::cout << "Gateway passed.\n";
     }

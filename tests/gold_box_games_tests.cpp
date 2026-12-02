@@ -6949,39 +6949,16 @@ const std::vector<RouteBeat> &gateway_route()
             cleric.expect_cell = script_cell(0x4C93, 1);
             route.push_back(cleric);
         }
-        // Out of the temple and the eastern gate, and overland east to
-        // Silverymoon.
-        walk_passages(route, 3,
-                      {{9, 1, D::east},
-                       {10, 1, D::north},
-                       {10, 15, D::north},
-                       {10, 14, D::north},
-                       {10, 13, D::east},
-                       {11, 12, D::east},
-                       {12, 12, D::north},
-                       {12, 11, D::east},
-                       {13, 11, D::north},
-                       {13, 10, D::north},
-                       {13, 9, D::north},
-                       {13, 8, D::east},
-                       {14, 7, D::east},
-                       {15, 7, D::east}});
-        walk_overland(route, 22,
-                      {{10, 4, D::east},
-                       {11, 2, D::east},
-                       {12, 1, D::east},
-                       {13, 0, D::east},
-                       {14, 15, D::east},
-                       {15, 13, D::east}});
-        walk_overland(route, 23,
-                      {{0, 13, D::east},
-                       {1, 11, D::east},
-                       {2, 9, D::east},
-                       {3, 7, D::east},
-                       {4, 5, D::east},
-                       {5, 4, D::east},
-                       {6, 3, D::east}});
-        route.push_back(step_beat(23, 7, 1, D::south, {"YES"}));
+        // Out of the temple, back through the streets to the dock and
+        // Basanicas Boat Rentals, and by boat up the Surbrin to Silverymoon:
+        // the Rauvin and the mountains cut Silverymoon off from the south on
+        // foot, and the overland's steps pass no deep water without a boat
+        // (ECL6:21 0x8337). Out of the tiny room north of (10,1) the party
+        // stands back at its door, facing it.
+        walk_passages(route, 3, {{9, 1, D::east}, {10, 1, D::north}, {3, 11, D::south}});
+        route.push_back(step_beat(3, 3, 12, D::east, {"YES"}));
+        walk_overland(route, 22, {{15, 2, D::east}});
+        route.push_back(step_beat(23, 6, 2, D::east, {"YES"}));
         // Silverymoon: by the secret door east of the gate to the hidden
         // rooms, the trolls the shouting man torments, and Erek, chained,
         // who joins to rescue Amanitas.
@@ -7002,22 +6979,11 @@ const std::vector<RouteBeat> &gateway_route()
         }
         route.push_back(step_beat(4, 8, 0, D::south));
         route.push_back(step_beat(4, 8, 1, D::west, {"ACCEPT HIM"}));
-        // Back out of the gate and overland south to Everlund.
-        walk_passages(route, 4,
-                      {{7, 1, D::east},
-                       {8, 1, D::north},
-                       {8, 0, D::west},
-                       {7, 0, D::west},
-                       {6, 0, D::west},
-                       {5, 0, D::west},
-                       {4, 0, D::west},
-                       {3, 0, D::west},
-                       {2, 0, D::west},
-                       {1, 0, D::west},
-                       {0, 0, D::west}});
-        walk_overland(route, 23,
-                      {{7, 1, D::north}, {7, 14, D::north}, {7, 11, D::north}, {7, 8, D::north}});
-        route.push_back(step_beat(23, 7, 5, D::west, {"YES"}));
+        // To Moonbridge Boat Rentals, past its sign, and by boat down the
+        // Rauvin to Everlund.
+        walk_passages(route, 4, {{9, 6, D::south}});
+        route.push_back(step_beat(4, 9, 7, D::east, {"YES"}));
+        route.push_back(step_beat(23, 5, 5, D::east, {"YES"}));
         // Everlund: through the streets to the stable, where owlbears guard
         // the secret door to the passage beneath the River Rauvin.
         walk_passages(route, 5,
@@ -7073,24 +7039,7 @@ const std::vector<RouteBeat> &gateway_route()
                        {6, 15, D::east},
                        {7, 15, D::east},
                        {8, 15, D::south}});
-        walk_overland(route, 23,
-                      {{6, 6, D::west},
-                       {5, 4, D::west},
-                       {4, 2, D::west},
-                       {3, 0, D::west},
-                       {2, 15, D::west},
-                       {1, 13, D::west},
-                       {0, 11, D::west}});
-        walk_overland(route, 22,
-                      {{15, 11, D::west},
-                       {14, 9, D::west},
-                       {13, 7, D::west},
-                       {12, 6, D::west},
-                       {11, 4, D::west},
-                       {10, 2, D::west},
-                       {9, 1, D::west},
-                       {8, 0, D::west},
-                       {7, 14, D::west}});
+        walk_overland(route, 23, {{0, 11, D::west}});
         route.push_back(step_beat(22, 6, 12, D::west, {"YES"}));
         // Yartar's Hall of Training. A player would have hunted Nesme's trolls
         // and the wilds for experience by now; the test gives it (a stand-in,
@@ -7155,37 +7104,14 @@ const std::vector<RouteBeat> &gateway_route()
                        {11, 1, D::north},
                        {11, 0, D::north}},
                       true);
-        walk_overland(route, 22,
-                      {{6, 12, D::north},
-                       {6, 9, D::west},
-                       {5, 8, D::west},
-                       {4, 6, D::west},
-                       {3, 4, D::west},
-                       {2, 2, D::west},
-                       {1, 0, D::west},
-                       {0, 14, D::west}});
-        walk_overland(route, 21,
-                      {{15, 14, D::west},
-                       {14, 12, D::west},
-                       {13, 10, D::west},
-                       {12, 8, D::west},
-                       {11, 7, D::west},
-                       {10, 6, D::north},
-                       {10, 3, D::west},
-                       {9, 1, D::west},
-                       {8, 0, D::west},
-                       {7, 15, D::west},
-                       {6, 13, D::south},
-                       {6, 12, D::west}});
-        route.push_back(step_beat(21, 5, 10, D::west, {"YES"}));
+        // The Dessarin's only crossing south of Yartar is the bridge at the
+        // top of the map below (map 25's (1,2)).
+        walk_overland(route, 22, {{6, 15, D::south}});
+        walk_overland(route, 25, {{0, 0, D::north}});
+        walk_overland(route, 22, {{0, 11, D::west}});
+        route.push_back(step_beat(21, 4, 11, D::north, {"YES"}));
         // Out of Neverwinter and north along the coast to Luskan.
         walk_passages(route, 6, {{7, 15, D::south}}, true);
-        walk_overland(route, 21,
-                      {{4, 11, D::north},
-                       {4, 9, D::north},
-                       {4, 6, D::south},
-                       {4, 5, D::west},
-                       {3, 3, D::west}});
         route.push_back(step_beat(21, 2, 1, D::west, {"YES"}));
         // Luskan: through the streets to the bridge to the Hosttower of the Arcane.
         walk_passages(
@@ -7421,68 +7347,21 @@ const std::vector<RouteBeat> &gateway_route()
                        {7, 14, D::south},
                        {7, 15, D::south}},
                       true);
-        walk_overland(route, 21,
-                      {{4, 11, D::north},
-                       {4, 9, D::east},
-                       {5, 7, D::east},
-                       {6, 5, D::east},
-                       {7, 4, D::east},
-                       {8, 3, D::east},
-                       {9, 1, D::east},
-                       {10, 0, D::east},
-                       {11, 14, D::east},
-                       {12, 12, D::east},
-                       {13, 10, D::east},
-                       {14, 8, D::east},
-                       {15, 6, D::east}});
-        walk_overland(route, 22,
-                      {{0, 6, D::east},
-                       {1, 4, D::east},
-                       {2, 2, D::east},
-                       {3, 0, D::east},
-                       {4, 14, D::east},
-                       {5, 13, D::east},
-                       {6, 11, D::east},
-                       {7, 9, D::east},
-                       {8, 7, D::east},
-                       {9, 6, D::east},
-                       {10, 4, D::east},
-                       {11, 2, D::east},
-                       {12, 1, D::east},
-                       {13, 0, D::east},
-                       {14, 15, D::south}});
-        walk_overland(route, 25, {{10, 0, D::east}});
+        walk_overland(route, 21, {{15, 11, D::east}});
+        walk_overland(route, 22, {{4, 15, D::south}});
         route.push_back(step_beat(25, 11, 14, D::east, {"YES"}));
         // Out of Secomber and overland east up the Delimbiyr Vale to Llorkh,
-        // the long way round the Great Desert, as Amanitas bids.
+        // the long way round the Great Desert, as Amanitas bids. The way up
+        // the vale runs through Loudwater: in by its west gate, out by its
+        // east (ECL3:15 0x81D2), the overland's barriers closing the vale
+        // beyond it to all else.
         walk_passages(route, 14, {{0, 13, D::west}}, true);
-        walk_overland(route, 25,
-                      {{11, 14, D::north},
-                       {11, 11, D::east},
-                       {12, 10, D::north},
-                       {12, 7, D::east},
-                       {13, 5, D::east},
-                       {14, 3, D::east},
-                       {15, 1, D::east}});
-        walk_overland(route, 26,
-                      {{0, 1, D::east},
-                       {1, 0, D::east},
-                       {2, 15, D::east},
-                       {3, 13, D::east},
-                       {4, 12, D::east},
-                       {5, 11, D::east},
-                       {6, 10, D::east},
-                       {7, 9, D::east},
-                       {8, 8, D::east},
-                       {9, 6, D::east},
-                       {10, 5, D::east},
-                       {11, 3, D::east},
-                       {12, 1, D::north},
-                       {12, 14, D::east},
-                       {13, 13, D::east}});
+        walk_overland(route, 25, {{15, 10, D::east}});
+        route.push_back(step_beat(26, 4, 10, D::east, {"YES"}));
+        walk_passages(route, 15, {{15, 9, D::east}}, true);
         {
             // Rested before Llorkh, whose shops trap the party into the arena.
-            auto llorkh = step_beat(26, 14, 12, D::north, {"YES"});
+            auto llorkh = step_beat(26, 13, 11, D::east, {"YES"});
             llorkh.rest_first = true;
             llorkh.waiting = false;
             route.push_back(llorkh);
@@ -7560,21 +7439,9 @@ const std::vector<RouteBeat> &gateway_route()
                        {1, 10, D::west},
                        {0, 10, D::west}},
                       true);
-        walk_overland(route, 26,
-                      {{13, 11, D::north},
-                       {13, 9, D::west},
-                       {12, 8, D::west},
-                       {11, 6, D::north},
-                       {11, 3, D::west},
-                       {10, 2, D::west},
-                       {9, 1, D::west},
-                       {8, 0, D::west},
-                       {7, 15, D::north},
-                       {7, 12, D::west},
-                       {6, 10, D::west},
-                       {5, 9, D::west},
-                       {4, 7, D::west},
-                       {3, 5, D::west}});
+        // Back down the vale through Loudwater, east gate to west.
+        route.push_back(step_beat(26, 6, 10, D::west, {"YES"}));
+        walk_passages(route, 15, {{0, 9, D::west}}, true);
         {
             // The party helps the aarakocra beset by giant snakes and
             // shambling mounds. The mounds (armor class -4, engulfing on 1
@@ -7626,38 +7493,20 @@ const std::vector<RouteBeat> &gateway_route()
                        {12, 2, D::east}, {13, 2, D::east}},
                       true);
         route.push_back(step_beat(18, 14, 2, D::east, {"YES"}));
-        walk_overland(route, 26, {{2, 3, D::east}, {3, 2, D::east}, {4, 0, D::north}});
-        walk_overland(route, 23,
-                      {{8, 15, D::east},
-                       {9, 14, D::east},
-                       {10, 12, D::east},
-                       {11, 10, D::east},
-                       {12, 8, D::east},
-                       {13, 6, D::east}});
-        route.push_back(step_beat(23, 14, 4, D::east, {"YES"}));
+        // Overland round the Star Mounts and the Rauvin's mountains to
+        // Sundabar, entered from the east: west of it only the north bank of
+        // the Rauvin reaches it.
+        walk_overland(route, 26, {{0, 3, D::west}});
+        walk_overland(route, 25, {{14, 0, D::north}});
+        walk_overland(route, 23, {{15, 7, D::east}});
+        route.push_back(step_beat(24, 0, 4, D::west, {"YES"}));
         // Sundabar's Temple of Tyr (2,2) raises any the aarakocra's fight
         // cost: its shambling mounds engulf and smother their victims.
         route.push_back({19, 2, 2, D::north, {"raise:dead", "Leave"}});
-        // Out of Sundabar by its west gate, and overland round the mountains
-        // east to Ascore.
-        walk_passages(route, 19, {{0, 10, D::west}}, true);
-        walk_overland(route, 23,
-                      {{14, 4, D::north}, {14, 1, D::north}, {14, 14, D::east}, {15, 12, D::east}});
-        walk_overland(route, 24,
-                      {{0, 12, D::east},
-                       {1, 10, D::east},
-                       {2, 8, D::east},
-                       {3, 6, D::east},
-                       {4, 4, D::east},
-                       {5, 3, D::north},
-                       {5, 0, D::east},
-                       {6, 14, D::east},
-                       {7, 12, D::east},
-                       {8, 10, D::east},
-                       {9, 8, D::east},
-                       {10, 6, D::north},
-                       {10, 4, D::east},
-                       {11, 3, D::east}});
+        // Out of Sundabar by its east gate, the gate to Ascore, which
+        // Vaalgamon's mixed guard holds once the party has the four
+        // statuettes (ECL5:19 0x9506), and overland east to Ascore.
+        walk_passages(route, 19, {{14, 2, D::east}, {15, 2, D::east}}, true);
         // The way down into Ascore is taken by day: at night the cliff's edge is
         // too dark to explore (script 21), and a player camps until morning,
         // the test passing the time. The fights before it run long or short
@@ -11950,6 +11799,40 @@ std::vector<RouteBeat> curse_earned_route(CurseProgress progress)
     return beats;
 }
 
+// Whether a step on Gateway's overland (script 21) from the square `from`
+// towards `side` onto `to` stops the walker: the step needs the open way
+// (barrier 1) on that side of the square it leaves (its GetBarrierType); on
+// foot deep water (terrains 1 and 10) and mountains (6) refuse it (ECL6:21
+// 0x8337); in a boat every step off the water, its crossings and shallows
+// (12, 15, 17) asks whether to abandon the boat. Towns and sites ask whether
+// to enter. The walker plans through none of them.
+bool gateway_overland_blocks(const opengold::por::RolfTourSession &session, unsigned script,
+                             const opengold::por::MapCell &from, unsigned side,
+                             const opengold::por::MapCell &to)
+{
+    constexpr unsigned overland_script = 21, open_way = 1, mountains = 6, first_site = 64;
+    constexpr opengold::por::EclAddress in_boat{0x4CF5};
+    if (session.game() != GoldBoxGame::gateway_to_the_savage_frontier || script != overland_script)
+    {
+        return false;
+    }
+
+    if (from.doors[side] != open_way)
+    {
+        return true;
+    }
+
+    const auto terrain = to.event_number();
+    const bool deep_water = terrain == 1 || terrain == 10;
+    if (session.script_variable(in_boat) != 0)
+    {
+        const bool afloat = deep_water || terrain == 12 || terrain == 15 || terrain == 17;
+        return !afloat;
+    }
+
+    return deep_water || terrain == mountains || terrain >= first_site;
+}
+
 // Replan after each actual step: encounters, doors and scripts may interrupt it.
 // This route never places the party on a target square; scripts own transfers.
 void walk_earned_campaign(opengold::por::RolfTourSession &session, unsigned tx, unsigned ty,
@@ -12151,6 +12034,12 @@ void walk_earned_campaign(opengold::por::RolfTourSession &session, unsigned tx, 
                         continue;
                     }
                     if (blocked_events.contains(session.map().at(x, y).event_number()))
+                    {
+                        continue;
+                    }
+                    if (gateway_overland_blocks(session, script,
+                                                session.map().at(at % columns, at / columns), d,
+                                                session.map().at(x, y)))
                     {
                         continue;
                     }
