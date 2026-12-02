@@ -67,11 +67,12 @@ bool sees(const rules::Battlefield &board, const Fighter &a, const Fighter &b)
 }
 
 // Whether Dispel Evil takes a creature for evil: by its alignment in Curse,
-// by its record's flag in Secret (effhndlr.pas, EffDispelEvil and
-// EffDispelEvilTouch, in its reconstruction).
+// by its record's flag in Secret and Gateway (effhndlr.pas, EffDispelEvil and
+// EffDispelEvilTouch, in their reconstructions).
 bool dispel_evil_takes(const Fighter &f, GoldBoxGame game)
 {
-    if (game == GoldBoxGame::secret_of_the_silver_blades)
+    if (game == GoldBoxGame::secret_of_the_silver_blades ||
+        game == GoldBoxGame::gateway_to_the_savage_frontier)
     {
         return (f.numbers.traits & trait::dispel_evil) != 0;
     }
