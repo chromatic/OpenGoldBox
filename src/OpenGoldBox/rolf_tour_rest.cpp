@@ -32,6 +32,40 @@
 using namespace godot;
 using namespace opengold::por;
 
+namespace
+{
+
+// The lines Gateway's camp opens with: the mission done, else the quest items
+// the party holds; none while it holds none.
+String gateway_quest_lines(const GatewayCampQuest &quest)
+{
+    if (quest.mission_complete)
+    {
+        return i18n::text(N_("The party's mission is accomplished.")) + "\n\n";
+    }
+    if (!quest.ring_of_reversal && quest.statuettes == 0)
+    {
+        return {};
+    }
+    String lines = i18n::text(N_("The party has acquired the...")) + "\n";
+    if (quest.ring_of_reversal)
+    {
+        lines += "    " + i18n::text(N_("Ring of Reversal")) + "\n";
+    }
+    for (const auto &[bit, name] :
+         {std::pair{1U, N_("Eastern statuette")}, std::pair{2U, N_("Western statuette")},
+          std::pair{4U, N_("Northern statuette")}, std::pair{8U, N_("Southern statuette")}})
+    {
+        if ((quest.statuettes & bit) != 0)
+        {
+            lines += "    " + i18n::text(name) + "\n";
+        }
+    }
+    return lines + "\n";
+}
+
+} // namespace
+
 void RolfTourView::setup_rest()
 {
     auto *spells = presentation::setup_spell_dialog(
@@ -334,6 +368,12 @@ void RolfTourView::refresh_rest()
             }
         }
         details = crystals + "\n" + details;
+    }
+    // Gateway's camp names the Ring of Reversal and the statuettes the party
+    // holds, or that its mission is done (camp.pas, CampMainMenu).
+    if (const auto *gateway = dax())
+    {
+        details = gateway_quest_lines(gateway->gateway_camp_quest()) + details;
     }
     presentation::required_node<RichTextLabel>(*w, "Info").set_text(details);
     presentation::required_node<Label>(*w, "Result").set_text(rest_result_);

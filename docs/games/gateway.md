@@ -211,6 +211,40 @@ host, each as Gateway's engine has it:
   reads to choose the next part of the maze (`rules::Encounter::escape_ends_fight`,
   `Snapshot::escape_side`).
 
+## Companions and the camp
+
+What the player sees, as Gateway's engine has it (2026-12-02):
+
+- A companion joins as its record stands, with the record's experience and
+  Hit Points (`saveload.pas`, AddCreatureToParty): Krevish with 3,005
+  experience, Erek with 5,792, Brinshaar with 22,575, Rishpal with 6,108,
+  Jagaerda with 8,195 and Muthtur with 14,379.
+- A script names a member by its place in the party's list, the player
+  characters and then the companions (`eclvm.pas`, EclLoadCharacter;
+  `RolfTourSession::script_member_slot`), so a party of fewer than six
+  player characters still meets every companion's scenes: Krevish leaves
+  when he is down after a fight (ECL2:1 0x9D5F), and the scans for Erek,
+  Brinshaar, Jagaerda, Rishpal and Muthtur find them. The member's place
+  the record shows (2B1h) and the caster SPELL names count the same way.
+- The record a script reads (`eclmenu.pas`, SpecialReadZ1) holds the eight
+  thief skills from A5h, the class levels from C9h (magic-user, cleric,
+  thief, fighter, monk, druid, paladin, ranger, an earlier class's added
+  while it counts again) and the status at 100h: 1 for a member who can act,
+  80h for one who is down, dead or stone. So a thief's Find/Remove Traps
+  finds each map's secret passages in search mode (ECL2:1 0x9C25), its Open
+  Locks opens Ascore's chest (ECL6:20 0x86B4), its level helps it climb the
+  Kraken cell's grating (ECL2:2 0x879F), and Krevish and Brinshaar leave
+  when they are down (ECL2:1 0x9D5F, ECL3:9 0x9B6B).
+- After a won fight each companion who is up takes its record's shares of
+  the coins (byte 248, its low three bits) before the party, and the game
+  says so (`postcbt.pas`, NpcTreasureShare).
+- The camp offers Fix ([ORIGINAL-RULES.md](../ORIGINAL-RULES.md), *Gateway*'s
+  camp's Fix); a party missing no Hit Points is told it has nothing to fix.
+- The camp names the Ring of Reversal (cell 4C21h) and each statuette the
+  party holds (4C27h: the east's, the west's, the north's and the south's),
+  and once the mission is done (4D02h) says so instead (`camp.pas`,
+  CampMainMenu).
+
 ## The ending
 
 Script 28 of disk 6, which Ascore's last fight leads to, tells of the
@@ -297,6 +331,10 @@ rewards, equipment, healing, flags, positions, time and combat victories.
 The fresh full route passes in 135.22s: 67 actual encounters resolved, zero
 retained defeats and the actual Ascore winning event. Evidence is recorded in
 [PLAYABILITY.md](../PLAYABILITY.md).
+
+Since Krevish takes his shares of each won fight's coins (2026-12-02), the
+purse no longer trains everyone at Gundbarg's hall: the route trains the
+clerics first there, then the magic-user, the fighters and Krevish.
 
 Physical travel exposed a movement bug hidden by the older diagnostic's
 placements. On entering the overland, `4CF6` could retain a blocked town

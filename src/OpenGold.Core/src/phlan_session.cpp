@@ -334,6 +334,32 @@ std::vector<std::pair<std::uint16_t, std::uint16_t>> curse_record_cells(const Pa
     return cells;
 }
 
+// The cells of a Gateway member's record that its scripts read beyond Pool
+// of Radiance's (eclmenu.pas, SpecialReadZ1): Curse's, with every class
+// level from C9h, in the order magic-user, cleric, thief, fighter, monk,
+// druid, paladin, ranger (gdconsts.pas, gbClassMap), a human's earlier
+// class's levels added while they count again. The Kraken cell's grating
+// gives a thief, CBh, 4 more to climb (ECL2:2 0x879F); each map's search
+// for secret passages rolls Find/Remove Traps, A7h (ECL2:1 0x9C25); and a
+// fallen companion, 100h at 80h, leaves (Krevish, ECL2:1 0x9D5F).
+std::vector<std::pair<std::uint16_t, std::uint16_t>> gateway_record_cells(const PartyMember &member)
+{
+    using original::ClassSlot;
+    static constexpr std::array record_order{
+        ClassSlot::magic_user, ClassSlot::cleric, ClassSlot::thief,   ClassSlot::fighter,
+        ClassSlot::monk,       ClassSlot::druid,  ClassSlot::paladin, ClassSlot::ranger};
+    constexpr std::uint16_t first_class_level = 0xC9;
+    auto cells = curse_record_cells(member);
+    const auto levels = original::active_class_levels(*member.character.sheet().original);
+    for (std::size_t at = 0; at < record_order.size(); ++at)
+    {
+        cells.emplace_back(
+            static_cast<std::uint16_t>(first_class_level + at),
+            static_cast<std::uint16_t>(levels[static_cast<std::size_t>(record_order[at])]));
+    }
+    return cells;
+}
+
 // The letters of a line of rune glyphs ending at a zero byte. Elvish runes
 // take two glyph tiles a letter, A at tile 0x40 and S on from 0x67; dwarvish
 // runes one tile a letter, A at 0x79 (the Pyramid's NOKNOK, Valjevo's RHODIA).
@@ -694,6 +720,44 @@ void RolfTourSession::add_secret_record(PartySlot slot, EclHostReply &reply) con
                                          : okay;
 }
 
+PartySlot RolfTourSession::script_member_slot(unsigned index) const
+{
+    if (game() != GoldBoxGame::gateway_to_the_savage_frontier || !campaign_)
+    {
+        return PartySlot{index};
+    }
+    const auto &slots = campaign_->state().slots;
+    unsigned listed = 0;
+    for (unsigned place = 0; place < slots.size(); ++place)
+    {
+        if (!slots[place])
+        {
+            continue;
+        }
+        if (listed == index)
+        {
+            return PartySlot{place};
+        }
+        ++listed;
+    }
+    return PartySlot{ecl_scanned_slots};
+}
+
+unsigned RolfTourSession::script_member_index(PartySlot slot) const
+{
+    if (game() != GoldBoxGame::gateway_to_the_savage_frontier || !campaign_)
+    {
+        return slot.index;
+    }
+    const auto &slots = campaign_->state().slots;
+    const auto end = slots.begin() + std::min<std::size_t>(slot.index, slots.size());
+    return static_cast<unsigned>(std::count_if(slots.begin(), end,
+                                               [](MemberId id)
+                                               {
+                                                   return id != MemberId{};
+                                               }));
+}
+
 // Secret's throne room on mine level 6 (ECL2:50) frees Vala as soon as the
 // Lizard King's fight is won: the original's script never asks for the Ring
 // of Tyr, Derf's gift (4C85h at 1), though its words have the ring open her
@@ -872,12 +936,26 @@ EclHostReply RolfTourSession::character_reply(PartySlot slot) const
                 {
                     at(0x17) = static_cast<std::uint16_t>(
                         member.character.sheet().scores[rules::Ability::dexterity]);
+                    if (member.character.sheet().original)
+                    {
+                        for (const auto &[offset, value] : gateway_record_cells(member))
+                        {
+                            at(offset) = value;
+                        }
+                    }
                 }
             }
         }
         if (game() == GoldBoxGame::secret_of_the_silver_blades && slot.index < 8)
         {
             add_secret_record(slot, reply);
+        }
+        // The member's place in the creature list (2B1h and 2B4h), which a
+        // script keeps to load the member again after a scan.
+        for (const auto place : {EclAddress{0x6DB1}, EclAddress{0x6DB4}})
+        {
+            std::ranges::find(reply.writes, game_cell(place), &EclMemoryWrite::address)->value =
+                static_cast<std::uint16_t>(script_member_index(slot));
         }
         // The party's size, which the scripts loop over member by member
         // (Tyranthraxus's vote) and test before a companion joins.
@@ -2656,7 +2734,7 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         // cleared record is not read back into anyone.
         if (arg(0) >= 128 && game() == GoldBoxGame::gateway_to_the_savage_frontier && campaign_)
         {
-            const PartySlot target{static_cast<unsigned>(arg(0) & 127)};
+            const auto target = script_member_slot(static_cast<unsigned>(arg(0) & 127));
             const auto leaving =
                 target.index < 8 ? campaign_->state().slots[target.index] : MemberId{};
             const bool cleared = machine_.variable(game_cell(ecl_character_record)) == 0 &&
@@ -2714,7 +2792,7 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         else
         {
             read_character();
-            selected_character_ = PartySlot{arg(0)};
+            selected_character_ = script_member_slot(arg(0));
             reply = character_reply(selected_character_);
             // LOAD CHARACTER is also used to scan slots. WHO, not that VM
             // cursor, changes the player's chosen party member.
@@ -3047,7 +3125,9 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
                                               slots.begin());
         }
         reply.writes.push_back({address_arg(1), place});
-        reply.writes.push_back({address_arg(2), slot});
+        // The caster as LOAD CHARACTER would name it (EclSpell).
+        reply.writes.push_back(
+            {address_arg(2), static_cast<std::uint16_t>(script_member_index(PartySlot{slot}))});
         break;
     }
     case 54:
@@ -3115,10 +3195,13 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         {
             break;
         }
-        // Secret's NPC joins as its record stands, with its experience and
-        // its Hit Points (AddCreatureToParty): Vala with hers, Sir Deric hurt.
+        // Secret's and Gateway's NPC joins as its record stands, with its
+        // experience and its Hit Points (AddCreatureToParty): Vala with hers,
+        // Sir Deric hurt, Krevish with 3,005 experience.
+        const bool record_standing = game() == GoldBoxGame::secret_of_the_silver_blades ||
+                                     game() == GoldBoxGame::gateway_to_the_savage_frontier;
         const auto standing =
-            original && game() == GoldBoxGame::secret_of_the_silver_blades
+            original && record_standing
                 ? std::optional<CampaignParty::RecordedStanding>{{.experience =
                                                                       original->stored.experience,
                                                                   .hit_points =

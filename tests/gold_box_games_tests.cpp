@@ -7769,6 +7769,11 @@ std::vector<RouteBeat> gateway_earned_route()
             beat.y = 5;
             beat.facing = D::south;
             beat.step = true;
+            // The clerics train first: Krevish's shares of the coins leave
+            // too little for everyone, as a player who trains the healers
+            // first finds.
+            beat.answers = {"YES",       "cleric 4", "cleric 5", "magic_user 6", "paladin 1",
+                            "paladin 2", "ranger 3", "Krevish",  "Leave"};
         }
         else if (beat.map == 11 && beat.x == 10 && beat.y == 3)
         {

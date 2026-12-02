@@ -13,6 +13,7 @@
 #include <array>
 #include <cctype>
 #include <cmath>
+#include <utility>
 
 namespace opengold::por
 {
@@ -855,7 +856,8 @@ bool VgaHost::camp_offers_fix(const TourHost &tour) const
     constexpr std::uint16_t every_step = 1, always = 100;
     const bool fixes = tour.game() == GoldBoxGame::treasures_of_the_savage_frontier ||
                        tour.game() == GoldBoxGame::secret_of_the_silver_blades ||
-                       tour.game() == GoldBoxGame::curse_of_the_azure_bonds;
+                       tour.game() == GoldBoxGame::curse_of_the_azure_bonds ||
+                       tour.game() == GoldBoxGame::gateway_to_the_savage_frontier;
     return fixes && tour.campaign() && tour.can_leave() &&
            (tour.script_machine().variable(tour.game_cell(ecl_rest_interruption_chance)) < always ||
             tour.script_machine().variable(tour.game_cell(ecl_rest_check_interval)) != every_step);
@@ -937,6 +939,20 @@ unsigned VgaHost::camp_crystals(const TourHost &tour) const
                : 0;
 }
 
+GatewayCampQuest VgaHost::gateway_camp_quest(const TourHost &tour) const
+{
+    if (tour.game() != GoldBoxGame::gateway_to_the_savage_frontier)
+    {
+        return {};
+    }
+    constexpr EclAddress ring_of_reversal{0x4C21}, statuettes{0x4C27}, mission_complete{0x4D02};
+    constexpr unsigned every_statuette = 0x0F;
+    const auto &machine = tour.script_machine();
+    return {.mission_complete = machine.variable(mission_complete) != 0,
+            .ring_of_reversal = machine.variable(ring_of_reversal) != 0,
+            .statuettes = machine.variable(statuettes) & every_statuette};
+}
+
 bool VgaHost::camp_crown(TourHost &tour)
 {
     if (!camp_offers_crown(tour))
@@ -977,6 +993,10 @@ VgaHost::FixOutcome VgaHost::fix_party(TourHost &tour, const Dice &dice)
     if (tour.game() == GoldBoxGame::curse_of_the_azure_bonds)
     {
         return curse_fix_party(tour, dice);
+    }
+    if (tour.game() == GoldBoxGame::gateway_to_the_savage_frontier)
+    {
+        return gateway_fix_party(tour, dice);
     }
     using rules::TempleService;
     FixOutcome outcome;
@@ -1370,6 +1390,207 @@ VgaHost::FixOutcome VgaHost::curse_fix_party(TourHost &tour, const Dice &dice)
         if (id && !tour.campaign()->temple_service_helps(id, TempleService::stone_to_flesh))
         {
             healing -= tour.campaign()->restore_hit_points(id, healing);
+        }
+    }
+    return outcome;
+}
+
+VgaHost::FixOutcome VgaHost::gateway_fix_party(TourHost &tour, const Dice &dice)
+{
+    using rules::TempleService;
+    auto &party = *tour.campaign();
+    FixOutcome outcome;
+    const auto members = party.state().slots;
+    // The Hit Points the living members have lost.
+    const auto missing_hit_points = [&]
+    {
+        int missing = 0;
+        for (const auto id : members)
+        {
+            if (id && !party.member(id).vitals.dead)
+            {
+                missing +=
+                    party.hit_point_maximum(id) - std::max(party.member(id).vitals.hit_points, 0);
+            }
+        }
+        return missing;
+    };
+    // A member casts while its status is okay: alive, awake and not stone.
+    const auto standing = [&](MemberId id)
+    {
+        if (!id || !party.member(id).character.sheet().original)
+        {
+            return false;
+        }
+        const auto &vitals = party.member(id).vitals;
+        return !vitals.dead && vitals.hit_points > 0 &&
+               !party.temple_service_helps(id, TempleService::stone_to_flesh);
+    };
+    const auto knows_cure_disease = [&](MemberId id)
+    {
+        const auto number = original::spell_number("cleric:cure_disease", tour.game());
+        const auto &known = party.member(id).character.sheet().original->known_spells;
+        return number && std::ranges::find(known, *number) != known.end();
+    };
+    // Cure Disease's minutes (CureDiseaseTime): 45 for each sick member,
+    // shared among the standing members who know the spell.
+    const auto cure_disease_minutes = [&]
+    {
+        const auto curers = static_cast<unsigned>(
+            std::ranges::count_if(members,
+                                  [&](MemberId id)
+                                  {
+                                      return standing(id) && knows_cure_disease(id);
+                                  }));
+        const auto sick = static_cast<unsigned>(std::ranges::count_if(
+            members,
+            [&](MemberId id)
+            {
+                return id && party.temple_service_helps(id, TempleService::cure_disease);
+            }));
+        return curers == 0 || sick == 0 ? 0U : ((sick - 1) / curers + 1) * 45;
+    };
+    const auto roll = [&dice](unsigned count, int plus)
+    {
+        int total = plus;
+        for (unsigned die = 0; die < count; ++die)
+        {
+            total += static_cast<int>(dice(8)) + 1;
+        }
+        return total;
+    };
+    const auto slots = [](int count)
+    {
+        return static_cast<unsigned>(std::max(count, 0));
+    };
+    // A day of rest gives every living member a Hit Point back
+    // (CheckRestingHeal), counted over the Fix's rests.
+    constexpr unsigned day = 24 * 60;
+    unsigned rested = 0;
+    const auto rest = [&](unsigned minutes)
+    {
+        outcome.interrupted_after = fix_rest(tour, minutes, dice);
+        const auto passed = outcome.interrupted_after.value_or(minutes);
+        for (unsigned days = (rested % day + passed) / day; days > 0; --days)
+        {
+            for (const auto id : members)
+            {
+                if (id && !party.temple_service_helps(id, TempleService::stone_to_flesh))
+                {
+                    (void)party.restore_hit_points(id, 1);
+                }
+            }
+        }
+        rested += passed;
+        return !outcome.interrupted_after;
+    };
+
+    // The Fix rests up to four times while the party is still hurt.
+    constexpr int most_tries = 4;
+    for (int tries = 0; tries < most_tries; ++tries)
+    {
+        const int missing = missing_hit_points();
+        const unsigned curing = cure_disease_minutes();
+        if (missing == 0 && (tries > 0 || curing == 0))
+        {
+            if (tries == 0)
+            {
+                outcome.words.push_back({"The party has nothing to fix.", {}});
+            }
+            return outcome;
+        }
+        // Each cure memorized by a standing member is rolled into the
+        // healing (RollMemorizedCures), and none is spent.
+        int healing = 0;
+        for (const auto id : members)
+        {
+            if (!standing(id))
+            {
+                continue;
+            }
+            for (const auto &spell : party.memorized_spells(id))
+            {
+                healing += spell == "cleric:cure_light_wounds"      ? roll(1, 0)
+                           : spell == "cleric:cure_serious_wounds"  ? roll(2, 1)
+                           : spell == "cleric:cure_critical_wounds" ? roll(3, 3)
+                                                                    : 0;
+            }
+        }
+        // The rest's length (ComputeFixTime), as Curse's, but cut in
+        // proportion to the Hit Points missing, with Cure Disease's time
+        // added; a day's rest where no member has a cure slot.
+        unsigned light = 0, serious = 0, critical = 0, longest = 0, minutes = 0;
+        for (const auto id : members)
+        {
+            if (!standing(id))
+            {
+                continue;
+            }
+            const auto &cleric = party.member(id).character.sheet().original->cleric_slots;
+            const unsigned first = slots(cleric[0]), fourth = slots(cleric[3]),
+                           fifth = slots(cleric[4]);
+            light += first;
+            serious += fourth;
+            critical += fifth;
+            unsigned base = 0;
+            if (first > 0)
+            {
+                base = 240;
+                minutes += 27;
+            }
+            if (fourth + fifth > 0)
+            {
+                base = 360;
+                minutes += fifth > 0 ? 78 : 34;
+            }
+            base += first * 15 + fourth * 60 + fifth * 75;
+            longest = std::max(longest, base);
+        }
+        unsigned length = day;
+        if (longest > 0)
+        {
+            if (minutes > 0 && std::cmp_less(missing, minutes))
+            {
+                longest = longest * static_cast<unsigned>(missing) / minutes;
+            }
+            length = longest + curing;
+        }
+        if (!rest(length))
+        {
+            return outcome;
+        }
+        // After the rest: a standing member who knows Cure Disease cures
+        // every member (CureStatuses), one roll for each cure slot
+        // (RollCureSlots), and the healing spent on the living in the
+        // party's order (HealParty).
+        if (curing > 0)
+        {
+            for (const auto id : members)
+            {
+                if (id && party.temple_service_helps(id, TempleService::cure_disease))
+                {
+                    party.temple_service(id, TempleService::cure_disease, 0);
+                }
+            }
+        }
+        for (unsigned slot = 0; slot < light; ++slot)
+        {
+            healing += roll(1, 0);
+        }
+        for (unsigned slot = 0; slot < serious; ++slot)
+        {
+            healing += roll(2, 1);
+        }
+        for (unsigned slot = 0; slot < critical; ++slot)
+        {
+            healing += roll(3, 3);
+        }
+        for (const auto id : members)
+        {
+            if (id && !party.temple_service_helps(id, TempleService::stone_to_flesh))
+            {
+                healing -= party.restore_hit_points(id, healing);
+            }
         }
     }
     return outcome;

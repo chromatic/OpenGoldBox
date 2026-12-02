@@ -217,6 +217,10 @@ std::optional<CharacterRecord> decode_character(std::span<const std::uint8_t> by
         if (creature)
         {
             creature->game = game;
+            // An NPC's shares of a won fight's coins (postcbt.pas,
+            // NpcTreasureShare, the low three bits of its modified byte).
+            constexpr std::size_t treasure_share = 248;
+            creature->npc_treasure_share = bytes[treasure_share];
         }
         return creature;
     }
