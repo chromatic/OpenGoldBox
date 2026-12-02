@@ -385,8 +385,8 @@ What else the overland changes, as the original has it:
   without; monsters stand 2 squares off, and Parley replaces Advance.
 - Fights there are on grass (its BuildWildernessArena): a river with fords
   by chance on rough ground, trees one or two squares tall, and scattered
-  features, by the class bits of the ground (cell 4CA1h, which nothing sets,
-  so class 0). The terrains (each one's movement cost and `WILDCOM` tile) and
+  features, by the class bits of the ground (cell 4CA1h, which the overland
+  script sets before each fight from its table of terrains, ECL6:21 0x8B62). The terrains (each one's movement cost and `WILDCOM` tile) and
   the 32 grounds' classes are read from the unpacked `GAME.EXE`
   (`gateway_wilderness`). In the original a step onto a terrain costs its
   movement cost, 4 to wade the river (`cbtacts.pas` `CombatMoveCreature`),

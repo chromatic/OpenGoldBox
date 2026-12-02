@@ -58,6 +58,29 @@ Also wrong: `docs/games/gateway.md` says nothing sets cell 4CA1h, the ground
 under an overland fight; the overland script sets it before every fight from
 its terrain table (ECL6:21 0x8B62). The engine reads it, so fights are right.
 
+### Fixed (2026-12-02)
+
+Each fix follows the original (the reconstructed source) and has its own
+test; `docs/games/gateway.md` describes what the player now sees.
+
+- G2–G23 are fixed. G1 (DIVIDE's remainder) is fixed in every game whose
+  original keeps it.
+- Found while fixing: Gateway's other flags in byte 331 (Dispel Evil's evil,
+  a dwarf's and a gnome's foes) and the dwarf's and gnome's defenses against
+  tall creatures now follow its effect handlers, not *Pool of Radiance*'s
+  names; and a TREASURE adds its items to those still waiting for a fight,
+  as EclTreasure does, so Ascore's magic-user's bracers, which no fight
+  follows, come with the next fight's treasure.
+- The user's answers 1–7 and 9 are in, each in `docs/DEVIATIONS.md` where it
+  departs from the original; answer 10's step times are a per-game option.
+- The routes were changed, not the game, where the fixes moved their clocks
+  or purses: the party waits for Uttersea's ship and Ascore's daylight, and
+  trains at Gundbarg in a new order now that companions take their shares.
+
+Left for later (not Gateway's): *Curse* shares G10's and G13's effect
+numbering; *Pool*, *Curse* and *Secret* share G8's companion shares and G9's
+member numbering; a fight's own loot is still listed in file order.
+
 ## By area
 
 ### Yartar, the Kraken Complex, the Purple Rocks, the Kraken Headquarters (A, E, L, M)
