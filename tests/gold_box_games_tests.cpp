@@ -8961,17 +8961,19 @@ std::vector<RouteBeat> treasure_earned_route()
     {
         if (beat.map == 40)
         {
-            // Clear the right-side guard room and barracks from their
-            // near entrances before crossing the inn's guarded anteroom.
+            // Clear the right-side guard room, then the barracks behind it,
+            // from their near entrances before crossing the inn's guarded
+            // anteroom. The shop's door (13,3) opens on the yard north of
+            // them; the barracks (13,7) is reached through the guard room.
             if (beat.x == 4 && beat.y == 4)
-            {
-                beat.x = 13;
-                beat.y = 7;
-            }
-            else if (beat.x == 7 && beat.y == 6)
             {
                 beat.x = 11;
                 beat.y = 4;
+            }
+            else if (beat.x == 7 && beat.y == 6)
+            {
+                beat.x = 13;
+                beat.y = 7;
             }
             else if (beat.x == 2 && beat.y == 7)
             {
@@ -9326,8 +9328,6 @@ std::vector<RouteBeat> treasure_earned_route()
     check(council != beats.end(), "The earned route visits Mirabar's council");
     auto council_protection = RouteBeat{30, 6, 9, D::east, {}};
     council_protection.arrive_only = true;
-    council_protection.rest_first = true;
-    council_protection.rest_for_spells = true;
     council_protection.cure_first = true;
     council_protection.cure_to_full = true;
     council_protection.searching = false;
@@ -9381,9 +9381,20 @@ std::vector<RouteBeat> treasure_earned_route()
     outfit_prisoner.searching = false;
     outfit_prisoner.reload_event = true;
     outfit_prisoner.reloads_until_won = 600;
-    const std::vector<RouteBeat> council_preparation{mirabar_hall,    mirabar_inn,
-                                                     outfit_prisoner, council_protection,
-                                                     council_globe,   council_last_globe};
+    // Mirabar's guards break every camp in its streets (ECL1:30 0x8261): the
+    // party pays for the night at the inn south of the council (7,12), which
+    // it comes to heading north from Siulajia's weapon shop, and prepares
+    // there what the council needs. It stays facing north: a turn or a step
+    // would leave the inn's camp.
+    auto council_inn = RouteBeat{30, 7, 12, D::north, {"YES"}};
+    council_inn.searching = false;
+    council_inn.keep_preparation = true;
+    council_inn.memorize_first_of = council_protection.memorize_first_of;
+    council_inn.ward_memorized = council_protection.ward_each_with;
+    council_inn.ward_members = council_protection.ward_members;
+    const std::vector<RouteBeat> council_preparation{
+        mirabar_hall,       mirabar_inn,   outfit_prisoner,   council_inn,
+        council_protection, council_globe, council_last_globe};
     const auto council_index = static_cast<std::size_t>(council - beats.begin());
     beats.insert(council, council_preparation.begin(), council_preparation.end());
     // A surviving ninth-level cleric prepares and casts Raise Dead after
