@@ -467,9 +467,17 @@ std::shared_ptr<const por::EclProgram> *gateway_script(por::PhlanResources &town
     return &program->second;
 }
 
+// An operand a patch expects: only what is compared. EclOperand's text would
+// make GCC 15 report a dangling pointer in the callers' temporary lists.
+struct ExpectedOperand
+{
+    std::uint8_t tag{};
+    std::uint16_t value{};
+};
+
 // Whether `instruction` is the command `name` with these operands' tags and values.
 bool gateway_command_is(const por::EclInstruction &instruction, std::string_view name,
-                        std::initializer_list<por::EclOperand> operands)
+                        std::initializer_list<ExpectedOperand> operands)
 {
     if (por::ecl_opcode(instruction.opcode, GoldBoxGame::gateway_to_the_savage_frontier).name !=
             name ||
@@ -478,7 +486,7 @@ bool gateway_command_is(const por::EclInstruction &instruction, std::string_view
         return false;
     }
     return std::ranges::equal(instruction.operands, operands,
-                              [](const por::EclOperand &held, const por::EclOperand &expected)
+                              [](const por::EclOperand &held, const ExpectedOperand &expected)
                               {
                                   return held.tag == expected.tag && held.value == expected.value;
                               });
