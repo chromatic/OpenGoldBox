@@ -639,10 +639,10 @@ CreatureCatalog CreatureCatalog::load(const std::filesystem::path &directory, Go
                         equipment.base = (*templates)[item.type];
                         equipment.bonuses = equipment_bonuses(item, equipment.base);
                         equipment.stored = std::move(item);
-                        // A game that renumbers its item types names every
-                        // monster item by its own words, just as its shops do.
+                        // A game that names every item by its words names
+                        // every monster item so, just as its shops do.
                         const bool by_words = item_type_name(equipment.stored.type).empty() ||
-                                              (renumbers_item_types(game) && !item_words.empty());
+                                              (names_every_item(game) && !item_words.empty());
                         if (by_words && equipment.stored.stored_name.empty())
                         {
                             equipment.decoded_name = item_name(equipment.stored, item_words);

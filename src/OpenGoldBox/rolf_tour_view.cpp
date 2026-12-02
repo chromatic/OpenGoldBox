@@ -570,6 +570,8 @@ void RolfTourView::prepare_view()
         .connect("close_requested", presentation::guarded(this, &RolfTourView::close_sheet));
     required_node<Button>(*this, "%LeaveShop")
         .connect("pressed", presentation::guarded(this, &RolfTourView::leave_shop));
+    required_node<Button>(*this, "%Appraise")
+        .connect("pressed", presentation::guarded(this, &RolfTourView::appraise_at_shop));
     required_node<Button>(*this, "%DetectMagic")
         .connect("pressed", presentation::guarded(this, &RolfTourView::detect_treasure_magic));
     connect_solar_map();
@@ -1029,6 +1031,16 @@ void RolfTourView::apply_sound_volume()
 void RolfTourView::look()
 {
     movement(ExplorationCommand::look);
+}
+
+void RolfTourView::appraise_at_shop()
+{
+    if (!dax())
+    {
+        return;
+    }
+    dax_session().appraise_at_shop(session_->snapshot().continue_ticket);
+    refresh();
 }
 
 void RolfTourView::leave_shop()
@@ -2909,6 +2921,8 @@ void RolfTourView::refresh()
     fit_choice_columns();
     // A shop's filter shows in a shop, and lists everything again in the next.
     const bool in_shop = shopping && !treasure;
+    // Gateway's shops appraise gems and jewelry (money.pas, AppraiseMenu).
+    required_node<Button>(*this, "%Appraise").set_visible(in_shop && dax() && dax()->appraises());
     required_node<Control>(*this, "%FilterLabel").set_visible(in_shop);
     required_node<Control>(*this, "%ShopFilter").set_visible(in_shop);
     if (!in_shop && shop_filter_ != all_items_filter)

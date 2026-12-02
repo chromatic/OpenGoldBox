@@ -183,6 +183,310 @@ std::shared_ptr<opengold::CampaignParty> gateway_party(const std::filesystem::pa
     return party;
 }
 
+// The party of gateway_party past the opening, in the inn's room at Yartar,
+// with `gold`, `gems` and `jewelry` in its purse before the scripts read it.
+// Set up where it stays: the session is not moved once it plays.
+struct GatewayFixture
+{
+    std::shared_ptr<opengold::CampaignParty> party;
+    opengold::por::RolfTourSession session;
+};
+
+std::unique_ptr<GatewayFixture> gateway_fixture(const std::filesystem::path &folder,
+                                                std::uint32_t gold = 0, std::uint32_t gems = 0,
+                                                std::uint32_t jewelry = 0)
+{
+    auto party = gateway_party(folder);
+    auto wealth = party->state().wealth;
+    opengold::coins(wealth, opengold::Coin::gold) += gold;
+    opengold::coins(wealth, opengold::Coin::gems) += gems;
+    opengold::coins(wealth, opengold::Coin::jewelry) += jewelry;
+    party->set_wealth(wealth);
+    auto fixture = std::make_unique<GatewayFixture>(
+        GatewayFixture{party, opengold::load_campaign(folder, gateway_game)});
+    auto &session = fixture->session;
+    session.campaign_party(party);
+    for (int step = 0; step < 50 && session.snapshot().phase != TourPhase::completed; ++step)
+    {
+        const auto &opening = session.snapshot();
+        if (opening.phase == TourPhase::awaiting_continue)
+        {
+            (void)session.choose(opening.continue_ticket, 0);
+            continue;
+        }
+        session.advance(1.0);
+    }
+    check(session.can_leave(), "The Gateway fixture's opening ends");
+    return fixture;
+}
+
+// Runs the script on, past its words and piles, until it asks, fights, shops
+// or ends; what it told on the way.
+std::string run_script_on(opengold::por::RolfTourSession &session)
+{
+    std::string told;
+    for (int step = 0; step < 200; ++step)
+    {
+        const auto &snapshot = session.snapshot();
+        if (snapshot.phase == TourPhase::running)
+        {
+            session.advance(1.0);
+        }
+        else if (snapshot.phase == TourPhase::awaiting_continue && snapshot.choices.size() == 1)
+        {
+            told += snapshot.dialogue + "\n";
+            check(session.choose(snapshot.continue_ticket, 0), "The words go on");
+        }
+        else if (snapshot.phase == TourPhase::treasure)
+        {
+            check(session.leave_treasure(snapshot.continue_ticket), "The party leaves the pile");
+        }
+        else
+        {
+            break;
+        }
+    }
+    return told + session.snapshot().dialogue;
+}
+
+// An item of Gateway's type 70 (a jug, necklace, gem or ore) named by one word.
+opengold::por::Equipment type_70_item(std::uint8_t word, std::string name)
+{
+    opengold::por::Equipment item;
+    item.stored.type = 70;
+    item.stored.name_components = {0, 0, word};
+    item.stored.weight = 1;
+    item.decoded_name = std::move(name);
+    return item;
+}
+
+// Whether the member carries an item named `name`.
+bool carries(const opengold::CampaignParty &party, opengold::MemberId id, std::string_view name)
+{
+    const auto items = party.member(id).character.inventory().items();
+    return std::ranges::any_of(items,
+                               [name](const auto &item)
+                               {
+                                   return item.name == name;
+                               });
+}
+
+// Gateway's FIND ITEM and DESTROY ITEMS name an item by its type and its three
+// name words (eclvm.pas EclFindMatchingItem, EclTakeItem). Lhyssich asks for
+// meteorite ore, type 70 like a kept gem (ECL3:6 0x889F): a gem is not the
+// ore, and when the ore is brought DESTROY ITEMS takes the ore alone.
+void find_item_asks_for_the_name_words()
+{
+    const auto folder = gateway_folder();
+    if (folder.empty())
+    {
+        std::cout << "Gateway's files are not here; FIND ITEM is not tried.\n";
+        return;
+    }
+    for (const bool ore : {false, true})
+    {
+        auto fixture = gateway_fixture(folder);
+        auto &party = *fixture->party;
+        const auto first = party.state().slots[0], second = party.state().slots[1];
+        party.take_item(first, type_70_item(101, "Gem"));
+        if (ore)
+        {
+            party.take_item(second, type_70_item(251, "Meteorite Ore"));
+        }
+        opengold::test::TourAccess::run_from(fixture->session, 6, 0x889F);
+        const auto told = run_script_on(fixture->session);
+        if (!ore)
+        {
+            check(told.find("IF YOU BROUGHT ME THE ORE OF A METEORITE") != std::string::npos,
+                  "A gem is not the meteorite ore: " + told.substr(0, 120));
+            check(carries(party, first, "Gem"), "Asking takes nothing");
+            continue;
+        }
+        check(told.find("YOU DID IT AFTER ALL") != std::string::npos,
+              "The ore is found: " + told.substr(0, 120));
+        check(!carries(party, second, "Meteorite Ore") && carries(party, first, "Gem"),
+              "DESTROY ITEMS takes the ore and leaves the gem");
+    }
+}
+
+// Gateway's plain items are named by its own words, as its charhlp.pas
+// PrintItemString names every item: Yartar's weapon shop list (ITEM2 5) has
+// the staff sling, Gateway's type 101, which Pool of Radiance never named.
+// TREASURE puts each item at the head of the list (eclvm.pas EclTreasure), so
+// a shop shows its list last item first: Tuern's weapon shop (ECL4:10 0x8820,
+// ITEM4 5) shows the battle axe first and the staff sling last. Lars Noneck
+// asks twice the value (price level 32, cell 7F6Dh), and an item worth
+// nothing, the sling, is worth 1 gp first (shop.pas).
+void shops_name_order_and_price_their_items()
+{
+    const auto folder = gateway_folder();
+    if (folder.empty())
+    {
+        std::cout << "Gateway's files are not here; its shops are not visited.\n";
+        return;
+    }
+    auto fixture = gateway_fixture(folder, 10000);
+    auto &session = fixture->session;
+    std::string shown;
+    bool staff_sling = false;
+    for (const auto &item : opengold::test::TourAccess::item_list(session, 1, 5))
+    {
+        shown += item.label() + "; ";
+        check(!item.label().starts_with("Item type"),
+              "A plain item is named by Gateway's words: " + shown);
+        staff_sling = staff_sling || item.label() == "Staff Sling";
+    }
+    check(staff_sling, "Yartar's weapon list sells the staff sling: " + shown);
+    opengold::test::TourAccess::run_from(session, 10, 0x8820);
+    (void)run_script_on(session);
+    check(session.snapshot().phase == TourPhase::shopping && !session.shop_stock().empty(),
+          "Lars Noneck's shop opens: " + session.snapshot().diagnostic);
+    const auto &stock = session.shop_stock();
+    check(stock.front().label() == "Battle Axe" && stock.back().label() == "Staff Sling",
+          "The shop shows its list last item first: " + stock.front().label() + " ... " +
+              stock.back().label());
+    check(session.script_variable(opengold::por::EclAddress{0x7F6D}) == 32,
+          "Lars Noneck's price level is 32");
+    bool sling = false;
+    for (std::size_t at = 0; at < stock.size(); ++at)
+    {
+        const std::uint32_t value = std::max<std::uint32_t>(stock[at].stored.value, 1);
+        check(session.shop_price(at) == value * 2,
+              "Level 32 asks twice the value: " + stock[at].label() + " " +
+                  std::to_string(session.shop_price(at)));
+        if (stock[at].label() == "Sling")
+        {
+            sling = true;
+            check(session.shop_price(at) == 2, "A sling worth nothing asks 2 gp");
+        }
+    }
+    check(sling, "The shop sells a sling");
+}
+
+// Gateway's monsters never leave their boulders or the manticore's tail
+// spines after a fight (postcbt.pas DetermineLootExp skips types 87 to 89 and
+// 98).
+void boulders_are_not_loot()
+{
+    const auto folder = gateway_folder();
+    if (folder.empty())
+    {
+        std::cout << "Gateway's files are not here; its loot is not checked.\n";
+        return;
+    }
+    const auto session = opengold::load_campaign(folder, gateway_game);
+    const std::vector<std::uint8_t> thrown{87, 88, 89, 98};
+    const auto loot = opengold::test::TourAccess::loot_of_creatures_carrying(session, thrown);
+    check(!loot.empty(), "Some of Gateway's monsters carry boulders or spines");
+    for (const auto &left : loot)
+    {
+        for (const auto &item : left.items)
+        {
+            check(std::ranges::find(thrown, item.stored.type) == thrown.end(),
+                  "A fight leaves no boulder or spines: " + item.label());
+        }
+    }
+}
+
+// Gateway's shops and temples appraise the party's gems and jewelry
+// (money.pas AppraiseMenu): each is valued when it is appraised, then sold
+// for a fifth of its value in platinum or kept by the buyer as an item named
+// by the word "Gem" or "Jewelry", worth its value.
+void shops_appraise_gems_and_jewelry()
+{
+    const auto folder = gateway_folder();
+    if (folder.empty())
+    {
+        std::cout << "Gateway's files are not here; appraisal is not tried.\n";
+        return;
+    }
+    auto fixture = gateway_fixture(folder, 10000, 2, 1);
+    auto &session = fixture->session;
+    auto &party = *fixture->party;
+    opengold::test::TourAccess::run_from(session, 10, 0x8820);
+    (void)run_script_on(session);
+    check(session.snapshot().phase == TourPhase::shopping, "Lars Noneck's shop opens");
+    check(session.appraises() && session.appraise_at_shop(session.snapshot().continue_ticket),
+          "The shop appraises");
+    const auto choose = [&session](const std::string &label)
+    {
+        const auto &snapshot = session.snapshot();
+        const auto at = std::ranges::find(snapshot.choices, label);
+        check(at != snapshot.choices.end(), "The menu offers " + label + ": " + snapshot.dialogue);
+        check(session.choose(snapshot.continue_ticket,
+                             static_cast<std::size_t>(at - snapshot.choices.begin())),
+              "The party chooses " + label);
+    };
+    check(session.snapshot().dialogue.find("2 gems") != std::string::npos &&
+              session.snapshot().dialogue.find("1 piece of jewelry") != std::string::npos,
+          "The menu counts the gems and jewelry: " + session.snapshot().dialogue);
+    choose("Appraise a gem");
+    const std::string valued = session.snapshot().dialogue;
+    const std::string_view lead = "The gem is valued at ";
+    const auto at = valued.find(lead);
+    check(at != std::string::npos, "The gem is valued: " + valued);
+    const auto value = static_cast<unsigned>(std::stoul(valued.substr(at + lead.size())));
+    check(value == 10 || value == 50 || value == 100 || value == 500 || value == 1000 ||
+              value == 5000,
+          "A gem is worth one of the table's values: " + std::to_string(value));
+    const auto platinum = opengold::coins(party.state().wealth, opengold::Coin::platinum);
+    choose("Sell for " + std::to_string(value / 5) + " pp");
+    check(opengold::coins(party.state().wealth, opengold::Coin::platinum) == platinum + value / 5 &&
+              opengold::coins(party.state().wealth, opengold::Coin::gems) == 1,
+          "The sale pays a fifth of the value in platinum");
+    choose("Appraise a piece of jewelry");
+    check(session.snapshot().dialogue.find("The jewelry is valued at ") != std::string::npos,
+          "The jewelry is valued: " + session.snapshot().dialogue);
+    choose("Keep");
+    check(carries(party, party.selected(), "Jewelry") &&
+              opengold::coins(party.state().wealth, opengold::Coin::jewelry) == 0,
+          "The buyer keeps the jewelry as an item");
+    choose("Back");
+    check(session.snapshot().phase == TourPhase::shopping && !session.shop_stock().empty(),
+          "Back returns to the shop");
+}
+
+// Gateway's temples appraise too (temple.pas, TempleMainMenu): the Temple of
+// Tymora in Yartar (ECL2:1 0x8D21) offers Appraise beside its spells, and
+// Back returns to the temple's menu.
+void temples_appraise_gems()
+{
+    const auto folder = gateway_folder();
+    if (folder.empty())
+    {
+        std::cout << "Gateway's files are not here; a temple's appraisal is not tried.\n";
+        return;
+    }
+    auto fixture = gateway_fixture(folder, 0, 1);
+    auto &session = fixture->session;
+    auto &party = *fixture->party;
+    opengold::test::TourAccess::run_from(session, 1, 0x8D21);
+    (void)run_script_on(session);
+    const auto choose = [&session](const std::string &label)
+    {
+        const auto &snapshot = session.snapshot();
+        const auto at = std::ranges::find(snapshot.choices, label);
+        check(at != snapshot.choices.end(), "The menu offers " + label + ": " + snapshot.dialogue);
+        check(session.choose(snapshot.continue_ticket,
+                             static_cast<std::size_t>(at - snapshot.choices.begin())),
+              "The party chooses " + label);
+    };
+    choose("Appraise gems and jewelry");
+    choose("Appraise a gem");
+    const auto platinum = opengold::coins(party.state().wealth, opengold::Coin::platinum);
+    const auto choices = session.snapshot().choices;
+    check(!choices.empty() && choices.front().starts_with("Sell for "),
+          "The gem may be sold: " + session.snapshot().dialogue);
+    choose(choices.front());
+    check(opengold::coins(party.state().wealth, opengold::Coin::gems) == 0 &&
+              opengold::coins(party.state().wealth, opengold::Coin::platinum) > platinum,
+          "The temple buys the gem");
+    check(session.snapshot().dialogue.find("no gems or jewelry") != std::string::npos,
+          "None are left: " + session.snapshot().dialogue);
+    choose("Back");
+    choose("Leave");
+}
+
 // Gateway's ending: script 28 of disk 6, which Ascore's last fight leads to,
 // tells of the statuettes set in the altar and Vaalgamon's fall, then
 // PROGRAM 8 (its WinGame) shows the closing words from the player's GAME.OVR,
@@ -808,6 +1112,11 @@ int main()
         coins_change_up_into_larger_ones();
         map_refreshes_update_the_movement_barrier();
         the_item_words_are_in_the_game_program();
+        find_item_asks_for_the_name_words();
+        shops_name_order_and_price_their_items();
+        boulders_are_not_loot();
+        shops_appraise_gems_and_jewelry();
+        temples_appraise_gems();
         the_opening_reaches_yartar();
         overland_fights_are_on_grass();
         the_overland_is_drawn_from_above();

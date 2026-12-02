@@ -29,6 +29,7 @@
 #include "opengold/town_service_host.h"
 #include "opengold/hall_service.h"
 #include "opengold/temple_service.h"
+#include "opengold/appraisal_service.h"
 #include "opengold/vault_service.h"
 #include "opengold/shop_service.h"
 #include "opengold/treasure_service.h"
@@ -171,6 +172,12 @@ class RolfTourSession final : private TourHost
     bool input(std::uint64_t ticket, std::string_view value);
     bool buy(std::uint64_t ticket, std::size_t item);
     bool leave_shop(std::uint64_t ticket);
+    // Whether the game's shops and temples appraise gems and jewelry
+    // (Gateway's; AppraisalService).
+    [[nodiscard]] bool appraises() const noexcept;
+    // In a shop that appraises: the appraisal menu opens, and the shop
+    // returns when the party is done.
+    bool appraise_at_shop(std::uint64_t ticket);
     // At a treasure: the selected member takes the pile's `item`. False, with
     // the reason in the diagnostic, when the member can carry no more.
     bool take_treasure(std::uint64_t ticket, std::size_t item);
@@ -433,6 +440,7 @@ class RolfTourSession final : private TourHost
     // The town services, each the session's to forward to.
     HallService hall_service_;
     TempleService temple_service_;
+    AppraisalService appraisal_service_;
     VaultService vault_service_;
     ShopService shop_service_;
     TreasureService treasure_service_;

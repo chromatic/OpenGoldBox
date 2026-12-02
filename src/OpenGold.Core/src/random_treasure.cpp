@@ -765,9 +765,9 @@ std::vector<Equipment> random_treasure(GoldBoxGame game, unsigned count, const D
             item.base = templates[record.type];
         }
         item.bonuses = equipment_bonuses(record, item.base);
-        // A game that renumbers its item types names its items by its words,
-        // not by Pool of Radiance's type names.
-        if (renumbers_item_types(game) && !words.empty())
+        // A game that names every item by its words (names_every_item) names
+        // its treasure so, not by Pool of Radiance's type names.
+        if (names_every_item(game) && !words.empty())
         {
             item.decoded_name = item_name(record, words);
             item.unidentified_name = item_name(record, words, record.hidden_name_words);

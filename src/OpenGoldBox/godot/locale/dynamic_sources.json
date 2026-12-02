@@ -2041,5 +2041,19 @@
   "Who will take {item}?",
   "{name}: {item}",
   "{item} ({game})",
-  "{item} is an item of {game}, which this game cannot take."
+  "{item} is an item of {game}, which this game cannot take.",
+  "Appraise gems and jewelry",
+  "The party has no gems or jewelry.",
+  "The party has a fine collection of:",
+  "1 gem",
+  "{count} gems",
+  "1 piece of jewelry",
+  "{count} pieces of jewelry",
+  "Appraise a gem",
+  "Appraise a piece of jewelry",
+  "The gem is valued at {value} gp.",
+  "The jewelry is valued at {value} gp.",
+  "Sell for {platinum} pp",
+  "Sold for {platinum} pp.",
+  "{name} keeps it."
 ]

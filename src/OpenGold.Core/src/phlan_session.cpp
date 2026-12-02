@@ -2401,8 +2401,29 @@ bool RolfTourSession::choose(std::uint64_t ticket, std::size_t choice)
     {
         return vault_service_.choose_dark_queen_vault(*this, choice);
     }
+    if (appraisal_service_.appraising())
+    {
+        // Done appraising, the party is back in the shop or temple.
+        if (!appraisal_service_.choose(*this, choice))
+        {
+            if (temple_service_.visiting())
+            {
+                temple_service_.show_again(*this);
+            }
+            else
+            {
+                shop_service_.step_back(*this);
+            }
+        }
+        return true;
+    }
     if (temple_service_.visiting())
     {
+        if (temple_service_.appraisal_chosen(choice))
+        {
+            appraisal_service_.open(*this);
+            return true;
+        }
         return temple_service_.choose_at_temple(*this, choice);
     }
     if (damage_request_)
@@ -2606,6 +2627,13 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
     const auto address_arg = [&](unsigned n)
     {
         return request.arguments.at(n).address();
+    };
+    // The three item name words an item search gives after its type, the last
+    // word first, as an item stores them (a last word of 0 matches any name).
+    const auto searched_item_words = [&]
+    {
+        return std::array{static_cast<std::uint8_t>(arg(3)), static_cast<std::uint8_t>(arg(2)),
+                          static_cast<std::uint8_t>(arg(1))};
     };
     // The party's own requests need a campaign party: a session copied without
     // one (detached_copy) refuses them rather than reading none.
@@ -3294,10 +3322,11 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
             {
                 shop_service_.shop_stock() = treasure_service_.take_staged().items;
             }
-            // Secret's and Curse's scripts set the shop's price level first
-            // (SAVE to 7F6Dh).
+            // Secret's, Curse's and Gateway's scripts set the shop's price
+            // level first (SAVE to 7F6Dh).
             const bool priced = game() == GoldBoxGame::secret_of_the_silver_blades ||
-                                game() == GoldBoxGame::curse_of_the_azure_bonds;
+                                game() == GoldBoxGame::curse_of_the_azure_bonds ||
+                                game() == GoldBoxGame::gateway_to_the_savage_frontier;
             const auto price_level =
                 priced ? std::optional<std::uint16_t>{machine_.variable(shop_price_level)}
                        : std::nullopt;
@@ -3553,11 +3582,10 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         // Treasures' FIND and TAKE NAMED ITEM: an item of the type (0 for
         // any) whose name words are these, the last first (a last word of 0
         // matches any name); TAKE takes the first such item from the party.
-        const std::array words{static_cast<std::uint8_t>(arg(3)), static_cast<std::uint8_t>(arg(2)),
-                               static_cast<std::uint8_t>(arg(1))};
         const bool found =
-            campaign_ && campaign_->find_named_item(static_cast<std::uint8_t>(arg(0)), words,
-                                                    op == treasures_take_named_item_command);
+            campaign_ &&
+            campaign_->find_named_item(static_cast<std::uint8_t>(arg(0)), searched_item_words(),
+                                       op == treasures_take_named_item_command);
         if (op == treasures_find_named_item_command)
         {
             reply.conditions = EclConditions{found, !found, false, false, false, false};
@@ -3594,6 +3622,15 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         break;
     }
     case 64:
+        if (game() == GoldBoxGame::gateway_to_the_savage_frontier)
+        {
+            // Gateway's DESTROY ITEMS takes only the first item in the party
+            // of the type with the name words (eclvm.pas EclTakeItem):
+            // Lhyssich's meteorite ore, a type 70 like any necklace.
+            (void)campaign_->find_named_item(static_cast<std::uint8_t>(arg(0)),
+                                             searched_item_words(), true);
+            break;
+        }
         // DESTROY ITEMS (Curse): every item of the type in the party is gone.
         campaign_->destroy_items(static_cast<std::uint8_t>(arg(0)));
         break;
@@ -3687,6 +3724,16 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
     }
     case 50:
     {
+        if (game() == GoldBoxGame::gateway_to_the_savage_frontier && campaign_)
+        {
+            // Gateway's FIND ITEM asks for the type and the name words
+            // (eclvm.pas EclFindMatchingItem): Silverymoon's Banite robes,
+            // Lhyssich's ore.
+            const bool found = campaign_->find_named_item(static_cast<std::uint8_t>(arg(0)),
+                                                          searched_item_words(), false);
+            reply.conditions = EclConditions{found, !found, false, false, false, false};
+            break;
+        }
         const bool found = campaign_ ? party_has_item(*campaign_, arg(0))
                                      : std::any_of(party_.inventory.begin(), party_.inventory.end(),
                                                    [&](const auto &i)
