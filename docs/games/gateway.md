@@ -164,6 +164,11 @@ What the player sees (2026-12-02):
   (`eclvm.pas`, EclTreasure), so a treasure and a shop show their list last
   item first: a weapon shop starts with the battle axe and ends with the
   staff sling.
+- **Treasure waiting for a fight.** A TREASURE's items wait in its list for
+  the next COMBAT, and a later TREASURE adds its own in front of them, its
+  money replacing the first's (`eclvm.pas`, EclTreasure): Ascore's
+  magic-user's bracers (ECL6:20 0x970E), which no fight follows, come with
+  the next fight's treasure.
 - **Prices.** A shop's script sets its price level in cell 7F6Dh, as
   *Curse*'s and *Secret*'s do: 1, 2, 4 and 8 a sixteenth to a half of the
   value, 20h, 40h and 80h twice to eight times, any other the value. Lars

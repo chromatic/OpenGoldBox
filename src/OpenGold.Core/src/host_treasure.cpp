@@ -370,6 +370,14 @@ void RolfTourSession::stage_treasure(const EclRequest &request)
     if (game() == GoldBoxGame::gateway_to_the_savage_frontier)
     {
         std::ranges::reverse(loot.items);
+        // The items still waiting for a COMBAT stay in its list behind the
+        // new ones; only the money is the new TREASURE's. Ascore's magic-user
+        // leaves his bracers so (ECL6:20 0x970E), handed out by the next fight.
+        if (treasure_service_.staged())
+        {
+            auto waiting = treasure_service_.take_staged();
+            std::ranges::move(waiting.items, std::back_inserter(loot.items));
+        }
         for (std::size_t at = 0; at < loot.items.size(); ++at)
         {
             loot.items[at].index = at;
