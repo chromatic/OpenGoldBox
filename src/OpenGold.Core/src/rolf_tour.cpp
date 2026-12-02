@@ -727,6 +727,11 @@ void RolfTourSession::train_after_win(bool on) noexcept
     trains_after_win_ = on;
 }
 
+void RolfTourSession::step_times(StepTimes times) noexcept
+{
+    step_times_ = times;
+}
+
 void RolfTourSession::keep_vaults(VaultStore store)
 {
     vault_store_ = std::move(store);

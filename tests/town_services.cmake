@@ -16,8 +16,11 @@ foreach(variable HOME APPDATA XDG_DATA_HOME)
 endforeach()
 set(ENV{OPENGOLD_SETTINGS_FILE} "${WORK}/home/settings.cfg")
 # The shops as their data/shops records describe them: Original shops off
-# (rogue_shop_tests checks the original's stock).
-file(WRITE "${WORK}/home/settings.cfg" "[original_shops]\nPOOLRAD=\"off\"\n")
+# (rogue_shop_tests checks the original's stock). A step takes six seconds,
+# not the original's minute, so the temple's patients are still blind and
+# poisoned, conditions of a minute, once they have stepped in.
+file(WRITE "${WORK}/home/settings.cfg"
+     "[original_shops]\nPOOLRAD=\"off\"\n\n[step_time]\nPOOLRAD=6\n")
 set(ENV{OPENGOLD_LANG} en)
 execute_process(
     COMMAND "${CMAKE_COMMAND}" "-DGODOT=${GODOT}" "-DPROJECT=${PROJECT}"

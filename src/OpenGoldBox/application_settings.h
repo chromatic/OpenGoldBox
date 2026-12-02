@@ -5,6 +5,8 @@
 #include "opengold/ua_design.h"
 #include <godot_cpp/variant/string.hpp>
 #include <godot_cpp/variant/packed_string_array.hpp>
+#include <array>
+#include <chrono>
 #include <filesystem>
 #include <map>
 #include <optional>
@@ -133,6 +135,15 @@ bool save_original_movement(opengold::GoldBoxGame game, bool on);
 // (rules::RulesModule::forget_spells_past_worn_slots).
 bool ring_spells_forgotten(opengold::GoldBoxGame game);
 bool save_ring_spells_forgotten(opengold::GoldBoxGame game, bool forgotten);
+// [step_time] and [search_step_time], by game folder: how long a step takes,
+// and a step in Search mode, in seconds, one of the choices below. Unset or
+// any other value, the original's (opengold::por::StepTimes).
+inline constexpr std::array<int, 5> step_time_choices{6, 60, 120, 300, 600};
+inline constexpr std::array<int, 4> search_step_time_choices{60, 600, 1200, 1800};
+[[nodiscard]] std::chrono::seconds step_time(opengold::GoldBoxGame game);
+[[nodiscard]] std::chrono::seconds search_step_time(opengold::GoldBoxGame game);
+bool save_step_time(opengold::GoldBoxGame game, std::chrono::seconds time);
+bool save_search_step_time(opengold::GoldBoxGame game, std::chrono::seconds time);
 // [party_spell_ai]: the player's limits on the area spells a computer-run
 // party member casts under the original rules (rules::AreaSpellLimits), the
 // same for every game. death_limit, hurt_share, hurt_chance and

@@ -184,6 +184,8 @@ class RolfTourView : public godot::Control
     [[nodiscard]] static std::optional<opengold::UnidentifiedMagic> auto_equip_setting();
     // A design plays the difficulty as the Options screen sets it.
     void apply_design_difficulty();
+    // How long the game's steps take, from its settings (step_time).
+    void apply_step_times();
     std::shared_ptr<opengold::CampaignParty> campaign_;
     std::array<godot::Ref<godot::ImageTexture>, 3> sprites_;
     godot::Ref<godot::ImageTexture> wall_view_;

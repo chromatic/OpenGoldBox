@@ -41,7 +41,9 @@ clears area-local flags through the VM and schedules slot 4 followed by slot 1.
 Camp exposes the pre-camp entry and the supported interruption/recovery paths.
 This is a bounded adapter policy, not a verified reproduction of every DOS
 main-loop detail. Recovery advances the campaign clock and ECL time fields. In
-the game, a forward step also advances six seconds and combat advances the
+the game, a forward step also advances the game's step time (a minute, ten
+in search mode, as the original, unless the Options screen sets another;
+[CONFIGURATION.md](CONFIGURATION.md)) and combat advances the
 clock by its elapsed time ([status effects](STATUS-EFFECTS.md)); this standalone
 tour advances time only for recovery.
 

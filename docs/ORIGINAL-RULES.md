@@ -25,6 +25,10 @@ The user decided these on 2026-11-11 and 2026-11-12:
   both; see [Difficulty](#difficulty).
 - **Look takes ten minutes** in every game, as each original's map menu
   L does (AdvanceTime(1, 2)), asked for on 2026-11-14.
+- **A step takes a minute, ten in search mode,** in every game, as each
+  original's does (explore.pas MovePartyForward3D, AdvanceTime(1, 1) or
+  (1, 2)); the Options screen sets other times per game (the user,
+  2026-12-02; [CONFIGURATION.md](CONFIGURATION.md)).
 - **Obvious bugs in the original are fixed, not kept.** Since 2026-11-14 an
   obvious one is fixed without asking first, listed in [Bugs](#bugs-in-the-original) and told
   to the user; one that may not be a bug, or has more than one fair fix, is

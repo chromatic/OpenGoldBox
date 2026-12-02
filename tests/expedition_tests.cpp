@@ -3125,8 +3125,8 @@ void rest_at_inn(Expedition &trip)
     step(town, party, 2, inn_answer(false, ""));
     check(town.snapshot().dialogue == "THEN YOU MUST LEAVE." && party_purse(*party) == start &&
               party->state().roster[0].vitals == before.roster[0].vitals &&
-              party->state().time_minutes - before.time_minutes < 1,
-          "Declining the quote costs nothing and grants no rest");
+              party->state().time_minutes - before.time_minutes == 1,
+          "Declining the quote costs nothing and grants no rest, only the step's minute");
     leave_inn();
 
     // A party worth less than one platinum (9 gp 9 sp) is refused by the script.
@@ -3137,8 +3137,9 @@ void rest_at_inn(Expedition &trip)
     step(town, party, 2, inn_answer(true, "Cora"));
     check(town.snapshot().dialogue == "YOU DON'T HAVE ENOUGH PLATINUM." &&
               party_purse(*party) == unpaid && town.snapshot().payments.empty() &&
-              party->state().time_minutes - before.time_minutes < 1,
-          "An unaffordable stay is refused with the purse unchanged");
+              party->state().time_minutes - before.time_minutes == 1,
+          "An unaffordable stay is refused with the purse unchanged, only the step's minute "
+          "passing");
     leave_inn();
 
     party->set_wealth(savings);
@@ -5214,6 +5215,18 @@ void play_nomad_camp(Expedition &trip)
     travel_to(town, party, 12, 11, prefer({"ENTER"}));
     check(town.snapshot().area_id == 17 && !town.snapshot().overland,
           "The nomads' camp is a 3D area of its own");
+    // Steps take the original's minute: the party rests at the camp's edge
+    // to meet the headman in the morning, before hour 14, when the feast
+    // is that night (ECL7:17 0xA422).
+    rest_until(
+        town, party,
+        [&]
+        {
+            const auto hour = town.script_variable(por::EclAddress{0x49C9});
+            return hour >= 6 && hour < 12;
+        },
+        "The party rests at the camp's edge until morning");
+    keep_rest_choices(*party);
     // The nomads are met in peace; the kobolds are fought.
     const Answer guest = [](const por::TourSnapshot &s)
     {
@@ -9838,7 +9851,8 @@ void write_town_service_fixtures(const std::filesystem::path &directory,
         };
     };
     // Blindness and venom last a minute, the longest of their kinds, so the
-    // party still has them one step later (a step takes six seconds).
+    // party still has them one step later (the check sets a step to six
+    // seconds, tests/town_services.cmake).
     static constexpr fx::RepeatingSave unshakable{.dc = 38, .first_save_ms = fx::round_ms};
     const auto blind = [](fx::EffectState &effects)
     {

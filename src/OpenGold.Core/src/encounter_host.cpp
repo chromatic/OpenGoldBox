@@ -688,12 +688,13 @@ bool EncounterHost::resolve_combat(TourHost &tour, const rules::Snapshot &result
                 }
             }
             // What the monsters still on the field used of their gear is gone
-            // from the loot (DIFF-1).
+            // from the loot (DIFF-1). A member charmed onto their side keeps
+            // its own gear.
             std::vector<SpentGear> spent;
             for (const auto &unit : result.combatants)
             {
-                if (unit.side == rules::Side::opposition && !unit.fled &&
-                    !unit.item_uses_left.empty())
+                if (unit.side == rules::Side::opposition && enemies.contains(unit.id) &&
+                    !unit.fled && !unit.item_uses_left.empty())
                 {
                     SpentGear gear{staged_records_.at(unit.id - 1000), {}};
                     for (const auto &[item, left] : unit.item_uses_left)

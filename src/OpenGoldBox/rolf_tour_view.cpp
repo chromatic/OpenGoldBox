@@ -727,6 +727,7 @@ void RolfTourView::restart()
                     presentation::path_from_godot(settings.game_folder(settings.chosen_game())),
                     presentation::path_from_godot(settings.design_folder()))));
             apply_design_difficulty();
+            apply_step_times();
             session_->campaign_party(campaign_);
         }
         else
@@ -755,6 +756,7 @@ void RolfTourView::restart()
             campaign.keep_mines_safe(settings::secret_mines_stay_safe());
             campaign.train_after_win(settings::curse_win_training());
             campaign.keep_vaults(vault_store(settings));
+            apply_step_times();
             if (pool_of_radiance)
             {
                 use_shop_data(settings, campaign);
@@ -982,6 +984,15 @@ void RolfTourView::apply_design_difficulty()
     }
 }
 
+void RolfTourView::apply_step_times()
+{
+    if (session_)
+    {
+        const auto game = application_settings(*this).chosen_game();
+        session_->step_times({settings::step_time(game), settings::search_step_time(game)});
+    }
+}
+
 void RolfTourView::apply_settings()
 {
     if (campaign_)
@@ -1001,6 +1012,7 @@ void RolfTourView::apply_settings()
     const bool showed_position = always_show_position_;
     always_show_position_ = settings::always_show_position();
     apply_design_difficulty();
+    apply_step_times();
     // The solar map's options show at once (rolf_tour_solar_map.cpp), and so
     // do the position and the area map.
     if (on_solar_map() || showed_position != always_show_position_)

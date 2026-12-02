@@ -30,6 +30,7 @@
 #include <set>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <vector>
 
 namespace
@@ -2266,6 +2267,31 @@ void the_kits_monsters_and_events_play_as_the_kit_has_them(const std::filesystem
         player.play();
     }
     check(player.heard("A DRAFT CHILLS THE PARTY."), "The third step brings the draft");
+    // A step takes the kit's minute, ten searching (move.c, move_forward),
+    // until the game's settings say otherwise.
+    const auto milliseconds = [&party]
+    {
+        return party->state().time_minutes * 60000 + party->state().subminute_milliseconds;
+    };
+    const opengold::por::StepTimes chosen{std::chrono::seconds{6}, std::chrono::minutes{20}};
+    for (const auto &[set, searching, takes_ms] :
+         {std::tuple{false, false, 60000ULL}, std::tuple{false, true, 600000ULL},
+          std::tuple{true, false, 6000ULL}, std::tuple{true, true, 1200000ULL}})
+    {
+        if (set)
+        {
+            session.step_times(chosen);
+        }
+        session.set_searching(searching);
+        session.place(6, 1, 4, MapDirection::east);
+        const auto before = milliseconds();
+        check(session.explore(ExplorationCommand::forward), "The party walks the cellar");
+        check(milliseconds() - before == takes_ms, "A step takes " + std::to_string(takes_ms) +
+                                                       " ms, not " +
+                                                       std::to_string(milliseconds() - before));
+        player.play();
+    }
+    session.set_searching(false);
 }
 
 // The kit's items' special effects while readied (docs/games/ua.md, Items'
