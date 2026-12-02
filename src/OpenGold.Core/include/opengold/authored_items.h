@@ -24,6 +24,16 @@ inline constexpr std::uint8_t renumbered_quarrels = 12, renumbered_arrows = 30;
     }
     return type == quarrels || type == arrows;
 }
+
+// Gateway's monster weapons that never drop after a fight (postcbt.pas,
+// DetermineLootExp): the giants' boulders (87 to 89) and the manticore's tail
+// spines (98).
+[[nodiscard]] inline constexpr bool never_left_as_loot(GoldBoxGame game, std::uint8_t type) noexcept
+{
+    constexpr std::uint8_t first_boulder = 87, last_boulder = 89, manticore_tail = 98;
+    return game == GoldBoxGame::gateway_to_the_savage_frontier &&
+           ((type >= first_boulder && type <= last_boulder) || type == manticore_tail);
+}
 } // namespace original_item
 
 // SRD 5.2.1 adventuring gear OpenGoldBox adds to the original game, numbered

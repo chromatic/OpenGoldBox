@@ -447,6 +447,8 @@ class RolfTourView : public godot::Control
     void level_up_requested(int slot);
     void close_sheet();
     void leave_shop();
+    // In a shop that appraises (Gateway's): the appraisal menu opens.
+    void appraise_at_shop();
     // At a treasure: the selected member takes the pile's `item` (-1: none
     // highlighted).
     void take_treasure(std::int64_t item);

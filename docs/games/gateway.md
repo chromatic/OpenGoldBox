@@ -140,6 +140,42 @@ Other commands as Gateway's engine has them (its eclvm.pas):
   fight. One of the Star Mounts' two dragons that fled or gave up is found
   on the cliff's edge and falls to the rocks (ECL5:18 0x9304).
 
+## Items, shops and treasure
+
+What the player sees (2026-12-02):
+
+- **Item names.** *Gateway* keeps *Pool of Radiance*'s item type numbers but
+  adds types Pool never named (the staff sling, 101; the silver mirror, 71)
+  and names every item by its own words (`charhlp.pas`, PrintItemString).
+  So every item, magic or not, is named by the item words of `GAME.EXE`, in
+  shops, treasure and monsters' gear (`names_every_item`): "Staff Sling",
+  "Splint Mail", "Holy Water vial", where the lists showed "Item type 101" and
+  Pool's type names.
+- **List order.** TREASURE puts each item at the head of its list
+  (`eclvm.pas`, EclTreasure), so a treasure and a shop show their list last
+  item first: a weapon shop starts with the battle axe and ends with the
+  staff sling.
+- **Prices.** A shop's script sets its price level in cell 7F6Dh, as
+  *Curse*'s and *Secret*'s do: 1, 2, 4 and 8 a sixteenth to a half of the
+  value, 20h, 40h and 80h twice to eight times, any other the value. Lars
+  Noneck in Tuern (ECL4:10 0x882C) asks twice. An item worth nothing (a
+  sling, a javelin, darts) costs 1 gp before the scaling (`shop.pas`).
+- **Appraise.** Every shop has an Appraise button and every temple an
+  *Appraise gems and jewelry* choice (`money.pas`, AppraiseMenu; `temple.pas`).
+  The menu counts the party's gems and jewelry; each one appraised leaves the
+  purse and is valued then, a gem at 10, 50, 100, 500, 1,000 or 5,000 gp on
+  a d100, a piece of jewelry at 100 to 11,999. It is sold for a fifth of its
+  value in platinum, or kept by the selected member as an item named "Gem" or
+  "Jewelry" (type 70), worth its value and weighing a coin, when the member
+  can carry one more item.
+- **FIND ITEM and DESTROY ITEMS** look for an item of the type with the three
+  name words the script gives (Scripts, above): Lhyssich asks for meteorite
+  ore, a type 70 like a necklace or a kept gem, and takes only the ore; the
+  Silverymoon festival's Banite asks for Banite robes.
+- **Monster loot.** The giants' boulders (types 87 to 89) and the manticore's
+  tail spines (98) are never left after a fight (`postcbt.pas`,
+  DetermineLootExp).
+
 ## Modify Character
 
 The party menu's Modify changes a new character's scores, Hit Points and
@@ -400,4 +436,9 @@ OpenGoldBox's own bugs found in *Gateway* and fixed (the original's are in
 |---|---|
 | The effects *Gateway* numbers as *Curse* does were all played by *Curse*'s rules, where nine of them differ: the shambling mound's engulfing, the owlbear's hug and squeeze, a held creature's casting, the petrifying gaze's reach, the giant slug's acid, the hits poison and paralysis ride, holy water against the mummy and the fight's start (2026-11-15) | Each by *Gateway*'s own rules ([ORIGINAL-RULES.md](../ORIGINAL-RULES.md), *Gateway*'s alike-numbered effects) |
 | *Gateway*'s own effects (126, 148 to 159 and 161) did nothing: its stirges, squids and harpies only struck, and its black dragon never surrendered (2026-11-15) | They play ([ORIGINAL-RULES.md](../ORIGINAL-RULES.md), *Gateway*'s own effects) |
+| FIND ITEM and DESTROY ITEMS read only the item type: any type 70 item counted as Lhyssich's meteorite ore, and bringing it took every type 70 item the party carried (2026-12-02) | They match the name words too, and DESTROY ITEMS takes the first match (Items, shops and treasure) |
+| Plain items were named by *Pool of Radiance*'s type names: shops sold "Item type 101", "Item type 86" (2026-12-02) | Named by *Gateway*'s words (Items, shops and treasure) |
+| Shops ignored the price level in cell 7F6Dh and sold items worth nothing for nothing; lists showed in file order (2026-12-02) | Priced and ordered as the original (Items, shops and treasure) |
+| Gems and jewelry could never be appraised or sold (2026-12-02) | Shops and temples appraise (Items, shops and treasure) |
+| Boulders and manticore spines were left as loot (2026-12-02) | Never left (Items, shops and treasure) |
 | Lightning Bolt ran *Pool of Radiance*'s bolt of 8 squares, reaching 4 squares and 1 a level, in every game (2026-11-15) | *Gateway*'s: 7 squares, reaching 4 and 1 a level ([ORIGINAL-RULES.md](../ORIGINAL-RULES.md), Lightning Bolt by game) |

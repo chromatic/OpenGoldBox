@@ -1262,6 +1262,7 @@ template <class Codec, class Tour> void RolfTourSession::save(Codec &codec, Tour
         tour.member_chosen_ = false;
         tour.vault_service_.close();
         tour.temple_service_.close();
+        tour.appraisal_service_.close();
         tour.hall_service_.close();
         tour.menu_request_ = tour.delayed_request_ = tour.who_request_ = tour.damage_request_ = 0;
         tour.damage_writes_.clear();
