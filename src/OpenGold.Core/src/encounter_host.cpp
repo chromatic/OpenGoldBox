@@ -1410,7 +1410,7 @@ bool EncounterHost::fight(TourHost &tour, const EclRequest &request)
             return place < flags.size() ? flags[place] : 0U;
         };
         // Gateway fights on its overland on grass grown from the ground's
-        // class (cell 4CA1h, which nothing sets), as its
+        // class (cell 4CA1h, which the overland script sets), as its
         // BuildWildernessArena does.
         const bool gateway_outdoors =
             tour.town_resources().gateway_wilderness &&
