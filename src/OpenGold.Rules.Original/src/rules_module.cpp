@@ -837,6 +837,16 @@ class OriginalModule final : public RulesModule
         content_.original_movement = on;
     }
 
+    void spare_elves_from_ghouls(bool on) override
+    {
+        content_.ghouls_spare_elves = on;
+    }
+
+    void harm_stone_golem_only_by_plus_two(bool on) override
+    {
+        content_.stone_golem_needs_plus_two = on;
+    }
+
     void limit_party_area_spells(const AreaSpellLimits &limits) override
     {
         content_.party_spell_limits = limits;

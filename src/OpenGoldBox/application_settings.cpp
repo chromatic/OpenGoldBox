@@ -435,6 +435,30 @@ bool save_secret_mines_stay_safe(bool safe)
                             safe);
 }
 
+bool gateway_ghouls_spare_elves()
+{
+    return game_switch("ghouls_spare_elves", opengold::GoldBoxGame::gateway_to_the_savage_frontier,
+                       false);
+}
+
+bool save_gateway_ghouls_spare_elves(bool spared)
+{
+    return save_game_switch("ghouls_spare_elves",
+                            opengold::GoldBoxGame::gateway_to_the_savage_frontier, spared);
+}
+
+bool gateway_stone_golem_needs_plus_two()
+{
+    return game_switch("stone_golem_plus_two",
+                       opengold::GoldBoxGame::gateway_to_the_savage_frontier, false);
+}
+
+bool save_gateway_stone_golem_needs_plus_two(bool needed)
+{
+    return save_game_switch("stone_golem_plus_two",
+                            opengold::GoldBoxGame::gateway_to_the_savage_frontier, needed);
+}
+
 bool command_every_round(opengold::GoldBoxGame game)
 {
     return game_switch("command_every_round", game, false);

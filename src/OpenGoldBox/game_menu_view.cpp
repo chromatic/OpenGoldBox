@@ -248,6 +248,10 @@ void GameMenuView::open_options()
         .select(settings::original_shops(opengold::GoldBoxGame::pool_of_radiance) ? 0 : 1);
     required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/TreasuresMoney")
         .select(settings::gateway_money_kept() ? 0 : 1);
+    required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/GatewayGhouls")
+        .select(settings::gateway_ghouls_spare_elves() ? 0 : 1);
+    required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/GatewayGolem")
+        .select(settings::gateway_stone_golem_needs_plus_two() ? 0 : 1);
     required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/DarknessGazes")
         .select(settings::darkness_gazes() ? 0 : 1);
     required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/SecretMines")
@@ -361,6 +365,10 @@ void GameMenuView::build_options()
                     &GameMenuView::original_shops_selected},
           std::pair{"Options/Gameplay/Scroll/Page/Choices/TreasuresMoney",
                     &GameMenuView::treasures_money_selected},
+          std::pair{"Options/Gameplay/Scroll/Page/Choices/GatewayGhouls",
+                    &GameMenuView::gateway_ghouls_selected},
+          std::pair{"Options/Gameplay/Scroll/Page/Choices/GatewayGolem",
+                    &GameMenuView::gateway_golem_selected},
           std::pair{"Options/Gameplay/Scroll/Page/Choices/DarknessGazes",
                     &GameMenuView::darkness_gazes_selected},
           std::pair{"Options/Gameplay/Scroll/Page/Choices/SecretMines",
@@ -678,6 +686,16 @@ void GameMenuView::treasures_money_selected(std::int64_t index)
     settings::save_gateway_money_kept(index == 0);
 }
 
+void GameMenuView::gateway_ghouls_selected(std::int64_t index)
+{
+    settings::save_gateway_ghouls_spare_elves(index == 0);
+}
+
+void GameMenuView::gateway_golem_selected(std::int64_t index)
+{
+    settings::save_gateway_stone_golem_needs_plus_two(index == 0);
+}
+
 void GameMenuView::darkness_gazes_selected(std::int64_t index)
 {
     settings::save_darkness_gazes(index == 0);
@@ -711,12 +729,14 @@ void GameMenuView::show_game_options()
     auto &gameplay = required_node<Control>(*this, "Options/Gameplay/Scroll/Page/Choices");
     // Unlimited Adventures' Design difficulty steps aside too, for the solar
     // map's rows.
-    for (const char *name :
-         {"OriginalShopsLabel", "OriginalShops", "OriginalShopsNote", "TreasuresMoneyLabel",
-          "TreasuresMoney", "TreasuresMoneyNote", "DarknessGazesLabel", "DarknessGazes",
-          "DarknessGazesNote", "SecretMinesLabel", "SecretMines", "SecretMinesNote", "VaultsLabel",
-          "Vaults", "VaultsNote", "DesignDifficultyLabel", "DesignDifficulty",
-          "DesignDifficultyNote"})
+    for (const char *name : {"OriginalShopsLabel",    "OriginalShops",    "OriginalShopsNote",
+                             "TreasuresMoneyLabel",   "TreasuresMoney",   "TreasuresMoneyNote",
+                             "GatewayGhoulsLabel",    "GatewayGhouls",    "GatewayGhoulsNote",
+                             "GatewayGolemLabel",     "GatewayGolem",     "GatewayGolemNote",
+                             "DarknessGazesLabel",    "DarknessGazes",    "DarknessGazesNote",
+                             "SecretMinesLabel",      "SecretMines",      "SecretMinesNote",
+                             "VaultsLabel",           "Vaults",           "VaultsNote",
+                             "DesignDifficultyLabel", "DesignDifficulty", "DesignDifficultyNote"})
     {
         required_node<Control>(gameplay, name).set_visible(!buck_rogers);
     }

@@ -306,6 +306,12 @@ inline constexpr int beheading_proof = 128;
 // Proof against poison: Pools of Darkness's AI steps into a cloud unafraid
 // (its immunity bit 10h).
 inline constexpr int poison_proof = 256;
+// Gateway to the Savage Frontier's ghoul and stone golem, by their records'
+// names, which its two options change (Content::ghouls_spare_elves and
+// Content::stone_golem_needs_plus_two): the ghoul's paralyzing hit is its
+// giant snake's too, and the golem's need of a magic weapon its margoyle's.
+inline constexpr int gateway_ghoul = 0x4000;
+inline constexpr int gateway_stone_golem = 0x8000;
 } // namespace trait
 
 // An item a creature carries, with its type (ITEMS); it fights with those it
@@ -532,6 +538,13 @@ struct Content
     // half-moves, and a last half-move lost as a move ends. Off, they move as
     // OpenGoldBox did before (docs/DEVIATIONS.md).
     bool original_movement{true};
+    // Gateway's two options (docs/CONFIGURATION.md), both off by default, as
+    // the original plays: on, a ghoul's touch never paralyzes an elf, the
+    // AD&D 2nd edition rule (rules::RulesModule::spare_elves_from_ghouls),
+    // and the stone golem takes harm only from a weapon of +2 or better
+    // (rules::RulesModule::harm_stone_golem_only_by_plus_two).
+    bool ghouls_spare_elves{false};
+    bool stone_golem_needs_plus_two{false};
     // The player's limits on the area spells a computer-run party member
     // casts (the Options screen's Party area spells;
     // rules::RulesModule::limit_party_area_spells).

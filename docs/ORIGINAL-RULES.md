@@ -580,6 +580,19 @@ reconstruction), with these differences (2026-11-14):
   bugs are fixed as *Curse*'s (Bugs). It memorizes nothing: the original
   also finished the spells chosen to be memorized, which OpenGoldBox's camp
   chooses after a rest.
+- **A ranger's foes** (2026-12-02; its EffRangerDamageBonus): a ranger adds
+  its level to the damage it does a creature its record flags (byte 331, bit
+  8: the fire and hill giants, ettin, scrag, trolls and stone golem), near
+  or far, not to giants by name as *Curse*'s does.
+- **The hell hound's breath** (2026-12-02; its EffBreatheFireAdjacent) is
+  fire alone, which proof against breath does not turn aside.
+- **Two options** (the user, 2026-12-02; off by default, as the original):
+  Gateway's ghouls spares elves a ghoul's paralyzing touch, the AD&D 2nd
+  edition rule (its ghoul's touch is the giant snake's paralyzing hit, 67,
+  which the original lets paralyze elves); Gateway's stone golem lets only
+  a weapon of +2 or better harm the golem (its record's 119 is any magic
+  weapon), and gives it no proof against spells
+  ([CONFIGURATION.md](CONFIGURATION.md), [DEVIATIONS.md](DEVIATIONS.md)).
 
 ## Pools of Darkness
 
@@ -1962,8 +1975,12 @@ gear.
    - **Effects of the later games** (2026-11-15; `canonical_effect`, their
      `effhndlr.pas`, judged by what each handler does): *Gateway*'s are
      *Curse*'s, code for code, but for 160, which ends Spiritual Hammer as
-     *Pool of Radiance*'s 137 does, and its own 126, 148 to 159 and 161
-     (`gateway_effect_offset` higher). *Treasures*' are *Pools of
+     *Pool of Radiance*'s 137 does, 99, 111 and 117 (fighting on while
+     down, proof against paralysis and poison, holy water), which keep *Pool
+     of Radiance*'s numbers as their handlers are its own, 113 (the
+     efreeti's 1 less fire a die), the kit's 219, and its own 126, 148 to
+     159 and 161 (`gateway_effect_offset` higher; 2026-12-02 for 99 to
+     117, which before did nothing). *Treasures*' are *Pools of
      Darkness*'s to 127 (its engine's, `darkness_canonical_effect`); past
      them its own (128 to 160, `vga_effect_offset` higher), but for 156,
      which holds its bearer still as *Curse*'s 136 does. Before, these games'
