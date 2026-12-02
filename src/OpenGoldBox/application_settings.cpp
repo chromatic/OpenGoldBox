@@ -429,6 +429,16 @@ bool secret_mines_stay_safe()
                        false);
 }
 
+bool curse_win_training()
+{
+    return game_switch("win_training", opengold::GoldBoxGame::curse_of_the_azure_bonds, true);
+}
+
+bool save_curse_win_training(bool on)
+{
+    return save_game_switch("win_training", opengold::GoldBoxGame::curse_of_the_azure_bonds, on);
+}
+
 bool save_secret_mines_stay_safe(bool safe)
 {
     return save_game_switch("mines_stay_safe", opengold::GoldBoxGame::secret_of_the_silver_blades,
