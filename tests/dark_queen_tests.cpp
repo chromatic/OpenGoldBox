@@ -1963,11 +1963,11 @@ void installed_records_decode()
             check(session.snapshot().diagnostic.empty(),
                   "The native vault continues without a fault");
         };
-        // The original's menu (shop.c, vault_menu), but View, the character
-        // sheet: Take only once the vault holds something.
+        // The original's menu (shop.c, vault_menu): Take only once the vault
+        // holds something.
         check(vault.snapshot().choices ==
-                  std::vector<std::string>{"Pool", "Money", "Items", "Exit"},
-              "The empty native vault offers Pool, Money, Items and Exit");
+                  std::vector<std::string>{"View", "Pool", "Money", "Items", "Exit"},
+              "The empty native vault offers View, Pool, Money, Items and Exit");
         choose(vault, "Money");
         check(vault.snapshot().choices.back() == "Back" &&
                   std::ranges::find(vault.snapshot().choices, "Steel") !=

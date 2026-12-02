@@ -829,3 +829,17 @@ The regression visits the actual Waterdeep Dock cavern-escape event
 (ECL1:21, 8786h): its award of 5 must give each single-class member 500 XP.
 A separate VM check preserves a word amount of 500. Save formats and
 Secret's unscaled awards are unchanged.
+
+## The vault
+
+The scripts open the vault by setting 31h to 1 before a COMBAT with no
+monsters. Its menu is the original's (`vault.pas`, PoolVault; the user,
+2026-12-02: vaults only as the originals have them), the one *Death
+Knights* and *The Dark Queen* share: View, Take (once the vault holds
+something), Pool, Money (while the party has money), Items (while a member
+carries an item) and Exit, with platinum, gems and jewelry, the coins this
+game's characters carry ([death-knights.md](death-knights.md), The vault).
+It is kept with each saved game, as the original's `vault<letter>.dat`
+(`saveload.pas`), in the save. `opengold_gold_box_games_tests`
+(`realms_vaults_open_their_originals_menus`) opens it from its door in the
+scripts.

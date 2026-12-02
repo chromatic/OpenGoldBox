@@ -2939,6 +2939,10 @@ msgid "Choose what replaces it, or keep current."
 msgstr "Elige qué lo sustituye, o conserva lo actual."
 
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+msgid "Choose what to leave in the vault."
+msgstr "Elige qué dejar en la cámara acorazada."
+
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Choose what to take from the vault."
 msgstr "Elige qué sacar de la cámara acorazada."
 
@@ -4595,6 +4599,10 @@ msgstr "Lanza sobrenatural (Destello estelar)"
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Eldritch Spear (Vicious Mockery)"
 msgstr "Lanza sobrenatural (Burla cruel)"
+
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+msgid "Electrum"
+msgstr "Electro"
 
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Elemental Affinity"
@@ -9763,6 +9771,10 @@ msgid "Plate Armor"
 msgstr "Armadura de placas"
 
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+msgid "Platinum"
+msgstr "Platino"
+
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Play Instrument"
 msgstr "Tocar un instrumento"
 
@@ -11854,6 +11866,10 @@ msgid "Shake awake"
 msgstr "Despertar a sacudidas"
 
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+msgid "Share"
+msgstr "Repartir"
+
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Shatter"
 msgstr "Romper"
 
@@ -13738,6 +13754,11 @@ msgstr "La cámara acorazada guarda {copper} de cobre, {silver} de plata, {elect
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "The vault holds {platinum} platinum, {gems} gems and {jewelry} jewelry."
 msgstr "La cámara guarda {platinum} de platino, {gems} gemas y {jewelry} joyas."
+
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
+msgid "The vault holds {platinum} platinum, {gems} gems, {jewelry} jewelry and {items} items."
+msgstr "La cámara acorazada guarda {platinum} de platino, {gems} gemas, {jewelry} joyas y {items} objetos."
 
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.

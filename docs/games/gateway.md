@@ -377,3 +377,30 @@ OpenGoldBox's own bugs found in *Gateway* and fixed (the original's are in
 | The effects *Gateway* numbers as *Curse* does were all played by *Curse*'s rules, where nine of them differ: the shambling mound's engulfing, the owlbear's hug and squeeze, a held creature's casting, the petrifying gaze's reach, the giant slug's acid, the hits poison and paralysis ride, holy water against the mummy and the fight's start (2026-11-15) | Each by *Gateway*'s own rules ([ORIGINAL-RULES.md](../ORIGINAL-RULES.md), *Gateway*'s alike-numbered effects) |
 | *Gateway*'s own effects (126, 148 to 159 and 161) did nothing: its stirges, squids and harpies only struck, and its black dragon never surrendered (2026-11-15) | They play ([ORIGINAL-RULES.md](../ORIGINAL-RULES.md), *Gateway*'s own effects) |
 | Lightning Bolt ran *Pool of Radiance*'s bolt of 8 squares, reaching 4 squares and 1 a level, in every game (2026-11-15) | *Gateway*'s: 7 squares, reaching 4 and 1 a level ([ORIGINAL-RULES.md](../ORIGINAL-RULES.md), Lightning Bolt by game) |
+
+## The vault
+
+The scripts open the vault by setting 4CFCh to 1 before a COMBAT with no
+monsters, as *Secret*'s do. Its menu is the original's own (`vault.pas`,
+PoolVault; the user, 2026-12-02: vaults only as the originals have them),
+in `game_vault.cpp`:
+
+- **Deposit**, the original's character sheet, lists the kinds of coin the
+  party carries and each member's items; a kind of coin is left whole, an
+  item put away first.
+- **Withdraw**, offered once the vault holds something, lists its money by
+  kind and its items; a kind comes back whole, and an item goes to the
+  member chosen.
+- **Vault**, offered while a member carries an item, leaves one.
+- **Pool**, offered while the party has money, puts it all in the vault.
+- **Share**, offered while the vault has money, gives it all back: the
+  original divides it among the members, whose money is here the party's
+  one purse.
+- **Exit** keeps the vault, clears 4CFCh and lets the script go on.
+
+The original asks how many coins to leave or take; here all of a kind moves
+(DEVIATIONS.md, "The vault's menu"). The vault is kept with each saved game,
+as the original copies its `vault.<letter>` in and out of `vault.dat` when a
+game is loaded and saved (`saveload.pas`, SyncVault), in the save.
+`opengold_gold_box_games_tests` (`realms_vaults_open_their_originals_menus`)
+opens it from its door in the scripts.

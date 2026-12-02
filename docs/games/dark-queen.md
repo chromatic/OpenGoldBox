@@ -972,8 +972,8 @@ formats 29 and 30 keep their established canonical upgrade to 31.
 The scripts open the vault by setting 31h to 1 before a COMBAT with no
 monsters (`eclrun.c`). Its menu is *Death Knights*' (`shop.c`, vault_menu,
 "DKK's PoolVault"), served by the same code (`game_vault.cpp`;
-[death-knights.md](death-knights.md), The vault): Take, Pool, Money, Items
-and Exit, with steel, gems and jewelry. The vault holds 50 items at most and
+[death-knights.md](death-knights.md), The vault): View, Take, Pool, Money,
+Items and Exit, with steel, gems and jewelry. The vault holds 50 items at most and
 says "Vault is full!" past them (`charview.c`); the original counts each
 scroll of a bundle, which OpenGoldBox's items do not have. It is kept with
 each saved game, as the original's `Vault<letter>.DAT` (`saveload.c`), in

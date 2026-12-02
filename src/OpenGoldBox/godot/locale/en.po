@@ -2939,6 +2939,10 @@ msgid "Choose what replaces it, or keep current."
 msgstr "Choose what replaces it, or keep current."
 
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+msgid "Choose what to leave in the vault."
+msgstr "Choose what to leave in the vault."
+
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Choose what to take from the vault."
 msgstr "Choose what to take from the vault."
 
@@ -4595,6 +4599,10 @@ msgstr "Eldritch Spear (Starry Wisp)"
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Eldritch Spear (Vicious Mockery)"
 msgstr "Eldritch Spear (Vicious Mockery)"
+
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+msgid "Electrum"
+msgstr "Electrum"
 
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Elemental Affinity"
@@ -9763,6 +9771,10 @@ msgid "Plate Armor"
 msgstr "Plate Armor"
 
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+msgid "Platinum"
+msgstr "Platinum"
+
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Play Instrument"
 msgstr "Play Instrument"
 
@@ -11854,6 +11866,10 @@ msgid "Shake awake"
 msgstr "Shake awake"
 
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+msgid "Share"
+msgstr "Share"
+
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Shatter"
 msgstr "Shatter"
 
@@ -13738,6 +13754,11 @@ msgstr "The vault holds {copper} copper, {silver} silver, {electrum} electrum, {
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "The vault holds {platinum} platinum, {gems} gems and {jewelry} jewelry."
 msgstr "The vault holds {platinum} platinum, {gems} gems and {jewelry} jewelry."
+
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
+msgid "The vault holds {platinum} platinum, {gems} gems, {jewelry} jewelry and {items} items."
+msgstr "The vault holds {platinum} platinum, {gems} gems, {jewelry} jewelry and {items} items."
 
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
