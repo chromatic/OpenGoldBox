@@ -652,6 +652,28 @@ visible = false
 theme_type_variation = &"LabelMuted"
 text = "Original rules. On, as in the original: taking off a Ring of Wizardry forgets the magic-user spells memorized past the slots it leaves. Off: they stay memorized but cannot be cast until the ring is readied again."
 
+[node name="CurseWinTrainingLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
+layout_mode = 2
+custom_minimum_size = Vector2(220, 0)
+size_flags_horizontal = 0
+autowrap_mode = 3
+visible = false
+text = "Training after the win"
+
+[node name="CurseWinTraining" type="OptionButton" parent="Options/Gameplay/Scroll/Page/Choices"]
+layout_mode = 2
+custom_minimum_size = Vector2(180, 40)
+size_flags_horizontal = 0
+visible = false
+
+[node name="CurseWinTrainingNote" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
+layout_mode = 2
+size_flags_horizontal = 3
+autowrap_mode = 3
+visible = false
+theme_type_variation = &"LabelMuted"
+text = "Curse of the Azure Bonds. On, as in the original: once Tyranthraxus falls and the party is healed, the training hall opens for every class, a change of class included, at its usual fee; the game is won and saved as the party leaves it. Off: the game is won and saved at once."
+
 [node name="PartySpellsHeader" type="Label" parent="Options/Gameplay/Scroll/Page"]
 layout_mode = 2
 size_flags_horizontal = 3

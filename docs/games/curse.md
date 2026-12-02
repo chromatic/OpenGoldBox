@@ -300,9 +300,14 @@ Another release shows only that line.
 As the original's win does, every member is healed and raised then
 (`eclvm.pas`, `EclProgram`), and the party is saved at once as the winning
 party. The original then opens its party menu, with training in any class
-for nothing, offers to save and quits; OpenGoldBox plays on instead
-([DEVIATIONS.md](../DEVIATIONS.md)). `curse_win_restores_the_party` in
-`opengold_gold_box_games_tests` runs ECL6:67 0x93E7 on the player's files.
+(TRAIN_MASK FFh) at its usual 1,000 gp, offers to save and quits. OpenGoldBox
+opens its training hall for every class, a human's change of class included,
+once the closing story is read; the game is won, and the winning party
+saved, as the party leaves it, and play goes on
+([DEVIATIONS.md](../DEVIATIONS.md)). The Options screen's Training after the
+win, Off, skips the hall (`[win_training]`). `curse_win_restores_the_party`
+in `opengold_gold_box_games_tests` runs ECL6:67 0x93E7 on the player's files
+with the option on and off.
 
 ## Fights lost without dying, and shop prices
 

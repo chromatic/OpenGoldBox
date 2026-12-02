@@ -75,6 +75,9 @@ CURSE="on"
 [ring_spells]
 CURSE="on"
 
+[win_training]
+CURSE="on"
+
 [party_spell_ai]
 death_limit=5
 hurt_share=50
@@ -153,7 +156,7 @@ files receive the default. See
 
 The in-game menu's **Options** screen (Escape) sets these settings and writes
 them at once: under Gameplay `difficulty`, `encounter_challenge`, the
-`[gear]` section, `keep_quick`, `combat_speed`, `always_show_position`, `[original_shops]`, `[darkness_gazes]`, `[original_movement]`, `[ring_spells]`, `[mines_stay_safe]`, `[ghouls_spare_elves]`, `[stone_golem_plus_two]`, `[vaults]`, the ship-combat
+`[gear]` section, `keep_quick`, `combat_speed`, `always_show_position`, `[original_shops]`, `[darkness_gazes]`, `[original_movement]`, `[ring_spells]`, `[win_training]`, `[mines_stay_safe]`, `[ghouls_spare_elves]`, `[stone_golem_plus_two]`, `[vaults]`, the ship-combat
 and solar-map options, `[design_difficulty]` and the `[monsters]` section below; under Interface `language`, which takes effect the
 next time the game starts, `combat_zoom`, read when a fight opens, the
 `[art]` section below, which takes effect at once, and `[sound]`.
@@ -335,6 +338,15 @@ Readied items' powers); `off` keeps them memorized, uncast until the ring is
 readied again ([DEVIATIONS.md](DEVIATIONS.md)). The game takes it as a game
 starts or loads and whenever the Options screen closes
 (`rules::RulesModule::forget_spells_past_worn_slots`).
+
+`[win_training] CURSE` is the Options screen's Training after the win (the
+user, 2026-12-02), shown under the original rules but for a Buck Rogers
+game: `on`, the default, also used for any value but `off`, opens *Curse*'s
+training hall for every class, a change of class included, at its usual fee
+once Tyranthraxus falls and the closing story is read, as the original's
+win does; the game is won and the winning party saved as the party leaves
+it. `off` wins and saves at once ([DEVIATIONS.md](DEVIATIONS.md)). The game
+takes it as a game starts or loads and as the Options screen closes.
 
 `[party_spell_ai]` is the Options screen's Party area spells (the user,
 2026-11-21), shown under the original rules but for a Buck Rogers game, the

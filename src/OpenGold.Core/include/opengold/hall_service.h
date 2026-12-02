@@ -8,6 +8,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <utility>
 #include <string>
 #include <vector>
 
@@ -25,6 +26,17 @@ class HallService
     // The hall the script names opens; the script's `request` is answered
     // when the party leaves.
     void open_hall(TownServiceHost &host, std::uint64_t request);
+    // Curse's win (eclvm.pas, EclProgram 8, with TRAIN_MASK FFh): the hall
+    // trains every class, a human's change of class included, at its usual
+    // fee. Leaving it answers no script; finished_win_training() then names
+    // the win's `request`.
+    void open_hall_after_win(TownServiceHost &host, std::uint64_t request);
+
+    // The win's request once the party has left the win's training, once.
+    [[nodiscard]] std::optional<std::uint64_t> finished_win_training() noexcept
+    {
+        return std::exchange(win_trained_, std::nullopt);
+    }
     // The party chose the menu's `choice`.
     bool choose_at_hall(TownServiceHost &host, std::size_t choice);
 
@@ -37,6 +49,7 @@ class HallService
     void close() noexcept
     {
         hall_visit_.reset();
+        win_trained_.reset();
     }
 
   private:
@@ -73,9 +86,12 @@ class HallService
         std::vector<HallChoice> choices;
         // The classes the original's hall trains (its script's class mask).
         unsigned class_mask{};
+        // The win's training, which answers no script as the party leaves.
+        bool after_win{};
     };
 
     std::optional<HallVisit> hall_visit_;
+    std::optional<std::uint64_t> win_trained_;
     void show_hall(TownServiceHost &host, std::vector<opengold::rules::Message> notice);
     // The hall as the original runs it (chargen.pas, TrainingMenu): its
     // members, what one will become, and a magic-user's new spell.

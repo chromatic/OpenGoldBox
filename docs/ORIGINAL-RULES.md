@@ -317,8 +317,11 @@ and a save each know which tables they use.
   value whatever the scale (`viewchar.pas`, `SellItem`); OpenGoldBox's sale
   price is SELL-1's, by the list price.
 - **The win** (PROGRAM 8 after Tyranthraxus falls) heals and raises every
-  member, losing nothing (`eclvm.pas`, `EclProgram`); the party is saved at
-  once as the winning party, and play goes on (DEVIATIONS.md).
+  member, losing nothing (`eclvm.pas`, `EclProgram`), and opens training in
+  every class (its TRAIN_MASK FFh), a human's change of class included, at
+  the usual 1,000 gp; the party is saved as the winning party as it leaves
+  the training, and play goes on (DEVIATIONS.md; the `[win_training]`
+  option skips the training).
 
 ## Secret of the Silver Blades
 

@@ -76,6 +76,13 @@ void HallService::open_hall(TownServiceHost &host, std::uint64_t request)
     show_hall(host, {});
 }
 
+void HallService::open_hall_after_win(TownServiceHost &host, std::uint64_t request)
+{
+    constexpr unsigned every_class = 0x7F;
+    hall_visit_ = HallVisit{request, opengold::TrainingHall::every_class, 0, {}, every_class, true};
+    show_hall(host, {});
+}
+
 void HallService::show_hall(TownServiceHost &host, std::vector<Message> notice)
 {
     using opengold::TrainingDenial;
@@ -188,8 +195,12 @@ bool HallService::choose_at_hall(TownServiceHost &host, std::size_t choice)
         return choose_class_change(host, picked);
     case HallChoice::Kind::leave:
     {
-        if (!host.script_machine().resume_host(visit.request,
-                                               host.character_reply(host.selected_character())))
+        if (visit.after_win)
+        {
+            win_trained_ = visit.request;
+        }
+        else if (!host.script_machine().resume_host(
+                     visit.request, host.character_reply(host.selected_character())))
         {
             throw EclError("Training hall reply rejected");
         }

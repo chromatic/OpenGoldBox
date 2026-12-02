@@ -93,6 +93,11 @@ bool save_gateway_ghouls_spare_elves(bool spared);
 // (rules::RulesModule::harm_stone_golem_only_by_plus_two).
 bool gateway_stone_golem_needs_plus_two();
 bool save_gateway_stone_golem_needs_plus_two(bool needed);
+// [win_training] CURSE: "off" wins Curse at once as Tyranthraxus falls;
+// otherwise, as the original does, its training hall opens for every class
+// once the closing story is read, and the game is won as the party leaves it.
+bool curse_win_training();
+bool save_curse_win_training(bool on);
 // The Buck Rogers games' ship-combat options, by game folder
 // (opengold::original::ShipCombatOptions). [command_every_round]: "on"
 // offers COMMAND once a round even while the pilot is well, as the original
