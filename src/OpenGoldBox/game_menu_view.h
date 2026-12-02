@@ -84,6 +84,8 @@ class GameMenuView : public godot::Control
     void darkness_gazes_selected(std::int64_t index);
     // Whether Secret's mines stay safe after the mayor's thanks.
     void secret_mines_selected(std::int64_t index);
+    // Whether Curse's win opens its training first.
+    void curse_win_training_selected(std::int64_t index);
     // Where the vaults keep their contents.
     void vaults_selected(std::int64_t index);
     // How the difficulty plays in an Unlimited Adventures design.
