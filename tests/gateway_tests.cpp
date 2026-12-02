@@ -1709,6 +1709,20 @@ void the_changed_items_are_given()
     check(list.size() == 2 && list[1].stored.type == 77 && list[1].stored.magic_bonus == 6 &&
               list[1].decoded_name == "AC 4 Bracers",
           "Ascore's magic-user's AC 4 Bracers have a bonus of 6, AC 4");
+
+    // His TREASURE has no COMBAT after it (ECL6:20 0x970E): its items wait in
+    // the list for the next fight, which another TREASURE adds to (eclvm.pas
+    // EclTreasure), as the pit's does before its COMBAT (0x9B87).
+    opengold::test::TourAccess::run_from(*ascore, 20, 0x970E);
+    opengold::test::TourAccess::run_from(*ascore, 20, 0x9B87);
+    (void)play_event(*ascore, 0, true);
+    const auto pile = ascore->treasure_pile();
+    check(std::ranges::any_of(pile,
+                              [](const opengold::por::Equipment &item)
+                              {
+                                  return item.decoded_name == "AC 4 Bracers";
+                              }),
+          "The pit's treasure still holds the magic-user's bracers");
 }
 
 } // namespace
