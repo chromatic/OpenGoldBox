@@ -58,10 +58,18 @@ bool save_under_original_rules(const std::filesystem::path &file, GoldBoxGame ea
     }
 }
 
-// An earlier game's save's party under the rules it was made with, its world
-// built from that game's folder, as loading it does.
-PartyState saved_party(const settings::Settings &settings, const std::filesystem::path &file,
-                       GoldBoxGame earlier)
+// An earlier game's save: its party under the rules it was made with, its
+// world built from that game's folder, as loading it does; and, for
+// Champions, its bank's lots of 100 steel (4C33h, which its scripts' bank
+// keeps), none for a save that holds no world.
+struct EarlierSave
+{
+    PartyState party;
+    std::uint32_t champions_bank_lots{};
+};
+
+EarlierSave saved_party(const settings::Settings &settings, const std::filesystem::path &file,
+                        GoldBoxGame earlier)
 {
     const auto folder = game_folder_of(settings, earlier);
     const RulesFiles files{presentation::path_from_godot(game_rules_file()), folder, earlier};
@@ -76,7 +84,12 @@ PartyState saved_party(const settings::Settings &settings, const std::filesystem
                                      ? CampaignData{&game_encounters(), &wall_art, monsters}
                                      : CampaignData{});
         });
-    return std::move(loaded.saved.party);
+    std::uint32_t lots = 0;
+    if (earlier == GoldBoxGame::champions_of_krynn && loaded.saved.town)
+    {
+        lots = loaded.saved.town->script_variable(por::EclAddress{0x4C33});
+    }
+    return {std::move(loaded.saved.party), lots};
 }
 
 // The original games whose saved characters a campaign's party screen
@@ -384,8 +397,10 @@ void EarlierGameDialog::list_members(std::int64_t index)
     }
     const auto earlier = earlier_game();
     const auto &file = saves_[static_cast<std::size_t>(index)];
-    auto party = saved_party(application_settings(*this), file, earlier);
+    auto save = saved_party(application_settings(*this), file, earlier);
+    auto &party = save.party;
     source_wealth_ = party.wealth;
+    champions_bank_lots_ = save.champions_bank_lots;
     // A winning party offers its winners, its permanent NPCs after its
     // player characters; another save its player characters.
     std::vector<MemberId> offered;
@@ -439,6 +454,7 @@ void EarlierGameDialog::list_original_members(GoldBoxGame game)
     }
     chosen_original_ = game;
     source_wealth_ = {};
+    champions_bank_lots_ = 0;
     auto &members = required_node<ItemList>(*this, "Margin/Rows/Lists/MemberColumn/Members");
     for (const auto &saved : original_characters_)
     {
@@ -528,7 +544,8 @@ void EarlierGameDialog::bring_in(const PartyMember &member)
          .source_wealth = source_wealth_,
          .player_character = member_index_,
          .player_characters = player_characters_,
-         .gateway_money_kept = settings::gateway_money_kept()});
+         .gateway_money_kept = settings::gateway_money_kept(),
+         .champions_bank_lots = champions_bank_lots_});
 }
 
 void EarlierGameDialog::close()

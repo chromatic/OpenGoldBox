@@ -189,6 +189,6 @@ manual's vaults of the Solamnic orders are the scripts' own bank, which takes
 money in lots of 100 steel (counted in 4C33h) and
 pays it back at another outpost. OpenGoldBox runs those scripts as they are;
 there is no vault to keep (the user, 2026-12-02: vaults only as the
-originals have them). *Death Knights*' original reads the same 4C33h of a
-*Champions* saved game it loads whole into its vault
-([death-knights.md](death-knights.md), The vault).
+originals have them). *Death Knights* starts its vault with that bank,
+100 steel for each lot, when characters come from a *Champions* save, as
+its original does when it loads the save whole ([death-knights.md](death-knights.md), The vault).

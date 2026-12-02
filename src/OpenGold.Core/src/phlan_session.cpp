@@ -139,6 +139,12 @@ void RolfTourSession::campaign_party(std::shared_ptr<opengold::CampaignParty> pa
 {
     campaign_ = std::move(party);
     restart();
+    // A Champions save's bank, brought with its characters, is the new
+    // game's vault's steel.
+    if (campaign_ && game() == GoldBoxGame::death_knights_of_krynn)
+    {
+        vault_service_.start_with_steel(campaign_->take_banked_steel());
+    }
 }
 
 void RolfTourSession::attach_restored_party(std::shared_ptr<opengold::CampaignParty> party)

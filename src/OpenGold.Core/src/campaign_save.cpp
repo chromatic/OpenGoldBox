@@ -611,7 +611,8 @@ template <bool Reading> struct SaveCodec
     {
         fields(v.slots, v.next_id, v.selected_slot, v.leader, v.quick_magic, v.wealth,
                v.time_minutes, v.detect_magic_until, v.friends_member, v.friends_bonus,
-               v.friends_until, v.find_traps_until, v.random_state.value, v.claimed_rewards);
+               v.friends_until, v.find_traps_until, v.random_state.value, v.claimed_rewards,
+               v.banked_steel);
         std::map<MemberId, unsigned> rest_offsets;
         if constexpr (!reading)
         {
