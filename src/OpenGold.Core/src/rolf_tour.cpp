@@ -1831,6 +1831,11 @@ unsigned RolfTourSession::camp_crystals() const
     return vga_.camp_crystals(*this);
 }
 
+GatewayCampQuest RolfTourSession::gateway_camp_quest() const
+{
+    return vga_.gateway_camp_quest(*this);
+}
+
 original::SolarMapState RolfTourSession::solar_map_state() const
 {
     return buck_rogers_.solar_map_state(*this);
