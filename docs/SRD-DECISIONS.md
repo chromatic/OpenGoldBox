@@ -1956,6 +1956,11 @@ they await the user's review ([audit](audits/valjevo-castle.md)):
   ([MONSTER-2](#monster-2-2026-10-25-legendary-actions-and-monster-riders)).
   Of its spells only Guiding Bolt, through Guiding Light, does anything in a
   fight.
+- **The trap door over the medusa** (the user, 2026-12-02): the member who
+  looks down makes a Constitution saving throw against DC 13, the Medusa's
+  own gaze, and on a failure is Petrified until Greater Restoration. The
+  script's d20 is read against 13 less the member's Constitution save bonus
+  (record byte 0x9B), so it plays as the original's petrification save does.
 
 ## SITES-1 (2026-10-25): the western wilderness sites
 

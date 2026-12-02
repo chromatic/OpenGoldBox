@@ -1934,12 +1934,25 @@ class RestRules
 
     // A script turns the member to stone (Pool of Radiance's status 87h,
     // which Valjevo Castle's trap door writes): a statue until Stone to
-    // Flesh. The SRD rules give the scripts no petrification save to roll, so
-    // no script stones one of their members, and by default nothing changes.
+    // Flesh, or under the SRD rules Petrified until Greater Restoration. By
+    // default nothing changes.
     virtual void turn_to_stone(VitalState &state, const CharacterSheet &sheet) const
     {
         (void)state;
         (void)sheet;
+    }
+
+    // What the member, with its readied `gear`, adds to a saving throw of
+    // this ability out of a fight, which a script's own d20 is read against
+    // (the SRD rules); none for rules whose saves are numbers of their own.
+    [[nodiscard]] virtual std::optional<int> saving_throw_bonus(const CharacterSheet &sheet,
+                                                                std::span<const std::string> gear,
+                                                                Ability ability) const
+    {
+        (void)sheet;
+        (void)gear;
+        (void)ability;
+        return std::nullopt;
     }
     // The current Hit Point maximum, which a lasting effect such as Aid raises
     // above the sheet's.
