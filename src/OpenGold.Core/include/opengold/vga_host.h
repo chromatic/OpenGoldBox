@@ -28,6 +28,17 @@ class ShopService;
 class TourHost;
 class TreasureService;
 
+// What Gateway's camp names as it opens (camp.pas, CampMainMenu): the
+// mission complete (cell 4D02h), else the Ring of Reversal (4C21h) and the
+// statuettes (4C27h: bit 0 the east's, 1 the west's, 2 the north's, 3 the
+// south's) the party holds.
+struct GatewayCampQuest
+{
+    bool mission_complete{};
+    bool ring_of_reversal{};
+    unsigned statuettes{};
+};
+
 class VgaHost
 {
   public:
@@ -54,7 +65,7 @@ class VgaHost
     // camp.pas, CanDoSpellActivity), and no one uses an item (viewchar.pas,
     // UseItemMenu).
     [[nodiscard]] bool magic_barred(const TourHost &tour) const;
-    // Treasures', Secret's and Curse's camp menus (camp.pas, CampMainMenu). Fix camps
+    // Treasures', Secret's, Curse's and Gateway's camp menus (camp.pas, CampMainMenu). Fix camps
     // as a rest does, but the party rests only while its casters cure and
     // heal it (fix_party). Crown asks Amanitas, through the crown he gave, for the
     // next luck reading, while the party has it (cell 3Fh) and its last
@@ -66,6 +77,8 @@ class VgaHost
     // The crystals the party holds, which Treasures' camp shows (cell 3Ch:
     // bit 0 red, 1 green, 2 blue); 0 in the other games.
     [[nodiscard]] unsigned camp_crystals(const TourHost &tour) const;
+    // What Gateway's camp names; nothing in the other games.
+    [[nodiscard]] GatewayCampQuest gateway_camp_quest(const TourHost &tour) const;
 
     // Treasures' PROGRAM 3, Amanitas's word through his crown: the luck
     // reading of the next Lucky Paper mission (its ShowNextLuckText); and
@@ -182,6 +195,11 @@ class VgaHost
     // the rest one roll for each cleric slot of levels 1, 4 and 5, spent on
     // the party in order; it cures nothing else.
     [[nodiscard]] FixOutcome curse_fix_party(TourHost &tour, const Dice &dice);
+    // Gateway's Fix (its CampFixMenu): Curse's, cut in proportion to the Hit
+    // Points missing, with Cure Disease cast by a member who knows it, a
+    // day's rest where no member has a cure slot, and up to four rests while
+    // the party is still hurt.
+    [[nodiscard]] FixOutcome gateway_fix_party(TourHost &tour, const Dice &dice);
     // One of the Fix's two rests: its minutes pass unless an interruption
     // roll ends it first (the minutes then rested).
     [[nodiscard]] std::optional<unsigned> fix_rest(TourHost &tour, unsigned minutes,

@@ -537,6 +537,23 @@ reconstruction), with these differences (2026-11-14):
 - **Ascore's maze of fights** (its combat mode 1, cell 4D01h): the first
   member to get away ends the fight, and the party leaves facing the side it
   ran off (2026-11-14).
+- **Companions** (2026-12-02): one joins as its record stands, with its
+  experience and Hit Points (`saveload.pas`, AddCreatureToParty), and after
+  a won fight each companion who is up takes its record's shares of the
+  coins first, as in *Pool of Radiance* (`postcbt.pas`, NpcTreasureShare;
+  *Curse*'s and *Secret*'s originals do the same, not yet played).
+- **The camp's Fix** (2026-12-02; its `camp.pas`, CampFixMenu): *Curse*'s,
+  with these differences. It counts only the living members' missing Hit
+  Points. With none missing and no one sick it does nothing and says so.
+  The rest is cut in exact proportion where the Hit Points missing are fewer
+  than the casters' minutes, and lasts 45 minutes more for each sick member,
+  shared among the standing members who know Cure Disease, who then cure
+  every member's disease. Where no standing member has a cure slot the party
+  rests a day. Each whole day rested gives every living member a Hit Point.
+  It rests again, up to four rests in all, while anyone is still hurt. Its
+  bugs are fixed as *Curse*'s (Bugs). It memorizes nothing: the original
+  also finished the spells chosen to be memorized, which OpenGoldBox's camp
+  chooses after a rest.
 
 ## Pools of Darkness
 
@@ -2529,7 +2546,7 @@ scales Hit Points takes only the table's to-hit and Armor Class.
 | *Pools of Darkness:* bringing a *Secret* character across copies its attack level (record byte 230) into the known spells' place of Fire Touch (118), so every one arrives knowing it (`saveload.pas`, LoadChar) | It knows only the spells it knew |
 | *Curse:* the wilderness script (ECL1 80) marks a camp with a cell Tilverton's sage and Kybor's library also set for themselves (0x4C13), so a party that paid the sage reaches the wilderness as if back from camp: it skips loading the roads from Tilverton, and the first journey goes where stale cells say | Arriving from another script, the party is not back from camp |
 | *Curse* and *Gateway:* a dual-class human's saving throws never take its earlier class's, though its THAC0, slots and skills do once that class counts again: the check meant for each earlier class reads a loop variable after its loop, so it looks at the monk's slot alone (`classcal.pas`, RecalcSaves) | The earlier class's saving throws count once it counts again |
-| *Curse:* the Fix's casting time adds up from a count it never sets to 0, so whether a party missing few Hit Points rests less depends on what that memory held, and it gives a member who cannot cast the casting times of the member before it (`camp.pas`, `CampFixMenu`, ComputeFixTime) | Counted from 0; one who cannot cast adds no time |
+| *Curse* and *Gateway:* the Fix's casting time adds up from a count it never sets to 0, so whether a party missing few Hit Points rests less depends on what that memory held, and it gives a member who cannot cast the casting times of the member before it (`camp.pas`, `CampFixMenu`, ComputeFixTime) | Counted from 0; one who cannot cast adds no time |
 | *Secret:* the Fix's casting time adds up from a count it never sets to 0, so whether a party missing few Hit Points rests less depends on what that memory held (`camp.pas`, `CampFixMenu`, ComputeFixTime) | Counted from 0 |
 | *Secret:* the Fix gives a member who cannot cast the casting times of the member before it, so a party rests longer for its unconscious (`camp.pas`, `CampFixMenu`, ComputeFixTime) | One who cannot cast adds no time |
 | *Secret:* the Fix's Cure Disease and Cure Blindness are never spent, and its Cure Blindness lifts the blindness of whichever member is current, not of the member it cures (`camp.pas`, `CampFixMenu`, CureStatusEffects) | Each cures the member it is for, one a member, and is spent |
@@ -2553,7 +2570,7 @@ scales Hit Points takes only the table's to-hit and Armor Class.
 | *Pools of Darkness:* the finale's recovery loop starts at the count in cell C4h left by Xoham's beholders (3 or 4), skipping the first members (ECL1:75 0x95BF) | The final combat reply resets the counter for the recognized recovery loop, restoring every member without changing the original files (2026-11-17) |
 | *Curse:* the Cave of the Beholder spends the Find Traps its SPELL found by clearing 7C00h plus the spell's place, in the record's name, where the Shrine of Bane clears 7C20h plus it, its spells (ECL4:34 0x87EF, ECL4:33 0x8E60): the spell stays memorized and the caster's name is cut short | The clearing spends the spell; the name is kept (2026-11-30) |
 | *Curse* and *Secret:* ROB lowers its chance for good at the first item heavier than 24 coins (50 less, 90 above 255), so every item after it goes at the lowered chance too (`eclmenu.pas`, `RobItems`) | Each item's chance is lowered by its own weight (the user, 2026-11-30) |
-| *Pool of Radiance:* the NPCs' share of a won fight's coins is kept in a byte, so where a share of a coin would be over 255 they take only its remainder after 256 (`postcbt.pas`, NpcTreasureShare) | The whole share (2026-11-30) |
+| *Pool of Radiance* and *Gateway:* the NPCs' share of a won fight's coins is kept in a byte, so where a share of a coin would be over 255 they take only its remainder after 256 (`postcbt.pas`, NpcTreasureShare) | The whole share (2026-11-30) |
 | *Pool of Radiance:* the spell ban (`antimagic`, which the lizard men's keep sets) takes Cast from the player's menus and Use from the items, but the computer's choice of spell never looks at it, so monsters and members on Quick still cast (`combatai.pas`, SelectSpellToCast) | No one casts while it holds, as *Pools of Darkness*' computer already obeys its own (2026-11-30) |
 | *Pool of Radiance:* Sokal Keep's camp is safe only once more than four patrols are beaten (ECL4:21 0x9A29), though patrols stop coming on foot at four (0x9D99), so until a fifth meets the party in camp every rest may be broken | Safe at four (2026-11-30) |
 | *Pool of Radiance:* Norris's loot is offered by a cell (0x4A0F, set as he falls at ECL8:29 0x9F09) that every new script clears, so a party that leaves Kuto's Well before stepping into his hideout's treasure room never finds it | Offered while he is beaten and it is untaken (2026-11-30) |
