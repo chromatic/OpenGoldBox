@@ -1072,6 +1072,10 @@ class Session final : public rules::CombatSession
     // name word in any of its parts.
     [[nodiscard]] bool weapon_named(const Fighter &f, int word) const;
     [[nodiscard]] bool armor_named(const Fighter &f, int word) const;
+    // What Gateway's Elven Long Sword +2 vs Undead, a +1 sword in the
+    // original's record, adds against the undead to make it the +2 its name
+    // says (the user, 2026-12-02): 1 to the attack roll and the damage.
+    [[nodiscard]] int undead_bane_bonus(const Fighter &attacker, const Fighter &defender) const;
     // A hold of a Gateway or Treasures creature begins: the holder keeps its
     // victim's number in `hold`, and the victim cannot move.
     void hold_fast(Fighter &holder, Fighter &victim, int hold, int victim_effect);

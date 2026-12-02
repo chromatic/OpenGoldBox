@@ -454,6 +454,195 @@ void point_secret_mines_at_their_safety(por::PhlanResources &town)
     }
 }
 
+// Gateway's script of `script`, when the player's game loads it from `disk`.
+std::shared_ptr<const por::EclProgram> *gateway_script(por::PhlanResources &town, unsigned script,
+                                                       unsigned disk)
+{
+    const auto program = town.programs.find(script);
+    const auto bank = town.script_banks.find(script);
+    if (program == town.programs.end() || bank == town.script_banks.end() || bank->second != disk)
+    {
+        return nullptr;
+    }
+    return &program->second;
+}
+
+// Whether `instruction` is the command `name` with these operands' tags and values.
+bool gateway_command_is(const por::EclInstruction &instruction, std::string_view name,
+                        std::initializer_list<por::EclOperand> operands)
+{
+    if (por::ecl_opcode(instruction.opcode, GoldBoxGame::gateway_to_the_savage_frontier).name !=
+            name ||
+        instruction.operands.size() != operands.size())
+    {
+        return false;
+    }
+    return std::ranges::equal(instruction.operands, operands,
+                              [](const por::EclOperand &held, const por::EclOperand &expected)
+                              {
+                                  return held.tag == expected.tag && held.value == expected.value;
+                              });
+}
+
+// Ascore's trapped chest (ECL6:20) springs its trap on a roll of 0 to 100 at
+// or under the disarming member's Open Locks (7CA6h), so the better the
+// thief the likelier the trap. The comparison is turned round: the trap
+// springs when the roll is at or above the skill (the user, 2026-12-02).
+void mend_ascore_chest_trap(por::PhlanResources &town)
+{
+    constexpr std::uint16_t compared = 0x86B4, roll = 0x7F7F, open_locks = 0x7CA6;
+    auto *const program = gateway_script(town, 20, 6);
+    if (!program || !gateway_command_is((*program)->instruction(compared), "COMPARE",
+                                        {{1, roll}, {1, open_locks}}))
+    {
+        return;
+    }
+    *program = std::make_shared<const por::EclProgram>(
+        (*program)->with_operand_overrides({{compared, 0, open_locks}, {compared, 1, roll}}));
+}
+
+// Loudwater (ECL3:15) counts Vaalgamon's main force as 27 less the guards
+// (4C3Eh) and patrols (4C3Fh) the party has beaten, and its manticores as 5
+// less the patrols. Six patrols take both below 0, which wraps to a byte's
+// 252 and 255, and his fight then holds some 55 manticores. Each count stops
+// at 0 (the user, 2026-12-02).
+void stop_loudwater_counts_at_zero(por::PhlanResources &town)
+{
+    constexpr std::uint16_t force_left = 0x9C57, manticores_left = 0x97D8,
+                            manticores_after_flight = 0x998E;
+    constexpr std::uint16_t scratch = 0x7F79, patrols_beaten = 0x4C3F;
+    auto *const program = gateway_script(town, 15, 3);
+    if (!program || !gateway_command_is((*program)->instruction(force_left), "SUBTRACT",
+                                        {{1, scratch}, {0, 27}, {1, scratch}}))
+    {
+        return;
+    }
+    std::vector<std::uint16_t> floored{force_left};
+    for (const auto address : {manticores_left, manticores_after_flight})
+    {
+        if (gateway_command_is((*program)->instruction(address), "SUBTRACT",
+                               {{1, patrols_beaten}, {0, 5}, {1, scratch}}))
+        {
+            floored.push_back(address);
+        }
+    }
+    *program = std::make_shared<const por::EclProgram>(
+        (*program)->with_floored_subtractions(std::move(floored)));
+}
+
+// Purple Rocks' rest (ECL4:12 84FBh) shows "SCRAG ATTACK!" and loads the
+// scrags (monster 69), then jumps past any COMBAT. It jumps to the COMBAT of
+// the village's other scrag attack (8593h) instead, which goes on where the
+// original went (the user, 2026-12-02).
+void add_purple_rocks_scrag_fight(por::PhlanResources &town)
+{
+    constexpr std::uint16_t skip_fight = 0x852E, scrag_fight = 0x8593, after_fight = 0x85DA;
+    auto *const program = gateway_script(town, 12, 4);
+    if (!program ||
+        !gateway_command_is((*program)->instruction(skip_fight), "GOTO", {{1, after_fight}}))
+    {
+        return;
+    }
+    const auto fight = (*program)->instruction(scrag_fight);
+    if (!gateway_command_is(fight, "COMBAT", {}) ||
+        !gateway_command_is((*program)->instruction(fight.next), "GOTO", {{1, after_fight}}))
+    {
+        return;
+    }
+    *program = std::make_shared<const por::EclProgram>(
+        (*program)->with_operand_overrides({{skip_fight, 0, scrag_fight}}));
+}
+
+// The bytes of a Gateway item record (decode_items).
+namespace gateway_item_byte
+{
+constexpr std::size_t type = 46, middle_word = 48, magic_bonus = 50, weight = 55, stack = 57,
+                      value = 58;
+} // namespace gateway_item_byte
+
+using ItemBytes = std::array<std::uint8_t, 63>;
+
+void write_item_word(ItemBytes &raw, std::size_t at, std::uint16_t value)
+{
+    raw[at] = static_cast<std::uint8_t>(value & 0xFF);
+    raw[at + 1] = static_cast<std::uint8_t>(value >> 8);
+}
+
+// Bracers giving AC 4 have a bonus of 6, as the Kraken mage's Bracers AC 4.
+void give_bracers_armor_class_four(ItemBytes &raw)
+{
+    raw[gateway_item_byte::magic_bonus] = 6;
+}
+
+// A stack of arrows +1 made one launcher +1 of `type`, named by the word of
+// its type (the item words name the weapons by their type's number), of the
+// plain launcher's weight and worth the game's +1 Composite Long Bow's 1000.
+void make_arrows_a_launcher(ItemBytes &raw, std::uint8_t type, std::uint16_t weight)
+{
+    constexpr std::uint16_t plus_one_bow_value = 1000;
+    raw[gateway_item_byte::type] = type;
+    raw[gateway_item_byte::middle_word] = type;
+    raw[gateway_item_byte::stack] = 0;
+    write_item_word(raw, gateway_item_byte::weight, weight);
+    write_item_word(raw, gateway_item_byte::value, plus_one_bow_value);
+}
+
+// The items of Gateway's TREASURE lists the user changed (docs/DEVIATIONS.md,
+// 2026-12-02), in the lists of ITEMn.DAX that `resources` loaded, each
+// checked against the player's record: Ascore's Zhentarim magic-user's AC 4
+// Bracers (ITEM6 list 33) give AC 4, and the Garden Society man's gift in
+// Neverwinter (ITEM3 list 16) and the tribute in Luskan's fortress (ITEM4
+// list 22), 20 arrows +1 each, which OpenGoldBox's lack of ammunition took
+// away, are a Long Bow +1 and a Light Crossbow +1.
+void mend_gateway_items(const por::detail::AreaFiles &files, por::PhlanResources &resources)
+{
+    constexpr std::uint8_t arrow = 73, bracers = 77, long_bow = 43, light_crossbow = 46;
+    constexpr std::uint16_t long_bow_weight = 100, light_crossbow_weight = 50;
+    const auto mend =
+        [&](unsigned disk, unsigned list, std::uint8_t type, int bonus, const auto &change)
+    {
+        const auto items = resources.treasure.find(list);
+        if (resources.bank != disk || items == resources.treasure.end())
+        {
+            return;
+        }
+        for (auto &item : items->second)
+        {
+            if (item.stored.type != type || item.stored.magic_bonus != bonus)
+            {
+                continue;
+            }
+            auto raw = item.stored.raw;
+            change(raw);
+            auto mended = files.equipment_list(raw, "ITEM" + std::to_string(disk) + ".DAX").front();
+            mended.index = item.index;
+            item = std::move(mended);
+            return;
+        }
+    };
+    mend(6, 33, bracers, 4, give_bracers_armor_class_four);
+    mend(3, 16, arrow, 1,
+         [](ItemBytes &raw)
+         {
+             make_arrows_a_launcher(raw, long_bow, long_bow_weight);
+         });
+    mend(4, 22, arrow, 1,
+         [](ItemBytes &raw)
+         {
+             make_arrows_a_launcher(raw, light_crossbow, light_crossbow_weight);
+         });
+}
+
+// The departures from Gateway's scripts the user decided (docs/DEVIATIONS.md),
+// each checked against the player's script. The records' bytes stay the
+// original's, so a save holds none of them.
+void mend_gateway_scripts(por::PhlanResources &town)
+{
+    mend_ascore_chest_trap(town);
+    stop_loudwater_counts_at_zero(town);
+    add_purple_rocks_scrag_fight(town);
+}
+
 void add_treasures_overland(const por::detail::AreaFiles &files, por::PhlanResources &root)
 {
     std::map<unsigned, VgaPicture> pictures;
@@ -766,6 +955,7 @@ por::RolfTourSession load_later_campaign(const std::filesystem::path &folder, Go
     if (game == GoldBoxGame::gateway_to_the_savage_frontier)
     {
         add_gateway_wilderness(folder, program_image, *root);
+        mend_gateway_items(files, *root);
     }
     if (game == GoldBoxGame::champions_of_krynn || game == GoldBoxGame::death_knights_of_krynn)
     {
@@ -842,6 +1032,10 @@ por::RolfTourSession load_later_campaign(const std::filesystem::path &folder, Go
     {
         fix_secret_scripts(*root);
         point_secret_mines_at_their_safety(*root);
+    }
+    if (game == GoldBoxGame::gateway_to_the_savage_frontier)
+    {
+        mend_gateway_scripts(*root);
     }
     for (const auto &[script, load] : loads)
     {
@@ -998,6 +1192,10 @@ por::RolfTourSession load_later_campaign(const std::filesystem::path &folder, Go
         const por::detail::DistrictMap geo{
             map_id.record, walls, {scripts.begin() + 1, scripts.end()}};
         auto district = por::detail::load_district(files, maps, area, geo, {}, {});
+        if (game == GoldBoxGame::gateway_to_the_savage_frontier)
+        {
+            mend_gateway_items(files, *district);
+        }
         district->encounter_creatures = disk_creatures(map_disk);
         // Pictures are numbered across the disks, so a map's script shows
         // other disks' too (map 21, on disk 3, shows disk 1's picture 80, and

@@ -736,7 +736,8 @@ void EclMachine::execute(const EclInstruction &i)
         }
         if (i.opcode == 5)
         {
-            v = rhs - lhs; // Reference SUBTRACT operand order.
+            // Reference SUBTRACT operand order; a mended count stops at 0.
+            v = lhs > rhs && program_->floors_at_zero(i.address) ? 0 : rhs - lhs;
         }
         if (i.opcode == 6)
         {
