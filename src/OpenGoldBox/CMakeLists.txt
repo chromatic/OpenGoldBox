@@ -934,7 +934,7 @@ if(OPENGOLD_BUILD_TESTS)
         FIXTURES_REQUIRED "godot_project;matrix_last_step" FIXTURES_SETUP matrix_running_game_bank)
     add_test(NAME opengold_winner_bank_matrix_capture_reload COMMAND opengold_winner_bank_tests)
     set_tests_properties(opengold_winner_bank_matrix_capture_reload PROPERTIES
-        FIXTURES_REQUIRED matrix_running_game_bank TIMEOUT 300
+        FIXTURES_REQUIRED matrix_running_game_bank TIMEOUT 300 SKIP_REGULAR_EXPRESSION "Skipped: "
         ENVIRONMENT "OPENGOLD_WINNER_BANK_CHECK=${PROJECT_BINARY_DIR}/matrix-running-game-winning-party.ogs;OPENGOLD_WINNER_BANK_REFERENCE=${PROJECT_BINARY_DIR}/matrix-last-step.ogs")
     # Treasures' camp dialog offers Fix and Crown, as its camp menu does.
     # Skipped without Treasures' files.

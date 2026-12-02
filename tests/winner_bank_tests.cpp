@@ -940,6 +940,12 @@ int main()
         // OPENGOLD_WINNER_BANK_CHECK=FILE checks a bank the running game wrote.
         if (const char *bank = std::getenv("OPENGOLD_WINNER_BANK_CHECK"))
         {
+            if (!installed(GoldBoxGame::matrix_cubed))
+            {
+                std::cout << "Skipped: checking the actual bank needs Matrix Cubed's files.\n";
+                return 0;
+            }
+
             the_running_game_banked_its_win(bank);
             std::cout << "Winner bank checks passed.\n";
             return 0;
