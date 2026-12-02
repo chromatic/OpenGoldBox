@@ -76,6 +76,10 @@ test; `docs/games/gateway.md` describes what the player now sees.
 - The routes were changed, not the game, where the fixes moved their clocks
   or purses: the party waits for Uttersea's ship and Ascore's daylight, and
   trains at Gundbarg in a new order now that companions take their shares.
+  With G1 fixed an overland step goes one square through an open way, so
+  the route travels as the cluebook has it: by boat to Silverymoon and
+  Everlund, over the bridge south of Yartar, and round Loudwater's
+  roadblock by the north streets.
 
 Left for later (not Gateway's): *Curse* shares G10's and G13's effect
 numbering; *Pool*, *Curse* and *Secret* share G8's companion shares and G9's
