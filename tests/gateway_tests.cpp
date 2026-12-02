@@ -5,6 +5,7 @@
 #include "opengold/campaign_session.h"
 #include "opengold/character_creator.h"
 #include "opengold/coin_purse.h"
+#include "opengold/combat_demo.h"
 #include "opengold/ecl.h"
 #include "opengold/ecl_machine.h"
 #include "opengold/game_census.h"
@@ -14,16 +15,22 @@
 #include "opengold/overland.h"
 #include "opengold/por_sound.h"
 #include "installed_games.h"
+#include "original_creation_support.h"
 #include "test_support.h"
 #include "tour_access.h"
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <iterator>
 #include <memory>
+#include <optional>
 #include <set>
+#include <stdexcept>
 #include <string>
+#include <tuple>
+#include <utility>
 #include <vector>
 
 namespace
@@ -437,6 +444,360 @@ void the_overland_is_drawn_from_above()
     check(colours(session.observe_view()) > 8, "Yartar's walls show again");
 }
 
+// A new game of Gateway with the party, its opening played to the inn's room.
+opengold::por::RolfTourSession opened(const std::filesystem::path &folder,
+                                      std::shared_ptr<opengold::CampaignParty> party)
+{
+    auto session = opengold::load_campaign(folder, gateway_game);
+    session.campaign_party(std::move(party));
+    for (int step = 0; step < 200 && !session.can_leave(); ++step)
+    {
+        const auto &snapshot = session.snapshot();
+        if (snapshot.phase == TourPhase::running)
+        {
+            session.advance(1.0);
+        }
+        else if (snapshot.phase == TourPhase::awaiting_continue)
+        {
+            check(session.choose(snapshot.continue_ticket, 0), "The opening goes on");
+        }
+    }
+    check(session.can_leave(), "The opening ends: " + session.snapshot().diagnostic);
+    return session;
+}
+
+// The party walks into `map` on a square with no event, its entry played.
+void enter_quietly(opengold::por::RolfTourSession &session, unsigned map)
+{
+    using opengold::test::TourAccess;
+    const auto &geo = TourAccess::district_map(session, map);
+    for (unsigned y = 0; y < geo.height; ++y)
+    {
+        for (unsigned x = 0; x < geo.width; ++x)
+        {
+            if (geo.at(x, y).event_number() != 0)
+            {
+                continue;
+            }
+            TourAccess::enter(session, map, {x, y, opengold::por::MapDirection::north});
+            for (int step = 0; step < 100 && !session.can_leave(); ++step)
+            {
+                if (session.snapshot().phase == TourPhase::running)
+                {
+                    session.advance(1.0);
+                }
+                else
+                {
+                    check(session.choose(session.snapshot().continue_ticket, 0),
+                          "The map's entry goes on");
+                }
+            }
+            check(session.can_leave() && session.snapshot().area_id == map,
+                  "The party stands on map " + std::to_string(map));
+            return;
+        }
+    }
+    throw std::runtime_error("No quiet square on map " + std::to_string(map));
+}
+
+// Plays the script on, Enter on every screen and every pile left, until it
+// waits for something else (a fight, the end of the game) or ends. Returns
+// all it told.
+std::string play_on(opengold::por::RolfTourSession &session)
+{
+    std::string told;
+    for (int step = 0; step < 400 && !session.can_leave(); ++step)
+    {
+        const auto &snapshot = session.snapshot();
+        if (snapshot.phase == TourPhase::running)
+        {
+            session.advance(1.0);
+        }
+        else if (snapshot.phase == TourPhase::awaiting_continue)
+        {
+            told += snapshot.dialogue + "\n";
+            check(session.choose(snapshot.continue_ticket, 0), "The script goes on");
+        }
+        else if (snapshot.phase == TourPhase::treasure)
+        {
+            check(session.leave_treasure(snapshot.continue_ticket), "The pile is left");
+        }
+        else
+        {
+            break;
+        }
+    }
+    return told + session.snapshot().dialogue;
+}
+
+// A step takes a minute, ten in search mode (explore.pas, MovePartyForward3D),
+// and ECL CLOCK passes its amount of its unit (GameTime.AdvanceTime): the
+// small boat to the Kraken island 12 hours (ECL4:12 0x896C), the drift from
+// the Kraken headquarters to Neverwinter two days (ECL4:13 0x8766).
+void steps_and_clocks_take_the_original_time()
+{
+    const auto folder = gateway_folder();
+    if (folder.empty())
+    {
+        std::cout << "Gateway's files are not here; its clock is not run.\n";
+        return;
+    }
+    const auto party = gateway_party(folder);
+    auto session = opened(folder, party);
+    const auto minutes = [&party]
+    {
+        return party->state().time_minutes;
+    };
+    // Out of the inn's room in Yartar, the way it is open, and back.
+    for (const bool searching : {false, true})
+    {
+        session.set_searching(searching);
+        bool stepped = false;
+        for (int turn = 0; turn < 4 && !stepped; ++turn)
+        {
+            const auto before = minutes();
+            const auto from = session.snapshot().pose;
+            stepped = session.explore(ExplorationCommand::forward) &&
+                      (session.snapshot().pose.x != from.x || session.snapshot().pose.y != from.y);
+            if (stepped)
+            {
+                check(minutes() - before == (searching ? 10U : 1U),
+                      searching
+                          ? "A step searching takes ten minutes"
+                          : "A step takes a minute, not " + std::to_string(minutes() - before));
+            }
+            else
+            {
+                (void)play_on(session);
+                check(session.explore(ExplorationCommand::turn_right), "The party turns");
+            }
+        }
+        check(stepped, "The party steps on");
+        (void)play_on(session);
+        check(session.explore(ExplorationCommand::turn_around), "The party turns about");
+    }
+    session.set_searching(false);
+    const std::vector<std::tuple<unsigned, std::uint32_t, std::uint64_t>> clocks{
+        {12, 0x896C, 12 * 60}, {13, 0x8766, 2 * 24 * 60}};
+    for (const auto &[script, address, passed] : clocks)
+    {
+        const auto boat_party = gateway_party(folder);
+        auto boat = opened(folder, boat_party);
+        const auto before = boat_party->state().time_minutes;
+        opengold::test::TourAccess::run_from(boat, script, address);
+        const auto elapsed = boat_party->state().time_minutes - before;
+        check(boat.snapshot().phase == TourPhase::awaiting_continue && elapsed == passed,
+              "ECL CLOCK passes " + std::to_string(passed) + " minutes, not " +
+                  std::to_string(elapsed));
+    }
+}
+
+// SPELL only finds who has a spell memorized (eclvm.pas, EclSpell): at
+// Ascore's locked door the Knock a magic-user holds opens it and stays
+// memorized (ECL6:20 0x8549); with nobody holding it the script says so.
+void spell_finds_knock_without_casting_it()
+{
+    const auto folder = gateway_folder();
+    if (folder.empty())
+    {
+        std::cout << "Gateway's files are not here; Ascore's door is not tried.\n";
+        return;
+    }
+    const auto content = opengold::load_original_content(folder, gateway_game);
+    const std::shared_ptr<const opengold::rules::CharacterRules> creation =
+        opengold::original::character_rules(opengold::original::default_aging, gateway_game);
+    auto party = std::make_shared<opengold::CampaignParty>(
+        opengold::original::rules_module(content), creation);
+    opengold::CharacterCreator creator(creation, 77);
+    creator.select(opengold::rules::CreationField::race, "human");
+    creator.select(opengold::rules::CreationField::character_class, "magic_user");
+    creator.name("Opener");
+    opengold::test::walk_original_creation(creator);
+    const auto mage = party->add_pc(creator.create_character());
+    opengold::test::modify_to_the_highest(*party, mage);
+    // Trained to the third level, it learns Knock.
+    party->award_experience(5'000, "test:knock", mage);
+    party->set_wealth({0, 0, 0, 0, 10'000, 0, 0});
+    party->train_at_hall_level(mage, 0xFFU, {"magic_user:knock"});
+    check(party->member(mage).character.sheet().original->class_levels[5] == 3,
+          "The mage reaches the third level");
+    check(party->rest(opengold::RestKind::long_rest).has_value(), "The mage rests");
+    party->choose_spells(mage, {{}, std::vector<std::string>{"magic_user:knock"}});
+    const auto knocks = [&party, mage]
+    {
+        return std::ranges::count(party->memorized_spells(mage), "magic_user:knock");
+    };
+    check(knocks() == 1, "Knock is memorized");
+    // The party faces south at the door (event 8), picks KNOCK, and the
+    // script asks who holds the spell.
+    const auto try_knock = [&folder](std::shared_ptr<opengold::CampaignParty> knockers)
+    {
+        using opengold::test::TourAccess;
+        auto session = opened(folder, std::move(knockers));
+        constexpr unsigned ascore_tower = 20;
+        constexpr unsigned locked_door_event = 8;
+        const auto &tower = TourAccess::district_map(session, ascore_tower);
+        std::optional<opengold::por::PartyPose> door;
+        for (unsigned y = 0; y < tower.height && !door; ++y)
+        {
+            for (unsigned x = 0; x < tower.width && !door; ++x)
+            {
+                if ((tower.at(x, y).event_raw & 0x7F) == locked_door_event)
+                {
+                    door = opengold::por::PartyPose{x, y, opengold::por::MapDirection::south};
+                }
+            }
+        }
+        check(door.has_value(), "Ascore's tower has its locked door");
+        TourAccess::enter(session, ascore_tower, *door);
+        (void)play_on(session);
+        constexpr std::uint32_t door_event = 0x8161;
+        TourAccess::run_from(session, ascore_tower, door_event);
+        for (int step = 0; step < 50 && session.snapshot().phase == TourPhase::running; ++step)
+        {
+            session.advance(1.0);
+        }
+        const auto &menu = session.snapshot();
+        const auto knock = std::ranges::find(menu.choices, "KNOCK");
+        check(menu.phase == TourPhase::awaiting_continue && knock != menu.choices.end(),
+              "The door offers BASH, PICK and KNOCK: " + menu.dialogue + menu.diagnostic);
+        check(session.choose(menu.continue_ticket,
+                             static_cast<std::size_t>(knock - menu.choices.begin())),
+              "The party tries Knock");
+        return play_on(session);
+    };
+    const auto told = try_knock(party);
+    check(told.find("NO ONE IN YOUR PARTY") == std::string::npos,
+          "The mage could cast Knock: " + told);
+    check(knocks() == 1, "Asking does not spend the spell");
+    check(
+        try_knock(gateway_party(folder)).find("NO ONE IN YOUR PARTY IS PREPARED TO CAST KNOCK.") !=
+            std::string::npos,
+        "With no one holding Knock the script says so");
+}
+
+// Dropping the statuettes into Sundabar's fountain (ECL5:19 0x8EF3) is the
+// game's end, PROGRAM 3, as a party's defeat is (its partyDefeated): the
+// script does not go on to the fountain's attack.
+void giving_the_statuettes_ends_the_game()
+{
+    const auto folder = gateway_folder();
+    if (folder.empty())
+    {
+        std::cout << "Gateway's files are not here; the fountain is not visited.\n";
+        return;
+    }
+    auto session = opened(folder, gateway_party(folder));
+    opengold::test::TourAccess::run_from(session, 19, 0x8EF3);
+    const auto told = play_on(session);
+    check(session.snapshot().phase == TourPhase::defeated &&
+              told.find("JOURNAL ENTRY #60") != std::string::npos &&
+              told.find("TERRIBLE MISTAKE") == std::string::npos,
+          "The game ends after the journal's entry: " + told + session.snapshot().diagnostic);
+}
+
+// The fight the script staged, played to a victory by the test: every enemy
+// dead, but those `escaping` got away and `giving_up` surrendered.
+opengold::rules::Snapshot staged_result(const std::filesystem::path &folder,
+                                        const opengold::por::RolfTourSession &session,
+                                        std::shared_ptr<opengold::CampaignParty> party,
+                                        std::size_t escaping, std::size_t giving_up)
+{
+    opengold::CombatDemo combat(
+        opengold::original::rules_module(opengold::load_original_content(folder, gateway_game)));
+    combat.campaign_party(std::move(party));
+    combat.encounter(*session.pending_encounter(), 7);
+    auto result = combat.combat().snapshot();
+    result.outcome = opengold::rules::Outcome::victory;
+    for (auto &unit : result.combatants)
+    {
+        if (unit.side != opengold::rules::Side::opposition)
+        {
+            continue;
+        }
+        unit.conscious = false;
+        if (escaping > 0)
+        {
+            --escaping;
+            unit.fled = true;
+            unit.status = "fled";
+            continue;
+        }
+        unit.hit_points = 0;
+        if (giving_up > 0)
+        {
+            --giving_up;
+            unit.surrendered = true;
+            unit.status = "surrendered";
+            continue;
+        }
+        unit.dead = true;
+        unit.status = "dead";
+    }
+    return result;
+}
+
+// Cell 4D03h counts the monsters that got away or surrendered in the fight
+// (cbtacts.pas AttemptFlee, combatai.pas CheckMorale, effhndlr.pas
+// EffSurrender): one of the Star Mounts' two dragons that fled or gave up is
+// found on the cliff and falls to the rocks (ECL5:18 0x9304); two slain
+// leave no such tale.
+void the_star_mounts_dragon_that_got_away_falls()
+{
+    const auto folder = gateway_folder();
+    if (folder.empty())
+    {
+        std::cout << "Gateway's files are not here; the dragons are not fought.\n";
+        return;
+    }
+    constexpr std::uint32_t dragons = 0x92F4;
+    for (const auto [escaping, giving_up] :
+         {std::pair<std::size_t, std::size_t>{0, 0}, {1, 0}, {0, 1}})
+    {
+        const auto party = gateway_party(folder);
+        auto session = opened(folder, party);
+        enter_quietly(session, 18);
+        opengold::test::TourAccess::run_from(session, 18, dragons);
+        (void)play_on(session);
+        check(session.snapshot().phase == TourPhase::combat && session.pending_encounter(),
+              "The dragons attack: " + session.snapshot().diagnostic);
+        check(session.resolve_combat(staged_result(folder, session, party, escaping, giving_up)),
+              "The fight's end is taken");
+        check(opengold::test::TourAccess::machine(session).variable(
+                  opengold::por::EclAddress{0x4D03}) == escaping + giving_up,
+              "4D03h counts the dragon that got away or gave up");
+        const bool fell = play_on(session).find("THE WOUNDED DRAGON") != std::string::npos;
+        check(fell == (escaping + giving_up > 0),
+              fell ? "The dragon that got away falls" : "Two slain dragons leave no tale");
+    }
+}
+
+// The squid tank's fight (ECL2:2 0x914F) is under water, its cell 4CF7h set:
+// no missiles and no Fireballs in it (original_combat_tests). The fight's end
+// leaves the water (combat.pas).
+void the_squid_tank_fight_is_under_water()
+{
+    const auto folder = gateway_folder();
+    if (folder.empty())
+    {
+        std::cout << "Gateway's files are not here; the squid tank is not fought.\n";
+        return;
+    }
+    const auto party = gateway_party(folder);
+    auto session = opened(folder, party);
+    enter_quietly(session, 2);
+    opengold::test::TourAccess::run_from(session, 2, 0x914F);
+    (void)play_on(session);
+    check(session.snapshot().phase == TourPhase::combat && session.pending_encounter() &&
+              session.pending_encounter()->underwater,
+          "The squid tank's fight is under water: " + session.snapshot().diagnostic);
+    check(session.resolve_combat(staged_result(folder, session, party, 0, 0)),
+          "The fight's end is taken");
+    check(opengold::test::TourAccess::machine(session).variable(
+              opengold::por::EclAddress{0x4CF7}) == 0,
+          "The fight's end leaves the water");
+}
+
 } // namespace
 
 int main()
@@ -451,6 +812,11 @@ int main()
         overland_fights_are_on_grass();
         the_overland_is_drawn_from_above();
         the_ending_wins_the_game();
+        steps_and_clocks_take_the_original_time();
+        spell_finds_knock_without_casting_it();
+        giving_the_statuettes_ends_the_game();
+        the_star_mounts_dragon_that_got_away_falls();
+        the_squid_tank_fight_is_under_water();
         std::cout << "Gateway passed.\n";
     }
     catch (const std::exception &error)

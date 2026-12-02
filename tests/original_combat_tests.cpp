@@ -2874,6 +2874,57 @@ void fireball_burns_all_around()
           "Friend and foe take the same 5d6, neither saving but on a 20");
 }
 
+// Gateway's underwater fight, the squid tank's (its cell 4CF7h): no one
+// shoots, the monsters' archers no more than the party's (charhlp.pas,
+// FindDamagingRangedWeapon), and a Fireball does nothing (magic.pas,
+// SpellFireball). The move is not slowed, as Dark Queen's is.
+void gateway_water_stops_missiles_and_fireballs()
+{
+    using original::ClassSlot;
+    constexpr auto gateway = GoldBoxGame::gateway_to_the_savage_frontier;
+    const auto submerged = [](bool wet)
+    {
+        return [wet](rules::Encounter &encounter)
+        {
+            encounter.underwater = wet;
+        };
+    };
+    // The monsters' archer stands where it is.
+    auto bowman = archer(10);
+    bowman.movement = 0;
+    std::vector<int> archer_feet;
+    for (const bool wet : {false, true})
+    {
+        auto fight = arrange({{"Archer", rules::Side::party, {0, 3}, archer(10)},
+                              {"Bowman", rules::Side::opposition, {5, 3}, bowman}},
+                             21, {}, 100, gateway, false, false, submerged(wet));
+        auto &session = *fight.session;
+        until_turn_of(session, "Archer");
+        check(offered(session, "ranged", "Bowman").has_value() == !wet,
+              wet ? "Under water the party cannot shoot" : "On dry land the party shoots");
+        archer_feet.push_back(view_of(session.snapshot(), "Archer").movement_feet);
+        until_turn_of(session, "Bowman");
+        check(offered(session, "ranged", "Archer").has_value() == !wet,
+              wet ? "Under water the monsters' archer cannot shoot either"
+                  : "On dry land the monsters' archer shoots");
+    }
+    check(archer_feet.size() == 2 && archer_feet[0] > 0 && archer_feet[0] == archer_feet[1],
+          "The water does not slow anyone");
+    auto fight =
+        arrange({{"Mage", rules::Side::party, {0, 0}, caster(ClassSlot::magic_user, 5, {47})},
+                 {"Foe", rules::Side::opposition, {6, 5}, victim(100)}},
+                103, {}, 100, gateway, false, false, submerged(true));
+    auto &session = *fight.session;
+    cast_now(session, "Mage", 47,
+             [&]
+             {
+                 return aim_at_cell(session, {6, 5});
+             });
+    check(view_of(session.snapshot(), "Foe").hit_points == 100 &&
+              logged(session, "Nothing happens.") == 1,
+          "Under water the Fireball does nothing");
+}
+
 // Haste doubles a creature's attacks (effhndlr.pas, EffHasted).
 void haste_doubles_attacks()
 {
@@ -10208,6 +10259,7 @@ int main()
         treasures_spell_table();
         treasures_creatures_join_late();
         fireball_burns_all_around();
+        gateway_water_stops_missiles_and_fireballs();
         haste_doubles_attacks();
         mirror_images_take_blows();
         silence_stops_casting();

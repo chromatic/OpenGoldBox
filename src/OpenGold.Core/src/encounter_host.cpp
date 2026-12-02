@@ -397,6 +397,23 @@ bool darkness_recovery_uses_monster_count(const EclProgram &program)
         return false;
     }
 }
+
+// The hostile creatures that got away or surrendered in the fight
+// (Gateway's ESCAPED_HOSTILES, counted by cbtacts.pas AttemptFlee,
+// combatai.pas CheckMorale and effhndlr.pas EffSurrender). Monsters still
+// waiting for room on the field never fought, and those a member's escape
+// from a maze fight left behind did not run (end_fight_by_escape).
+unsigned escaped_hostiles(const rules::Snapshot &result)
+{
+    const bool left_behind = result.escape_side.has_value();
+    return static_cast<unsigned>(std::ranges::count_if(
+        result.combatants,
+        [left_behind](const rules::CombatantView &unit)
+        {
+            const bool ran = unit.fled && unit.status != "waiting" && !left_behind;
+            return unit.side == rules::Side::opposition && (ran || unit.surrendered);
+        }));
+}
 } // namespace
 
 bool EncounterHost::resolve_combat(TourHost &tour, const rules::Snapshot &result)
@@ -774,6 +791,15 @@ bool EncounterHost::resolve_combat(TourHost &tour, const rules::Snapshot &result
         if (tour.game() == GoldBoxGame::curse_of_the_azure_bonds)
         {
             results.push_back({tour.game_cell(ecl_fight_spares_party), 0});
+        }
+        if (tour.game() == GoldBoxGame::gateway_to_the_savage_frontier)
+        {
+            // Gateway's fight's end leaves the water (combat.pas), and its
+            // cell 4D03h counts the monsters that got away or surrendered,
+            // which the Star Mounts' dragon asks after (ECL5:18 0x9304).
+            results.push_back({EclAddress{0x4CF7}, 0});
+            results.push_back(
+                {EclAddress{0x4D03}, static_cast<std::uint16_t>(escaped_hostiles(result))});
         }
         const auto conditions =
             vga_combat_conditions(tour.game(), !fled && !duel_lost && !native_lost);
@@ -1476,6 +1502,13 @@ bool EncounterHost::fight(TourHost &tour, const EclRequest &request)
         encounter_->escape_ends_fight =
             tour.game() == GoldBoxGame::gateway_to_the_savage_frontier &&
             tour.script_machine().variable(gateway_combat_mode) == 1;
+        // Gateway's underwater fights (cell 4CF7h), which the squid tank
+        // sets (ECL2:2 0x9174).
+        constexpr EclAddress gateway_underwater{0x4CF7};
+        if (tour.game() == GoldBoxGame::gateway_to_the_savage_frontier)
+        {
+            encounter_->underwater = tour.script_machine().variable(gateway_underwater) != 0;
+        }
         // Treasures' crystal battles, which their scripts mark by cell
         // 3Dh (gameState's crystalsActive).
         constexpr EclAddress treasures_crystals_active{0x3D};

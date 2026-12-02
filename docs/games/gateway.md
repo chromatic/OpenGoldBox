@@ -116,6 +116,30 @@ portrait frame). 401Bh rereads the wall and event of the party's cell, where
 No and sets the comparison, and 8810h changes the current character's coins
 up into larger ones.
 
+Other commands as Gateway's engine has them (its eclvm.pas):
+
+- ECL CLOCK passes its amount of its clock unit: 0 six seconds, 1 a minute,
+  2 ten minutes, 3 an hour, 4 a day (GameTime.AdvanceTime), and effects run
+  out with the time. The overland's steps off a map's edge (ECL6:21 0x82DB)
+  and the voyages (ECL4:8, 10, 11, 12) pass 12 hours; the drift from the
+  Kraken headquarters to Neverwinter two days (ECL4:13 0x8766).
+- SPELL only finds who has the spell memorized: the place in the member's
+  spells, or 255 for no one, and the member. The script spends the spell
+  itself where it should: the squid tank's water clears each fire spell, one
+  a question, until none is left (ECL2:2 0x9263). At Ascore's locked door
+  Knock opens it and stays memorized (ECL6:20 0x8549).
+- PROGRAM 3 ends the game as a party's defeat does (its partyDefeated):
+  giving the four statuettes to Sundabar's fountain (ECL5:19 0x8FCE) shows
+  the journal's entry 60 and then the defeat, with only a saved game to load.
+- Cell 4CF7h puts a fight under water: the squid tank's (ECL2:2 0x9174).
+  There no one, party or monster, shoots or throws a weapon, the computer's
+  fighters ready their melee weapons, and a Fireball, a Necklace of
+  Missiles' too, does nothing ("Nothing happens."). Moves are not slowed, as
+  they are in *Dark Queen*'s water. The fight's end leaves the water.
+- Cell 4D03h counts the monsters that got away or surrendered in the last
+  fight. One of the Star Mounts' two dragons that fled or gave up is found
+  on the cliff's edge and falls to the rocks (ECL5:18 0x9304).
+
 ## Modify Character
 
 The party menu's Modify changes a new character's scores, Hit Points and
@@ -182,8 +206,8 @@ host, each as Gateway's engine has it:
 - The record a script reads shows the Dexterity (byte 17h), which the Kraken
   cell's grating rolls a climb against (ECL2:2 0x8798), as well as *Curse*'s
   Intelligence and gender.
-- SPELL asks for any memorized spell: the squid tank's water ruins each fire
-  spell, one a question, until none is left (ECL2:2 0x9263).
+- SPELL asks for any memorized spell (Scripts): the squid tank's water ruins
+  each fire spell, one a question, until none is left (ECL2:2 0x9263).
 - A companion whose record marks two items readied in one place (Brinshaar,
   ECL3:9) wears the first; the other stays packed.
 - Many events look at the party's facing, which the scripts read from 03B2h:
@@ -198,9 +222,9 @@ host, each as Gateway's engine has it:
 - Look takes ten minutes, as the map menu's L does (AdvanceTime(1, 2)), in
   every game since (ORIGINAL-RULES.md, Decisions): the
   cluebook has the party look about in the Pearl Chest's room (event 125)
-  until its guards come 30 minutes after the landing. A step takes six
-  seconds, ten minutes more in search mode, so the route races there out of
-  search mode.
+  until its guards come 30 minutes after the landing. A step takes a
+  minute, ten in search mode (explore.pas, MovePartyForward3D), so the route
+  races there out of search mode.
 - Effect 84 is the charming gaze in Pool of Radiance only. In *Curse* and
   Gateway it is a shambling mound's absorbing of electricity (their
   effhndlr.pas), which charmed the party at the foot of the Star Mounts.

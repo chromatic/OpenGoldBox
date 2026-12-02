@@ -1796,6 +1796,12 @@ void CharacterCreationView::update_party_navigation()
     {
         return;
     }
+    // A script can end the game outside a fight, as Gateway's PROGRAM 3 does.
+    if (!campaign_defeated_ && town && town->is_visible() && town->saved_session() &&
+        town->saved_session()->snapshot().phase == opengold::por::TourPhase::defeated)
+    {
+        show_defeat();
+    }
     if (!ship_fight && town && town->is_visible() && town->waiting_ship_fight())
     {
         auto owned =
