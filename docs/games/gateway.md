@@ -474,6 +474,32 @@ music, in a later build that divides the song's tempo by 84 to time its notes
 The layout is in [later-sound.md](later-sound.md); `decode_music_bank`
 reads the bank.
 
+## The user's changes to the original (2026-12-02)
+
+Departures the user chose after the cluebook audit, each in
+[DEVIATIONS.md](../DEVIATIONS.md). The scripts' bytes stay the original's:
+OpenGoldBox reads the changed operands where each script loads
+(`mend_gateway_scripts`), and changes the item records as their lists load
+(`mend_gateway_items`).
+
+- The Elven Long Sword +2 vs Undead from Ascore's mirror-room pit strikes
+  the undead as a +2 (1 better to hit, 1 more damage) and anything else as
+  the +1 its record holds.
+- Ascore's Zhentarim magic-user's AC 4 Bracers give AC 4, not the
+  original's AC 6.
+- Ascore's trapped chest is disarmed when its roll of 0 to 100 comes under
+  the member's Open Locks; at or above it the trap springs. A member
+  without the skill always springs it.
+- At Loudwater, once all six patrols are beaten, Vaalgamon's main force is
+  counted as none left: at the bridge he sneers, rides away, no one stays
+  to fight, and Rishpal surrenders. Before that his force and manticores
+  are counted as the original counts them.
+- A rest interrupted by scrags at Purple Rocks is a fight with the two or
+  three scrags it shows.
+- The Garden Society man in Neverwinter gives a Long Bow +1, and Luskan's
+  fortress's tribute is a Light Crossbow +1, where the original gave 20
+  arrows +1 each, which OpenGoldBox has no use for.
+
 ## Bugs
 
 OpenGoldBox's own bugs found in *Gateway* and fixed (the original's are in
