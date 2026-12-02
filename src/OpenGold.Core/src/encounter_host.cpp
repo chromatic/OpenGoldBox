@@ -45,9 +45,10 @@ struct NpcShares
     std::vector<std::string> takers;
 };
 
-// A Pool of Radiance NPC's weight in the shares of a won fight's coins: its
-// creature record's share count (the low three bits), while it is up. Nothing
-// for a player character, a member who is down, or one with no record.
+// A Pool of Radiance or Gateway NPC's weight in the shares of a won fight's
+// coins: its creature record's share count (the low three bits), while it is
+// up. Nothing for a player character, a member who is down, or one with no
+// record.
 std::optional<unsigned> npc_share_weight(const TourHost &tour, const PartyMember &member)
 {
     constexpr std::string_view prefix = "por:MON", record_mark = "CHA:";
@@ -70,16 +71,17 @@ std::optional<unsigned> npc_share_weight(const TourHost &tour, const PartyMember
     return creature->get().stored.npc_treasure_share & share_bits;
 }
 
-// Pool of Radiance's NPCs who are up after a won fight take their shares of
-// its coins first (postcbt.pas, NpcTreasureShare): each counts its share
-// weight, every other member one share, and each kind of coin is cut into that
-// many shares. The original kept a share in a byte, so from a large pile it
-// took only the share's low byte; the whole share is taken here
+// Pool of Radiance's and Gateway's NPCs who are up after a won fight take
+// their shares of its coins first (postcbt.pas, NpcTreasureShare): each counts
+// its share weight, every other member one share, and each kind of coin is cut
+// into that many shares. The originals kept a share in a byte, so from a large
+// pile they took only the share's low byte; the whole share is taken here
 // (ORIGINAL-RULES.md, Bugs).
 NpcShares npc_shares(const TourHost &tour, const Coins &won)
 {
     NpcShares shares;
-    if (tour.game() != GoldBoxGame::pool_of_radiance)
+    if (tour.game() != GoldBoxGame::pool_of_radiance &&
+        tour.game() != GoldBoxGame::gateway_to_the_savage_frontier)
     {
         return shares;
     }

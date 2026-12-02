@@ -607,6 +607,12 @@ in the game: answering YES at a hall lists its services in the dialogue
   and rolled with the DOS random generator. OpenGoldBox saves the count and
   rolls with the saved script random state, so reloading cannot reroll a camp.
   [RECOVERY.md](RECOVERY.md#camp-interruption-evidence).
+- **Gateway's Fix memorizes nothing** (2026-12-02). The original's Fix also
+  rested for, and finished, the spells already chosen to be memorized
+  (`camp.pas`, CampFixMenu, PartySpellPrepTime and FinishSpellPreparation).
+  OpenGoldBox's camp has its casters choose their spells as a rest ends, so
+  no spell waits to be memorized when the Fix begins; Rest memorizes them
+  ([ORIGINAL-RULES.md](ORIGINAL-RULES.md), *Gateway*'s camp's Fix).
 
 - **Podol Plaza** (2026-10-22). The Pitt's buccaneer, a 4th-level fighter
   in the original, is the SRD Pirate; wizard-locked doors open to Knock or a

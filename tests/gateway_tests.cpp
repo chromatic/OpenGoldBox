@@ -183,6 +183,295 @@ std::shared_ptr<opengold::CampaignParty> gateway_party(const std::filesystem::pa
     return party;
 }
 
+// A Gateway party of the given classes, humans made under its rules, that has
+// played the opening to the inn's room in Yartar.
+struct GatewayTown
+{
+    opengold::por::RolfTourSession session;
+    std::shared_ptr<opengold::CampaignParty> party;
+};
+
+// Plays on while the session runs, pressing Enter on each screen and
+// beating each fight, until it waits for the party to move.
+void play_on(GatewayTown &town)
+{
+    auto &session = town.session;
+    for (int step = 0; step < 400; ++step)
+    {
+        const auto &snapshot = session.snapshot();
+        if (snapshot.phase == TourPhase::running)
+        {
+            session.advance(1.0);
+        }
+        else if (snapshot.phase == TourPhase::awaiting_continue)
+        {
+            check(session.choose(snapshot.continue_ticket, 0), "The screen goes on");
+        }
+        else if (snapshot.phase == TourPhase::combat && session.monster_picture())
+        {
+            (void)session.start_encounter();
+        }
+        else if (snapshot.phase == TourPhase::combat && session.pending_encounter())
+        {
+            opengold::rules::Snapshot won;
+            won.identity = town.party->identity();
+            won.outcome = opengold::rules::Outcome::victory;
+            for (const auto id : town.party->state().slots)
+            {
+                if (id)
+                {
+                    opengold::rules::CombatantView member;
+                    member.id = id;
+                    member.side = opengold::rules::Side::party;
+                    member.hit_points = town.party->member(id).vitals.hit_points;
+                    member.persistent = town.party->member(id).vitals;
+                    won.combatants.push_back(member);
+                }
+            }
+            for (const auto &enemy : session.pending_encounter()->enemies)
+            {
+                opengold::rules::CombatantView beaten;
+                beaten.id = enemy.id;
+                beaten.side = opengold::rules::Side::opposition;
+                beaten.dead = true;
+                won.combatants.push_back(beaten);
+            }
+            check(session.resolve_combat(won), "The fight is won");
+        }
+        else
+        {
+            return;
+        }
+    }
+    throw std::runtime_error("The event does not end: " + session.snapshot().dialogue);
+}
+
+std::optional<GatewayTown> gateway_town(const std::vector<std::string> &classes)
+{
+    const auto folder = gateway_folder();
+    if (folder.empty())
+    {
+        return std::nullopt;
+    }
+    const std::shared_ptr<const opengold::rules::CharacterRules> creation =
+        opengold::original::character_rules(opengold::original::default_aging, gateway_game);
+    GatewayTown town{
+        opengold::load_campaign(folder, gateway_game),
+        std::make_shared<opengold::CampaignParty>(
+            opengold::original::rules_module(opengold::load_original_content(folder, gateway_game)),
+            creation)};
+    for (const auto &klass : classes)
+    {
+        opengold::CharacterCreator creator(
+            creation, 70 + static_cast<unsigned>(town.party->state().roster.size()));
+        creator.select(opengold::rules::CreationField::race, "human");
+        creator.select(opengold::rules::CreationField::character_class, klass);
+        creator.name(klass + " " + std::to_string(town.party->state().roster.size() + 1));
+        opengold::test::walk_original_creation(creator);
+        (void)town.party->add_pc(creator.create_character());
+    }
+    town.session.campaign_party(town.party);
+    play_on(town);
+    check(town.session.can_leave(), "The opening ends in Yartar");
+    return town;
+}
+
+// The party member named `name`, if it is in the party.
+opengold::MemberId member_named(const opengold::CampaignParty &party, std::string_view name)
+{
+    for (const auto id : party.state().slots)
+    {
+        if (id && party.member(id).character.sheet().name == name)
+        {
+            return id;
+        }
+    }
+    return {};
+}
+
+// The value the record of the member at `slot` holds at `offset` (from 7C00h).
+std::uint16_t record_cell(const GatewayTown &town, opengold::PartySlot slot, std::uint16_t offset)
+{
+    const auto reply = opengold::test::TourAccess::character_reply(town.session, slot);
+    const opengold::por::EclAddress address{static_cast<std::uint16_t>(0x7C00 + offset)};
+    for (const auto &write : reply.writes)
+    {
+        if (write.address == address)
+        {
+            return write.value;
+        }
+    }
+    throw std::runtime_error("The record has no cell " + std::to_string(offset));
+}
+
+// Gives `id` Hit Points `hit_points` (0: unconscious), as a fight leaves it.
+void set_hit_points(opengold::CampaignParty &party, opengold::MemberId id, int hit_points)
+{
+    auto changed = party.checkpoint();
+    for (auto &member : changed.roster)
+    {
+        if (member.id == id)
+        {
+            member.vitals.hit_points = hit_points;
+        }
+    }
+    party.restore(std::move(changed));
+}
+
+// The record a Gateway script reads (eclmenu.pas, SpecialReadZ1) holds the
+// eight thief skills from A5h (Find/Remove Traps at A7h, which every map's
+// search for secret passages rolls, ECL2:1 0x9C25), the class levels from
+// C9h (a thief's at CBh, which the Kraken cell's grating asks, ECL2:2
+// 0x879F), and its status at 100h: 1 for a member who can act, 80h for one
+// who is down.
+void the_record_holds_skills_levels_and_status()
+{
+    auto town = gateway_town({"fighter", "thief"});
+    if (!town)
+    {
+        std::cout << "Gateway's files are not here; its records are not read.\n";
+        return;
+    }
+    const opengold::PartySlot thief_slot{1};
+    const auto thief = town->party->state().slots[thief_slot.index];
+    const auto &numbers = *town->party->member(thief).character.sheet().original;
+    for (std::uint16_t skill = 0; skill < 8; ++skill)
+    {
+        check(record_cell(*town, thief_slot, static_cast<std::uint16_t>(0xA5 + skill)) ==
+                  std::max(numbers.thief_skills[skill], 0),
+              "The record holds the thief's skill " + std::to_string(skill));
+    }
+    check(record_cell(*town, thief_slot, 0xA7) > 0, "The thief can find traps");
+    constexpr auto thief_class = static_cast<std::size_t>(opengold::original::ClassSlot::thief);
+    check(record_cell(*town, thief_slot, 0xCB) == numbers.class_levels[thief_class] &&
+              record_cell(*town, thief_slot, 0xCB) > 0 &&
+              record_cell(*town, opengold::PartySlot{0}, 0xCB) == 0,
+          "CBh holds the thief's level, and only a thief's");
+    check(record_cell(*town, thief_slot, 0x100) == 1, "A member who can act has status 1");
+    set_hit_points(*town->party, thief, 0);
+    check(record_cell(*town, thief_slot, 0x100) == 0x80, "An unconscious member has status 80h");
+}
+
+// Krevish joins as his record stands (AddCreatureToParty), with its 3,005
+// experience. A party of four player characters has him fifth in its list
+// though he stands in the first companion's place: the scripts' scan of the
+// party for his name (ECL2:1 0x9D1E) finds him, and once he is down after
+// the thugs' fight (0x97F4) he leaves the party (0x9D5F).
+void krevish_is_found_and_leaves_when_down()
+{
+    auto town = gateway_town({"fighter", "thief", "cleric", "fighter"});
+    if (!town)
+    {
+        std::cout << "Gateway's files are not here; Krevish does not join.\n";
+        return;
+    }
+    using opengold::test::TourAccess;
+    TourAccess::run_from(town->session, 1, 0x9A23);
+    play_on(*town);
+    const auto krevish = member_named(*town->party, "Krevish");
+    check(krevish != opengold::MemberId{}, "Krevish joins: " + town->session.snapshot().dialogue);
+    check(town->party->state().slots[6] == krevish, "Krevish takes the first companion's place");
+    check(town->party->member(krevish).experience == 3005,
+          "Krevish joins with his record's experience: " +
+              std::to_string(town->party->member(krevish).experience));
+    set_hit_points(*town->party, krevish, 0);
+    TourAccess::run_from(town->session, 1, 0x97F4);
+    play_on(*town);
+    check(member_named(*town->party, "Krevish") == opengold::MemberId{},
+          "Krevish, down after the fight, leaves the party");
+    check(town->party->state().roster.size() == 5 &&
+              std::ranges::count_if(town->party->state().slots,
+                                    [](opengold::MemberId id)
+                                    {
+                                        return id != opengold::MemberId{};
+                                    }) == 4,
+          "The four player characters stay");
+}
+
+// After a won fight each companion who is up takes its record's shares of
+// the coins first (postcbt.pas, NpcTreasureShare): Krevish joins in the
+// thugs' fight in Yartar (ECL2:1 0x942F) and takes his share of what they
+// carried.
+void krevish_takes_a_share_of_the_coins()
+{
+    auto town = gateway_town({"fighter", "fighter", "fighter", "fighter"});
+    if (!town)
+    {
+        std::cout << "Gateway's files are not here; Krevish takes no share.\n";
+        return;
+    }
+    opengold::test::TourAccess::run_from(town->session, 1, 0x942F);
+    play_on(*town);
+    const auto &snapshot = town->session.snapshot();
+    check(member_named(*town->party, "Krevish") != opengold::MemberId{} &&
+              snapshot.dialogue.find("Krevish takes a share of the treasure.") != std::string::npos,
+          "Krevish takes his share of the thugs' coins: " + snapshot.dialogue);
+}
+
+// Gateway's camp offers Fix (camp.pas, CampFixMenu): the party rests while
+// its cleric's cure slots heal the wounded, and a party that has nothing to
+// fix is told so.
+void the_camp_fixes_the_party()
+{
+    auto town = gateway_town({"cleric", "fighter"});
+    if (!town)
+    {
+        std::cout << "Gateway's files are not here; its camp's Fix is not played.\n";
+        return;
+    }
+    auto &session = town->session;
+    auto &party = *town->party;
+    opengold::test::TourAccess::set_variable(
+        session,
+        opengold::por::game_address(opengold::por::ecl_rest_interruption_chance, gateway_game), 0);
+    check(session.camp_offers_fix(), "Gateway's camp offers Fix");
+    const auto settle = [&session]
+    {
+        for (int step = 0; step < 50 && session.snapshot().phase == TourPhase::running; ++step)
+        {
+            session.advance(1.0);
+        }
+    };
+    check(session.camp_fix(), "The Fix begins");
+    settle();
+    check(session.snapshot().dialogue.find("The party has nothing to fix.") != std::string::npos,
+          "A party missing no Hit Points has nothing to fix: " + session.snapshot().dialogue);
+    const auto fighter = party.state().slots[1];
+    set_hit_points(party, fighter, 1);
+    const auto minutes_before = party.state().time_minutes;
+    check(session.camp_fix(), "The Fix begins again");
+    settle();
+    check(party.member(fighter).vitals.hit_points > 1,
+          "The cleric's cure slots heal the fighter: " + session.snapshot().dialogue);
+    check(party.state().time_minutes > minutes_before, "The Fix takes time");
+}
+
+// Gateway's camp names the Ring of Reversal (cell 4C21h) and the statuettes
+// the party holds (4C27h, a bit each), and once the mission is done (4D02h)
+// says so instead (camp.pas, CampMainMenu).
+void the_camp_names_the_quest_items()
+{
+    auto town = gateway_town({"fighter"});
+    if (!town)
+    {
+        std::cout << "Gateway's files are not here; its camp names nothing.\n";
+        return;
+    }
+    using opengold::por::EclAddress;
+    using opengold::test::TourAccess;
+    auto &session = town->session;
+    auto quest = session.gateway_camp_quest();
+    check(!quest.mission_complete && !quest.ring_of_reversal && quest.statuettes == 0,
+          "A new party holds none of the quest items");
+    TourAccess::set_variable(session, EclAddress{0x4C21}, 1);
+    TourAccess::set_variable(session, EclAddress{0x4C27}, 0x05);
+    quest = session.gateway_camp_quest();
+    check(quest.ring_of_reversal && quest.statuettes == 0x05 && !quest.mission_complete,
+          "The camp names the ring and the east's and the north's statuettes");
+    TourAccess::set_variable(session, EclAddress{0x4D02}, 1);
+    check(session.gateway_camp_quest().mission_complete, "The camp says the mission is done");
+}
+
 // The party of gateway_party past the opening, in the inn's room at Yartar,
 // with `gold`, `gems` and `jewelry` in its purse before the scripts read it.
 // Set up where it stays: the session is not moved once it plays.
@@ -1126,6 +1415,11 @@ int main()
         giving_the_statuettes_ends_the_game();
         the_star_mounts_dragon_that_got_away_falls();
         the_squid_tank_fight_is_under_water();
+        the_record_holds_skills_levels_and_status();
+        krevish_is_found_and_leaves_when_down();
+        krevish_takes_a_share_of_the_coins();
+        the_camp_fixes_the_party();
+        the_camp_names_the_quest_items();
         std::cout << "Gateway passed.\n";
     }
     catch (const std::exception &error)
