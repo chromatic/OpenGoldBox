@@ -537,6 +537,14 @@ reconstruction), with these differences (2026-11-14):
 - **Ascore's maze of fights** (its combat mode 1, cell 4D01h): the first
   member to get away ends the fight, and the party leaves facing the side it
   ran off (2026-11-14).
+- **Under water** (cell 4CF7h, the squid tank's fight): no one fires a
+  missile or throws a weapon, the computer's fighters ready their melee
+  weapons, and Fireball and the Necklace of Missiles do nothing (its
+  charhlp.pas FindDamagingRangedWeapon, combatai.pas EquipWeaponAndArmor,
+  magic.pas SpellFireball; 2026-12-02). Moves and the other spells are as on
+  land.
+- **Time:** a step takes a minute, ten in search mode (its explore.pas
+  MovePartyForward3D; 2026-12-02).
 
 ## Pools of Darkness
 

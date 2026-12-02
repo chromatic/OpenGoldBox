@@ -7314,8 +7314,14 @@ const std::vector<RouteBeat> &gateway_route()
             ship.wait_until_minute = 7 * 60 + 35;
             route.push_back(ship);
         }
-        // Uttersea's pier, and the morning ship to Gundarlun.
-        route.push_back(step_beat(10, 9, 12, D::south, {"GUNDARLUN"}));
+        // Uttersea's pier, and the morning ship to Gundarlun, which boards
+        // from 0730 to 0839: the voyage from Luskan took 12 hours (ECL4:8
+        // 0x8CAB), so the party waits for the next morning.
+        {
+            auto pier = step_beat(10, 9, 12, D::south, {"GUNDARLUN"});
+            pier.wait_until_minute = 7 * 60 + 35;
+            route.push_back(pier);
+        }
         // Gundbarg's Hall of Training on the experience of the islands' fights
         // a player would have fought (the test gives it, as in Yartar), twice,
         // the Temple's raising of the dead and the Green Turtle Inn's rest.
@@ -7660,12 +7666,13 @@ const std::vector<RouteBeat> &gateway_route()
                        {11, 3, D::east}});
         // The way down into Ascore is taken by day: at night the cliff's edge is
         // too dark to explore (script 21), and a player camps until morning,
-        // the test passing the time. The fights before it run long or short
-        // as the original's monsters ready their weapons and the party's
-        // conditions run down on the road.
+        // the test passing the time. A step on the overland passes 12 hours
+        // (ECL6:21 0x82DB), so the party sets out at 2000 to arrive at 0800.
+        // The fights before it run long or short as the original's monsters
+        // ready their weapons and the party's conditions run down on the road.
         {
             auto descent = step_beat(24, 12, 1, D::east, {"YES"});
-            descent.wait_until_minute = 8 * 60;
+            descent.wait_until_minute = 20 * 60;
             route.push_back(descent);
         }
         // Ascore: east through the ruins to Vaalgamon's gate, which the four
