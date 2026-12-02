@@ -74,30 +74,34 @@ class VaultService
     template <class Codec, class Vault> static void save_vault(Codec &codec, Vault &vault);
 
   private:
-    // The Realms games' menu, the original PoolVault's View's Deposit on the
-    // menu itself; and the Krynn originals' menu, whose Money asks the kind.
+    // Each original's menu (game_vault.cpp, home_choices) and what its
+    // choices open: View's (Gateway's Deposit's) items and money to leave,
+    // Items' (Gateway's Vault's) items, Money's kinds of coin, Take's
+    // (Withdraw's) money and items, and who takes an item.
     enum class PoolMenu
     {
         home,
-        deposit,
+        view,
+        items,
+        money,
         take,
-        recipient,
-        money
+        recipient
     };
     enum class PoolAction
     {
-        pool,
-        deposit,
+        view,
+        items,
+        money,
         take,
+        pool,
+        share,
         leave,
         deposit_item,
-        take_money,
+        deposit_coin,
+        take_coin,
         take_item,
         recipient,
-        back,
-        money,
-        deposit_coin,
-        take_coin
+        back
     };
 
     struct PoolChoice

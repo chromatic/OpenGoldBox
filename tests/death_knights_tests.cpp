@@ -880,8 +880,8 @@ void settle(opengold::por::RolfTourSession &session)
 // Gargath's bank keeper (ECL1:35 801Dh) opens the vault when 4CF8h holds 1,
 // which the original always reads it as (eclmenu.pas, ReadGbvm), so its
 // scripts' bank of 100-steel lots never shows. The vault is the original's
-// PoolVault (vault.pas): Take once it holds something, Pool, Money, Items and
-// Exit (View, the character sheet, aside); steel, gems and jewelry and any
+// PoolVault (vault.pas): View, Take once it holds something, Pool, Money,
+// Items and Exit; steel, gems and jewelry and any
 // number of items, kept with the saved game (saveload.pas, vault<letter>.dat).
 void gargaths_bank_opens_the_original_vault()
 {
@@ -934,7 +934,8 @@ void gargaths_bank_opens_the_original_vault()
 
     test::TourAccess::run_from(bank, 35, 0x8014);
     bank.advance(1);
-    check(bank.snapshot().choices == std::vector<std::string>{"Pool", "Money", "Items", "Exit"},
+    check(bank.snapshot().choices ==
+              std::vector<std::string>{"View", "Pool", "Money", "Items", "Exit"},
           "The keeper opens the empty vault, not the bank of 100-steel lots: " +
               bank.snapshot().dialogue);
     choose_labelled(bank, "Money");

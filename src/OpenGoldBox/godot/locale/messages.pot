@@ -2939,6 +2939,10 @@ msgid "Choose what replaces it, or keep current."
 msgstr ""
 
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+msgid "Choose what to leave in the vault."
+msgstr ""
+
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Choose what to take from the vault."
 msgstr ""
 
@@ -4594,6 +4598,10 @@ msgstr ""
 
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Eldritch Spear (Vicious Mockery)"
+msgstr ""
+
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+msgid "Electrum"
 msgstr ""
 
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
@@ -9763,6 +9771,10 @@ msgid "Plate Armor"
 msgstr ""
 
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+msgid "Platinum"
+msgstr ""
+
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Play Instrument"
 msgstr ""
 
@@ -11854,6 +11866,10 @@ msgid "Shake awake"
 msgstr ""
 
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+msgid "Share"
+msgstr ""
+
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Shatter"
 msgstr ""
 
@@ -13737,6 +13753,11 @@ msgstr ""
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "The vault holds {platinum} platinum, {gems} gems and {jewelry} jewelry."
+msgstr ""
+
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
+msgid "The vault holds {platinum} platinum, {gems} gems, {jewelry} jewelry and {items} items."
 msgstr ""
 
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1

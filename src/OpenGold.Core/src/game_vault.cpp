@@ -8,31 +8,70 @@
 #include <span>
 #include <stdexcept>
 
-// The vaults of the games whose scripts open their original's vault: Secret
-// of the Silver Blades', Gateway's, Pools of Darkness's and Treasures'
-// PoolVault (docs/games/secret.md, The vault), Death Knights' PoolVault
-// (docs/games/death-knights.md, The vault) and The Dark Queen's vault_menu
-// (docs/games/dark-queen.md, The vault).
+// The vaults of the games whose scripts open their original's vault, each
+// with its original's menu: Secret of the Silver Blades' PoolVault
+// (docs/games/secret.md, The vault), Gateway's (docs/games/gateway.md, The
+// vault), Pools of Darkness's, Treasures' and Death Knights' PoolVault and The
+// Dark Queen's vault_menu, which share one menu (docs/games/death-knights.md,
+// The vault).
 namespace opengold::por
 {
 namespace
 {
 constexpr std::array every_coin{Coin::copper,   Coin::silver, Coin::electrum, Coin::gold,
                                 Coin::platinum, Coin::gems,   Coin::jewelry};
-// The money the Krynn originals' vaults keep, steel, gems and jewelry
-// (Death Knights' money.pas, coins 4 to 6; The Dark Queen's pool): steel is
-// the purse's fifth coin, the Realms games' platinum.
-constexpr std::array krynn_coins{Coin::platinum, Coin::gems, Coin::jewelry};
-constexpr std::array<const char *, 3> krynn_coin_names{"Steel", "Gems", "Jewelry"};
-// The Dark Queen's original vault holds 50 items (charview.c, Deposit);
-// Death Knights' as many as the disk does.
+// The money the later originals' characters carry, and so their vaults keep:
+// platinum, gems and jewelry (Pools of Darkness's and Treasures' money.pas,
+// Death Knights' coins 4 to 6, The Dark Queen's pool). Krynn calls the
+// purse's fifth coin steel.
+constexpr std::array three_coins{Coin::platinum, Coin::gems, Coin::jewelry};
+// The Dark Queen's original vault holds 50 items (charview.c, Deposit); the
+// others' as many as the disk does.
 constexpr std::size_t dark_queen_vault_capacity = 50;
 
-// Death Knights' and The Dark Queen's vaults, whose originals share a menu
-// (shop.c: "vault_menu is DKK's PoolVault").
-bool krynn_vault(GoldBoxGame game) noexcept
+// Whose menu a vault has: Secret's View, Take, Pool and Exit (vault.pas);
+// Gateway's Deposit, Withdraw, Vault, Pool, Share and Exit (vault.pas); or
+// the later games' View, Take, Pool, Money, Items and Exit.
+enum class VaultMenuStyle
 {
-    return game == GoldBoxGame::death_knights_of_krynn || game == GoldBoxGame::dark_queen_of_krynn;
+    secret,
+    gateway,
+    later
+};
+
+VaultMenuStyle menu_style(GoldBoxGame game) noexcept
+{
+    switch (game)
+    {
+    case GoldBoxGame::secret_of_the_silver_blades:
+        return VaultMenuStyle::secret;
+    case GoldBoxGame::gateway_to_the_savage_frontier:
+        return VaultMenuStyle::gateway;
+    default:
+        return VaultMenuStyle::later;
+    }
+}
+
+// The coins a game's vault keeps.
+std::span<const Coin> kept_coins(GoldBoxGame game)
+{
+    if (menu_style(game) == VaultMenuStyle::later)
+    {
+        return three_coins;
+    }
+    return every_coin;
+}
+
+// A kind of coin as the game names it on a menu.
+const char *coin_name(GoldBoxGame game, Coin coin)
+{
+    static constexpr std::array<const char *, 7> names{"Copper",   "Silver", "Electrum", "Gold",
+                                                       "Platinum", "Gems",   "Jewelry"};
+    if (krynn_game(game) && coin == Coin::platinum)
+    {
+        return "Steel";
+    }
+    return names.at(static_cast<std::size_t>(coin));
 }
 
 // The file a vault kept outside the saved game lives in, or none for one kept
@@ -126,10 +165,20 @@ rules::Message vault_notice(const VaultContents &held, GoldBoxGame game)
         return std::to_string(held.money[static_cast<std::size_t>(coin)]);
     };
     const auto items = std::to_string(held.items.size());
-    if (krynn_vault(game))
+    if (menu_style(game) == VaultMenuStyle::later)
     {
-        return {"The vault holds {steel} steel, {gems} gems, {jewelry} jewelry and {items} items.",
+        if (krynn_game(game))
+        {
+            return {
+                "The vault holds {steel} steel, {gems} gems, {jewelry} jewelry and {items} items.",
                 {{"steel", count(Coin::platinum)},
+                 {"gems", count(Coin::gems)},
+                 {"jewelry", count(Coin::jewelry)},
+                 {"items", items}}};
+        }
+        return {"The vault holds {platinum} platinum, {gems} gems, {jewelry} jewelry and {items} "
+                "items.",
+                {{"platinum", count(Coin::platinum)},
                  {"gems", count(Coin::gems)},
                  {"jewelry", count(Coin::jewelry)},
                  {"items", items}}};
@@ -144,16 +193,6 @@ rules::Message vault_notice(const VaultContents &held, GoldBoxGame game)
              {"gems", count(Coin::gems)},
              {"jewelry", count(Coin::jewelry)},
              {"items", items}}};
-}
-
-// The coins a game's vault keeps.
-std::span<const Coin> kept_coins(GoldBoxGame game)
-{
-    if (krynn_vault(game))
-    {
-        return krynn_coins;
-    }
-    return every_coin;
 }
 } // namespace
 
@@ -216,112 +255,128 @@ void VaultService::show_vault(TownServiceHost &host, PoolMenu menu,
         visit.choices.push_back(choice);
     };
     const auto &party = *host.campaign();
-    const bool party_has_money = holds_any(party.state().wealth, kept_coins(game));
+    const auto &wealth = party.state().wealth;
+    const bool party_has_money = holds_any(wealth, kept_coins(game));
     const bool vault_has_money = holds_any(held.money, kept_coins(game));
     // Each member's items that can be left, as (owner, item).
-    const auto deposits = [&]()
+    std::vector<std::pair<MemberId, const InventoryItem *>> deposits;
+    for (const auto id : party.state().slots)
     {
-        std::vector<std::pair<MemberId, const InventoryItem *>> offered;
-        for (const auto id : party.state().slots)
+        if (!id)
         {
-            if (!id)
+            continue;
+        }
+        const auto &member = party.member(id);
+        for (const auto &item : member.character.inventory().items())
+        {
+            if (member.item_sources.contains(item.id))
             {
-                continue;
-            }
-            const auto &member = party.member(id);
-            for (const auto &item : member.character.inventory().items())
-            {
-                if (member.item_sources.contains(item.id))
-                {
-                    offered.emplace_back(id, &item);
-                }
+                deposits.emplace_back(id, &item);
             }
         }
-        return offered;
+    }
+    const auto add_coins = [&](const Purse &purse, PoolAction action)
+    {
+        for (const auto coin : kept_coins(game))
+        {
+            if (purse[static_cast<std::size_t>(coin)] > 0)
+            {
+                add({coin_name(game, coin), {}}, {action, 0, static_cast<std::uint64_t>(coin)});
+            }
+        }
     };
-    if (visit.unreadable)
+    const auto add_deposits = [&]()
     {
-        add({"Exit", {}}, {PoolAction::leave});
-    }
-    else if (menu == PoolMenu::home && krynn_vault(game))
-    {
-        // The original's View, Take, Pool, Money, Items and Exit (shop.c,
-        // vault_menu): View is the character sheet, whose Deposit is Items
-        // and whose money is Money here.
-        notice.push_back(vault_notice(held, game));
-        if (vault_has_money || !held.items.empty())
-        {
-            add({"Take", {}}, {PoolAction::take});
-        }
-        add({"Pool", {}}, {PoolAction::pool});
-        if (party_has_money)
-        {
-            add({"Money", {}}, {PoolAction::money});
-        }
-        if (!deposits().empty())
-        {
-            add({"Items", {}}, {PoolAction::deposit});
-        }
-        add({"Exit", {}}, {PoolAction::leave});
-    }
-    else if (menu == PoolMenu::home)
-    {
-        notice.push_back(vault_notice(held, game));
-        if (party_has_money)
-        {
-            add({"Pool", {}}, {PoolAction::pool});
-        }
-        add({"Deposit", {}}, {PoolAction::deposit});
-        if (vault_has_money || !held.items.empty())
-        {
-            add({"Take", {}}, {PoolAction::take});
-        }
-        add({"Exit", {}}, {PoolAction::leave});
-    }
-    else if (menu == PoolMenu::deposit)
-    {
-        notice.push_back({"Choose an item to leave in the vault.", {}});
-        for (const auto &[id, item] : deposits())
+        for (const auto &[id, item] : deposits)
         {
             add({"{name}: {item}",
                  {{"name", party.member(id).character.sheet().name}, {"item", item->name}}},
                 {PoolAction::deposit_item, id, item->id});
         }
+    };
+    const bool vault_holds = vault_has_money || !held.items.empty();
+    if (visit.unreadable)
+    {
+        add({"Exit", {}}, {PoolAction::leave});
+    }
+    else if (menu == PoolMenu::home)
+    {
+        notice.push_back(vault_notice(held, game));
+        switch (menu_style(game))
+        {
+        case VaultMenuStyle::secret:
+            add({"View", {}}, {PoolAction::view});
+            if (vault_holds)
+            {
+                add({"Take", {}}, {PoolAction::take});
+            }
+            add({"Pool", {}}, {PoolAction::pool});
+            break;
+        case VaultMenuStyle::gateway:
+            add({"Deposit", {}}, {PoolAction::view});
+            if (vault_holds)
+            {
+                add({"Withdraw", {}}, {PoolAction::take});
+            }
+            if (!deposits.empty())
+            {
+                add({"Vault", {}}, {PoolAction::items});
+            }
+            if (party_has_money)
+            {
+                add({"Pool", {}}, {PoolAction::pool});
+            }
+            if (vault_has_money)
+            {
+                add({"Share", {}}, {PoolAction::share});
+            }
+            break;
+        case VaultMenuStyle::later:
+            add({"View", {}}, {PoolAction::view});
+            if (vault_holds)
+            {
+                add({"Take", {}}, {PoolAction::take});
+            }
+            add({"Pool", {}}, {PoolAction::pool});
+            if (party_has_money)
+            {
+                add({"Money", {}}, {PoolAction::money});
+            }
+            if (!deposits.empty())
+            {
+                add({"Items", {}}, {PoolAction::items});
+            }
+            break;
+        }
+        add({"Exit", {}}, {PoolAction::leave});
+    }
+    else if (menu == PoolMenu::view)
+    {
+        // The original's View is the character sheet, whose money it leaves
+        // and whose item menu offers Deposit in place of Drop.
+        notice.push_back({"Choose what to leave in the vault.", {}});
+        add_coins(wealth, PoolAction::deposit_coin);
+        add_deposits();
+        add({"Back", {}}, {PoolAction::back});
+    }
+    else if (menu == PoolMenu::items)
+    {
+        notice.push_back({"Choose an item to leave in the vault.", {}});
+        add_deposits();
         add({"Back", {}}, {PoolAction::back});
     }
     else if (menu == PoolMenu::money)
     {
         notice.push_back({"Choose the money to leave in the vault.", {}});
-        for (std::size_t kind = 0; kind < krynn_coins.size(); ++kind)
-        {
-            if (party.state().wealth[static_cast<std::size_t>(krynn_coins[kind])] > 0)
-            {
-                add({krynn_coin_names[kind], {}},
-                    {PoolAction::deposit_coin, 0, static_cast<std::uint64_t>(krynn_coins[kind])});
-            }
-        }
+        add_coins(wealth, PoolAction::deposit_coin);
         add({"Back", {}}, {PoolAction::back});
     }
     else if (menu == PoolMenu::take)
     {
+        // The original's take lists the money by kind and the items
+        // (postcbt.pas, LootTakeMenu).
         notice.push_back({"Choose what to take from the vault.", {}});
-        if (krynn_vault(game))
-        {
-            // The original's Take lists the money by kind (money.pas,
-            // TakeMoneyMenu).
-            for (std::size_t kind = 0; kind < krynn_coins.size(); ++kind)
-            {
-                if (held.money[static_cast<std::size_t>(krynn_coins[kind])] > 0)
-                {
-                    add({krynn_coin_names[kind], {}},
-                        {PoolAction::take_coin, 0, static_cast<std::uint64_t>(krynn_coins[kind])});
-                }
-            }
-        }
-        else if (vault_has_money)
-        {
-            add({"Money", {}}, {PoolAction::take_money});
-        }
+        add_coins(held.money, PoolAction::take_coin);
         for (std::size_t item = 0; item < held.items.size(); ++item)
         {
             add({"{item}", {{"item", held.items[item].label()}}}, {PoolAction::take_item, 0, item});
@@ -401,14 +456,17 @@ bool VaultService::choose_at_vault(TownServiceHost &host, std::size_t choice)
     }
     switch (picked.action)
     {
-    case PoolAction::deposit:
-        show_vault(host, PoolMenu::deposit);
+    case PoolAction::view:
+        show_vault(host, PoolMenu::view);
         return true;
-    case PoolAction::take:
-        show_vault(host, PoolMenu::take);
+    case PoolAction::items:
+        show_vault(host, PoolMenu::items);
         return true;
     case PoolAction::money:
         show_vault(host, PoolMenu::money);
+        return true;
+    case PoolAction::take:
+        show_vault(host, PoolMenu::take);
         return true;
     case PoolAction::take_item:
         visit.item = static_cast<std::size_t>(picked.item);
@@ -445,9 +503,16 @@ void VaultService::act_at_vault(TownServiceHost &host, const PoolChoice &picked)
         party.set_wealth(wealth);
         host.log_player("pools the party's money in the vault");
         break;
+    case PoolAction::share:
+        // Gateway's Share divides the vault's money among the members
+        // (money.pas, ShareMoney), which here is the party's one purse.
+        move_coins(held.money, wealth, kept_coins(host.game()));
+        party.set_wealth(wealth);
+        host.log_player("shares the vault's money");
+        break;
     case PoolAction::deposit_coin:
     {
-        // The Krynn original's Money leaves coins of one kind (viewchar.pas,
+        // The original leaves coins of one kind (viewchar.pas,
         // DropMoneyMenu): here all the party's coins of that kind.
         const std::array kind{static_cast<Coin>(picked.item)};
         move_coins(wealth, held.money, kind);
@@ -469,14 +534,10 @@ void VaultService::act_at_vault(TownServiceHost &host, const PoolChoice &picked)
         held.items.push_back(std::move(item));
         break;
     }
-    case PoolAction::take_money:
-        move_coins(held.money, wealth, every_coin);
-        party.set_wealth(wealth);
-        host.log_player("takes the vault's money");
-        break;
     case PoolAction::take_coin:
     {
-        // The original asks how many; here all of that kind.
+        // The original asks how many (money.pas, TakeMoneyMenu); here all of
+        // that kind.
         const std::array kind{static_cast<Coin>(picked.item)};
         move_coins(held.money, wealth, kind);
         party.set_wealth(wealth);
