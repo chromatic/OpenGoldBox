@@ -818,14 +818,19 @@ in the game: answering YES at a hall lists its services in the dialogue
   won." is shown (the win, with its film when one is there) until the player
   goes on, and the game then goes on as the original's does
   ([secret.md](games/secret.md), The ending).
-- **Curse of the Azure Bonds goes on after its win** (the user,
-  2026-11-30). The original's win (PROGRAM 8 after Tyranthraxus falls) heals
-  and raises the party, opens the party menu with training in any class for
-  nothing, offers to save and quits to DOS. OpenGoldBox heals and raises the
-  party as the original does, saves it at once as the winning party (the
-  bank of [SAVES.md](SAVES.md#the-winning-party), which Load game lists as
-  "Winning party") and plays on as the script goes; there is no party menu,
-  free training or quit.
+- **Curse of the Azure Bonds goes on after its win** (the user, 2026-11-30
+  and 2026-12-02). The original's win (PROGRAM 8 after Tyranthraxus falls)
+  heals and raises the party, opens the party menu with training in any
+  class at the usual 1,000 gp (TRAIN_MASK FFh), offers to save and quits to
+  DOS. OpenGoldBox heals and raises the party, opens its training hall for
+  every class, a change of class included, at the same fee once the closing
+  story is read, then saves the party as the winning party (the bank of
+  [SAVES.md](SAVES.md#the-winning-party), which Load game lists as "Winning
+  party") as it leaves the hall, and plays on as the script goes; there is
+  no quit. The ending film, which the original shows before the training,
+  plays as the game is won, after it. The Options screen's Training after
+  the win set to Off skips the hall: the game is won and saved at once
+  ([CONFIGURATION.md](CONFIGURATION.md), `[win_training]`).
 - **Treasures of the Savage Frontier has a win** (2026-11-14, as *Secret*'s).
   The original has no ending of its own: script 38 tells of Freezefire's
   fall in its lair (it sets cell 25Ch to 1), the dwarves carrying the party to
