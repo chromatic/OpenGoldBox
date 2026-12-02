@@ -3336,6 +3336,12 @@ void CampaignParty::turn_to_stone(MemberId id)
     rules_->turn_to_stone(m.vitals, m.character.sheet());
 }
 
+std::optional<int> CampaignParty::saving_throw_bonus(MemberId id, rules::Ability ability) const
+{
+    const auto &m = member(id);
+    return rules_->saving_throw_bonus(m.character.sheet(), equipped_definitions(m), ability);
+}
+
 unsigned CampaignParty::bash_chance(MemberId id, int difficulty) const
 {
     const auto &m = member(id);
