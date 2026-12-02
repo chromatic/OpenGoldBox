@@ -508,6 +508,7 @@ void RolfTourView::restore_campaign(std::shared_ptr<CampaignParty> party,
     campaign.difficulty(settings::difficulty_setting());
     campaign.set_auto_equip(auto_equip_setting());
     campaign.keep_mines_safe(settings::secret_mines_stay_safe());
+    campaign.train_after_win(settings::curse_win_training());
     campaign.keep_vaults(settings::vault_folder());
     // OpenGoldBox's shops and companions are Pool of Radiance's, as a new
     // campaign's are.

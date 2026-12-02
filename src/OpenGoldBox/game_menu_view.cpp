@@ -251,6 +251,8 @@ void GameMenuView::open_options()
         .select(settings::darkness_gazes() ? 0 : 1);
     required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/SecretMines")
         .select(settings::secret_mines_stay_safe() ? 0 : 1);
+    required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/CurseWinTraining")
+        .select(settings::curse_win_training() ? 0 : 1);
     required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/DesignDifficulty")
         .select(static_cast<int>(settings::design_difficulty()));
     show_party_spell_limits();
@@ -361,7 +363,9 @@ void GameMenuView::build_options()
           std::pair{"Options/Gameplay/Scroll/Page/Choices/DarknessGazes",
                     &GameMenuView::darkness_gazes_selected},
           std::pair{"Options/Gameplay/Scroll/Page/Choices/SecretMines",
-                    &GameMenuView::secret_mines_selected}})
+                    &GameMenuView::secret_mines_selected},
+          std::pair{"Options/Gameplay/Scroll/Page/Choices/CurseWinTraining",
+                    &GameMenuView::curse_win_training_selected}})
     {
         auto &choice = required_node<OptionButton>(*this, path);
         choice.add_item(i18n::text(N_("On")));
@@ -493,7 +497,8 @@ void GameMenuView::show_srd_balance()
     // whose spells a Buck Rogers game has none of.
     const bool party_spells = !srd_balance && !buck_rogers;
     // So do the Ring of Wizardry's spells, under the original rules only.
-    for (const char *name : {"RingSpellsLabel", "RingSpells", "RingSpellsNote"})
+    for (const char *name : {"RingSpellsLabel", "RingSpells", "RingSpellsNote",
+                             "CurseWinTrainingLabel", "CurseWinTraining", "CurseWinTrainingNote"})
     {
         required_node<Control>(gameplay, NodePath(String("Choices/") + name))
             .set_visible(party_spells);
@@ -674,6 +679,11 @@ void GameMenuView::darkness_gazes_selected(std::int64_t index)
 void GameMenuView::secret_mines_selected(std::int64_t index)
 {
     settings::save_secret_mines_stay_safe(index == 0);
+}
+
+void GameMenuView::curse_win_training_selected(std::int64_t index)
+{
+    settings::save_curse_win_training(index == 0);
 }
 
 void GameMenuView::design_difficulty_selected(std::int64_t index)

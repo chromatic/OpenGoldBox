@@ -1246,6 +1246,7 @@ template <class Codec, class Tour> void RolfTourSession::save(Codec &codec, Tour
         tour.menu_request_ = tour.delayed_request_ = tour.who_request_ = tour.damage_request_ = 0;
         tour.damage_writes_.clear();
         tour.victory_ = false;
+        tour.win_training_pending_ = false;
         tour.remaining_delay_ = 0;
         tour.transition_ = tour.message_only_ = false;
         tour.event_stage_ = EventStage::none;

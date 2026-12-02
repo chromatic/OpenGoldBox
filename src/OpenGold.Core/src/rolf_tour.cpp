@@ -722,6 +722,11 @@ void RolfTourSession::keep_mines_safe(bool safe) noexcept
     mines_stay_safe_ = safe;
 }
 
+void RolfTourSession::train_after_win(bool on) noexcept
+{
+    trains_after_win_ = on;
+}
+
 void RolfTourSession::keep_vaults(std::filesystem::path vault_folder)
 {
     vault_folder_ = std::move(vault_folder);
@@ -914,6 +919,7 @@ void RolfTourSession::reset_run()
     damage_writes_.clear();
     snapshot_.choosing_member = false;
     victory_ = false;
+    win_training_pending_ = false;
     who_slots_.clear();
     found_spell_.reset();
     vault_service_ = {};
@@ -1060,6 +1066,7 @@ void RolfTourSession::roll_back_event()
     damage_writes_.clear();
     snapshot_.choosing_member = false;
     snapshot_.game_won = victory_ = false;
+    win_training_pending_ = false;
     who_slots_.clear();
     found_spell_.reset();
     vault_service_.close();
