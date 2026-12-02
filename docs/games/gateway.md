@@ -459,11 +459,9 @@ into Sundabar from the east and out by its east gate, the gate to Ascore.
 The earned walker plans each overland leg around the barriers, deep water
 and mountains (`gateway_overland_blocks`). In Loudwater Vaalgamon's roadblock
 holds the main street; the route goes round it by the north streets, fighting
-the three patrols there one at a time, as the cluebook bids. The earned
-ending does not yet win again: the party now loses two members to the Purple
-Rocks' pearl-chest guards, cannot pay Neverwinter's temple to raise them, and
-falls to Loudwater's first patrol. Its fights need re-tuning for the
-faithful travel.
+the three patrols there one at a time, as the cluebook bids; coming back,
+it leaves the taverns' room by the west exit. With a step taking the
+original's minute (2026-12-02) the earned ending wins again with no defeats.
 
 ## The walk
 

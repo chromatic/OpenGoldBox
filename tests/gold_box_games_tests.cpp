@@ -7500,7 +7500,8 @@ const std::vector<RouteBeat> &gateway_route()
         // Back down the vale through Loudwater, east gate to west.
         route.push_back(step_beat(26, 6, 10, D::west, {"YES"}));
         walk_passages(route, 15, {{12, 4, D::north}, {9, 2, D::north}, {4, 1, D::south}}, true);
-        walk_passages(route, 15, {{2, 7, D::south}}, true, false, false, {"LEAVE"});
+        // The tavern's west exit leaves the party at (2,7) (ECL3:15 0x8BD2).
+        walk_passages(route, 15, {{2, 7, D::south}}, true, false, false, {"LEAVE", "WEST"});
         walk_passages(route, 15, {{1, 9, D::west}, {0, 9, D::west}}, true);
         {
             // The party helps the aarakocra beset by giant snakes and
