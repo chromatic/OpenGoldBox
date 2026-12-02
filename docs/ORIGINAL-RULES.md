@@ -537,6 +537,24 @@ reconstruction), with these differences (2026-11-14):
 - **Ascore's maze of fights** (its combat mode 1, cell 4D01h): the first
   member to get away ends the fight, and the party leaves facing the side it
   ran off (2026-11-14).
+- **Shop prices** are the value scaled by cell 7F6Dh, as in *Curse*
+  (`shop.pas`), an item worth nothing counting as worth 1 gp; a level other
+  than the seven named ones asks the value, which *Gateway*'s Buy charges
+  (2026-12-02).
+- **Appraise** at a shop or temple (`money.pas`, AppraiseMenu): a gem is
+  worth 10 gp on 1-25 of a d100, 50 on 26-50, 100 on 51-70, 500 on 71-90,
+  1,000 on 91-99 and 5,000 on 100; a piece of jewelry 100 plus up to 899 on
+  1-10, 200 plus up to 999 on 11-20, 300 plus up to 1,499 on 21-40, 500 plus
+  up to 2,499 on 41-50, 1,000 plus up to 4,999 on 51-70, 2,000 plus up to
+  5,999 on 71-90 and 2,000 plus up to 9,999 on 91-100. Sold, it pays a fifth
+  of that in platinum, the remainder lost; kept, it is an item of type 70
+  worth that value (2026-12-02). The original appraises the current
+  character's own gems; OpenGoldBox's party keeps one purse, so the purse's.
+- **FIND ITEM and DESTROY ITEMS** match the item type (0 for any) and the
+  three name words; DESTROY ITEMS removes only the first match in the party
+  (`eclvm.pas`, EclFindMatchingItem, EclTakeItem) (2026-12-02).
+- **Monster loot** never holds boulders (types 87 to 89) or manticore spines
+  (98) (`postcbt.pas`, DetermineLootExp) (2026-12-02).
 
 ## Pools of Darkness
 

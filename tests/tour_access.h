@@ -4,6 +4,7 @@
 #include "opengold/overland.h"
 #include "opengold/random_treasure.h"
 #include "opengold/rolf_tour.h"
+#include <algorithm>
 #include <cstdint>
 #include <map>
 #include <string_view>
@@ -138,6 +139,32 @@ struct TourAccess
             add(*district);
         }
         return gear;
+    }
+
+    // What a won fight leaves of each creature record whose gear holds an item
+    // of one of `types`, in each area that has such a creature.
+    static std::vector<por::PendingLoot>
+    loot_of_creatures_carrying(const por::RolfTourSession &town,
+                               const std::vector<std::uint8_t> &types)
+    {
+        std::vector<por::PendingLoot> loot;
+        for (const auto &[map, district] : town.town_->districts)
+        {
+            for (const auto &[record, creature] : district->encounter_creatures)
+            {
+                const bool carries = std::ranges::any_of(
+                    creature.equipment,
+                    [&](const por::Equipment &item)
+                    {
+                        return std::ranges::find(types, item.stored.type) != types.end();
+                    });
+                if (carries)
+                {
+                    loot.push_back(town.encounter_loot(map, {record}, "test loot", true));
+                }
+            }
+        }
+        return loot;
     }
 
     // The original's closing story, as read from the player's GAME.OVR.

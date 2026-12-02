@@ -285,6 +285,13 @@ custom_minimum_size = Vector2(120, 40)
 layout_mode = 2
 text = "Detect"
 
+[node name="Appraise" type="Button" parent="Layout/Page/Body/Main/DialogueBounds/DialogueRows/DialogueBottom/Actions"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(120, 40)
+layout_mode = 2
+text = "Appraise"
+
 [node name="LeaveShop" type="Button" parent="Layout/Page/Body/Main/DialogueBounds/DialogueRows/DialogueBottom/Actions"]
 unique_name_in_owner = true
 visible = false
