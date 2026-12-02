@@ -726,13 +726,32 @@ int dark_queen_traits(const por::CharacterRecord &record)
     return traits;
 }
 
-// A Gateway creature's kinds (its record's byte 331): bit 8 a ranger's foe,
+// A Gateway creature's kinds of foe (effhndlr.pas): byte 331's 4 a dwarf's
+// foe (EffDwarfHitBonus) and 2 a gnome's (EffGnomeHitBonus); a creature two
+// squares tall of type 2 or 10 is one a dwarf defends against
+// (EffDwarfGiantDefense), and one of type 1 one a gnome does
+// (EffGnomeBugDefense).
+int gateway_kin(const por::CharacterRecord &record)
+{
+    const auto flags = record.creature_type_flags;
+    const bool two_squares_tall = (record.icon_size_raw & 0x7F) == 2;
+    int kinds = 0;
+    kinds |= (flags & 0x04) ? kin::dwarf_foe : 0;
+    kinds |= (flags & 0x02) ? kin::gnome_foe : 0;
+    kinds |= two_squares_tall && (record.type == 2 || record.type == 10) ? kin::giant : 0;
+    kinds |= two_squares_tall && record.type == 1 ? kin::bugbear : 0;
+    return kinds;
+}
+
+// A Gateway creature's kinds (its record's byte 331): bit 1 evil to Dispel
+// Evil (EffDispelEvil, EffDispelEvilTouch), bit 8 a ranger's foe,
 // its giants, ettin, scrag, trolls and stone golem (effhndlr.pas,
 // EffRangerDamageBonus). Its ghoul and stone golem by name, for the
 // game's options.
 int gateway_traits(const por::CharacterRecord &record)
 {
     int traits = (record.creature_type_flags & 0x08) ? trait::ranger_foe : 0;
+    traits |= (record.creature_type_flags & 0x01) ? trait::dispel_evil : 0;
     traits |= record.name == "GHOUL" ? trait::gateway_ghoul : 0;
     traits |= record.name == "STONE GOLEM" ? trait::gateway_stone_golem : 0;
     return traits;
@@ -1357,10 +1376,11 @@ Combatant combatant_from_record(const por::CharacterRecord &record,
     c.constitution = scores.constitution;
     c.alignment = record.alignment;
     c.creature_type = record.type;
-    c.kin = record.game == GoldBoxGame::dark_queen_of_krynn ? kit_kin(record)
-            : secret                                        ? secret_kin(record)
-            : kit                                           ? kit_kin(record)
-                                                            : kin_of(record);
+    c.kin = record.game == GoldBoxGame::dark_queen_of_krynn              ? kit_kin(record)
+            : secret                                                     ? secret_kin(record)
+            : kit                                                        ? kit_kin(record)
+            : record.game == GoldBoxGame::gateway_to_the_savage_frontier ? gateway_kin(record)
+                                                                         : kin_of(record);
     c.traits = record.game == GoldBoxGame::dark_queen_of_krynn ? dark_queen_traits(record)
                : krynn_game(record.game)                       ? champions_traits(record)
                : secret                                        ? secret_traits(record)

@@ -898,6 +898,14 @@ void the_records_carry_their_effects()
               ranger_foe(5, 85),
           "The fire and hill giants, ettin, scrag and stone golem are a ranger's foes");
     check(!ranger_foe(3, 14), "The ghoul is not");
+    // Byte 331's other bits: 1 evil to Dispel Evil, 4 a dwarf's foe. The orc
+    // carries neither, so a dwarf strikes it as any other (effhndlr.pas).
+    check((creature_at(3, 12).traits & original::trait::dispel_evil) &&
+              !(creature_at(2, 11).traits & original::trait::dispel_evil),
+          "Dispel Evil takes the skeletal fighter by its flag, not the orc");
+    check((creature_at(4, 49).kin & original::kin::dwarf_foe) &&
+              !(creature_at(2, 11).kin & original::kin::dwarf_foe),
+          "The fire giant is a dwarf's foe by its flag; the orc is not");
     check((creature_at(3, 14).traits & original::trait::gateway_ghoul) &&
               (creature_at(5, 85).traits & original::trait::gateway_stone_golem) &&
               !(creature_at(4, 71).traits & original::trait::gateway_stone_golem),
