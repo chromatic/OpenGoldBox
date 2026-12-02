@@ -460,6 +460,40 @@ Departures from the original game's own rules, when OpenGoldBox plays by them
   the king's fight is won and his treasure taken but the cage stays shut;
   each return pushes the party back until it has the ring, and then the
   cage opens with no second fight.
+- **Gateway's Elven Long Sword +2 vs Undead** (the user, 2026-12-02). The
+  original's record, found in Ascore's mirror-room pit, is a plain +1 long
+  sword whatever its name says. OpenGoldBox makes it +2 against the undead
+  (creature type 4), 1 better at hitting them and 1 more damage, and keeps
+  it +1 against everything else, as its name and the cluebook give no more.
+- **Gateway's AC 4 Bracers** (the user, 2026-12-02). The bracers Ascore's
+  Zhentarim magic-user leaves (ITEM6 list 33) are named AC 4 but carry a
+  bonus of 4, so they gave AC 6. They carry 6 and give AC 4, as the
+  cluebook says and as the Kraken mage's own Bracers AC 4 do.
+- **Ascore's trapped chest** (the user, 2026-12-02). Disarming the chest
+  the mummies guard (ECL6:20 0x86B4) sprang its trap in the original when
+  a roll of 0 to 100 came at or under the member's Open Locks, so the
+  better the thief, the likelier the trap. The comparison is turned round:
+  the trap springs when the roll is at or above the skill. The script's
+  bytes are unchanged; OpenGoldBox reads its two operands the other way
+  round.
+- **Loudwater's roadblock counts** (the user, 2026-12-02). The script
+  (ECL3:15 0x9C57, 0x97D8, 0x998E) counts Vaalgamon's main force as 27 less
+  the guards and patrols the party has beaten, and his manticores as 5 less
+  the patrols. With all six patrols beaten both went below zero and wrapped
+  round, so the party met his full attack and a fight with some 55
+  manticores. Each count stops at zero: Vaalgamon rides away, no one is left
+  to fight, and Rishpal surrenders.
+- **Purple Rocks' scrags fight** (the user, 2026-12-02). A rest interrupted
+  there (ECL4:12 0x84FB) showed "SCRAG ATTACK!" and loaded two or three
+  scrags, then skipped the fight. The rest's attack is a fight with them,
+  played by the COMBAT of the village's other scrag attack (0x8593).
+- **Gateway's gifts of arrows** (the user, 2026-12-02). The Garden Society
+  man's gift in Neverwinter (ITEM3 list 16) and the tribute in Luskan's
+  fortress (ITEM4 list 22) are 20 arrows +1 each, which the lack of
+  ammunition (above) removes, so they gave nothing. The gift is a Long Bow
+  +1 and the tribute a Light Crossbow +1, item types of the game's own,
+  each of its plain kind's weight and worth 1000, as the game's +1
+  Composite Long Bow is.
 - **The NPCs' share of the treasure** (2026-11-30). After a won fight in
   *Pool of Radiance*, each NPC still up takes its record's share of every
   kind of coin, as the original does. The original kept each share in a

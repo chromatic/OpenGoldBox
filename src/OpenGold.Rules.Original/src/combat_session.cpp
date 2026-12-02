@@ -793,7 +793,8 @@ void Session::make_attack(Fighter &attacker, Fighter &defender, bool from_behind
                 attacker.remove(effect::invisible);
             }
             const int modifier = attack_modifier(attacker, defender, game_of(identity_)) +
-                                 prayer_bonus(attacker) + love_modifier(attacker, defender) -
+                                 prayer_bonus(attacker) + love_modifier(attacker, defender) +
+                                 undead_bane_bonus(attacker, defender) -
                                  (aura_protects(attacker, defender) ? 2 : 0);
             // One made helpless partway through is hit by the rest (cbtacts.pas, RollAttacks).
             const bool aside = natural > 1 && turned_aside(defender);
@@ -1327,6 +1328,15 @@ bool Session::weapon_named(const Fighter &f, int word) const
                                           std::ranges::find(h.carried.item.name_components, word) !=
                                               h.carried.item.name_components.end();
                                });
+}
+
+int Session::undead_bane_bonus(const Fighter &attacker, const Fighter &defender) const
+{
+    constexpr int vs_undead_word = 253, undead_type = 4;
+    return gateway() && defender.numbers.creature_type == undead_type &&
+                   weapon_named(attacker, vs_undead_word)
+               ? 1
+               : 0;
 }
 
 bool Session::armor_named(const Fighter &f, int word) const
@@ -6618,7 +6628,7 @@ int Session::weapon_damage_defenses(Fighter &attacker, Fighter &defender, int da
             3 * roll(12) + 4 +
             strength_damage_bonus(attacker.numbers.strength, attacker.numbers.exceptional_strength);
     }
-    damage += creature_type_bonus(attacker, defender);
+    damage += creature_type_bonus(attacker, defender) + undead_bane_bonus(attacker, defender);
     if (champions())
     {
         const bool dragon = (defender.numbers.traits & champions_dragon_trait) != 0;

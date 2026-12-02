@@ -8814,6 +8814,76 @@ void gateway_options_for_ghouls_and_the_stone_golem()
     check(first_blow(margoyle, true) == 10, "It still harms the margoyle");
 }
 
+// Gateway's Elven Long Sword +2 vs Undead (name word 253) is a +1 sword in
+// the original's record; the user made it +2 against the undead (creature
+// type 4, 2026-12-02): its blow at one does 1 more, and at anyone else, or
+// another sword's, no more.
+void gateway_elven_sword_bites_the_undead()
+{
+    constexpr auto gateway = GoldBoxGame::gateway_to_the_savage_frontier;
+    constexpr std::uint8_t vs_undead_word = 253, long_sword = 36;
+    const auto first_blow = [&](bool elven, int creature_type)
+    {
+        auto wielder = kobold_record();
+        wielder.game = gateway;
+        wielder.race = 7;
+        wielder.base_thac0 = 0;
+        wielder.max_hit_points = wielder.current.hit_points_raw = 100;
+        wielder.item_limit = 255;
+        wielder.base_attacks[0] = {2, {1, 1, 0}};
+        wielder.current_abilities = wielder.abilities = {10, 10, 10, 3, 10, 10, 0};
+        std::vector<std::uint8_t> raw_sword(63);
+        raw_sword[46] = long_sword;
+        raw_sword[47] = elven ? vs_undead_word : 0;
+        raw_sword[50] = 1;
+        raw_sword[52] = raw_sword[57] = 1;
+        const auto sword = opengold::por::decode_items(raw_sword)->front();
+        por::ItemTemplate sword_type;
+        sword_type.worn_location = 0;
+        sword_type.hands = 1;
+        sword_type.class_restrictions = 255;
+        sword_type.small_medium_damage = sword_type.large_damage = {1, 1, 2};
+        const std::array<original::CarriedItem, 1> gear{{{sword, sword_type}}};
+        std::vector<por::ItemTemplate> item_types(long_sword + 1);
+        item_types[long_sword] = sword_type;
+        auto target = victim(500);
+        target.creature_type = creature_type;
+        target.armor_class = 10;
+        auto fight = arrange(
+            {{"Attacker",
+              rules::Side::party,
+              {3, 3},
+              original::combatant_from_record(wielder, gear)},
+             {"Target", rules::Side::opposition, {4, 3}, target}},
+            53, {}, 100, gateway, false, false,
+            [&](rules::Encounter &encounter)
+            {
+                auto &hero = encounter.participants.front();
+                hero.character_record = original::encode_fight_record(wielder);
+                hero.inventory.push_back(
+                    {7, opengold::por::original_item_key(sword), 1, 0, "Sword"});
+            },
+            item_types);
+        play_until(
+            *fight.session,
+            [&](const std::string &actor)
+            {
+                return actor == "Attacker" ? order(*fight.session, "melee", "Target")
+                                           : order(*fight.session, "end");
+            },
+            [&]
+            {
+                return logged(*fight.session, "{attacker} hits {name} for {damage}.") > 0;
+            });
+        return 500 - view_of(fight.session->snapshot(), "Target").hit_points;
+    };
+    constexpr int undead = 4, other = 0;
+    const int plain = first_blow(false, undead);
+    check(plain > 0 && first_blow(true, other) == plain,
+          "The Elven Long Sword strikes the living as its +1");
+    check(first_blow(true, undead) == plain + 1, "The Elven Long Sword strikes the undead as a +2");
+}
+
 // Treasures' crystal battles (its effhndlr.pas, EffRedCrystal and
 // ShowCrystalSmash): the first creature carrying a crystal to fall gives it
 // up, and the others smash theirs; outside such a battle no crystal is won.
@@ -10402,6 +10472,7 @@ int main()
         gateway_effects_play_their_own();
         gateway_effects_keep_pool_numbers();
         gateway_options_for_ghouls_and_the_stone_golem();
+        gateway_elven_sword_bites_the_undead();
         each_game_bolts_its_own_length();
         a_fight_without_attacks_ends_after_15_rounds();
         each_game_storms_by_its_own_element();

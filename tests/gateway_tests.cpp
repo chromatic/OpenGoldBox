@@ -1449,6 +1449,268 @@ void the_squid_tank_fight_is_under_water()
           "The fight's end leaves the water");
 }
 
+// What a played event showed: its words, and the fight it set up, if any.
+struct PlayedEvent
+{
+    std::string words;
+    std::optional<opengold::CampaignEncounter> fight;
+};
+
+// Plays the event on until the party is idle again, a fight waits for its
+// battle or a pile is shown (when `stop_at_pile`): the words go on, each menu
+// takes `answer` (or its last choice) and a fight's opening picture gives way.
+PlayedEvent play_event(opengold::por::RolfTourSession &session, std::size_t answer = 0,
+                       bool stop_at_pile = false)
+{
+    PlayedEvent played;
+    for (int step = 0; step < 600 && !session.can_leave(); ++step)
+    {
+        const auto &snapshot = session.snapshot();
+        if (snapshot.phase == TourPhase::running)
+        {
+            session.advance(1.0);
+            continue;
+        }
+        if (snapshot.phase == TourPhase::awaiting_continue)
+        {
+            played.words += snapshot.dialogue + "\n";
+            const auto choice = snapshot.choices.empty()
+                                    ? std::size_t{0}
+                                    : std::min(answer, snapshot.choices.size() - 1);
+            check(session.choose(snapshot.continue_ticket, choice), "The event goes on");
+            continue;
+        }
+        if (snapshot.phase == TourPhase::treasure && !stop_at_pile)
+        {
+            check(session.leave_treasure(snapshot.continue_ticket), "The party leaves the pile");
+            continue;
+        }
+        if (snapshot.phase == TourPhase::combat && session.monster_picture())
+        {
+            (void)session.start_encounter();
+            continue;
+        }
+        if (snapshot.phase == TourPhase::combat && session.pending_encounter())
+        {
+            played.fight = session.pending_encounter();
+        }
+        break;
+    }
+    return played;
+}
+
+// The six fighters past the opening, standing on a square of `script`'s
+// first map that has no event, the script's entry played.
+std::optional<opengold::por::RolfTourSession> gateway_party_in(unsigned script)
+{
+    const auto folder = gateway_folder();
+    if (folder.empty())
+    {
+        return std::nullopt;
+    }
+    auto session = opengold::load_campaign(folder, gateway_game);
+    session.campaign_party(gateway_party(folder));
+    (void)play_event(session);
+    for (const auto &[map, loads] : opengold::test::TourAccess::area_scripts(session))
+    {
+        if (loads != script)
+        {
+            continue;
+        }
+        const auto &geo = opengold::test::TourAccess::district_map(session, map);
+        for (unsigned y = 0; y < geo.height; ++y)
+        {
+            for (unsigned x = 0; x < geo.width; ++x)
+            {
+                if (geo.at(x, y).event_number() != 0)
+                {
+                    continue;
+                }
+                opengold::test::TourAccess::enter_script(
+                    session, script, map, {x, y, opengold::por::MapDirection::north});
+                (void)play_event(session);
+                check(session.can_leave(), "The party stands quietly in script " +
+                                               std::to_string(script) +
+                                               "'s map: " + session.snapshot().dialogue);
+                return session;
+            }
+        }
+    }
+    throw std::runtime_error("No quiet square in script " + std::to_string(script) + "'s map");
+}
+
+// The map script `script` loads first.
+unsigned map_of_script(const opengold::por::RolfTourSession &session, unsigned script)
+{
+    for (const auto &[map, loads] : opengold::test::TourAccess::area_scripts(session))
+    {
+        if (loads == script)
+        {
+            return map;
+        }
+    }
+    throw std::runtime_error("No map of script " + std::to_string(script));
+}
+
+// Purple Rocks' rest (ECL4:12 84FBh) shows "SCRAG ATTACK!" and loads two or
+// three scrags; the original never fought them. The user had the scrags
+// fight (2026-12-02): the rest's attack is a fight with them.
+void purple_rocks_rest_fights_the_scrags()
+{
+    auto session = gateway_party_in(12);
+    if (!session)
+    {
+        std::cout << "Gateway's files are not here; Purple Rocks' rest is not played.\n";
+        return;
+    }
+    opengold::test::TourAccess::run_from(*session, 12, 0x84FB);
+    const auto played = play_event(*session);
+    const auto &fight = played.fight;
+    check(played.words.find("SCRAG ATTACK!") != std::string::npos && fight &&
+              fight->enemies.size() >= 2 && fight->enemies.size() <= 3 &&
+              std::ranges::all_of(fight->enemies,
+                                  [](const opengold::rules::Participant &enemy)
+                                  {
+                                      return enemy.name.find("SCRAG") != std::string::npos;
+                                  }),
+          "The rest's scrag attack is a fight with two or three scrags: " + played.words +
+              session->snapshot().diagnostic);
+}
+
+// Loudwater (ECL3:15) counts Vaalgamon's main force as 27 less the guards
+// (4C3Eh) and patrols (4C3Fh) beaten, and his manticores as 5 less the
+// patrols. With all six patrols beaten, 25 guards, both went below 0 and
+// wrapped round, and his fight held some 55 manticores. The user had each
+// count stop at 0 (2026-12-02); while the counts are above 0 they stay.
+void loudwater_counts_stop_at_zero()
+{
+    using opengold::por::EclAddress;
+    auto session = gateway_party_in(15);
+    if (!session)
+    {
+        std::cout << "Gateway's files are not here; Loudwater's roadblock is not played.\n";
+        return;
+    }
+    constexpr EclAddress guards_beaten{0x4C3E}, patrols_beaten{0x4C3F}, roadblock_seen{0x4C27},
+        roadblock_fought{0x4C37};
+    constexpr std::uint32_t roadblock = 0x96A3, vaalgamons_fight = 0x97A0;
+    const auto beaten = [&](std::uint16_t guards, std::uint16_t patrols)
+    {
+        opengold::test::TourAccess::set_variable(*session, guards_beaten, guards);
+        opengold::test::TourAccess::set_variable(*session, patrols_beaten, patrols);
+    };
+
+    // All six patrols beaten: the main force is gone, Vaalgamon rides away
+    // and no one is left to fight; Rishpal surrenders (and is turned away).
+    beaten(25, 6);
+    opengold::test::TourAccess::set_variable(*session, roadblock_seen, 1);
+    opengold::test::TourAccess::set_variable(*session, roadblock_fought, 0);
+    opengold::test::TourAccess::run_from(*session, 15, roadblock);
+    const auto fled = play_event(*session, 1);
+    check(!fled.fight && fled.words.find("VAALGAMON EYES THE PARTY") != std::string::npos &&
+              fled.words.find("RISHPAL") != std::string::npos,
+          "With every patrol beaten Vaalgamon rides off and no one is left to fight: " +
+              fled.words + session->snapshot().diagnostic);
+
+    // His own fight, so counted, holds no one.
+    opengold::test::TourAccess::run_from(*session, 15, vaalgamons_fight);
+    const auto empty = play_event(*session, 1);
+    check(!empty.fight && empty.words.find("NOWHERE TO BE SEEN") != std::string::npos,
+          "Vaalgamon's fight with every patrol beaten holds no manticores: " + empty.words +
+              session->snapshot().diagnostic);
+
+    // Two patrols of 4 beaten: 14 guards and 3 manticores are left.
+    beaten(8, 2);
+    opengold::test::TourAccess::run_from(*session, 15, vaalgamons_fight);
+    const auto fought = play_event(*session, 1);
+    check(fought.fight && fought.fight->enemies.size() == 17,
+          "Vaalgamon's fight holds the 14 guards and 3 manticores left: " +
+              std::to_string(fought.fight ? fought.fight->enemies.size() : 0));
+}
+
+// Ascore's trapped chest (ECL6:20 86AEh) compares a roll of 0 to 100 with
+// the disarming member's Open Locks (7CA6h). The original sprang the trap
+// when the roll was at or under the skill; the user had it turned round
+// (2026-12-02): it springs when the roll is at or above the skill, so a
+// member without the skill always springs it and one of 100 almost never.
+void ascore_chest_trap_spares_the_better_thief()
+{
+    if (gateway_folder().empty())
+    {
+        std::cout << "Gateway's files are not here; Ascore's chest is not opened.\n";
+        return;
+    }
+    // Whether the chest is disarmed: it then gives its pile (TREASURE ITEM6
+    // list 31, then COMBAT), where the trap's blow leads to none.
+    const auto disarmed = [](std::uint16_t skill, std::uint32_t seed)
+    {
+        auto session = gateway_party_in(20);
+        opengold::test::TourAccess::set_variable(*session, opengold::por::EclAddress{0x7CA6},
+                                                 skill);
+        opengold::test::TourAccess::seed_dice(*session, seed);
+        opengold::test::TourAccess::run_from(*session, 20, 0x86AE);
+        (void)play_event(*session, 0, true);
+        return session->snapshot().phase == TourPhase::treasure;
+    };
+    int springs_unskilled = 0, opens_skilled = 0;
+    constexpr int tries = 6;
+    for (std::uint32_t seed = 1; seed <= tries; ++seed)
+    {
+        springs_unskilled += disarmed(0, seed) ? 0 : 1;
+        opens_skilled += disarmed(100, seed) ? 1 : 0;
+    }
+    check(springs_unskilled == tries, "A member without Open Locks always springs the trap: " +
+                                          std::to_string(springs_unskilled));
+    check(opens_skilled >= tries - 1,
+          "A member of Open Locks 100 almost always disarms it: " + std::to_string(opens_skilled));
+}
+
+// The items the user changed (2026-12-02): the Garden Society man's gift in
+// Neverwinter (ECL3:6 92E7h) and the tribute in Luskan's fortress (ECL4:8
+// 9669h), 20 arrows +1 each that no-ammunition took away, are a Long Bow +1
+// and a Light Crossbow +1; Ascore's Zhentarim magic-user's AC 4 Bracers
+// (ITEM6 list 33), a bonus of 4 (AC 6) in the original, give AC 4.
+void the_changed_items_are_given()
+{
+    const auto gift = [](unsigned script, std::uint32_t treasure)
+    {
+        auto session = gateway_party_in(script);
+        if (!session)
+        {
+            return std::vector<opengold::por::Equipment>{};
+        }
+        opengold::test::TourAccess::run_from(*session, script, treasure);
+        (void)play_event(*session, 0, true);
+        check(session->snapshot().phase == TourPhase::treasure,
+              "The gift is shown in a pile: " + session->snapshot().diagnostic);
+        return session->treasure_pile();
+    };
+    const auto garden = gift(6, 0x92E6);
+    if (garden.empty() && gateway_folder().empty())
+    {
+        std::cout << "Gateway's files are not here; its changed items are not given.\n";
+        return;
+    }
+    check(garden.size() == 1 && garden.front().stored.type == 43 &&
+              garden.front().stored.magic_bonus == 1 && garden.front().stored.stack_size == 0 &&
+              garden.front().decoded_name == "+1 Long Bow",
+          "The Garden Society man gives a Long Bow +1: " +
+              (garden.empty() ? std::string{} : garden.front().decoded_name));
+    const auto tribute = gift(8, 0x9668);
+    check(tribute.size() == 1 && tribute.front().stored.type == 46 &&
+              tribute.front().stored.magic_bonus == 1 &&
+              tribute.front().decoded_name == "+1 Light Crossbow",
+          "Luskan's fortress gives a Light Crossbow +1: " +
+              (tribute.empty() ? std::string{} : tribute.front().decoded_name));
+
+    auto ascore = gateway_party_in(20);
+    const auto &list =
+        opengold::test::TourAccess::item_list(*ascore, map_of_script(*ascore, 20), 33);
+    check(list.size() == 2 && list[1].stored.type == 77 && list[1].stored.magic_bonus == 6 &&
+              list[1].decoded_name == "AC 4 Bracers",
+          "Ascore's magic-user's AC 4 Bracers have a bonus of 6, AC 4");
+}
+
 } // namespace
 
 int main()
@@ -1479,6 +1741,10 @@ int main()
         krevish_takes_a_share_of_the_coins();
         the_camp_fixes_the_party();
         the_camp_names_the_quest_items();
+        purple_rocks_rest_fights_the_scrags();
+        loudwater_counts_stop_at_zero();
+        ascore_chest_trap_spares_the_better_thief();
+        the_changed_items_are_given();
         std::cout << "Gateway passed.\n";
     }
     catch (const std::exception &error)
