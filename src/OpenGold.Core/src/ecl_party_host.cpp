@@ -564,10 +564,19 @@ EclHostReply party_character_reply(const CampaignParty &party, PartySlot slot)
             fields[field] = static_cast<std::uint16_t>(thief_skill(party, id, field));
         }
         // The petrification save, which Valjevo Castle's trap door rolls
-        // (ECL5:7 0x9C5D); the SRD rules have none.
+        // (ECL5:7 0x9C5D): the member is stoned when its d20 is below it.
+        // Under the SRD rules the glance is a Constitution save against the
+        // Medusa's DC 13 (CASTLE-1), so the d20 must reach 13 less the
+        // member's bonus.
         if (pool_original(sheet))
         {
             fields[0x9B] = static_cast<std::uint16_t>(sheet.original->saving_throws[1]);
+        }
+        else if (const auto bonus = party.saving_throw_bonus(id, rules::Ability::constitution))
+        {
+            constexpr int trap_door_dc = 13, highest_roll = 20;
+            fields[0x9B] =
+                static_cast<std::uint16_t>(std::clamp(trap_door_dc - *bonus, 0, highest_roll + 1));
         }
         // The current movement, which the castle's well slows a swimmer by
         // (ECL5:3 0xAEF9).

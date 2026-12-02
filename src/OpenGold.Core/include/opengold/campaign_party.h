@@ -639,6 +639,10 @@ class CampaignParty
     [[nodiscard]] unsigned thieves_tools_chance(MemberId id) const;
     // A script turns the member to stone (RulesModule::turn_to_stone).
     void turn_to_stone(MemberId id);
+    // What the member, with its readied gear, adds to a saving throw of this
+    // ability out of a fight; none under rules whose saves are their own
+    // numbers (RulesModule::saving_throw_bonus).
+    [[nodiscard]] std::optional<int> saving_throw_bonus(MemberId id, rules::Ability ability) const;
     // The chance in percent that the member forces a door of this difficulty
     // with a Strength (Athletics) check.
     [[nodiscard]] unsigned bash_chance(MemberId id, int difficulty) const;
