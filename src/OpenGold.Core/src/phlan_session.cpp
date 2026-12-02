@@ -456,6 +456,14 @@ void RolfTourSession::configure_town()
         machine_.bind_variable(game_cell(ecl_overland_x), 7);
         machine_.bind_variable(game_cell(ecl_overland_y), 13);
     }
+    if (game() == GoldBoxGame::death_knights_of_krynn)
+    {
+        // The original reads 4CF8h as 1 (eclmenu.pas, ReadGbvm), so Gargath's
+        // bank keeps items as well as money ("on some systems", its manual):
+        // its keeper opens the vault, not the scripts' bank of 100 steel lots
+        // (ECL1:35 801Dh).
+        machine_.bind_variable(EclAddress{0x4CF8}, 1);
+    }
     // The disk the opening script came from: New Phlan's 3 in Pool of Radiance.
     machine_.bind_variable(game_cell(ecl_script_bank),
                            pool_of_radiance ? 3 : static_cast<std::uint16_t>(town_->bank));
@@ -1428,7 +1436,7 @@ void RolfTourSession::begin_event(EventTrigger trigger, std::optional<std::size_
                                         .rest_checks = camp_service_.rest_checks(),
                                         .travel_mode = travel_mode_,
                                         .dark_queen_combat_set = dark_queen_combat_set_,
-                                        .dark_queen_vault = vault_service_,
+                                        .vault = vault_service_,
                                         .map = map_,
                                         .pending_loot = treasure_service_.pending_loot(),
                                         .snapshot = snapshot_,
@@ -2386,13 +2394,9 @@ bool RolfTourSession::choose(std::uint64_t ticket, std::size_t choice)
     {
         return hall_service_.choose_at_hall(*this, choice);
     }
-    if (vault_service_.visiting_vault())
-    {
-        return vault_service_.choose_at_vault(*this, choice);
-    }
     if (vault_service_.visiting())
     {
-        return vault_service_.choose_dark_queen_vault(*this, choice);
+        return vault_service_.choose_at_vault(*this, choice);
     }
     if (temple_service_.visiting())
     {
@@ -3241,18 +3245,8 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         {
             return true;
         }
-        if (game() == GoldBoxGame::dark_queen_of_krynn && machine_.variable(EclAddress{0x31}) == 1)
-        {
-            if (!campaign_)
-            {
-                throw EclError("Vault service requires a campaign party");
-            }
-            read_character();
-            vault_service_.open_dark_queen_vault(*this, request.id);
-            return true;
-        }
-        // The original's PoolVault, which a script opens by setting its cell
-        // to 1 before a COMBAT with no monsters (eclvm.pas, EclCombat).
+        // The original's vault, which a script opens by setting its cell to 1
+        // before a COMBAT with no monsters (eclvm.pas, EclCombat).
         if (const auto vault = VaultService::vault_cell(game());
             vault && machine_.variable(*vault) == 1)
         {
@@ -3261,7 +3255,7 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
                 throw EclError("Vault service requires a campaign party");
             }
             read_character();
-            vault_service_.open_vault(*this, request.id, *vault, vault_store_);
+            vault_service_.open_vault(*this, request.id, *vault, vault_folder_);
             return true;
         }
         if (machine_.variable(game_cell(ecl_temple_service)) == 1)

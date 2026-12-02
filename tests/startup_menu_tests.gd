@@ -740,22 +740,12 @@ func check_secret_mines(gameplay: Control) -> void:
 		require(config.get_value("mines_stay_safe", "SECRET", "") == ("on" if choice == 0 else "off"),
 			"Secret's mines is saved under Secret's folder")
 
-# Vaults (docs/CONFIGURATION.md): As the original by default; each choice is
-# saved as [vaults] place.
+# Every vault works as its original's (the user, 2026-12-02): Options offers
+# no choice for the vaults.
 func check_vaults(gameplay: Control) -> void:
-	var vaults: OptionButton = gameplay.get_node("Choices/Vaults")
-	require(gameplay.get_node("Choices/VaultsLabel").visible and vaults.item_count == 3
-		and vaults.get_item_text(0) == "As the original" and vaults.selected == 0,
-		"Vaults offers three places, As the original by default")
-	var places := ["saved_game", "all_games", "original"]
-	for index in range(places.size()):
-		var choice: int = (index + 1) % 3
-		vaults.select(choice)
-		vaults.item_selected.emit(choice)
-		var config := ConfigFile.new()
-		config.load(OS.get_environment("OPENGOLD_SETTINGS_FILE"))
-		require(config.get_value("vaults", "place", "") == places[index],
-			"Vaults is saved as " + places[index])
+	for row in ["VaultsLabel", "Vaults", "VaultsNote"]:
+		require(not gameplay.has_node("Choices/" + row),
+			"Options offers no choice for the vaults: " + row)
 
 # Unlimited Adventures from the menu: the kit's folder found, its design asked
 # (a folder that is not a design refused), no title, its default party offered, the
@@ -788,7 +778,7 @@ func check_buck_rogers() -> void:
 		await settle()
 		var gameplay: Control = current_scene.get_node("Options/Options/Gameplay/Scroll/Page")
 		require(not gameplay.get_node("Choices/OriginalShops").visible and not gameplay.get_node("Choices/DarknessGazes").visible
-			and not gameplay.get_node("Choices/SecretMines").visible and not gameplay.get_node("Choices/Vaults").visible
+			and not gameplay.get_node("Choices/SecretMines").visible
 			and not gameplay.get_node("Choices/DesignDifficulty").visible and not gameplay.get_node("Choices/RingSpells").visible,
 			"The other games' options step aside for the ship combat's and the solar map's")
 		require(not gameplay.get_node("Choices/Challenge").is_visible_in_tree()

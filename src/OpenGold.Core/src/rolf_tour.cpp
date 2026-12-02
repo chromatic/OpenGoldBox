@@ -722,9 +722,9 @@ void RolfTourSession::keep_mines_safe(bool safe) noexcept
     mines_stay_safe_ = safe;
 }
 
-void RolfTourSession::keep_vaults(VaultStore store)
+void RolfTourSession::keep_vaults(std::filesystem::path vault_folder)
 {
-    vault_store_ = std::move(store);
+    vault_folder_ = std::move(vault_folder);
 }
 
 bool RolfTourSession::can_select_member() const
@@ -1052,7 +1052,7 @@ void RolfTourSession::roll_back_event()
     camp_service_.roll_back(saved.rest_checks);
     travel_mode_ = saved.travel_mode;
     dark_queen_combat_set_ = saved.dark_queen_combat_set;
-    vault_service_ = std::move(saved.dark_queen_vault);
+    vault_service_ = std::move(saved.vault);
     const auto revision = snapshot_.revision + 1;
     snapshot_ = std::move(saved.snapshot);
     snapshot_.revision = revision;
