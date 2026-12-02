@@ -45,6 +45,12 @@ DARKNESS="off"
 [mines_stay_safe]
 SECRET="off"
 
+[ghouls_spare_elves]
+GATEWAY="off"
+
+[stone_golem_plus_two]
+GATEWAY="off"
+
 [vaults]
 place="original"
 
@@ -147,7 +153,7 @@ files receive the default. See
 
 The in-game menu's **Options** screen (Escape) sets these settings and writes
 them at once: under Gameplay `difficulty`, `encounter_challenge`, the
-`[gear]` section, `keep_quick`, `combat_speed`, `always_show_position`, `[original_shops]`, `[darkness_gazes]`, `[original_movement]`, `[ring_spells]`, `[mines_stay_safe]`, `[vaults]`, the ship-combat
+`[gear]` section, `keep_quick`, `combat_speed`, `always_show_position`, `[original_shops]`, `[darkness_gazes]`, `[original_movement]`, `[ring_spells]`, `[mines_stay_safe]`, `[ghouls_spare_elves]`, `[stone_golem_plus_two]`, `[vaults]`, the ship-combat
 and solar-map options, `[design_difficulty]` and the `[monsters]` section below; under Interface `language`, which takes effect the
 next time the game starts, `combat_zoom`, read when a fight opens, the
 `[art]` section below, which takes effect at once, and `[sound]`.
@@ -234,6 +240,25 @@ leave its cell at a value their scripts do not know, so they turn dangerous
 again ([games/secret.md](games/secret.md), The ending). `off`, the default,
 also used for any value but `on`, plays that, as the original. `on` keeps
 them safe, as the cluebook says. It takes effect at the party's next step.
+
+`[ghouls_spare_elves] GATEWAY` is the Options screen's Gateway's ghouls (the
+user, 2026-12-02). *Gateway to the Savage Frontier*'s ghoul paralyzes with
+the hit its giant snake has (its effect 67), elves too. `off`, the default,
+also used for any value but `on`, plays that, as the original. `on` spares
+elves the ghoul's touch, the AD&D 2nd edition rule; half-elves and the giant
+snake's bite are as they were. Only *Gateway* has it: *Pool of Radiance*'s
+ghouls spare elves already, as do the Krynn games' and the kit's, *Curse*
+has no ghouls, and *Secret*'s and the 256-color games' paralyzing touches
+are effects of their own. The combat screen reads it when a fight starts
+(`rules::RulesModule::spare_elves_from_ghouls`).
+
+`[stone_golem_plus_two] GATEWAY` is the Options screen's Gateway's stone golem
+(the user, 2026-12-02). *Gateway*'s stone golem record takes harm from any
+magic weapon (its effect 119, as its margoyle). `off`, the default, also used
+for any value but `on`, plays that, as the original. `on` lets only a weapon
+of +2 or better harm it, as the cluebook describes it; it gains no proof
+against spells. The combat screen reads it when a fight starts
+(`rules::RulesModule::harm_stone_golem_only_by_plus_two`).
 
 `[vaults] place` is the Options screen's Vaults (the user, 2026-12-01): where
 the vaults of *Secret of the Silver Blades*, *Gateway*, *Pools of Darkness*

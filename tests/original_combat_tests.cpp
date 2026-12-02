@@ -8641,6 +8641,179 @@ void gateway_effects_play_their_own()
     check(view_of(fight.session->snapshot(), "Monster").hit_points > 400, "Vaalgamon regenerates");
 }
 
+// Gateway's effects that keep Pool of Radiance's numbers, their handlers
+// being Pool of Radiance's (its effhndlr.pas): the wild boar fights on while
+// down (99), the Ascorian mummy is proof against paralysis and poison (111)
+// and holy water burns its undead (117); its efreeti takes 1 less fire a die
+// (113, the kit's 219). Its hell hound breathes fire alone, which proof
+// against breath does not turn aside (its magic.pas, EffBreatheFireAdjacent),
+// and its ranger strikes harder the creatures its record flags as foes, near
+// or far (EffRangerDamageBonus), not giants by name.
+void gateway_effects_keep_pool_numbers()
+{
+    constexpr auto gateway = GoldBoxGame::gateway_to_the_savage_frontier;
+    for (const int code : {99, 111, 117})
+    {
+        check(original::canonical_effect(code, gateway) == code,
+              "Gateway's effect " + std::to_string(code) + " is Pool of Radiance's");
+    }
+    check(original::canonical_effect(113, gateway) ==
+              original::canonical_effect(219, GoldBoxGame::unlimited_adventures),
+          "Gateway's efreeti takes 1 less fire a die, as the kit's");
+
+    const auto breath_on_the_proof = [](GoldBoxGame game)
+    {
+        auto hound = special({{331, 0, 0, false}}, 30);
+        hound.attacks[0] = {0, 0, 0, 0};
+        auto proof = victim(500);
+        proof.effects.push_back({273, 0, 0, false});
+        auto burn = arrange({{"Fighter", rules::Side::party, {3, 3}, proof},
+                             {"Hound", rules::Side::opposition, {4, 3}, hound}},
+                            223, {}, 100, game);
+        play_until(
+            *burn.session,
+            [&](const std::string &actor)
+            {
+                return order(*burn.session, actor == "Hound" ? "quick" : "end");
+            },
+            [&]
+            {
+                return logged(*burn.session, "{name} breathes fire.") > 0 ||
+                       burn.session->snapshot().round > 10;
+            },
+            400);
+        check(logged(*burn.session, "{name} breathes fire.") > 0, "The hell hound breathes");
+        return 500 - view_of(burn.session->snapshot(), "Fighter").hit_points;
+    };
+    const int burned = breath_on_the_proof(gateway);
+    check(burned == 7 || burned == 3,
+          "Gateway's hell hound burns one proof against breath: fire alone");
+    check(breath_on_the_proof(GoldBoxGame::curse_of_the_azure_bonds) == 0,
+          "Curse's breathes fire and breath, which the proof turns aside");
+
+    auto ranger = monster({2, 1, 1, 0}, {0, 0, 0, 0}, {{334, 0, 0, false}});
+    ranger.class_levels[static_cast<std::size_t>(original::ClassSlot::ranger)] = 10;
+    auto flagged = creature(1000, 0);
+    flagged.traits = original::trait::ranger_foe;
+    auto named_giant = creature(1000, 0);
+    named_giant.kin = original::kin::giant;
+    check(first_hit(ranger, flagged, gateway) == 11,
+          "Gateway's ranger adds its level against a creature flagged as its foe");
+    check(first_hit(ranger, named_giant, gateway) == 1,
+          "Not against one only the giants' names call a giant");
+}
+
+// A Gateway fight on an open field: the Attacker strikes the Target at each
+// of its turns, the module's options chosen by `choose`.
+Fight gateway_fight(const original::Combatant &attacker, const original::Combatant &target,
+                    const std::function<void(rules::RulesModule &)> &choose,
+                    const std::function<bool(const rules::CombatSession &)> &done)
+{
+    original::Content content;
+    content.game = GoldBoxGame::gateway_to_the_savage_frontier;
+    Fight fight{original::rules_module(std::move(content)), nullptr};
+    choose(*fight.module);
+    rules::Encounter encounter;
+    encounter.battlefield = {8, 8, std::vector<rules::Terrain>(64, rules::Terrain::open)};
+    const auto add = [&encounter](rules::EntityId id, std::string name, rules::Side side,
+                                  rules::Cell cell, const original::Combatant &numbers)
+    {
+        rules::Participant participant;
+        participant.id = id;
+        participant.name = std::move(name);
+        participant.definition = side == rules::Side::party ? "member" : "monster";
+        participant.side = side;
+        participant.cell = cell;
+        participant.character_profile = numbers.encode();
+        encounter.participants.push_back(participant);
+    };
+    add(1, "Attacker", rules::Side::party, {3, 3}, attacker);
+    add(2, "Target", rules::Side::opposition, {4, 3}, target);
+    auto bystander = creature(1000, 0);
+    bystander.movement = 0;
+    add(3, "Ogre", rules::Side::opposition, {7, 7}, bystander);
+    fight.session = fight.module->create(std::move(encounter), 53);
+    auto &session = *fight.session;
+    play_until(
+        session,
+        [&](const std::string &actor)
+        {
+            if (actor == "Attacker")
+            {
+                if (const auto melee = offered(session, "melee", "Target"))
+                {
+                    return *melee;
+                }
+            }
+            return order(session, "end");
+        },
+        [&]
+        {
+            return done(session) || session.snapshot().round > 20;
+        },
+        600);
+    return fight;
+}
+
+// Gateway's two options (docs/CONFIGURATION.md), both off by default as its
+// original plays: a ghoul's touch paralyzes an elf, and its stone golem
+// takes harm from any magic weapon. On, an elf is spared the ghoul, as the
+// AD&D 2nd edition rule has it, and only a weapon of +2 or better harms the
+// golem; the giant snake's paralyzing bite and the margoyle stay as they were.
+void gateway_options_for_ghouls_and_the_stone_golem()
+{
+    const auto paralyzes_the_elf = [](int biter, bool spare_elves)
+    {
+        auto elf = victim(500);
+        elf.race = 2;
+        auto bites = monster({2, 1, 1, 0}, {0, 0, 0, 0}, {{67, 0, 0, false}});
+        bites.traits = biter;
+        const auto paralyzed = [](const rules::CombatSession &session)
+        {
+            return logged(session, "{name} is paralyzed.") > 0;
+        };
+        auto fight = gateway_fight(
+            bites, elf,
+            [spare_elves](rules::RulesModule &module)
+            {
+                module.spare_elves_from_ghouls(spare_elves);
+            },
+            paralyzed);
+        return paralyzed(*fight.session);
+    };
+    constexpr int ghoul = original::trait::gateway_ghoul, snake = 0;
+    check(paralyzes_the_elf(ghoul, false), "Gateway's ghoul paralyzes an elf, as the original");
+    check(!paralyzes_the_elf(ghoul, true), "With the option on it spares the elf");
+    check(paralyzes_the_elf(snake, true), "The giant snake's bite still paralyzes an elf");
+
+    const auto first_blow = [](int struck, bool plus_two_needed)
+    {
+        auto sword = monster({2, 1, 1, 9}, {0, 0, 0, 0}, {});
+        sword.striker = original::StrikingItem{1, false, 0};
+        sword.race = 7;
+        auto golem = creature(1000, 0);
+        golem.effects.push_back({119, 0, 0, false});
+        golem.traits = struck;
+        const auto hit = [](const rules::CombatSession &session)
+        {
+            return logged(session, "{attacker} hits {name} for {damage}.") > 0;
+        };
+        auto fight = gateway_fight(
+            sword, golem,
+            [plus_two_needed](rules::RulesModule &module)
+            {
+                module.harm_stone_golem_only_by_plus_two(plus_two_needed);
+            },
+            hit);
+        return 1000 - view_of(fight.session->snapshot(), "Target").hit_points;
+    };
+    constexpr int stone_golem = original::trait::gateway_stone_golem, margoyle = 0;
+    check(first_blow(stone_golem, false) == 10,
+          "A sword +1 harms Gateway's stone golem, as the original");
+    check(first_blow(stone_golem, true) == 0, "With the option on it does not");
+    check(first_blow(margoyle, true) == 10, "It still harms the margoyle");
+}
+
 // Treasures' crystal battles (its effhndlr.pas, EffRedCrystal and
 // ShowCrystalSmash): the first creature carrying a crystal to fall gives it
 // up, and the others smash theirs; outside such a battle no crystal is won.
@@ -10227,6 +10400,8 @@ int main()
         strength_items_give_their_strength();
         later_games_effects_take_their_own_numbers();
         gateway_effects_play_their_own();
+        gateway_effects_keep_pool_numbers();
+        gateway_options_for_ghouls_and_the_stone_golem();
         each_game_bolts_its_own_length();
         a_fight_without_attacks_ends_after_15_rounds();
         each_game_storms_by_its_own_element();

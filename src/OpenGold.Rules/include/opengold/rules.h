@@ -1411,6 +1411,24 @@ class CombatRules
         (void)on;
     }
 
+    // Whether later fights spare elves from a ghoul's paralyzing touch, the
+    // AD&D 2nd edition rule (Gateway to the Savage Frontier's option, off by
+    // default: its original's ghouls paralyze elves too). A module without
+    // such ghouls has nothing to change.
+    virtual void spare_elves_from_ghouls(bool on)
+    {
+        (void)on;
+    }
+
+    // Whether in later fights only a weapon of +2 or better harms the stone
+    // golem (Gateway to the Savage Frontier's option, off by default: its
+    // original's golem takes harm from any magic weapon). A module without
+    // that golem has nothing to change.
+    virtual void harm_stone_golem_only_by_plus_two(bool on)
+    {
+        (void)on;
+    }
+
     // The player's limits on the area spells a computer-run party member
     // casts in later fights (the Options screen's Party area spells). A
     // module whose computer does not weigh area spells has nothing to change.
