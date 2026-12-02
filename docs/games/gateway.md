@@ -149,6 +149,16 @@ Other commands as Gateway's engine has them (its eclvm.pas):
   fight. One of the Star Mounts' two dragons that fled or gave up is found
   on the cliff's edge and falls to the rocks (ECL5:18 0x9304).
 
+DIVIDE leaves its remainder in 7F3Fh, as in every game after *Pool of
+Radiance*. The scripts lean on it: leaving a building, shop or inn, they turn
+the party round by (facing + 2) DIVIDE 4, step it out and turn it back
+(ECL2:3 0x82EE and the other towns' like it), so the party stands a square
+outside the door, facing it. OpenGoldBox's own step out of a shop
+([DEVIATIONS](../DEVIATIONS.md)) is left out where the script has already
+moved the party. Silverymoon's script reckons the day of the week by the
+remainder (ECL2:4 0x9BDE), and Neverwinter's smith counts the days to the
+Sword of Stonecutting by it (ECL3:6 0x89E9).
+
 ## Items, shops and treasure
 
 What the player sees (2026-12-02):
@@ -434,6 +444,26 @@ win; after actual Continue, the script dismisses Krevish and returns the six
 PCs to Yartar. That normal post-ending save reencodes byte-identically. The
 later winner-availability feature must retain the roster present at the win,
 before these scripted departures.
+
+Travel changed on 2026-12-02, when DIVIDE began leaving its remainder. The
+overland's step check turns the party round, steps it back and turns it
+again (ECL6:21 0x82DB); without the remainder it left the party facing north
+and stepped it two squares unchecked, over rivers, mountains and the
+overland's barriers, and the route's overland steps were written around
+that. Now a step goes one square, through an open way only, and no deep
+water passes on foot. The route therefore goes as the cluebook has it: by
+boat from Nesme to Silverymoon and from Silverymoon to Everlund; across the
+Dessarin by the bridge south of Yartar; into Neverwinter from the south and
+Llorkh from the west; up and back down the Delimbiyr Vale through Loudwater;
+into Sundabar from the east and out by its east gate, the gate to Ascore.
+The earned walker plans each overland leg around the barriers, deep water
+and mountains (`gateway_overland_blocks`). In Loudwater Vaalgamon's roadblock
+holds the main street; the route goes round it by the north streets, fighting
+the three patrols there one at a time, as the cluebook bids. The earned
+ending does not yet win again: the party now loses two members to the Purple
+Rocks' pearl-chest guards, cannot pay Neverwinter's temple to raise them, and
+falls to Loudwater's first patrol. Its fights need re-tuning for the
+faithful travel.
 
 ## The walk
 

@@ -146,6 +146,26 @@ EclConditions equality(bool equal)
     return {equal, !equal, false, false, false, false};
 }
 
+// Where DIVIDE leaves its remainder (each original's eclvm.pas). Every game
+// after Pool of Radiance keeps it; Gateway's scripts read it to turn the party
+// round as it leaves a building. The 256-color engines keep it in their game
+// cells, the others in zone 1 after the party's size. Pool of Radiance's
+// DIVIDE stores only the quotient.
+std::optional<EclAddress> divide_remainder_cell(GoldBoxGame game)
+{
+    if (game == GoldBoxGame::pool_of_radiance)
+    {
+        return std::nullopt;
+    }
+
+    if (vga_engine(game) || game == GoldBoxGame::dark_queen_of_krynn)
+    {
+        return EclAddress{0x29};
+    }
+
+    return EclAddress{0x7F3F};
+}
+
 void validate_string(EclAddress address, std::string_view value)
 {
     if (value.size() > 255 || value.find('\0') != std::string_view::npos)
@@ -747,12 +767,9 @@ void EclMachine::execute(const EclInstruction &i)
                 throw EclError("Division by zero");
             }
             v = lhs / rhs;
-            // Native quest routines divide a flag number by eight and read
-            // the remainder from world cell 29h to select its bit. Pool of
-            // Radiance keeps its original quotient-only behavior.
-            if (program_->game() == GoldBoxGame::dark_queen_of_krynn)
+            if (const auto remainder_cell = divide_remainder_cell(program_->game()))
             {
-                write(EclAddress{0x29}, static_cast<std::uint16_t>(lhs % rhs));
+                write(*remainder_cell, static_cast<std::uint16_t>(lhs % rhs));
             }
         }
         if (i.opcode == 7)
@@ -1113,6 +1130,8 @@ bool EclMachine::execute_buck_rogers_command(const EclInstruction &i)
                            or_command = 0x30, continue_prompt = 0x29, yes_no = 0x2C,
                            logbook_entry = 0x3F, clear_and_stop = 0x42, skip = 0x44,
                            loop_start = 0x46, loop_next = 0x47;
+    // The operand tag that names a LongInt's four bytes.
+    constexpr std::uint8_t longint_tag = 4;
     // The loop's counter and limit (types.pas TZone0 eclLoopCounter, eclLoopLimit).
     constexpr EclAddress loop_counter{0x4CF6}, loop_limit{0x4CF7};
     const auto &a = i.operands;
@@ -1168,6 +1187,8 @@ bool EclMachine::execute_buck_rogers_command(const EclInstruction &i)
                 throw EclError("Division by zero");
             }
             result = lhs / rhs;
+            // The remainder is a LongInt in zone 1 (eclvm.pas EclArithmetic).
+            write_sized(*divide_remainder_cell(program_->game()), lhs % rhs, longint_tag);
             break;
         case multiply:
             result = lhs * rhs;

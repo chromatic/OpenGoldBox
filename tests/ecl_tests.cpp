@@ -161,6 +161,56 @@ void award_experience_reads_a_word()
     }
 }
 
+// DIVIDE leaves its remainder where each game after Pool of Radiance keeps
+// it (each original's eclvm.pas): Gateway's scripts turn the party round by
+// (facing + 2) DIVIDE 4, reading the remainder from 7F3Fh.
+void divide_leaves_remainder()
+{
+    using opengold::GoldBoxGame;
+
+    struct RemainderCell
+    {
+        GoldBoxGame game;
+        std::uint16_t quotient_cell, remainder_cell;
+    };
+
+    const std::vector<RemainderCell> games{
+        {GoldBoxGame::curse_of_the_azure_bonds, 0x4A00, 0x7F3F},
+        {GoldBoxGame::secret_of_the_silver_blades, 0x4A00, 0x7F3F},
+        {GoldBoxGame::gateway_to_the_savage_frontier, 0x4A00, 0x7F3F},
+        {GoldBoxGame::champions_of_krynn, 0x4A00, 0x7F3F},
+        {GoldBoxGame::death_knights_of_krynn, 0x4A00, 0x7F3F},
+        {GoldBoxGame::countdown_to_doomsday, 0x4A00, 0x7F3F},
+        {GoldBoxGame::matrix_cubed, 0x4A00, 0x7F3F},
+        {GoldBoxGame::pools_of_darkness, 0x0096, 0x0029},
+        {GoldBoxGame::treasures_of_the_savage_frontier, 0x0096, 0x0029},
+        {GoldBoxGame::dark_queen_of_krynn, 0x0096, 0x0029}};
+    for (const auto &[game, quotient_cell, remainder_cell] : games)
+    {
+        // The Dark Queen's records have no header before their entry table.
+        Bytes bytes = game == GoldBoxGame::dark_queen_of_krynn ? Bytes{} : Bytes{0, 0};
+        for (int i = 0; i < 5; ++i)
+        {
+            bytes.insert(bytes.end(), {1, 1, 0x14, 0x80});
+        }
+        // DIVIDE 17 by 5 into the quotient cell.
+        bytes.insert(bytes.end(),
+                     {6, 0, 17, 0, 5, 1, static_cast<std::uint8_t>(quotient_cell & 255),
+                      static_cast<std::uint8_t>(quotient_cell >> 8), 0});
+        EclMachine vm(
+            std::make_shared<const EclProgram>(EclProgram::decode(bytes, "TEST:1", game)));
+        vm.bind_variable(EclAddress{quotient_cell}, 0);
+        vm.bind_variable(EclAddress{remainder_cell}, 0);
+        // A Buck Rogers remainder is a LongInt, its high word two cells on.
+        vm.bind_variable(EclAddress{static_cast<std::uint16_t>(remainder_cell + 2)}, 0);
+        check(vm.start(0) && vm.run().state == EclState::completed, "DIVIDE runs");
+        const std::string title(opengold::game_title(game));
+        check(vm.variable(EclAddress{quotient_cell}) == 3 &&
+                  vm.variable(EclAddress{remainder_cell}) == 2,
+              title + ": DIVIDE leaves its remainder");
+    }
+}
+
 void construction()
 {
     // A machine is never built without a program to copy its image from.
@@ -844,6 +894,7 @@ int main()
     {
         construction();
         award_experience_reads_a_word();
+        divide_leaves_remainder();
         host_random_and_string_copy();
         decoding();
         arithmetic();

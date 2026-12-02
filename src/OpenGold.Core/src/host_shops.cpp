@@ -335,13 +335,15 @@ bool ShopService::leave_shop(TownServiceHost &host, std::uint64_t ticket)
     const auto selected = host.campaign() ? host.campaign()->state().selected_slot : PartySlot{};
     auto reply = host.character_reply(selected);
     reply.writes.push_back({host.game_cell(ecl_shop_service), 0});
+    // Before the script goes on, which may walk the party out itself.
+    const auto shop_pose = host.screen().pose;
     if (!host.script_machine().resume_host(shop_request_, reply))
     {
         return false;
     }
     host.select_character(selected);
     shop_request_ = 0;
-    step_out_after_shop_ = true;
+    left_shop_pose_ = shop_pose;
     host.screen().continue_ticket = 0;
     host.screen().phase = TourPhase::running;
     ++host.screen().revision;
