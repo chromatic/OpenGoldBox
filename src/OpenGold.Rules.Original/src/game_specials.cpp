@@ -1082,11 +1082,14 @@ void Session::curse_specials(Fighter &f)
     }
     auto *lock = find(f.lock);
     // A hell hound breathes 7 of fire at one beside it, half the time.
+    // Gateway's breath is fire alone, which no proof against breath turns
+    // aside (its magic.pas, EffBreatheFireAdjacent).
     if (f.has(331) && acquire_target(f, 12, false, false) && (lock = find(f.lock)) &&
         distance(f, *lock) <= 1 && roll(100) <= 50)
     {
         log({"{name} breathes fire.", {{"name", f.name}}});
-        nonweapon_damage(*lock, 7, 2, saving_throw(*lock, 3, 0, &f, 1), 0x21, 12, 0, false);
+        const int element = gateway() ? 0x01 : 0x21;
+        nonweapon_damage(*lock, 7, 2, saving_throw(*lock, 3, 0, &f, 1), element, 12, 0, false);
         end_actions(f);
         return;
     }

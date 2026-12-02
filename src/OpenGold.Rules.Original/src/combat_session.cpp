@@ -1592,7 +1592,10 @@ void Session::on_hit(Fighter &attacker, Fighter &defender, int phase, int primar
             poison(defender, -2);
             break;
         case 67:
-            paralyze(defender, roll(8) + roll(8), 0);
+            if (!spared_by_gateway_ghoul(attacker, defender))
+            {
+                paralyze(defender, roll(8) + roll(8), 0);
+            }
             break;
         case 68:
             // Race 2 is the elf (half-elves are not spared).
@@ -6675,7 +6678,9 @@ int Session::weapon_damage_defenses(Fighter &attacker, Fighter &defender, int da
     {
         damage /= 2;
     }
-    if (defender.has(119) && plus == 0 && (attacker.numbers.race > 0 || attacker.numbers.level < 4))
+    // Gateway's option has its stone golem need a weapon of +2 or better.
+    const bool too_weak = gateway_golem_needs_plus_two(defender) ? plus < 2 : plus == 0;
+    if (defender.has(119) && too_weak && (attacker.numbers.race > 0 || attacker.numbers.level < 4))
     {
         damage = 0;
     }
@@ -6824,11 +6829,13 @@ int Session::weapon_damage_defenses(Fighter &attacker, Fighter &defender, int da
     // A ranger adds its level against giants (Curse, AffectRangerVsGiant); in
     // Secret and Pools of Darkness against the creatures its flags name, and
     // in the kit those its monster types do, from next to them
-    // (EffRangerDamageBonus; the kit's effects.c, 105).
+    // (EffRangerDamageBonus; the kit's effects.c, 105). Gateway's flags name
+    // them too, near or far (its EffRangerDamageBonus).
     const bool ranger_foe =
         secret_engine() || kit() || game_of(identity_) == GoldBoxGame::dark_queen_of_krynn
             ? (defender.numbers.traits & trait::ranger_foe) && adjacent(attacker, defender)
-            : (defender.numbers.kin & kin::giant) != 0;
+        : gateway() ? (defender.numbers.traits & trait::ranger_foe) != 0
+                    : (defender.numbers.kin & kin::giant) != 0;
     if (attacker.has(334) && ranger_foe && damage > 0)
     {
         damage += attacker.numbers.class_levels[static_cast<std::size_t>(ClassSlot::ranger)];
@@ -8398,6 +8405,7 @@ std::unique_ptr<rules::CombatSession> create_session(rules::Identity identity,
     session->know_item_words(content.buck_rogers_item_words);
     session->play_gazes(gazes_played);
     session->move_as_the_original(content.original_movement);
+    session->follow_gateway_options(content);
     session->limit_party_area_spells(content.party_spell_limits);
     session->pair_lovers(std::move(encounter.romance));
     return session;
@@ -8411,6 +8419,7 @@ std::unique_ptr<rules::CombatSession> restore_session(rules::Identity identity,
     session->know_item_words(content.buck_rogers_item_words);
     session->play_gazes(gazes_played);
     session->move_as_the_original(content.original_movement);
+    session->follow_gateway_options(content);
     session->limit_party_area_spells(content.party_spell_limits);
     return session;
 }

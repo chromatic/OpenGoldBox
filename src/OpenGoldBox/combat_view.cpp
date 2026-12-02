@@ -623,6 +623,8 @@ std::unique_ptr<rules::RulesModule> fight_rules(const settings::Settings &settin
     module->switch_off_abilities(settings::monster_abilities_off());
     module->play_unplayed_gazes(settings::darkness_gazes());
     module->move_as_the_original(settings::original_movement(settings.chosen_game()));
+    module->spare_elves_from_ghouls(settings::gateway_ghouls_spare_elves());
+    module->harm_stone_golem_only_by_plus_two(settings::gateway_stone_golem_needs_plus_two());
     module->limit_party_area_spells(settings::party_spell_limits());
     return module;
 }

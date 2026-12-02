@@ -283,12 +283,14 @@ func run_checks() -> void:
 	# the other games' options, not the Buck Rogers games' ship combat.
 	var gameplay: Control = options.get_node("Options/Gameplay/Scroll/Page")
 	require(gameplay.get_node("Choices/OriginalShops").visible and gameplay.get_node("Choices/DarknessGazes").visible
-		and gameplay.get_node("Choices/SecretMines").visible
+		and gameplay.get_node("Choices/SecretMines").visible and gameplay.get_node("Choices/GatewayGhouls").visible
+		and gameplay.get_node("Choices/GatewayGolem").visible
 		and not gameplay.get_node("Choices/CommandEveryRound").visible and not gameplay.get_node("Choices/EmptyHelmDodges").visible
 		and not gameplay.get_node("Choices/BoardingFuel").visible,
 		"Another game's Options leave out the ship-combat options")
 	require(not menu.visible, "The menu steps aside for Options")
 	check_secret_mines(gameplay)
+	check_gateway_options(gameplay)
 	check_vaults(gameplay)
 	await check_speed_and_position(gameplay)
 	await check_options_layout(options)
@@ -740,6 +742,22 @@ func check_secret_mines(gameplay: Control) -> void:
 		require(config.get_value("mines_stay_safe", "SECRET", "") == ("on" if choice == 0 else "off"),
 			"Secret's mines is saved under Secret's folder")
 
+# Gateway's ghouls and stone golem (docs/CONFIGURATION.md): Off by default,
+# as its original's ghouls paralyze elves and any magic weapon harms its
+# golem; each choice is saved under Gateway's folder.
+func check_gateway_options(gameplay: Control) -> void:
+	for row in [["GatewayGhouls", "ghouls_spare_elves"], ["GatewayGolem", "stone_golem_plus_two"]]:
+		var option: OptionButton = gameplay.get_node("Choices/" + row[0])
+		require(option.item_count == 2 and option.get_item_text(0) == "On" and option.selected == 1,
+			row[0] + " offers On and Off, Off by default")
+		for choice in [0, 1]:
+			option.select(choice)
+			option.item_selected.emit(choice)
+			var config := ConfigFile.new()
+			config.load(OS.get_environment("OPENGOLD_SETTINGS_FILE"))
+			require(config.get_value(row[1], "GATEWAY", "") == ("on" if choice == 0 else "off"),
+				row[0] + " is saved under Gateway's folder")
+
 # Vaults (docs/CONFIGURATION.md): As the original by default; each choice is
 # saved as [vaults] place.
 func check_vaults(gameplay: Control) -> void:
@@ -789,6 +807,7 @@ func check_buck_rogers() -> void:
 		var gameplay: Control = current_scene.get_node("Options/Options/Gameplay/Scroll/Page")
 		require(not gameplay.get_node("Choices/OriginalShops").visible and not gameplay.get_node("Choices/DarknessGazes").visible
 			and not gameplay.get_node("Choices/SecretMines").visible and not gameplay.get_node("Choices/Vaults").visible
+			and not gameplay.get_node("Choices/GatewayGhouls").visible and not gameplay.get_node("Choices/GatewayGolem").visible
 			and not gameplay.get_node("Choices/DesignDifficulty").visible and not gameplay.get_node("Choices/RingSpells").visible,
 			"The other games' options step aside for the ship combat's and the solar map's")
 		require(not gameplay.get_node("Choices/Challenge").is_visible_in_tree()
