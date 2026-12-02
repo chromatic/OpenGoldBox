@@ -750,6 +750,10 @@ class Session final : public rules::CombatSession
     // Pools of Darkness's gazes are played (play_gazes).
     bool gazes_played_{};
     bool original_movement_{true};
+    // Gateway's options (Content::ghouls_spare_elves and
+    // Content::stone_golem_needs_plus_two).
+    bool ghouls_spare_elves_{};
+    bool stone_golem_needs_plus_two_{};
     // The player's limits on a party member's area spells
     // (Content::party_spell_limits).
     rules::AreaSpellLimits party_spell_limits_;
@@ -859,6 +863,12 @@ class Session final : public rules::CombatSession
         original_movement_ = on;
     }
 
+    void follow_gateway_options(const Content &content)
+    {
+        ghouls_spare_elves_ = content.ghouls_spare_elves;
+        stone_golem_needs_plus_two_ = content.stone_golem_needs_plus_two;
+    }
+
     void limit_party_area_spells(const rules::AreaSpellLimits &limits)
     {
         party_spell_limits_ = limits;
@@ -954,6 +964,23 @@ class Session final : public rules::CombatSession
     [[nodiscard]] bool gateway() const
     {
         return game_of(identity_) == GoldBoxGame::gateway_to_the_savage_frontier;
+    }
+
+    // Whether `defender` is an elf Gateway's option spares the paralyzing
+    // touch of `attacker`, its ghoul (Content::ghouls_spare_elves).
+    [[nodiscard]] bool spared_by_gateway_ghoul(const Fighter &attacker,
+                                               const Fighter &defender) const
+    {
+        return gateway() && ghouls_spare_elves_ && defender.numbers.race == elf_race &&
+               (attacker.numbers.traits & trait::gateway_ghoul) != 0;
+    }
+
+    // Whether `defender` is the stone golem Gateway's option has take harm
+    // only from a weapon of +2 or better (Content::stone_golem_needs_plus_two).
+    [[nodiscard]] bool gateway_golem_needs_plus_two(const Fighter &defender) const
+    {
+        return gateway() && stone_golem_needs_plus_two_ &&
+               (defender.numbers.traits & trait::gateway_stone_golem) != 0;
     }
 
     // Whether the fight plays Secret's rules where Pools of Darkness's

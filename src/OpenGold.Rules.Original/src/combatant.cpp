@@ -726,6 +726,18 @@ int dark_queen_traits(const por::CharacterRecord &record)
     return traits;
 }
 
+// A Gateway creature's kinds (its record's byte 331): bit 8 a ranger's foe,
+// its giants, ettin, scrag, trolls and stone golem (effhndlr.pas,
+// EffRangerDamageBonus). Its ghoul and stone golem by name, for the
+// game's options.
+int gateway_traits(const por::CharacterRecord &record)
+{
+    int traits = (record.creature_type_flags & 0x08) ? trait::ranger_foe : 0;
+    traits |= record.name == "GHOUL" ? trait::gateway_ghoul : 0;
+    traits |= record.name == "STONE GOLEM" ? trait::gateway_stone_golem : 0;
+    return traits;
+}
+
 // Treasures' monster a Charm Person may take: bit 2 of its "immunities"
 // (its magic.pas, SpellCharmPerson). Its other flags are not checked yet.
 int treasures_traits(const por::CharacterRecord &record)
@@ -984,9 +996,14 @@ int kit_canonical_effect(int code) noexcept
 // its own new ones (126, 148 to 159 and 161), which no earlier game's effect
 // does, 160, which ends Spiritual Hammer as Pool of Radiance's 137 does, and
 // its ring of fire resistance (61, EffStrongFireResistance), the kit's 661.
+// Three that Curse's table moves keep Pool of Radiance's numbers, as
+// Gateway's handlers for them are Pool of Radiance's: fighting on while down (99, EffCanFightOn),
+// proof against paralysis and poison (111, EffImmuneParalysisPoison) and harm from holy water (117,
+// EffHolyWater). The efreeti's 1 less fire a die (113,
+// EffWeakFireResistance) is the kit's 219.
 int gateway_canonical_effect(int code) noexcept
 {
-    constexpr int hammer_gone = 160, fire_resistance_ring = 61;
+    constexpr int hammer_gone = 160, fire_resistance_ring = 61, fire_less_by_the_die = 113;
     if (code == hammer_gone)
     {
         return 137;
@@ -994,6 +1011,14 @@ int gateway_canonical_effect(int code) noexcept
     if (code == fire_resistance_ring)
     {
         return 661;
+    }
+    if (code == fire_less_by_the_die)
+    {
+        return 219 + kit_effect_offset;
+    }
+    if (code == 99 || code == 111 || code == 117)
+    {
+        return code;
     }
     if (code == 126 || (code >= 148 && code <= 161))
     {
@@ -1342,7 +1367,8 @@ Combatant combatant_from_record(const por::CharacterRecord &record,
                : kit                                           ? kit_traits(record)
                : record.game == GoldBoxGame::treasures_of_the_savage_frontier
                    ? treasures_traits(record)
-                   : 0;
+               : record.game == GoldBoxGame::gateway_to_the_savage_frontier ? gateway_traits(record)
+                                                                            : 0;
     if ((record.game == GoldBoxGame::death_knights_of_krynn ||
          record.game == GoldBoxGame::dark_queen_of_krynn) &&
         l.mage > 0 && record.robe_order >= 1 && record.robe_order <= 3)

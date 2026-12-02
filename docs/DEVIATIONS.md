@@ -247,6 +247,15 @@ Departures from the original game's own rules, when OpenGoldBox plays by them
   value the mines' scripts do not know. With the Options screen's Secret's
   mines on they stay safe, as the cluebook says
   ([CONFIGURATION.md](CONFIGURATION.md)).
+- **Gateway's ghouls and elves** (the user, 2026-12-02; an option, off by
+  default). The original's ghoul paralyzes elves too. With the Options
+  screen's Gateway's ghouls on, an elf is spared the ghoul's touch, the AD&D
+  2nd edition rule ([CONFIGURATION.md](CONFIGURATION.md)).
+- **Gateway's stone golem** (the user, 2026-12-02; an option, off by
+  default). The original's stone golem takes harm from any magic weapon.
+  With the Options screen's Gateway's stone golem on, only a weapon of +2 or
+  better harms it, as the cluebook describes it; it gains no proof against
+  spells ([CONFIGURATION.md](CONFIGURATION.md)).
 - **The vault's menu and where it is kept** (the user, 2026-12-01; D7 of
   the Secret cluebook audit). *Secret*'s, *Gateway*'s, *Pools of Darkness*'
   and *Treasures*' vaults open OpenGoldBox's menu, Pool, Deposit, Take and

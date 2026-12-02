@@ -79,6 +79,8 @@ class GameMenuView : public godot::Control
     void original_shops_selected(std::int64_t index);
     // Whether a character brought from Gateway into Treasures keeps its money.
     void treasures_money_selected(std::int64_t index);
+    void gateway_ghouls_selected(std::int64_t index);
+    void gateway_golem_selected(std::int64_t index);
     void darkness_gazes_selected(std::int64_t index);
     // Whether Secret's mines stay safe after the mayor's thanks.
     void secret_mines_selected(std::int64_t index);

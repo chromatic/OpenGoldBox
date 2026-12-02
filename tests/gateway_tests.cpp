@@ -17,6 +17,7 @@
 #include "test_support.h"
 #include "tour_access.h"
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -254,6 +255,56 @@ void the_item_words_are_in_the_game_program()
           "GAME.EXE names the item words");
 }
 
+// Gateway's monsters fight with the effects their records name, read by its
+// own effect table (effhndlr.pas): the wild boar fights on while down (99),
+// the Ascorian mummy is proof against paralysis and poison (111) and burned
+// by holy water (117), the efreeti takes 1 less fire a die (113); and byte
+// 331's bit 8 flags a ranger's foes: the giants, ettin, scrag and stone
+// golem, not the ghoul (EffRangerDamageBonus). The game's options know its
+// ghoul and stone golem by name.
+void the_records_carry_their_effects()
+{
+    const auto folder = gateway_folder();
+    if (folder.empty())
+    {
+        std::cout << "Gateway's files are not here; its monsters' effects are not read.\n";
+        return;
+    }
+    namespace original = opengold::original;
+    const auto content = opengold::load_original_content(folder, gateway_game);
+    const auto creature_at = [&content](int disk, int record) -> const original::Combatant &
+    {
+        return content.bestiary.at("MON" + std::to_string(disk) +
+                                   "CHA.DAX:" + std::to_string(record));
+    };
+    const auto has = [](const original::Combatant &c, int code)
+    {
+        return std::ranges::any_of(c.effects,
+                                   [code](const original::Effect &e)
+                                   {
+                                       return e.code == code;
+                                   });
+    };
+    check(has(creature_at(6, 24), 99), "The wild boar fights on while down");
+    check(has(creature_at(6, 91), 111) && has(creature_at(6, 91), 117),
+          "The Ascorian mummy is proof against paralysis and poison, and holy water burns it");
+    check(
+        has(creature_at(4, 44), original::canonical_effect(219, GoldBoxGame::unlimited_adventures)),
+        "The efreeti takes 1 less fire a die");
+    const auto ranger_foe = [&creature_at](int disk, int record)
+    {
+        return (creature_at(disk, record).traits & original::trait::ranger_foe) != 0;
+    };
+    check(ranger_foe(4, 49) && ranger_foe(6, 51) && ranger_foe(6, 57) && ranger_foe(4, 69) &&
+              ranger_foe(5, 85),
+          "The fire and hill giants, ettin, scrag and stone golem are a ranger's foes");
+    check(!ranger_foe(3, 14), "The ghoul is not");
+    check((creature_at(3, 14).traits & original::trait::gateway_ghoul) &&
+              (creature_at(5, 85).traits & original::trait::gateway_stone_golem) &&
+              !(creature_at(4, 71).traits & original::trait::gateway_stone_golem),
+          "The options know the ghoul and the stone golem, not the margoyle");
+}
+
 // Gateway's fights on the overland are on grass from its GAME.EXE's terrains
 // (its BuildWildernessArena): on rough ground (class 10h) a river, here with
 // a ford, then trees and scattered features, every die rolling its least.
@@ -447,6 +498,7 @@ int main()
         coins_change_up_into_larger_ones();
         map_refreshes_update_the_movement_barrier();
         the_item_words_are_in_the_game_program();
+        the_records_carry_their_effects();
         the_opening_reaches_yartar();
         overland_fights_are_on_grass();
         the_overland_is_drawn_from_above();

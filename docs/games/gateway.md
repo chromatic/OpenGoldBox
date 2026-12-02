@@ -90,7 +90,16 @@ census pads each set to the three slots' symbol space, as for *Secret*.
 
 The creature record is *Curse*'s again: 422 bytes, with the same fields at the
 same places ([curse.md](curse.md)); byte 331 holds the creature's type flags. `decode_character(bytes, game)` reads it with
-*Curse*'s decoder.
+*Curse*'s decoder, and byte 331 besides: its bit 8 marks a ranger's foes
+(its fire and hill giants, ettin, scrag, trolls, one of its ogres and its
+stone golem), which a ranger strikes for its level more, near or far.
+
+Two options of the Options screen change two creatures from the original,
+both off by default ([CONFIGURATION.md](../CONFIGURATION.md)): Gateway's
+ghouls spares elves a ghoul's paralyzing touch, the AD&D 2nd edition rule
+(the original's ghoul paralyzes elves too), and Gateway's stone golem lets
+only a weapon of +2 or better harm the golem (the original's takes harm from
+any magic weapon).
 
 ## Items
 
@@ -376,4 +385,7 @@ OpenGoldBox's own bugs found in *Gateway* and fixed (the original's are in
 |---|---|
 | The effects *Gateway* numbers as *Curse* does were all played by *Curse*'s rules, where nine of them differ: the shambling mound's engulfing, the owlbear's hug and squeeze, a held creature's casting, the petrifying gaze's reach, the giant slug's acid, the hits poison and paralysis ride, holy water against the mummy and the fight's start (2026-11-15) | Each by *Gateway*'s own rules ([ORIGINAL-RULES.md](../ORIGINAL-RULES.md), *Gateway*'s alike-numbered effects) |
 | *Gateway*'s own effects (126, 148 to 159 and 161) did nothing: its stirges, squids and harpies only struck, and its black dragon never surrendered (2026-11-15) | They play ([ORIGINAL-RULES.md](../ORIGINAL-RULES.md), *Gateway*'s own effects) |
+| Three effects *Gateway* shares with *Pool of Radiance* went by *Curse*'s numbers and did nothing: the wild boar never fought on after falling (99), the Ascorian mummy took poison and paralysis (111) and holy water hurt the undead no more than water (117); the efreeti's 1 less fire a die (113) was not read (2026-12-02) | The boar gets back up for 1d4+1 rounds, the mummy shrugs off poison, paralysis and stinking clouds, holy water burns the undead for 1d6+1 and fire harms the efreeti 1 less a die, never below 1 a die |
+| A ranger struck harder only creatures of type 1 named as giants (an ogre or troll), not *Gateway*'s fire and hill giants, ettin, scrag or stone golem (2026-12-02) | The creatures its record's byte 331 flags (bit 8), near or far, as its EffRangerDamageBonus |
+| The hell hound's breath was fire and breath, so proof against breath turned it aside (2026-12-02) | Fire alone, as its EffBreatheFireAdjacent |
 | Lightning Bolt ran *Pool of Radiance*'s bolt of 8 squares, reaching 4 squares and 1 a level, in every game (2026-11-15) | *Gateway*'s: 7 squares, reaching 4 and 1 a level ([ORIGINAL-RULES.md](../ORIGINAL-RULES.md), Lightning Bolt by game) |

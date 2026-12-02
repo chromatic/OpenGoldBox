@@ -81,6 +81,18 @@ bool save_darkness_gazes(bool played);
 // dangerous again, as in the original.
 bool secret_mines_stay_safe();
 bool save_secret_mines_stay_safe(bool safe);
+// [ghouls_spare_elves] GATEWAY: "on" spares elves a ghoul's paralyzing touch
+// in Gateway to the Savage Frontier, the AD&D 2nd edition rule; otherwise its
+// ghouls paralyze elves too, as in the original
+// (rules::RulesModule::spare_elves_from_ghouls).
+bool gateway_ghouls_spare_elves();
+bool save_gateway_ghouls_spare_elves(bool spared);
+// [stone_golem_plus_two] GATEWAY: "on" lets only a weapon of +2 or better
+// harm Gateway to the Savage Frontier's stone golem; otherwise any magic
+// weapon does, as in the original
+// (rules::RulesModule::harm_stone_golem_only_by_plus_two).
+bool gateway_stone_golem_needs_plus_two();
+bool save_gateway_stone_golem_needs_plus_two(bool needed);
 // The Buck Rogers games' ship-combat options, by game folder
 // (opengold::original::ShipCombatOptions). [command_every_round]: "on"
 // offers COMMAND once a round even while the pilot is well, as the original
