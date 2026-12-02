@@ -911,7 +911,9 @@ in the game: answering YES at a hall lists its services in the dialogue
   outside** (2026-11-09). The original lists a shop's items in its list's
   order and leaves the party standing in the shop's square. OpenGoldBox sorts
   the list by name, reading down each column, and after Leave shop the party stands on the square it came
-  in from, its back to the door ([PHLAN](PHLAN.md)).
+  in from, its back to the door ([PHLAN](PHLAN.md)). Where the shop's script
+  walks the party out itself, as Gateway's do, OpenGoldBox moves it no
+  further ([Gateway](games/gateway.md#scripts)).
 
 - **Portraits change at any time** (2026-11-11). The original chose a
   character's head and body once, at creation; only its combat icon could be

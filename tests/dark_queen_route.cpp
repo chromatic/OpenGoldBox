@@ -2005,7 +2005,15 @@ std::vector<RouteBeat> dark_queen_earned_route(DarkQueenProgress progress)
     // torturers must be faced with the party's ordinary readied weapons.
     beats.push_back(audience_preparation);
     // Arriving at the Sanctum plays its two waves and the fall into the Abyss.
-    beats.push_back(ending_walk(62, 5, 25, D::south, {"YES", "ATTACK"}));
+    // Since the party no longer takes a second step out of the shops whose
+    // scripts walk it out (2026-12-02), the dice it meets the waves with
+    // changed and their first twenty-one plays each killed members; the
+    // beat plays with other dice, as a player reloads.
+    {
+        auto sanctum = ending_walk(62, 5, 25, D::south, {"YES", "ATTACK"});
+        sanctum.reloads = 100;
+        beats.push_back(sanctum);
+    }
     // Raistlin's cell is entered through its west wall from 13,2. The
     // Sanctum's waves leave the party hurt: it rests, cures and casts its
     // lasting wards before stepping into the room that inhibits magic. After freeing him, no beat

@@ -2157,7 +2157,11 @@ void RolfTourSession::finish_event()
     // A clock the event's script set is the campaign's before anything saves.
     synchronize_clock();
     event_checkpoint_.reset();
-    if (shop_service_.take_step_out())
+    // A script that walks the party out of the shop itself, as Gateway's turn
+    // round, step and turn back, leaves it outside already.
+    const auto left_shop_pose = shop_service_.take_left_shop_pose();
+    if (left_shop_pose && left_shop_pose->x == snapshot_.pose.x &&
+        left_shop_pose->y == snapshot_.pose.y)
     {
         step_out_of_shop();
     }
