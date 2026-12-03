@@ -6,3 +6,4 @@ reloadable = false
 [libraries]
 macos = "res://bin/opengold_party_tester.dylib"
 windows.x86_64 = "res://bin/opengold_party_tester.dll"
+linux.x86_64 = "res://bin/opengold_party_tester.so"

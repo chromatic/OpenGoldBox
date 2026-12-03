@@ -21,6 +21,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace opengold
 {
@@ -469,7 +470,7 @@ std::shared_ptr<const por::EclProgram> *gateway_script(por::PhlanResources &town
 
 // Whether `instruction` is the command `name` with these operands' tags and values.
 bool gateway_command_is(const por::EclInstruction &instruction, std::string_view name,
-                        std::initializer_list<por::EclOperand> operands)
+                        std::initializer_list<std::pair<std::uint8_t, std::uint16_t>> operands)
 {
     if (por::ecl_opcode(instruction.opcode, GoldBoxGame::gateway_to_the_savage_frontier).name !=
             name ||
@@ -478,9 +479,10 @@ bool gateway_command_is(const por::EclInstruction &instruction, std::string_view
         return false;
     }
     return std::ranges::equal(instruction.operands, operands,
-                              [](const por::EclOperand &held, const por::EclOperand &expected)
+                              [](const por::EclOperand &held, const auto &expected)
                               {
-                                  return held.tag == expected.tag && held.value == expected.value;
+                                  return held.tag == expected.first &&
+                                         held.value == expected.second;
                               });
 }
 

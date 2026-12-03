@@ -6,3 +6,4 @@ reloadable = false
 [libraries]
 macos = "res://bin/opengold_creature_stats_editor.dylib"
 windows.x86_64 = "res://bin/opengold_creature_stats_editor.dll"
+linux.x86_64 = "res://bin/opengold_creature_stats_editor.so"

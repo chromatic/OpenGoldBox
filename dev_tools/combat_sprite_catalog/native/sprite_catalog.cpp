@@ -468,7 +468,7 @@ Array SpriteCatalog::item_types() const
     Array result;
     for (std::uint8_t type = 1; type <= 59; ++type)
     {
-        if (opengold::original_item::is_ammunition(type))
+        if (opengold::original_item::is_ammunition(opengold::GoldBoxGame::pool_of_radiance, type))
         {
             continue;
         }
