@@ -32,6 +32,10 @@ class RolfTourSession;
 struct BuckRogersTraining;
 } // namespace opengold::por
 
+class GameFolderQuestions;
+class GameMenuView;
+class LevelUpDialog;
+
 class CharacterCreationView : public godot::Control
 {
     GDCLASS(CharacterCreationView, godot::Control)
@@ -265,6 +269,12 @@ class CharacterCreationView : public godot::Control
     // rules module, before that campaign is replaced (#239).
     void end_reincarnation();
     void setup_advancement();
+    // The level-up and game folder dialogs, each made when first needed.
+    [[nodiscard]] LevelUpDialog &level_up_dialog();
+    [[nodiscard]] GameFolderQuestions &folder_questions();
+    // For the checks, which reach into a dialog before opening it: "GameMenu",
+    // "LevelUp", or "FolderQuestions", made if it was not yet.
+    [[nodiscard]] godot::Node *made_dialog(const godot::String &name);
     void refresh_advancement_arrows();
     void open_advancement(std::int64_t id);
     void advancement_check();
@@ -352,7 +362,8 @@ class CharacterCreationView : public godot::Control
     void leave_roster();
     // The in-game menu (game_menu_host.cpp): opened with what it allows, the
     // exploration screen and the fight paused beneath it until it closes.
-    void attach_game_menu();
+    // Made when first needed: its controls cost more than the screen's own.
+    [[nodiscard]] GameMenuView &game_menu();
     void respond_to_unhandled_key(const godot::Ref<godot::InputEvent> &event);
     void open_game_menu();
     // The in-game menu opened on its Options, as the solar map's Change asks.

@@ -15,7 +15,7 @@ func toggle(box: CheckBox, on: bool) -> void:
 # Select Skilled in the feat dropdown. It is appended last by the rules, so the
 # index is locale-independent; the page assertion catches a wrong selection.
 func choose_skilled() -> void:
-    var level: Window = current_scene.get_node("LevelUp")
+    var level: Window = current_scene.made_dialog("LevelUp")
     var feat: OptionButton = level.get_node("Feat")
     var index := feat.item_count - 1
     require(not feat.is_item_disabled(index), "Skilled is selectable at level four")
@@ -45,7 +45,7 @@ func run_checks() -> void:
         var f = FileAccess.open(slot, FileAccess.WRITE); f.store_buffer(FileAccess.get_file_as_bytes(fixture)); f.close()
         change_scene_to_file("res://scenes/character_creation.tscn"); await settle(); await press("Party"); await load_fixture_slot(SLOT)
         var before: String = current_scene.get_node("PartyPanel/Sheet").text
-        var level: Window = current_scene.get_node("LevelUp")
+        var level: Window = current_scene.made_dialog("LevelUp")
 
         # Every skill less what this character already holds, each offered once.
         await press("PartyPanel/Roster/Advance1"); await choose_skilled()

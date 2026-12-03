@@ -49,6 +49,14 @@ void CharacterCreationView::setup_advancement()
     const auto args = OS::get_singleton()->get_cmdline_user_args();
     advancement_check_ = args.has("--advancement-check") || args.has("--champion-creator");
     advancement_review_ = args.has("--level-up-review");
+}
+
+LevelUpDialog &CharacterCreationView::level_up_dialog()
+{
+    if (auto *made = Object::cast_to<LevelUpDialog>(get_node_or_null("LevelUp")))
+    {
+        return *made;
+    }
     auto dialog = LevelUpDialog::create();
     auto *level_up = Object::cast_to<LevelUpDialog>(dialog.get());
     level_up->connect_host(
@@ -70,6 +78,7 @@ void CharacterCreationView::setup_advancement()
             report_failure(failure);
         });
     presentation::attach_child(*this, std::move(dialog));
+    return *level_up;
 }
 
 void CharacterCreationView::refresh_advancement_arrows()
@@ -135,7 +144,7 @@ void CharacterCreationView::open_advancement(std::int64_t member)
     {
         return;
     }
-    required_node<LevelUpDialog>(*this, "LevelUp").open(id);
+    level_up_dialog().open(id);
 }
 
 void CharacterCreationView::advancement_check()

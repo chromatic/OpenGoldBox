@@ -44,7 +44,7 @@ func remove_troll_art() -> void:
 # New close-up art plays in place of the original's, at its size, and the
 # 3D view art setting brings back the original's at once, and the new again.
 func check_close_up_art() -> void:
-    var art: OptionButton = current_scene.get_node("GameMenu/Options/Interface/WallArt")
+    var art: OptionButton = current_scene.made_dialog("GameMenu").get_node("Options/Interface/WallArt")
     require(town().tour_visuals()["picture"].get_width() == 352, "The trolls' close-up plays its new art")
     art.select(1); art.item_selected.emit(1); await settle(1)
     require(town().tour_visuals()["picture"].get_width() == 88, "Original 3D view art brings back the original close-up at once")
@@ -106,7 +106,7 @@ func check_leader() -> void:
 # magic items" and each sheet's Maximize defense / Maximize damage hide; on
 # again they show, and a member's choice stays theirs.
 func check_auto_equip() -> void:
-    var gameplay: Control = current_scene.get_node("GameMenu/Options/Gameplay/Scroll/Page")
+    var gameplay: Control = current_scene.made_dialog("GameMenu").get_node("Options/Gameplay/Scroll/Page")
     var auto_equip: OptionButton = gameplay.get_node("Choices/AutoEquip")
     var member: Button = town().get_node("%PartyList/Rows/Member0")
     var sheet: Window = current_scene.get_node("TownSheet")
@@ -159,7 +159,7 @@ func lose_the_fight() -> void:
 # The 3D view art setting (#274): the Slums' walls switch to the original art
 # at once when the in-game menu sets Original, and back.
 func check_wall_art() -> void:
-    var art: OptionButton = current_scene.get_node("GameMenu/Options/Interface/WallArt")
+    var art: OptionButton = current_scene.made_dialog("GameMenu").get_node("Options/Interface/WallArt")
     var fresh: PackedByteArray = town().tour_visuals()["wall_image"].get_data()
     art.select(1); art.item_selected.emit(1); await settle()
     var old: PackedByteArray = town().tour_visuals()["wall_image"].get_data()
@@ -171,7 +171,7 @@ func check_wall_art() -> void:
 # their original icons at once when the in-game menu sets Original, and back.
 func check_combat_art() -> void:
     var combat: Node = current_scene.get_node("CampaignCombat")
-    var art: OptionButton = current_scene.get_node("GameMenu/Options/Interface/CombatArt")
+    var art: OptionButton = current_scene.made_dialog("GameMenu").get_node("Options/Interface/CombatArt")
     require(not combat.enemy_sprite_widths().is_empty() and combat.enemy_sprite_widths().all(func(w): return w == 128), "The trolls stand in their new art: " + str(combat.enemy_sprite_widths()))
     art.select(1); art.item_selected.emit(1); await settle()
     require(combat.enemy_sprite_widths().all(func(w): return w > 0 and w < 128), "Original combat art shows the trolls' original icons at once: " + str(combat.enemy_sprite_widths()))

@@ -5,6 +5,8 @@
 #include "application_settings.h"
 #include "combat_view.h"
 #include "game_menu_view.h"
+#include "game_folder_questions.h"
+#include "level_up_dialog.h"
 #include "godot_nodes.h"
 #include "guarded_handlers.h"
 #include "rolf_tour_view.h"
@@ -17,8 +19,29 @@ using namespace godot;
 using namespace opengold;
 using presentation::required_node;
 
-void CharacterCreationView::attach_game_menu()
+Node *CharacterCreationView::made_dialog(const String &name)
 {
+    if (name == String("GameMenu"))
+    {
+        return &game_menu();
+    }
+    if (name == String("LevelUp"))
+    {
+        return &level_up_dialog();
+    }
+    if (name == String("FolderQuestions"))
+    {
+        return &folder_questions();
+    }
+    return nullptr;
+}
+
+GameMenuView &CharacterCreationView::game_menu()
+{
+    if (auto *made = Object::cast_to<GameMenuView>(get_node_or_null("GameMenu")))
+    {
+        return *made;
+    }
     auto owned = presentation::instantiate_scene("res://scenes/game_menu.tscn");
     auto *menu = Object::cast_to<GameMenuView>(owned.get());
     if (!menu)
@@ -41,7 +64,7 @@ void CharacterCreationView::attach_game_menu()
                   presentation::guarded(this, &CharacterCreationView::new_art_changed));
     menu->connect("volume_changed",
                   presentation::guarded(this, &CharacterCreationView::volume_changed));
-    presentation::attach_child(*this, std::move(owned));
+    return *static_cast<GameMenuView *>(presentation::attach_child(*this, std::move(owned)));
 }
 
 void CharacterCreationView::_unhandled_input(const Ref<InputEvent> &event)
@@ -76,7 +99,8 @@ void CharacterCreationView::respond_to_unhandled_key(const Ref<InputEvent> &even
         }
     }
     // The menu, open, has Quick save and Quick load of its own.
-    if (keycode != Key::KEY_ESCAPE && required_node<GameMenuView>(*this, "GameMenu").is_open())
+    if (const auto *menu = Object::cast_to<GameMenuView>(get_node_or_null("GameMenu"));
+        keycode != Key::KEY_ESCAPE && menu && menu->is_open())
     {
         return;
     }
@@ -124,7 +148,7 @@ bool CharacterCreationView::may_load() const
 
 void CharacterCreationView::open_game_menu()
 {
-    auto &menu = required_node<GameMenuView>(*this, "GameMenu");
+    auto &menu = game_menu();
     if (menu.is_open())
     {
         return;
@@ -151,7 +175,7 @@ void CharacterCreationView::open_game_menu()
 void CharacterCreationView::open_game_options()
 {
     open_game_menu();
-    required_node<GameMenuView>(*this, "GameMenu").show_options();
+    game_menu().show_options();
 }
 
 void CharacterCreationView::art_changed()

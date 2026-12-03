@@ -33,11 +33,12 @@ class EarlierGameDialog : public godot::Window
     GDCLASS(EarlierGameDialog, godot::Window)
   public:
     void _ready() override;
+    using QuestionsAccess = std::function<GameFolderQuestions &()>;
     // The host's campaign, read at each use because loading a save replaces
     // it, what follows a member brought in, and the host's questions for a
-    // game's folder, which outlive this dialog's use of them.
+    // game's folder, which the host makes when first asked for them.
     void connect_host(CampaignAccess campaign, std::function<void()> member_added,
-                      GameFolderQuestions &folder_questions);
+                      QuestionsAccess folder_questions);
     // Lists the earlier game's saves and shows the dialog.
     void open();
     // Reads the chosen save and lists its player characters, once the
@@ -79,7 +80,7 @@ class EarlierGameDialog : public godot::Window
 
     CampaignAccess campaign_;
     std::function<void()> member_added_;
-    GameFolderQuestions *folder_questions_{};
+    QuestionsAccess folder_questions_;
     // The winning party's file, when there is one, first.
     std::vector<std::filesystem::path> saves_;
     // The original games whose saved characters the list offers after the
