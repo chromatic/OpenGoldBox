@@ -9,3 +9,6 @@
 
 # Git hooks are shell scripts: LF on every platform, like *.sh.
 tools/git-hooks/* text eol=lf
+
+# The save tests compare each schema byte for byte with the layout they write.
+docs/save-schema/*.txt text eol=lf
