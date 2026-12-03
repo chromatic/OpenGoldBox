@@ -1,5 +1,6 @@
 #include "opengold/campaign_party.h"
 #include "opengold/creature_catalog.h"
+#include "opengold/game_census.h"
 #include "armor.h"
 
 #include <exception>
@@ -232,9 +233,16 @@ int main(int argc, char **argv)
     }
     try
     {
-        const auto catalog = opengold::por::CreatureCatalog::load(argv[1]);
+        const auto game =
+            opengold::identify_game(argv[1]).value_or(opengold::GoldBoxGame::pool_of_radiance);
+        const auto catalog = opengold::por::CreatureCatalog::load(argv[1], game);
         if (argc == 3 && std::string_view(argv[2]) == "--equipment")
         {
+            if (game != opengold::GoldBoxGame::pool_of_radiance)
+            {
+                throw opengold::por::CatalogError(
+                    "--equipment lists Pool of Radiance slums conversions");
+            }
             print_equipment(catalog);
             return 0;
         }
