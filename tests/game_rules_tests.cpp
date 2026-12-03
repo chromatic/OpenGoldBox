@@ -137,6 +137,11 @@ void darkness_characters_are_outfitted_at_creation()
 
 int main()
 {
+    if (files.original_game.empty())
+    {
+        std::cout << "Skipped: Pool of Radiance's files are not here\n";
+        return 0;
+    }
     try
     {
         a_new_game_plays_by_its_rules();

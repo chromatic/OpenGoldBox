@@ -224,7 +224,7 @@ TitleScreens dark_queen_closing_film(const std::filesystem::path &folder)
                 }
             }
         };
-        for (const auto [overlay, units] : steps)
+        for (const auto &[overlay, units] : steps)
         {
             auto screen = black_screen();
             draw_glyph(screen, 1);

@@ -324,7 +324,7 @@ void arithmetic()
           "16-bit addition wrap");
     check(vm.start(4), "Restart another entry after completion");
     check(vm.run().state == EclState::completed, "Restart completes");
-    for (const auto [op, expected] :
+    for (const auto &[op, expected] :
          std::array<std::array<unsigned, 2>, 4>{{{5, 7}, {7, 30}, {47, 2}, {48, 11}}})
     {
         auto n = machine({static_cast<std::uint8_t>(op), 0, 3, 0, 10, 1, 0, 0x97, 0});

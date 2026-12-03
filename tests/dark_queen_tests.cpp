@@ -706,7 +706,7 @@ void native_camps_respect_disabled_encounter_checks()
         character_rules(default_aging, game);
     Content content;
     content.game = game;
-    for (const auto [interval, chance] : {std::pair{0, 255}, std::pair{1, 100}, std::pair{1, 255}})
+    for (const auto &[interval, chance] : {std::pair{0, 255}, std::pair{1, 100}, std::pair{1, 255}})
     {
         auto party = std::make_shared<CampaignParty>(rules_module(content), creation);
         CharacterCreator creator(creation, 45);

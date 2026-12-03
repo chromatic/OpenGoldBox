@@ -201,7 +201,7 @@ Campaign fresh_campaign(const std::filesystem::path &folder)
                 check(skills.subtract(og::Skill::repair_weapon),
                       "Refund permitted general Repair Weapon points");
             }
-            for (const auto [skill, amount] : std::array<std::pair<og::Skill, unsigned>, 2>{
+            for (const auto &[skill, amount] : std::array<std::pair<og::Skill, unsigned>, 2>{
                      {{og::Skill::mathematics, 10}, {og::Skill::programming, 65}}})
             {
                 for (unsigned point = 0; point < amount; ++point)
@@ -4054,7 +4054,7 @@ bool play_earned_route(Campaign &campaign, const std::filesystem::path &folder,
              campaign.session.script_variable(opengold::por::EclAddress{0x4C5E}) < 9;
              ++tour)
         {
-            for (const auto [x, y] : exhibit_floor)
+            for (const auto &[x, y] : exhibit_floor)
             {
                 if (!walk_route(campaign, folder, x, y, fights))
                 {
@@ -4079,9 +4079,9 @@ bool play_earned_route(Campaign &campaign, const std::filesystem::path &folder,
         }
         check((campaign.session.script_variable(opengold::por::EclAddress{0x4C61}) & 4) != 0,
               "The actual professor agrees to come after collecting his notes");
-        for (const auto [event, facing] : {std::pair{28U, opengold::por::MapDirection::south},
-                                           std::pair{29U, opengold::por::MapDirection::north},
-                                           std::pair{30U, opengold::por::MapDirection::east}})
+        for (const auto &[event, facing] : {std::pair{28U, opengold::por::MapDirection::south},
+                                            std::pair{29U, opengold::por::MapDirection::north},
+                                            std::pair{30U, opengold::por::MapDirection::east}})
         {
             if (!walk_event_route(campaign, folder, event, fights) ||
                 !look_toward_route(campaign, folder, fights, facing))
@@ -4678,7 +4678,7 @@ bool play_earned_route(Campaign &campaign, const std::filesystem::path &folder,
         check((campaign.session.script_variable(opengold::por::EclAddress{0x4C01}) & 3) == 3,
               "The actual NEO file and SCOT establish both evidence clues");
         saved_campaign_round_trips(campaign, folder, false);
-        for (const auto [event, cell] : {std::pair{18U, 0x4C08U}, std::pair{23U, 0x4C07U}})
+        for (const auto &[event, cell] : {std::pair{18U, 0x4C08U}, std::pair{23U, 0x4C07U}})
         {
             campaign.lunar_phone_target = "LT. JENNER";
             if (!walk_event_route(campaign, folder, 15, fights))
@@ -4934,7 +4934,7 @@ bool play_earned_route(Campaign &campaign, const std::filesystem::path &folder,
              search < 12;
              ++search)
         {
-            for (const auto [x, y] :
+            for (const auto &[x, y] :
                  std::array<std::pair<unsigned, unsigned>, 4>{{{1, 3}, {11, 9}, {8, 2}, {2, 11}}})
             {
                 if (!walk_route(campaign, folder, x, y, fights))
@@ -5382,7 +5382,7 @@ bool play_earned_route(Campaign &campaign, const std::filesystem::path &folder,
                       campaign.session.snapshot().pose.x == 12 &&
                       campaign.session.snapshot().pose.y == 10,
                   "The actual inner passage enters the propulsion instrument room");
-            for (const auto [x, y] : {std::pair{11U, 11U}, std::pair{13U, 11U}})
+            for (const auto &[x, y] : {std::pair{11U, 11U}, std::pair{13U, 11U}})
             {
                 if (!walk_route(campaign, folder, x, y, fights, true))
                 {
@@ -5515,7 +5515,7 @@ bool play_earned_route(Campaign &campaign, const std::filesystem::path &folder,
                 check((campaign.session.script_variable(opengold::por::EclAddress{0x4C25}) &
                        0x10) != 0,
                       "The Stormriders actually supply the two-pronged access device");
-                for (const auto [x, y, facing, mask] :
+                for (const auto &[x, y, facing, mask] :
                      {std::tuple{10U, 5U, opengold::por::MapDirection::south, 0x80U},
                       std::tuple{7U, 6U, opengold::por::MapDirection::north, 0x40U},
                       std::tuple{7U, 4U, opengold::por::MapDirection::north, 0x04U},
@@ -5646,7 +5646,7 @@ bool play_earned_route(Campaign &campaign, const std::filesystem::path &folder,
             }
             check(campaign.session.script_variable(opengold::por::EclAddress{0x4CB9}) == 1,
                   "Meeting Makali actually triggers the university invasion");
-            for (const auto [x, y, facing] :
+            for (const auto &[x, y, facing] :
                  {std::tuple{5U, 2U, Facing::north}, std::tuple{1U, 13U, Facing::west},
                   std::tuple{11U, 2U, Facing::east}, std::tuple{13U, 2U, Facing::north}})
             {
@@ -6037,7 +6037,7 @@ bool play_earned_route(Campaign &campaign, const std::filesystem::path &folder,
                       << campaign.session.script_variable(opengold::por::EclAddress{0x4C09})
                       << ".\n";
             saved_campaign_round_trips(campaign, folder, false);
-            for (const auto [x, y, facing] :
+            for (const auto &[x, y, facing] :
                  {std::tuple{1U, 7U, Facing::west}, std::tuple{2U, 7U, Facing::east},
                   std::tuple{1U, 8U, Facing::west}, std::tuple{2U, 8U, Facing::east},
                   std::tuple{3U, 7U, Facing::west}, std::tuple{5U, 7U, Facing::south}})
@@ -6065,7 +6065,7 @@ bool play_earned_route(Campaign &campaign, const std::filesystem::path &folder,
             {
                 return false;
             }
-            for (const auto [x, y] : {std::pair{2U, 1U}, std::pair{5U, 14U}})
+            for (const auto &[x, y] : {std::pair{2U, 1U}, std::pair{5U, 14U}})
             {
                 if (campaign.session.script_variable(opengold::por::EclAddress{0x4C0C}) > 4)
                 {
@@ -6433,7 +6433,7 @@ void venus_arrival_save_protocol(const std::filesystem::path &folder)
         }
         throw std::runtime_error("Venus arrival diagnostic did not settle");
     };
-    for (const auto [previous, x, y] :
+    for (const auto &[previous, x, y] :
          {std::tuple{19U, 5U, 2U}, std::tuple{49U, 34U, 12U}, std::tuple{50U, 35U, 9U}})
     {
         auto campaign = fresh_campaign(folder);
@@ -6608,7 +6608,7 @@ void installed_wilderness_save_protocol(const std::filesystem::path &folder)
               campaign.session.snapshot().script_id == 37,
           "The installed upper warren retains its actual district");
     retained_interior_save_checks(campaign, folder);
-    for (const auto [base_id, next_id, transition] :
+    for (const auto &[base_id, next_id, transition] :
          {std::tuple{34U, 36U, 0x836FU}, std::tuple{81U, 84U, 0x87ADU},
           std::tuple{97U, 98U, 0x8302U}})
     {
