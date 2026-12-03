@@ -70,6 +70,11 @@ String StartupView::game_folder(const String &name)
 
 void StartupView::_ready()
 {
+    if (Engine::get_singleton()->is_editor_hint())
+    {
+        return;
+    }
+
     presentation::run_guarded(*this,
                               [&]
                               {
