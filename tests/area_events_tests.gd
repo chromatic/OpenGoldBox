@@ -15,7 +15,7 @@ extends SceneTree
 # each branch's ending is printed with what it cost or gave the party.
 #   godot --headless --path src/OpenGoldBox/godot --script tests/area_events_tests.gd \
 #       -- --fixtures=DIR [--only=slums-3-] [--sample=5 [--offset=2]] [--words=OHLO,XYZZY]
-#          [--shards=3 --shard=1]
+#          [--shards=3 --shard=1 [--costs=FILE]]
 # A branch that ends back in the street also Looks there and steps out and in
 # again. --sample=5 explores every fifth save, from the --offset'th.
 
@@ -29,10 +29,15 @@ var fixtures := ""
 var only := ""
 var sample := 1
 var offset := 0
-# --shards=3 --shard=1: one of three runs that together explore every save. An
-# event's saves all go to one run, so its first fight is still played once.
+# --shards=3 --shard=1: one of three runs that together explore every save. The
+# saves are dealt out from the most costly, each to the run with the least so
+# far. --costs names a file of "<save> <seconds>" lines, taken from the TIME
+# lines a run prints; a save it does not name counts as UNKNOWN_COST. Each run
+# plays the first fight of the events it has saves of.
 var shards := 1
 var shard := 1
+var costs := ""
+const UNKNOWN_COST := 5.0
 # --full-branches=4: every branch only from the first four saves of each event
 # (by name, across shards); the event's other squares play the path that asks
 # nothing more: in, a look, in again, and a fight when it comes.
@@ -66,6 +71,7 @@ func _initialize() -> void:
 		if arg.begins_with("--offset="): offset = int(arg.trim_prefix("--offset="))
 		if arg.begins_with("--shards="): shards = int(arg.trim_prefix("--shards="))
 		if arg.begins_with("--shard="): shard = int(arg.trim_prefix("--shard="))
+		if arg.begins_with("--costs="): costs = arg.trim_prefix("--costs=")
 		if arg.begins_with("--full-branches="): full_branches = int(arg.trim_prefix("--full-branches="))
 		if arg.begins_with("--words="): words = Array(arg.trim_prefix("--words=").split(","))
 		if arg == "--finish-fights": finish_fights = true
@@ -430,14 +436,29 @@ func explore(file: String, every_branch := true) -> void:
 func event_of(file: String) -> String:
 	return "-".join(file.get_basename().split("-").slice(0, 2))
 
-# The run, from 1, that explores each file: events are dealt out in turn.
+func read_costs() -> Dictionary:
+	var known := {}
+	if costs == "": return known
+	for line in FileAccess.get_file_as_string(costs).split("\n", false):
+		var fields := line.split(" ", false)
+		if fields.size() == 2 and not line.begins_with("#"): known[fields[0] + ".ogs"] = float(fields[1])
+	return known
+
+# The run, from 1, that explores each file.
 func shards_of(files: Array) -> Array:
+	var known := read_costs()
+	var cost := func(n: int) -> float: return known.get(files[n], UNKNOWN_COST)
+	var order := range(files.size())
+	order.sort_custom(func(a, b): return cost.call(a) > cost.call(b) or (cost.call(a) == cost.call(b) and a < b))
+	var loads := []
+	loads.resize(shards)
+	loads.fill(0.0)
 	var list := []
-	var dealt := {}
-	for file in files:
-		var event := event_of(file)
-		if not dealt.has(event): dealt[event] = dealt.size() % shards + 1
-		list.append(dealt[event])
+	list.resize(files.size())
+	for n in order:
+		var lightest := loads.find(loads.min())
+		loads[lightest] += cost.call(n)
+		list[n] = lightest + 1
 	return list
 
 func ranks_in_event(files: Array) -> Array:
@@ -463,7 +484,9 @@ func run() -> void:
 		if n % sample != offset % sample: continue
 		if file_shards[n] != shard: continue
 		context = file.get_basename()
+		var started := Time.get_ticks_msec()
 		await explore(file, full_branches <= 0 or ranks[n] < full_branches)
+		print("TIME %s %.1f" % [context, (Time.get_ticks_msec() - started) / 1000.0])
 	restore_settings()
 	# One shard's events may hold no fight at all.
 	if not finished.is_empty() and quick_ends == 0: bug("Quick", "no finished fight showed its end")
