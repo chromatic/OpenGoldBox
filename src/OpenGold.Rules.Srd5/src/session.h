@@ -259,6 +259,8 @@ class Session final : public CombatSession
 
     Snapshot snapshot() const override;
     std::vector<Command> legal_commands() const override;
+    // The legal commands as the fight stands, built afresh.
+    [[nodiscard]] std::vector<Command> build_legal_commands() const;
     [[nodiscard]] std::vector<Command> offered_commands() const;
     std::vector<Cell> movement_reach(EntityId actor) const override;
     bool submit(const Command &command) override;
@@ -457,6 +459,11 @@ class Session final : public CombatSession
     };
 
     mutable std::array<std::optional<WalledBoard>, 2> walled_boards_;
+    // One command is asked for several times over: by the snapshot, whoever
+    // chooses from it, and submit(). Empty after anything changes the fight,
+    // and not kept while a command is being applied.
+    mutable std::optional<std::vector<Command>> legal_commands_;
+    bool applying_command_{};
     std::shared_ptr<ProfileDefinitions> profiles_ = std::make_shared<ProfileDefinitions>();
     std::vector<ChampionMove> champion_offers_;
     std::optional<EffectReaction> effect_reaction_origin_;

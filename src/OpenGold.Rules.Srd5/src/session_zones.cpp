@@ -1179,6 +1179,7 @@ void Session::turn_against_party(const std::vector<EntityId> &turning)
         }
     }
     ++revision_;
+    legal_commands_.reset();
 }
 
 void Session::dominate(Actor &caster, Actor &target, int dc)
