@@ -164,7 +164,14 @@ jobs:
           if ! gh release view "$TAG" >/dev/null 2>&1; then
             gh release create "$TAG" --draft --verify-tag --title "OpenGoldBox $version" --notes ""
           fi
-          gh release upload "$TAG" --clobber \
-            packages/OpenGoldBox-*-windows-x86_64.zip \
-            packages/OpenGoldBox-*-macos.dmg \
-            packages/OpenGoldBox-*-linux-x86_64.tar.gz
+          # A package tools/release.py already uploaded, built and tested with
+          # the game files, stays; CI adds only the ones the release lacks.
+          attached=$(gh release view "$TAG" --json assets -q '.assets[].name')
+          for package in packages/OpenGoldBox-*-windows-x86_64.zip packages/OpenGoldBox-*-macos.dmg \
+                         packages/OpenGoldBox-*-linux-x86_64.tar.gz; do
+            if printf '%s\n' "$attached" | grep -qxF "$(basename "$package")"; then
+              echo "Kept the release's own $(basename "$package")"
+            else
+              gh release upload "$TAG" "$package"
+            fi
+          done

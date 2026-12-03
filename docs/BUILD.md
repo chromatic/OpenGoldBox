@@ -438,6 +438,41 @@ repository: check its files on GitHub, write the notes, then publish it there,
 which creates the tag. The debug symbols archive stays with you; the script
 prints where it is.
 
+### GitHub Actions
+
+The workflow in `.github/workflows/build.yml` builds the three packages for
+players on GitHub's own machines, with Godot 4.7.2 and its export templates
+downloaded from Godot's releases:
+
+- **Windows:** `windows-2025` with Visual Studio's compiler, the `build/game`
+  tree of `build-opengoldbox.cmd`. It produces the `.zip` and its symbols.
+- **macOS:** `macos-15`, `./build.sh --package`. It produces the disk image and its
+  symbols.
+- **Linux:** the `linux-release` preset in an AlmaLinux 8 container, as
+  `tools/linux_release_build.sh` builds it, so the `.tar.gz` runs on glibc 2.28
+  and newer. Its tests run as an ordinary user, since root reads even the locked
+  folders the game finder must pass over.
+
+Each then runs every test. The original game files are never on GitHub, so the
+checks that need them skip themselves; everything else must pass. The packages
+and the symbols archives are kept with the run, under **Artifacts**.
+
+It runs in two cases:
+
+- **A version tag.** Pushing `v<version>` (the version in `CMakeLists.txt`'s
+  `project()`) builds the tag and attaches the three packages to its release.
+  If the tag has no release yet, the workflow creates one as a draft. A package
+  the release already holds, such as one `tools/release.py` uploaded after the
+  full tests with the game files, is kept. A tag that does not match the
+  version fails, and nothing is uploaded.
+- **By hand.** On GitHub, **Actions > Build > Run workflow** builds any branch,
+  or from a terminal: `gh workflow run build.yml --ref main`. A run started by
+  hand attaches nothing to a release.
+
+The packages are not signed. macOS refuses the downloaded app until the player
+chooses **Open Anyway**, as described under [the macOS package](#the-package-for-players-1),
+and Windows SmartScreen warns before the first start.
+
 ## The demos
 
 The demos are reference scenes in `demos/godot/`, backed by the C++ extension in
