@@ -1,5 +1,6 @@
 #include "session.h"
 #include "scope_guards.h"
+#include <cmath>
 #include <limits>
 #include <stdexcept>
 
