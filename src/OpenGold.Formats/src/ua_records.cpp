@@ -95,9 +95,9 @@ std::optional<std::vector<std::string>> decode_item_words(std::span<const std::u
     constexpr std::size_t longest_word = 24;
     constexpr std::string_view first = "Battle Axe", second = "Hand Axe";
     // The first word, NUL-ended after a NUL; the second's string follows it.
-    std::vector<std::uint8_t> anchor{0};
-    anchor.insert(anchor.end(), first.begin(), first.end());
-    anchor.push_back(0);
+    // Sized once: GCC 14 misreads growing it as a write past the end.
+    std::vector<std::uint8_t> anchor(first.size() + 2, 0);
+    std::ranges::copy(first, anchor.begin() + 1);
     const auto found = std::search(program.begin(), program.end(), anchor.begin(), anchor.end());
     if (found == program.end())
     {
