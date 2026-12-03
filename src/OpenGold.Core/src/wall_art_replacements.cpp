@@ -1,8 +1,10 @@
 #include "opengold/wall_art_replacements.h"
+#include "memo.h"
 #include "opengold/path_text.h"
 #include <algorithm>
 #include <fstream>
 #include <stdexcept>
+#include <tuple>
 
 namespace opengold::por
 {
@@ -110,6 +112,20 @@ Image enlarged(const Image &piece, unsigned scale)
     result.rgba = std::move(rgba);
     return result;
 }
+
+// Every load of a district with new art enlarges the same original pieces, so
+// each is enlarged once in a process. The kept copies share their pixels.
+Image enlarged_once(const Image &piece, unsigned scale)
+{
+    static detail::Memo<
+        std::tuple<std::uint16_t, std::uint16_t, unsigned, std::vector<std::uint8_t>>, Image>
+        kept;
+    return *kept.get({piece.width, piece.height, scale, piece.rgba},
+                     [&]
+                     {
+                         return enlarged(piece, scale);
+                     });
+}
 } // namespace
 
 std::string wall_appearance_key(std::string_view archive, unsigned record, unsigned appearance)
@@ -187,10 +203,10 @@ WallArtSet with_replacements(WallArtSet original, std::span<const std::string> k
         {
             if (found == replacements.sets.end())
             {
-                pieces[view] = enlarged(pieces[view], scale);
+                pieces[view] = enlarged_once(pieces[view], scale);
                 continue;
             }
-            original.originals[appearance][view] = enlarged(pieces[view], scale);
+            original.originals[appearance][view] = enlarged_once(pieces[view], scale);
             const auto &piece = found->second[view];
             if (piece.width != pieces[view].width * scale ||
                 piece.height != pieces[view].height * scale)
