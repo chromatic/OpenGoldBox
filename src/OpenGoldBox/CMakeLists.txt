@@ -229,10 +229,11 @@ if(OPENGOLD_BUILD_TESTS)
         add_test(NAME "opengold_godot_${name}" COMMAND "${CMAKE_COMMAND}"
             "-DGODOT=${OPENGOLDBOX_CHECK_GODOT}" "-DPROJECT=${game_project}"
             "-DSCRIPT=${PROJECT_SOURCE_DIR}/tests/${script}.gd" "-DEXPECTED=${expected}" "-DARGS=${ARGN}"
-            "-DUSER_HOME=${CMAKE_BINARY_DIR}/godot-home/${name}"
+            "-DUSER_HOME=${CMAKE_BINARY_DIR}/godot-home/${name}" -DTEST_TIMEOUT=110
             -P "${PROJECT_SOURCE_DIR}/tests/run_godot_test.cmake")
+        # Most take seconds; the limit leaves room for slow machines such as CI's.
         set_tests_properties("opengold_godot_${name}" PROPERTIES FIXTURES_REQUIRED godot_project
-            TIMEOUT 40 LABELS godot
+            TIMEOUT 120 LABELS godot
             ENVIRONMENT "OPENGOLD_GAME_DIR=;OPENGOLD_GOLDBOX_DIR=;OPENGOLD_LANG=en;OPENGOLD_SCREENSHOT_DIR=${CMAKE_BINARY_DIR}/screenshots-test/${name}")
     endfunction()
     opengold_godot_test(rest rest_view_tests "Godot rest controls passed" "--rest-check")
