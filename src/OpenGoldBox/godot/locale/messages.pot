@@ -16935,17 +16935,17 @@ msgstr ""
 msgid "{name} cannot cast spells in this area."
 msgstr ""
 
-#: src/OpenGold.Rules.Srd5/src/session_items.cpp:734
+#: src/OpenGold.Rules.Srd5/src/session_items.cpp:736
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} cannot get away and charges in panic!"
 msgstr ""
 
-#: src/OpenGold.Rules.Srd5/src/session_items.cpp:823
+#: src/OpenGold.Rules.Srd5/src/session_items.cpp:825
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} cannot get away and must stay."
 msgstr ""
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:7244 src/OpenGold.Rules.Srd5/src/session_items.cpp:831
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:7244 src/OpenGold.Rules.Srd5/src/session_items.cpp:833
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} cannot get away."
 msgstr ""
@@ -17365,12 +17365,12 @@ msgstr ""
 msgid "{name} flees from {caster}."
 msgstr ""
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:7194 src/OpenGold.Rules.Srd5/src/session_items.cpp:718
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:7194 src/OpenGold.Rules.Srd5/src/session_items.cpp:720
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} flees in panic."
 msgstr ""
 
-#: src/OpenGold.Rules.Srd5/src/session_items.cpp:842
+#: src/OpenGold.Rules.Srd5/src/session_items.cpp:844
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} flees the battle."
 msgstr ""
@@ -17750,7 +17750,7 @@ msgstr ""
 msgid "{name} is coughing."
 msgstr ""
 
-#: src/OpenGold.Rules.Srd5/src/session_items.cpp:928
+#: src/OpenGold.Rules.Srd5/src/session_items.cpp:930
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is covered in oil."
 msgstr ""
@@ -18880,7 +18880,7 @@ msgstr ""
 msgid "{name} stands confused and does nothing."
 msgstr ""
 
-#: src/OpenGold.Rules.Srd5/src/session_items.cpp:945
+#: src/OpenGold.Rules.Srd5/src/session_items.cpp:947
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} starts burning."
 msgstr ""
@@ -18950,7 +18950,7 @@ msgstr ""
 msgid "{name} suffocates."
 msgstr ""
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:7146 src/OpenGold.Rules.Original/src/combat_session.cpp:7200 src/OpenGold.Rules.Srd5/src/session_items.cpp:705
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:7146 src/OpenGold.Rules.Original/src/combat_session.cpp:7200 src/OpenGold.Rules.Srd5/src/session_items.cpp:707
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} surrenders."
 msgstr ""
@@ -19210,7 +19210,7 @@ msgstr ""
 msgid "{name} takes {damage} {type} damage from {source}."
 msgstr ""
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2106 src/OpenGold.Rules.Srd5/src/session_dispatch.cpp:422 src/OpenGold.Rules.Srd5/src/session_dispatch.cpp:475 src/OpenGold.Rules.Srd5/src/session_items.cpp:936 src/OpenGold.Rules.Srd5/src/session_monsters.cpp:110 src/OpenGold.Rules.Srd5/src/session_monsters.cpp:417 src/OpenGold.Rules.Srd5/src/session_monsters.cpp:495 src/OpenGold.Rules.Srd5/src/session_monsters.cpp:850 src/OpenGold.Rules.Srd5/src/session_spells.cpp:1604 src/OpenGold.Rules.Srd5/src/session_spells.cpp:1645 src/OpenGold.Rules.Srd5/src/session_spells.cpp:2448 src/OpenGold.Rules.Srd5/src/session_spells.cpp:3640 src/OpenGold.Rules.Srd5/src/session_spells.cpp:500 src/OpenGold.Rules.Srd5/src/session_zones.cpp:2231 src/OpenGold.Rules.Srd5/src/session_zones.cpp:2980 src/OpenGold.Rules.Srd5/src/session_zones.cpp:546 src/OpenGold.Rules.Srd5/src/session_zones.cpp:557
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2106 src/OpenGold.Rules.Srd5/src/session_dispatch.cpp:422 src/OpenGold.Rules.Srd5/src/session_dispatch.cpp:475 src/OpenGold.Rules.Srd5/src/session_items.cpp:938 src/OpenGold.Rules.Srd5/src/session_monsters.cpp:110 src/OpenGold.Rules.Srd5/src/session_monsters.cpp:417 src/OpenGold.Rules.Srd5/src/session_monsters.cpp:495 src/OpenGold.Rules.Srd5/src/session_monsters.cpp:850 src/OpenGold.Rules.Srd5/src/session_spells.cpp:1604 src/OpenGold.Rules.Srd5/src/session_spells.cpp:1645 src/OpenGold.Rules.Srd5/src/session_spells.cpp:2448 src/OpenGold.Rules.Srd5/src/session_spells.cpp:3640 src/OpenGold.Rules.Srd5/src/session_spells.cpp:500 src/OpenGold.Rules.Srd5/src/session_zones.cpp:2231 src/OpenGold.Rules.Srd5/src/session_zones.cpp:2980 src/OpenGold.Rules.Srd5/src/session_zones.cpp:546 src/OpenGold.Rules.Srd5/src/session_zones.cpp:557
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} takes {damage} {type} damage."
 msgstr ""
@@ -19245,7 +19245,7 @@ msgstr ""
 msgid "{name} throws lightning."
 msgstr ""
 
-#: src/OpenGold.Rules.Srd5/src/session_items.cpp:913
+#: src/OpenGold.Rules.Srd5/src/session_items.cpp:915
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} throws {item} at {target}."
 msgstr ""
