@@ -323,8 +323,8 @@ std::vector<std::pair<std::uint16_t, std::uint16_t>> curse_record_cells(const Pa
     const auto &numbers = *member.character.sheet().original;
     constexpr std::size_t magic_user_slot = 5;
     std::vector<std::pair<std::uint16_t, std::uint16_t>> cells{
-        {0x73, static_cast<std::uint16_t>(numbers.profession)},
-        {0xC9, static_cast<std::uint16_t>(numbers.class_levels[magic_user_slot])}};
+        {std::uint16_t{0x73}, static_cast<std::uint16_t>(numbers.profession)},
+        {std::uint16_t{0xC9}, static_cast<std::uint16_t>(numbers.class_levels[magic_user_slot])}};
     for (std::size_t skill = 0; skill < numbers.thief_skills.size(); ++skill)
     {
         cells.emplace_back(static_cast<std::uint16_t>(0xA5 + skill),

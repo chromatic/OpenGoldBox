@@ -45,7 +45,7 @@ jobs:
       - name: Build
         run: |
           cmake -S . -B build/game -G Ninja -Werror=dev -Werror=deprecated -DCMAKE_BUILD_TYPE=RelWithDebInfo -DOPENGOLD_BUILD_GAME=ON
-          cmake --build build/game --parallel 4
+          cmake --build build/game --parallel 4 -- -k 0
       - name: Test
         run: ctest --test-dir build/game -j 4 --output-on-failure
       - uses: actions/upload-artifact@v7
