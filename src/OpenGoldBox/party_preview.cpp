@@ -999,7 +999,7 @@ void CharacterCreationView::equipment_art_check()
         // A distinguishable authored enemy texture must survive party-only resolution.
         opengold::Image enemy;
         enemy.width = enemy.height = 24;
-        enemy.rgba.assign(24 * 24 * 4, 255);
+        enemy.rgba = std::vector<std::uint8_t>(24 * 24 * 4, 255);
         encounter.art.push_back({1000, enemy, enemy});
         presentation::attach_child(
             *this, campaign_combat_scene(application_settings(*this), campaign_, *art_,

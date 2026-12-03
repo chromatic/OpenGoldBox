@@ -638,12 +638,12 @@ Image VgaHost::treasures_overland_view(const TourHost &tour) const
     const auto top = std::min(pose.y > 5 ? pose.y - 5 : 0U, highest_corner);
     Image view;
     view.width = view.height = static_cast<std::uint16_t>(cells * cell_pixels);
-    view.rgba.resize(std::size_t{view.width} * view.height * 4);
+    std::vector<std::uint8_t> rgba(std::size_t{view.width} * view.height * 4);
     for (unsigned y = 0; y < view.height; ++y)
     {
         const auto from = (std::size_t{top * cell_pixels + y} * map.width + left * cell_pixels) * 4;
         std::copy_n(map.rgba.begin() + static_cast<std::ptrdiff_t>(from), view.width * 4U,
-                    view.rgba.begin() +
+                    rgba.begin() +
                         static_cast<std::ptrdiff_t>(std::size_t{y} * view.width * 4));
     }
     const auto &arrow = tour.town_resources().overland_arrows.at(index(pose.facing));
@@ -657,10 +657,11 @@ Image VgaHost::treasures_overland_view(const TourHost &tour) const
             {
                 const auto to = (std::size_t{arrow_top + y} * view.width + arrow_left + x) * 4;
                 std::copy_n(arrow.rgba.begin() + static_cast<std::ptrdiff_t>(from), 4,
-                            view.rgba.begin() + static_cast<std::ptrdiff_t>(to));
+                            rgba.begin() + static_cast<std::ptrdiff_t>(to));
             }
         }
     }
+    view.rgba = std::move(rgba);
     return view;
 }
 

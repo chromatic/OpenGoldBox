@@ -23,7 +23,7 @@ inline std::optional<Image> png_size_only(std::span<const std::uint8_t> bytes)
     Image image;
     image.width = static_cast<std::uint16_t>(word(16));
     image.height = static_cast<std::uint16_t>(word(20));
-    image.rgba.assign(std::size_t{image.width} * image.height * 4, 255);
+    image.rgba = std::vector<std::uint8_t>(std::size_t{image.width} * image.height * 4, 255);
     return image;
 }
 } // namespace opengold::test

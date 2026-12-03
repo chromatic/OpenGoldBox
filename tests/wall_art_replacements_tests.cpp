@@ -37,11 +37,13 @@ std::optional<Image> png_size_only(std::span<const std::uint8_t> bytes)
     Image image;
     image.width = static_cast<std::uint16_t>(word(16));
     image.height = static_cast<std::uint16_t>(word(20));
+    std::vector<std::uint8_t> pixels;
     for (std::size_t pixel = 0; pixel < static_cast<std::size_t>(image.width) * image.height;
          ++pixel)
     {
-        image.rgba.insert(image.rgba.end(), {1, 2, 3, 255});
+        pixels.insert(pixels.end(), {1, 2, 3, 255});
     }
+    image.rgba = std::move(pixels);
     return image;
 }
 
@@ -50,10 +52,12 @@ Image solid(unsigned width, unsigned height, std::uint8_t red)
     Image image;
     image.width = static_cast<std::uint16_t>(width);
     image.height = static_cast<std::uint16_t>(height);
+    std::vector<std::uint8_t> pixels;
     for (unsigned pixel = 0; pixel < width * height; ++pixel)
     {
-        image.rgba.insert(image.rgba.end(), {red, 0, 0, 255});
+        pixels.insert(pixels.end(), {red, 0, 0, 255});
     }
+    image.rgba = std::move(pixels);
     return image;
 }
 

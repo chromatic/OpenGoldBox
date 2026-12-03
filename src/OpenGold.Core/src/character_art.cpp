@@ -60,6 +60,7 @@ Image fit_neck(const Image &head, const Image &body, const AdditionalPortraitHea
     const double neck_scale =
         static_cast<double>(right - left) / (placement.neck_right - placement.neck_left);
     Image result = head;
+    auto rgba = head.rgba.bytes();
     for (unsigned y = 0; y < 40; ++y)
     {
         for (unsigned x = 0; x < 88; ++x)
@@ -73,12 +74,13 @@ Image fit_neck(const Image &head, const Image &body, const AdditionalPortraitHea
             const auto to = (y * 88 + x) * 4;
             for (unsigned c = 0; c < 3; ++c)
             {
-                result.rgba[to + c] =
+                rgba[to + c] =
                     from_x >= 0 && from_x < 88 ? head.rgba[(y * 88 + from_x) * 4 + c] : 0;
             }
-            result.rgba[to + 3] = 255;
+            rgba[to + 3] = 255;
         }
     }
+    result.rgba = std::move(rgba);
     return result;
 }
 
@@ -235,7 +237,7 @@ Image prepare_portrait_head(const Image &source, unsigned head_id)
     Image result;
     result.width = 88;
     result.height = 40;
-    result.rgba.resize(88 * 40 * 4);
+    std::vector<std::uint8_t> rgba(88 * 40 * 4);
     for (unsigned y = 0; y < 40; ++y)
     {
         for (unsigned x = 0; x < 88; ++x)
@@ -247,12 +249,13 @@ Image prepare_portrait_head(const Image &source, unsigned head_id)
             // Composite alpha on the original portrait's black background.
             for (unsigned c = 0; c < 3; ++c)
             {
-                result.rgba[to + c] =
+                rgba[to + c] =
                     static_cast<unsigned>(source.rgba[from + c]) * source.rgba[from + 3] / 255;
             }
-            result.rgba[to + 3] = 255;
+            rgba[to + 3] = 255;
         }
     }
+    result.rgba = std::move(rgba);
     return result;
 }
 
@@ -354,7 +357,7 @@ Image compose_character_icon(const IndexedIcon &head, const IndexedIcon &body,
     }
     Image result;
     result.width = result.height = 24;
-    result.rgba.resize(24 * 24 * 4);
+    std::vector<std::uint8_t> rgba(24 * 24 * 4);
     // Source indices 1/9 = body, 2/10 = arms, 3/11 = legs,
     // 4/12 = hair/face, 6/14 = shield, 7/15 = weapon.
     for (unsigned p = 0; p < 576; ++p)
@@ -365,9 +368,10 @@ Image compose_character_icon(const IndexedIcon &head, const IndexedIcon &body,
         {
             rgb = character_color(appearance.colors[index >> 3][region]);
         }
-        std::copy(rgb.begin(), rgb.end(), result.rgba.begin() + p * 4);
-        result.rgba[p * 4 + 3] = index ? 255 : 0;
+        std::copy(rgb.begin(), rgb.end(), rgba.begin() + p * 4);
+        rgba[p * 4 + 3] = index ? 255 : 0;
     }
+    result.rgba = std::move(rgba);
     return result;
 }
 
@@ -548,10 +552,11 @@ Image CharacterArt::portrait(const CharacterAppearance &a) const
     result.width = result.height = 88;
     const auto &head = heads_.at(a.portrait_head).image;
     const auto &body = bodies_.at(a.portrait_body).image;
-    result.rgba = a.portrait_head > 255
-                      ? fit_neck(head, body, additional_head(a.portrait_head)).rgba
-                      : head.rgba;
-    result.rgba.insert(result.rgba.end(), body.rgba.begin(), body.rgba.end());
+    auto rgba = a.portrait_head > 255
+                    ? fit_neck(head, body, additional_head(a.portrait_head)).rgba.bytes()
+                    : head.rgba.bytes();
+    rgba.insert(rgba.end(), body.rgba.begin(), body.rgba.end());
+    result.rgba = std::move(rgba);
     return result;
 }
 
