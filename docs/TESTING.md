@@ -1,5 +1,58 @@
 # Native coverage and fuzz testing
 
+## Linux verification (2026-12-03)
+
+Verification uses GCC 16.2, Godot 4.7.2 and the installed games under
+`~/GoldBox`, on `c4c43b58` with the accompanying changes.
+
+The game builds, exports and passes its Linux package smoke check. The build
+repairs add the missing math headers, compare Gateway operand tags/values
+without constructing unused strings, compile every shared extension's static
+dependencies as position-independent code, update the catalog's item API call,
+and register the standalone tools' Linux libraries. Startup now skips game
+initialization in the editor; its explicit editor import passes without errors.
+
+Supplemental verification passes:
+
+- All 9 demo/catalog checks and both DOS-probe checks (including the installed
+  original's VM, dungeon, wilderness placement and wilderness-field comparisons).
+- All 41 Python unit tests and localization validation of 4,767 messages.
+  Catalog regeneration changes only source references, with no message or
+  translation changes.
+- The creature editor and party tester's headless checks; the combat tester's
+  smoke, maps, quick-action and save checks; seven art-viewer/creator checks;
+  the shop manager; all 168 wall appearances and 1,680 perspective PNGs; and
+  the sprite workflow's 72 assertions.
+
+All 459 game-build checks pass across the full run and its corrected
+localization rerun, with no skips. The full run takes 7,746.57 seconds and
+passes 458/459; the stale catalog references are its sole failure. After
+regeneration, `ctest --rerun-failed` passes the remaining check in 0.44 seconds.
+Darkness's complete route takes 7,689.62 seconds; Treasures' and Dark Queen's
+earned endings pass in 3,444.59 and 3,426.18 seconds respectively.
+
+```bash
+OPENGOLD_GOLDBOX_DIR="$HOME/GoldBox" JOBS=8 ./build.sh --test-all
+OPENGOLD_GOLDBOX_DIR="$HOME/GoldBox" ctest --test-dir build/linux --output-on-failure --rerun-failed
+```
+
+After the editor-only startup guard and catalog refresh, the game is rebuilt
+and exported again, with no editor import errors. All 14 focused startup,
+package and localization checks pass in 31.91 seconds:
+
+```bash
+JOBS=8 ./build.sh
+cmake --build build/linux --target opengoldbox_test_project --parallel 8
+OPENGOLD_GOLDBOX_DIR="$HOME/GoldBox" ctest --test-dir build/linux --output-on-failure -j4 \
+  -R '^opengold_(godot_startup.*|linux_package_smoke|localization_check)$' \
+  --fixture-exclude-setup godot_project
+```
+
+The standalone tools use the existing Homebrew GCC installation: this
+machine's system compiler lacks static libstdc++. One initial shop editor
+import aborted while exiting; its repeated import and runtime check pass,
+matching the intermittent import-exit behavior recorded below.
+
 ## Windows verification (2026-11-23)
 
 On Windows (MSVC 14.51, Godot 4.7.2), with every Gold Box game in
