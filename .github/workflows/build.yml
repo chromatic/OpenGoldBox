@@ -1,0 +1,165 @@
+# Builds the packages for players on Windows, macOS and Linux and runs every
+# test that does not need the original game files (those skip themselves).
+# A version tag v<version> also attaches the packages to that tag's GitHub
+# release, as a draft when there is none yet. See docs/BUILD.md, "GitHub Actions".
+name: Build
+
+on:
+  push:
+    tags: ['v*']
+    branches: [github-ci]  # TEMPORARY: remove before merging
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  GODOT_VERSION: 4.7.2
+  GODOT_RELEASE: https://github.com/godotengine/godot/releases/download/4.7.2-stable
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - name: Install Godot
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/godot" build/export-templates
+          cd "$RUNNER_TEMP/godot"
+          curl -sSfLO "$GODOT_RELEASE/Godot_v${GODOT_VERSION}-stable_win64.exe.zip"
+          curl -sSfLO "$GODOT_RELEASE/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          unzip -q "Godot_v${GODOT_VERSION}-stable_win64.exe.zip"
+          # The console launcher starts the executable named as itself without _console.
+          mv "Godot_v${GODOT_VERSION}-stable_win64.exe" godot.exe
+          mv "Godot_v${GODOT_VERSION}-stable_win64_console.exe" godot_console.exe
+          unzip -q -j "Godot_v${GODOT_VERSION}-stable_export_templates.tpz" \
+            templates/windows_debug_x86_64.exe templates/windows_debug_x86_64_console.exe \
+            -d "$GITHUB_WORKSPACE/build/export-templates"
+          rm ./*.zip ./*.tpz
+          cygpath -w "$PWD" >> "$GITHUB_PATH"
+      - name: Build
+        run: |
+          cmake -S . -B build/game -G Ninja -Werror=dev -Werror=deprecated -DCMAKE_BUILD_TYPE=RelWithDebInfo -DOPENGOLD_BUILD_GAME=ON
+          cmake --build build/game --parallel 4
+      - name: Test
+        run: ctest --test-dir build/game -j 4 --output-on-failure
+      - uses: actions/upload-artifact@v4
+        if: success() || failure()
+        with:
+          name: windows
+          if-no-files-found: error
+          path: |
+            build/game/OpenGoldBox-*-windows-x86_64.zip
+            build/game/OpenGoldBox-*-windows-symbols.zip
+
+  macos:
+    runs-on: macos-15
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools and Godot
+        run: |
+          brew install ninja
+          cd "$RUNNER_TEMP"
+          curl -sSfLO "$GODOT_RELEASE/Godot_v${GODOT_VERSION}-stable_macos.universal.zip"
+          curl -sSfLO "$GODOT_RELEASE/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          unzip -q "Godot_v${GODOT_VERSION}-stable_macos.universal.zip" -d /Applications
+          templates="$HOME/Library/Application Support/Godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$templates"
+          unzip -q -j "Godot_v${GODOT_VERSION}-stable_export_templates.tpz" templates/macos.zip templates/version.txt -d "$templates"
+          rm ./*.zip ./*.tpz
+      - name: Build
+        run: JOBS=3 ./build.sh --package
+      - name: Test
+        run: ctest --preset macos-universal -j 3 --output-on-failure
+      - uses: actions/upload-artifact@v4
+        if: success() || failure()
+        with:
+          name: macos
+          if-no-files-found: error
+          path: |
+            build/macos-universal/OpenGoldBox-*-macos.dmg
+            build/macos-universal/OpenGoldBox-*-macos-symbols.zip
+
+  linux:
+    # AlmaLinux 8's glibc 2.28, as tools/linux_release_build.sh builds it, so
+    # the package runs on any x86_64 distribution from 2019 on.
+    runs-on: ubuntu-24.04
+    container: docker.io/library/almalinux:8
+    timeout-minutes: 300
+    env:
+      CC: /opt/rh/gcc-toolset-14/root/usr/bin/gcc
+      CXX: /opt/rh/gcc-toolset-14/root/usr/bin/g++
+    steps:
+      - name: Install tools
+        run: |
+          dnf -y install dnf-plugins-core epel-release
+          dnf config-manager --set-enabled powertools
+          dnf -y install gcc-toolset-14-gcc-c++ gcc-toolset-14-binutils gcc-toolset-14-libstdc++-devel \
+            cmake ninja-build python3.11 git which tar unzip \
+            fontconfig freetype libX11 libXcursor libXext libXi libXinerama libXrandr libXrender \
+            libxkbcommon libwayland-client libwayland-cursor libwayland-egl \
+            mesa-libGL mesa-libEGL mesa-dri-drivers vulkan-loader mesa-vulkan-drivers \
+            alsa-lib pulseaudio-libs dbus-libs systemd-libs xorg-x11-server-Xvfb xorg-x11-xauth
+      - uses: actions/checkout@v4
+      - name: Install Godot
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -sSfLO "$GODOT_RELEASE/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          curl -sSfLO "$GODOT_RELEASE/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          unzip -q "Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          install -m 755 "Godot_v${GODOT_VERSION}-stable_linux.x86_64" /usr/local/bin/godot
+          templates="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$templates"
+          unzip -q -j "Godot_v${GODOT_VERSION}-stable_export_templates.tpz" templates/linux_debug.x86_64 templates/version.txt -d "$templates"
+          rm ./*.zip ./*.tpz
+      - name: Build
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          JOBS=4 ./build.sh linux-release
+      - name: Test
+        run: ctest --preset linux-release -j 4 --output-on-failure
+      - uses: actions/upload-artifact@v4
+        if: success() || failure()
+        with:
+          name: linux
+          if-no-files-found: error
+          path: |
+            build/linux-release/OpenGoldBox-*-linux-x86_64.tar.gz
+            build/linux-release/OpenGoldBox-*-linux-symbols.tar.gz
+
+  release:
+    # The symbols archives stay with the workflow run, for reading crash reports.
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, macos, linux]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: packages
+          merge-multiple: true
+      - name: Attach the packages to the release
+        run: |
+          version=$(sed -n 's/^project(OpenGoldBox VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+          if [ "$TAG" != "v$version" ]; then
+            echo "The tag $TAG does not match the version $version in CMakeLists.txt." >&2
+            exit 1
+          fi
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --draft --verify-tag --title "OpenGoldBox $version" --notes ""
+          fi
+          gh release upload "$TAG" --clobber \
+            packages/OpenGoldBox-*-windows-x86_64.zip \
+            packages/OpenGoldBox-*-macos.dmg \
+            packages/OpenGoldBox-*-linux-x86_64.tar.gz
