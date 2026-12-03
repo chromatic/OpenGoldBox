@@ -7871,7 +7871,9 @@ const std::vector<RouteBeat> &treasure_route()
         RouteBeat tavern{20, 9, 7, D::north, {}};
         tavern.rest_first = true;
         // The clerics memorize Resist Fire for every member against the
-        // Zhentil captain's hell hounds, past the caverns where no camp rests.
+        // Zhentil captain's hell hounds, past the caverns where no camp rests:
+        // a night's rest, though the party come whole.
+        tavern.rest_for_spells = true;
         tavern.ward_memorized = "resist_fire";
         route.push_back(tavern);
         route.push_back({20, 12, 5, D::north, {"SICK TRICK"}});
