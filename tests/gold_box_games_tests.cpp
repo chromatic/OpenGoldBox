@@ -10227,8 +10227,7 @@ void settle_secret_town(opengold::por::RolfTourSession &session)
 }
 
 // A Secret party of the given classes, made under its original rules, that
-// has played the opening to New Verdigris; or another game's, through its
-// opening.
+// has played the opening to New Verdigris.
 struct SecretTown
 {
     opengold::por::RolfTourSession session;
@@ -10236,11 +10235,12 @@ struct SecretTown
     std::vector<opengold::MemberId> members;
 };
 
-std::optional<SecretTown>
-secret_party_in_town(const std::vector<std::string> &classes,
-                     GoldBoxGame game = GoldBoxGame::secret_of_the_silver_blades)
+// A party of the given classes, made under `game`'s original rules, that has
+// played its opening, or none without the game's files. `purse`, when given,
+// is the party's money from the start, as its scripts then read it.
+std::optional<SecretTown> party_in_game(GoldBoxGame game, const std::vector<std::string> &classes,
+                                        const std::optional<opengold::Purse> &purse = {})
 {
-    using opengold::por::TourPhase;
     const auto folder = opengold::test::installed_game_folder(game);
     if (folder.empty())
     {
@@ -10261,10 +10261,21 @@ secret_party_in_town(const std::vector<std::string> &classes,
         opengold::test::walk_original_creation(creator, learned_first);
         town.members.push_back(town.party->add_pc(creator.create_character()));
     }
+    if (purse)
+    {
+        town.party->set_wealth(*purse);
+    }
     town.session.campaign_party(town.party);
     settle_secret_town(town.session);
-    check(town.session.can_leave(), "The opening ends where the party may act");
+    check(town.session.can_leave(),
+          std::string(game_title(game)) +
+              "'s opening ends with the party free to move: " + town.session.snapshot().diagnostic);
     return town;
+}
+
+std::optional<SecretTown> secret_party_in_town(const std::vector<std::string> &classes)
+{
+    return party_in_game(GoldBoxGame::secret_of_the_silver_blades, classes);
 }
 
 // Secret's scripts read its play level, 4CF4h, for their odds: the Well's
@@ -10307,7 +10318,7 @@ void later_clocks_pass_their_unit()
          {Clock{GoldBoxGame::secret_of_the_silver_blades, 16, 0x979C, 6 * 60},
           Clock{GoldBoxGame::treasures_of_the_savage_frontier, 24, 0x9A73, 3 * 60}})
     {
-        auto town = secret_party_in_town({"fighter"}, clock.game);
+        auto town = party_in_game(clock.game, {"fighter"});
         if (!town)
         {
             std::cout << "A game's files are not here; its clock is not run.\n";
@@ -10639,16 +10650,62 @@ void secret_mines_after_the_mayors_thanks()
     check(rest_odds(255, true) == 0u, "With Secret's mines kept safe they stay safe");
 }
 
-// The games whose vault is the original's PoolVault open it as Secret does
-// (eclvm.pas, EclCombat): a script sets the vault's cell (VaultService::
-// vault_cell) to 1 just before a COMBAT with no monsters. Each installed
-// game's scripts hold such a door.
-void vault_scripts_set_the_vault_cell()
+// A vault's door in a game's scripts, as its original opens the vault
+// (eclvm.pas, EclCombat): a SAVE of 1 to the vault's cell (VaultService::
+// vault_cell) just before a COMBAT with no monsters. The script and the
+// SAVE's address, or none.
+std::optional<std::pair<unsigned, std::uint32_t>>
+vault_door(const opengold::por::RolfTourSession &session)
 {
     using opengold::por::EclInstruction;
+    const auto game = session.game();
+    const auto cell = opengold::por::VaultService::vault_cell(game)->location;
+    const auto named = [game](const EclInstruction &instruction)
+    {
+        return opengold::por::ecl_opcode(instruction.opcode, game).name;
+    };
+    for (const auto &[script, program] : opengold::test::TourAccess::programs(session))
+    {
+        const auto walk = opengold::por::walk_reachable(*program);
+        std::map<std::uint32_t, const EclInstruction *> by_address;
+        for (const auto &instruction : walk.instructions)
+        {
+            by_address.emplace(instruction.address, &instruction);
+        }
+        for (const auto &instruction : walk.instructions)
+        {
+            if (named(instruction) != "SAVE" || instruction.operands.size() != 2 ||
+                instruction.operands[0].tag != 0 || instruction.operands[0].value != 1 ||
+                instruction.operands[1].tag == 0 || instruction.operands[1].value != cell)
+            {
+                continue;
+            }
+            auto at = instruction.next;
+            for (int step = 0; step < 2; ++step)
+            {
+                const auto next = by_address.find(at);
+                if (next == by_address.end())
+                {
+                    break;
+                }
+                if (named(*next->second) == "COMBAT")
+                {
+                    return std::pair{script, instruction.address};
+                }
+                at = next->second->next;
+            }
+        }
+    }
+    return std::nullopt;
+}
+
+// Each installed game's scripts hold its vault's door.
+void vault_scripts_set_the_vault_cell()
+{
     for (const auto game :
          {GoldBoxGame::secret_of_the_silver_blades, GoldBoxGame::gateway_to_the_savage_frontier,
-          GoldBoxGame::pools_of_darkness, GoldBoxGame::treasures_of_the_savage_frontier})
+          GoldBoxGame::pools_of_darkness, GoldBoxGame::treasures_of_the_savage_frontier,
+          GoldBoxGame::death_knights_of_krynn})
     {
         const auto folder = opengold::test::installed_game_folder(game);
         if (folder.empty())
@@ -10656,43 +10713,8 @@ void vault_scripts_set_the_vault_cell()
             std::cout << game_title(game) << "'s files are not here; its vault is not found.\n";
             continue;
         }
-        const auto session = opengold::load_campaign(folder, game);
-        const auto cell = opengold::por::VaultService::vault_cell(game)->location;
-        const auto named = [game](const EclInstruction &instruction)
-        {
-            return opengold::por::ecl_opcode(instruction.opcode, game).name;
-        };
-        bool found = false;
-        for (const auto &[script, program] : opengold::test::TourAccess::programs(session))
-        {
-            const auto walk = opengold::por::walk_reachable(*program);
-            std::map<std::uint32_t, const EclInstruction *> by_address;
-            for (const auto &instruction : walk.instructions)
-            {
-                by_address.emplace(instruction.address, &instruction);
-            }
-            for (const auto &instruction : walk.instructions)
-            {
-                if (named(instruction) != "SAVE" || instruction.operands.size() != 2 ||
-                    instruction.operands[0].tag != 0 || instruction.operands[0].value != 1 ||
-                    instruction.operands[1].tag == 0 || instruction.operands[1].value != cell)
-                {
-                    continue;
-                }
-                auto at = instruction.next;
-                for (int step = 0; step < 2 && !found; ++step)
-                {
-                    const auto next = by_address.find(at);
-                    if (next == by_address.end())
-                    {
-                        break;
-                    }
-                    found = named(*next->second) == "COMBAT";
-                    at = next->second->next;
-                }
-            }
-        }
-        check(found, std::string(game_title(game)) + "'s scripts open its vault");
+        check(vault_door(opengold::load_campaign(folder, game)).has_value(),
+              std::string(game_title(game)) + "'s scripts open its vault");
     }
 }
 
@@ -10717,9 +10739,9 @@ void choose_labelled(opengold::por::RolfTourSession &session, const std::string 
 // New Verdigris's vault: its keepers' DEPOSIT and WITHDRAW (ECL1:16 8D74h)
 // set 4CFCh to 1 and COMBAT, which opens the vault.
 void open_secret_vault(opengold::por::RolfTourSession &session,
-                       const opengold::por::VaultStore &store)
+                       const std::filesystem::path &vault_folder)
 {
-    session.keep_vaults(store);
+    session.keep_vaults(vault_folder);
     opengold::test::TourAccess::run_from(session, 16, 0x8D74);
     session.advance(1);
     check(std::ranges::find(session.snapshot().choices, "Exit") != session.snapshot().choices.end(),
@@ -10747,22 +10769,43 @@ void leave_secret_vault(opengold::por::RolfTourSession &session)
     check(session.can_leave(), "The keepers' menu ends the event");
 }
 
-std::string file_bytes(const std::filesystem::path &file)
+// Takes, one kind at a time, every kind of coin the vault's Take (Gateway's
+// Withdraw) offers, as the originals list them.
+void take_all_money(opengold::por::RolfTourSession &session)
 {
-    std::ifstream in(file, std::ios::binary);
-    return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+    static const std::set<std::string> coins{"Copper",   "Silver", "Electrum", "Gold",
+                                             "Platinum", "Steel",  "Gems",     "Jewelry"};
+    for (std::size_t kind = 0; kind < coins.size(); ++kind)
+    {
+        const auto &home = session.snapshot().choices;
+        const auto take = std::ranges::find_if(home,
+                                               [](const std::string &choice)
+                                               {
+                                                   return choice == "Take" || choice == "Withdraw";
+                                               });
+        if (take == home.end())
+        {
+            return;
+        }
+        const auto label = *take;
+        choose_labelled(session, label);
+        const auto first = session.snapshot().choices.front();
+        if (!coins.contains(first))
+        {
+            choose_labelled(session, "Back");
+            return;
+        }
+        choose_labelled(session, first);
+    }
 }
 
-// Secret's vault (D7; the user, 2026-12-01). Pool puts the party's money in
-// it and Deposit an item; Exit writes it back where the Options screen's
-// Vaults keeps it. As the original: one file for all of Secret's saved games,
-// so another party finds and takes what was left. With each saved game: in
-// the save, which writes no file and brings the vault back when loaded.
-// Shared by every game: one file for all games, its items marked Secret's.
+// Secret's vault (D7; the user, 2026-12-01), its original's View, Take, Pool
+// and Exit (vault.pas). Pool puts the party's money in it and View leaves an
+// item; Exit writes it back as the original does: one file for all of
+// Secret's saved games, so another party finds and takes what was left, and
+// the saved game holds no vault.
 void secret_vault_keeps_what_is_left()
 {
-    using opengold::por::VaultPlace;
-    using opengold::por::VaultStore;
     const auto game_folder =
         opengold::test::installed_game_folder(GoldBoxGame::secret_of_the_silver_blades);
     if (game_folder.empty())
@@ -10772,7 +10815,7 @@ void secret_vault_keeps_what_is_left()
     }
     const auto vaults = std::filesystem::temp_directory_path() / "opengold-secret-vaults";
     std::filesystem::remove_all(vaults);
-    const VaultStore original{VaultPlace::as_the_original, vaults, game_folder};
+    const auto &original = vaults;
     const auto added = [](opengold::Purse first, const opengold::Purse &second)
     {
         for (std::size_t coin = 0; coin < first.size(); ++coin)
@@ -10803,12 +10846,17 @@ void secret_vault_keeps_what_is_left()
     give_item(*first);
     const auto held = carried(*first);
     open_secret_vault(first->session, original);
+    check(first->session.snapshot().choices == std::vector<std::string>{"View", "Pool", "Exit"},
+          "The empty vault offers the original's View, Pool and Exit");
     choose_labelled(first->session, "Pool");
     check(first->party->state().wealth == opengold::Purse{},
           "Pool puts all the party's money in the vault");
-    choose_labelled(first->session, "Deposit");
+    check(first->session.snapshot().choices ==
+              std::vector<std::string>{"View", "Take", "Pool", "Exit"},
+          "Take follows once the vault holds something");
+    choose_labelled(first->session, "View");
     choose_labelled(first->session, first->session.snapshot().choices.front());
-    check(carried(*first) + 1 == held, "Deposit takes the item from its owner");
+    check(carried(*first) + 1 == held, "View leaves the item chosen in the vault");
     leave_secret_vault(first->session);
     check(std::filesystem::exists(vaults / "SECRET.vault"),
           "As the original, the vault is written as the party leaves it");
@@ -10818,8 +10866,7 @@ void secret_vault_keeps_what_is_left()
     const auto second_purse = second->party->state().wealth;
     const auto second_held = carried(*second);
     open_secret_vault(second->session, original);
-    choose_labelled(second->session, "Take");
-    choose_labelled(second->session, "Money");
+    take_all_money(second->session);
     check(second->party->state().wealth == added(second_purse, purse),
           "Another party takes the money left");
     choose_labelled(second->session, "Take");
@@ -10829,41 +10876,106 @@ void secret_vault_keeps_what_is_left()
     check(carried(*second) == second_held + 1, "And the item left");
     leave_secret_vault(second->session);
 
-    // With each saved game the file is left alone and the save keeps the vault.
-    const auto file_before = file_bytes(vaults / "SECRET.vault");
+    // The saved game holds no vault: one saved after pooling, loaded after
+    // another party emptied the vault, finds it empty.
     auto third = secret_party_in_town({"fighter"});
-    const auto third_purse = third->party->state().wealth;
-    const VaultStore with_save{VaultPlace::saved_game, vaults, game_folder};
-    open_secret_vault(third->session, with_save);
+    open_secret_vault(third->session, original);
     choose_labelled(third->session, "Pool");
     leave_secret_vault(third->session);
-    check(file_bytes(vaults / "SECRET.vault") == file_before,
-          "A vault kept with the saved game writes no file");
     const auto saved = opengold::encode_campaign(*third->party, &third->session, "secret-vault",
                                                  GoldBoxGame::secret_of_the_silver_blades);
+    auto fourth = secret_party_in_town({"fighter"});
+    open_secret_vault(fourth->session, original);
+    take_all_money(fourth->session);
+    leave_secret_vault(fourth->session);
     auto restored =
         opengold::decode_campaign(saved, *third->party->character_rules(),
                                   third->party->rule_module(), "secret-vault", &third->session);
     third->party->restore(restored.party);
     restored.town->attach_restored_party(third->party);
-    open_secret_vault(*restored.town, with_save);
-    choose_labelled(*restored.town, "Take");
-    choose_labelled(*restored.town, "Money");
-    check(third->party->state().wealth == third_purse, "The loaded save brings its vault back");
+    open_secret_vault(*restored.town, original);
+    check(std::ranges::find(restored.town->snapshot().choices, "Take") ==
+              restored.town->snapshot().choices.end(),
+          "A loaded save of Secret finds the one vault as the other party left it");
     leave_secret_vault(*restored.town);
-
-    // Shared by every game: one file, each item marked with its game.
-    auto fourth = secret_party_in_town({"fighter"});
-    give_item(*fourth);
-    open_secret_vault(fourth->session, {VaultPlace::all_games, vaults, game_folder});
-    choose_labelled(fourth->session, "Deposit");
-    choose_labelled(fourth->session, fourth->session.snapshot().choices.front());
-    leave_secret_vault(fourth->session);
-    const auto shared = opengold::por::decode_vault(file_bytes(vaults / "all-games.vault"));
-    check(shared.items.size() == 1 &&
-              shared.items.front().game == GoldBoxGame::secret_of_the_silver_blades,
-          "The vault shared by every game keeps Secret's item as Secret's");
     std::filesystem::remove_all(vaults);
+}
+
+// Gateway's, Pools of Darkness's and Treasures' vaults open their originals'
+// menus (each game's vault.pas), from the door in their own scripts:
+// Gateway's Deposit, Withdraw (once the vault holds something), Vault (while
+// a member carries an item), Pool (while the party has money), Share (while
+// the vault has money) and Exit; the later games' View, Take, Pool, Money,
+// Items and Exit, keeping platinum, gems and jewelry. Each vault is kept with
+// its saved game.
+void realms_vaults_open_their_originals_menus()
+{
+    using Choices = std::vector<std::string>;
+    for (const auto game :
+         {GoldBoxGame::gateway_to_the_savage_frontier, GoldBoxGame::pools_of_darkness,
+          GoldBoxGame::treasures_of_the_savage_frontier})
+    {
+        const bool gateway = game == GoldBoxGame::gateway_to_the_savage_frontier;
+        // Gateway's coins are the Realms games' seven; the later games'
+        // platinum, gems and jewelry.
+        auto town = party_in_game(game, {"fighter"},
+                                  gateway ? opengold::Purse{3, 4, 5, 40, 6, 2, 1}
+                                          : opengold::Purse{0, 0, 0, 0, 40, 2, 1});
+        if (!town)
+        {
+            std::cout << game_title(game) << "'s files are not here; its vault is not visited.\n";
+            continue;
+        }
+        auto &session = town->session;
+        const auto hero = town->members.front();
+        const opengold::por::DieRoller lowest = [](unsigned)
+        {
+            return 1U;
+        };
+        town->party->take_item(
+            hero, opengold::test::TourAccess::random_treasure(session, 1, lowest).front());
+        const auto purse = town->party->state().wealth;
+        const auto held = town->party->member(hero).character.inventory().items().size();
+        check(purse != opengold::Purse{}, std::string(game_title(game)) + "'s party has money");
+        const auto door = vault_door(session);
+        check(door.has_value(), std::string(game_title(game)) + "'s scripts open its vault");
+        opengold::test::TourAccess::run_from(session, door->first, door->second);
+        session.advance(1);
+        const auto offered = [&]()
+        {
+            return session.snapshot().choices;
+        };
+        check(offered() == (gateway ? Choices{"Deposit", "Vault", "Pool", "Exit"}
+                                    : Choices{"View", "Pool", "Money", "Items", "Exit"}),
+              std::string(game_title(game)) + "'s empty vault offers its original's menu");
+        choose_labelled(session, "Pool");
+        check(town->party->state().wealth == opengold::Purse{},
+              "Pool puts the party's money in the vault");
+        check(offered() == (gateway ? Choices{"Deposit", "Withdraw", "Vault", "Share", "Exit"}
+                                    : Choices{"View", "Take", "Pool", "Items", "Exit"}),
+              std::string(game_title(game)) + "'s vault offers its money back once it holds it");
+        choose_labelled(session, gateway ? "Vault" : "Items");
+        choose_labelled(session, offered().front());
+        check(town->party->member(hero).character.inventory().items().size() + 1 == held,
+              "The item chosen is left in the vault");
+        if (gateway)
+        {
+            choose_labelled(session, "Share");
+        }
+        else
+        {
+            take_all_money(session);
+        }
+        check(town->party->state().wealth == purse, "The money comes back whole");
+        choose_labelled(session, gateway ? "Withdraw" : "Take");
+        choose_labelled(session, offered().front());
+        choose_labelled(session, town->party->member(hero).character.sheet().name);
+        check(town->party->member(hero).character.inventory().items().size() == held,
+              "And the item, to the member chosen");
+        choose_labelled(session, "Exit");
+        check(session.script_variable(*opengold::por::VaultService::vault_cell(game)) == 0,
+              "Leaving the vault clears its cell");
+    }
 }
 
 // A Secret NPC joins as its record stands (AddCreatureToParty): Vala, freed
@@ -25482,6 +25594,7 @@ int main(int argc, char **argv)
         secret_mines_after_the_mayors_thanks();
         vault_scripts_set_the_vault_cell();
         secret_vault_keeps_what_is_left();
+        realms_vaults_open_their_originals_menus();
         the_font_has_eight_bytes_a_glyph();
         std::cout << "Gold Box games passed.\n";
     }

@@ -571,33 +571,40 @@ map 49, so both maps are the Mines of Verdigris.
 
 New Verdigris's vault keepers (ECL1:16 8D74h) set cell 4CFC to 1 and run a
 COMBAT with no monsters, which opens the original's vault (`vault.pas`,
-PoolVault: View, Take, Pool and Exit, with View's item and money menus
-offering Deposit in place of Drop). OpenGoldBox opens its own menu there
-(`VaultService::open_vault`, `game_vault.cpp`; the user, 2026-12-01, D7):
+PoolVault). OpenGoldBox opens the original's menu there
+(`VaultService::open_vault`, `game_vault.cpp`; the user, 2026-12-02: vaults
+only as the originals have them):
 
+- **View** lists the kinds of coin the party carries and each member's
+  items: a kind of coin is left whole, an item put away first. The
+  original's View is the character sheet, whose money it leaves and whose
+  item menu offers Deposit in place of Drop. A cursed item stays with its
+  owner.
+- **Take**, offered once the vault holds something, lists its money by kind
+  and its items; a kind of coin comes back whole, and an item goes to the
+  member chosen.
 - **Pool** puts all the party's money in the vault, every kind of coin.
-- **Deposit** lists each member's items; the one chosen is left in the
-  vault, put away first. A cursed item stays with its owner.
-- **Take** offers the vault's money, all of it at once, and each item, and
-  asks who takes an item.
 - **Exit** writes the vault back, clears 4CFC and lets the script go on.
 
-The vault holds any number of items, as the original's list does. Where it
-is kept is the Options screen's Vaults (CONFIGURATION.md): as the original,
-one vault for all of Secret's saved games, written as the party leaves it
-(the original's one `vault.dat` in its save folder), in OpenGoldBox's own
-file `vaults/SECRET.vault` in the user's folder, never the original's file;
-with each saved game, in the save (since save version 58); or one vault for
-every game that has one (`vaults/all-games.vault`), each item marked with
-its game. There another game's item is taken only where that game takes in
-this one's characters: Secret's items in *Pools of Darkness*, *Gateway*'s in
-*Treasures*, by the same conversions (`secret_items_for_darkness`,
-`gateway_items_for_treasures`); the rest stay in the vault, shown with their
-game's name. *Gateway*, *Pools of Darkness* and *Treasures* open the same
-vault the same way (their cells 4CFC, 31h and 31h); their originals keep a
-vault with each saved game. `opengold_gold_box_games_tests` finds each
-game's vault door in its scripts and plays Secret's vault in all three
-places.
+The original asks how many coins to leave or take; here all of a kind moves
+(DEVIATIONS.md, "The vault's menu"). *Gateway*'s vault has its own menu
+([gateway.md](gateway.md), The vault); *Pools of Darkness*' and
+*Treasures*' have the later one ([death-knights.md](death-knights.md), The
+vault).
+
+The vault holds any number of items, as the original's list does. It is
+kept as the original keeps it (the user, 2026-12-02: vaults only as the
+originals have them; no setting): one vault for all of Secret's saved games,
+written as the party leaves it (the original's one `vault.dat` in its save
+folder), in OpenGoldBox's own file `vaults/SECRET.vault` in the user's
+folder, never the original's file; a saved game holds none. *Gateway*,
+*Pools of Darkness* and *Treasures* open their vaults the same way (their
+cells 4CFC, 31h and 31h); their originals keep a vault with each saved game
+(*Gateway*'s `vault.<letter>`, copied in and out as a game is loaded and
+saved; the others' `vault<letter>.dat`), and so does OpenGoldBox, in the save.
+`opengold_gold_box_games_tests` finds each game's vault door in its scripts,
+plays Secret's vault from two saved games, and opens *Gateway*'s, *Pools of
+Darkness*' and *Treasures*' from their doors with their originals' menus.
 
 ## The temple
 

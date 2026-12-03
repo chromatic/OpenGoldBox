@@ -51,9 +51,6 @@ GATEWAY="off"
 [stone_golem_plus_two]
 GATEWAY="off"
 
-[vaults]
-place="original"
-
 [command_every_round]
 buck-rogers-countdown-to-doomsday="off"
 
@@ -162,7 +159,7 @@ files receive the default. See
 
 The in-game menu's **Options** screen (Escape) sets these settings and writes
 them at once: under Gameplay `difficulty`, `encounter_challenge`, the
-`[gear]` section, `keep_quick`, `combat_speed`, `always_show_position`, `[original_shops]`, `[darkness_gazes]`, `[original_movement]`, `[ring_spells]`, `[win_training]`, `[step_time]`, `[search_step_time]`, `[mines_stay_safe]`, `[ghouls_spare_elves]`, `[stone_golem_plus_two]`, `[vaults]`, the ship-combat
+`[gear]` section, `keep_quick`, `combat_speed`, `always_show_position`, `[original_shops]`, `[darkness_gazes]`, `[original_movement]`, `[ring_spells]`, `[win_training]`, `[step_time]`, `[search_step_time]`, `[mines_stay_safe]`, `[ghouls_spare_elves]`, `[stone_golem_plus_two]`, the ship-combat
 and solar-map options, `[design_difficulty]` and the `[monsters]` section below; under Interface `language`, which takes effect the
 next time the game starts, `combat_zoom`, read when a fight opens, the
 `[art]` section below, which takes effect at once, and `[sound]`.
@@ -269,25 +266,21 @@ of +2 or better harm it, as the cluebook describes it; it gains no proof
 against spells. The combat screen reads it when a fight starts
 (`rules::RulesModule::harm_stone_golem_only_by_plus_two`).
 
-`[vaults] place` is the Options screen's Vaults (the user, 2026-12-01): where
-the vaults of *Secret of the Silver Blades*, *Gateway*, *Pools of Darkness*
-and *Treasures* keep what is left in them ([games/secret.md](games/secret.md),
-The vault). `original`, the default, also used for any other value, keeps
-each as its original does: *Secret*'s one vault for all its saved games, in
-`vaults/SECRET.vault` in the user's folder, written as the party leaves the
-vault; the others' a vault with each saved game. `saved_game` keeps every
-vault with its saved game, so a loaded save brings its vault back as it was.
-`all_games` keeps one vault, `vaults/all-games.vault`, for every game that
-has one; another game's item there is taken only by a game that takes in
-that game's characters, and turned into its item as they are. A vault file
-is written in the save version's format; one of another version, or
-damaged, is not opened. The game reads it as a vault opens.
+The vaults have no setting (the user, 2026-12-02: vaults only as the
+originals have them). Each is kept as its original keeps it
+([games/secret.md](games/secret.md), The vault): *Secret of the Silver
+Blades*' one vault for all its saved games in `vaults/SECRET.vault` in the
+user's folder, written as the party leaves the vault, and read as a vault
+opens; *Gateway*'s, *Pools of Darkness*', *Treasures*', *Death Knights*' and
+*The Dark Queen*'s a vault with each saved game, in the save. A vault file is
+written in the save version's format; one of another version, or damaged,
+is not opened. An older `settings.cfg`'s `[vaults]` section is ignored.
 
 The ship-combat options are the Buck Rogers games' (the user, 2026-11-20;
 [games/countdown.md](games/countdown.md), "Ship combat"), one key per game
 named by its folder (`buck-rogers-countdown-to-doomsday`,
 `buck-rogers-matrix-cubed`). The Options screen shows them, in the place of
-Original shops, Gateway's money, Darkness's gazes, Secret's mines and Vaults, only while a Buck
+Original shops, Gateway's money, Darkness's gazes and Secret's mines, only while a Buck
 Rogers game is the game, and sets that game's. Each default is the Rule
 Book's or OpenGoldBox's, and the other value plays the original's way
 ([DEVIATIONS.md](DEVIATIONS.md)):

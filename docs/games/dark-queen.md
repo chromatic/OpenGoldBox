@@ -966,3 +966,18 @@ Older mid-fight checkpoints infer this eligibility from their existing hero
 identity or monster record when the derived trait is absent. The query does
 not rewrite the saved traits. Native checkpoint 31 retains its exact bytes;
 formats 29 and 30 keep their established canonical upgrade to 31.
+
+## The vault
+
+The scripts open the vault by setting 31h to 1 before a COMBAT with no
+monsters (`eclrun.c`). Its menu is *Death Knights*' (`shop.c`, vault_menu,
+"DKK's PoolVault"), served by the same code (`game_vault.cpp`;
+[death-knights.md](death-knights.md), The vault): View, Take, Pool, Money,
+Items and Exit, with steel, gems and jewelry. The vault holds 50 items at most and
+says "Vault is full!" past them (`charview.c`); the original counts each
+scroll of a bundle, which OpenGoldBox's items do not have. It is kept with
+each saved game, as the original's `Vault<letter>.DAT` (`saveload.c`), in
+the save since save version 59, never in the user's original files. The
+vault check in `opengold_dark_queen_tests` leaves money by kind and with
+Pool, deposits an item, takes each kind back after a save is loaded, and
+rolls a vault visit back with a script fault.

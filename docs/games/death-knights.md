@@ -448,3 +448,45 @@ The main checkout's pre-existing `docs/GAMES.md` edit is unchanged; its dirty
 checkout exception prevents automatic pull/build there. Dark Queen, both Buck
 Rogers games, the actual installed UA design and the automatic victory roster
 remain sequential work under the original request.
+
+## The vault
+
+Gargath's bank keeper (ECL1:35) tests 4CF8h: at 1 he opens the vault, at
+anything else the scripts' own bank, which takes steel in lots of 100 and
+keeps their count in 4C33h. The original always reads 4CF8h as 1
+(`eclmenu.pas`, ReadGbvm; the manual's "and (on some systems) items"), so
+the vault is what its players met, and OpenGoldBox binds the cell to 1
+(2026-12-02; before, the keeper ran the scripts' bank). The vault's door is
+4D00h, set to 1 before a COMBAT with no monsters (`eclvm.pas`, EclCombat).
+
+The vault is the original's (`vault.pas`, PoolVault; the user, 2026-12-02:
+vaults only as the originals have them), in `game_vault.cpp`, the code that
+serves every game's vault. *Pools of Darkness*, *Treasures* and *The Dark
+Queen* have the same menu:
+
+- **View**, the original's character sheet, lists the kinds of coin the
+  party carries and each member's items; a kind of coin is left whole, an
+  item put away first.
+- **Take**, offered once the vault holds something, lists its steel, gems and
+  jewelry by kind and its items; a kind of coin comes back whole, and an item
+  goes to the member chosen.
+- **Pool** puts the party's steel, gems and jewelry in the vault.
+- **Money**, offered while the party carries any, puts one kind in.
+- **Items**, offered while a member carries an item, leaves the one chosen.
+- **Exit** keeps the vault, clears 4D00h and lets the script go on.
+
+Where the original asks how many coins, View, Money and Take move all of a
+kind (DEVIATIONS.md, "The vault's menu"). The vault keeps no other coin and any number of items, and
+is kept with each saved game, as the original's `vault<letter>.dat` is
+(`saveload.pas`), in the save since save version 59. The original starts a
+saved game's vault with 100 steel for each lot its 4C33h holds, the bank a
+*Champions* saved game brings when the original loads it whole. OpenGoldBox
+brings that bank with the characters the party screen's Add brings from a
+*Champions* save (`bring_into_sequel`, `SequelArrival::champions_bank_lots`,
+read from the save's 4C33h; the user, 2026-12-02), and the new game's vault
+starts with its steel. A save that holds no world, as the winning party
+banked at the very moment of the win, has no bank to bring.
+`opengold_death_knights_tests` (`gargaths_bank_opens_the_original_vault`)
+runs the installed keeper, leaves and takes each kind of coin and an item,
+and finds them again after a save is loaded; `opengold_gold_box_games_tests`
+finds the door in the scripts.

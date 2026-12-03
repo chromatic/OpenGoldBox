@@ -560,19 +560,6 @@ template <bool Reading> struct SaveCodec
         fields(v.index, v.stored, v.base, v.bonuses, v.decoded_name, v.unidentified_name);
     }
 
-    void field(Visited<por::VaultItem> v)
-    {
-        auto game = static_cast<unsigned>(v.game);
-        field(game);
-        if constexpr (reading)
-        {
-            const auto numbered = game_numbered(game);
-            require(numbered.has_value(), "Unknown vault item game");
-            v.game = *numbered;
-        }
-        field(v.item);
-    }
-
     void field(Visited<RestTicket> v)
     {
         fields(v.session, v.revision);
@@ -624,7 +611,8 @@ template <bool Reading> struct SaveCodec
     {
         fields(v.slots, v.next_id, v.selected_slot, v.leader, v.quick_magic, v.wealth,
                v.time_minutes, v.detect_magic_until, v.friends_member, v.friends_bonus,
-               v.friends_until, v.find_traps_until, v.random_state.value, v.claimed_rewards);
+               v.friends_until, v.find_traps_until, v.random_state.value, v.claimed_rewards,
+               v.banked_steel);
         std::map<MemberId, unsigned> rest_offsets;
         if constexpr (!reading)
         {
@@ -852,12 +840,6 @@ template <class Codec, class Camp> void CampService::save(Codec &codec, Camp &ca
     codec.field(camp.rest_checks_);
 }
 
-template <class Codec, class Vault> void VaultService::save(Codec &codec, Vault &vault)
-{
-    codec.fields(vault.dark_queen_vault_money_, vault.dark_queen_vault_items_);
-    require(vault.dark_queen_vault_items_.size() <= 50, "Native vault is over capacity");
-}
-
 template <class Codec, class Vault> void VaultService::save_vault(Codec &codec, Vault &vault)
 {
     codec.fields(vault.saved_vault_.money, vault.saved_vault_.items);
@@ -979,10 +961,9 @@ template <class Codec, class Tour> void RolfTourSession::save(Codec &codec, Tour
     {
         codec.field(tour.dark_queen_combat_set_);
         require(tour.dark_queen_combat_set_ <= 255, "Invalid native combat tile set");
-        VaultService::save(codec, tour.vault_service_);
     }
-    if (const auto vault = codec.part("a game whose vault is the original's PoolVault",
-                                      VaultService::vault_cell(tour.game()).has_value()))
+    if (const auto vault = codec.part("a game whose original keeps a vault with each saved game",
+                                      VaultService::vault_with_saved_game(tour.game())))
     {
         VaultService::save_vault(codec, tour.vault_service_);
     }

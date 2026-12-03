@@ -97,15 +97,14 @@ Each is in `docs/DEVIATIONS.md` and `docs/games/secret.md`.
 The user answered; each fix has its own test, and `docs/games/secret.md`
 describes it.
 
-- Question 1, D7: the vault works. Its keepers open OpenGoldBox's menu of
-  the original's PoolVault: Pool, Deposit, Take and Exit. The Options
-  screen's Vaults keeps it as the original (one vault for all of Secret's
-  saved games, written as the party leaves, in OpenGoldBox's own file), with
-  each saved game (save version 58), or one vault for every game that has
-  one, whose items another game takes only where it takes that game's
-  characters. *Gateway*'s, *Pools of Darkness*'s and *Treasures*' vaults,
-  opened the same way, work too, each with a vault per saved game as its
-  original keeps.
+- Question 1, D7: the vault works. Its keepers open the menu of Secret's
+  original vault: View, Take, Pool and Exit. As in the original, one vault
+  serves every one of Secret's saved games and is written as the party
+  leaves it. A Vaults option briefly chose other ways to keep it; on
+  2026-12-02 the user decided every vault works only as its original's
+  does, so the option is gone. *Gateway*'s, *Pools of Darkness*'s and
+  *Treasures*' vaults, opened the same way, work too, each with its
+  original's menu and a vault per saved game, as its original keeps.
 - Question 2: a readied Periapt of Health keeps Cause Disease and Harm's
   disease off its wearer (DEVIATIONS.md).
 - Question 6: the Options screen's Secret's mines, off by default as the
