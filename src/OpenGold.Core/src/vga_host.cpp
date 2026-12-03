@@ -1262,10 +1262,12 @@ VgaHost::FixOutcome VgaHost::curse_fix_party(TourHost &tour, const Dice &dice)
     using rules::TempleService;
     FixOutcome outcome;
     const auto members = tour.campaign()->state().slots;
+    // A stoned member's Hit Points are not counted: this Fix cannot heal
+    // them. The original counted them (PartyHitPointsMissing).
     int missing = 0;
     for (const auto id : members)
     {
-        if (id)
+        if (id && !tour.campaign()->temple_service_helps(id, TempleService::stone_to_flesh))
         {
             missing += tour.campaign()->hit_point_maximum(id) -
                        std::max(tour.campaign()->member(id).vitals.hit_points, 0);
@@ -1401,13 +1403,16 @@ VgaHost::FixOutcome VgaHost::gateway_fix_party(TourHost &tour, const Dice &dice)
     auto &party = *tour.campaign();
     FixOutcome outcome;
     const auto members = party.state().slots;
-    // The Hit Points the living members have lost.
+    // The Hit Points the living members have lost, but a stoned member's,
+    // which this Fix cannot heal. The original counted them
+    // (PartyHitPointsMissing), so a stoned member made it rest four times.
     const auto missing_hit_points = [&]
     {
         int missing = 0;
         for (const auto id : members)
         {
-            if (id && !party.member(id).vitals.dead)
+            if (id && !party.member(id).vitals.dead &&
+                !party.temple_service_helps(id, TempleService::stone_to_flesh))
             {
                 missing +=
                     party.hit_point_maximum(id) - std::max(party.member(id).vitals.hit_points, 0);

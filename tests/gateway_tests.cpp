@@ -10,6 +10,7 @@
 #include "opengold/ecl_machine.h"
 #include "opengold/game_census.h"
 #include "opengold/original.h"
+#include "opengold/original_combat.h"
 #include "opengold/original_content.h"
 #include "opengold/pool_radiance.h"
 #include "opengold/overland.h"
@@ -410,7 +411,8 @@ void krevish_takes_a_share_of_the_coins()
 
 // Gateway's camp offers Fix (camp.pas, CampFixMenu): the party rests while
 // its cleric's cure slots heal the wounded, and a party that has nothing to
-// fix is told so.
+// fix is told so. A stoned member's lost Hit Points are not counted, for the
+// Fix cannot heal them (the original rested four times for them).
 void the_camp_fixes_the_party()
 {
     auto town = gateway_town({"cleric", "fighter"});
@@ -444,6 +446,23 @@ void the_camp_fixes_the_party()
     check(party.member(fighter).vitals.hit_points > 1,
           "The cleric's cure slots heal the fighter: " + session.snapshot().dialogue);
     check(party.state().time_minutes > minutes_before, "The Fix takes time");
+
+    auto stoned = party.checkpoint();
+    for (auto &member : stoned.roster)
+    {
+        if (member.id == fighter)
+        {
+            member.vitals.hit_points = 1;
+            member.vitals.description = std::string(opengold::original::stoned_description);
+        }
+    }
+    party.restore(std::move(stoned));
+    const auto minutes_stoned = party.state().time_minutes;
+    check(session.camp_fix(), "The Fix begins with the fighter stone");
+    settle();
+    check(session.snapshot().dialogue.find("The party has nothing to fix.") != std::string::npos &&
+              party.state().time_minutes == minutes_stoned,
+          "A stoned member's lost Hit Points leave nothing to fix: " + session.snapshot().dialogue);
 }
 
 // Gateway's camp names the Ring of Reversal (cell 4C21h) and the statuettes
