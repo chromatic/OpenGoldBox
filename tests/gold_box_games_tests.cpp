@@ -14250,6 +14250,10 @@ class FightRecord
         }
         winners_.resize(std::max(winners_.size(), fight + 1));
         winners_[fight] = winner;
+        if (const auto folder = std::filesystem::path(path_).parent_path(); !folder.empty())
+        {
+            std::filesystem::create_directories(folder);
+        }
         std::ofstream file(path_);
         for (const auto &kept : winners_)
         {
