@@ -812,7 +812,7 @@ std::vector<Image> healed_overland_tiles(const OverlandWorld &world, std::vector
             {
                 continue;
             }
-            auto &rgba = tiles[tile].rgba;
+            auto rgba = tiles[tile].rgba.bytes();
             for (std::size_t at = 0; at + 4 <= rgba.size(); at += 4)
             {
                 const auto color = color_of(&rgba[at]);
@@ -825,6 +825,7 @@ std::vector<Image> healed_overland_tiles(const OverlandWorld &world, std::vector
                 std::copy(rgb.begin(), rgb.end(), rgba.begin() + static_cast<std::ptrdiff_t>(at));
                 rgba[at + 3] = to == 0 ? 0 : 255;
             }
+            tiles[tile].rgba = std::move(rgba);
         }
     }
     return tiles;
@@ -860,7 +861,7 @@ Image render_symbol_map(const GeoMap &map, std::span<const WallTile> symbols,
     const auto left = static_cast<unsigned>(first(x)), top = static_cast<unsigned>(first(y));
     Image result;
     result.width = result.height = squares * size;
-    result.rgba.assign(static_cast<std::size_t>(result.width) * result.height * 4, 0);
+    std::vector<std::uint8_t> rgba(std::size_t{result.width} * result.height * 4, 0);
     const auto draw = [&](const WallTile *tile, unsigned column, unsigned row, bool masked)
     {
         for (unsigned pixel = 0; tile && pixel < tile->size(); ++pixel)
@@ -873,8 +874,8 @@ Image render_symbol_map(const GeoMap &map, std::span<const WallTile> symbols,
             const auto rgb = ega_rgb(color);
             const auto target =
                 ((row * size + pixel / size) * result.width + column * size + pixel % size) * 4;
-            std::copy(rgb.begin(), rgb.end(), result.rgba.begin() + target);
-            result.rgba[target + 3] = 255;
+            std::copy(rgb.begin(), rgb.end(), rgba.begin() + target);
+            rgba[target + 3] = 255;
         }
     };
     const auto at = [](std::span<const WallTile> set, std::size_t index) -> const WallTile *
@@ -893,6 +894,7 @@ Image render_symbol_map(const GeoMap &map, std::span<const WallTile> symbols,
         }
     }
     draw(at(marks, index(facing)), x - left, y - top, true);
+    result.rgba = std::move(rgba);
     return result;
 }
 
@@ -906,7 +908,7 @@ Image render_overland_window(const OverlandWorld &world, std::span<const Image> 
                                          OverlandWorld::rows - span);
     Image result;
     result.width = result.height = span * size;
-    result.rgba.assign(static_cast<std::size_t>(result.width) * result.height * 4, 0);
+    std::vector<std::uint8_t> rgba(std::size_t{result.width} * result.height * 4, 0);
     const auto blit = [&](const Image &art, unsigned column, unsigned row, bool mirrored)
     {
         for (unsigned y = 0; y < std::min<unsigned>(art.height, size); ++y)
@@ -919,7 +921,7 @@ Image render_overland_window(const OverlandWorld &world, std::span<const Image> 
                     continue;
                 }
                 const auto target = ((row * size + y) * result.width + column * size + x) * 4;
-                std::copy_n(art.rgba.begin() + source, 4, result.rgba.begin() + target);
+                std::copy_n(art.rgba.begin() + source, 4, rgba.begin() + target);
             }
         }
     };
@@ -946,6 +948,7 @@ Image render_overland_window(const OverlandWorld &world, std::span<const Image> 
     // The party faces left when heading west.
     blit(party_icon, view.world_x - left, view.world_y - top,
          view.direction >= 5 && view.direction <= 7);
+    result.rgba = std::move(rgba);
     return result;
 }
 
