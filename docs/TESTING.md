@@ -362,6 +362,19 @@ clang-format and clang-tidy, the pinned C++ formatter and brace check (see
 [CODING_STYLE.md](CODING_STYLE.md)), come from `winget install LLVM.LLVM` or a
 release at [github.com/llvm/llvm-project/releases](https://github.com/llvm/llvm-project/releases).
 
+## Fight records
+
+A story route reloads a fight and tries it again, often 120 times, to keep the
+best play. Under `ctest` each route saves the winning try of every fight in
+`fight-records/` inside the build folder, then replays only those tries on later
+runs. The Curse earned ending took 934 s to search on Linux and about 8 s to
+replay.
+
+A try whose score has changed is searched for again. A rules change can leave
+the score alone while another try would now do better, and the record keeps the
+old winner. Delete `fight-records/` to search afresh. Run by hand, the test
+program records only when `OPENGOLD_FIGHT_RECORD` names a file.
+
 ## Coverage review (2026-09-18)
 
 The review compared the native CTest suite before and after these additions,
