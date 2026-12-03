@@ -1083,6 +1083,9 @@ void combat_tables()
     check(attacks_this_round(3, 1) == 2 && attacks_this_round(3, 2) == 1 &&
               attacks_this_round(2, 1) == 1 && attacks_this_round(2, 2) == 1,
           "Three attacks in two rounds: two, then one");
+    check(minimum_attack_roll(20, 7, 0) == 13 && minimum_attack_roll(20, 7, 1) == 12 &&
+              minimum_attack_roll(2, 10, 20) == 2 && minimum_attack_roll(30, -10, -20) == 20,
+          "Original attack thresholds use descending AC and natural-roll limits");
     check(!attack_hits(1, 2, 10, 20) && attack_hits(20, 30, -10, -20),
           "A natural 1 misses and a natural 20 hits");
     check(attack_hits(15, 20, 5, 0) && !attack_hits(14, 20, 5, 0) && attack_hits(14, 20, 5, 1),

@@ -2687,13 +2687,15 @@ int attacks_this_round(int rate_per_two_rounds, int round) noexcept
     return (rate_per_two_rounds + (round % 2 != 0 ? 1 : 0)) / 2;
 }
 
+int minimum_attack_roll(int thac0, int armor_class, int modifier) noexcept
+{
+    const auto needed = static_cast<std::int64_t>(thac0) - armor_class - modifier;
+    return static_cast<int>(std::clamp<std::int64_t>(needed, 2, 20));
+}
+
 bool attack_hits(int natural_roll, int thac0, int armor_class, int modifier) noexcept
 {
-    if (natural_roll <= 1)
-    {
-        return false;
-    }
-    return natural_roll >= 20 || natural_roll + modifier >= thac0 - armor_class;
+    return natural_roll >= minimum_attack_roll(thac0, armor_class, modifier);
 }
 
 bool scales_monster_hit_points(GoldBoxGame game) noexcept
