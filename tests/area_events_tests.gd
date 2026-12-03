@@ -48,8 +48,8 @@ const UNKNOWN_COST := 5.0
 # (by name, across shards); the event's other squares play the path that asks
 # nothing more: in, a look, in again, and a fight when it comes.
 var full_branches := 0
-# A save is loaded from the running town's own Load game where the game allows
-# it, and from a new start screen where it does not (the first load, a fight, an
+# A save is loaded from the running town's Load game, also over a fight, and
+# from a new start screen where neither can be (a save's first load, an
 # unanswered question). Building the start screen costs far more than the load.
 # --fresh-loads starts every load from a new screen, to compare the two.
 var fresh_loads := false
@@ -220,12 +220,26 @@ func slot_path(slot: String) -> String:
 	return ProjectSettings.globalize_path("user://saves/" + slot.to_utf8_buffer().hex_encode() + ".ogs")
 
 # Opens Load game from the running town, as the game menu's Load button does;
-# false without a town, or where the game refuses a load.
-func open_load_in_town() -> bool:
+# false without a town, or where the game refuses a load and `slot` cannot be
+# loaded over a fight.
+func open_load_in_town(slot: String) -> bool:
 	if current_scene == null or town() == null: return false
 	node("GameMenu").emit_signal("save_requested", false)
 	await settle()
-	return node("SaveSlots").visible
+	var saves: Window = node("SaveSlots")
+	if saves.visible: return true
+	# The game opens no list over a fight, and loads over one only for the
+	# checks (--load-over-fights): the list is shown as it was last opened.
+	if not fighting() or not listed(slot): return false
+	saves.show()
+	await settle()
+	return true
+
+func listed(slot: String) -> bool:
+	var list: ItemList = node("SaveSlots/Slots")
+	for i in range(list.item_count):
+		if list.get_item_text(i) == slot: return true
+	return false
 
 func load_fixture(file: String) -> bool:
 	var slot := file.get_basename()
@@ -235,7 +249,7 @@ func load_fixture(file: String) -> bool:
 		var out := FileAccess.open(path, FileAccess.WRITE)
 		out.store_buffer(FileAccess.get_file_as_bytes(fixtures.path_join(file)))
 		out.close()
-	if fresh_loads or not await open_load_in_town():
+	if fresh_loads or not await open_load_in_town(slot):
 		change_scene_to_file("res://scenes/character_creation.tscn")
 		await settle(8)
 		await press("Party")
