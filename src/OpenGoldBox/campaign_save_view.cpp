@@ -329,12 +329,15 @@ void CharacterCreationView::ask_save_folders()
 
 void CharacterCreationView::load_campaign_bytes(const std::string &bytes)
 {
-    if (campaign_->in_combat())
+    // The load replaces the campaign and takes any fight's screen away. Only
+    // the event checks load over a fight, to spare building a new screen.
+    const bool over_fights = OS::get_singleton()->get_cmdline_user_args().has("--load-over-fights");
+    if (campaign_->in_combat() && !over_fights)
     {
         throw std::runtime_error("Finish combat before loading");
     }
     auto *town = Object::cast_to<RolfTourView>(get_node_or_null("CampaignTown"));
-    if (town && !town->can_leave() && !campaign_defeated_)
+    if (town && !town->can_leave() && !campaign_defeated_ && !over_fights)
     {
         throw std::runtime_error("Finish the current event before loading");
     }
