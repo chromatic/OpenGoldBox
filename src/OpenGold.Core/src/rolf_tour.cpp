@@ -727,6 +727,11 @@ void RolfTourSession::train_after_win(bool on) noexcept
     trains_after_win_ = on;
 }
 
+void RolfTourSession::step_times(StepTimes times) noexcept
+{
+    step_times_ = times;
+}
+
 void RolfTourSession::keep_vaults(std::filesystem::path vault_folder)
 {
     vault_folder_ = std::move(vault_folder);
@@ -924,6 +929,7 @@ void RolfTourSession::reset_run()
     found_spell_.reset();
     vault_service_ = {};
     temple_service_.close();
+    appraisal_service_.close();
     hall_service_.close();
     pending_movement_.reset();
     teleport_arrival_.reset();
@@ -1071,6 +1077,7 @@ void RolfTourSession::roll_back_event()
     found_spell_.reset();
     vault_service_.close();
     temple_service_.close();
+    appraisal_service_.close();
     hall_service_.close();
     selected_character_ = saved.selected_character;
     pending_movement_.reset();
@@ -1834,6 +1841,11 @@ bool RolfTourSession::camp_crown()
 unsigned RolfTourSession::camp_crystals() const
 {
     return vga_.camp_crystals(*this);
+}
+
+GatewayCampQuest RolfTourSession::gateway_camp_quest() const
+{
+    return vga_.gateway_camp_quest(*this);
 }
 
 original::SolarMapState RolfTourSession::solar_map_state() const

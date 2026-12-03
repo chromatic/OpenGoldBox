@@ -278,8 +278,10 @@ PendingLoot RolfTourSession::encounter_loot(unsigned area, std::vector<unsigned>
         }
         for (auto &item : gear)
         {
-            // There is no ammunition: a monster's arrows are not left behind.
-            if (item && !opengold::original_item::is_ammunition(game(), item->stored.type))
+            // There is no ammunition: a monster's arrows are not left behind,
+            // nor a Gateway giant's boulders.
+            if (item && !opengold::original_item::is_ammunition(game(), item->stored.type) &&
+                !opengold::original_item::never_left_as_loot(game(), item->stored.type))
             {
                 loot.items.push_back(std::move(*item));
             }
@@ -361,6 +363,24 @@ void RolfTourSession::stage_treasure(const EclRequest &request)
         {
             item.index = loot.items.size();
             loot.items.push_back(std::move(item));
+        }
+    }
+    // Gateway's TREASURE puts each item at the head of the list (eclvm.pas
+    // EclTreasure), so a list, a shop's stock too, shows last item first.
+    if (game() == GoldBoxGame::gateway_to_the_savage_frontier)
+    {
+        std::ranges::reverse(loot.items);
+        // The items still waiting for a COMBAT stay in its list behind the
+        // new ones; only the money is the new TREASURE's. Ascore's magic-user
+        // leaves his bracers so (ECL6:20 0x970E), handed out by the next fight.
+        if (treasure_service_.staged())
+        {
+            auto waiting = treasure_service_.take_staged();
+            std::ranges::move(waiting.items, std::back_inserter(loot.items));
+        }
+        for (std::size_t at = 0; at < loot.items.size(); ++at)
+        {
+            loot.items[at].index = at;
         }
     }
     treasure_service_.stage(std::move(loot));

@@ -45,9 +45,10 @@ struct NpcShares
     std::vector<std::string> takers;
 };
 
-// A Pool of Radiance NPC's weight in the shares of a won fight's coins: its
-// creature record's share count (the low three bits), while it is up. Nothing
-// for a player character, a member who is down, or one with no record.
+// A Pool of Radiance or Gateway NPC's weight in the shares of a won fight's
+// coins: its creature record's share count (the low three bits), while it is
+// up. Nothing for a player character, a member who is down, or one with no
+// record.
 std::optional<unsigned> npc_share_weight(const TourHost &tour, const PartyMember &member)
 {
     constexpr std::string_view prefix = "por:MON", record_mark = "CHA:";
@@ -70,16 +71,17 @@ std::optional<unsigned> npc_share_weight(const TourHost &tour, const PartyMember
     return creature->get().stored.npc_treasure_share & share_bits;
 }
 
-// Pool of Radiance's NPCs who are up after a won fight take their shares of
-// its coins first (postcbt.pas, NpcTreasureShare): each counts its share
-// weight, every other member one share, and each kind of coin is cut into that
-// many shares. The original kept a share in a byte, so from a large pile it
-// took only the share's low byte; the whole share is taken here
+// Pool of Radiance's and Gateway's NPCs who are up after a won fight take
+// their shares of its coins first (postcbt.pas, NpcTreasureShare): each counts
+// its share weight, every other member one share, and each kind of coin is cut
+// into that many shares. The originals kept a share in a byte, so from a large
+// pile they took only the share's low byte; the whole share is taken here
 // (ORIGINAL-RULES.md, Bugs).
 NpcShares npc_shares(const TourHost &tour, const Coins &won)
 {
     NpcShares shares;
-    if (tour.game() != GoldBoxGame::pool_of_radiance)
+    if (tour.game() != GoldBoxGame::pool_of_radiance &&
+        tour.game() != GoldBoxGame::gateway_to_the_savage_frontier)
     {
         return shares;
     }
@@ -397,6 +399,23 @@ bool darkness_recovery_uses_monster_count(const EclProgram &program)
         return false;
     }
 }
+
+// The hostile creatures that got away or surrendered in the fight
+// (Gateway's ESCAPED_HOSTILES, counted by cbtacts.pas AttemptFlee,
+// combatai.pas CheckMorale and effhndlr.pas EffSurrender). Monsters still
+// waiting for room on the field never fought, and those a member's escape
+// from a maze fight left behind did not run (end_fight_by_escape).
+unsigned escaped_hostiles(const rules::Snapshot &result)
+{
+    const bool left_behind = result.escape_side.has_value();
+    return static_cast<unsigned>(std::ranges::count_if(
+        result.combatants,
+        [left_behind](const rules::CombatantView &unit)
+        {
+            const bool ran = unit.fled && unit.status != "waiting" && !left_behind;
+            return unit.side == rules::Side::opposition && (ran || unit.surrendered);
+        }));
+}
 } // namespace
 
 bool EncounterHost::resolve_combat(TourHost &tour, const rules::Snapshot &result)
@@ -669,12 +688,13 @@ bool EncounterHost::resolve_combat(TourHost &tour, const rules::Snapshot &result
                 }
             }
             // What the monsters still on the field used of their gear is gone
-            // from the loot (DIFF-1).
+            // from the loot (DIFF-1). A member charmed onto their side keeps
+            // its own gear.
             std::vector<SpentGear> spent;
             for (const auto &unit : result.combatants)
             {
-                if (unit.side == rules::Side::opposition && !unit.fled &&
-                    !unit.item_uses_left.empty())
+                if (unit.side == rules::Side::opposition && enemies.contains(unit.id) &&
+                    !unit.fled && !unit.item_uses_left.empty())
                 {
                     SpentGear gear{staged_records_.at(unit.id - 1000), {}};
                     for (const auto &[item, left] : unit.item_uses_left)
@@ -774,6 +794,15 @@ bool EncounterHost::resolve_combat(TourHost &tour, const rules::Snapshot &result
         if (tour.game() == GoldBoxGame::curse_of_the_azure_bonds)
         {
             results.push_back({tour.game_cell(ecl_fight_spares_party), 0});
+        }
+        if (tour.game() == GoldBoxGame::gateway_to_the_savage_frontier)
+        {
+            // Gateway's fight's end leaves the water (combat.pas), and its
+            // cell 4D03h counts the monsters that got away or surrendered,
+            // which the Star Mounts' dragon asks after (ECL5:18 0x9304).
+            results.push_back({EclAddress{0x4CF7}, 0});
+            results.push_back(
+                {EclAddress{0x4D03}, static_cast<std::uint16_t>(escaped_hostiles(result))});
         }
         const auto conditions =
             vga_combat_conditions(tour.game(), !fled && !duel_lost && !native_lost);
@@ -1382,7 +1411,7 @@ bool EncounterHost::fight(TourHost &tour, const EclRequest &request)
             return place < flags.size() ? flags[place] : 0U;
         };
         // Gateway fights on its overland on grass grown from the ground's
-        // class (cell 4CA1h, which nothing sets), as its
+        // class (cell 4CA1h, which the overland script sets), as its
         // BuildWildernessArena does.
         const bool gateway_outdoors =
             tour.town_resources().gateway_wilderness &&
@@ -1476,6 +1505,13 @@ bool EncounterHost::fight(TourHost &tour, const EclRequest &request)
         encounter_->escape_ends_fight =
             tour.game() == GoldBoxGame::gateway_to_the_savage_frontier &&
             tour.script_machine().variable(gateway_combat_mode) == 1;
+        // Gateway's underwater fights (cell 4CF7h), which the squid tank
+        // sets (ECL2:2 0x9174).
+        constexpr EclAddress gateway_underwater{0x4CF7};
+        if (tour.game() == GoldBoxGame::gateway_to_the_savage_frontier)
+        {
+            encounter_->underwater = tour.script_machine().variable(gateway_underwater) != 0;
+        }
         // Treasures' crystal battles, which their scripts mark by cell
         // 3Dh (gameState's crystalsActive).
         constexpr EclAddress treasures_crystals_active{0x3D};

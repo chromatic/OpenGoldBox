@@ -569,6 +569,8 @@ void RolfTourView::prepare_view()
         .connect("close_requested", presentation::guarded(this, &RolfTourView::close_sheet));
     required_node<Button>(*this, "%LeaveShop")
         .connect("pressed", presentation::guarded(this, &RolfTourView::leave_shop));
+    required_node<Button>(*this, "%Appraise")
+        .connect("pressed", presentation::guarded(this, &RolfTourView::appraise_at_shop));
     required_node<Button>(*this, "%DetectMagic")
         .connect("pressed", presentation::guarded(this, &RolfTourView::detect_treasure_magic));
     connect_solar_map();
@@ -724,6 +726,7 @@ void RolfTourView::restart()
                     presentation::path_from_godot(settings.game_folder(settings.chosen_game())),
                     presentation::path_from_godot(settings.design_folder()))));
             apply_design_difficulty();
+            apply_step_times();
             session_->campaign_party(campaign_);
         }
         else
@@ -752,6 +755,7 @@ void RolfTourView::restart()
             campaign.keep_mines_safe(settings::secret_mines_stay_safe());
             campaign.train_after_win(settings::curse_win_training());
             campaign.keep_vaults(settings::vault_folder());
+            apply_step_times();
             if (pool_of_radiance)
             {
                 use_shop_data(settings, campaign);
@@ -979,6 +983,15 @@ void RolfTourView::apply_design_difficulty()
     }
 }
 
+void RolfTourView::apply_step_times()
+{
+    if (session_)
+    {
+        const auto game = application_settings(*this).chosen_game();
+        session_->step_times({settings::step_time(game), settings::search_step_time(game)});
+    }
+}
+
 void RolfTourView::apply_settings()
 {
     if (campaign_)
@@ -998,6 +1011,7 @@ void RolfTourView::apply_settings()
     const bool showed_position = always_show_position_;
     always_show_position_ = settings::always_show_position();
     apply_design_difficulty();
+    apply_step_times();
     // The solar map's options show at once (rolf_tour_solar_map.cpp), and so
     // do the position and the area map.
     if (on_solar_map() || showed_position != always_show_position_)
@@ -1030,6 +1044,16 @@ void RolfTourView::apply_sound_volume()
 void RolfTourView::look()
 {
     movement(ExplorationCommand::look);
+}
+
+void RolfTourView::appraise_at_shop()
+{
+    if (!dax())
+    {
+        return;
+    }
+    dax_session().appraise_at_shop(session_->snapshot().continue_ticket);
+    refresh();
 }
 
 void RolfTourView::leave_shop()
@@ -2910,6 +2934,8 @@ void RolfTourView::refresh()
     fit_choice_columns();
     // A shop's filter shows in a shop, and lists everything again in the next.
     const bool in_shop = shopping && !treasure;
+    // Gateway's shops appraise gems and jewelry (money.pas, AppraiseMenu).
+    required_node<Button>(*this, "%Appraise").set_visible(in_shop && dax() && dax()->appraises());
     required_node<Control>(*this, "%FilterLabel").set_visible(in_shop);
     required_node<Control>(*this, "%ShopFilter").set_visible(in_shop);
     if (!in_shop && shop_filter_ != all_items_filter)

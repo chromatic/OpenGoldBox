@@ -7,6 +7,7 @@
 #include "opengold/campaign_party.h"
 #include "opengold/exploration_view.h"
 
+#include <chrono>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -59,6 +60,16 @@ struct ShipCombatCall
 struct GameClock
 {
     unsigned year{}, month{1}, day{1}, hour{}, minute{};
+};
+
+// How long a forward step on a dungeon or town map takes, and a step in Search
+// mode. The defaults are every Gold Box original's and Unlimited Adventures':
+// a minute, ten searching (explore.pas MovePartyForward3D, AdvanceTime(1, 1)
+// or (1, 2); move.c, clock_advance). The Options screen sets each game's.
+struct StepTimes
+{
+    std::chrono::seconds step{std::chrono::minutes{1}};
+    std::chrono::seconds searching{std::chrono::minutes{10}};
 };
 
 // A script took coins the payer lacked and the purse made change.

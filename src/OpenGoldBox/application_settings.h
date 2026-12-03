@@ -5,6 +5,8 @@
 #include "opengold/ua_design.h"
 #include <godot_cpp/variant/string.hpp>
 #include <godot_cpp/variant/packed_string_array.hpp>
+#include <array>
+#include <chrono>
 #include <filesystem>
 #include <map>
 #include <optional>
@@ -76,6 +78,18 @@ bool save_darkness_gazes(bool played);
 // dangerous again, as in the original.
 bool secret_mines_stay_safe();
 bool save_secret_mines_stay_safe(bool safe);
+// [ghouls_spare_elves] GATEWAY: "on" spares elves a ghoul's paralyzing touch
+// in Gateway to the Savage Frontier, the AD&D 2nd edition rule; otherwise its
+// ghouls paralyze elves too, as in the original
+// (rules::RulesModule::spare_elves_from_ghouls).
+bool gateway_ghouls_spare_elves();
+bool save_gateway_ghouls_spare_elves(bool spared);
+// [stone_golem_plus_two] GATEWAY: "on" lets only a weapon of +2 or better
+// harm Gateway to the Savage Frontier's stone golem; otherwise any magic
+// weapon does, as in the original
+// (rules::RulesModule::harm_stone_golem_only_by_plus_two).
+bool gateway_stone_golem_needs_plus_two();
+bool save_gateway_stone_golem_needs_plus_two(bool needed);
 // [win_training] CURSE: "off" wins Curse at once as Tyranthraxus falls;
 // otherwise, as the original does, its training hall opens for every class
 // once the closing story is read, and the game is won as the party leaves it.
@@ -116,6 +130,15 @@ bool save_original_movement(opengold::GoldBoxGame game, bool on);
 // (rules::RulesModule::forget_spells_past_worn_slots).
 bool ring_spells_forgotten(opengold::GoldBoxGame game);
 bool save_ring_spells_forgotten(opengold::GoldBoxGame game, bool forgotten);
+// [step_time] and [search_step_time], by game folder: how long a step takes,
+// and a step in Search mode, in seconds, one of the choices below. Unset or
+// any other value, the original's (opengold::por::StepTimes).
+inline constexpr std::array<int, 5> step_time_choices{6, 60, 120, 300, 600};
+inline constexpr std::array<int, 4> search_step_time_choices{60, 600, 1200, 1800};
+[[nodiscard]] std::chrono::seconds step_time(opengold::GoldBoxGame game);
+[[nodiscard]] std::chrono::seconds search_step_time(opengold::GoldBoxGame game);
+bool save_step_time(opengold::GoldBoxGame game, std::chrono::seconds time);
+bool save_search_step_time(opengold::GoldBoxGame game, std::chrono::seconds time);
 // [party_spell_ai]: the player's limits on the area spells a computer-run
 // party member casts under the original rules (rules::AreaSpellLimits), the
 // same for every game. death_limit, hurt_share, hurt_chance and

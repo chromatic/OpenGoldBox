@@ -90,7 +90,16 @@ census pads each set to the three slots' symbol space, as for *Secret*.
 
 The creature record is *Curse*'s again: 422 bytes, with the same fields at the
 same places ([curse.md](curse.md)); byte 331 holds the creature's type flags. `decode_character(bytes, game)` reads it with
-*Curse*'s decoder.
+*Curse*'s decoder, and byte 331 besides: its bit 8 marks a ranger's foes
+(its fire and hill giants, ettin, scrag, trolls, one of its ogres and its
+stone golem), which a ranger strikes for its level more, near or far.
+
+Two options of the Options screen change two creatures from the original,
+both off by default ([CONFIGURATION.md](../CONFIGURATION.md)): Gateway's
+ghouls spares elves a ghoul's paralyzing touch, the AD&D 2nd edition rule
+(the original's ghoul paralyzes elves too), and Gateway's stone golem lets
+only a weapon of +2 or better harm the golem (the original's takes harm from
+any magic weapon).
 
 ## Items
 
@@ -115,6 +124,81 @@ portrait frame). 401Bh rereads the wall and event of the party's cell, where
 *Curse* had 4019h. Three are new: 880Ah waits for Enter, 880Dh asks Yes or
 No and sets the comparison, and 8810h changes the current character's coins
 up into larger ones.
+
+Other commands as Gateway's engine has them (its eclvm.pas):
+
+- ECL CLOCK passes its amount of its clock unit: 0 six seconds, 1 a minute,
+  2 ten minutes, 3 an hour, 4 a day (GameTime.AdvanceTime), and effects run
+  out with the time. The overland's steps off a map's edge (ECL6:21 0x82DB)
+  and the voyages (ECL4:8, 10, 11, 12) pass 12 hours; the drift from the
+  Kraken headquarters to Neverwinter two days (ECL4:13 0x8766).
+- SPELL only finds who has the spell memorized: the place in the member's
+  spells, or 255 for no one, and the member. The script spends the spell
+  itself where it should: the squid tank's water clears each fire spell, one
+  a question, until none is left (ECL2:2 0x9263). At Ascore's locked door
+  Knock opens it and stays memorized (ECL6:20 0x8549).
+- PROGRAM 3 ends the game as a party's defeat does (its partyDefeated):
+  giving the four statuettes to Sundabar's fountain (ECL5:19 0x8FCE) shows
+  the journal's entry 60 and then the defeat, with only a saved game to load.
+- Cell 4CF7h puts a fight under water: the squid tank's (ECL2:2 0x9174).
+  There no one, party or monster, shoots or throws a weapon, the computer's
+  fighters ready their melee weapons, and a Fireball, a Necklace of
+  Missiles' too, does nothing ("Nothing happens."). Moves are not slowed, as
+  they are in *Dark Queen*'s water. The fight's end leaves the water.
+- Cell 4D03h counts the monsters that got away or surrendered in the last
+  fight. One of the Star Mounts' two dragons that fled or gave up is found
+  on the cliff's edge and falls to the rocks (ECL5:18 0x9304).
+
+DIVIDE leaves its remainder in 7F3Fh, as in every game after *Pool of
+Radiance*. The scripts lean on it: leaving a building, shop or inn, they turn
+the party round by (facing + 2) DIVIDE 4, step it out and turn it back
+(ECL2:3 0x82EE and the other towns' like it), so the party stands a square
+outside the door, facing it. OpenGoldBox's own step out of a shop
+([DEVIATIONS](../DEVIATIONS.md)) is left out where the script has already
+moved the party. Silverymoon's script reckons the day of the week by the
+remainder (ECL2:4 0x9BDE), and Neverwinter's smith counts the days to the
+Sword of Stonecutting by it (ECL3:6 0x89E9).
+
+## Items, shops and treasure
+
+What the player sees (2026-12-02):
+
+- **Item names.** *Gateway* keeps *Pool of Radiance*'s item type numbers but
+  adds types Pool never named (the staff sling, 101; the silver mirror, 71)
+  and names every item by its own words (`charhlp.pas`, PrintItemString).
+  So every item, magic or not, is named by the item words of `GAME.EXE`, in
+  shops, treasure and monsters' gear (`names_every_item`): "Staff Sling",
+  "Splint Mail", "Holy Water vial", where the lists showed "Item type 101" and
+  Pool's type names.
+- **List order.** TREASURE puts each item at the head of its list
+  (`eclvm.pas`, EclTreasure), so a treasure and a shop show their list last
+  item first: a weapon shop starts with the battle axe and ends with the
+  staff sling.
+- **Treasure waiting for a fight.** A TREASURE's items wait in its list for
+  the next COMBAT, and a later TREASURE adds its own in front of them, its
+  money replacing the first's (`eclvm.pas`, EclTreasure): Ascore's
+  magic-user's bracers (ECL6:20 0x970E), which no fight follows, come with
+  the next fight's treasure.
+- **Prices.** A shop's script sets its price level in cell 7F6Dh, as
+  *Curse*'s and *Secret*'s do: 1, 2, 4 and 8 a sixteenth to a half of the
+  value, 20h, 40h and 80h twice to eight times, any other the value. Lars
+  Noneck in Tuern (ECL4:10 0x882C) asks twice. An item worth nothing (a
+  sling, a javelin, darts) costs 1 gp before the scaling (`shop.pas`).
+- **Appraise.** Every shop has an Appraise button and every temple an
+  *Appraise gems and jewelry* choice (`money.pas`, AppraiseMenu; `temple.pas`).
+  The menu counts the party's gems and jewelry; each one appraised leaves the
+  purse and is valued then, a gem at 10, 50, 100, 500, 1,000 or 5,000 gp on
+  a d100, a piece of jewelry at 100 to 11,999. It is sold for a fifth of its
+  value in platinum, or kept by the selected member as an item named "Gem" or
+  "Jewelry" (type 70), worth its value and weighing a coin, when the member
+  can carry one more item.
+- **FIND ITEM and DESTROY ITEMS** look for an item of the type with the three
+  name words the script gives (Scripts, above): Lhyssich asks for meteorite
+  ore, a type 70 like a necklace or a kept gem, and takes only the ore; the
+  Silverymoon festival's Banite asks for Banite robes.
+- **Monster loot.** The giants' boulders (types 87 to 89) and the manticore's
+  tail spines (98) are never left after a fight (`postcbt.pas`,
+  DetermineLootExp).
 
 ## Modify Character
 
@@ -182,8 +266,8 @@ host, each as Gateway's engine has it:
 - The record a script reads shows the Dexterity (byte 17h), which the Kraken
   cell's grating rolls a climb against (ECL2:2 0x8798), as well as *Curse*'s
   Intelligence and gender.
-- SPELL asks for any memorized spell: the squid tank's water ruins each fire
-  spell, one a question, until none is left (ECL2:2 0x9263).
+- SPELL asks for any memorized spell (Scripts): the squid tank's water ruins
+  each fire spell, one a question, until none is left (ECL2:2 0x9263).
 - A companion whose record marks two items readied in one place (Brinshaar,
   ECL3:9) wears the first; the other stays packed.
 - Many events look at the party's facing, which the scripts read from 03B2h:
@@ -198,9 +282,9 @@ host, each as Gateway's engine has it:
 - Look takes ten minutes, as the map menu's L does (AdvanceTime(1, 2)), in
   every game since (ORIGINAL-RULES.md, Decisions): the
   cluebook has the party look about in the Pearl Chest's room (event 125)
-  until its guards come 30 minutes after the landing. A step takes six
-  seconds, ten minutes more in search mode, so the route races there out of
-  search mode.
+  until its guards come 30 minutes after the landing. A step takes a
+  minute, ten in search mode (explore.pas, MovePartyForward3D), so the route
+  races there out of search mode.
 - Effect 84 is the charming gaze in Pool of Radiance only. In *Curse* and
   Gateway it is a shambling mound's absorbing of electricity (their
   effhndlr.pas), which charmed the party at the foot of the Star Mounts.
@@ -210,6 +294,40 @@ host, each as Gateway's engine has it:
   side it ran off (cbtacts.pas, AttemptFlee; postcbt.pas), which the script
   reads to choose the next part of the maze (`rules::Encounter::escape_ends_fight`,
   `Snapshot::escape_side`).
+
+## Companions and the camp
+
+What the player sees, as Gateway's engine has it (2026-12-02):
+
+- A companion joins as its record stands, with the record's experience and
+  Hit Points (`saveload.pas`, AddCreatureToParty): Krevish with 3,005
+  experience, Erek with 5,792, Brinshaar with 22,575, Rishpal with 6,108,
+  Jagaerda with 8,195 and Muthtur with 14,379.
+- A script names a member by its place in the party's list, the player
+  characters and then the companions (`eclvm.pas`, EclLoadCharacter;
+  `RolfTourSession::script_member_slot`), so a party of fewer than six
+  player characters still meets every companion's scenes: Krevish leaves
+  when he is down after a fight (ECL2:1 0x9D5F), and the scans for Erek,
+  Brinshaar, Jagaerda, Rishpal and Muthtur find them. The member's place
+  the record shows (2B1h) and the caster SPELL names count the same way.
+- The record a script reads (`eclmenu.pas`, SpecialReadZ1) holds the eight
+  thief skills from A5h, the class levels from C9h (magic-user, cleric,
+  thief, fighter, monk, druid, paladin, ranger, an earlier class's added
+  while it counts again) and the status at 100h: 1 for a member who can act,
+  80h for one who is down, dead or stone. So a thief's Find/Remove Traps
+  finds each map's secret passages in search mode (ECL2:1 0x9C25), its Open
+  Locks opens Ascore's chest (ECL6:20 0x86B4), its level helps it climb the
+  Kraken cell's grating (ECL2:2 0x879F), and Krevish and Brinshaar leave
+  when they are down (ECL2:1 0x9D5F, ECL3:9 0x9B6B).
+- After a won fight each companion who is up takes its record's shares of
+  the coins (byte 248, its low three bits) before the party, and the game
+  says so (`postcbt.pas`, NpcTreasureShare).
+- The camp offers Fix ([ORIGINAL-RULES.md](../ORIGINAL-RULES.md), *Gateway*'s
+  camp's Fix); a party missing no Hit Points is told it has nothing to fix.
+- The camp names the Ring of Reversal (cell 4C21h) and each statuette the
+  party holds (4C27h: the east's, the west's, the north's and the south's),
+  and once the mission is done (4D02h) says so instead (`camp.pas`,
+  CampMainMenu).
 
 ## The ending
 
@@ -277,8 +395,8 @@ What else the overland changes, as the original has it:
   without; monsters stand 2 squares off, and Parley replaces Advance.
 - Fights there are on grass (its BuildWildernessArena): a river with fords
   by chance on rough ground, trees one or two squares tall, and scattered
-  features, by the class bits of the ground (cell 4CA1h, which nothing sets,
-  so class 0). The terrains (each one's movement cost and `WILDCOM` tile) and
+  features, by the class bits of the ground (cell 4CA1h, which the overland
+  script sets before each fight from its table of terrains, ECL6:21 0x8B62). The terrains (each one's movement cost and `WILDCOM` tile) and
   the 32 grounds' classes are read from the unpacked `GAME.EXE`
   (`gateway_wilderness`). In the original a step onto a terrain costs its
   movement cost, 4 to wade the river (`cbtacts.pas` `CombatMoveCreature`),
@@ -297,6 +415,10 @@ rewards, equipment, healing, flags, positions, time and combat victories.
 The fresh full route passes in 135.22s: 67 actual encounters resolved, zero
 retained defeats and the actual Ascore winning event. Evidence is recorded in
 [PLAYABILITY.md](../PLAYABILITY.md).
+
+Since Krevish takes his shares of each won fight's coins (2026-12-02), the
+purse no longer trains everyone at Gundbarg's hall: the route trains the
+clerics first there, then the magic-user, the fighters and Krevish.
 
 Physical travel exposed a movement bug hidden by the older diagnostic's
 placements. On entering the overland, `4CF6` could retain a blocked town
@@ -322,6 +444,24 @@ win; after actual Continue, the script dismisses Krevish and returns the six
 PCs to Yartar. That normal post-ending save reencodes byte-identically. The
 later winner-availability feature must retain the roster present at the win,
 before these scripted departures.
+
+Travel changed on 2026-12-02, when DIVIDE began leaving its remainder. The
+overland's step check turns the party round, steps it back and turns it
+again (ECL6:21 0x82DB); without the remainder it left the party facing north
+and stepped it two squares unchecked, over rivers, mountains and the
+overland's barriers, and the route's overland steps were written around
+that. Now a step goes one square, through an open way only, and no deep
+water passes on foot. The route therefore goes as the cluebook has it: by
+boat from Nesme to Silverymoon and from Silverymoon to Everlund; across the
+Dessarin by the bridge south of Yartar; into Neverwinter from the south and
+Llorkh from the west; up and back down the Delimbiyr Vale through Loudwater;
+into Sundabar from the east and out by its east gate, the gate to Ascore.
+The earned walker plans each overland leg around the barriers, deep water
+and mountains (`gateway_overland_blocks`). In Loudwater Vaalgamon's roadblock
+holds the main street; the route goes round it by the north streets, fighting
+the three patrols there one at a time, as the cluebook bids; coming back,
+it leaves the taverns' room by the west exit. With a step taking the
+original's minute (2026-12-02) the earned ending wins again with no defeats.
 
 ## The walk
 
@@ -367,6 +507,32 @@ music, in a later build that divides the song's tempo by 84 to time its notes
 The layout is in [later-sound.md](later-sound.md); `decode_music_bank`
 reads the bank.
 
+## The user's changes to the original (2026-12-02)
+
+Departures the user chose after the cluebook audit, each in
+[DEVIATIONS.md](../DEVIATIONS.md). The scripts' bytes stay the original's:
+OpenGoldBox reads the changed operands where each script loads
+(`mend_gateway_scripts`), and changes the item records as their lists load
+(`mend_gateway_items`).
+
+- The Elven Long Sword +2 vs Undead from Ascore's mirror-room pit strikes
+  the undead as a +2 (1 better to hit, 1 more damage) and anything else as
+  the +1 its record holds.
+- Ascore's Zhentarim magic-user's AC 4 Bracers give AC 4, not the
+  original's AC 6.
+- Ascore's trapped chest is disarmed when its roll of 0 to 100 comes under
+  the member's Open Locks; at or above it the trap springs. A member
+  without the skill always springs it.
+- At Loudwater, once all six patrols are beaten, Vaalgamon's main force is
+  counted as none left: at the bridge he sneers, rides away, no one stays
+  to fight, and Rishpal surrenders. Before that his force and manticores
+  are counted as the original counts them.
+- A rest interrupted by scrags at Purple Rocks is a fight with the two or
+  three scrags it shows.
+- The Garden Society man in Neverwinter gives a Long Bow +1, and Luskan's
+  fortress's tribute is a Light Crossbow +1, where the original gave 20
+  arrows +1 each, which OpenGoldBox has no use for.
+
 ## Bugs
 
 OpenGoldBox's own bugs found in *Gateway* and fixed (the original's are in
@@ -376,6 +542,14 @@ OpenGoldBox's own bugs found in *Gateway* and fixed (the original's are in
 |---|---|
 | The effects *Gateway* numbers as *Curse* does were all played by *Curse*'s rules, where nine of them differ: the shambling mound's engulfing, the owlbear's hug and squeeze, a held creature's casting, the petrifying gaze's reach, the giant slug's acid, the hits poison and paralysis ride, holy water against the mummy and the fight's start (2026-11-15) | Each by *Gateway*'s own rules ([ORIGINAL-RULES.md](../ORIGINAL-RULES.md), *Gateway*'s alike-numbered effects) |
 | *Gateway*'s own effects (126, 148 to 159 and 161) did nothing: its stirges, squids and harpies only struck, and its black dragon never surrendered (2026-11-15) | They play ([ORIGINAL-RULES.md](../ORIGINAL-RULES.md), *Gateway*'s own effects) |
+| FIND ITEM and DESTROY ITEMS read only the item type: any type 70 item counted as Lhyssich's meteorite ore, and bringing it took every type 70 item the party carried (2026-12-02) | They match the name words too, and DESTROY ITEMS takes the first match (Items, shops and treasure) |
+| Plain items were named by *Pool of Radiance*'s type names: shops sold "Item type 101", "Item type 86" (2026-12-02) | Named by *Gateway*'s words (Items, shops and treasure) |
+| Shops ignored the price level in cell 7F6Dh and sold items worth nothing for nothing; lists showed in file order (2026-12-02) | Priced and ordered as the original (Items, shops and treasure) |
+| Gems and jewelry could never be appraised or sold (2026-12-02) | Shops and temples appraise (Items, shops and treasure) |
+| Boulders and manticore spines were left as loot (2026-12-02) | Never left (Items, shops and treasure) |
+| Three effects *Gateway* shares with *Pool of Radiance* went by *Curse*'s numbers and did nothing: the wild boar never fought on after falling (99), the Ascorian mummy took poison and paralysis (111) and holy water hurt the undead no more than water (117); the efreeti's 1 less fire a die (113) was not read (2026-12-02) | The boar gets back up for 1d4+1 rounds, the mummy shrugs off poison, paralysis and stinking clouds, holy water burns the undead for 1d6+1 and fire harms the efreeti 1 less a die, never below 1 a die |
+| A ranger struck harder only creatures of type 1 named as giants (an ogre or troll), not *Gateway*'s fire and hill giants, ettin, scrag or stone golem (2026-12-02) | The creatures its record's byte 331 flags (bit 8), near or far, as its EffRangerDamageBonus |
+| The hell hound's breath was fire and breath, so proof against breath turned it aside (2026-12-02) | Fire alone, as its EffBreatheFireAdjacent |
 | Lightning Bolt ran *Pool of Radiance*'s bolt of 8 squares, reaching 4 squares and 1 a level, in every game (2026-11-15) | *Gateway*'s: 7 squares, reaching 4 and 1 a level ([ORIGINAL-RULES.md](../ORIGINAL-RULES.md), Lightning Bolt by game) |
 
 ## The vault

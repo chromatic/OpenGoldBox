@@ -1411,6 +1411,24 @@ class CombatRules
         (void)on;
     }
 
+    // Whether later fights spare elves from a ghoul's paralyzing touch, the
+    // AD&D 2nd edition rule (Gateway to the Savage Frontier's option, off by
+    // default: its original's ghouls paralyze elves too). A module without
+    // such ghouls has nothing to change.
+    virtual void spare_elves_from_ghouls(bool on)
+    {
+        (void)on;
+    }
+
+    // Whether in later fights only a weapon of +2 or better harms the stone
+    // golem (Gateway to the Savage Frontier's option, off by default: its
+    // original's golem takes harm from any magic weapon). A module without
+    // that golem has nothing to change.
+    virtual void harm_stone_golem_only_by_plus_two(bool on)
+    {
+        (void)on;
+    }
+
     // The player's limits on the area spells a computer-run party member
     // casts in later fights (the Options screen's Party area spells). A
     // module whose computer does not weigh area spells has nothing to change.
@@ -1916,12 +1934,25 @@ class RestRules
 
     // A script turns the member to stone (Pool of Radiance's status 87h,
     // which Valjevo Castle's trap door writes): a statue until Stone to
-    // Flesh. The SRD rules give the scripts no petrification save to roll, so
-    // no script stones one of their members, and by default nothing changes.
+    // Flesh, or under the SRD rules Petrified until Greater Restoration. By
+    // default nothing changes.
     virtual void turn_to_stone(VitalState &state, const CharacterSheet &sheet) const
     {
         (void)state;
         (void)sheet;
+    }
+
+    // What the member, with its readied `gear`, adds to a saving throw of
+    // this ability out of a fight, which a script's own d20 is read against
+    // (the SRD rules); none for rules whose saves are numbers of their own.
+    [[nodiscard]] virtual std::optional<int> saving_throw_bonus(const CharacterSheet &sheet,
+                                                                std::span<const std::string> gear,
+                                                                Ability ability) const
+    {
+        (void)sheet;
+        (void)gear;
+        (void)ability;
+        return std::nullopt;
     }
     // The current Hit Point maximum, which a lasting effect such as Aid raises
     // above the sheet's.

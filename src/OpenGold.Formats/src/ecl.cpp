@@ -1,4 +1,5 @@
 #include "opengold/ecl.h"
+#include <algorithm>
 #include <deque>
 #include <span>
 #include <map>
@@ -449,6 +450,19 @@ EclProgram EclProgram::with_operand_overrides(std::vector<EclOperandOverride> ov
     auto changed = *this;
     changed.overrides_.insert(changed.overrides_.end(), overrides.begin(), overrides.end());
     return changed;
+}
+
+EclProgram EclProgram::with_floored_subtractions(std::vector<std::uint16_t> addresses) const
+{
+    auto changed = *this;
+    changed.floored_subtractions_.insert(changed.floored_subtractions_.end(), addresses.begin(),
+                                         addresses.end());
+    return changed;
+}
+
+bool EclProgram::floors_at_zero(std::uint32_t address) const noexcept
+{
+    return std::ranges::find(floored_subtractions_, address) != floored_subtractions_.end();
 }
 
 EclProgram EclProgram::decode(std::span<const std::uint8_t> bytes, std::string_view source,

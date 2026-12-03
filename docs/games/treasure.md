@@ -756,6 +756,16 @@ the first try. A fresh chain from a newly banked Gateway
 winners save (`.ogs`) wins: Treasure **146 fights, zero defeats in 2342s**
 (Linux).
 
+*Re-tuned 2026-12-02.* A shop no longer steps the party out a second time
+when its script has already walked it out (the Way Inn's Limantour
+Saddlery and Mirabar's weapon shop do), and that second step had carried the
+route through walls. At the Way Inn the barracks (13,7) is now reached
+through the right-side guard room (11,4), cleared first. In Mirabar, whose
+guards break every camp in the streets (ECL1:30 0x8261), the party pays for
+the night at the inn south of the council (7,12) and memorizes there what the
+council needs, as a player would. The chain wins again: Treasure **158
+fights, zero defeats**.
+
 The Gateway setup is a required fixture; no resume or forced combat settings
 are needed. Exact checks, limitations, final logs and the four exposed engine
 corrections are recorded in [PLAYABILITY.md](../PLAYABILITY.md#treasure-earned-imported-campaign).

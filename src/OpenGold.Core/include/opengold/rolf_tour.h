@@ -29,6 +29,7 @@
 #include "opengold/town_service_host.h"
 #include "opengold/hall_service.h"
 #include "opengold/temple_service.h"
+#include "opengold/appraisal_service.h"
 #include "opengold/vault_service.h"
 #include "opengold/shop_service.h"
 #include "opengold/treasure_service.h"
@@ -160,6 +161,9 @@ class RolfTourSession final : private TourHost
     // closing story is read, and the game is won as the party leaves it;
     // false wins the game at once.
     void train_after_win(bool on) noexcept;
+    // How long a step takes, and a step searching, from the game's settings;
+    // StepTimes' defaults are the original's. It applies from the next step.
+    void step_times(StepTimes times) noexcept;
     // The folder where Secret's vault, one for all its saved games, is
     // written (VaultService). It applies from the next visit to a vault on.
     void keep_vaults(std::filesystem::path vault_folder);
@@ -175,6 +179,12 @@ class RolfTourSession final : private TourHost
     bool input(std::uint64_t ticket, std::string_view value);
     bool buy(std::uint64_t ticket, std::size_t item);
     bool leave_shop(std::uint64_t ticket);
+    // Whether the game's shops and temples appraise gems and jewelry
+    // (Gateway's; AppraisalService).
+    [[nodiscard]] bool appraises() const noexcept;
+    // In a shop that appraises: the appraisal menu opens, and the shop
+    // returns when the party is done.
+    bool appraise_at_shop(std::uint64_t ticket);
     // At a treasure: the selected member takes the pile's `item`. False, with
     // the reason in the diagnostic, when the member can carry no more.
     bool take_treasure(std::uint64_t ticket, std::size_t item);
@@ -235,12 +245,14 @@ class RolfTourSession final : private TourHost
     // camp now.
     bool open_camp();
     // Treasures' and Secret's camp menus' Fix and Crown, and the crystals
-    // Treasures' camp shows (VgaHost::camp_offers_fix).
+    // Treasures' camp shows (VgaHost::camp_offers_fix), and the quest items
+    // Gateway's names (VgaHost::gateway_camp_quest).
     [[nodiscard]] bool camp_offers_fix() const;
     bool camp_fix();
     [[nodiscard]] bool camp_offers_crown() const;
     bool camp_crown();
     [[nodiscard]] unsigned camp_crystals() const;
+    [[nodiscard]] GatewayCampQuest gateway_camp_quest() const;
     // The party leaves a camp a script offered without resting. In Curse's
     // wilderness its menu returns, as the original runs the script again.
     void decline_camp();
@@ -437,6 +449,7 @@ class RolfTourSession final : private TourHost
     // The town services, each the session's to forward to.
     HallService hall_service_;
     TempleService temple_service_;
+    AppraisalService appraisal_service_;
     VaultService vault_service_;
     ShopService shop_service_;
     TreasureService treasure_service_;
@@ -469,6 +482,7 @@ class RolfTourSession final : private TourHost
     // closing story waits on Continue before it opens.
     bool trains_after_win_ = true;
     bool win_training_pending_{};
+    StepTimes step_times_;
     std::filesystem::path vault_folder_;
     std::optional<Image> picture_;
     std::optional<unsigned> picture_animation_id_; // The PIC record picture_ begins.
@@ -577,6 +591,13 @@ class RolfTourSession final : private TourHost
     void configure_town();
     // Secret's own cells of the member at `slot` added to its record `reply`.
     void add_secret_record(PartySlot slot, EclHostReply &reply) const;
+    // The member a script's LOAD CHARACTER `index` names, and back. Gateway's
+    // original walks its creature list, the player characters and then the
+    // companions (eclvm.pas, EclLoadCharacter), so its n-th entry is the n-th
+    // occupied place and an index past the last names no one (the empty
+    // place 8); the other games' indexes are the places themselves.
+    [[nodiscard]] PartySlot script_member_slot(unsigned index) const;
+    [[nodiscard]] unsigned script_member_index(PartySlot slot) const;
     // Where Secret's throne room on mine level 6 goes on after `request`
     // so that only the Ring of Tyr frees Vala; none to go on as written.
     [[nodiscard]] std::optional<std::uint32_t> vala_cage_detour(const EclRequest &request) const;

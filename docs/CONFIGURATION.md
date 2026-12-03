@@ -45,6 +45,12 @@ DARKNESS="off"
 [mines_stay_safe]
 SECRET="off"
 
+[ghouls_spare_elves]
+GATEWAY="off"
+
+[stone_golem_plus_two]
+GATEWAY="off"
+
 [command_every_round]
 buck-rogers-countdown-to-doomsday="off"
 
@@ -68,6 +74,12 @@ CURSE="on"
 
 [win_training]
 CURSE="on"
+
+[step_time]
+CURSE=60
+
+[search_step_time]
+CURSE=600
 
 [party_spell_ai]
 death_limit=5
@@ -147,7 +159,7 @@ files receive the default. See
 
 The in-game menu's **Options** screen (Escape) sets these settings and writes
 them at once: under Gameplay `difficulty`, `encounter_challenge`, the
-`[gear]` section, `keep_quick`, `combat_speed`, `always_show_position`, `[original_shops]`, `[darkness_gazes]`, `[original_movement]`, `[ring_spells]`, `[win_training]`, `[mines_stay_safe]`, the ship-combat
+`[gear]` section, `keep_quick`, `combat_speed`, `always_show_position`, `[original_shops]`, `[darkness_gazes]`, `[original_movement]`, `[ring_spells]`, `[win_training]`, `[step_time]`, `[search_step_time]`, `[mines_stay_safe]`, `[ghouls_spare_elves]`, `[stone_golem_plus_two]`, the ship-combat
 and solar-map options, `[design_difficulty]` and the `[monsters]` section below; under Interface `language`, which takes effect the
 next time the game starts, `combat_zoom`, read when a fight opens, the
 `[art]` section below, which takes effect at once, and `[sound]`.
@@ -235,6 +247,25 @@ again ([games/secret.md](games/secret.md), The ending). `off`, the default,
 also used for any value but `on`, plays that, as the original. `on` keeps
 them safe, as the cluebook says. It takes effect at the party's next step.
 
+`[ghouls_spare_elves] GATEWAY` is the Options screen's Gateway's ghouls (the
+user, 2026-12-02). *Gateway to the Savage Frontier*'s ghoul paralyzes with
+the hit its giant snake has (its effect 67), elves too. `off`, the default,
+also used for any value but `on`, plays that, as the original. `on` spares
+elves the ghoul's touch, the AD&D 2nd edition rule; half-elves and the giant
+snake's bite are as they were. Only *Gateway* has it: *Pool of Radiance*'s
+ghouls spare elves already, as do the Krynn games' and the kit's, *Curse*
+has no ghouls, and *Secret*'s and the 256-color games' paralyzing touches
+are effects of their own. The combat screen reads it when a fight starts
+(`rules::RulesModule::spare_elves_from_ghouls`).
+
+`[stone_golem_plus_two] GATEWAY` is the Options screen's Gateway's stone golem
+(the user, 2026-12-02). *Gateway*'s stone golem record takes harm from any
+magic weapon (its effect 119, as its margoyle). `off`, the default, also used
+for any value but `on`, plays that, as the original. `on` lets only a weapon
+of +2 or better harm it, as the cluebook describes it; it gains no proof
+against spells. The combat screen reads it when a fight starts
+(`rules::RulesModule::harm_stone_golem_only_by_plus_two`).
+
 The vaults have no setting (the user, 2026-12-02: vaults only as the
 originals have them). Each is kept as its original keeps it
 ([games/secret.md](games/secret.md), The vault): *Secret of the Silver
@@ -315,6 +346,18 @@ once Tyranthraxus falls and the closing story is read, as the original's
 win does; the game is won and the winning party saved as the party leaves
 it. `off` wins and saves at once ([DEVIATIONS.md](DEVIATIONS.md)). The game
 takes it as a game starts or loads and as the Options screen closes.
+
+`[step_time]` and `[search_step_time]`, by game folder, are the Options
+screen's Step time and Searching step time (the user, 2026-12-02), shown for
+every game: how long a step forward in a dungeon or a town takes, and a step
+in Search mode, in seconds. Step time is one of 6, 60 (the default), 120, 300
+and 600; Searching step time one of 60, 600 (the default), 1200 and 1800. The
+defaults are every original's, *Unlimited Adventures* included: a minute, ten
+searching (each game's explore.pas, MovePartyForward3D, AdvanceTime(1, 1) or
+(1, 2); the kit's move.c). Unset or any other value plays the default. A step
+on a wilderness map keeps its game's own time. The game takes them as a game
+starts or loads and whenever the Options screen closes
+(`por::StepTimes`).
 
 `[party_spell_ai]` is the Options screen's Party area spells (the user,
 2026-11-21), shown under the original rules but for a Buck Rogers game, the

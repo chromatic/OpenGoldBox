@@ -510,6 +510,7 @@ void RolfTourView::restore_campaign(std::shared_ptr<CampaignParty> party,
     campaign.keep_mines_safe(settings::secret_mines_stay_safe());
     campaign.train_after_win(settings::curse_win_training());
     campaign.keep_vaults(settings::vault_folder());
+    apply_step_times();
     // OpenGoldBox's shops and companions are Pool of Radiance's, as a new
     // campaign's are.
     if (application_settings(*this).chosen_game() == GoldBoxGame::pool_of_radiance)
@@ -548,6 +549,7 @@ void RolfTourView::restore_design(std::shared_ptr<CampaignParty> party,
     campaign_ = std::move(party);
     session_ = std::move(design);
     apply_design_difficulty();
+    apply_step_times();
     forget_monster_picture();
     shown_revision_ = 0;
     rendered_pose_.reset();
