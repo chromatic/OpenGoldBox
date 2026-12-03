@@ -1,6 +1,8 @@
 # Every event of the Slums through the game's town screen, from the saves
 # opengold_expedition_tests writes one step from each event's squares
 # (FIXTURES/slums-events, a sample). Godot's user data goes to WORK.
+# Each event's first two saves take every choice. The goblins' many squares
+# otherwise repeat the same Parley, Wait, and Flee chains.
 include("${CMAKE_CURRENT_LIST_DIR}/find_games.cmake")
 if(NOT DEFINED game_folder_POOLRAD)
     message("Skipped: Pool of Radiance's files are not here")
@@ -21,7 +23,7 @@ execute_process(
     COMMAND "${CMAKE_COMMAND}" "-DGODOT=${GODOT}" "-DPROJECT=${PROJECT}"
     "-DSCRIPT=${CMAKE_CURRENT_LIST_DIR}/area_events_tests.gd"
     "-DEXPECTED=Events passed" -DTEST_TIMEOUT=900
-    "-DARGS=--fixed-seed;--fixtures=${FIXTURES}/slums-events;--finish-fights;--words=OHLO,XYZZY;--shards=${SHARDS};--shard=${SHARD};--costs=${CMAKE_CURRENT_LIST_DIR}/event-costs/slums.txt"
+    "-DARGS=--fixed-seed;--fixtures=${FIXTURES}/slums-events;--finish-fights;--full-branches=2;--words=OHLO,XYZZY;--shards=${SHARDS};--shard=${SHARD};--costs=${CMAKE_CURRENT_LIST_DIR}/event-costs/slums.txt"
     -P "${CMAKE_CURRENT_LIST_DIR}/run_godot_test.cmake"
     RESULT_VARIABLE result)
 if(NOT result STREQUAL "0")
