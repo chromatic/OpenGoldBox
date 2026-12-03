@@ -1,6 +1,5 @@
-extends SceneTree
+extends "save_fixture.gd"
 
-var saved_files := {}
 
 # Checkpoint bodies in the current combat format (77) for content creatures, which
 # carry no character profile. Five class resources keep a count for each of the
@@ -37,25 +36,6 @@ const TRANSIT_BODY := "6 3\n1 1 1 1 1 1 0 0 0 0 0 0 1 1 1 1 1 1 0 \n" \
 func _initialize() -> void:
     call_deferred("run_checks")
 
-func restore_files() -> void:
-    for path in saved_files:
-        if saved_files[path] == null:
-            if FileAccess.file_exists(path):
-                DirAccess.remove_absolute(path)
-        else:
-            var file := FileAccess.open(path, FileAccess.WRITE)
-            if file:
-                file.store_buffer(saved_files[path])
-                file.close()
-    saved_files.clear()
-
-func require(ok: bool, message: String) -> void:
-    if not ok:
-        restore_files()
-        push_error(message)
-        quit(1)
-        assert(ok, message)
-
 func key(code: Key) -> void:
     var event := InputEventKey.new()
     event.keycode = code
@@ -72,7 +52,7 @@ func load_checkpoint(combat: Node, path: String, header: String, body: String) -
 func run_checks() -> void:
     var path := ProjectSettings.globalize_path("user://checks/combat.save")
     for suffix in ["", ".bak"]:
-        saved_files[path + suffix] = FileAccess.get_file_as_bytes(path + suffix) if FileAccess.file_exists(path + suffix) else null
+        originals[path + suffix] = FileAccess.get_file_as_bytes(path + suffix) if FileAccess.file_exists(path + suffix) else null
     DirAccess.make_dir_recursive_absolute(path.get_base_dir())
     change_scene_to_file("res://scenes/combat_demo.tscn")
     for frame in range(4):

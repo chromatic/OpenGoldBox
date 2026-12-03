@@ -1,4 +1,4 @@
-extends SceneTree
+extends "save_fixture.gd"
 
 # Original-data integration: OPENGOLD_GAME_DIR must point at the installed game the
 # fixture was written for. The fixture is the party south of the Slums trolls'
@@ -12,7 +12,6 @@ const NEW_ART = "user://slums-new-art"
 const TROLL_ART = "user://slums-new-art/closeups/pic2_dax_31"
 const TROLL_FRAMES = 5
 var fixture := ""
-var originals := {}
 
 func _initialize() -> void:
     for arg in OS.get_cmdline_user_args():
@@ -21,14 +20,6 @@ func _initialize() -> void:
 
 func slot_path(slot: String) -> String:
     return ProjectSettings.globalize_path("user://saves/" + slot.to_utf8_buffer().hex_encode() + ".ogs")
-
-func restore_files() -> void:
-    for path in originals:
-        if originals[path] == null:
-            if FileAccess.file_exists(path): DirAccess.remove_absolute(path)
-        else:
-            var f := FileAccess.open(path, FileAccess.WRITE); f.store_buffer(originals[path]); f.close()
-    originals.clear()
 
 func require(ok: bool, message: String) -> void:
     if not ok:
@@ -76,16 +67,6 @@ func dialogue() -> String:
 
 func in_combat() -> bool:
     return current_scene.has_node("CampaignCombat") and current_scene.get_node("CampaignCombat").is_visible_in_tree()
-
-func open_slot(slot: String) -> void:
-    var list: ItemList = current_scene.get_node("SaveSlots/Slots")
-    var index := -1
-    for i in range(list.item_count):
-        if list.get_item_text(i) == slot: index = i
-    require(index >= 0, "Save slot listed: " + slot)
-    list.select(index); list.item_selected.emit(index)
-    await press("SaveSlots/Action"); await press("SaveSlots/Action")
-    require(not current_scene.get_node("SaveSlots").visible, "Save loaded: " + slot)
 
 # The first member leads until another is made leader from its sheet; the
 # exploration party list and the party roster both mark the leader with a star.

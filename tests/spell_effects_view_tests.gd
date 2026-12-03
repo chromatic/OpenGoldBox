@@ -1,4 +1,4 @@
-extends SceneTree
+extends "save_fixture.gd"
 
 # Every spell's look draws without an error and reaches the screen, and a real
 # Magic Missile sends its three glowing darts across the battlefield.
@@ -10,7 +10,6 @@ const TILE := 44.0
 const BACKGROUND := Color(0.13, 0.19, 0.23)
 
 var fixtures := ""
-var originals := {}
 var save_path := ""
 var rows: Array = []
 var drawings: RefCounted = SPELL_EFFECTS.new()
@@ -23,22 +22,6 @@ func _initialize() -> void:
     for arg in OS.get_cmdline_user_args():
         if arg.begins_with("--component-fixtures="): fixtures = arg.trim_prefix("--component-fixtures=")
     call_deferred("run_checks")
-
-func restore_files() -> void:
-    for path in originals:
-        if originals[path] == null:
-            if FileAccess.file_exists(path): DirAccess.remove_absolute(path)
-        else:
-            var file := FileAccess.open(path, FileAccess.WRITE)
-            file.store_buffer(originals[path]); file.close()
-    originals.clear()
-
-func require(ok: bool, message: String) -> void:
-    if not ok:
-        restore_files()
-        push_error(message)
-        quit(1)
-        assert(ok, message)
 
 func settle(frames := 4) -> void:
     for frame in range(frames): await process_frame

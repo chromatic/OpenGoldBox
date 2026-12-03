@@ -1,4 +1,4 @@
-extends SceneTree
+extends "save_fixture.gd"
 
 # Original-data integration: OPENGOLD_GAME_DIR must point at the installed game the
 # fixture was written for. The fixture is a created party outside the New Phlan
@@ -6,7 +6,6 @@ extends SceneTree
 # shop list must say which stock cannot be equipped before anything is bought.
 const SLOT = "Shop disclosure fixture"
 var fixture := ""
-var originals := {}
 
 func _initialize() -> void:
     for arg in OS.get_cmdline_user_args():
@@ -15,18 +14,6 @@ func _initialize() -> void:
 
 func slot_path(slot: String) -> String:
     return ProjectSettings.globalize_path("user://saves/" + slot.to_utf8_buffer().hex_encode() + ".ogs")
-
-func restore_files() -> void:
-    for path in originals:
-        if originals[path] == null:
-            if FileAccess.file_exists(path): DirAccess.remove_absolute(path)
-        else:
-            var f := FileAccess.open(path, FileAccess.WRITE); f.store_buffer(originals[path]); f.close()
-    originals.clear()
-
-func require(ok: bool, message: String) -> void:
-    if not ok:
-        restore_files(); push_error(message); quit(1); assert(ok, message)
 
 func settle() -> void:
     for frame in range(5): await process_frame
@@ -41,16 +28,6 @@ func town() -> Control:
 
 func label(name: String) -> String:
     return town().get_node("%" + name).text
-
-func open_slot(slot: String) -> void:
-    var list: ItemList = current_scene.get_node("SaveSlots/Slots")
-    var index := -1
-    for i in range(list.item_count):
-        if list.get_item_text(i) == slot: index = i
-    require(index >= 0, "Save slot listed: " + slot)
-    list.select(index); list.item_selected.emit(index)
-    await press("SaveSlots/Action"); await press("SaveSlots/Action")
-    require(not current_scene.get_node("SaveSlots").visible, "Save loaded: " + slot)
 
 func open_shop() -> void:
     await press("CampaignTown/%Look")

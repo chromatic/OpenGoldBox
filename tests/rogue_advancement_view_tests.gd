@@ -1,8 +1,7 @@
-extends SceneTree
+extends "save_fixture.gd"
 var fixture := ""
 var captures := ""
 var output := ""
-var originals := {}
 var locales := ["en", "es"]
 const SLOT = "Rogue advancement test"
 func _initialize() -> void:
@@ -12,16 +11,6 @@ func _initialize() -> void:
         if arg.begins_with("--rogue-captures="): captures = arg.trim_prefix("--rogue-captures=")
         if arg.begins_with("--rogue-output="): output = arg.trim_prefix("--rogue-output=")
     call_deferred("run_checks")
-func restore_files() -> void:
-    for path in originals:
-        if originals[path] == null:
-            if FileAccess.file_exists(path): DirAccess.remove_absolute(path)
-        else:
-            var f = FileAccess.open(path, FileAccess.WRITE); f.store_buffer(originals[path]); f.close()
-    originals.clear()
-func require(ok: bool, message: String) -> void:
-    if not ok:
-        restore_files(); push_error(message); quit(1); assert(ok, message)
 func settle() -> void:
     for frame in range(5): await process_frame
 func press(path: String) -> void:
@@ -34,16 +23,6 @@ func key(window: Window, code: Key) -> void:
         if code == KEY_ESCAPE: window.window_input.emit(event)
         else: window.push_input(event, true)
     await settle()
-func load_slot() -> void:
-    await press("PartyPanel/Load")
-    var list: ItemList = current_scene.get_node("SaveSlots/Slots")
-    var index := -1
-    for i in range(list.item_count):
-        if list.get_item_text(i) == SLOT: index = i
-    require(index >= 0, "Fixture slot found")
-    list.select(index); list.item_selected.emit(index)
-    await press("SaveSlots/Action"); await press("SaveSlots/Action")
-    require(not current_scene.get_node("SaveSlots").visible, "Fixture loaded")
 func capture(name: String, window: Window) -> void:
     for size in [Vector2i(1120,800), Vector2i(1920,1080)]:
         root.size = size; await settle(); window.popup_centered(); await settle()
@@ -60,7 +39,7 @@ func run_checks() -> void:
     for locale in locales:
         TranslationServer.set_locale(locale)
         var f = FileAccess.open(slot, FileAccess.WRITE); f.store_buffer(source); f.close()
-        change_scene_to_file("res://scenes/character_creation.tscn"); await settle(); await press("Party"); await load_slot()
+        change_scene_to_file("res://scenes/character_creation.tscn"); await settle(); await press("Party"); await load_fixture_slot(SLOT)
         for attained in [2,3,4]:
             await press("PartyPanel/Roster/Advance1")
             var level: Window = current_scene.get_node("LevelUp")
@@ -82,6 +61,6 @@ func run_checks() -> void:
         require(not current_scene.get_node("SaveSlots").visible, "Advanced Rogue saves through ordinary party flow")
         if not output.is_empty():
             f = FileAccess.open(output, FileAccess.WRITE); f.store_buffer(FileAccess.get_file_as_bytes(slot)); f.close()
-        await load_slot()
+        await load_fixture_slot(SLOT)
         require(not current_scene.get_node("PartyPanel/Roster/Advance1").visible, "Reload retains level four and offers no level five without its experience")
     restore_files(); print("Rogue advancement UI checks passed"); quit(0)

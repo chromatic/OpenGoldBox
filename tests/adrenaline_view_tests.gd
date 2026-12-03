@@ -1,6 +1,5 @@
-extends SceneTree
+extends "save_fixture.gd"
 
-var saved_files := {}
 var fixtures := ""
 var captures := ""
 var spanish := false
@@ -11,22 +10,6 @@ func _initialize() -> void:
         if arg.begins_with("--adrenaline-capture="): captures = arg.trim_prefix("--adrenaline-capture=")
     spanish = OS.get_environment("OPENGOLD_LANG") == "es"
     call_deferred("run_checks")
-
-func restore_files() -> void:
-    for path in saved_files:
-        if saved_files[path] == null:
-            if FileAccess.file_exists(path): DirAccess.remove_absolute(path)
-        else:
-            var file := FileAccess.open(path, FileAccess.WRITE)
-            if file: file.store_buffer(saved_files[path]); file.close()
-    saved_files.clear()
-
-func require(ok: bool, message: String) -> void:
-    if not ok:
-        restore_files()
-        push_error(message)
-        quit(1)
-        assert(ok, message)
 
 func settle() -> void:
     for frame in range(4): await process_frame
@@ -41,7 +24,7 @@ func capture(name: String, modal: Window = null) -> void:
 func run_checks() -> void:
     var path := ProjectSettings.globalize_path("user://checks/combat.save")
     for suffix in ["", ".bak"]:
-        saved_files[path + suffix] = FileAccess.get_file_as_bytes(path + suffix) if FileAccess.file_exists(path + suffix) else null
+        originals[path + suffix] = FileAccess.get_file_as_bytes(path + suffix) if FileAccess.file_exists(path + suffix) else null
     DirAccess.make_dir_recursive_absolute(path.get_base_dir())
     change_scene_to_file("res://scenes/combat_demo.tscn")
     await settle()

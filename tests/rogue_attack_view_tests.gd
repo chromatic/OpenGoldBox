@@ -1,5 +1,4 @@
-extends SceneTree
-var originals := {}
+extends "save_fixture.gd"
 var save_path := ""
 var fixtures := ""
 var captures := ""
@@ -10,16 +9,6 @@ func _initialize() -> void:
         if arg.begins_with("--rogue-captures="): captures = arg.trim_prefix("--rogue-captures=")
         if arg == "--rogue-demo": demo = true
     call_deferred("run_checks")
-func restore_files() -> void:
-    for name in originals:
-        if originals[name] == null:
-            if FileAccess.file_exists(name): DirAccess.remove_absolute(name)
-        else:
-            var file := FileAccess.open(name, FileAccess.WRITE)
-            file.store_buffer(originals[name]); file.close()
-func require(ok: bool, message: String) -> void:
-    if not ok:
-        restore_files(); push_error(message); quit(1); assert(ok, message)
 func settle() -> void:
     for frame in range(4): await process_frame
 func load_fixture(name: String) -> void:

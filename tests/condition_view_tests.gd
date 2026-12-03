@@ -1,28 +1,8 @@
-extends SceneTree
+extends "save_fixture.gd"
 
-var saved_files := {}
 
 func _initialize() -> void:
     call_deferred("run_checks")
-
-func restore_files() -> void:
-    for path in saved_files:
-        if saved_files[path] == null:
-            if FileAccess.file_exists(path):
-                DirAccess.remove_absolute(path)
-        else:
-            var file := FileAccess.open(path, FileAccess.WRITE)
-            if file:
-                file.store_buffer(saved_files[path])
-                file.close()
-    saved_files.clear()
-
-func require(ok: bool, message: String) -> void:
-    if not ok:
-        restore_files()
-        push_error(message)
-        quit(1)
-        assert(ok, message)
 
 func settle() -> void:
     for frame in range(4):
@@ -31,7 +11,7 @@ func settle() -> void:
 func run_checks() -> void:
     for suffix in ["", ".bak"]:
         var path := ProjectSettings.globalize_path("user://checks/combat.save" + suffix)
-        saved_files[path] = FileAccess.get_file_as_bytes(path) if FileAccess.file_exists(path) else null
+        originals[path] = FileAccess.get_file_as_bytes(path) if FileAccess.file_exists(path) else null
     change_scene_to_file("res://scenes/combat_demo.tscn")
     await settle()
     var combat := current_scene

@@ -1,30 +1,15 @@
-extends SceneTree
+extends "save_fixture.gd"
 # Compulsion's direction is aimed at a square through the combat window (the
 # user's choice, 2026-10-25): the A cycle offers it, Space starts aiming at the
 # nearest foe, the arrows move the aim and Space names the way it lies.
 var captures := ""
 var fixtures := ""
-var originals := {}
 var save_path := ""
 func _initialize() -> void:
     for arg in OS.get_cmdline_user_args():
         if arg.begins_with("--compulsion-capture="): captures = arg.trim_prefix("--compulsion-capture=")
         if arg.begins_with("--compulsion-fixtures="): fixtures = arg.trim_prefix("--compulsion-fixtures=")
     call_deferred("run_checks")
-func restore_files() -> void:
-    for path in originals:
-        if originals[path] == null:
-            if FileAccess.file_exists(path): DirAccess.remove_absolute(path)
-        else:
-            var file := FileAccess.open(path, FileAccess.WRITE)
-            file.store_buffer(originals[path]); file.close()
-    originals.clear()
-func require(ok: bool, message: String) -> void:
-    if not ok:
-        restore_files()
-        push_error(message)
-        quit(1)
-        assert(ok, message)
 func settle() -> void:
     for frame in range(4): await process_frame
 func load_fixture(which: String) -> void:
