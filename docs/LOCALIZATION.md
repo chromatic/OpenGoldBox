@@ -90,6 +90,12 @@ they are strings.
   arguments. An argument is explicitly either literal data or a translatable
   display label. The rules module never depends on Godot or on the current
   locale. Character explanations and new combat log events use this boundary.
+- When one English source must read differently in different places, give
+  the message a `context` (`{.source = "Withdraw", .context = "vault"}`). The
+  extractor writes it as the entry's `msgctxt`, and `i18n::render()` looks it
+  up there, falling back to the plain source. Gateway's vault's Withdraw
+  ("Retirar", takes money out) and the Buck Rogers ship combat's Withdraw
+  ("Retirarse", retreats) are one English word with two Spanish ones.
 - Keep race/class IDs, resource IDs, command verbs, portrait metadata and saved
   character names unchanged. Portrait filters match metadata, not translated
   labels. Names and save-slot names are literal user data, even when they match

@@ -21,6 +21,10 @@ struct Message
     // Shown after the rendered text, untranslated: the dice behind a damage
     // total, such as " (2d6: 3 + 5, + 4 = 12)".
     std::string detail;
+    // The translation context of a source that one language renders
+    // differently in different places: Gateway's vault's "Withdraw" takes
+    // money out, where the ship combat's order retreats. Empty for most.
+    std::string context;
 };
 
 // The English of a message: its template with each {name} replaced.

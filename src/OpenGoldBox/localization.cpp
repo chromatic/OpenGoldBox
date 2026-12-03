@@ -241,6 +241,11 @@ String campaign(std::string_view resource, std::string_view original)
     return translated == gs(original) ? text(original) : translated;
 }
 
+String in_context(std::string_view source, std::string_view context)
+{
+    return context.empty() ? text(source) : campaign(context, source);
+}
+
 namespace
 {
 // A number the rules wrote with English thousands commas ("1,000"), regrouped
@@ -283,7 +288,7 @@ String render(const opengold::rules::Message &message)
             argument.translate ? text(argument.value) : grouped_number(argument.value);
     }
     // The dice behind a damage total go before the full stop.
-    auto rendered = interpolate(text(message.source), values);
+    auto rendered = interpolate(in_context(message.source, message.context), values);
     const bool stop = rendered.ends_with(".");
     return (stop ? rendered.left(-1) : rendered) + gs(message.detail) + (stop ? "." : "");
 }
