@@ -24,6 +24,9 @@ extends SceneTree
 var words := ["OHLO", "LUX", "NOKNOK", "RHODIA", "XYZZY"]
 const NUMBERS := ["0", "100"]
 const BRANCHES := 40
+# How fast the engine's time runs while a script or a close-up makes the party
+# wait: a frame then covers the whole pause, which the check need not sit out.
+const WAIT_SPEED := 1000.0
 
 var fixtures := ""
 var only := ""
@@ -323,7 +326,9 @@ func play(path: Array) -> Dictionary:
 		var waiting: bool = town().get_node("%Continue").disabled and choices().is_empty()
 		if waiting:
 			if waited_since < 0: waited_since = Time.get_ticks_msec()
-			await settle(20)
+			Engine.time_scale = WAIT_SPEED
+			await settle()
+			Engine.time_scale = 1.0
 		elif not choices().is_empty():
 			# A member is asked for: the next one each time the question comes
 			# back, as a player would when the first cannot (a climber too hurt).
