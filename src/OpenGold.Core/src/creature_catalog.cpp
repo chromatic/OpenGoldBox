@@ -45,6 +45,15 @@ Archive read_archive(const std::filesystem::path &path)
     return records;
 }
 
+Equipment catalog_equipment(std::size_t index, ItemRecord record, const ItemTemplate &base)
+{
+    Equipment equipment;
+    equipment.index = index;
+    equipment.base = base;
+    equipment.bonuses = equipment_bonuses(record, base);
+    equipment.stored = std::move(record);
+    return equipment;
+}
 } // namespace
 
 EquipmentBonuses equipment_bonuses(const ItemRecord &item, const ItemTemplate &base)
@@ -472,8 +481,9 @@ CreatureCatalog CreatureCatalog::load(const std::filesystem::path &directory, Go
                 creature.id = {1, static_cast<std::uint8_t>(entry.number)};
                 creature.stored = std::move(decoded->character);
                 creature.abilities = ability_modifiers(creature.stored);
-                for (auto &stored : decoded->items)
+                for (std::size_t i = 0; i < decoded->items.size(); ++i)
                 {
+                    auto &stored = decoded->items[i];
                     if (stored.type == 30 || stored.type == 12 || stored.type == 74)
                     {
                         continue;
@@ -483,12 +493,11 @@ CreatureCatalog CreatureCatalog::load(const std::filesystem::path &directory, Go
                         throw CatalogError("Invalid item type in Dark Queen creature " +
                                            std::to_string(entry.number));
                     }
-                    Equipment item;
-                    item.base = types->at(stored.type);
-                    item.bonuses = equipment_bonuses(stored, item.base);
-                    item.decoded_name = item_name(stored, *words);
-                    item.unidentified_name = item_name(stored, *words, stored.hidden_name_words);
-                    item.stored = std::move(stored);
+                    const auto &base = types->at(stored.type);
+                    auto item = catalog_equipment(i, std::move(stored), base);
+                    item.decoded_name = item_name(item.stored, *words);
+                    item.unidentified_name =
+                        item_name(item.stored, *words, item.stored.hidden_name_words);
                     creature.equipment.push_back(std::move(item));
                 }
                 for (auto &stored : decoded->effects)
@@ -634,11 +643,9 @@ CreatureCatalog CreatureCatalog::load(const std::filesystem::path &directory, Go
                                                std::to_string(item.type) + " for " +
                                                creature.id.key());
                         }
-                        Equipment equipment;
-                        equipment.index = creature.equipment.size();
-                        equipment.base = (*templates)[item.type];
-                        equipment.bonuses = equipment_bonuses(item, equipment.base);
-                        equipment.stored = std::move(item);
+                        const auto &base = templates->at(item.type);
+                        auto equipment =
+                            catalog_equipment(creature.equipment.size(), std::move(item), base);
                         // A game that names every item by its words names
                         // every monster item so, just as its shops do.
                         const bool by_words = item_type_name(equipment.stored.type).empty() ||

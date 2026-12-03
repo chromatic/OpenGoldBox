@@ -1404,13 +1404,6 @@ void installed_records_decode()
         }
     };
     check_library(
-        folder / "DISK2/MONCHA.GLB",
-        [](auto bytes)
-        {
-            return opengold::dark_queen::decode_creature(bytes).has_value();
-        },
-        98);
-    check_library(
         folder / "DISK3/GEO.GLB",
         [](auto bytes)
         {
@@ -1440,6 +1433,30 @@ void installed_records_decode()
                                              !entry.second.stored.name.empty();
                                   }),
           "Load every native creature and its counted equipment through the shared catalog");
+    const auto monsters = opengold::ua::decode_library(read(folder / "DISK2/MONCHA.GLB"));
+    check(monsters.has_value(), "Read the native creature archive");
+    const auto index = opengold::ua::decode_index(*monsters);
+    check(index && index->size() == 98, "Read every native creature index entry");
+    for (const auto &entry : *index)
+    {
+        const auto decoded = opengold::dark_queen::decode_creature(monsters->items[entry.item]);
+        check(decoded.has_value(), "Decode the indexed native creature");
+        const auto &equipment =
+            creatures.all().at({1, static_cast<std::uint8_t>(entry.number)}).equipment;
+        std::size_t retained = 0;
+        for (std::size_t i = 0; i < decoded->items.size(); ++i)
+        {
+            const auto &source = decoded->items[i];
+            if (source.type != 30 && source.type != 12 && source.type != 74)
+            {
+                check(retained < equipment.size() && equipment[retained].index == i &&
+                          equipment[retained].stored.raw == source.raw,
+                      "Catalog item matches its original position and record");
+                ++retained;
+            }
+        }
+        check(retained == equipment.size(), "Only retained creature items enter the catalog");
+    }
     const auto content = opengold::load_original_content(folder, game);
     check(content.bestiary.size() == 98 && content.item_types.size() == 128,
           "Select native original-rule content from the actual disk directories");
