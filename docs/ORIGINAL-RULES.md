@@ -295,7 +295,8 @@ and a save each know which tables they use.
   for a thief above level 9 three times in four; anyone else says "oops!",
   and the spell is spent with the turn. The same games as above keep it.
 - **The camp's Fix** (2026-11-30; `camp.pas`, CampFixMenu): nothing when no
-  member is missing Hit Points. Otherwise each Cure Light, Serious or
+  member is missing Hit Points, a stoned member's not counted (since
+  2026-12-03; the original counted them, which the Fix cannot heal). Otherwise each Cure Light, Serious or
   Critical Wounds a standing member (alive, awake, not stone) has memorized
   is rolled into the healing (1d8, 2d8+1, 3d8+3), none spent. The party
   rests as long as the longest caster's casting takes (four hours with
@@ -577,7 +578,8 @@ reconstruction), with these differences (2026-11-14):
   *Curse*'s and *Secret*'s originals do the same, not yet played).
 - **The camp's Fix** (2026-12-02; its `camp.pas`, CampFixMenu): *Curse*'s,
   with these differences. It counts only the living members' missing Hit
-  Points. With none missing and no one sick it does nothing and says so.
+  Points, and since 2026-12-03 not a stoned member's, which it cannot heal
+  (the original counted them, so a stoned member made it rest four times). With none missing and no one sick it does nothing and says so.
   The rest is cut in exact proportion where the Hit Points missing are fewer
   than the casters' minutes, and lasts 45 minutes more for each sick member,
   shared among the standing members who know Cure Disease, who then cure

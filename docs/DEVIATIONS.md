@@ -653,6 +653,13 @@ in the game: answering YES at a hall lists its services in the dialogue
   and rolled with the DOS random generator. OpenGoldBox saves the count and
   rolls with the saved script random state, so reloading cannot reroll a camp.
   [RECOVERY.md](RECOVERY.md#camp-interruption-evidence).
+- **Fix does not count a stoned member's Hit Points** (2026-12-03; the
+  user's answer). *Curse*'s and *Gateway*'s Fix counted every member's
+  missing Hit Points (`camp.pas`, PartyHitPointsMissing) but cannot heal a
+  stoned one, so a stoned member lengthened *Curse*'s rest and made
+  *Gateway*'s rest all four times. *Secret*'s and the later games' Fix,
+  which may cure the stoning first, count them still
+  ([ORIGINAL-RULES.md](ORIGINAL-RULES.md), the camp's Fix).
 - **Gateway's Fix memorizes nothing** (2026-12-02). The original's Fix also
   rested for, and finished, the spells already chosen to be memorized
   (`camp.pas`, CampFixMenu, PartySpellPrepTime and FinishSpellPreparation).
