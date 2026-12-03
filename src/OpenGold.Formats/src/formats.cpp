@@ -231,16 +231,17 @@ ImageDecodeResult decode_ega_sprite(std::span<const std::uint8_t> dax, std::uint
         image.height = height;
         image.x_offset = static_cast<std::int16_t>(read_u16(record, cursor + 8) * 8);
         image.y_offset = static_cast<std::int16_t>(read_u16(record, cursor + 10) * 8);
-        image.rgba.resize(static_cast<std::size_t>(image.width) * image.height * 4);
+        std::vector<std::uint8_t> rgba(std::size_t{image.width} * image.height * 4);
         for (std::size_t pixel = 0; pixel < static_cast<std::size_t>(image.width) * image.height;
              ++pixel)
         {
             const auto index = ega_index(record.subspan(pixel_start), pixel);
             const std::size_t output = pixel * 4;
             std::copy(ega_palette[index].begin(), ega_palette[index].end(),
-                      image.rgba.begin() + output);
-            image.rgba[output + 3] = index == 0 ? 0 : 255;
+                      rgba.begin() + output);
+            rgba[output + 3] = index == 0 ? 0 : 255;
         }
+        image.rgba = std::move(rgba);
         return {FormatResult::ok, std::move(image)};
     }
     return {FormatResult::not_found, {}};
@@ -278,26 +279,27 @@ ImageDecodeResult decode_ega_combat_icon(std::span<const std::uint8_t> dax, std:
     Image image;
     image.width = frames->width_bytes * 8;
     image.height = frames->height;
-    image.rgba.resize(image.width * image.height * 4);
+    std::vector<std::uint8_t> rgba(std::size_t{image.width} * image.height * 4);
     const auto pixels = record.subspan(EgaFrames::header_size + frame_index * frames->frame_size);
     for (std::size_t pixel = 0; pixel < static_cast<std::size_t>(image.width) * image.height;
          ++pixel)
     {
         const auto index = ega_index(pixels, pixel);
         std::copy(ega_palette[index].begin(), ega_palette[index].end(),
-                  image.rgba.begin() + pixel * 4);
+                  rgba.begin() + pixel * 4);
         if (index == 8)
         {
-            image.rgba[pixel * 4] = image.rgba[pixel * 4 + 1] = image.rgba[pixel * 4 + 2] = 0;
+            rgba[pixel * 4] = rgba[pixel * 4 + 1] = rgba[pixel * 4 + 2] = 0;
         }
         if (index == 13)
         {
-            image.rgba[pixel * 4] = 255;
-            image.rgba[pixel * 4 + 1] = 85;
-            image.rgba[pixel * 4 + 2] = 255;
+            rgba[pixel * 4] = 255;
+            rgba[pixel * 4 + 1] = 85;
+            rgba[pixel * 4 + 2] = 255;
         }
-        image.rgba[pixel * 4 + 3] = index == 0 ? 0 : 255;
+        rgba[pixel * 4 + 3] = index == 0 ? 0 : 255;
     }
+    image.rgba = std::move(rgba);
     return {FormatResult::ok, std::move(image)};
 }
 
@@ -311,22 +313,23 @@ ImageDecodeResult decode_ega_picture(std::span<const std::uint8_t> record)
     Image image;
     image.width = frames->width_bytes * 8;
     image.height = frames->height;
-    image.rgba.resize(static_cast<std::size_t>(image.width) * image.height * 4);
+    std::vector<std::uint8_t> rgba(std::size_t{image.width} * image.height * 4);
     const auto pixels = record.subspan(EgaFrames::header_size);
     for (std::size_t pixel = 0; pixel < static_cast<std::size_t>(image.width) * image.height;
          ++pixel)
     {
         const auto color = ega_index(pixels, pixel);
         std::copy(ega_palette[color].begin(), ega_palette[color].end(),
-                  image.rgba.begin() + pixel * 4);
+                  rgba.begin() + pixel * 4);
         if (color == 13)
         {
-            image.rgba[pixel * 4] = 255;
-            image.rgba[pixel * 4 + 1] = 85;
-            image.rgba[pixel * 4 + 2] = 255;
+            rgba[pixel * 4] = 255;
+            rgba[pixel * 4 + 1] = 85;
+            rgba[pixel * 4 + 2] = 255;
         }
-        image.rgba[pixel * 4 + 3] = 255;
+        rgba[pixel * 4 + 3] = 255;
     }
+    image.rgba = std::move(rgba);
     return {FormatResult::ok, std::move(image)};
 }
 

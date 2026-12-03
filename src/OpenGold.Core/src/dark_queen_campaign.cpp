@@ -74,6 +74,7 @@ std::vector<AnimationFrame> picture_frames(const ua::TileLibrary &tiles, bool la
                 const auto overlay = std::move(frames[frame].image);
                 auto &canvas = frames[frame].image;
                 canvas = frames.front().image;
+                auto pixels = canvas.rgba.bytes();
                 const int left = (*first)->origin_column - (*glyph)->origin_column;
                 const int top = (*first)->origin_row - (*glyph)->origin_row;
                 for (int y = 0; y < overlay.height; ++y)
@@ -87,10 +88,11 @@ std::vector<AnimationFrame> picture_frames(const ua::TileLibrary &tiles, bool la
                         {
                             const auto target = (std::size_t(dy) * canvas.width + dx) * 4;
                             std::copy_n(overlay.rgba.begin() + source, 4,
-                                        canvas.rgba.begin() + target);
+                                        pixels.begin() + target);
                         }
                     }
                 }
+                canvas.rgba = std::move(pixels);
             }
             ++frame;
         }

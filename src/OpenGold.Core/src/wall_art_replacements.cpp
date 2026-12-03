@@ -92,12 +92,12 @@ Image enlarged(const Image &piece, unsigned scale)
     Image result;
     result.width = static_cast<std::uint16_t>(piece.width * scale);
     result.height = static_cast<std::uint16_t>(piece.height * scale);
-    result.rgba.resize(static_cast<std::size_t>(result.width) * result.height * 4);
+    std::vector<std::uint8_t> rgba(std::size_t{result.width} * result.height * 4);
     const auto row_bytes = static_cast<std::size_t>(result.width) * 4;
     for (unsigned y = 0; y < piece.height; ++y)
     {
         // Widen one source row, then repeat it for the rows below.
-        const auto row = result.rgba.begin() + static_cast<std::ptrdiff_t>(y * scale * row_bytes);
+        const auto row = rgba.begin() + static_cast<std::ptrdiff_t>(y * scale * row_bytes);
         for (unsigned x = 0; x < result.width; ++x)
         {
             std::copy_n(piece.rgba.begin() + (y * piece.width + x / scale) * 4, 4, row + x * 4);
@@ -107,6 +107,7 @@ Image enlarged(const Image &piece, unsigned scale)
             std::copy_n(row, row_bytes, row + static_cast<std::ptrdiff_t>(copy * row_bytes));
         }
     }
+    result.rgba = std::move(rgba);
     return result;
 }
 } // namespace
