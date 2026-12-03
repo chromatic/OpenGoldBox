@@ -2725,9 +2725,10 @@ void a_potion_heals_outside_a_fight()
 void a_dragon_breath_scroll_protects_before_combat()
 {
     for (const auto &[game, scroll_type] :
-         {std::pair<GoldBoxGame, std::uint8_t>{GoldBoxGame::secret_of_the_silver_blades, 38},
-          {GoldBoxGame::pools_of_darkness, 66},
-          {GoldBoxGame::treasures_of_the_savage_frontier, 66}})
+         {std::pair<GoldBoxGame, std::uint8_t>{GoldBoxGame::secret_of_the_silver_blades,
+                                               std::uint8_t{38}},
+          {GoldBoxGame::pools_of_darkness, std::uint8_t{66}},
+          {GoldBoxGame::treasures_of_the_savage_frontier, std::uint8_t{66}}})
     {
         std::vector<por::ItemTemplate> types(256);
         types[scroll_type].class_restrictions = 0xFF;

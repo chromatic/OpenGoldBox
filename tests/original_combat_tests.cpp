@@ -795,7 +795,7 @@ void a_thief_backstabs_from_behind()
         int thief_level, multiple;
     };
 
-    for (const auto [thief_level, multiple] :
+    for (const auto &[thief_level, multiple] :
          {Case{1, 2}, Case{4, 2}, Case{5, 3}, Case{8, 3}, Case{9, 4}, Case{0, 0}})
     {
         const bool thief = thief_level > 0;
@@ -4852,17 +4852,17 @@ void usable_items_come_from_the_gear()
 {
     por::ItemTemplate potion_type;
     potion_type.worn_location = 0;
-    for (const auto [stored, canonical] : {std::pair{57, 57},
-                                           {59, 59},
-                                           {60, 60},
-                                           {61, 61},
-                                           {62, 62},
-                                           {63, original::native_elixir_youth},
-                                           {64, 64},
-                                           {65, 65},
-                                           {95, 195},
-                                           {97, 197},
-                                           {99, 199}})
+    for (const auto &[stored, canonical] : {std::pair{57, 57},
+                                            {59, 59},
+                                            {60, 60},
+                                            {61, 61},
+                                            {62, 62},
+                                            {63, original::native_elixir_youth},
+                                            {64, 64},
+                                            {65, 65},
+                                            {95, 195},
+                                            {97, 197},
+                                            {99, 199}})
     {
         por::ItemRecord potion;
         potion.type = 47;
@@ -7697,7 +7697,8 @@ void native_knights_can_lead_allied_creatures()
     }
     // These seeds' first d100 rolls are exactly20,40,80. Equality fails,
     // while one extra point of current Charisma adds the source's five.
-    for (const auto [rank, seed] : {std::pair{1, 119ULL}, std::pair{2, 50ULL}, std::pair{3, 17ULL}})
+    for (const auto &[rank, seed] :
+         {std::pair{1, 119ULL}, std::pair{2, 50ULL}, std::pair{3, 17ULL}})
     {
         auto boundary = make(rank, 13, 128, 10, true, 100, 100, seed);
         auto bonus = make(rank, 14, 128, 10, true, 100, 100, seed);

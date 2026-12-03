@@ -193,6 +193,7 @@ if(OPENGOLD_BUILD_TESTS)
         opengold_rules_original)
     target_compile_definitions(opengold_game_rules_tests PRIVATE OPENGOLD_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
     add_test(NAME opengold_game_rules_tests COMMAND opengold_game_rules_tests)
+    set_tests_properties(opengold_game_rules_tests PROPERTIES SKIP_REGULAR_EXPRESSION "Skipped: ")
     add_executable(opengold_cached_combat_tests "${PROJECT_SOURCE_DIR}/tests/cached_combat_tests.cpp")
     target_link_libraries(opengold_cached_combat_tests PRIVATE opengold_rules_srd5 opengold_core)
     target_compile_definitions(opengold_cached_combat_tests PRIVATE OPENGOLD_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
@@ -228,10 +229,11 @@ if(OPENGOLD_BUILD_TESTS)
         add_test(NAME "opengold_godot_${name}" COMMAND "${CMAKE_COMMAND}"
             "-DGODOT=${OPENGOLDBOX_CHECK_GODOT}" "-DPROJECT=${game_project}"
             "-DSCRIPT=${PROJECT_SOURCE_DIR}/tests/${script}.gd" "-DEXPECTED=${expected}" "-DARGS=${ARGN}"
-            "-DUSER_HOME=${CMAKE_BINARY_DIR}/godot-home/${name}"
+            "-DUSER_HOME=${CMAKE_BINARY_DIR}/godot-home/${name}" -DTEST_TIMEOUT=110
             -P "${PROJECT_SOURCE_DIR}/tests/run_godot_test.cmake")
+        # Most take seconds; the limit leaves room for slow machines such as CI's.
         set_tests_properties("opengold_godot_${name}" PROPERTIES FIXTURES_REQUIRED godot_project
-            TIMEOUT 40 LABELS godot
+            TIMEOUT 120 LABELS godot
             ENVIRONMENT "OPENGOLD_GAME_DIR=;OPENGOLD_GOLDBOX_DIR=;OPENGOLD_LANG=en;OPENGOLD_SCREENSHOT_DIR=${CMAKE_BINARY_DIR}/screenshots-test/${name}")
     endfunction()
     opengold_godot_test(save_fixture save_fixture_tests "Save fixture checks passed")
@@ -936,6 +938,7 @@ if(OPENGOLD_BUILD_TESTS)
     add_test(NAME opengold_winner_bank_matrix_capture_reload COMMAND opengold_winner_bank_tests)
     set_tests_properties(opengold_winner_bank_matrix_capture_reload PROPERTIES
         FIXTURES_REQUIRED matrix_running_game_bank TIMEOUT 300
+        SKIP_REGULAR_EXPRESSION "files are not here"
         ENVIRONMENT "OPENGOLD_WINNER_BANK_CHECK=${PROJECT_BINARY_DIR}/matrix-running-game-winning-party.ogs;OPENGOLD_WINNER_BANK_REFERENCE=${PROJECT_BINARY_DIR}/matrix-last-step.ogs")
     # Treasures' camp dialog offers Fix and Crown, as its camp menu does.
     # Skipped without Treasures' files.

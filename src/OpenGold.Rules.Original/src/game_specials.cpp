@@ -470,7 +470,7 @@ void Session::savage_frontier_specials(Fighter &f)
     }
     // 7 of fire or cold at one beside it, saved against for half
     // (EffHellHoundBreath, EffIceHoundBreath); the turn goes on.
-    for (const auto [code, element] :
+    for (const auto &[code, element] :
          {std::pair{effect::hell_hound_breath, 0x21}, std::pair{effect::ice_hound_breath, 0x22}})
     {
         if (f.has(code) && acquire_target(f, 12, false, false) && (lock = find(f.lock)) &&
@@ -1242,7 +1242,7 @@ void Session::beholder_rays(Fighter &f)
         }
         else
         {
-            for (const auto [bit, number] :
+            for (const auto &[bit, number] :
                  {std::pair{16, 184}, std::pair{32, 55}, std::pair{64, 21}})
             {
                 if (power(bit))
