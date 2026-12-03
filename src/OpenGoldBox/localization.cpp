@@ -62,6 +62,49 @@ String substitute(const String &message, std::initializer_list<i18n::Argument> a
     }
     return interpolate(message, values);
 }
+
+// Translates the text a node and its children were authored with.
+void translate_authored_text(Node &node)
+{
+    // Children inherit the prepared root's mode, so only one that asks to
+    // translate is overruled. Each change of mode notifies the whole subtree.
+    if (node.get_auto_translate_mode() == Node::AUTO_TRANSLATE_MODE_ALWAYS)
+    {
+        node.set_auto_translate_mode(Node::AUTO_TRANSLATE_MODE_DISABLED);
+    }
+    const auto translate_string = [](const String &value)
+    {
+        return i18n::text(value.utf8().get_data());
+    };
+    if (auto *label = Object::cast_to<Label>(&node))
+    {
+        label->set_text(translate_string(label->get_text()));
+    }
+    else if (auto *rich = Object::cast_to<RichTextLabel>(&node))
+    {
+        rich->set_text(translate_string(rich->get_text()));
+    }
+    else if (auto *button = Object::cast_to<Button>(&node))
+    {
+        button->set_text(translate_string(button->get_text()));
+    }
+    else if (auto *edit = Object::cast_to<LineEdit>(&node))
+    {
+        edit->set_placeholder(translate_string(edit->get_placeholder()));
+    }
+    if (auto *window = Object::cast_to<Window>(&node))
+    {
+        window->set_title(translate_string(window->get_title()));
+    }
+    if (auto *control = Object::cast_to<Control>(&node))
+    {
+        control->set_tooltip_text(translate_string(control->get_tooltip_text()));
+    }
+    for (int i = 0; i < node.get_child_count(); ++i)
+    {
+        translate_authored_text(*node.get_child(i));
+    }
+}
 } // namespace
 
 namespace i18n
@@ -69,38 +112,7 @@ namespace i18n
 void prepare_ui(Node &root)
 {
     root.set_auto_translate_mode(Node::AUTO_TRANSLATE_MODE_DISABLED);
-    const auto translate_string = [](const String &value)
-    {
-        return text(value.utf8().get_data());
-    };
-    if (auto *label = Object::cast_to<Label>(&root))
-    {
-        label->set_text(translate_string(label->get_text()));
-    }
-    else if (auto *rich = Object::cast_to<RichTextLabel>(&root))
-    {
-        rich->set_text(translate_string(rich->get_text()));
-    }
-    else if (auto *button = Object::cast_to<Button>(&root))
-    {
-        button->set_text(translate_string(button->get_text()));
-    }
-    else if (auto *edit = Object::cast_to<LineEdit>(&root))
-    {
-        edit->set_placeholder(translate_string(edit->get_placeholder()));
-    }
-    if (auto *window = Object::cast_to<Window>(&root))
-    {
-        window->set_title(translate_string(window->get_title()));
-    }
-    if (auto *control = Object::cast_to<Control>(&root))
-    {
-        control->set_tooltip_text(translate_string(control->get_tooltip_text()));
-    }
-    for (int i = 0; i < root.get_child_count(); ++i)
-    {
-        prepare_ui(*root.get_child(i));
-    }
+    translate_authored_text(root);
 }
 
 String text(std::string_view source)
