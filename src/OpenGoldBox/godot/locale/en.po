@@ -2658,7 +2658,7 @@ msgstr "Camp actions are for active members"
 msgid "Campaign details"
 msgstr "Campaign details"
 
-#: src/OpenGoldBox/campaign_save_view.cpp:490
+#: src/OpenGoldBox/campaign_save_view.cpp:493
 msgid "Campaign loaded."
 msgstr "Campaign loaded."
 
@@ -12645,7 +12645,7 @@ msgstr "Rest type"
 msgid "Restart"
 msgstr "Restart"
 
-#: src/OpenGoldBox/campaign_save_view.cpp:591
+#: src/OpenGoldBox/campaign_save_view.cpp:594
 msgid "Restart test"
 msgstr "Restart test"
 
