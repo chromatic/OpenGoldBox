@@ -22,7 +22,7 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 300
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: x64
@@ -48,7 +48,7 @@ jobs:
           cmake --build build/game --parallel 4
       - name: Test
         run: ctest --test-dir build/game -j 4 --output-on-failure
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: success() || failure()
         with:
           name: windows
@@ -61,7 +61,7 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 300
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install tools and Godot
         run: |
           brew install ninja
@@ -77,7 +77,7 @@ jobs:
         run: JOBS=3 ./build.sh --package
       - name: Test
         run: ctest --preset macos-universal -j 3 --output-on-failure
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: success() || failure()
         with:
           name: macos
@@ -106,7 +106,7 @@ jobs:
             libxkbcommon libwayland-client libwayland-cursor libwayland-egl \
             mesa-libGL mesa-libEGL mesa-dri-drivers vulkan-loader mesa-vulkan-drivers \
             alsa-lib pulseaudio-libs dbus-libs systemd-libs xorg-x11-server-Xvfb xorg-x11-xauth
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install Godot
         run: |
           cd "$RUNNER_TEMP"
@@ -124,7 +124,7 @@ jobs:
           JOBS=4 ./build.sh linux-release
       - name: Test
         run: ctest --preset linux-release -j 4 --output-on-failure
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: success() || failure()
         with:
           name: linux
@@ -144,8 +144,8 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       TAG: ${{ github.ref_name }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           path: packages
           merge-multiple: true
