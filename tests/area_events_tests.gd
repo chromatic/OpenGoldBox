@@ -15,6 +15,7 @@ extends SceneTree
 # each branch's ending is printed with what it cost or gave the party.
 #   godot --headless --path src/OpenGoldBox/godot --script tests/area_events_tests.gd \
 #       -- --fixtures=DIR [--only=slums-3-] [--sample=5 [--offset=2]] [--words=OHLO,XYZZY]
+#          [--shards=3 --shard=1]
 # A branch that ends back in the street also Looks there and steps out and in
 # again. --sample=5 explores every fifth save, from the --offset'th.
 
@@ -28,6 +29,10 @@ var fixtures := ""
 var only := ""
 var sample := 1
 var offset := 0
+# --shards=3 --shard=1: one of three runs that together explore every save. An
+# event's saves all go to one run, so its first fight is still played once.
+var shards := 1
+var shard := 1
 # --full-branches=4: every branch only from the first four saves of each event
 # (by name, across shards); the event's other squares play the path that asks
 # nothing more: in, a look, in again, and a fight when it comes.
@@ -59,6 +64,8 @@ func _initialize() -> void:
 		if arg.begins_with("--only="): only = arg.trim_prefix("--only=")
 		if arg.begins_with("--sample="): sample = int(arg.trim_prefix("--sample="))
 		if arg.begins_with("--offset="): offset = int(arg.trim_prefix("--offset="))
+		if arg.begins_with("--shards="): shards = int(arg.trim_prefix("--shards="))
+		if arg.begins_with("--shard="): shard = int(arg.trim_prefix("--shard="))
 		if arg.begins_with("--full-branches="): full_branches = int(arg.trim_prefix("--full-branches="))
 		if arg.begins_with("--words="): words = Array(arg.trim_prefix("--words=").split(","))
 		if arg == "--finish-fights": finish_fights = true
@@ -420,11 +427,24 @@ func explore(file: String, every_branch := true) -> void:
 		print("  ", context, ": ", queue.size(), " branches left after ", BRANCHES)
 
 # Each file's place among its event's saves, in name order: 0 for the first.
+func event_of(file: String) -> String:
+	return "-".join(file.get_basename().split("-").slice(0, 2))
+
+# The run, from 1, that explores each file: events are dealt out in turn.
+func shards_of(files: Array) -> Array:
+	var list := []
+	var dealt := {}
+	for file in files:
+		var event := event_of(file)
+		if not dealt.has(event): dealt[event] = dealt.size() % shards + 1
+		list.append(dealt[event])
+	return list
+
 func ranks_in_event(files: Array) -> Array:
 	var ranks := []
 	var seen := {}
 	for file in files:
-		var event := "-".join(file.get_basename().split("-").slice(0, 2))
+		var event := event_of(file)
 		ranks.append(seen.get(event, 0))
 		seen[event] = seen.get(event, 0) + 1
 	return ranks
@@ -436,14 +456,17 @@ func run() -> void:
 	var files := Array(DirAccess.get_files_at(fixtures)).filter(func(f): return f.ends_with(".ogs"))
 	files.sort()
 	var ranks := ranks_in_event(files)
+	var file_shards := shards_of(files)
 	for n in range(files.size()):
 		var file: String = files[n]
 		if only != "" and not file.begins_with(only): continue
 		if n % sample != offset % sample: continue
+		if file_shards[n] != shard: continue
 		context = file.get_basename()
 		await explore(file, full_branches <= 0 or ranks[n] < full_branches)
 	restore_settings()
-	if finish_fights and quick_ends == 0: bug("Quick", "no finished fight showed its end")
+	# One shard's events may hold no fight at all.
+	if not finished.is_empty() and quick_ends == 0: bug("Quick", "no finished fight showed its end")
 	print("Explored ", endings, " endings; ", bugs.size(), " distinct problems")
 	for key in bugs:
 		print("  ", bugs[key].size(), "x ", key, "\n      e.g. ", bugs[key][0])
