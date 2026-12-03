@@ -2252,7 +2252,7 @@ msgstr "Acampar [C]"
 msgid "Camp actions are for active members"
 msgstr "Las acciones de campamento son para miembros activos"
 
-#: src/OpenGoldBox/campaign_save_view.cpp:491
+#: src/OpenGoldBox/campaign_save_view.cpp:494
 msgid "Campaign loaded."
 msgstr "Campaña cargada."
 
@@ -11206,7 +11206,7 @@ msgstr "Tipo de descanso"
 msgid "Restart"
 msgstr "Reiniciar"
 
-#: src/OpenGoldBox/campaign_save_view.cpp:592
+#: src/OpenGoldBox/campaign_save_view.cpp:595
 msgid "Restart test"
 msgstr "Prueba de reinicio"
 
@@ -14115,7 +14115,7 @@ msgstr "Esta partida guardada es de la versión {saved}, y esta versión de Open
 msgid "This save was made by an older pre-release version of OpenGoldBox and can't be loaded."
 msgstr "Esta partida guardada se creó con una versión preliminar anterior de OpenGoldBox y no se puede cargar."
 
-#: src/OpenGoldBox/campaign_save_view.cpp:350
+#: src/OpenGoldBox/campaign_save_view.cpp:353
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "This save's design is no longer at {folder}."
 msgstr "El diseño de esta partida ya no está en {folder}."

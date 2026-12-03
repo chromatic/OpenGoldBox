@@ -2252,7 +2252,7 @@ msgstr ""
 msgid "Camp actions are for active members"
 msgstr ""
 
-#: src/OpenGoldBox/campaign_save_view.cpp:491
+#: src/OpenGoldBox/campaign_save_view.cpp:494
 msgid "Campaign loaded."
 msgstr ""
 
@@ -11206,7 +11206,7 @@ msgstr ""
 msgid "Restart"
 msgstr ""
 
-#: src/OpenGoldBox/campaign_save_view.cpp:592
+#: src/OpenGoldBox/campaign_save_view.cpp:595
 msgid "Restart test"
 msgstr ""
 
@@ -14115,7 +14115,7 @@ msgstr ""
 msgid "This save was made by an older pre-release version of OpenGoldBox and can't be loaded."
 msgstr ""
 
-#: src/OpenGoldBox/campaign_save_view.cpp:350
+#: src/OpenGoldBox/campaign_save_view.cpp:353
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "This save's design is no longer at {folder}."
 msgstr ""
