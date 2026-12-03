@@ -101,7 +101,7 @@ jobs:
           dnf -y install dnf-plugins-core epel-release
           dnf config-manager --set-enabled powertools
           dnf -y install gcc-toolset-14-gcc-c++ gcc-toolset-14-binutils gcc-toolset-14-libstdc++-devel \
-            cmake ninja-build python3.11 git which tar unzip \
+            cmake ninja-build python3.11 git which tar unzip shadow-utils util-linux \
             fontconfig freetype libX11 libXcursor libXext libXi libXinerama libXrandr libXrender \
             libxkbcommon libwayland-client libwayland-cursor libwayland-egl \
             mesa-libGL mesa-libEGL mesa-dri-drivers vulkan-loader mesa-vulkan-drivers \
@@ -124,7 +124,11 @@ jobs:
           cmake --preset linux-release -Werror=dev -Werror=deprecated
           cmake --build --preset linux-release --parallel 4 -- -k 0
       - name: Test
-        run: ctest --preset linux-release -j 4 --output-on-failure
+        # As an ordinary user, as players run it: root reads even locked folders.
+        run: |
+          useradd --create-home tester
+          chown -R tester "$GITHUB_WORKSPACE"
+          runuser -u tester -- ctest --preset linux-release -j 4 --output-on-failure
       - uses: actions/upload-artifact@v7
         if: success() || failure()
         with:
