@@ -3,8 +3,11 @@
 
 #include <array>
 #include <cstdint>
+#include <initializer_list>
+#include <memory>
 #include <optional>
 #include <span>
+#include <utility>
 #include <vector>
 
 namespace opengold
@@ -42,13 +45,84 @@ struct DaxDecodeResult
 [[nodiscard]] std::optional<std::vector<std::uint8_t>>
 decode_dax_record(std::span<const std::uint8_t> dax, std::uint8_t record_id);
 
+// An image's pixel bytes. Every copy of an image shares them, so they cannot be
+// changed in place; to make different pixels, fill a vector and assign it. The
+// bytes are never written, so threads may share them.
+class Pixels
+{
+  public:
+    using value_type = std::uint8_t;
+    using const_iterator = std::vector<std::uint8_t>::const_iterator;
+
+    Pixels() = default;
+
+    // Implicit, so a filled vector becomes an image's pixels.
+    Pixels(std::vector<std::uint8_t> bytes)
+        : bytes_(std::make_shared<const std::vector<std::uint8_t>>(std::move(bytes)))
+    {
+    }
+
+    Pixels(std::initializer_list<std::uint8_t> bytes) : Pixels(std::vector<std::uint8_t>(bytes))
+    {
+    }
+
+    [[nodiscard]] const std::vector<std::uint8_t> &bytes() const noexcept
+    {
+        static const std::vector<std::uint8_t> none;
+        return bytes_ ? *bytes_ : none;
+    }
+
+    [[nodiscard]] operator const std::vector<std::uint8_t> &() const noexcept
+    {
+        return bytes();
+    }
+
+    [[nodiscard]] std::size_t size() const noexcept
+    {
+        return bytes().size();
+    }
+
+    [[nodiscard]] bool empty() const noexcept
+    {
+        return bytes().empty();
+    }
+
+    [[nodiscard]] const std::uint8_t *data() const noexcept
+    {
+        return bytes().data();
+    }
+
+    [[nodiscard]] const_iterator begin() const noexcept
+    {
+        return bytes().begin();
+    }
+
+    [[nodiscard]] const_iterator end() const noexcept
+    {
+        return bytes().end();
+    }
+
+    [[nodiscard]] const std::uint8_t &operator[](std::size_t at) const noexcept
+    {
+        return bytes()[at];
+    }
+
+    [[nodiscard]] friend bool operator==(const Pixels &a, const Pixels &b) noexcept
+    {
+        return a.bytes_ == b.bytes_ || a.bytes() == b.bytes();
+    }
+
+  private:
+    std::shared_ptr<const std::vector<std::uint8_t>> bytes_;
+};
+
 struct Image
 {
     std::uint16_t width{};
     std::uint16_t height{};
     std::int16_t x_offset{};
     std::int16_t y_offset{};
-    std::vector<std::uint8_t> rgba;
+    Pixels rgba;
 };
 
 // An image's pixels are width x height RGBA quadruplets, row by row. Image is a

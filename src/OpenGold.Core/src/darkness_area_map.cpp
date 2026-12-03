@@ -32,6 +32,7 @@ namespace detail
 
 void draw_over(Image &picture, const Image &marker, unsigned x, unsigned y)
 {
+    auto pixels = picture.rgba.bytes();
     for (unsigned row = 0; row < marker.height && y + row < picture.height; ++row)
     {
         for (unsigned column = 0; column < marker.width && x + column < picture.width; ++column)
@@ -43,9 +44,10 @@ void draw_over(Image &picture, const Image &marker, unsigned x, unsigned y)
             }
             const auto to = (static_cast<std::size_t>(y + row) * picture.width + x + column) * 4;
             std::copy_n(marker.rgba.begin() + static_cast<std::ptrdiff_t>(from), 4,
-                        picture.rgba.begin() + static_cast<std::ptrdiff_t>(to));
+                        pixels.begin() + static_cast<std::ptrdiff_t>(to));
         }
     }
+    picture.rgba = std::move(pixels);
 }
 
 std::optional<Image> load_darkness_area_map_marker(const AreaFiles &files)

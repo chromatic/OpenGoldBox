@@ -24,11 +24,12 @@ Image black_screen()
     Image screen;
     screen.width = screen_width;
     screen.height = screen_height;
-    screen.rgba.assign(std::size_t{screen_width} * screen_height * 4, 0);
-    for (std::size_t alpha = 3; alpha < screen.rgba.size(); alpha += 4)
+    std::vector<std::uint8_t> rgba(std::size_t{screen_width} * screen_height * 4, 0);
+    for (std::size_t alpha = 3; alpha < rgba.size(); alpha += 4)
     {
-        screen.rgba[alpha] = 255;
+        rgba[alpha] = 255;
     }
+    screen.rgba = std::move(rgba);
     return screen;
 }
 
@@ -36,12 +37,14 @@ void draw(Image &screen, const Image &picture, int left, int top)
 {
     const int width = std::min<int>(picture.width, screen_width - left);
     const int height = std::min<int>(picture.height, screen_height - top);
+    auto rgba = screen.rgba.bytes();
     for (int y = 0; y < height; ++y)
     {
         const auto from = picture.rgba.begin() + std::ptrdiff_t{4} * y * picture.width;
-        const auto to = screen.rgba.begin() + std::ptrdiff_t{4} * ((top + y) * screen_width + left);
+        const auto to = rgba.begin() + std::ptrdiff_t{4} * ((top + y) * screen_width + left);
         std::copy_n(from, std::ptrdiff_t{4} * width, to);
     }
+    screen.rgba = std::move(rgba);
 }
 
 // A TITLE.DAX record's picture in its own colors: the 16-color games' EGA
@@ -207,6 +210,7 @@ TitleScreens dark_queen_closing_film(const std::filesystem::path &folder)
             const auto &glyph = *tiles.glyphs[number];
             const auto picture = ua::glyph_image(glyph, palette);
             const int left = cell - glyph.origin_column, top = cell - glyph.origin_row;
+            auto pixels = screen.rgba.bytes();
             for (int y = 0; y < picture.height; ++y)
             {
                 for (int x = 0; x < picture.width; ++x)
@@ -219,10 +223,11 @@ TitleScreens dark_queen_closing_film(const std::filesystem::path &folder)
                         const auto destination =
                             (static_cast<std::size_t>(dy) * screen_width + dx) * 4;
                         std::copy_n(picture.rgba.begin() + source, 4,
-                                    screen.rgba.begin() + destination);
+                                    pixels.begin() + destination);
                     }
                 }
             }
+            screen.rgba = std::move(pixels);
         };
         for (const auto &[overlay, units] : steps)
         {

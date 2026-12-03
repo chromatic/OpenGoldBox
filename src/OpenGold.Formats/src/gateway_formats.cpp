@@ -313,14 +313,15 @@ Image picture_image(const Picture &picture, std::size_t frame)
     image.width = picture.width;
     image.height = picture.height;
     const auto &pixels = picture.frames.at(frame);
-    image.rgba.resize(pixels.size() * 4);
+    std::vector<std::uint8_t> rgba(pixels.size() * 4);
     for (std::size_t pixel = 0; pixel < pixels.size(); ++pixel)
     {
         const auto rgb = vga_rgb(picture.colors, pixels[pixel]);
         std::copy(rgb.begin(), rgb.end(),
-                  image.rgba.begin() + static_cast<std::ptrdiff_t>(pixel * 4));
-        image.rgba[pixel * 4 + 3] = 255;
+                  rgba.begin() + static_cast<std::ptrdiff_t>(pixel * 4));
+        rgba[pixel * 4 + 3] = 255;
     }
+    image.rgba = std::move(rgba);
     return image;
 }
 
@@ -339,9 +340,10 @@ ImageDecodeResult decode_combat_icon(std::span<const std::uint8_t> dax, std::uin
     constexpr std::uint8_t black = 0, dark_gray = 8;
     auto image = picture_image(*picture);
     const auto &pixels = picture->frames.front();
+    auto bytes = image.rgba.bytes();
     for (std::size_t pixel = 0; pixel < pixels.size(); ++pixel)
     {
-        auto *rgba = image.rgba.data() + pixel * 4;
+        auto *rgba = bytes.data() + pixel * 4;
         if (pixels[pixel] == black)
         {
             rgba[3] = 0;
@@ -352,6 +354,7 @@ ImageDecodeResult decode_combat_icon(std::span<const std::uint8_t> dax, std::uin
             std::copy(shown.begin(), shown.end(), rgba);
         }
     }
+    image.rgba = std::move(bytes);
     return {FormatResult::ok, std::move(image)};
 }
 

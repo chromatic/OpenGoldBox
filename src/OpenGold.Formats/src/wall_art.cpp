@@ -125,7 +125,7 @@ std::optional<WallArtSet> decode_wall_art(std::span<const std::uint8_t> definiti
             auto &image = result.appearances[appearance][view];
             image.width = static_cast<std::uint16_t>(columns[view] * 8);
             image.height = static_cast<std::uint16_t>(rows[view] * 8);
-            image.rgba.resize(image.width * image.height * 4);
+            std::vector<std::uint8_t> rgba(std::size_t{image.width} * image.height * 4);
             for (unsigned y = 0; y < image.height; ++y)
             {
                 for (unsigned x = 0; x < image.width; ++x)
@@ -135,11 +135,12 @@ std::optional<WallArtSet> decode_wall_art(std::span<const std::uint8_t> definiti
                     const auto color = tiles[index][(y % 8) * 8 + x % 8];
                     const auto output = (y * image.width + x) * 4;
                     std::copy(palette[color].begin(), palette[color].end(),
-                              image.rgba.begin() + output);
+                              rgba.begin() + output);
                     // Blank tile zero and the pink color key reveal the backdrop.
-                    image.rgba[output + 3] = index == 0 || color == 13 ? 0 : 255;
+                    rgba[output + 3] = index == 0 || color == 13 ? 0 : 255;
                 }
             }
+            image.rgba = std::move(rgba);
         }
     }
     return result;

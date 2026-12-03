@@ -247,13 +247,15 @@ void fog_visibility_tests()
     // both the floor and distant wall without a separate collision/FOV guess.
     art.appearances.push_back(art.appearances.front());
     auto &front = art.appearances.back()[static_cast<unsigned>(WallView::near_front)];
+    auto window = front.rgba.bytes();
     for (unsigned y = 32; y < 56; ++y)
     {
         for (unsigned x = 24; x < 32; ++x)
         {
-            front.rgba[(y * front.width + x) * 4 + 3] = 0;
+            window[(y * front.width + x) * 4 + 3] = 0;
         }
     }
+    front.rgba = std::move(window);
     corridor.cells[8 * 16 + 8].walls[0] = 2;
     corridor.cells[7 * 16 + 8].walls[0] = 0;
     view = render_exploration_view(corridor, art, 8, 8, MapDirection::north);
