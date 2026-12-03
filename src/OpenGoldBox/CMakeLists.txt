@@ -193,6 +193,7 @@ if(OPENGOLD_BUILD_TESTS)
         opengold_rules_original)
     target_compile_definitions(opengold_game_rules_tests PRIVATE OPENGOLD_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
     add_test(NAME opengold_game_rules_tests COMMAND opengold_game_rules_tests)
+    set_tests_properties(opengold_game_rules_tests PROPERTIES SKIP_REGULAR_EXPRESSION "Skipped: ")
     add_executable(opengold_cached_combat_tests "${PROJECT_SOURCE_DIR}/tests/cached_combat_tests.cpp")
     target_link_libraries(opengold_cached_combat_tests PRIVATE opengold_rules_srd5 opengold_core)
     target_compile_definitions(opengold_cached_combat_tests PRIVATE OPENGOLD_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
@@ -935,6 +936,7 @@ if(OPENGOLD_BUILD_TESTS)
     add_test(NAME opengold_winner_bank_matrix_capture_reload COMMAND opengold_winner_bank_tests)
     set_tests_properties(opengold_winner_bank_matrix_capture_reload PROPERTIES
         FIXTURES_REQUIRED matrix_running_game_bank TIMEOUT 300
+        SKIP_REGULAR_EXPRESSION "files are not here"
         ENVIRONMENT "OPENGOLD_WINNER_BANK_CHECK=${PROJECT_BINARY_DIR}/matrix-running-game-winning-party.ogs;OPENGOLD_WINNER_BANK_REFERENCE=${PROJECT_BINARY_DIR}/matrix-last-step.ogs")
     # Treasures' camp dialog offers Fix and Crown, as its camp menu does.
     # Skipped without Treasures' files.

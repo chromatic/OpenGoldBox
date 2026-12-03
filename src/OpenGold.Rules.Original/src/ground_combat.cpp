@@ -244,9 +244,9 @@ bool Session::ground_turn_starts(Fighter &f)
     {
         set_status(creature, BuckRogersStatus::okay);
     }
-    for (const auto [code, message] : {std::pair{ground_effect::helpless, "{name} is helpless."},
-                                       std::pair{ground_effect::scared, "{name} is intimidated."},
-                                       std::pair{ground_effect::stunned, "{name} is stunned."}})
+    for (const auto &[code, message] : {std::pair{ground_effect::helpless, "{name} is helpless."},
+                                        std::pair{ground_effect::scared, "{name} is intimidated."},
+                                        std::pair{ground_effect::stunned, "{name} is stunned."}})
     {
         if (g.has(code) && f.initiative > 0)
         {

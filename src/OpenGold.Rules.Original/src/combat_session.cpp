@@ -3862,7 +3862,7 @@ void Session::cast_generic(Fighter &caster, int number, int level,
 // byte wraps a chance below 0 to one that always resists (effhndlr.pas, 105, 106).
 bool magic_resists(const Fighter &target, int caster_level, int roll_100)
 {
-    for (const auto [code, base] : {std::pair{105, 50}, std::pair{106, 15}})
+    for (const auto &[code, base] : {std::pair{105, 50}, std::pair{106, 15}})
     {
         if (!target.has(code))
         {
@@ -3876,7 +3876,7 @@ bool magic_resists(const Fighter &target, int caster_level, int roll_100)
     }
     // Curse's (305, 306) lessen with a higher caster's level, as AD&D's do
     // (ResistMagicPercent in its reconstruction).
-    for (const auto [code, base] : {std::pair{305, 50}, std::pair{306, 15}})
+    for (const auto &[code, base] : {std::pair{305, 50}, std::pair{306, 15}})
     {
         if (target.has(code) && roll_100 <= base + (11 - caster_level) * 5)
         {
@@ -4451,7 +4451,7 @@ void Session::cast_darkness_spell(Fighter &caster, int number, int level,
 void Session::cast_mass_charm(Fighter &caster, int level, const std::vector<EntityId> &targets)
 {
     const auto &known = *game_spell(320);
-    for (const auto [id, take] : mass_charm_takes(caster, level, targets))
+    for (const auto &[id, take] : mass_charm_takes(caster, level, targets))
     {
         auto &target = *find(id);
         if (take == MassCharmTake::unaffected)

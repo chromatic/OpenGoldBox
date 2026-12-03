@@ -690,7 +690,7 @@ class Session::Forecast
             saves.push_back(session_.save_chance(fighter(hit.id), 4, 0, nullptr, bolt_element));
         }
         std::vector<Scenario> scenarios;
-        for (const auto [chance, total] : rolls)
+        for (const auto &[chance, total] : rolls)
         {
             Scenario scenario{chance, {}};
             for (std::size_t n = 0; n < reach.hits.size(); ++n)
@@ -877,7 +877,7 @@ class Session::Forecast
             }
             break;
         case 320:
-            for (const auto [id, take] : session_.mass_charm_takes(caster_, level_, targets))
+            for (const auto &[id, take] : session_.mass_charm_takes(caster_, level_, targets))
             {
                 if (take == MassCharmTake::tried)
                 {
