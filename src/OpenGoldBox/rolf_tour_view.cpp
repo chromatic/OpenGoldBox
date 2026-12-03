@@ -2350,14 +2350,13 @@ String damage_dice(int dice, int sides, int bonus)
            (bonus ? signed_number(bonus) : String());
 }
 
-// A weapon's hover lines for its buyer: the d20 roll that hits Armor Class 13
+// A weapon's hover lines for its buyer: the d20 roll that hits the benchmark Armor Class
 // (a natural 1 always misses and a 20 always hits) and the damage a hit deals.
 String weapon_hover(const opengold::rules::WeaponAttackView &attack)
 {
-    const auto roll = std::clamp(opengold::rated_armor_class - attack.attack_bonus, 2, 20);
     const std::initializer_list<i18n::Argument> to_hit{
-        {"ac", opengold::rated_armor_class},
-        {"roll", roll},
+        {"ac", attack.target_armor_class},
+        {"roll", attack.minimum_roll},
         {"bonus", signed_number(attack.attack_bonus)}};
     String text =
         attack.disadvantage

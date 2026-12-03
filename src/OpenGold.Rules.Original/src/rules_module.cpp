@@ -684,7 +684,8 @@ class OriginalModule final : public RulesModule
     [[nodiscard]] GearRating gear_rating(const CharacterSheet &, std::span<const std::string> gear,
                                          int target_armor_class) const override;
     [[nodiscard]] std::optional<WeaponAttackView>
-    weapon_attack(const CharacterSheet &, std::span<const std::string> gear) const override;
+    weapon_attack(const CharacterSheet &, std::span<const std::string> gear,
+                  int target_armor_class) const override;
     [[nodiscard]] bool suits(const CharacterSheet &, std::string_view key) const override;
     [[nodiscard]] SpellAccess spell_access(const CharacterSheet &) const override;
     [[nodiscard]] SpellChoiceOptions spell_choice_options(const CharacterSheet &,
@@ -1098,7 +1099,12 @@ std::uint8_t usability(const CharacterSheet &sheet)
     return usability_of(usable_class_levels(original_numbers(sheet)), game_of(sheet.identity));
 }
 
-// A d20 hit's chance against THAC0 and an Armor Class: a 1 misses, a 20 hits.
+int descending_ac(int ascending_ac)
+{
+    return static_cast<int>(
+        std::min<std::int64_t>(std::numeric_limits<int>::max(), 20LL - ascending_ac));
+}
+
 double hit_chance(int thac0, int armor_class)
 {
     const int needed = minimum_attack_roll(thac0, armor_class, 0);
@@ -1282,14 +1288,16 @@ GearRating OriginalModule::gear_rating(const CharacterSheet &sheet,
     rating.armor_class = c.armor_class;
     rating.descending_armor_class = true;
     rating.round_damage = attack.rate_per_two_rounds / 2.0 *
-                          hit_chance(c.thac0, 20 - target_armor_class) * std::max(average, 0.0);
+                          hit_chance(c.thac0, descending_ac(target_armor_class)) *
+                          std::max(average, 0.0);
     return rating;
 }
 
 // The weapon's attack as a shop's hover shows it: what the character's
 // THAC0 is better than 20 by, and the dice.
-std::optional<WeaponAttackView>
-OriginalModule::weapon_attack(const CharacterSheet &sheet, std::span<const std::string> gear) const
+std::optional<WeaponAttackView> OriginalModule::weapon_attack(const CharacterSheet &sheet,
+                                                              std::span<const std::string> gear,
+                                                              int target_armor_class) const
 {
     const auto carried = readied(gear);
     if (std::ranges::none_of(carried,
@@ -1302,6 +1310,8 @@ OriginalModule::weapon_attack(const CharacterSheet &sheet, std::span<const std::
     }
     const auto c = character_combatant(sheet, carried);
     WeaponAttackView view;
+    view.target_armor_class = descending_ac(target_armor_class);
+    view.minimum_roll = minimum_attack_roll(c.thac0, view.target_armor_class, 0);
     view.attack_bonus = 20 - c.thac0;
     view.dice = c.attacks[0].dice;
     view.sides = c.attacks[0].sides;
