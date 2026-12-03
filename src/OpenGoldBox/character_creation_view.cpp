@@ -121,6 +121,7 @@ std::string selection(const CharacterDraft &d, CreationField f)
 void CharacterCreationView::_bind_methods()
 {
     ClassDB::bind_method(D_METHOD("start_check_fight"), &CharacterCreationView::start_check_fight);
+    ClassDB::bind_method(D_METHOD("made_dialog", "name"), &CharacterCreationView::made_dialog);
 }
 
 void CharacterCreationView::_notification(int what)
@@ -145,7 +146,6 @@ void CharacterCreationView::respond_to_notification(int what)
 void CharacterCreationView::_ready()
 {
     i18n::prepare_ui(*this);
-    attach_game_menu();
     ready_ = true;
     // All node pointers here and below are borrowed from the owning scene tree.
     required_node<Button>(*this, "Next")

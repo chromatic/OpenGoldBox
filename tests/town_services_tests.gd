@@ -337,7 +337,7 @@ func check_shop_colors(stock: Array, gold: int) -> void:
 func check_portrait_change() -> void:
 	var creation := town().get_parent()
 	var card: Node = town().get_node("%PartyList/Rows/Member0")
-	var choice: OptionButton = creation.get_node("GameMenu/Options/Interface/PortraitArt")
+	var choice: OptionButton = creation.made_dialog("GameMenu").get_node("Options/Interface/PortraitArt")
 	for mode in ["original", "new"]:
 		var original: bool = mode == "original"
 		choice.select(1 if original else 0)

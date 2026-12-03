@@ -170,7 +170,10 @@ void CharacterCreationView::setup_party()
                 roster_index_ = campaign_->state().roster.size() - 1;
                 refresh_party();
             },
-            required_node<GameFolderQuestions>(*this, "FolderQuestions"));
+            [this]() -> GameFolderQuestions &
+            {
+                return folder_questions();
+            });
     required_node<Button>(*this, "PartyPanel/ActionRow1/Modify")
         .connect("pressed", presentation::guarded(this, &CharacterCreationView::show_modify));
     required_node<Button>(*this, "PartyPanel/ActionRow2/Modifiers")
@@ -2181,8 +2184,10 @@ void CharacterCreationView::save_dialog_visibility_changed()
 
 void CharacterCreationView::restore_defeat_dialog()
 {
+    const auto *questions =
+        Object::cast_to<GameFolderQuestions>(get_node_or_null("FolderQuestions"));
     if (campaign_defeated_ && !required_node<SaveSlots>(*this, "SaveSlots").is_visible() &&
-        !required_node<GameFolderQuestions>(*this, "FolderQuestions").asking())
+        !(questions && questions->asking()))
     {
         show_defeat();
     }

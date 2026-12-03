@@ -250,15 +250,15 @@ void EarlierGameDialog::connect_controls()
 }
 
 void EarlierGameDialog::connect_host(CampaignAccess campaign, std::function<void()> member_added,
-                                     GameFolderQuestions &folder_questions)
+                                     QuestionsAccess folder_questions)
 {
-    if (!campaign || !member_added)
+    if (!campaign || !member_added || !folder_questions)
     {
         throw std::logic_error("The earlier game's dialog needs its campaign and a follow-up");
     }
     campaign_ = std::move(campaign);
     member_added_ = std::move(member_added);
-    folder_questions_ = &folder_questions;
+    folder_questions_ = std::move(folder_questions);
 }
 
 void EarlierGameDialog::report_failure(const std::exception &failure)
@@ -363,7 +363,7 @@ std::optional<GoldBoxGame> EarlierGameDialog::folder_to_ask() const
 void EarlierGameDialog::ask_folder(GoldBoxGame game, std::int64_t save_index)
 {
     hide();
-    folder_questions_->ask(
+    folder_questions_().ask(
         {game},
         [this, save_index]
         {
