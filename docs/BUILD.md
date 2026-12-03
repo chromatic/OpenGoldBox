@@ -183,7 +183,9 @@ package players get in `build/game/package/OpenGoldBox/` and zips it as
 PCK, the DLLs, `data/`, `LICENSE.txt` and `THIRD-PARTY-NOTICES.txt`, and none
 of the new art, which is a separate download ([`new-art-pack`](../new-art-pack/README.md)); the
 notices for the Godot Engine and its third-party components are written by the
-Godot that built the export, so they match it. The build fails if the package
+Godot that built the export, so they match it. The notices also carry the
+license of the DejaVu font subset the game bundles for its arrows and symbols.
+The build fails if the package
 holds any file the original game's MD5 manifest names, any `.DAX`, a
 `settings.cfg`, a `.TMP` file or any of the new art. Players unzip it anywhere, including a
 read-only folder: settings and saves go to
