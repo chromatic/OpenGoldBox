@@ -1372,7 +1372,7 @@ void UaSession::tour_step(const EventRecord &event, unsigned step)
 {
     for (; step <= event[6]; ++step)
     {
-        for (const auto [at, words] : {std::pair{0xE, 0x10}, std::pair{0xF, 0x12}})
+        for (const auto &[at, words] : {std::pair{0xE, 0x10}, std::pair{0xF, 0x12}})
         {
             if (event[at] == step && word_at(event, words) != 0 && !tour_text_shown_[at - 0xE])
             {

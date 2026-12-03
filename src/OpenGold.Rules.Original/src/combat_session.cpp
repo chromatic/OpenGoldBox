@@ -5776,7 +5776,7 @@ void Session::attached_turn(Fighter &f)
         int code, blows, sides;
     };
 
-    for (const auto [code, blows, sides] :
+    for (const auto &[code, blows, sides] :
          {Squeeze{effect::engulfing, 2, 8}, Squeeze{effect::hugging, gateway() ? 2 : 1, 8},
           Squeeze{effect::drinking_blood, 2, 4}, Squeeze{effect::constricting, 2, 2}})
     {
