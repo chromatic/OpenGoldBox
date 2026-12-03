@@ -349,6 +349,7 @@ struct GearRating
 // a hit deals. `sides` is 0 for a fixed damage, which is `damage_bonus`.
 struct WeaponAttackView
 {
+    int target_armor_class{}, minimum_roll{}; // In the selected ruleset's AC convention.
     int attack_bonus{};
     int dice{}, sides{}, damage_bonus{};
     // A Versatile weapon's die with both hands, `sides` being its die in
@@ -1496,9 +1497,11 @@ class EquipmentRules
                                                  std::span<const std::string> gear,
                                                  int target_armor_class) const = 0;
     // The attack the gear's weapon makes, ranged for a bow, crossbow or
-    // sling; none when the gear holds no weapon.
+    // sling; none when the gear holds no weapon. The target uses the same
+    // ascending AC benchmark as gear_rating.
     [[nodiscard]] virtual std::optional<WeaponAttackView>
-    weapon_attack(const CharacterSheet &, std::span<const std::string> gear) const = 0;
+    weapon_attack(const CharacterSheet &, std::span<const std::string> gear,
+                  int target_armor_class) const = 0;
     // Whether the character is trained with an armor or shield key and has
     // the Strength it asks; any other item suits everyone.
     [[nodiscard]] virtual bool suits(const CharacterSheet &, std::string_view key) const = 0;

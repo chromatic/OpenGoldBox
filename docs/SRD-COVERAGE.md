@@ -28,6 +28,16 @@ dated delivery entries generally: they describe the code when they were
 written. The [audit finding status](#audit-finding-status) table and the
 [final reconciliation](#final-reconciliation-185) describe it now.
 
+## Shop weapon previews
+
+The shop displays the selected rules module's target Armor Class and minimum
+natural attack roll. Its comparison target is AC 13 in SRD and AC 7 in
+Original rules. SRD previews include the Champion's expanded critical range
+for both melee and ranged weapons. The native regression tests are
+[auto-equip](../tests/auto_equip_tests.cpp),
+[Champion](../tests/champion_tests.cpp), and
+[Original combat](../tests/original_combat_tests.cpp).
+
 ## Basic Poison
 
 Rules 0.6.248 adds SRD 5.2.1 Basic Poison (authored item 213, 100 gp), carried

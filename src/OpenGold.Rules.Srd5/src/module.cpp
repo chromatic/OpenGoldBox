@@ -62,6 +62,8 @@ AttackOdds attack_odds(const ExpectedAttack &attack, int target_armor_class)
 {
     const double dice =
         attack.dice.count * average_die(attack.dice.sides, attack.great_weapon_fighting);
+    const int needed =
+        minimum_attack_roll(attack.attack_bonus, target_armor_class, attack.critical_from);
     AttackOdds odds;
     for (int face = 1; face <= 20; ++face)
     {
@@ -71,9 +73,7 @@ AttackOdds attack_odds(const ExpectedAttack &attack, int target_armor_class)
                 ? ((21.0 - face) * (21.0 - face) - (20.0 - face) * (20.0 - face)) / 400.0
                 : 1.0 / 20.0;
         const bool critical = face >= attack.critical_from;
-        const bool hit = face != 1 && (critical || face == 20 ||
-                                       face + attack.attack_bonus >= target_armor_class);
-        if (hit)
+        if (face >= needed)
         {
             odds.hit_chance += chance;
             odds.damage +=
@@ -4194,7 +4194,8 @@ class Module final : public RulesModule, public RestResourceRules
     }
 
     std::optional<WeaponAttackView> weapon_attack(const CharacterSheet &sheet,
-                                                  std::span<const std::string> gear) const override
+                                                  std::span<const std::string> gear,
+                                                  int target_armor_class) const override
     {
         const auto key = std::ranges::find_if(gear,
                                               [](const std::string &item)
@@ -4216,18 +4217,23 @@ class Module final : public RulesModule, public RestResourceRules
             view.damage_bonus = d.ranged.bonus + d.ranged_magic;
             view.damage_type = detail::damage_name(d.ranged_type);
             view.disadvantage = d.str_dex_disadvantage || d.ranged_heavy_disadvantage;
-            return view;
         }
-        // A Versatile weapon's one-handed die, and its die with both hands
-        // beside it.
-        const auto attack = melee_attack(d);
-        view.attack_bonus = attack.attack_bonus;
-        view.dice = d.melee.count;
-        view.sides = d.melee.sides;
-        view.two_handed_sides = d.versatile_sides;
-        view.damage_bonus = attack.damage_bonus;
-        view.disadvantage = attack.disadvantage;
-        view.damage_type = detail::damage_name(d.melee_type);
+        else
+        {
+            // A Versatile weapon's one-handed die, and its die with both hands
+            // beside it.
+            const auto attack = melee_attack(d);
+            view.attack_bonus = attack.attack_bonus;
+            view.dice = d.melee.count;
+            view.sides = d.melee.sides;
+            view.two_handed_sides = d.versatile_sides;
+            view.damage_bonus = attack.damage_bonus;
+            view.disadvantage = attack.disadvantage;
+            view.damage_type = detail::damage_name(d.melee_type);
+        }
+        view.target_armor_class = target_armor_class;
+        view.minimum_roll =
+            minimum_attack_roll(view.attack_bonus, target_armor_class, d.critical_from);
         return view;
     }
 

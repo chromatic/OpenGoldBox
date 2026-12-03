@@ -272,6 +272,16 @@ void a_saved_fight_goes_on_unchanged()
 // original works them out for a creature (charhlp.pas, RecalcStats).
 void readied_gear_counts()
 {
+    original::Content content;
+    content.item_types.resize(1);
+    content.item_types[0].worn_location = 0;
+    const auto module = original::rules_module(std::move(content));
+    const std::array weapon{por::original_item_key(por::ItemRecord{})};
+    const auto preview = module->weapon_attack(fighter(10, 10), weapon, 13);
+    check(preview && preview->attack_bonus == 0 && preview->target_armor_class == 7 &&
+              preview->minimum_roll == 13,
+          "THAC0 20 hits descending AC 7 on a 13");
+
     auto record = kobold_record();
     record.strength_bonus_flag_raw = 1;
     record.current_abilities.strength = 18;

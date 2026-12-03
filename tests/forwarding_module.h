@@ -74,11 +74,11 @@ class ForwardingModule : public rules::RulesModule, public rules::RestResourceRu
         return rules_->gear_rating(sheet, gear, target_armor_class);
     }
 
-    std::optional<rules::WeaponAttackView>
-    weapon_attack(const rules::CharacterSheet &sheet,
-                  std::span<const std::string> gear) const override
+    std::optional<rules::WeaponAttackView> weapon_attack(const rules::CharacterSheet &sheet,
+                                                         std::span<const std::string> gear,
+                                                         int target_armor_class) const override
     {
-        return rules_->weapon_attack(sheet, gear);
+        return rules_->weapon_attack(sheet, gear, target_armor_class);
     }
 
     bool suits(const rules::CharacterSheet &sheet, std::string_view key) const override

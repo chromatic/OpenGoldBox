@@ -49,6 +49,8 @@ struct HitDice
 [[nodiscard]] std::vector<HitDice> hit_dice(const rules::CharacterSheet &sheet);
 // Ordinary saving throws: 1 means every roll saves; 21 means no d20 roll saves.
 [[nodiscard]] int minimum_save_roll(int difficulty_class, int bonus) noexcept;
+// Minimum natural d20 result, including the weapon's automatic critical hit (18–20).
+[[nodiscard]] int minimum_attack_roll(int bonus, int armor_class, int critical_from) noexcept;
 [[nodiscard]] bool attack_hits(int natural_roll, int bonus, int armor_class) noexcept;
 } // namespace opengold::srd5
 #endif

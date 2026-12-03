@@ -1827,7 +1827,7 @@ ItemPreview CampaignParty::preview(MemberId id, const por::Equipment &item) cons
     const auto &sheet = m.character.sheet();
     if (in_place.slot == rules::EquipmentSlot::weapon)
     {
-        result.attack = rules_->weapon_attack(sheet, in_place.gear);
+        result.attack = rules_->weapon_attack(sheet, in_place.gear, rated_armor_class);
     }
     else if (!in_place.gear.empty())
     {
