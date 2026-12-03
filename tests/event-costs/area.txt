@@ -1,0 +1,22 @@
+# Seconds to explore each save, one run alone on Linux (2026-12-03).
+# tests/area_events_tests.gd deals the saves out to its parts by them.
+area1-1-7-0-0 2.2
+area1-1-7-0-3 2.0
+area10-6-3-13-0-placed 90.4
+area10-6-3-13-1-placed 5.7
+area10-6-3-13-3-placed 5.2
+area15-17-10-6-2-placed 2.2
+area18-9-14-9-2 2.1
+area18-9-14-9-3 2.1
+area23-18-2-10-0 2.1
+area23-18-2-10-1 2.1
+area26-10-0-6-0-placed 21.4
+area26-10-0-6-2-placed 7.5
+area26-10-0-6-3-placed 7.6
+area3-32-9-10-0-placed 2.1
+area3-32-9-10-2-placed 2.1
+area32-16-7-7-0 79.0
+area5-32-9-4-1-placed 2.2
+area5-32-9-4-2-placed 2.2
+area6-35-4-11-2-placed 2.4
+area6-35-4-11-3-placed 2.7
