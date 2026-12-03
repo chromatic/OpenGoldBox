@@ -11,6 +11,7 @@
 #include <iomanip>
 #include <iterator>
 #include <limits>
+#include <mutex>
 #include <sstream>
 #include <stdexcept>
 
@@ -1793,7 +1794,7 @@ class Module final : public RulesModule, public RestResourceRules
             throw std::runtime_error(
                 "Choose an Additional Fighting Style other than the new Fighting Style");
         }
-        const auto old = character_definition(character_profile(sheet, {}).data);
+        const auto old = definition_of(character_profile(sheet, {}).data);
         unsigned points = 0;
         for (auto n : choice.abilities)
         {
@@ -2106,7 +2107,7 @@ class Module final : public RulesModule, public RestResourceRules
                 {"Action Surge: one additional action, except Magic, on your turn. One use per Short or Long Rest.",
                  {}});
         }
-        actor.definition = character_definition(character_profile(next, {}).data);
+        actor.definition = definition_of(character_profile(next, {}).data);
         if (actor.life.hp > 0)
         {
             actor.life.hp += growth;
@@ -2178,7 +2179,7 @@ class Module final : public RulesModule, public RestResourceRules
             Actor a;
             a.source = p;
             a.definition = p.character_profile.empty() ? content_->definitions.at(p.definition)
-                                                       : character_definition(p.character_profile);
+                                                       : definition_of(p.character_profile);
             a.life.hp = a.definition.hp;
             a.winds = a.definition.winds;
             a.slots = a.definition.slots;
@@ -2266,7 +2267,7 @@ class Module final : public RulesModule, public RestResourceRules
 
     void recover(VitalState &state, const CharacterSheet &sheet) const override
     {
-        const auto d = character_definition(character_profile(sheet, {}).data);
+        const auto d = definition_of(character_profile(sheet, {}).data);
         auto actor = actor_from(d, state);
         if (actor.life.dead || actor.life.hp < 1)
         {
@@ -2339,7 +2340,7 @@ class Module final : public RulesModule, public RestResourceRules
 
     RecoveryInfo recovery_info(const CharacterSheet &sheet, const VitalState &state) const override
     {
-        const auto d = character_definition(character_profile(sheet, {}).data);
+        const auto d = definition_of(character_profile(sheet, {}).data);
         auto actor = actor_from(d, state);
         // A simulacrum spends no Hit Dice: it takes no rests.
         const bool simulacrum = detail::has_effect(actor.effects, detail::EffectKind::simulacrum);
@@ -2386,7 +2387,7 @@ class Module final : public RulesModule, public RestResourceRules
                                     const TemporaryHitPoints &offered,
                                     TemporaryHpChoice choice) const override
     {
-        const auto d = character_definition(character_profile(sheet, {}).data);
+        const auto d = definition_of(character_profile(sheet, {}).data);
         auto actor = actor_from(d, state);
         detail::grant_temporary_hp(actor.life, offered, choice);
         auto next = vitals(actor);
@@ -2395,7 +2396,7 @@ class Module final : public RulesModule, public RestResourceRules
 
     void recover_short_rest(VitalState &state, const CharacterSheet &sheet) const override
     {
-        const auto d = character_definition(character_profile(sheet, {}).data);
+        const auto d = definition_of(character_profile(sheet, {}).data);
         auto actor = actor_from(d, state);
         if (actor.life.dead || actor.life.hp < 1)
         {
@@ -2442,7 +2443,7 @@ class Module final : public RulesModule, public RestResourceRules
     Message recover_rest_choice(VitalState &state, const CharacterSheet &sheet,
                                 std::string_view choice_id) const override
     {
-        const auto d = character_definition(character_profile(sheet, {}).data);
+        const auto d = definition_of(character_profile(sheet, {}).data);
         auto actor = actor_from(d, state);
         if (choice_id == "sorcerous_restoration")
         {
@@ -2501,7 +2502,7 @@ class Module final : public RulesModule, public RestResourceRules
     HitDieResult spend_hit_die(VitalState &state, const CharacterSheet &sheet,
                                RandomState &random_state) const override
     {
-        const auto d = character_definition(character_profile(sheet, {}).data);
+        const auto d = definition_of(character_profile(sheet, {}).data);
         auto actor = actor_from(d, state);
         if (actor.life.dead || actor.life.hp < 1 || actor.hit_dice < 1 ||
             detail::has_effect(actor.effects, detail::EffectKind::simulacrum))
@@ -2543,7 +2544,7 @@ class Module final : public RulesModule, public RestResourceRules
                                      std::span<const std::string> gear, const HazardAttack &attack,
                                      RandomState &random_state) const override
     {
-        auto actor = actor_from(character_definition(character_profile(sheet, gear).data), state);
+        auto actor = actor_from(definition_of(character_profile(sheet, gear).data), state);
         if (actor.life.dead || actor.life.hp < 1)
         {
             throw std::runtime_error("A hazard attacks a conscious member");
@@ -2627,14 +2628,14 @@ class Module final : public RulesModule, public RestResourceRules
                                           std::span<const std::string> gear,
                                           rules::Ability ability) const override
     {
-        return character_definition(character_profile(sheet, gear).data)
+        return definition_of(character_profile(sheet, gear).data)
             .saves[static_cast<unsigned>(ability)];
     }
 
     // A character's actor outside combat, its resources read from `state`.
     Actor camp_actor(const CharacterSheet &sheet, const VitalState &state) const
     {
-        return actor_from(character_definition(character_profile(sheet, {}).data), state);
+        return actor_from(definition_of(character_profile(sheet, {}).data), state);
     }
 
     unsigned camp_action_gold(const CharacterSheet &target, std::string_view action) const override
@@ -2679,7 +2680,7 @@ class Module final : public RulesModule, public RestResourceRules
                             const CharacterSheet &after) const override
     {
         auto actor = camp_actor(before, state);
-        actor.definition = character_definition(character_profile(after, {}).data);
+        actor.definition = definition_of(character_profile(after, {}).data);
         const auto &d = actor.definition;
         // A species' own casts (a Tiefling's legacy spells) go with the old body.
         cap(actor.free_casts, free_cast_capacity(d));
@@ -3457,7 +3458,7 @@ class Module final : public RulesModule, public RestResourceRules
 
     std::vector<ScrollWriting> writable_spells(const CharacterSheet &sheet) const override
     {
-        const auto d = character_definition(character_profile(sheet, {}).data);
+        const auto d = definition_of(character_profile(sheet, {}).data);
         std::vector<ScrollWriting> writable;
         // The scroll is of the writer's kind of magic, as the scrolls it reads.
         if (!d.reads_arcane_scrolls && !d.reads_divine_scrolls)
@@ -4155,7 +4156,7 @@ class Module final : public RulesModule, public RestResourceRules
                            int target_armor_class) const override
     {
         const auto profile = character_profile(sheet, gear);
-        const auto d = character_definition(profile.data);
+        const auto d = definition_of(profile.data);
         GearRating rating{.armor_class = profile.armor_class};
         const auto main = attack_odds(melee_attack(d), target_armor_class);
         const int attacks = 1 + d.extra_attacks;
@@ -4182,7 +4183,7 @@ class Module final : public RulesModule, public RestResourceRules
             std::vector<std::string> other_hand(gear.begin(), gear.end());
             other_hand.erase(other_hand.begin() + static_cast<std::ptrdiff_t>(weapon_slots[0]));
             auto attack =
-                melee_attack(character_definition(character_profile(sheet, other_hand).data));
+                melee_attack(definition_of(character_profile(sheet, other_hand).data));
             // Without Two-Weapon Fighting the ability adds no positive damage.
             if (!d.two_weapon_fighting)
             {
@@ -4207,7 +4208,7 @@ class Module final : public RulesModule, public RestResourceRules
             return std::nullopt;
         }
         const auto *weapon = detail::weapon(*key);
-        const auto d = character_definition(character_profile(sheet, gear).data);
+        const auto d = definition_of(character_profile(sheet, gear).data);
         WeaponAttackView view{.trained = trained(detail::class_of(sheet), sheet.grants, *key)};
         if (weapon->ranged)
         {
@@ -4248,7 +4249,7 @@ class Module final : public RulesModule, public RestResourceRules
                                        std::span<const std::string> gear, Ability ability,
                                        std::string_view skill) const override
     {
-        const auto d = character_definition(character_profile(sheet, gear).data);
+        const auto d = definition_of(character_profile(sheet, gear).data);
         auto result = detail::creation_rules().ability_check(sheet, ability, skill);
         const bool strength_or_dexterity =
             ability == Ability::strength || ability == Ability::dexterity;
@@ -4292,7 +4293,7 @@ class Module final : public RulesModule, public RestResourceRules
         const bool poisoned = suffers_poisoned(camp_actor(sheet, state));
         const bool advantage = modifier.advantage && !(modifier.disadvantage || poisoned);
         const bool disadvantage = !modifier.advantage && (modifier.disadvantage || poisoned);
-        const bool lucky = character_definition(character_profile(sheet, gear).data).lucky;
+        const bool lucky = definition_of(character_profile(sheet, gear).data).lucky;
         const bool reliable =
             detail::class_levels(sheet)[CharacterClass::rogue] >= 7 && modifier.proficiency > 0;
         // Out of 400 for one die: 20 a face, or 1 for a lucky 1 and 21 for the rest.
@@ -4323,7 +4324,7 @@ class Module final : public RulesModule, public RestResourceRules
                                         RandomState &random_state) const override
     {
         const auto modifier = ability_check(sheet, gear, ability, skill);
-        const bool lucky = character_definition(character_profile(sheet, gear).data).lucky;
+        const bool lucky = definition_of(character_profile(sheet, gear).data).lucky;
         const bool poisoned = suffers_poisoned(camp_actor(sheet, state));
         auto rng = random_state.value;
         // Advantage and Disadvantage cancel; either alone rolls a second d20.
@@ -4349,9 +4350,6 @@ class Module final : public RulesModule, public RestResourceRules
         {
             throw std::runtime_error("Unsupported character rules identity or level");
         }
-        (void)detail::training_profile(
-            sheet.grants, detail::ClassHistory(detail::level_class_ids(sheet)), sheet.race,
-            detail::background_id(sheet.background), sheet.scores);
         const auto features_only =
             without_manuals(detail::without_spell_grants(detail::without_training(sheet.grants)));
         const auto access = spell_access(sheet);
@@ -4493,7 +4491,7 @@ class Module final : public RulesModule, public RestResourceRules
         detail::write_grants(out, sheet.grants);
         out << ' ' << std::quoted(sheet.alignment);
         auto data = out.str();
-        const auto d = character_definition(data);
+        const auto d = definition_of(data);
         const int proficiency = 2 + (static_cast<int>(sheet.level) - 1) / 4;
         const auto bonus = std::to_string(proficiency);
         if (d.hp != sheet.hit_points)
@@ -4937,6 +4935,18 @@ class Module final : public RulesModule, public RestResourceRules
   private:
     std::shared_ptr<const Content> content_;
     std::string bytes_;
+    // Outside combat the same few profiles are parsed again for every question
+    // about a character and every step of the clock.
+    mutable std::mutex definitions_mutex_;
+    mutable detail::ProfileDefinitions definitions_;
+
+    // The definition `profile` holds, parsed once. A profile that does not
+    // parse is not kept, so it is rejected every time.
+    [[nodiscard]] Definition definition_of(std::string_view profile) const
+    {
+        const std::scoped_lock lock(definitions_mutex_);
+        return definitions_.of(profile);
+    }
 
     // The Weapon Mastery kinds learned after level 1, through the sheet's level.
     static std::vector<TrainingChoiceGroup>
