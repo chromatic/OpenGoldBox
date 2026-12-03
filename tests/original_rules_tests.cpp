@@ -2,6 +2,7 @@
 #include "opengold/original.h"
 #include "opengold/original_spells.h"
 #include "game_rule_sets.h"
+#include "forwarding_module.h"
 #include "test_support.h"
 #include <algorithm>
 #include <initializer_list>
@@ -42,6 +43,32 @@ std::string named(Race race, Gender gender, Profession profession)
     return "race " + std::to_string(static_cast<unsigned>(race)) + ", gender " +
            std::to_string(static_cast<unsigned>(gender)) + ", profession " +
            std::to_string(static_cast<unsigned>(profession));
+}
+
+void forwarding_preserves_krynn_equipment_rules()
+{
+    Content content;
+    content.game = opengold::GoldBoxGame::dark_queen_of_krynn;
+    const auto original = rules_module(content);
+    const opengold::test::ForwardingModule wrapped(rules_module(content));
+    check(wrapped.plays_original_records() == original->plays_original_records() &&
+              wrapped.price_coin() == original->price_coin() &&
+              wrapped.coin_worth() == original->coin_worth(),
+          "Wrapped Krynn rules preserve records and prices");
+
+    struct AlternatePrice final : opengold::test::ForwardingModule
+    {
+        using ForwardingModule::ForwardingModule;
+
+        std::size_t price_coin() const override
+        {
+            return 0;
+        }
+    };
+
+    const AlternatePrice alternate(rules_module(content));
+    check(alternate.price_coin() == 0 && alternate.coin_worth() == original->coin_worth(),
+          "A price override preserves the adjacent exchange rates");
 }
 
 // Every class a race is offered can be rolled: no class minimum lies above the
@@ -1178,6 +1205,7 @@ int main()
     try
     {
         readied_items_change_scores();
+        forwarding_preserves_krynn_equipment_rules();
         every_offered_profession_fits_its_race();
         rolled_characters_keep_the_limits();
         racial_adjustments_apply();
