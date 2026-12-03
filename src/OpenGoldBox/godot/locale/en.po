@@ -130,7 +130,7 @@ msgstr "+{value} to attack rolls with Melee weapons, which may deal Radiant dama
 msgid "+{value} to weapon attack and damage rolls."
 msgstr "+{value} to weapon attack and damage rolls."
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2544
+#: src/OpenGoldBox/rolf_tour_view.cpp:2543
 msgid ", with Thieves' Tools doubling the chance"
 msgstr ", with Thieves' Tools doubling the chance"
 
@@ -336,7 +336,7 @@ msgstr "A disciplined martial artist. Primary abilities: Dexterity and Wisdom. H
 msgid "A divine scroll: a Cleric, Druid, Paladin or Ranger reads its spells. A level-13 Thief reads any scroll."
 msgstr "A divine scroll: a Cleric, Druid, Paladin or Ranger reads its spells. A level-13 Thief reads any scroll."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:2208
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:2218
 msgid "A drain takes more levels than the character has"
 msgstr "A drain takes more levels than the character has"
 
@@ -634,7 +634,7 @@ msgstr "AC {ac}"
 msgid "AC {ac}   Speed {speed} ft"
 msgstr "AC {ac}   Speed {speed} ft"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:3232
+#: src/OpenGoldBox/rolf_tour_view.cpp:3231
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "AC {ac} / HP {current}/{maximum}"
 msgstr "AC {ac} / HP {current}/{maximum}"
@@ -784,7 +784,7 @@ msgstr "Action; touch; heals 2d8 + Charisma modifier."
 msgid "Action; touch; heals 2d8 + Wisdom modifier."
 msgstr "Action; touch; heals 2d8 + Wisdom modifier."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4927
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4933
 msgid "Active conditions are shown in the character status."
 msgstr "Active conditions are shown in the character status."
 
@@ -1045,7 +1045,7 @@ msgstr "Alchemist's Fire"
 msgid "Alert"
 msgstr "Alert"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4783
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4789
 msgid "Alert: add proficiency to Initiative; optionally swap Initiative with an eligible ally before the first turn."
 msgstr "Alert: add proficiency to Initiative; optionally swap Initiative with an eligible ally before the first turn."
 
@@ -1089,7 +1089,7 @@ msgstr "Ally"
 msgid "Already added. Use Rejoin party for a reserved member."
 msgstr "Already added. Use Rejoin party for a reserved member."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1265
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1271
 msgid "Already using another item there"
 msgstr "Already using another item there"
 
@@ -1320,7 +1320,7 @@ msgstr "Armor Class is at least 17."
 msgid "Armor Class {ac}   Movement {movement}"
 msgstr "Armor Class {ac}   Movement {movement}"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2405
+#: src/OpenGoldBox/rolf_tour_view.cpp:2404
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Armor Class: {ac} for {name} (now {now})"
 msgstr "Armor Class: {ac} for {name} (now {now})"
@@ -2196,7 +2196,7 @@ msgstr "Burst the bead (Delayed Blast Fireball)"
 msgid "Buy"
 msgstr "Buy"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2893
+#: src/OpenGoldBox/rolf_tour_view.cpp:2892
 msgid "Buy [Enter]"
 msgstr "Buy [Enter]"
 
@@ -2314,7 +2314,7 @@ msgstr "Cannot capture the current game frame."
 msgid "Cannot cast spells or take the Magic action."
 msgstr "Cannot cast spells or take the Magic action."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4801
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4807
 msgid "Cannot cast spells while wearing untrained armor."
 msgstr "Cannot cast spells while wearing untrained armor."
 
@@ -2472,12 +2472,12 @@ msgstr "Cast a spell or use a feature outside combat."
 msgid "Cast spell"
 msgstr "Cast spell"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:3666 src/OpenGold.Rules.Original/src/rules_module.cpp:3692 src/OpenGold.Rules.Original/src/rules_module.cpp:3703 src/OpenGold.Rules.Original/src/rules_module.cpp:3715 src/OpenGold.Rules.Original/src/rules_module.cpp:4014 src/OpenGoldBox/combat_view.cpp:107
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:3676 src/OpenGold.Rules.Original/src/rules_module.cpp:3702 src/OpenGold.Rules.Original/src/rules_module.cpp:3713 src/OpenGold.Rules.Original/src/rules_module.cpp:3725 src/OpenGold.Rules.Original/src/rules_module.cpp:4024 src/OpenGoldBox/combat_view.cpp:107
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Cast {spell}"
 msgstr "Cast {spell}"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:3679
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:3689
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Cast {spell} ({choice})"
 msgstr "Cast {spell} ({choice})"
@@ -2769,7 +2769,7 @@ msgstr "Chill Touch ({source}): cannot regain HP."
 msgid "Choose Temporary HP\n\nCurrent: {current} — {current_source}\nNew: {offered} — {offered_source}\n\nThe amounts do not add. The Bonus Action and use are already spent."
 msgstr "Choose Temporary HP\n\nCurrent: {current} — {current_source}\nNew: {offered} — {offered_source}\n\nThe amounts do not add. The Bonus Action and use are already spent."
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2894
+#: src/OpenGoldBox/rolf_tour_view.cpp:2893
 msgid "Choose [Enter]"
 msgstr "Choose [Enter]"
 
@@ -3002,7 +3002,7 @@ msgstr "Choose what to leave in the vault."
 msgid "Choose what to take from the vault."
 msgstr "Choose what to take from the vault."
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:3120
+#: src/OpenGoldBox/rolf_tour_view.cpp:3119
 msgid "Choose what to take."
 msgstr "Choose what to take."
 
@@ -3269,7 +3269,7 @@ msgstr "Club"
 msgid "Cold"
 msgstr "Cold"
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:2111 src/OpenGold.Rules.Original/src/rules_module.cpp:3676
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:2111 src/OpenGold.Rules.Original/src/rules_module.cpp:3686
 msgid "Cold flames"
 msgstr "Cold flames"
 
@@ -3569,7 +3569,7 @@ msgstr "Continue  [Enter]"
 msgid "Continue Battle"
 msgstr "Continue Battle"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2896
+#: src/OpenGoldBox/rolf_tour_view.cpp:2895
 msgid "Continue [Enter]"
 msgstr "Continue [Enter]"
 
@@ -3730,7 +3730,7 @@ msgstr "Cure Wounds (Magic Initiate)"
 msgid "Cure Wounds (level 2 slot)"
 msgstr "Cure Wounds (level 2 slot)"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:3658
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:3668
 msgid "Cure disease"
 msgstr "Cure disease"
 
@@ -3782,12 +3782,12 @@ msgstr "Dagger +1"
 msgid "Dagger +4"
 msgstr "Dagger +4"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2380
+#: src/OpenGoldBox/rolf_tour_view.cpp:2379
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Damage: {dice} {type}"
 msgstr "Damage: {dice} {type}"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2375
+#: src/OpenGoldBox/rolf_tour_view.cpp:2374
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Damage: {dice} {type}; {two_handed} with both hands"
 msgstr "Damage: {dice} {type}; {two_handed} with both hands"
@@ -3833,12 +3833,12 @@ msgstr "Dark Queen effect "
 msgid "Dark gray"
 msgstr "Dark gray"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:3077
+#: src/OpenGoldBox/rolf_tour_view.cpp:3076
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Dark red: {name} is not trained to use it, or cannot use it, but can still buy it."
 msgstr "Dark red: {name} is not trained to use it, or cannot use it, but can still buy it."
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:3076
+#: src/OpenGoldBox/rolf_tour_view.cpp:3075
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Dark red: {name} is not trained to use it, or cannot use it."
 msgstr "Dark red: {name} is not trained to use it, or cannot use it."
@@ -3928,7 +3928,7 @@ msgstr "Defeat test"
 msgid "Defense"
 msgstr "Defense"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4772
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4778
 msgid "Defense feat: +1 AC while wearing armor."
 msgstr "Defense feat: +1 AC while wearing armor."
 
@@ -4568,7 +4568,7 @@ msgstr "Earthquake"
 msgid "East"
 msgstr "East"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2920
+#: src/OpenGoldBox/rolf_tour_view.cpp:2919
 msgid "East →"
 msgstr "East →"
 
@@ -5020,7 +5020,7 @@ msgstr "Expertise in two more skills.\nA level 5 spell slot and Bard spells: Ani
 msgid "Expertise in two more skills.\nLevel 3 spell slots and Ranger spells: Conjure Animals, Dispel Magic, Plant Growth, Protection from Energy, Revivify and Wind Wall.\nA fourth free Hunter's Mark (Favored Enemy); Proficiency Bonus +4."
 msgstr "Expertise in two more skills.\nLevel 3 spell slots and Ranger spells: Conjure Animals, Dispel Magic, Plant Growth, Protection from Energy, Revivify and Wind Wall.\nA fourth free Hunter's Mark (Favored Enemy); Proficiency Bonus +4."
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2906
+#: src/OpenGoldBox/rolf_tour_view.cpp:2905
 msgid "Explore  /  arrow keys"
 msgstr "Explore  /  arrow keys"
 
@@ -5253,7 +5253,7 @@ msgstr "Fight end chance"
 msgid "Fighter"
 msgstr "Fighter"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:3150
+#: src/OpenGoldBox/rolf_tour_view.cpp:3149
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Fighter / Level 1 / HP {current}/{maximum}\n{gold} gp / {items}"
 msgstr "Fighter / Level 1 / HP {current}/{maximum}\n{gold} gp / {items}"
@@ -5371,7 +5371,7 @@ msgstr "Fire Bolt"
 msgid "Fire Knife Hideout"
 msgstr "Fire Knife Hideout"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:3680 src/OpenGold.Rules.Original/src/spells.cpp:142 src/OpenGold.Rules.Srd5/src/effect_labels.h:287 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:3690 src/OpenGold.Rules.Original/src/spells.cpp:142 src/OpenGold.Rules.Srd5/src/effect_labels.h:287 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Fire Shield"
 msgstr "Fire Shield"
 
@@ -5575,11 +5575,11 @@ msgstr "Fog Cloud (Magic Initiate)"
 msgid "Folk of both human and elven blood, partly proof against sleep and charm magic, with the widest choice of classes."
 msgstr "Folk of both human and elven blood, partly proof against sleep and charm magic, with the widest choice of classes."
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2886
+#: src/OpenGoldBox/rolf_tour_view.cpp:2885
 msgid "Following Rolf..."
 msgstr "Following Rolf..."
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2903
+#: src/OpenGoldBox/rolf_tour_view.cpp:2902
 msgid "Following the guide"
 msgstr "Following the guide"
 
@@ -6067,7 +6067,7 @@ msgstr "Graceful, long-lived folk who shrug off sleep and charm magic and are de
 msgid "Grand Ruined Temple"
 msgstr "Grand Ruined Temple"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:3086
+#: src/OpenGoldBox/rolf_tour_view.cpp:3085
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Gray: it would not raise {name}'s Armor Class."
 msgstr "Gray: it would not raise {name}'s Armor Class."
@@ -6092,7 +6092,7 @@ msgstr "Grease (level 2 slot)"
 msgid "Great Weapon Fighting"
 msgstr "Great Weapon Fighting"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4777 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4783 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Great Weapon Fighting: eligible Melee weapon damage dice showing 1 or 2 count as 3 while held in two hands."
 msgstr "Great Weapon Fighting: eligible Melee weapon damage dice showing 1 or 2 count as 3 while held in two hands."
 
@@ -6552,7 +6552,7 @@ msgstr "Hit Point maximum lowered by {value} until a Long Rest."
 msgid "Hit Points"
 msgstr "Hit Points"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1037 src/OpenGold.Rules.Original/src/rules_module.cpp:1061
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1038 src/OpenGold.Rules.Original/src/rules_module.cpp:1062
 msgid "Hit Points outside the character's range"
 msgstr "Hit Points outside the character's range"
 
@@ -6620,7 +6620,7 @@ msgstr "Horde Breaker"
 msgid "Hosttower of the Arcane"
 msgstr "Hosttower of the Arcane"
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:2111 src/OpenGold.Rules.Original/src/rules_module.cpp:3676
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:2111 src/OpenGold.Rules.Original/src/rules_module.cpp:3686
 msgid "Hot flames"
 msgstr "Hot flames"
 
@@ -6967,7 +6967,7 @@ msgstr "Intimidating Presence (1 Rage)"
 msgid "Intimidation"
 msgstr "Intimidation"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1971
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1981
 msgid "Invalid Krynn calendar change"
 msgstr "Invalid Krynn calendar change"
 
@@ -6979,15 +6979,15 @@ msgstr "Invalid Weapon Mastery choices or provenance"
 msgid "Invalid advancement training choice"
 msgstr "Invalid advancement training choice"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1811
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1821
 msgid "Invalid hall petition"
 msgstr "Invalid hall petition"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1584
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1594
 msgid "Invalid knight petition"
 msgstr "Invalid knight petition"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:2002
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:2012
 msgid "Invalid native scripted drain"
 msgstr "Invalid native scripted drain"
 
@@ -6995,11 +6995,11 @@ msgstr "Invalid native scripted drain"
 msgid "Invalid original-rules combat checkpoint"
 msgstr "Invalid original-rules combat checkpoint"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1010
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1011
 msgid "Invalid original-rules profile"
 msgstr "Invalid original-rules profile"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1955
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1965
 msgid "Invalid recorded hall petition"
 msgstr "Invalid recorded hall petition"
 
@@ -7076,7 +7076,7 @@ msgstr "It is not {name}'s turn."
 msgid "It takes a bottle of Magic Ink of the spell's level or higher"
 msgstr "It takes a bottle of Magic Ink of the spell's level or higher"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1235
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1241
 msgid "It's cursed"
 msgstr "It's cursed"
 
@@ -7245,7 +7245,7 @@ msgstr "Knight of Solamnia"
 msgid "Knight order"
 msgstr "Knight order"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1555
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1565
 msgid "Knightly order"
 msgstr "Knightly order"
 
@@ -7261,7 +7261,7 @@ msgstr "Knock-down bites"
 msgid "Knock-down blows on Large foes"
 msgstr "Knock-down blows on Large foes"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4824
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4830
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Known cantrip: {spell}."
 msgstr "Known cantrip: {spell}."
@@ -7367,7 +7367,7 @@ msgstr "Lay On Hands: cure Poisoned"
 msgid "Lay On Hands: cure Poisoned (5)"
 msgstr "Lay On Hands: cure Poisoned (5)"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:3654
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:3664
 msgid "Lay on hands"
 msgstr "Lay on hands"
 
@@ -7391,7 +7391,7 @@ msgstr "Leather Armor"
 msgid "Leather Armor +1"
 msgstr "Leather Armor +1"
 
-#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/rolf_tour_view.cpp:2929
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/rolf_tour_view.cpp:2928
 msgid "Leave"
 msgstr "Leave"
 
@@ -7399,11 +7399,11 @@ msgstr "Leave"
 msgid "Leave Wild Shape"
 msgstr "Leave Wild Shape"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2928
+#: src/OpenGoldBox/rolf_tour_view.cpp:2927
 msgid "Leave it behind"
 msgstr "Leave it behind"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:300 src/OpenGoldBox/rolf_tour_view.cpp:2927
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:300 src/OpenGoldBox/rolf_tour_view.cpp:2926
 msgid "Leave shop"
 msgstr "Leave shop"
 
@@ -8649,7 +8649,7 @@ msgstr "Move up to {feet} feet without Opportunity Attacks or spending normal mo
 msgid "Move: the pad and the arrow keys fly the rocket until Done."
 msgstr "Move: the pad and the arrow keys fly the rocket until Done."
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2907
+#: src/OpenGoldBox/rolf_tour_view.cpp:2906
 msgid "Movement paused"
 msgstr "Movement paused"
 
@@ -8721,7 +8721,7 @@ msgstr "Name your character (up to 40 characters), then choose a race and gender
 msgid "Name, Race & Gender"
 msgstr "Name, Race & Gender"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:2521
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:2531
 msgid "Native combat drain receipts do not match its levels"
 msgstr "Native combat drain receipts do not match its levels"
 
@@ -8950,7 +8950,7 @@ msgstr "No Pool of Radiance game saved under the original rules was found."
 msgid "No Secret of the Silver Blades game saved under the original rules was found."
 msgstr "No Secret of the Silver Blades game saved under the original rules was found."
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:3221
+#: src/OpenGoldBox/rolf_tour_view.cpp:3220
 msgid "No armor"
 msgstr "No armor"
 
@@ -8975,7 +8975,7 @@ msgstr "No delay"
 msgid "No enemy is left standing. Continue the battle to tend the wounded, pick up what lies on the field or move, or end it now?"
 msgstr "No enemy is left standing. Continue the battle to tend the wounded, pick up what lies on the field or move, or end it now?"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4795
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4801
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "No equipment modifiers. Source: unarmed strike rules and Strength score {score}. Attack uses Strength modifier +{bonus} proficiency; damage is 1 + Strength modifier (minimum 0)."
 msgstr "No equipment modifiers. Source: unarmed strike rules and Strength score {score}. Attack uses Strength modifier +{bonus} proficiency; damage is 1 + Strength modifier (minimum 0)."
@@ -9021,7 +9021,7 @@ msgstr "No one has attacked for 15 rounds, and the fight ends."
 msgid "No one in the party needs {spell}."
 msgstr "No one in the party needs {spell}."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:8350 src/OpenGold.Rules.Original/src/rules_module.cpp:1021
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:8350 src/OpenGold.Rules.Original/src/rules_module.cpp:1022
 msgid "No original-rules record for "
 msgstr "No original-rules record for "
 
@@ -9041,7 +9041,7 @@ msgstr "No spell choices for this class"
 msgid "No status"
 msgstr "No status"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:997
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:998
 msgid "No such level under the original rules"
 msgstr "No such level under the original rules"
 
@@ -9049,7 +9049,7 @@ msgstr "No such level under the original rules"
 msgid "No supported missing spell choices."
 msgstr "No supported missing spell choices."
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:3220
+#: src/OpenGoldBox/rolf_tour_view.cpp:3219
 msgid "No weapon"
 msgstr "No weapon"
 
@@ -9093,7 +9093,7 @@ msgstr "Northern statuette"
 msgid "Northwest"
 msgstr "Northwest"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1076
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1077
 msgid "Not an item of the original rules"
 msgstr "Not an item of the original rules"
 
@@ -9105,7 +9105,7 @@ msgstr "Not enough credits."
 msgid "Not enough experience."
 msgstr "Not enough experience."
 
-#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/rolf_tour_view.cpp:2425
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/rolf_tour_view.cpp:2424
 msgid "Not enough gold"
 msgstr "Not enough gold"
 
@@ -9121,7 +9121,7 @@ msgstr "Not here"
 msgid "Not present"
 msgstr "Not present"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2369
+#: src/OpenGoldBox/rolf_tour_view.cpp:2368
 msgid "Not trained: no training bonus to hit"
 msgstr "Not trained: no training bonus to hit"
 
@@ -9149,7 +9149,7 @@ msgstr "Notice"
 msgid "Novice"
 msgstr "Novice"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:66 src/OpenGoldBox/rolf_tour_view.cpp:2814
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:66 src/OpenGoldBox/rolf_tour_view.cpp:2813
 msgid "OPENGOLDBOX  /  Rolf's welcome"
 msgstr "OPENGOLDBOX  /  Rolf's welcome"
 
@@ -9157,7 +9157,7 @@ msgstr "OPENGOLDBOX  /  Rolf's welcome"
 msgid "OPENGOLDBOX  /  Solar map"
 msgstr "OPENGOLDBOX  /  Solar map"
 
-#: src/OpenGoldBox/rolf_tour_checks.cpp:712 src/OpenGoldBox/rolf_tour_view.cpp:2813
+#: src/OpenGoldBox/rolf_tour_checks.cpp:712 src/OpenGoldBox/rolf_tour_view.cpp:2812
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "OPENGOLDBOX  /  {district}"
 msgstr "OPENGOLDBOX  /  {district}"
@@ -9318,7 +9318,7 @@ msgstr "Only a conscious member can use the wand."
 msgid "Only a damaged simulacrum can be repaired"
 msgstr "Only a damaged simulacrum can be repaired"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:2129
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:2139
 msgid "Only a magic-user's training learns a spell"
 msgstr "Only a magic-user's training learns a spell"
 
@@ -9539,7 +9539,7 @@ msgstr "Pack Tactics"
 msgid "Pact Magic"
 msgstr "Pact Magic"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4848 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4854 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Pact Magic cantrips: Charisma score {score}; spell attack bonus {attack}; pending choices {cantrips}."
 msgstr "Pact Magic cantrips: Charisma score {score}; spell attack bonus {attack}; pending choices {cantrips}."
@@ -9588,7 +9588,7 @@ msgstr "Paladin features"
 msgid "Paladin skills"
 msgstr "Paladin skills"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4883
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4889
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Paladin spellcasting: Charisma score {score}; pending prepared spells: {prepared}."
 msgstr "Paladin spellcasting: Charisma score {score}; pending prepared spells: {prepared}."
@@ -9641,7 +9641,7 @@ msgstr "Parry"
 msgid "Part"
 msgstr "Part"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2816 src/OpenGoldBox/rolf_tour_view.cpp:2822
+#: src/OpenGoldBox/rolf_tour_view.cpp:2815 src/OpenGoldBox/rolf_tour_view.cpp:2821
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Party ({x}, {y})   {direction}"
 msgstr "Party ({x}, {y})   {direction}"
@@ -9650,7 +9650,7 @@ msgstr "Party ({x}, {y})   {direction}"
 msgid "Party area spells"
 msgstr "Party area spells"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2834
+#: src/OpenGoldBox/rolf_tour_view.cpp:2833
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Party facing {direction}"
 msgstr "Party facing {direction}"
@@ -9695,12 +9695,12 @@ msgstr "Peerless Skill"
 msgid "Peerless Skill: when your own ability check or attack roll fails, the Bardic Inspiration die is added when it could fix the roll, spending a use only if it does."
 msgstr "Peerless Skill: when your own ability check or attack roll fails, the Bardic Inspiration die is added when it could fix the roll, spending a use only if it does."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4861
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4867
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Pending Cleric choices: {cantrips} cantrips, {prepared} prepared spells."
 msgstr "Pending Cleric choices: {cantrips} cantrips, {prepared} prepared spells."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4907
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4913
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Pending Wizard choices: {cantrips} cantrips, {book} spellbook spells, {prepared} prepared spells."
 msgstr "Pending Wizard choices: {cantrips} cantrips, {book} spellbook spells, {prepared} prepared spells."
@@ -9737,11 +9737,11 @@ msgstr "Persistent Rage: when Initiative is rolled, regain every Rage use, once 
 msgid "Persuasion"
 msgstr "Persuasion"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1559
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1569
 msgid "Petition for the Order of the Rose"
 msgstr "Petition for the Order of the Rose"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1559
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1569
 msgid "Petition for the Order of the Sword"
 msgstr "Petition for the Order of the Sword"
 
@@ -10100,7 +10100,7 @@ msgstr "Previous"
 msgid "Previously selected training cannot be replaced"
 msgstr "Previously selected training cannot be replaced"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:3131
+#: src/OpenGoldBox/rolf_tour_view.cpp:3130
 msgid "Prices are per listed item or bundle."
 msgstr "Prices are per listed item or bundle."
 
@@ -10425,7 +10425,7 @@ msgstr "Raise Dead can bring it back within ten days of its death."
 msgid "Raise Dead cannot bring back {name}, who has been dead too long or is dust."
 msgstr "Raise Dead cannot bring back {name}, who has been dead too long or is dust."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:3458
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:3468
 msgid "Raise Dead cannot bring this member back"
 msgstr "Raise Dead cannot bring this member back"
 
@@ -10644,7 +10644,7 @@ msgstr "Ranger features"
 msgid "Ranger skills"
 msgstr "Ranger skills"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4872
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4878
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Ranger spellcasting: Wisdom score {score}; pending prepared spells: {prepared}."
 msgstr "Ranger spellcasting: Wisdom score {score}; pending prepared spells: {prepared}."
@@ -11202,7 +11202,7 @@ msgstr "Restart"
 msgid "Restart test"
 msgstr "Restart test"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2883
+#: src/OpenGoldBox/rolf_tour_view.cpp:2882
 msgid "Restart with --reset-game-path to choose your Pool of Radiance data folder."
 msgstr "Restart with --reset-game-path to choose your Pool of Radiance data folder."
 
@@ -11419,7 +11419,7 @@ msgstr "Rogue skills"
 msgid "Rogue's Shop"
 msgstr "Rogue's Shop"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2846
+#: src/OpenGoldBox/rolf_tour_view.cpp:2845
 msgid "Rolf  /  Council guide"
 msgstr "Rolf  /  Council guide"
 
@@ -11578,7 +11578,7 @@ msgstr "Sap ({source}): next attack roll has Disadvantage."
 msgid "Savage Attacker"
 msgstr "Savage Attacker"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4789
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4795
 msgid "Savage Attacker: once per turn on a weapon hit, weapon damage is rolled twice and the higher result is kept automatically."
 msgstr "Savage Attacker: once per turn on a weapon hit, weapon damage is rolled twice and the higher result is kept automatically."
 
@@ -11761,7 +11761,7 @@ msgstr "Search [S]"
 msgid "Search mode: each step searches the square, as Look does, and takes ten minutes more."
 msgstr "Search mode: each step searches the square, as Look does, and takes ten minutes more."
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2839
+#: src/OpenGoldBox/rolf_tour_view.cpp:2838
 msgid "Searching"
 msgstr "Searching"
 
@@ -12046,17 +12046,17 @@ msgstr "Shoot"
 msgid "Shop"
 msgstr "Shop"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2864
+#: src/OpenGoldBox/rolf_tour_view.cpp:2863
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Shop / buying for {name}: party {gold} gp, carrying {carried}/{capacity} lb"
 msgstr "Shop / buying for {name}: party {gold} gp, carrying {carried}/{capacity} lb"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2863
+#: src/OpenGoldBox/rolf_tour_view.cpp:2862
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Shop / buying for {name}: party {gold} steel, carrying {carried}/{capacity} lb"
 msgstr "Shop / buying for {name}: party {gold} steel, carrying {carried}/{capacity} lb"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2844
+#: src/OpenGoldBox/rolf_tour_view.cpp:2843
 msgid "Shop / select an item"
 msgstr "Shop / select an item"
 
@@ -12374,7 +12374,7 @@ msgstr "Sorcerer"
 msgid "Sorcerer cantrips"
 msgstr "Sorcerer cantrips"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4835 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4841 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Sorcerer cantrips: Charisma score {score}; spell attack bonus {attack}; pending choices {cantrips}."
 msgstr "Sorcerer cantrips: Charisma score {score}; spell attack bonus {attack}; pending choices {cantrips}."
@@ -12457,7 +12457,7 @@ msgstr "Sorcery Points"
 msgid "Sound effects"
 msgstr "Sound effects"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4814
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4820
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Source: Cure Wounds and Cleric spellcasting, Wisdom score {score}. Healing: 2d8 + Wisdom modifier ({modifier})."
 msgstr "Source: Cure Wounds and Cleric spellcasting, Wisdom score {score}. Healing: 2d8 + Wisdom modifier ({modifier})."
@@ -12466,7 +12466,7 @@ msgstr "Source: Cure Wounds and Cleric spellcasting, Wisdom score {score}. Heali
 msgid "Source: Dwarf / Dwarven Resilience. Resistance to Poison damage (half, rounded down)."
 msgstr "Source: Dwarf / Dwarven Resilience. Resistance to Poison damage (half, rounded down)."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4806
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4812
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Source: Fire Bolt and Wizard spellcasting, Intelligence score {score}. Attack: Intelligence modifier +{bonus} proficiency = {attack}. Magic Missile has no ability modifier to damage."
 msgstr "Source: Fire Bolt and Wizard spellcasting, Intelligence score {score}. Attack: Intelligence modifier +{bonus} proficiency = {attack}. Magic Missile has no ability modifier to damage."
@@ -12475,12 +12475,12 @@ msgstr "Source: Fire Bolt and Wizard spellcasting, Intelligence score {score}. A
 msgid "Source: Goliath / Speed trait. Speed is 35 feet (5 feet above the default)."
 msgstr "Source: Goliath / Speed trait. Speed is 35 feet (5 feet above the default)."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4663
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4669
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Source: equipped Chain mail. AC becomes 16; speed -10 feet below Strength 13 (current Strength {score})."
 msgstr "Source: equipped Chain mail. AC becomes 16; speed -10 feet below Strength 13 (current Strength {score})."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4656
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4662
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Source: equipped Leather armor and Dexterity score {score}. AC becomes 11 + Dexterity modifier ({modifier})."
 msgstr "Source: equipped Leather armor and Dexterity score {score}. AC becomes 11 + Dexterity modifier ({modifier})."
@@ -12493,31 +12493,31 @@ msgstr "Source: equipped Shield: +0 AC (untrained)."
 msgid "Source: equipped Shield: +2 AC."
 msgstr "Source: equipped Shield: +2 AC."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4682
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4688
 msgid "Source: equipped Wand. Held focus; melee uses unarmed strike."
 msgstr "Source: equipped Wand. Held focus; melee uses unarmed strike."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4763
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4769
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Source: equipped {item} (Heavy). Requires {ability} 13; current score {score}. Attacks with this weapon have Disadvantage."
 msgstr "Source: equipped {item} (Heavy). Requires {ability} 13; current score {score}. Attacks with this weapon have Disadvantage."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4764
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4770
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Source: equipped {item} (Heavy). Requires {ability} 13; current score {score}. Requirement met."
 msgstr "Source: equipped {item} (Heavy). Requires {ability} 13; current score {score}. Requirement met."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4669 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4675 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Source: equipped {item} ({category}). Base AC {base}; applied Dexterity modifier {dexterity}; armor AC {ac}."
 msgstr "Source: equipped {item} ({category}). Base AC {base}; applied Dexterity modifier {dexterity}; armor AC {ac}."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4700
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4706
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Source: equipped {item} and {class} weapon proficiency. Weapon attack uses {ability} modifier +{bonus} class proficiency; damage adds that ability modifier."
 msgstr "Source: equipped {item} and {class} weapon proficiency. Weapon attack uses {ability} modifier +{bonus} class proficiency; damage adds that ability modifier."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4701
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4707
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Source: equipped {item} and {class} weapon proficiency. Weapon attack uses {ability} modifier without proficiency; damage adds that ability modifier."
 msgstr "Source: equipped {item} and {class} weapon proficiency. Weapon attack uses {ability} modifier without proficiency; damage adds that ability modifier."
@@ -12532,12 +12532,12 @@ msgstr "Source: equipped {item}, a Flame Tongue. A Bonus Action lights the blade
 msgid "Source: equipped {item}. Against Undead it adds 2 more."
 msgstr "Source: equipped {item}. Against Undead it adds 2 more."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4689
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4695
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Source: equipped {item}. Attack uses {ability} modifier +{bonus} class proficiency; damage is fixed at {damage} without an ability modifier."
 msgstr "Source: equipped {item}. Attack uses {ability} modifier +{bonus} class proficiency; damage is fixed at {damage} without an ability modifier."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4690
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4696
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Source: equipped {item}. Attack uses {ability} modifier without proficiency; damage is fixed at {damage} without an ability modifier."
 msgstr "Source: equipped {item}. Attack uses {ability} modifier without proficiency; damage is fixed at {damage} without an ability modifier."
@@ -12557,12 +12557,12 @@ msgstr "Source: equipped {item}. Its magic adds {bonus} to Armor Class."
 msgid "Source: equipped {item}. Its magic adds {bonus} to attack and damage rolls."
 msgstr "Source: equipped {item}. Its magic adds {bonus} to attack and damage rolls."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4744 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4750 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Source: equipped {item}. Requires Strength {required}; current score {score}. Requirement met."
 msgstr "Source: equipped {item}. Requires Strength {required}; current score {score}. Requirement met."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4743 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4749 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Source: equipped {item}. Requires Strength {required}; current score {score}. Speed reduced by 10 feet."
 msgstr "Source: equipped {item}. Requires Strength {required}; current score {score}. Speed reduced by 10 feet."
@@ -12697,7 +12697,7 @@ msgstr "Spell slots: {count}"
 msgid "Spellbook"
 msgstr "Spellbook"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4895
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4901
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Spellbook: {spell} (learned at Wizard level {level})."
 msgstr "Spellbook: {spell} (learned at Wizard level {level})."
@@ -12739,7 +12739,7 @@ msgstr "Spirit Guardians"
 msgid "Spirit guardians flit around {name}."
 msgstr "Spirit guardians flit around {name}."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:3342 src/OpenGold.Rules.Original/src/rules_module.cpp:4103 src/OpenGold.Rules.Original/src/spells.cpp:47
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:3342 src/OpenGold.Rules.Original/src/rules_module.cpp:4113 src/OpenGold.Rules.Original/src/spells.cpp:47
 msgid "Spiritual Hammer"
 msgstr "Spiritual Hammer"
 
@@ -12871,7 +12871,7 @@ msgstr "Stone's Endurance"
 msgid "Stoneskin"
 msgstr "Stoneskin"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2899
+#: src/OpenGoldBox/rolf_tour_view.cpp:2898
 msgid "Stopped"
 msgstr "Stopped"
 
@@ -12932,7 +12932,7 @@ msgstr "Stunning Strike"
 msgid "Subclass"
 msgstr "Subclass"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2895
+#: src/OpenGoldBox/rolf_tour_view.cpp:2894
 msgid "Submit [Enter]"
 msgstr "Submit [Enter]"
 
@@ -13056,11 +13056,11 @@ msgstr "Switch the slot level used by Magic Missile, Cure Wounds and Healing Wor
 msgid "Sword"
 msgstr "Sword"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2901
+#: src/OpenGoldBox/rolf_tour_view.cpp:2900
 msgid "Tab or number keys: choose the buyer"
 msgstr "Tab or number keys: choose the buyer"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2900
+#: src/OpenGoldBox/rolf_tour_view.cpp:2899
 msgid "Tab or number keys: choose who takes"
 msgstr "Tab or number keys: choose who takes"
 
@@ -13085,7 +13085,7 @@ msgstr "Tactical Shift: {name} may move {feet} feet without provoking Opportunit
 msgid "Take"
 msgstr "Take"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2892
+#: src/OpenGoldBox/rolf_tour_view.cpp:2891
 msgid "Take [Enter]"
 msgstr "Take [Enter]"
 
@@ -13266,11 +13266,11 @@ msgstr "Thank you for your generous donation."
 msgid "That attempt did not succeed."
 msgstr "That attempt did not succeed."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:3760
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:3770
 msgid "That cannot be done now"
 msgstr "That cannot be done now"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:3873
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:3883
 msgid "That cannot be used now"
 msgstr "That cannot be used now"
 
@@ -13286,7 +13286,7 @@ msgstr "That is not a Manual of Bodily Health"
 msgid "That potion works only in combat"
 msgstr "That potion works only in combat"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:3444 src/OpenGold.Rules.Original/src/rules_module.cpp:3733 src/OpenGold.Rules.Original/src/rules_module.cpp:3800 src/OpenGold.Rules.Original/src/rules_module.cpp:3970 src/OpenGold.Rules.Original/src/rules_module.cpp:4293
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:3454 src/OpenGold.Rules.Original/src/rules_module.cpp:3743 src/OpenGold.Rules.Original/src/rules_module.cpp:3810 src/OpenGold.Rules.Original/src/rules_module.cpp:3980 src/OpenGold.Rules.Original/src/rules_module.cpp:4303
 msgid "That spell cannot be cast now"
 msgstr "That spell cannot be cast now"
 
@@ -13294,19 +13294,19 @@ msgstr "That spell cannot be cast now"
 msgid "That spell cannot be copied into the spellbook"
 msgstr "That spell cannot be copied into the spellbook"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:2140
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:2150
 msgid "That spell cannot be learned"
 msgstr "That spell cannot be learned"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1410
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1420
 msgid "That spell cannot be memorized"
 msgstr "That spell cannot be memorized"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4031 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4041 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "That spell cannot be read from the scroll now"
 msgstr "That spell cannot be read from the scroll now"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1645
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1655
 msgid "That spell cannot be scribed"
 msgstr "That spell cannot be scribed"
 
@@ -13318,11 +13318,11 @@ msgstr "That spell cannot be written on a scroll"
 msgid "That spell is not on a scroll"
 msgstr "That spell is not on a scroll"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4061
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4071
 msgid "That spell is read on one member"
 msgstr "That spell is read on one member"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4046
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4056
 msgid "That spell is read on the party"
 msgstr "That spell is read on the party"
 
@@ -13464,11 +13464,11 @@ msgstr "The cantrip reaches 30 feet farther per Warlock level."
 msgid "The casters heal and cure the party as it rests"
 msgstr "The casters heal and cure the party as it rests"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:2247
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:2257
 msgid "The character cannot change to that class"
 msgstr "The character cannot change to that class"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:2159
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:2169
 msgid "The character has no levels in a class it trained in"
 msgstr "The character has no levels in a class it trained in"
 
@@ -13512,7 +13512,7 @@ msgstr "The cloud drifts."
 msgid "The creature that hit it this turn attacks it with Disadvantage."
 msgstr "The creature that hit it this turn attacks it with Disadvantage."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:3464
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:3474
 msgid "The dead cannot be healed"
 msgstr "The dead cannot be healed"
 
@@ -13537,11 +13537,11 @@ msgstr "The default party could not be made: {problem}"
 msgid "The design's"
 msgstr "The design's"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2604
+#: src/OpenGoldBox/rolf_tour_view.cpp:2603
 msgid "The door opens."
 msgstr "The door opens."
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2604
+#: src/OpenGoldBox/rolf_tour_view.cpp:2603
 msgid "The door stays locked."
 msgstr "The door stays locked."
 
@@ -13755,7 +13755,7 @@ msgstr "The party rests."
 msgid "The party takes the money."
 msgstr "The party takes the money."
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2478
+#: src/OpenGoldBox/rolf_tour_view.cpp:2477
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "The party takes {loot}."
 msgstr "The party takes {loot}."
@@ -13865,7 +13865,7 @@ msgstr "The team rests a day."
 msgid "The team's ship: its systems as they are now and whole."
 msgstr "The team's ship: its systems as they are now and whole."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:3182
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:3192
 msgid "The temple cannot help with that"
 msgstr "The temple cannot help with that"
 
@@ -13994,7 +13994,7 @@ msgstr "There is already a {name} in the party."
 msgid "There is no quick save."
 msgstr "There is no quick save."
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:3106
+#: src/OpenGoldBox/rolf_tour_view.cpp:3105
 msgid "There is still treasure here. Leave it behind, or take more?"
 msgstr "There is still treasure here. Leave it behind, or take more?"
 
@@ -14042,7 +14042,7 @@ msgstr "Thirsting Blade's Extra Attack becomes two: attack three times with your
 msgid "This armor imposes Disadvantage on Dexterity (Stealth) checks."
 msgstr "This armor imposes Disadvantage on Dexterity (Stealth) checks."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1840
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1850
 msgid "This character is not ready to train"
 msgstr "This character is not ready to train"
 
@@ -14074,7 +14074,7 @@ msgstr "This item is cursed. It cannot be sold or dropped."
 msgid "This item is cursed. It cannot be unequipped until Remove Curse is cast on its wielder."
 msgstr "This item is cursed. It cannot be unequipped until Remove Curse is cast on its wielder."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1595
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1605
 msgid "This knight does not qualify for the next order"
 msgstr "This knight does not qualify for the next order"
 
@@ -14086,7 +14086,7 @@ msgstr "This member did not complete the rest."
 msgid "This part is not present in either pose. Choose another head or body to use it."
 msgstr "This part is not present in either pose. Choose another head or body to use it."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1822
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1832
 msgid "This petition is unavailable"
 msgstr "This petition is unavailable"
 
@@ -14208,12 +14208,12 @@ msgstr "Tireless"
 msgid "Tireless: a Magic action gives you 1d8 + your Wisdom modifier in Temporary Hit Points, as many times as your Wisdom modifier per Long Rest."
 msgstr "Tireless: a Magic action gives you 1d8 + your Wisdom modifier in Temporary Hit Points, as many times as your Wisdom modifier per Long Rest."
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2366
+#: src/OpenGoldBox/rolf_tour_view.cpp:2365
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "To hit AC {ac}: roll {roll} or more ({bonus})"
 msgstr "To hit AC {ac}: roll {roll} or more ({bonus})"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2364
+#: src/OpenGoldBox/rolf_tour_view.cpp:2363
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "To hit AC {ac}: roll {roll} or more ({bonus}), with Disadvantage"
 msgstr "To hit AC {ac}: roll {roll} or more ({bonus}), with Disadvantage"
@@ -14222,11 +14222,11 @@ msgstr "To hit AC {ac}: roll {roll} or more ({bonus}), with Disadvantage"
 msgid "To start in a class, your scores must reach its minimums. Classes in gray do not qualify; go Back to change your scores or bonuses."
 msgstr "To start in a class, your scores must reach its minimums. Classes in gray do not qualify; go Back to change your scores or bonuses."
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2426
+#: src/OpenGoldBox/rolf_tour_view.cpp:2425
 msgid "Too heavy to carry"
 msgstr "Too heavy to carry"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1418
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1428
 msgid "Too many spells of that level"
 msgstr "Too many spells of that level"
 
@@ -14334,7 +14334,7 @@ msgstr "Trampling Charge"
 msgid "Transmuted Spell"
 msgstr "Transmuted Spell"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2852
+#: src/OpenGoldBox/rolf_tour_view.cpp:2851
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Treasure / {name} takes: carrying {carried}/{capacity} lb"
 msgstr "Treasure / {name} takes: carrying {carried}/{capacity} lb"
@@ -14455,7 +14455,7 @@ msgstr "Turn Undead"
 msgid "Turn undead"
 msgstr "Turn undead"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:576 src/OpenGoldBox/rolf_tour_view.cpp:2920
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:576 src/OpenGoldBox/rolf_tour_view.cpp:2919
 msgid "Turn →"
 msgstr "Turn →"
 
@@ -14552,7 +14552,7 @@ msgstr "Tyranthraxus is destroyed, and Phlan is free of him. You have won."
 msgid "Tyranthraxus, the vampire"
 msgstr "Tyranthraxus, the vampire"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2843
+#: src/OpenGoldBox/rolf_tour_view.cpp:2842
 msgid "Unable to continue"
 msgstr "Unable to continue"
 
@@ -14624,7 +14624,7 @@ msgstr "Unequip selected"
 msgid "Unfilled cantrip choices remain pending. More choices will become available as spell support expands."
 msgstr "Unfilled cantrip choices remain pending. More choices will become available as spell support expands."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1227
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1233
 msgid "Unknown equipment candidate"
 msgstr "Unknown equipment candidate"
 
@@ -15154,7 +15154,7 @@ msgstr "Weapon Mastery"
 msgid "Weapon and attack"
 msgstr "Weapon and attack"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4520
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4526
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Weapon grip: {hands} hands; melee damage 1d{sides} + ability modifier."
 msgstr "Weapon grip: {hands} hands; melee damage 1d{sides} + ability modifier."
@@ -15487,7 +15487,7 @@ msgstr "Worn: ordinary fire deals no damage; magical fire deals 2 less per damag
 msgid "Write a scroll of {spell} (Magic Ink of level {level} or higher, {hours} hours)"
 msgstr "Write a scroll of {spell} (Magic Ink of level {level} or higher, {hours} hours)"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1262
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1268
 msgid "Wrong class"
 msgstr "Wrong class"
 
@@ -15511,7 +15511,7 @@ msgstr "Yell"
 msgid "Yellow"
 msgstr "Yellow"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:3082
+#: src/OpenGoldBox/rolf_tour_view.cpp:3081
 msgid "Yellow: the party cannot afford it."
 msgstr "Yellow: the party cannot afford it."
 
@@ -15617,7 +15617,7 @@ msgstr "Your camp is attacked!"
 msgid "Your character: {race} / {gender} / {class}"
 msgstr "Your character: {race} / {gender} / {class}"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1264
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1270
 msgid "Your hands are full!"
 msgstr "Your hands are full!"
 
@@ -16229,7 +16229,7 @@ msgstr "{count} days"
 msgid "{count} ep"
 msgstr "{count} ep"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2441
+#: src/OpenGoldBox/rolf_tour_view.cpp:2440
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{count} gem"
 msgid_plural "{count} gems"
@@ -16258,7 +16258,7 @@ msgstr[1] "{count} hours left"
 msgid "{count} hours"
 msgstr "{count} hours"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:3154 src/OpenGoldBox/rolf_tour_view.cpp:3169
+#: src/OpenGoldBox/rolf_tour_view.cpp:3153 src/OpenGoldBox/rolf_tour_view.cpp:3168
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{count} item"
 msgid_plural "{count} items"
@@ -16282,7 +16282,7 @@ msgstr "{count} minutes"
 msgid "{count} objects animate for {name}."
 msgstr "{count} objects animate for {name}."
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2446
+#: src/OpenGoldBox/rolf_tour_view.cpp:2445
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{count} piece of jewelry"
 msgid_plural "{count} pieces of jewelry"
@@ -16331,17 +16331,17 @@ msgstr "{count} steel"
 msgid "{die} (maximum d{die}) {modifier} (Constitution) + {racial} (racial bonus) = {hp} HP"
 msgstr "{die} (maximum d{die}) {modifier} (Constitution) + {racial} (racial bonus) = {hp} HP"
 
-#: src/OpenGoldBox/rolf_tour_checks.cpp:709 src/OpenGoldBox/rolf_tour_view.cpp:2809
+#: src/OpenGoldBox/rolf_tour_checks.cpp:709 src/OpenGoldBox/rolf_tour_view.cpp:2808
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{district}    N ↑"
 msgstr "{district}    N ↑"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2808
+#: src/OpenGoldBox/rolf_tour_view.cpp:2807
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{district}    No map here"
 msgstr "{district}    No map here"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2802
+#: src/OpenGoldBox/rolf_tour_view.cpp:2801
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{district} / {direction} view"
 msgstr "{district} / {direction} view"
@@ -16356,7 +16356,7 @@ msgstr "{effect} (from {source})"
 msgid "{effect} — {time}"
 msgstr "{effect} — {time}"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4923
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4929
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{feat}: {spell}; spell attack bonus {attack}."
 msgstr "{feat}: {spell}; spell attack bonus {attack}."
@@ -16396,12 +16396,12 @@ msgstr "{helper} heals {patient} for {points}."
 msgid "{high},{low}"
 msgstr "{high},{low}"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2506
+#: src/OpenGoldBox/rolf_tour_view.cpp:2505
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{items} go to the pack."
 msgstr "{items} go to the pack."
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2506
+#: src/OpenGoldBox/rolf_tour_view.cpp:2505
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{items} goes to the pack."
 msgstr "{items} goes to the pack."
@@ -16445,12 +16445,12 @@ msgstr "{item} ({game})"
 msgid "{item} / sells for {gold} gp"
 msgstr "{item} / sells for {gold} gp"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2990
+#: src/OpenGoldBox/rolf_tour_view.cpp:2989
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{item} / {price} gp"
 msgstr "{item} / {price} gp"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2991
+#: src/OpenGoldBox/rolf_tour_view.cpp:2990
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{item} / {price} gp / cannot be equipped"
 msgstr "{item} / {price} gp / cannot be equipped"
@@ -16460,12 +16460,12 @@ msgstr "{item} / {price} gp / cannot be equipped"
 msgid "{item} / {price} platinum"
 msgstr "{item} / {price} platinum"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2988
+#: src/OpenGoldBox/rolf_tour_view.cpp:2987
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{item} / {price} steel"
 msgstr "{item} / {price} steel"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2989
+#: src/OpenGoldBox/rolf_tour_view.cpp:2988
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{item} / {price} steel / cannot be equipped"
 msgstr "{item} / {price} steel / cannot be equipped"
@@ -16485,7 +16485,7 @@ msgstr "{item} will be gone for good. Press Drop again to drop it."
 msgid "{item} x{quantity}"
 msgstr "{item} x{quantity}"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2472
+#: src/OpenGoldBox/rolf_tour_view.cpp:2471
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{item} ×{count}"
 msgstr "{item} ×{count}"
@@ -16550,12 +16550,12 @@ msgstr "{name}"
 msgid "{name} (beyond Raise Dead)"
 msgstr "{name} (beyond Raise Dead)"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:3163
+#: src/OpenGoldBox/rolf_tour_view.cpp:3162
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} / HP {current}/{maximum}\nparty {gold} gp / {items}"
 msgstr "{name} / HP {current}/{maximum}\nparty {gold} gp / {items}"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:3162
+#: src/OpenGoldBox/rolf_tour_view.cpp:3161
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} / HP {current}/{maximum}\nparty {gold} steel / {items}"
 msgstr "{name} / HP {current}/{maximum}\nparty {gold} steel / {items}"
@@ -16995,7 +16995,7 @@ msgstr "{name} casts Identify and learns nothing new about {item}."
 msgid "{name} casts Identify: {item}."
 msgstr "{name} casts Identify: {item}."
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2536
+#: src/OpenGoldBox/rolf_tour_view.cpp:2535
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} casts Knock, and the lock opens."
 msgstr "{name} casts Knock, and the lock opens."
@@ -17215,7 +17215,7 @@ msgstr "{name} endures: Relentless Endurance leaves 1 Hit Point."
 msgid "{name} enters a Rage."
 msgstr "{name} enters a Rage."
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2502
+#: src/OpenGoldBox/rolf_tour_view.cpp:2501
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} equips {items}."
 msgstr "{name} equips {items}."
@@ -18720,7 +18720,7 @@ msgstr "{name} rolls on the ground and puts out the fire."
 msgid "{name} rolls the Flaming Sphere into {target}."
 msgstr "{name} rolls the Flaming Sphere into {target}."
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2569
+#: src/OpenGoldBox/rolf_tour_view.cpp:2568
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} searches for a secret door: d6 {die}, needing {needed} or less."
 msgstr "{name} searches for a secret door: d6 {die}, needing {needed} or less."
@@ -18955,7 +18955,7 @@ msgstr "{name} takes off."
 msgid "{name} takes the shape of a {form}."
 msgstr "{name} takes the shape of a {form}."
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2497
+#: src/OpenGoldBox/rolf_tour_view.cpp:2496
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} takes up {item}, which burns them for {damage} damage and stays in the pack."
 msgstr "{name} takes up {item}, which burns them for {damage} damage and stays in the pack."
@@ -19245,22 +19245,22 @@ msgstr "{name} trains to level {level}."
 msgid "{name} tries Relentless Rage."
 msgstr "{name} tries Relentless Rage."
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2532
+#: src/OpenGoldBox/rolf_tour_view.cpp:2531
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} tries to force the door using Strength."
 msgstr "{name} tries to force the door using Strength."
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2562
+#: src/OpenGoldBox/rolf_tour_view.cpp:2561
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} tries to force the door: Strength (Athletics) {total} (d20 {die}) against DC {dc}."
 msgstr "{name} tries to force the door: Strength (Athletics) {total} (d20 {die}) against DC {dc}."
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2552
+#: src/OpenGoldBox/rolf_tour_view.cpp:2551
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} tries to pick the lock with Thieves' Tools, which double the chance: Dexterity (Sleight of Hand) {total} (d20 {die}) against DC {dc}."
 msgstr "{name} tries to pick the lock with Thieves' Tools, which double the chance: Dexterity (Sleight of Hand) {total} (d20 {die}) against DC {dc}."
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2558
+#: src/OpenGoldBox/rolf_tour_view.cpp:2557
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} tries to pick the lock: Dexterity (Sleight of Hand) {total} (d20 {die}) against DC {dc}."
 msgstr "{name} tries to pick the lock: Dexterity (Sleight of Hand) {total} (d20 {die}) against DC {dc}."
@@ -19555,7 +19555,7 @@ msgstr "{name} uses an item."
 msgid "{name} uses the {item}."
 msgstr "{name} uses the {item}."
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2540
+#: src/OpenGoldBox/rolf_tour_view.cpp:2539
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} uses up a set of Magic Lock Picks for Advantage{tools}: Dexterity (Sleight of Hand) {total} (d20 {die}) against DC {dc}."
 msgstr "{name} uses up a set of Magic Lock Picks for Advantage{tools}: Dexterity (Sleight of Hand) {total} (d20 {die}) against DC {dc}."
@@ -19875,12 +19875,12 @@ msgstr "{patient} falls into a coma."
 msgid "{points} in {skill} (it has {has})"
 msgstr "{points} in {skill} (it has {has})"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2412
+#: src/OpenGoldBox/rolf_tour_view.cpp:2411
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{price} gp, {weight} lb"
 msgstr "{price} gp, {weight} lb"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2411
+#: src/OpenGoldBox/rolf_tour_view.cpp:2410
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{price} steel, {weight} lb"
 msgstr "{price} steel, {weight} lb"
@@ -19945,7 +19945,7 @@ msgstr "{ship}: {tons} tons, Armor Class {armor}, crew {crew}, speed {speed}, re
 msgid "{ship}: {weapon} hit, one destroyed!"
 msgstr "{ship}: {weapon} hit, one destroyed!"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2799
+#: src/OpenGoldBox/rolf_tour_view.cpp:2798
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{shopkeeper} - {type}"
 msgstr "{shopkeeper} - {type}"
@@ -20170,19 +20170,19 @@ msgstr "{who} takes the helm."
 msgid "{who} takes {damage} damage."
 msgstr "{who} takes {damage} damage."
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:562 src/OpenGoldBox/rolf_tour_view.cpp:2916
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:562 src/OpenGoldBox/rolf_tour_view.cpp:2915
 msgid "← Turn"
 msgstr "← Turn"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2916
+#: src/OpenGoldBox/rolf_tour_view.cpp:2915
 msgid "← West"
 msgstr "← West"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:2918
+#: src/OpenGoldBox/rolf_tour_view.cpp:2917
 msgid "↑ North"
 msgstr "↑ North"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:569 src/OpenGoldBox/rolf_tour_view.cpp:2918
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:569 src/OpenGoldBox/rolf_tour_view.cpp:2917
 msgid "↑ Step"
 msgstr "↑ Step"
 
