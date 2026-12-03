@@ -830,7 +830,7 @@ bool same_command(const Command &a, const Command &b)
            a.verb == b.verb && a.destination == b.destination && a.item == b.item;
 }
 
-Definition without_shield(std::string_view profile, const Definition &d)
+std::vector<std::string> keys_without_shield(const Definition &d)
 {
     std::vector<std::string> keys;
     for (const auto &key : d.equipment_keys)
@@ -840,6 +840,12 @@ Definition without_shield(std::string_view profile, const Definition &d)
             keys.push_back(key);
         }
     }
+    return keys;
+}
+
+Definition without_shield(std::string_view profile, const Definition &d)
+{
+    const auto keys = keys_without_shield(d);
     return character_definition(profile, std::span<const std::string>(keys));
 }
 

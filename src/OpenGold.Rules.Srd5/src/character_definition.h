@@ -55,6 +55,9 @@ character_definition(std::string_view bytes,
 // what the difficulty does to it.
 [[nodiscard]] Definition fielded(const Content &content, const rules::Participant &who);
 
+// A character's equipment without its shield.
+[[nodiscard]] std::vector<std::string> keys_without_shield(const Definition &d);
+
 // A character's statistics after taking off its shield: the same equipment
 // without it.
 [[nodiscard]] Definition without_shield(std::string_view profile, const Definition &d);
