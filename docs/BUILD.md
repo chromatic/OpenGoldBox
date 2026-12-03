@@ -469,6 +469,47 @@ It runs in two cases:
   or from a terminal: `gh workflow run build.yml --ref main`. A run started by
   hand attaches nothing to a release.
 
+A run takes about 25 to 35 minutes: Linux finishes first, then Windows, then
+macOS, whose universal app is compiled twice. Watch it under **Actions** on
+GitHub, or with `gh run watch`.
+
+#### Making a release with it
+
+1. Raise the version in `project()` in the top-level `CMakeLists.txt`, for
+   example to `0.2.0`, and push the commit to `main`. Each release needs a new
+   version: it is the only thing in a crash report that names the build.
+2. Tag that commit and push the tag:
+
+   ```bash
+   git tag v0.2.0
+   git push origin v0.2.0
+   ```
+
+3. Wait for the run the tag starts to finish (Actions > Build). If any
+   platform fails, nothing is uploaded; fix it on `main`, then move the tag to
+   the fixed commit and push it again (`git tag -f v0.2.0`,
+   `git push -f origin v0.2.0`).
+4. Open the draft release under **Releases** on GitHub. Check that it holds the
+   `.zip`, the `.dmg` and the `.tar.gz`, write the notes, and publish it.
+
+To also ship packages tested with the original game files, run
+`tools/release.py` on each system between steps 1 and 2. Its draft then
+already holds those packages, and the workflow keeps them.
+
+#### Moving to another Godot version
+
+The workflow downloads the Godot named in two lines near its top:
+
+```yaml
+GODOT_VERSION: 4.7.2
+GODOT_RELEASE: https://github.com/godotengine/godot/releases/download/4.7.2-stable
+```
+
+Change both to the new version, which must be one Godot publishes on
+[its releases page](https://github.com/godotengine/godot/releases), and keep it
+the same as the Godot used for local builds, so CI checks what players get. Then
+start a run by hand to check it before tagging a release.
+
 The packages are not signed. macOS refuses the downloaded app until the player
 chooses **Open Anyway**, as described under [the macOS package](#the-package-for-players-1),
 and Windows SmartScreen warns before the first start.
