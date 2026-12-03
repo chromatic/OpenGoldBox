@@ -89,6 +89,10 @@ The commands are *Pools of Darkness*' with three more, and a script may be
 longer: it loads at 8000h and may run to B6B0h (the original cuts a longer
 one there). A new game starts with script 16.
 
+ECL CLOCK passes its amount of its clock unit (`eclvm.pas` EclClock): the
+voyages to Mintarn and Orlumbor their hours (ECL1:21), and 60, 1 and 3 hours
+in ECL1:22 to 24. Until 2026-12-03 an hour passed as six seconds.
+
 | Code | Command | Operands |
 |---|---|---|
 | 42h | LOAD WALL SETS | 4: a map (below 7Fh, indoors only) and the wall sets for the three slots; 0 or FFh empties a slot |

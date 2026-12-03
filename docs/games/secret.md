@@ -495,6 +495,9 @@ What *Secret*'s scripts need beyond *Curse*'s (found by walking every map):
   AddCreatureToParty adds no one. The NPC joins as its record stands, with
   the record's experience and current Hit Points: Vala with her 1,500,300
   experience, Sir Deric hurt, at 18 of his 70 Hit Points.
+- **ECL CLOCK** passes its amount of its clock unit, as *Curse*'s: an
+  afternoon's talk of the town's past, 6 hours (ECL1:16 979Ch). Until
+  2026-12-03 it passed 36 seconds.
 - **DAMAGE**: bit 10h of the first operand hurts a member who saves as much
   as one who fails (the whole party's D0h form).
 - **ROB** takes the money as in *Pool of Radiance* and, as *Curse*'s, the

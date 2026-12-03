@@ -1160,6 +1160,19 @@ Campaign opened(const std::filesystem::path &folder, WalkLog &log)
     return campaign;
 }
 
+// ECL CLOCK passes its amount of the unit its second operand names
+// (eclvm.pas EclClock, GameTime.AdvanceTime): a search's 5 tens of minutes
+// (ECL4:66 9FEFh), before LOOK FURTHER?
+void the_clock_passes_its_unit(const std::filesystem::path &folder)
+{
+    WalkLog log;
+    auto campaign = opened(folder, log);
+    const auto before = campaign.party->state().time_minutes;
+    opengold::test::TourAccess::run_from(campaign.session, 66, 0x9FEF);
+    const auto passed = campaign.party->state().time_minutes - before;
+    check(passed == 50, "ECL CLOCK passes 50 minutes, not " + std::to_string(passed));
+}
+
 // The ship fights no walk of the maps reaches without flying the solar map,
 // each by the instruction where its setup begins (the type of ship into
 // 4C61h, the pilot and the to-hit): the hail a RAM cruiser does not believe
@@ -1700,6 +1713,7 @@ int main(int argc, char **argv)
         }
         the_team_is_its_records(folder);
         the_campaign_opens(folder);
+        the_clock_passes_its_unit(folder);
         arenas_use_the_tiles_the_files_hold(folder);
         the_solar_map_flies(folder);
         each_body_offers_its_places(folder);

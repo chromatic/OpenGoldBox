@@ -27,11 +27,6 @@ using namespace host_services;
 // Arrow volleys come from Norris the Gray's hidden kobold archers: each arrow is
 // an attack roll with the SRD 5.2.1 Kobold Warrior's +4 ranged bonus.
 constexpr int hidden_archer_attack_bonus = 4;
-// What ECL CLOCK counts in where it does not read its unit: six seconds, the
-// time a step took before steps took the original's (StepTimes). Pool's
-// original counts minutes, the later games' a unit their second operand names
-// (eclvm.pas, EclClock).
-constexpr std::chrono::seconds clock_command_unit{6};
 // The 256-color engine's PLAY SOUND, a host command only there
 // (docs/games/darkness.md, Scripts).
 constexpr std::uint8_t vga_play_sound_command = 0x2C;
@@ -3031,18 +3026,22 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         break;
     }
     case 52:
-        // ECL CLOCK: arg(0) times six seconds pass, while a script walks the
-        // party (the nomad camp's escort, ECL7:17 0x9D37). Curse's,
-        // Gateway's, Death Knights' and Dark Queen's give the amount of a
-        // clock unit: rounds, minutes, tens of minutes, hours, days (4:
-        // Curse's journeys, ECL1:80 0x8EA7; Gateway's drift to Neverwinter,
-        // ECL4:13 0x8766), months or years (GameTime.AdvanceTime). Gateway's
-        // overland and voyages pass 12 hours (unit 3).
+        // ECL CLOCK: time passes while a script holds the party. Pool's
+        // original read its amount from an unset value (eclvm.pas, EclClock);
+        // here it passes the time of arg(0) steps (docs/audits/nomad-camp.md:
+        // the nomad camp's escort, ECL7:17 0x9D37). The later games' pass
+        // arg(0) of the clock unit arg(1) names: rounds, minutes, tens of
+        // minutes, hours, days, months or years (eclvm.pas EclClock,
+        // GameTime.AdvanceTime): Secret's 6 hours (ECL1:16 0x979C), Treasures'
+        // voyages and stays in hours (ECL1:21 to 24), Countdown's 50 minutes
+        // (ECL4:66 0x9FEF), Curse's journeys in days (ECL1:80 0x8EA7),
+        // Gateway's overland and voyages 12 hours.
         read_character();
-        if (game() == GoldBoxGame::death_knights_of_krynn ||
-            game() == GoldBoxGame::dark_queen_of_krynn ||
-            game() == GoldBoxGame::curse_of_the_azure_bonds ||
-            game() == GoldBoxGame::gateway_to_the_savage_frontier)
+        if (game() == GoldBoxGame::pool_of_radiance)
+        {
+            campaign_->advance_time(step_times_.step * (arg(0) & 0xFF));
+        }
+        else
         {
             static constexpr std::array<std::int64_t, 7> seconds{6,     60,      600,     3600,
                                                                  86400, 2592000, 31104000};
@@ -3051,10 +3050,6 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
                 throw EclError("Invalid clock unit");
             }
             campaign_->advance_time(std::chrono::seconds{seconds[arg(1)] * (arg(0) & 0xFF)});
-        }
-        else
-        {
-            campaign_->advance_time(clock_command_unit * arg(0));
         }
         reply = character_reply(selected_character_);
         for (const auto &w : clock_reply().writes)
