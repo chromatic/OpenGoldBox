@@ -256,16 +256,18 @@ Departures from the original game's own rules, when OpenGoldBox plays by them
   With the Options screen's Gateway's stone golem on, only a weapon of +2 or
   better harms it, as the cluebook describes it; it gains no proof against
   spells ([CONFIGURATION.md](CONFIGURATION.md)).
-- **The vault's menu and where it is kept** (the user, 2026-12-01; D7 of
-  the Secret cluebook audit). *Secret*'s, *Gateway*'s, *Pools of Darkness*'
-  and *Treasures*' vaults open OpenGoldBox's menu, Pool, Deposit, Take and
-  Exit: the original's View, whose item and money menus deposit, becomes
-  Deposit, which leaves an item, and Pool leaves the money; Take takes all
-  the money at once. The Options screen's Vaults can keep a vault with each
-  saved game, or one for every game, which no original does
-  ([CONFIGURATION.md](CONFIGURATION.md)); as the original, *Secret*'s one
-  vault for all its saved games is OpenGoldBox's own file, not its
-  `vault.dat`.
+- **The vault's menu** (the user, 2026-12-02: vaults only as the originals
+  have them). Every vault has its original's menu (*Secret*'s View, Take,
+  Pool and Exit; *Gateway*'s Deposit, Withdraw, Vault, Pool, Share and Exit;
+  the later games' View, Take, Pool, Money, Items and Exit), with three
+  departures the screen cannot avoid: View (*Gateway*'s Deposit), the
+  original's character sheet, is a list of the party's kinds of coin and
+  its members' items; a kind of coin is left or taken whole, where the
+  originals ask how many; and an item taken goes to the member chosen, where
+  the originals give it to the character selected with the arrow keys.
+  Every vault is kept where its original keeps it: *Secret*'s one vault for
+  all its saved games in OpenGoldBox's own file, not its `vault.dat`; the
+  others' with each saved game, in the save.
 - **The computer's way round walls** (the user, 2026-11-13, answers 2 and
   3). The original's AI steps straight toward the enemy it has locked onto,
   trying five directions in its approach pattern's order; when none is open,

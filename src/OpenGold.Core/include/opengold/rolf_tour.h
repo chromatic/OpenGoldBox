@@ -164,10 +164,9 @@ class RolfTourSession final : private TourHost
     // How long a step takes, and a step searching, from the game's settings;
     // StepTimes' defaults are the original's. It applies from the next step.
     void step_times(StepTimes times) noexcept;
-    // Where the vaults of Secret, Gateway, Pools of Darkness and Treasures
-    // keep their contents, from the game's settings (Vaults). It applies
-    // from the next visit to a vault on.
-    void keep_vaults(VaultStore store);
+    // The folder where Secret's vault, one for all its saved games, is
+    // written (VaultService). It applies from the next visit to a vault on.
+    void keep_vaults(std::filesystem::path vault_folder);
     // Outside events, and while shopping to choose the buyer or at a treasure
     // to choose who takes. The shop script receives whoever is selected when
     // the shop closes.
@@ -484,7 +483,7 @@ class RolfTourSession final : private TourHost
     bool trains_after_win_ = true;
     bool win_training_pending_{};
     StepTimes step_times_;
-    VaultStore vault_store_;
+    std::filesystem::path vault_folder_;
     std::optional<Image> picture_;
     std::optional<unsigned> picture_animation_id_; // The PIC record picture_ begins.
 

@@ -8,7 +8,6 @@
 #include "localization.h"
 #include "monster_ability_options.h"
 #include "opengold/difficulty.h"
-#include "opengold/vault_service.h"
 #include <godot_cpp/classes/button.hpp>
 #include <godot_cpp/classes/h_box_container.hpp>
 #include <godot_cpp/classes/h_slider.hpp>
@@ -273,8 +272,6 @@ void GameMenuView::open_options()
         .select(settings::secret_mines_stay_safe() ? 0 : 1);
     required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/CurseWinTraining")
         .select(settings::curse_win_training() ? 0 : 1);
-    required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/Vaults")
-        .select(static_cast<int>(settings::vault_place()));
     required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/DesignDifficulty")
         .select(static_cast<int>(settings::design_difficulty()));
     show_party_spell_limits();
@@ -428,15 +425,6 @@ void GameMenuView::build_options()
     }
     search_step_time.connect("item_selected",
                              presentation::guarded(this, &GameMenuView::search_step_time_selected));
-    // Where the vaults keep their contents, in por::VaultPlace's order.
-    auto &vaults =
-        required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/Vaults");
-    for (const char *choice :
-         {N_("As the original"), N_("With each saved game"), N_("Shared by every game")})
-    {
-        vaults.add_item(i18n::text(choice));
-    }
-    vaults.connect("item_selected", presentation::guarded(this, &GameMenuView::vaults_selected));
     // How the difficulty plays in an Unlimited Adventures design, in
     // ua::DesignDifficulty's order.
     auto &design_difficulty =
@@ -765,11 +753,6 @@ void GameMenuView::search_step_time_selected(std::int64_t index)
                                         static_cast<std::size_t>(index))});
 }
 
-void GameMenuView::vaults_selected(std::int64_t index)
-{
-    settings::save_vault_place(static_cast<opengold::por::VaultPlace>(index));
-}
-
 void GameMenuView::design_difficulty_selected(std::int64_t index)
 {
     settings::save_design_difficulty(static_cast<opengold::ua::DesignDifficulty>(index));
@@ -794,7 +777,6 @@ void GameMenuView::show_game_options()
                              "GatewayGolemLabel",     "GatewayGolem",     "GatewayGolemNote",
                              "DarknessGazesLabel",    "DarknessGazes",    "DarknessGazesNote",
                              "SecretMinesLabel",      "SecretMines",      "SecretMinesNote",
-                             "VaultsLabel",           "Vaults",           "VaultsNote",
                              "DesignDifficultyLabel", "DesignDifficulty", "DesignDifficultyNote"})
     {
         required_node<Control>(gameplay, name).set_visible(!buck_rogers);

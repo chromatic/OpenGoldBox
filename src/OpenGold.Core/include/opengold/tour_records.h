@@ -103,7 +103,7 @@ struct EventCheckpoint
     unsigned rest_checks{};
     unsigned travel_mode{};
     unsigned dark_queen_combat_set{};
-    VaultService dark_queen_vault;
+    VaultService vault;
     GeoMap map;
     std::vector<PendingLoot> pending_loot;
     TourSnapshot snapshot;

@@ -103,8 +103,14 @@ MemberId bring_into_sequel(CampaignParty &party, const PartyMember &member,
                                                : std::nullopt,
                     ConvertedItems::unreadied);
     case GoldBoxGame::champions_of_krynn:
-        return take(champions_items_for_death_knights(arrival.sequel_folder), all_money(),
-                    ConvertedItems::readied_as_they_were);
+    {
+        const auto id = take(champions_items_for_death_knights(arrival.sequel_folder), all_money(),
+                             ConvertedItems::readied_as_they_were);
+        // The save's bank comes with its characters, the same for each of
+        // them, as the original loads the save whole.
+        party.bank_steel(arrival.champions_bank_lots * 100);
+        return id;
+    }
     case GoldBoxGame::death_knights_of_krynn:
         return take(death_knights_items_for_dark_queen(arrival.sequel_folder), all_money(),
                     ConvertedItems::readied_as_they_were);
