@@ -237,11 +237,11 @@ void access()
     Image head;
     head.width = 88;
     head.height = 40;
-    head.rgba.assign(88 * 40 * 4, 128);
+    head.rgba = std::vector<std::uint8_t>(88 * 40 * 4, 128);
     Image body;
     body.width = 88;
     body.height = 48;
-    body.rgba.assign(88 * 48 * 4, 128);
+    body.rgba = std::vector<std::uint8_t>(88 * 48 * 4, 128);
     art.set_original_head(1, por::PortraitPart{"fixture", head});
     art.set_original_body(1, por::PortraitPart{"fixture", body});
     unsigned clerics = 0;
