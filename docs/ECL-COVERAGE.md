@@ -59,7 +59,7 @@ unless named otherwise. Test files: `ecl` [ecl_tests.cpp](../tests/ecl_tests.cpp
 | 2E | DAMAGE | Volley, chosen, random or whole party (one roll for the party) | — (rules level in `kutos_well_tests.cpp`) | Arrow volley; Cadorna's well fall (`exp` `cadorna_textile_house`) | Other forms |
 | 31 | SPRITE OFF | rolf_tour.cpp | `tour` `synthetic` | Runs, unasserted (Rolf's tour) | — |
 | 32 | FIND ITEM | `ecl_party_host.cpp` | `party` `script_handoff`; VM `ecl` | — | — |
-| 34 | ECL CLOCK | Time passes for its steps (campaign only, [nomad camp](audits/nomad-camp.md)); in *Curse* an amount of a clock unit | VM faults without the host | Runs, unasserted (nomad escort); *Curse*'s journeys take days (`curse`) | Without a campaign party |
+| 34 | ECL CLOCK | *Pool*: time passes for its steps (campaign only, [nomad camp](audits/nomad-camp.md)); the later games: an amount of a clock unit | VM faults without the host | *Pool*'s 255 steps (`party`); *Curse*'s journeys take days (`curse`); *Secret*'s 6 hours and *Treasures*' 3 (`gold_box_games`), *Gateway*'s (`gateway`), *Countdown*'s 50 minutes (`countdown_campaign`) | Without a campaign party |
 | 36 | ADD NPC | Converted companions; record 24 joins hostile and fights for the monsters in the next COMBAT | `party` `script_handoff` | Dirten, Skullcrusher, the mad fighter; the graveyard's mystic turns (`exp` `valhingen_graveyard`) | NPCs without a conversion |
 | 37 | LOAD PIECES | Checks the district's wall banks | — | Runs at every area entry | Unverified wall banks |
 | 38 | PROGRAM 0 | Training hall | `party` `training_hall_service`; `exp` `hall_event_tests` | — | Halls without a known class word |

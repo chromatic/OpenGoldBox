@@ -135,6 +135,8 @@ their own table (`game_opcodes`):
   (`SkipEclCmd`), which is wrong for some commands (SETUP MONSTER, SHIP
   COMBAT, ECL CLOCK, the menus, ON GOTO, TREASURE). No IF in either game is
   followed by one of them, so the reader's skip and the original's agree.
+- ECL CLOCK passes its amount of its clock unit, as *Curse*'s: a search's
+  50 minutes (ECL4:66 9FEFh). Until 2026-12-03 it passed 30 seconds.
 
 ### What the scripts ask of the engine
 

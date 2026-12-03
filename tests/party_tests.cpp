@@ -3350,7 +3350,8 @@ void curse_lowers_hit_points_during_a_script()
     // To just before the day's end; the script's clock carries it over.
     party->advance_time(std::chrono::hours{23} + std::chrono::minutes{50});
     const auto before = party->member(party->state().slots[0]).vitals.hit_points;
-    // ECL CLOCK of 255 steps, about 25 minutes; exit.
+    const auto minutes_before = party->state().time_minutes;
+    // ECL CLOCK of 255 steps, a minute each by default; exit.
     auto p = program({52, 0, 255, 0});
     auto resources = std::make_shared<por::PhlanResources>();
     resources->programs.emplace(0, p);
@@ -3360,6 +3361,9 @@ void curse_lowers_hit_points_during_a_script()
     town.explore(por::ExplorationCommand::look);
     settle(town);
     check(town.script_diagnostics().empty(), "The curse's day passing mid-script is no fault");
+    // The Look's ten minutes, then the clock's 255 steps of a minute.
+    check(party->state().time_minutes - minutes_before == 10 + 255,
+          "Pool's ECL CLOCK passes its steps' minutes");
     check(party->member(party->state().slots[0]).vitals.hit_points < before,
           "The curse takes its hit points while the script runs");
 }

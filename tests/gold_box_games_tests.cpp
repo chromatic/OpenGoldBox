@@ -10225,7 +10225,8 @@ void settle_secret_town(opengold::por::RolfTourSession &session)
 }
 
 // A Secret party of the given classes, made under its original rules, that
-// has played the opening to New Verdigris.
+// has played the opening to New Verdigris; or another game's, through its
+// opening.
 struct SecretTown
 {
     opengold::por::RolfTourSession session;
@@ -10233,24 +10234,21 @@ struct SecretTown
     std::vector<opengold::MemberId> members;
 };
 
-std::optional<SecretTown> secret_party_in_town(const std::vector<std::string> &classes)
+std::optional<SecretTown>
+secret_party_in_town(const std::vector<std::string> &classes,
+                     GoldBoxGame game = GoldBoxGame::secret_of_the_silver_blades)
 {
     using opengold::por::TourPhase;
-    const auto folder =
-        opengold::test::installed_game_folder(GoldBoxGame::secret_of_the_silver_blades);
+    const auto folder = opengold::test::installed_game_folder(game);
     if (folder.empty())
     {
         return std::nullopt;
     }
-    SecretTown town{
-        opengold::load_campaign(folder, GoldBoxGame::secret_of_the_silver_blades), nullptr, {}};
+    SecretTown town{opengold::load_campaign(folder, game), nullptr, {}};
     std::shared_ptr<const opengold::rules::CharacterRules> creation =
-        opengold::original::character_rules(opengold::original::default_aging,
-                                            GoldBoxGame::secret_of_the_silver_blades);
+        opengold::original::character_rules(opengold::original::default_aging, game);
     town.party = std::make_shared<opengold::CampaignParty>(
-        opengold::original::rules_module(
-            opengold::load_original_content(folder, GoldBoxGame::secret_of_the_silver_blades)),
-        creation);
+        opengold::original::rules_module(opengold::load_original_content(folder, game)), creation);
     for (const auto &klass : classes)
     {
         opengold::CharacterCreator creator(creation,
@@ -10263,7 +10261,7 @@ std::optional<SecretTown> secret_party_in_town(const std::vector<std::string> &c
     }
     town.session.campaign_party(town.party);
     settle_secret_town(town.session);
-    check(town.session.can_leave(), "The opening ends in New Verdigris");
+    check(town.session.can_leave(), "The opening ends where the party may act");
     return town;
 }
 
@@ -10287,6 +10285,38 @@ void secret_scripts_read_the_veteran_level()
     check(machine.variable(opengold::por::EclAddress{0x7F7A}) == 30,
           "The Well's rest odds are the Veteran's: " +
               std::to_string(machine.variable(opengold::por::EclAddress{0x7F7A})));
+}
+
+// ECL CLOCK passes its amount of the unit its second operand names
+// (eclvm.pas EclClock, GameTime.AdvanceTime): the afternoon a Secret townsman
+// talks, 6 hours (ECL1:16 979Ch), and Treasures' 3 hours at a table
+// (ECL1:24 9A73h).
+void later_clocks_pass_their_unit()
+{
+    struct Clock
+    {
+        GoldBoxGame game;
+        unsigned script;
+        std::uint32_t address;
+        std::uint64_t minutes;
+    };
+
+    for (const auto &clock :
+         {Clock{GoldBoxGame::secret_of_the_silver_blades, 16, 0x979C, 6 * 60},
+          Clock{GoldBoxGame::treasures_of_the_savage_frontier, 24, 0x9A73, 3 * 60}})
+    {
+        auto town = secret_party_in_town({"fighter"}, clock.game);
+        if (!town)
+        {
+            std::cout << "A game's files are not here; its clock is not run.\n";
+            continue;
+        }
+        const auto before = town->party->state().time_minutes;
+        opengold::test::TourAccess::run_from(town->session, clock.script, clock.address);
+        const auto passed = town->party->state().time_minutes - before;
+        check(passed == clock.minutes, "ECL CLOCK passes " + std::to_string(clock.minutes) +
+                                           " minutes, not " + std::to_string(passed));
+    }
 }
 
 // Answers YES to New Verdigris's question (its subroutine 9B20h: YES is the
@@ -25435,6 +25465,7 @@ int main(int argc, char **argv)
         secret_camp_fixes_the_party();
         (void)curse_camp_fixes_the_party();
         secret_scripts_read_the_veteran_level();
+        later_clocks_pass_their_unit();
         secret_shops_ask_their_price_level();
         secret_spell_finds_without_casting();
         secret_derf_heals_to_the_maximum();
