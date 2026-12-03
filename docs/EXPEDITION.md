@@ -213,7 +213,7 @@ RNG and uncollected loot. Older save formats are rejected; see
 
 ### Every map's events on the town screen
 
-`opengold_godot_area_events` checks every map but New Phlan's and the Slums'
+`opengold_godot_area_events_1` to `_3` check every map but New Phlan's and the Slums'
 (which have their own checks, [PHLAN.md](PHLAN.md)) the way the Slums check
 does, with `tests/area_events_tests.gd`. With `OPENGOLD_AREA_EVENT_FIXTURES`
 set, `opengold_expedition_tests` saves the party the first time the whole
