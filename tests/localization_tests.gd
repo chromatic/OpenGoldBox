@@ -80,6 +80,13 @@ func require_glyphs(text: String, source: String) -> void:
 			seen[character] = true
 			require(ThemeDB.fallback_font.has_char(character.unicode_at(0)), "No bundled glyph for %s in %s" % [character, source])
 
+# A view translates its authored text once. Nothing under it may translate again,
+# which would change formatted messages and names a player typed.
+func require_no_auto_translation(node: Node) -> void:
+	require(not node.can_auto_translate(), "Node translates again: " + str(node.get_path()))
+	for child in node.get_children():
+		require_no_auto_translation(child)
+
 func run_checks() -> void:
 	check_glyphs("res://scenes")
 	check_glyphs("res://locale")
@@ -102,6 +109,7 @@ func run_checks() -> void:
 	require(TranslationServer.translate("Withdraw") == "Retirarse", "The ship combat's Withdraw changed")
 	change_scene_to_file("res://scenes/character_creation.tscn")
 	await settle()
+	require_no_auto_translation(current_scene)
 	require(current_scene.get_node("PageTitle").text == "Nombre, raza y género", "Native page title is not Spanish")
 	var name: LineEdit = current_scene.get_node("Name")
 	name.text = "Mira {level} [b]"
