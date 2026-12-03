@@ -983,18 +983,20 @@ por::RolfTourSession load_later_campaign(const std::filesystem::path &folder, Go
             throw EclError(std::string(game_title(game)) + " " + marker_file +
                            " has no party marker");
         }
-        for (std::size_t at = 0; at < marker.image.rgba.size(); at += 4)
+        auto rgba = marker.image.rgba.bytes();
+        for (std::size_t at = 0; at < rgba.size(); at += 4)
         {
             const bool background =
-                death_knights ? marker.image.rgba[at] == 255 && marker.image.rgba[at + 1] == 85 &&
-                                    marker.image.rgba[at + 2] == 255
-                              : marker.image.rgba[at] == 0 && marker.image.rgba[at + 1] == 0 &&
-                                    marker.image.rgba[at + 2] == 0;
+                death_knights ? rgba[at] == 255 && rgba[at + 1] == 85 &&
+                                    rgba[at + 2] == 255
+                              : rgba[at] == 0 && rgba[at + 1] == 0 &&
+                                    rgba[at + 2] == 0;
             if (background)
             {
-                marker.image.rgba[at + 3] = 0;
+                rgba[at + 3] = 0;
             }
         }
+        marker.image.rgba = std::move(rgba);
         root->area_map_marker = std::move(marker.image);
         if (death_knights)
         {

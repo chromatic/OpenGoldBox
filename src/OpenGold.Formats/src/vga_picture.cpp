@@ -272,7 +272,7 @@ Image vga_rgba(const VgaImage &image, const VgaColorTable &colors,
     Image result;
     result.width = image.width;
     result.height = image.height;
-    result.rgba.resize(image.pixels.size() * 4);
+    std::vector<std::uint8_t> bytes(image.pixels.size() * 4);
 
     // Widening each color once, not once for every pixel that shows it: loading
     // a game converts millions of pixels.
@@ -288,7 +288,7 @@ Image vga_rgba(const VgaImage &image, const VgaColorTable &colors,
         widened[index][3] = see_through && index == *see_through ? 0 : 255;
     }
 
-    auto *rgba = result.rgba.data();
+    auto *rgba = bytes.data();
 
     for (const auto index : image.pixels)
     {
@@ -296,6 +296,7 @@ Image vga_rgba(const VgaImage &image, const VgaColorTable &colors,
         rgba += widened[index].size();
     }
 
+    result.rgba = std::move(bytes);
     return result;
 }
 

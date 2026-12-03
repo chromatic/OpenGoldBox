@@ -73,7 +73,7 @@ Image glyph_image(const Glyph &glyph, const std::array<VgaColor, 256> &palette)
     Image image;
     image.width = picture.width;
     image.height = picture.height;
-    image.rgba.assign(std::size_t{picture.width} * picture.height * 4, 0);
+    std::vector<std::uint8_t> rgba(std::size_t{picture.width} * picture.height * 4, 0);
     for (std::size_t at = 0; at < picture.pixels.size(); ++at)
     {
         if (!glyph.see_through.empty() && glyph.see_through[at])
@@ -83,10 +83,11 @@ Image glyph_image(const Glyph &glyph, const std::array<VgaColor, 256> &palette)
         const auto &color = palette[picture.pixels[at]];
         for (std::size_t channel = 0; channel < 3; ++channel)
         {
-            image.rgba[at * 4 + channel] = format::widen_vga_level(color[channel]);
+            rgba[at * 4 + channel] = format::widen_vga_level(color[channel]);
         }
-        image.rgba[at * 4 + 3] = 255;
+        rgba[at * 4 + 3] = 255;
     }
+    image.rgba = std::move(rgba);
     return image;
 }
 
@@ -139,9 +140,10 @@ por::WallArtSet wall_art(const ViewArt &art)
                 offset = {left, top};
                 image.width = static_cast<std::uint16_t>(right - left);
                 image.height = static_cast<std::uint16_t>(bottom - top);
-                image.rgba.resize(std::size_t{image.width} * image.height * 4);
+                std::vector<std::uint8_t> rgba(std::size_t{image.width} * image.height * 4);
                 if (!art.sets[slot])
                 {
+                    image.rgba = std::move(rgba);
                     continue;
                 }
                 const auto &set = *art.sets[slot];
@@ -167,10 +169,11 @@ por::WallArtSet wall_art(const ViewArt &art)
                             const auto y = static_cast<unsigned>(static_cast<int>(row) -
                                                                  glyph.origin_row - top);
                             const auto target = (std::size_t{y} * image.width + x) * 4;
-                            std::copy_n(source.rgba.begin() + at, 4, image.rgba.begin() + target);
+                            std::copy_n(source.rgba.begin() + at, 4, rgba.begin() + target);
                         }
                     }
                 }
+                image.rgba = std::move(rgba);
             }
         }
     }
@@ -186,7 +189,7 @@ class ViewPainter
     ViewPainter(const Area &area, const ViewArt &art) : area_(area), art_(art)
     {
         image_.width = image_.height = view_size;
-        image_.rgba.assign(std::size_t{view_size} * view_size * 4, 255);
+        pixels_.assign(std::size_t{view_size} * view_size * 4, 255);
     }
 
     void fill(int top, int bottom, VgaColor color)
@@ -271,6 +274,7 @@ class ViewPainter
 
     [[nodiscard]] Image take() &&
     {
+        image_.rgba = std::move(pixels_);
         return std::move(image_);
     }
 
@@ -281,7 +285,7 @@ class ViewPainter
         {
             return;
         }
-        auto *pixel = &image_.rgba[(static_cast<std::size_t>(y) * view_size + x) * 4];
+        auto *pixel = &pixels_[(static_cast<std::size_t>(y) * view_size + x) * 4];
         pixel[0] = format::widen_vga_level(color[0]);
         pixel[1] = format::widen_vga_level(color[1]);
         pixel[2] = format::widen_vga_level(color[2]);
@@ -291,6 +295,7 @@ class ViewPainter
     const Area &area_;
     const ViewArt &art_;
     Image image_;
+    std::vector<std::uint8_t> pixels_;
 };
 
 struct Square
@@ -565,6 +570,7 @@ OverlandArt load_overland_art(const DesignFiles &files, const Area &area, unsign
 Image render_overland(const OverlandArt &art, unsigned x, unsigned y)
 {
     auto image = art.picture;
+    auto rgba = image.rgba.bytes();
     constexpr int square = 8;
     const int left = static_cast<int>(x) * square + art.marker_x,
               top = static_cast<int>(y) * square + art.marker_y;
@@ -581,9 +587,10 @@ Image render_overland(const OverlandArt &art, unsigned x, unsigned y)
             }
             const auto to = (static_cast<std::size_t>(py) * image.width + px) * 4;
             std::copy_n(art.marker.rgba.begin() + static_cast<std::ptrdiff_t>(from), 4,
-                        image.rgba.begin() + static_cast<std::ptrdiff_t>(to));
+                        rgba.begin() + static_cast<std::ptrdiff_t>(to));
         }
     }
+    image.rgba = std::move(rgba);
     return image;
 }
 

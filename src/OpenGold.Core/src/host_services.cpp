@@ -45,8 +45,9 @@ Image close_up_portrait(const PhlanResources &resources, unsigned head_id, unsig
     }
     Image portrait;
     portrait.width = portrait.height = 88;
-    portrait.rgba = head->second.rgba;
-    portrait.rgba.insert(portrait.rgba.end(), body->second.rgba.begin(), body->second.rgba.end());
+    auto rgba = head->second.rgba.bytes();
+    rgba.insert(rgba.end(), body->second.rgba.begin(), body->second.rgba.end());
+    portrait.rgba = std::move(rgba);
     return portrait;
 }
 

@@ -34,7 +34,7 @@ ExplorationView render_exploration_view(const GeoMap &map, const WallArtSet &art
     // transparent cutouts leave both untouched. Hidden walls cannot reveal cells.
     std::vector<int> owners(static_cast<std::size_t>(side) * side, -1);
     result.width = result.height = static_cast<std::uint16_t>(side);
-    result.rgba.resize(static_cast<std::size_t>(side) * side * 4);
+    std::vector<std::uint8_t> rgba(static_cast<std::size_t>(side) * side * 4);
     const bool interior = map.at(x, y).event_high_bit();
     // Sky (or ceiling) above the horizon and ground below: paint one row of
     // each, then copy it down, since new art makes the view large.
@@ -45,7 +45,7 @@ ExplorationView render_exploration_view(const GeoMap &map, const WallArtSet &art
             band == 0 ? (interior ? std::array<std::uint8_t, 4>{85, 85, 85, 255}
                                   : std::array<std::uint8_t, 4>{85, 255, 255, 255})
                       : std::array<std::uint8_t, 4>{170, 85, 0, 255};
-        const auto first = result.rgba.begin() + static_cast<std::ptrdiff_t>(band * row_bytes);
+        const auto first = rgba.begin() + static_cast<std::ptrdiff_t>(band * row_bytes);
         for (int column = 0; column < side; ++column)
         {
             std::copy(color.begin(), color.end(), first + column * 4);
@@ -71,7 +71,7 @@ ExplorationView render_exploration_view(const GeoMap &map, const WallArtSet &art
                 if (source[3] != 0)
                 {
                     std::copy_n(source, 4,
-                                result.rgba.begin() +
+                                rgba.begin() +
                                     (static_cast<std::ptrdiff_t>(row) * side + column) * 4);
                 }
             }
@@ -170,7 +170,7 @@ ExplorationView render_exploration_view(const GeoMap &map, const WallArtSet &art
                 if (piece.rgba[source + 3])
                 {
                     std::copy_n(piece.rgba.begin() + source, 4,
-                                result.rgba.begin() + (py * side + px) * 4);
+                                rgba.begin() + (py * side + px) * 4);
                     owners[py * side + px] = sample.cell;
                     view.wall_hits[py * side + px] = {sample.cell, face, perspective};
                 }
@@ -232,6 +232,7 @@ ExplorationView render_exploration_view(const GeoMap &map, const WallArtSet &art
     }
     draw(wall(0, 0, left_side), left_side, WallView::near_left, 0, 0);
     draw(wall(0, 0, right_side), right_side, WallView::near_right, 72, 0);
+    result.rgba = std::move(rgba);
     view.visible.set(y * map.width + x);
     for (const int cell : owners)
     {

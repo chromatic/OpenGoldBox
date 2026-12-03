@@ -270,8 +270,9 @@ void planted()
 {
     Image pose;
     pose.width = pose.height = 128;
-    pose.rgba.assign(128 * 128 * 4, 0);
-    pose.rgba[(100 * 128 + 64) * 4 + 3] = 255;
+    std::vector<std::uint8_t> pixels(128 * 128 * 4, 0);
+    pixels[(100 * 128 + 64) * 4 + 3] = 255;
+    pose.rgba = std::move(pixels);
     check(planted_ground(pose) == 101, "The feet stand below the lowest opaque pixel");
 }
 } // namespace
