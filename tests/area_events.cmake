@@ -23,7 +23,7 @@ execute_process(
     COMMAND "${CMAKE_COMMAND}" "-DGODOT=${GODOT}" "-DPROJECT=${PROJECT}"
     "-DSCRIPT=${CMAKE_CURRENT_LIST_DIR}/area_events_tests.gd"
     "-DEXPECTED=Events passed" -DTEST_TIMEOUT=900
-    "-DARGS=--fixtures=${FIXTURES}/area-events;--finish-fights;--full-branches=1;--shards=${SHARDS};--shard=${SHARD};--costs=${CMAKE_CURRENT_LIST_DIR}/event-costs/area.txt"
+    "-DARGS=--fixed-seed;--fixtures=${FIXTURES}/area-events;--finish-fights;--full-branches=1;--shards=${SHARDS};--shard=${SHARD};--costs=${CMAKE_CURRENT_LIST_DIR}/event-costs/area.txt"
     -P "${CMAKE_CURRENT_LIST_DIR}/run_godot_test.cmake"
     RESULT_VARIABLE result)
 if(NOT result STREQUAL "0")

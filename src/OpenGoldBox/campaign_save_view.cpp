@@ -383,8 +383,11 @@ void CharacterCreationView::load_campaign_bytes(const std::string &bytes)
     {
         const auto microseconds = std::chrono::duration_cast<std::chrono::microseconds>(
             std::chrono::system_clock::now().time_since_epoch());
+        // --fixed-seed repeats the same rolls after every load, so a check
+        // meets the same events each time it runs.
+        const bool repeat = OS::get_singleton()->get_cmdline_user_args().has("--fixed-seed");
         reseed_after_load(saved, settings::difficulty(),
-                          static_cast<std::uint64_t>(microseconds.count()));
+                          repeat ? 42 : static_cast<std::uint64_t>(microseconds.count()));
     }
     replacement->restore(std::move(saved.party));
     // The loaded party's rules take the Options screen's setting.
