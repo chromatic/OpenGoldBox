@@ -1382,18 +1382,20 @@ if(OPENGOLD_BUILD_TESTS AND NOT WIN32)
         PASS_REGULAR_EXPRESSION "Running game guard passed")
 endif()
 
-if(OPENGOLD_BUILD_GODOT)
+if(OPENGOLD_BUILD_GODOT OR OPENGOLD_BUILD_GAME)
+    # Every static library linked into a shared extension must be PIC on Linux.
     set_target_properties(opengold_core opengold_formats opengold_rules opengold_rules_srd5
-        opengold_rules_original PROPERTIES POSITION_INDEPENDENT_CODE ON)
+        opengold_original_systems opengold_rules_original opengold_creature_edits
+        opengold_creature_data PROPERTIES POSITION_INDEPENDENT_CODE ON)
+endif()
+
+if(OPENGOLD_BUILD_GODOT)
     add_subdirectory(demos/src/OpenGold.Godot)
     add_subdirectory(dev_tools/tile_art_viewer/native)
     add_subdirectory(dev_tools/combat_sprite_catalog/native)
 endif()
 
 if(OPENGOLD_BUILD_GAME)
-    # The game library is a shared object; on Linux what it links must be PIC.
-    set_target_properties(opengold_core opengold_formats opengold_rules opengold_rules_srd5
-        opengold_rules_original PROPERTIES POSITION_INDEPENDENT_CODE ON)
     add_subdirectory(src/OpenGoldBox)
 endif()
 
