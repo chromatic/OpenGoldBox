@@ -16391,7 +16391,7 @@ msgstr ""
 msgid "{helper} heals {patient} for {points}."
 msgstr ""
 
-#: src/OpenGoldBox/localization.cpp:272
+#: src/OpenGoldBox/localization.cpp:277
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{high},{low}"
 msgstr ""
@@ -20192,4 +20192,9 @@ msgstr ""
 
 #: src/OpenGoldBox/godot/scenes/original_portrait_parts.tscn:10
 msgid "◀ Head"
+msgstr ""
+
+#: src/OpenGold.Core/src/game_vault.cpp:319
+msgctxt "vault"
+msgid "Withdraw"
 msgstr ""

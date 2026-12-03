@@ -10954,6 +10954,18 @@ void realms_vaults_open_their_originals_menus()
         check(offered() == (gateway ? Choices{"Deposit", "Withdraw", "Vault", "Share", "Exit"}
                                     : Choices{"View", "Take", "Pool", "Items", "Exit"}),
               std::string(game_title(game)) + "'s vault offers its money back once it holds it");
+        if (gateway)
+        {
+            // Spanish words the vault's Withdraw apart from the ship combat's.
+            const auto &labels = session.snapshot().host_choices;
+            check(std::ranges::any_of(labels,
+                                      [](const opengold::rules::Message &label)
+                                      {
+                                          return label.source == "Withdraw" &&
+                                                 label.context == "vault";
+                                      }),
+                  "Gateway's Withdraw is translated as the vault's");
+        }
         choose_labelled(session, gateway ? "Vault" : "Items");
         choose_labelled(session, offered().front());
         check(town->party->member(hero).character.inventory().items().size() + 1 == held,

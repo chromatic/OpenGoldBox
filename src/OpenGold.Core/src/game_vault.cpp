@@ -316,7 +316,7 @@ void VaultService::show_vault(TownServiceHost &host, PoolMenu menu,
             add({"Deposit", {}}, {PoolAction::view});
             if (vault_holds)
             {
-                add({"Withdraw", {}}, {PoolAction::take});
+                add({.source = "Withdraw", .context = "vault"}, {PoolAction::take});
             }
             if (!deposits.empty())
             {

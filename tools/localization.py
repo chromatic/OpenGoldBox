@@ -35,9 +35,9 @@ def quoted(value):
 def extract():
     messages = {}
 
-    def add(source, path, line, plural=""):
+    def add(source, path, line, plural="", context=""):
         if source and re.search(r"[A-Za-z]", source):
-            key = ("", source)
+            key = (context, source)
             entry = messages.setdefault(key, {"plural": plural, "refs": set()})
             if plural:
                 entry["plural"] = plural
@@ -104,6 +104,13 @@ def extract():
     for match in re.finditer(rf'EffectKind::\w+,\s*({LITERAL}),\s*({LITERAL})', content):
         for group in (1, 2):
             add(ast.literal_eval(match[group]), labels, content.count("\n", 0, match.start()) + 1)
+    # A message in a context, a source one language words differently in
+    # different places: {.source = "...", .context = "..."} (rules::Message).
+    for source in sorted((ROOT / "src").glob("OpenGold.*/src/*.cpp")):
+        content = source.read_text(encoding="utf-8-sig")
+        for match in re.finditer(rf'\.source\s*=\s*({LITERAL})\s*,\s*\.context\s*=\s*({LITERAL})', content):
+            add(ast.literal_eval(match[1]), source, content.count("\n", 0, match.start()) + 1,
+                context=ast.literal_eval(match[2]))
     manifest=ROOT / "src/OpenGoldBox/godot/locale/dynamic_sources.json"
     if manifest.exists():
         for source in json.loads(manifest.read_text(encoding="utf-8")):
