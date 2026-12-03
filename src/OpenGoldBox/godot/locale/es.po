@@ -2252,7 +2252,7 @@ msgstr "Acampar [C]"
 msgid "Camp actions are for active members"
 msgstr "Las acciones de campamento son para miembros activos"
 
-#: src/OpenGoldBox/campaign_save_view.cpp:488
+#: src/OpenGoldBox/campaign_save_view.cpp:491
 msgid "Campaign loaded."
 msgstr "Campaña cargada."
 
@@ -11206,7 +11206,7 @@ msgstr "Tipo de descanso"
 msgid "Restart"
 msgstr "Reiniciar"
 
-#: src/OpenGoldBox/campaign_save_view.cpp:589
+#: src/OpenGoldBox/campaign_save_view.cpp:592
 msgid "Restart test"
 msgstr "Prueba de reinicio"
 
