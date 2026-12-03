@@ -7,7 +7,9 @@ extends SceneTree
 # check loads it from Load game, steps in and takes every branch of the
 # event's choices, loading the save again for each: a choice list's every
 # entry, each of --words (the game's passwords and a wrong word) for a typed
-# answer, 0 and 100 for a number. A branch ends back in the street, in a fight on the
+# answer, 0 and 100 for a number. A load takes one choice at each new decision
+# and keeps the others for later loads, so that it plays a branch to its end.
+# A branch ends back in the street, in a fight on the
 # combat screen, or in a shop. It fails on a notice that the event is not
 # supported, on a dead end (nothing to press), on a won fight's coins not
 # named on the town screen, on a treasure whose items cannot be taken or left,
@@ -23,6 +25,7 @@ extends SceneTree
 # wrong word.
 var words := ["OHLO", "LUX", "NOKNOK", "RHODIA", "XYZZY"]
 const NUMBERS := ["0", "100"]
+# How many decisions and endings of one save are explored.
 const BRANCHES := 40
 # How fast the engine's time runs while a script or a close-up makes the party
 # wait: a frame then covers the whole pause, which the check need not sit out.
@@ -54,6 +57,10 @@ var context := ""
 var hp_pattern := RegEx.new()
 var gold_pattern := RegEx.new()
 var endings := 0
+# The save being explored: the decisions and endings met so far, and the paths
+# to the choices not yet taken.
+var met := 0
+var untaken := []
 # The Options' Keep Quick (settings.cfg's [combat] keep_quick), switched after
 # each finished fight so the next one ends the other way; settings.cfg goes
 # back as it was at the end. A finished fight's party cards show QUICK only
@@ -232,9 +239,11 @@ func load_fixture(file: String) -> bool:
 	return true
 
 # Plays one branch: steps in, then answers each decision with the next entry
-# of `path` (a choice's index or a typed word). Returns the ending, or the
-# next decision's options when `path` runs out there.
-func play(path: Array) -> Dictionary:
+# of `path` (a choice's index or a typed word). Past the path's end it takes
+# each new decision's first choice or, with every branch, the choice after the
+# one it gave that question last, keeping the others in
+# `untaken`. Returns the ending, or "cut" at the save's BRANCHES'th meeting.
+func play(path: Array, every_branch: bool) -> Dictionary:
 	var gold := party_gold()
 	var hp := party_hp()
 	var heard := []
@@ -244,6 +253,7 @@ func play(path: Array) -> Dictionary:
 	var waited_since := -1
 	var phase := 0
 	var member_turn := 0
+	var asked := []
 	await press("CampaignTown/%Forward")
 	for move in range(200):
 		# A wait is timed from when it began: a step that does not wait (a
@@ -304,7 +314,18 @@ func play(path: Array) -> Dictionary:
 			if list.size() >= 2 and not party_names().has(list[0]): options = list
 		if options.size() >= 2:
 			if step >= path.size():
-				return {"ending": "decision", "options": options, "heard": heard, "taken": taken}
+				met += 1
+				if met >= BRANCHES:
+					return {"ending": "cut"}
+				# A question that comes back takes its next choice, so that a
+				# branch does not give the same answer for ever.
+				var chosen := 0
+				if every_branch:
+					chosen = asked.count(options) % options.size()
+					for i in range(options.size()):
+						if i != chosen: untaken.append(path + [options[i] if typing() else i])
+				path = path + [options[chosen] if typing() else chosen]
+			asked.append(options)
 			var answer = path[step]
 			step += 1
 			# The replay met another decision than the first run did (a street
@@ -417,25 +438,22 @@ func finish_fight() -> String:
 
 func explore(file: String, every_branch := true) -> void:
 	var queue := [[]]
-	var branches := 0
-	while not queue.is_empty() and branches < BRANCHES:
+	met = 0
+	while not queue.is_empty() and met < BRANCHES:
 		var path: Array = queue.pop_front()
 		if not await load_fixture(file): return
-		branches += 1
-		var result := await play(path)
-		if result["ending"] == "decision":
-			var options: Array = result["options"]
-			# Without every branch, the first choice is taken until the event ends.
-			for i in range(options.size() if every_branch else 1):
-				queue.append(path + [options[i] if typing() else i])
-			continue
+		untaken = []
+		var result := await play(path, every_branch)
+		queue.append_array(untaken)
+		if result["ending"] == "cut": continue
+		met += 1
 		endings += 1
 		var said: Array = result["heard"]
 		print("  ", context, " ", " > ".join(result["taken"]), " => ", result["ending"],
 			"  gold ", result["gold"], " hp ", result["hp"], "  | ",
 			" / ".join(said).substr(0, 600))
 	if not queue.is_empty() and every_branch:
-		print("  ", context, ": ", queue.size(), " branches left after ", BRANCHES)
+		print("  ", context, ": ", queue.size(), " choices left untaken after ", BRANCHES, " decisions and endings")
 
 # Each file's place among its event's saves, in name order: 0 for the first.
 func event_of(file: String) -> String:
