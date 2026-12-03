@@ -1,29 +1,14 @@
-extends SceneTree
+extends "save_fixture.gd"
 # Issue #5's representative encounter in the combat view: the fixture from
 # wizard_spell_tests.cpp is the Wizard's second turn, both foes scorched by
 # Burning Hands. Casting Web through the view must catch both, as the native
 # run of the same checkpoint does.
 var fixtures := ""
-var originals := {}
 var save_path := ""
 func _initialize() -> void:
     for arg in OS.get_cmdline_user_args():
         if arg.begins_with("--wizard-fixtures="): fixtures = arg.trim_prefix("--wizard-fixtures=")
     call_deferred("run_checks")
-func restore_files() -> void:
-    for path in originals:
-        if originals[path] == null:
-            if FileAccess.file_exists(path): DirAccess.remove_absolute(path)
-        else:
-            var file := FileAccess.open(path, FileAccess.WRITE)
-            file.store_buffer(originals[path]); file.close()
-    originals.clear()
-func require(ok: bool, message: String) -> void:
-    if not ok:
-        restore_files()
-        push_error(message)
-        quit(1)
-        assert(ok, message)
 func settle() -> void:
     for frame in range(4): await process_frame
 func load_fixture() -> void:

@@ -1,41 +1,20 @@
-extends SceneTree
+extends "save_fixture.gd"
 # A level-6 Lore Bard replaces a Magical Discoveries spell through the level-up
 # window's Replace page, and the next level's page lists the new one.
 var fixture := ""
 var captures := ""
-var originals := {}
 const SLOT = "Discovery swap test"
 func _initialize() -> void:
     for arg in OS.get_cmdline_user_args():
         if arg.begins_with("--discovery-fixture="): fixture = arg.trim_prefix("--discovery-fixture=")
         if arg.begins_with("--discovery-captures="): captures = arg.trim_prefix("--discovery-captures=")
     call_deferred("run_checks")
-func restore_files() -> void:
-    for path in originals:
-        if originals[path] == null:
-            if FileAccess.file_exists(path): DirAccess.remove_absolute(path)
-        else:
-            var f = FileAccess.open(path, FileAccess.WRITE); f.store_buffer(originals[path]); f.close()
-    originals.clear()
-func require(ok: bool, message: String) -> void:
-    if not ok:
-        restore_files(); push_error(message); quit(1); assert(ok, message)
 func settle() -> void:
     for frame in range(5): await process_frame
 func press(path: String) -> void:
     var b: Button = current_scene.get_node(path)
     require(not b.disabled, "Disabled control: " + path)
     b.pressed.emit(); await settle()
-func load_slot() -> void:
-    await press("PartyPanel/Load")
-    var list: ItemList = current_scene.get_node("SaveSlots/Slots")
-    var index := -1
-    for i in range(list.item_count):
-        if list.get_item_text(i) == SLOT: index = i
-    require(index >= 0, "Fixture slot found")
-    list.select(index); list.item_selected.emit(index)
-    await press("SaveSlots/Action"); await press("SaveSlots/Action")
-    require(not current_scene.get_node("SaveSlots").visible, "Fixture loaded")
 func capture(name: String, window: Window) -> void:
     for size in [Vector2i(1120,800), Vector2i(1920,1080)]:
         root.size = size; await settle(); window.popup_centered(); await settle()
@@ -61,7 +40,7 @@ func run_checks() -> void:
     root.gui_embed_subwindows = true
     for locale in ["en", "es"]:
         TranslationServer.set_locale(locale)
-        change_scene_to_file("res://scenes/character_creation.tscn"); await settle(); await press("Party"); await load_slot()
+        change_scene_to_file("res://scenes/character_creation.tscn"); await settle(); await press("Party"); await load_fixture_slot(SLOT)
         await press("PartyPanel/Roster/Advance1")
         var level: Window = current_scene.get_node("LevelUp")
         require(level.visible and "7" in level.get_node("Title").text, "Level 7 opens")

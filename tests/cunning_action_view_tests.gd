@@ -1,5 +1,4 @@
-extends SceneTree
-var originals := {}
+extends "save_fixture.gd"
 var path := ""
 var fixtures := ""
 var captures := ""
@@ -8,16 +7,6 @@ func _initialize() -> void:
         if arg.begins_with("--cunning-fixtures="): fixtures = arg.trim_prefix("--cunning-fixtures=")
         if arg.begins_with("--cunning-capture="): captures = arg.trim_prefix("--cunning-capture=")
     call_deferred("run_checks")
-func restore_files() -> void:
-    for name in originals:
-        if originals[name] == null:
-            if FileAccess.file_exists(name): DirAccess.remove_absolute(name)
-        else:
-            var file := FileAccess.open(name, FileAccess.WRITE)
-            file.store_buffer(originals[name]); file.close()
-func require(ok: bool, message: String) -> void:
-    if not ok:
-        restore_files(); push_error(message); quit(1); assert(ok, message)
 func settle() -> void:
     for frame in range(4): await process_frame
 func key(code: Key) -> void:

@@ -43,7 +43,7 @@ func run_checks() -> void:
     for locale in locales:
         TranslationServer.set_locale(locale)
         var f = FileAccess.open(slot, FileAccess.WRITE); f.store_buffer(FileAccess.get_file_as_bytes(fixture)); f.close()
-        change_scene_to_file("res://scenes/character_creation.tscn"); await settle(); await press("Party"); await load_slot()
+        change_scene_to_file("res://scenes/character_creation.tscn"); await settle(); await press("Party"); await load_fixture_slot(SLOT)
         var before: String = current_scene.get_node("PartyPanel/Sheet").text
         var level: Window = current_scene.get_node("LevelUp")
 
