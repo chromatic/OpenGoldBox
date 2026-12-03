@@ -18771,13 +18771,16 @@ bool walk_census(GoldBoxGame game, bool route, CurseProgress progress = CursePro
         // than the smaller encounters before its real combat outcome.
         const int command_limit =
             earned_treasure && session.snapshot().area_id == 30 ? 12'000 : 3'000;
-        for (int command = 0;
-             !running && command < command_limit &&
-             combat.combat().snapshot().outcome == opengold::rules::Outcome::ongoing;
-             ++command)
+        for (int command = 0; !running && command < command_limit; ++command)
         {
             const auto &battle = combat.combat();
+            // One snapshot a command, to see whether the fight has ended too: taking one
+            // is a large part of what a command costs.
             const auto state = battle.snapshot();
+            if (state.outcome != opengold::rules::Outcome::ongoing)
+            {
+                break;
+            }
             if (native_font)
             {
                 if (state.round != tracked_round)
