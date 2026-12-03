@@ -932,6 +932,21 @@ void death_save_turn_entry_tests()
     }
 }
 
+// A session keeps its legal commands until the fight changes; a restored copy
+// builds them afresh.
+bool commands_are_current(const rules::RulesModule &module, const CombatSession &session)
+{
+    const auto kept = session.legal_commands();
+    const auto fresh = module.restore(session.save())->legal_commands();
+    return std::ranges::equal(kept, fresh,
+                              [](const auto &a, const auto &b)
+                              {
+                                  return a.revision == b.revision && a.actor == b.actor &&
+                                         a.target == b.target && a.verb == b.verb &&
+                                         a.intent == b.intent;
+                              });
+}
+
 // The original's Attack Ally: the creatures the game names leave the party's
 // side for the rest of the fight, and a reload keeps them there and keeps the
 // fact that an ally was attacked.
@@ -942,7 +957,11 @@ void attack_ally_tests()
     e.participants.push_back({3, "bandit", "Helper", Side::party, {1, 6}});
     auto session = module->create(e, 7);
     check(!session->snapshot().allies_attacked, "No ally is attacked at first");
+    check(commands_are_current(*module, *session), "The commands first asked for are the fight's");
     session->turn_against_party({3});
+    check(commands_are_current(*module, *session), "Turning an ally changes the commands");
+    check(session->submit(session->legal_commands().back()), "A command is accepted");
+    check(commands_are_current(*module, *session), "A command changes the commands");
     check(session->snapshot().allies_attacked && unit(*session, 3).side == Side::opposition &&
               unit(*session, 1).side == Side::party,
           "Attacking an ally turns the named creature against the party");

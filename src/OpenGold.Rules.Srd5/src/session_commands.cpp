@@ -8,6 +8,19 @@ using namespace rules;
 
 std::vector<Command> Session::legal_commands() const
 {
+    if (applying_command_)
+    {
+        return build_legal_commands();
+    }
+    if (!legal_commands_)
+    {
+        legal_commands_ = build_legal_commands();
+    }
+    return *legal_commands_;
+}
+
+std::vector<Command> Session::build_legal_commands() const
+{
     // A banished creature is off the field: nothing can be aimed at it.
     auto commands = offered_commands();
     std::erase_if(commands,
