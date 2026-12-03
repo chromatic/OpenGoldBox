@@ -34,7 +34,6 @@
 
 [ext_resource type="Script" path="res://scenes/portrait_preview.gd" id="93_portrait_preview"]
 [ext_resource type="PackedScene" path="res://scenes/original_portrait_parts.tscn" id="95_original_parts"]
-[ext_resource type="PackedScene" path="res://scenes/game_folder_questions.tscn" id="92_folder_questions"]
 
 [ext_resource type="Script" path="res://scenes/large_text_form.gd" id="large_text"]
 
@@ -2735,8 +2734,6 @@ root_node = NodePath("..")
 libraries = {
 "": ExtResource("1_creation_layout")
 }
-
-[node name="FolderQuestions" parent="." instance=ExtResource("92_folder_questions")]
 
 [node name="LargeTextForm" type="Control" parent="."]
 script = ExtResource("large_text")

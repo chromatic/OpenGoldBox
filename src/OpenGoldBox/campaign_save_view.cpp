@@ -304,27 +304,42 @@ void CharacterCreationView::load_campaign(const std::filesystem::path &path)
     load_campaign_bytes(bytes);
 }
 
+GameFolderQuestions &CharacterCreationView::folder_questions()
+{
+    if (auto *made = Object::cast_to<GameFolderQuestions>(get_node_or_null("FolderQuestions")))
+    {
+        return *made;
+    }
+    auto owned = presentation::instantiate_scene("res://scenes/game_folder_questions.tscn");
+    auto *questions = Object::cast_to<GameFolderQuestions>(owned.get());
+    if (!questions)
+    {
+        throw std::runtime_error("Invalid game folder questions scene");
+    }
+    presentation::attach_child(*this, std::move(owned));
+    return *questions;
+}
+
 // The save's game's folders, from the questions startup asks; closing them
 // goes back to the load screen.
 void CharacterCreationView::ask_save_folders()
 {
     const auto game = saved_campaign_rules(read_campaign_file(save_awaiting_folders_)).game;
-    required_node<GameFolderQuestions>(*this, "FolderQuestions")
-        .ask(
-            {game},
-            [this]
-            {
-                presentation::run_guarded(*this,
-                                          [this]
-                                          {
-                                              load_campaign(save_awaiting_folders_);
-                                          });
-                restore_defeat_dialog();
-            },
-            [this]
-            {
-                open_saves(false);
-            });
+    folder_questions().ask(
+        {game},
+        [this]
+        {
+            presentation::run_guarded(*this,
+                                      [this]
+                                      {
+                                          load_campaign(save_awaiting_folders_);
+                                      });
+            restore_defeat_dialog();
+        },
+        [this]
+        {
+            open_saves(false);
+        });
 }
 
 void CharacterCreationView::load_campaign_bytes(const std::string &bytes)

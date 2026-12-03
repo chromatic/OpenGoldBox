@@ -224,7 +224,7 @@ func slot_path(slot: String) -> String:
 # loaded over a fight.
 func open_load_in_town(slot: String) -> bool:
 	if current_scene == null or town() == null: return false
-	node("GameMenu").emit_signal("save_requested", false)
+	current_scene.made_dialog("GameMenu").emit_signal("save_requested", false)
 	await settle()
 	var saves: Window = node("SaveSlots")
 	if saves.visible: return true
@@ -417,7 +417,7 @@ func check_quick_end(combat: Control) -> void:
 	quick_ends += 1
 	# The next fight the other way, set as a player sets it: the Options
 	# screen's Keep Quick after a fight (On, then Off).
-	var choice: OptionButton = node("GameMenu/Options/Gameplay/Scroll/Page/Choices/KeepQuick")
+	var choice: OptionButton = current_scene.made_dialog("GameMenu").get_node("Options/Gameplay/Scroll/Page/Choices/KeepQuick")
 	var index := 1 if keep_quick else 0
 	choice.select(index)
 	choice.item_selected.emit(index)

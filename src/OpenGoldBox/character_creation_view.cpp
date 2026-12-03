@@ -125,6 +125,7 @@ std::string selection(const CharacterDraft &d, CreationField f)
 void CharacterCreationView::_bind_methods()
 {
     ClassDB::bind_method(D_METHOD("start_check_fight"), &CharacterCreationView::start_check_fight);
+    ClassDB::bind_method(D_METHOD("made_dialog", "name"), &CharacterCreationView::made_dialog);
 }
 
 void CharacterCreationView::_notification(int what)
@@ -154,7 +155,6 @@ void CharacterCreationView::text_size_changed(std::int64_t)
 void CharacterCreationView::_ready()
 {
     i18n::prepare_ui(*this);
-    attach_game_menu();
     ready_ = true;
     required_node<Control>(*this, "Attributes")
         .connect("adjust", presentation::guarded(this, &CharacterCreationView::adjust_attribute));
