@@ -1101,7 +1101,7 @@ std::uint8_t usability(const CharacterSheet &sheet)
 // A d20 hit's chance against THAC0 and an Armor Class: a 1 misses, a 20 hits.
 double hit_chance(int thac0, int armor_class)
 {
-    const int needed = std::clamp(thac0 - armor_class, 2, 20);
+    const int needed = minimum_attack_roll(thac0, armor_class, 0);
     return (21 - needed) / 20.0;
 }
 } // namespace

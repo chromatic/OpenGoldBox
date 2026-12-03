@@ -598,6 +598,7 @@ struct CasterSlots
 // The attacks a rate per two rounds gives this round: an odd round, as the
 // original counts them, rounds a half attack up and an even round down.
 [[nodiscard]] int attacks_this_round(int rate_per_two_rounds, int round) noexcept;
+[[nodiscard]] int minimum_attack_roll(int thac0, int armor_class, int modifier) noexcept;
 // Whether a d20 roll hits: 1 always misses, 20 always hits, and otherwise the
 // roll with its modifier must reach THAC0 minus the target's Armor Class.
 [[nodiscard]] bool attack_hits(int natural_roll, int thac0, int armor_class, int modifier) noexcept;
