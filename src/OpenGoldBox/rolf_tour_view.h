@@ -184,6 +184,8 @@ class RolfTourView : public godot::Control
     [[nodiscard]] static std::optional<opengold::UnidentifiedMagic> auto_equip_setting();
     // A design plays the difficulty as the Options screen sets it.
     void apply_design_difficulty();
+    // How long the game's steps take, from its settings (step_time).
+    void apply_step_times();
     std::shared_ptr<opengold::CampaignParty> campaign_;
     std::array<godot::Ref<godot::ImageTexture>, 3> sprites_;
     godot::Ref<godot::ImageTexture> wall_view_;
@@ -447,6 +449,8 @@ class RolfTourView : public godot::Control
     void level_up_requested(int slot);
     void close_sheet();
     void leave_shop();
+    // In a shop that appraises (Gateway's): the appraisal menu opens.
+    void appraise_at_shop();
     // At a treasure: the selected member takes the pile's `item` (-1: none
     // highlighted).
     void take_treasure(std::int64_t item);

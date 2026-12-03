@@ -2875,6 +2875,53 @@ void monsters_bring_their_gear()
           "The wand taken from the treasure holds the two charges left");
 }
 
+// A member charmed onto the monsters' side keeps its own gear when the
+// fight is won: only the monsters' used gear leaves the loot.
+void a_charmed_member_keeps_its_gear()
+{
+    const auto resources = orc_encounter_resources();
+    auto party = std::make_shared<CampaignParty>(module());
+    const auto fighter = party->add_pc(character("fighter"));
+    const auto charmed = party->add_pc(character("fighter"));
+    por::RolfTourSession town({}, resources->programs.at(0), {}, 0x9914, {}, resources);
+    town.campaign_party(party);
+    settle(town);
+    check(town.explore(por::ExplorationCommand::look), "Synthetic gate starts the encounter");
+    settle(town);
+    auto result = [&]
+    {
+        CombatDemo combat(module());
+        combat.campaign_party(party);
+        combat.encounter(*town.pending_encounter(), 42);
+        return combat.combat().snapshot();
+    }();
+    result.outcome = Outcome::victory;
+    for (auto &unit : result.combatants)
+    {
+        if (unit.side == Side::opposition)
+        {
+            unit.hit_points = 0;
+        }
+        if (unit.id == charmed)
+        {
+            unit.side = Side::opposition;
+            unit.item_uses_left = {{1, 1}};
+        }
+    }
+    check(std::ranges::count(result.combatants, Side::opposition, &rules::CombatantView::side) >
+              std::ranges::count_if(result.combatants,
+                                    [](const rules::CombatantView &unit)
+                                    {
+                                        return unit.id >= 1000;
+                                    }),
+          "The charmed member fights for the monsters");
+    check(town.resolve_combat(result) && town.snapshot().diagnostic.empty() &&
+              town.snapshot().phase != por::TourPhase::faulted &&
+              party->member(fighter).experience > 0,
+          "The fight a charmed member with a charged item ends pays the victory: " +
+              town.snapshot().dialogue + town.snapshot().diagnostic);
+}
+
 // Resolving a fight loses members and claims rewards before the original
 // script hears the result. Whichever step fails, the party ends either fully
 // rewarded or exactly as it was before the event (Effective C++ Item 29).
@@ -3470,6 +3517,28 @@ void party_strength()
     check(por::party_strength(party) == 6, "Current hit points add with the other terms");
 }
 
+// Under the SRD rules Valjevo Castle's trap door is a Constitution save
+// against DC 13 (CASTLE-1): the record's petrification save (0x9B) is the
+// d20 the member must reach, and a failure leaves it Petrified until Greater
+// Restoration.
+void srd_trap_door_save()
+{
+    CampaignParty party(module());
+    const auto id = party.add_pc(character());
+    const auto bonus = party.saving_throw_bonus(id, rules::Ability::constitution);
+    check(bonus.has_value(), "An SRD member has a Constitution save bonus");
+    const auto reply = por::party_character_reply(party, PartySlot{0});
+    const auto save =
+        std::ranges::find(reply.writes, por::EclAddress{0x6B9B}, &por::EclMemoryWrite::address);
+    check(save != reply.writes.end() && std::cmp_equal(save->value, 13 - *bonus),
+          "The trap door's d20 must reach 13 less the Constitution save bonus");
+    check(!party.temple_service_helps(id, rules::TempleService::stone_to_flesh),
+          "The member starts as flesh");
+    party.turn_to_stone(id);
+    check(party.temple_service_helps(id, rules::TempleService::stone_to_flesh),
+          "A failed glance leaves the member Petrified");
+}
+
 // Scripts read each member's Gold Box race at character byte 0x72; Podol
 // Plaza's disguise check counts the members who are not human (7).
 void script_race_codes()
@@ -3623,6 +3692,7 @@ int main()
     {
         party_strength();
         script_race_codes();
+        srd_trap_door_save();
         forwarding_defaults();
         two_weapon_equipment();
         equipment_rule_boundary();
@@ -3669,6 +3739,7 @@ int main()
         attack_ally_turns_companions();
         victory_with_a_monster_left_out();
         monsters_bring_their_gear();
+        a_charmed_member_keeps_its_gear();
         monster_picture_before_combat();
         scripted_picture_animates();
         recovery_hosts();

@@ -182,7 +182,9 @@ entire event, including healing, payment and RNG.
 
 Campaign minutes are authoritative for recovery. ECL minute/hour/day fields are
 synchronized from a noon, day-one starting point, using a bounded 30-day-month,
-12-month calendar. Successful forward steps advance six seconds; a full combat
+12-month calendar. Successful forward steps advance the game's step time (a
+minute, ten in search mode, as every original, unless the Options screen sets
+another); a full combat
 round advances six seconds. Milliseconds within a minute and precise rest
 completion offsets survive saves, so timing is retained across encounters.
 Turning, looking, blocked steps and menus consume no time. Lasting effects

@@ -212,11 +212,18 @@ std::optional<CharacterRecord> decode_character(std::span<const std::uint8_t> by
         return late::decode_creature(bytes, game);
     case GoldBoxGame::gateway_to_the_savage_frontier:
     {
-        // Gateway keeps Curse's 422-byte layout (docs/games/gateway.md).
+        // Gateway keeps Curse's 422-byte layout (docs/games/gateway.md),
+        // with the kinds of creature its effects test in byte 331
+        // (creatureTypeFlags in its types.pas).
         auto creature = curse::decode_creature(bytes);
         if (creature)
         {
             creature->game = game;
+            // An NPC's shares of a won fight's coins (postcbt.pas,
+            // NpcTreasureShare, the low three bits of its modified byte).
+            constexpr std::size_t treasure_share = 248;
+            creature->npc_treasure_share = bytes[treasure_share];
+            creature->creature_type_flags = bytes[331];
         }
         return creature;
     }

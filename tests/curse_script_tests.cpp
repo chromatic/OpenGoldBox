@@ -16,6 +16,8 @@
 #include "tour_access.h"
 
 #include <algorithm>
+#include <chrono>
+#include <optional>
 #include <iostream>
 #include <memory>
 #include <set>
@@ -349,6 +351,66 @@ void journeys_take_days(const std::filesystem::path &folder)
     check(days > 0 && made.party->state().time_minutes - before == days * minutes_a_day,
           "The journey takes its " + std::to_string(days) + " days: " +
               std::to_string(made.party->state().time_minutes - before) + " minutes passed");
+}
+
+// A step takes the original's minute, ten in Search mode (explore.pas,
+// MovePartyForward3D), until the game's settings say otherwise.
+void steps_take_their_set_time(const std::filesystem::path &folder)
+{
+    auto made = new_party(folder);
+    (void)add_member(made, "human", "fighter", "Walker", 91);
+    auto session = opened(folder, made);
+    enter_quietly(session, 32);
+    const auto milliseconds = [&made]
+    {
+        const auto &state = made.party->state();
+        return state.time_minutes * 60000 + state.subminute_milliseconds;
+    };
+
+    struct Step
+    {
+        std::optional<por::StepTimes> set;
+        bool searching;
+        std::uint64_t takes_ms;
+    };
+
+    using std::chrono::minutes;
+    using std::chrono::seconds;
+    const por::StepTimes chosen{seconds{6}, minutes{20}};
+    for (const auto &[set, searching, takes_ms] :
+         {Step{{}, false, 60000}, Step{{}, true, 600000}, Step{chosen, false, 6000},
+          Step{chosen, true, 1200000}})
+    {
+        if (set)
+        {
+            session.step_times(*set);
+        }
+        session.set_searching(searching);
+        bool stepped = false;
+        for (int turn = 0; turn < 4 && !stepped; ++turn)
+        {
+            const auto before = milliseconds();
+            const auto from = session.snapshot().pose;
+            stepped = session.explore(por::ExplorationCommand::forward) &&
+                      (session.snapshot().pose.x != from.x || session.snapshot().pose.y != from.y);
+            if (stepped)
+            {
+                check(milliseconds() - before == takes_ms,
+                      "A step takes " + std::to_string(takes_ms) + " ms, not " +
+                          std::to_string(milliseconds() - before));
+            }
+            else
+            {
+                settle(session);
+                check(session.explore(por::ExplorationCommand::turn_right),
+                      "The party turns: " + session.snapshot().dialogue + diagnostics(session));
+            }
+        }
+        check(stepped, "The party steps on");
+        settle(session);
+        check(session.can_leave() && session.explore(por::ExplorationCommand::turn_around),
+              "The party turns about: " + diagnostics(session));
+    }
 }
 
 // Whole-party DAMAGE is rolled once (EclDamage): the Fire Knives' hideout
@@ -729,6 +791,7 @@ int main()
             find_traps_at_the_dead_elfs_pouch(folder);
             the_dagger_falls_bar_fights(folder);
             journeys_take_days(folder);
+            steps_take_their_set_time(folder);
             whole_party_damage_is_one_roll(folder);
             the_gods_disfavor_reaches_the_fight(folder);
             a_ring_of_wizardry_taken_off_forgets_its_spells(folder);

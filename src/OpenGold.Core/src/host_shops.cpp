@@ -132,6 +132,30 @@ void ShopService::enter_shop(TownServiceHost &host, std::uint64_t request,
     ++host.screen().revision;
 }
 
+bool ShopService::step_aside(TownServiceHost &host, std::uint64_t ticket)
+{
+    if (host.screen().phase != TourPhase::shopping || !ticket ||
+        ticket != host.screen().continue_ticket)
+    {
+        return false;
+    }
+    aside_dialogue_ = host.screen().dialogue;
+    return true;
+}
+
+void ShopService::step_back(TownServiceHost &host)
+{
+    auto &shown = host.screen();
+    shown.dialogue = std::exchange(aside_dialogue_, {});
+    shown.host_dialogue.clear();
+    shown.host_choices.clear();
+    shown.choices.clear();
+    shown.diagnostic.clear();
+    shown.phase = TourPhase::shopping;
+    shown.continue_ticket = host.new_ticket();
+    ++shown.revision;
+}
+
 std::uint32_t ShopService::price(const Equipment &item) const noexcept
 {
     const std::uint32_t value = item.stored.value;
@@ -139,10 +163,11 @@ std::uint32_t ShopService::price(const Equipment &item) const noexcept
     {
         return value;
     }
-    // Secret's and Curse's levels: 10h asks the value, each bit lower halves
-    // it and each bit higher doubles it. Any other level asks the value, as
-    // the listing shows: the original's Buy left such a price unset, charging
-    // the last one (docs/ORIGINAL-RULES.md, Bugs).
+    // Secret's, Curse's and Gateway's levels: 10h asks the value, each bit
+    // lower halves it and each bit higher doubles it. Any other level asks the
+    // value, as the listing shows: Secret's and Curse's Buy left such a price
+    // unset, charging the last one (docs/ORIGINAL-RULES.md, Bugs); Gateway's
+    // charges the value.
     const std::uint32_t worth = std::max(value, 1U);
     switch (*price_level_)
     {
@@ -224,6 +249,22 @@ bool RolfTourSession::leave_shop(std::uint64_t ticket)
     return shop_service_.leave_shop(*this, ticket);
 }
 
+bool RolfTourSession::appraises() const noexcept
+{
+    return game() == GoldBoxGame::gateway_to_the_savage_frontier;
+}
+
+bool RolfTourSession::appraise_at_shop(std::uint64_t ticket)
+{
+    if (!appraises() || !campaign_ || !shop_service_.step_aside(*this, ticket))
+    {
+        return false;
+    }
+    log_player("asks the shop to appraise");
+    appraisal_service_.open(*this);
+    return true;
+}
+
 TownServiceHost::HeldItems RolfTourSession::held_items() const
 {
     HeldItems held;
@@ -294,13 +335,15 @@ bool ShopService::leave_shop(TownServiceHost &host, std::uint64_t ticket)
     const auto selected = host.campaign() ? host.campaign()->state().selected_slot : PartySlot{};
     auto reply = host.character_reply(selected);
     reply.writes.push_back({host.game_cell(ecl_shop_service), 0});
+    // Before the script goes on, which may walk the party out itself.
+    const auto shop_pose = host.screen().pose;
     if (!host.script_machine().resume_host(shop_request_, reply))
     {
         return false;
     }
     host.select_character(selected);
     shop_request_ = 0;
-    step_out_after_shop_ = true;
+    left_shop_pose_ = shop_pose;
     host.screen().continue_ticket = 0;
     host.screen().phase = TourPhase::running;
     ++host.screen().revision;

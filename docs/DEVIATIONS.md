@@ -247,6 +247,15 @@ Departures from the original game's own rules, when OpenGoldBox plays by them
   value the mines' scripts do not know. With the Options screen's Secret's
   mines on they stay safe, as the cluebook says
   ([CONFIGURATION.md](CONFIGURATION.md)).
+- **Gateway's ghouls and elves** (the user, 2026-12-02; an option, off by
+  default). The original's ghoul paralyzes elves too. With the Options
+  screen's Gateway's ghouls on, an elf is spared the ghoul's touch, the AD&D
+  2nd edition rule ([CONFIGURATION.md](CONFIGURATION.md)).
+- **Gateway's stone golem** (the user, 2026-12-02; an option, off by
+  default). The original's stone golem takes harm from any magic weapon.
+  With the Options screen's Gateway's stone golem on, only a weapon of +2 or
+  better harms it, as the cluebook describes it; it gains no proof against
+  spells ([CONFIGURATION.md](CONFIGURATION.md)).
 - **The vault's menu** (the user, 2026-12-02: vaults only as the originals
   have them). Every vault has its original's menu (*Secret*'s View, Take,
   Pool and Exit; *Gateway*'s Deposit, Withdraw, Vault, Pool, Share and Exit;
@@ -453,6 +462,40 @@ Departures from the original game's own rules, when OpenGoldBox plays by them
   the king's fight is won and his treasure taken but the cage stays shut;
   each return pushes the party back until it has the ring, and then the
   cage opens with no second fight.
+- **Gateway's Elven Long Sword +2 vs Undead** (the user, 2026-12-02). The
+  original's record, found in Ascore's mirror-room pit, is a plain +1 long
+  sword whatever its name says. OpenGoldBox makes it +2 against the undead
+  (creature type 4), 1 better at hitting them and 1 more damage, and keeps
+  it +1 against everything else, as its name and the cluebook give no more.
+- **Gateway's AC 4 Bracers** (the user, 2026-12-02). The bracers Ascore's
+  Zhentarim magic-user leaves (ITEM6 list 33) are named AC 4 but carry a
+  bonus of 4, so they gave AC 6. They carry 6 and give AC 4, as the
+  cluebook says and as the Kraken mage's own Bracers AC 4 do.
+- **Ascore's trapped chest** (the user, 2026-12-02). Disarming the chest
+  the mummies guard (ECL6:20 0x86B4) sprang its trap in the original when
+  a roll of 0 to 100 came at or under the member's Open Locks, so the
+  better the thief, the likelier the trap. The comparison is turned round:
+  the trap springs when the roll is at or above the skill. The script's
+  bytes are unchanged; OpenGoldBox reads its two operands the other way
+  round.
+- **Loudwater's roadblock counts** (the user, 2026-12-02). The script
+  (ECL3:15 0x9C57, 0x97D8, 0x998E) counts Vaalgamon's main force as 27 less
+  the guards and patrols the party has beaten, and his manticores as 5 less
+  the patrols. With all six patrols beaten both went below zero and wrapped
+  round, so the party met his full attack and a fight with some 55
+  manticores. Each count stops at zero: Vaalgamon rides away, no one is left
+  to fight, and Rishpal surrenders.
+- **Purple Rocks' scrags fight** (the user, 2026-12-02). A rest interrupted
+  there (ECL4:12 0x84FB) showed "SCRAG ATTACK!" and loaded two or three
+  scrags, then skipped the fight. The rest's attack is a fight with them,
+  played by the COMBAT of the village's other scrag attack (0x8593).
+- **Gateway's gifts of arrows** (the user, 2026-12-02). The Garden Society
+  man's gift in Neverwinter (ITEM3 list 16) and the tribute in Luskan's
+  fortress (ITEM4 list 22) are 20 arrows +1 each, which the lack of
+  ammunition (above) removes, so they gave nothing. The gift is a Long Bow
+  +1 and the tribute a Light Crossbow +1, item types of the game's own,
+  each of its plain kind's weight and worth 1000, as the game's +1
+  Composite Long Bow is.
 - **The NPCs' share of the treasure** (2026-11-30). After a won fight in
   *Pool of Radiance*, each NPC still up takes its record's share of every
   kind of coin, as the original does. The original kept each share in a
@@ -481,8 +524,9 @@ Departures from the original game's own rules, when OpenGoldBox plays by them
   stoning likelier: a 5 is stoned 80% of the time, a 13 40%. Here the member
   is stoned on a failed save, a d20 below it. The script's own numbers are
   read differently (OpenGoldBox reads its roll one higher and compares it the
-  other way round); the files are unchanged. Under the SRD rules a member has
-  no petrification save to roll, so the glance never stones one.
+  other way round); the files are unchanged. Under the SRD rules the glance
+  is a Constitution save against DC 13, a failure Petrified
+  ([CASTLE-1](SRD-DECISIONS.md#castle-1-2026-10-25-valjevo-castle)).
 - **Animate Dead only in fights** (the user, 2026-11-30). *Pool of
   Radiance*'s camp lets a cleric cast Animate Dead, which would raise the
   party's own human dead as undead members, its result uncertain out of a
@@ -609,6 +653,12 @@ in the game: answering YES at a hall lists its services in the dialogue
   and rolled with the DOS random generator. OpenGoldBox saves the count and
   rolls with the saved script random state, so reloading cannot reroll a camp.
   [RECOVERY.md](RECOVERY.md#camp-interruption-evidence).
+- **Gateway's Fix memorizes nothing** (2026-12-02). The original's Fix also
+  rested for, and finished, the spells already chosen to be memorized
+  (`camp.pas`, CampFixMenu, PartySpellPrepTime and FinishSpellPreparation).
+  OpenGoldBox's camp has its casters choose their spells as a rest ends, so
+  no spell waits to be memorized when the Fix begins; Rest memorizes them
+  ([ORIGINAL-RULES.md](ORIGINAL-RULES.md), *Gateway*'s camp's Fix).
 
 - **Podol Plaza** (2026-10-22). The Pitt's buccaneer, a 4th-level fighter
   in the original, is the SRD Pirate; wizard-locked doors open to Knock or a
@@ -864,7 +914,9 @@ in the game: answering YES at a hall lists its services in the dialogue
   outside** (2026-11-09). The original lists a shop's items in its list's
   order and leaves the party standing in the shop's square. OpenGoldBox sorts
   the list by name, reading down each column, and after Leave shop the party stands on the square it came
-  in from, its back to the door ([PHLAN](PHLAN.md)).
+  in from, its back to the door ([PHLAN](PHLAN.md)). Where the shop's script
+  walks the party out itself, as Gateway's do, OpenGoldBox moves it no
+  further ([Gateway](games/gateway.md#scripts)).
 
 - **Portraits change at any time** (2026-11-11). The original chose a
   character's head and body once, at creation; only its combat icon could be

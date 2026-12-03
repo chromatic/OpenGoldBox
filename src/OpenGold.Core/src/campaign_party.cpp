@@ -2155,6 +2155,65 @@ void CampaignParty::add_coins(Coin coin, std::uint32_t count)
     held += count;
 }
 
+namespace
+{
+// Gateway's gem values in gold by the d100 (money.pas, AppraiseMenu).
+[[nodiscard]] unsigned gem_value(unsigned roll)
+{
+    static constexpr std::array<std::pair<unsigned, unsigned>, 6> table{
+        {{25, 10}, {50, 50}, {70, 100}, {90, 500}, {99, 1000}, {100, 5000}}};
+    return std::ranges::find_if(table,
+                                [roll](const auto &row)
+                                {
+                                    return roll <= row.first;
+                                })
+        ->second;
+}
+
+// A piece of jewelry's: the d100 picks a base and a span, the value the base
+// and a roll below the span.
+struct JewelryValue
+{
+    unsigned highest_roll, base, span;
+};
+
+constexpr std::array<JewelryValue, 7> jewelry_values{{{10, 100, 900},
+                                                      {20, 200, 1000},
+                                                      {40, 300, 1500},
+                                                      {50, 500, 2500},
+                                                      {70, 1000, 5000},
+                                                      {90, 2000, 6000},
+                                                      {100, 2000, 10000}}};
+} // namespace
+
+unsigned CampaignParty::appraise_gem(Coin kind)
+{
+    if (kind != Coin::gems && kind != Coin::jewelry)
+    {
+        throw std::invalid_argument("Only gems and jewelry are appraised");
+    }
+    editable();
+    auto &held = coins(state_.wealth, kind);
+    if (held == 0)
+    {
+        throw std::runtime_error(kind == Coin::gems ? "The party has no gems"
+                                                    : "The party has no jewelry");
+    }
+    --held;
+    const auto roll = static_cast<unsigned>(roll_die(state_.random_state, 100));
+    if (kind == Coin::gems)
+    {
+        return gem_value(roll);
+    }
+    const auto &row = *std::ranges::find_if(jewelry_values,
+                                            [roll](const JewelryValue &value)
+                                            {
+                                                return roll <= value.highest_roll;
+                                            });
+    return row.base +
+           static_cast<unsigned>(roll_die(state_.random_state, static_cast<int>(row.span))) - 1;
+}
+
 bool CampaignParty::award_loot(const std::array<unsigned, 7> &wealth,
                                const std::vector<por::Equipment> &items, std::string reward_id)
 {
@@ -3346,6 +3405,12 @@ void CampaignParty::turn_to_stone(MemberId id)
     outside_combat();
     auto &m = edit(id);
     rules_->turn_to_stone(m.vitals, m.character.sheet());
+}
+
+std::optional<int> CampaignParty::saving_throw_bonus(MemberId id, rules::Ability ability) const
+{
+    const auto &m = member(id);
+    return rules_->saving_throw_bonus(m.character.sheet(), equipped_definitions(m), ability);
 }
 
 unsigned CampaignParty::bash_chance(MemberId id, int difficulty) const

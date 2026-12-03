@@ -67,11 +67,12 @@ bool sees(const rules::Battlefield &board, const Fighter &a, const Fighter &b)
 }
 
 // Whether Dispel Evil takes a creature for evil: by its alignment in Curse,
-// by its record's flag in Secret (effhndlr.pas, EffDispelEvil and
-// EffDispelEvilTouch, in its reconstruction).
+// by its record's flag in Secret and Gateway (effhndlr.pas, EffDispelEvil and
+// EffDispelEvilTouch, in their reconstructions).
 bool dispel_evil_takes(const Fighter &f, GoldBoxGame game)
 {
-    if (game == GoldBoxGame::secret_of_the_silver_blades)
+    if (game == GoldBoxGame::secret_of_the_silver_blades ||
+        game == GoldBoxGame::gateway_to_the_savage_frontier)
     {
         return (f.numbers.traits & trait::dispel_evil) != 0;
     }
@@ -792,7 +793,8 @@ void Session::make_attack(Fighter &attacker, Fighter &defender, bool from_behind
                 attacker.remove(effect::invisible);
             }
             const int modifier = attack_modifier(attacker, defender, game_of(identity_)) +
-                                 prayer_bonus(attacker) + love_modifier(attacker, defender) -
+                                 prayer_bonus(attacker) + love_modifier(attacker, defender) +
+                                 undead_bane_bonus(attacker, defender) -
                                  (aura_protects(attacker, defender) ? 2 : 0);
             // One made helpless partway through is hit by the rest (cbtacts.pas, RollAttacks).
             const bool aside = natural > 1 && turned_aside(defender);
@@ -984,7 +986,7 @@ std::optional<std::string> Session::attack_verb(const Fighter &attacker,
     {
         return "melee";
     }
-    if (underwater_ || distance(attacker, target) > missile->range ||
+    if (underwater_ || gateway_underwater_ || distance(attacker, target) > missile->range ||
         !sees(board_, attacker, target))
     {
         return std::nullopt;
@@ -1328,6 +1330,15 @@ bool Session::weapon_named(const Fighter &f, int word) const
                                });
 }
 
+int Session::undead_bane_bonus(const Fighter &attacker, const Fighter &defender) const
+{
+    constexpr int vs_undead_word = 253, undead_type = 4;
+    return gateway() && defender.numbers.creature_type == undead_type &&
+                   weapon_named(attacker, vs_undead_word)
+               ? 1
+               : 0;
+}
+
 bool Session::armor_named(const Fighter &f, int word) const
 {
     constexpr std::uint8_t armor_slot = 2;
@@ -1592,7 +1603,10 @@ void Session::on_hit(Fighter &attacker, Fighter &defender, int phase, int primar
             poison(defender, -2);
             break;
         case 67:
-            paralyze(defender, roll(8) + roll(8), 0);
+            if (!spared_by_gateway_ghoul(attacker, defender))
+            {
+                paralyze(defender, roll(8) + roll(8), 0);
+            }
             break;
         case 68:
             // Race 2 is the elf (half-elves are not spared).
@@ -2607,6 +2621,11 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
     case 64:
     {
         // A Necklace of Missiles: a fireball of 3, 5 or 7 dice.
+        if (gateway_underwater_)
+        {
+            log({"Nothing happens.", {}});
+            break;
+        }
         const auto dice = shared_dice(number, level, roll(3));
         cast_generic(caster, number, level, fireball_reach(targets, aim),
                      roll_dice(dice.count, dice.sides) + dice.bonus, 9);
@@ -2646,6 +2665,11 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
     case 47:
     {
         // Fireball: the caster's level in d6, one roll for all, saved for half.
+        if (gateway_underwater_)
+        {
+            log({"Nothing happens.", {}});
+            break;
+        }
         const auto dice = shared_dice(number, level);
         cast_generic(caster, number, level, fireball_reach(targets, aim),
                      roll_dice(dice.count, dice.sides) + dice.bonus, 9);
@@ -3525,7 +3549,8 @@ void Session::equip_best(Fighter &f)
         thrown_with_strength =
             type.range > 1 && type.has(bit::thrown) && type.has(bit::strength_bonus);
     }
-    const bool shoots = best_ranged && best_ranged_score > best_melee_score / 2 && supplied &&
+    const bool shoots = best_ranged && !gateway_underwater_ &&
+                        best_ranged_score > best_melee_score / 2 && supplied &&
                         (thrown_with_strength || !enemy_next_to(f));
     const auto chosen = shoots ? best_ranged : best_melee;
     const auto cursed = [&after](std::optional<std::size_t> at)
@@ -6603,7 +6628,7 @@ int Session::weapon_damage_defenses(Fighter &attacker, Fighter &defender, int da
             3 * roll(12) + 4 +
             strength_damage_bonus(attacker.numbers.strength, attacker.numbers.exceptional_strength);
     }
-    damage += creature_type_bonus(attacker, defender);
+    damage += creature_type_bonus(attacker, defender) + undead_bane_bonus(attacker, defender);
     if (champions())
     {
         const bool dragon = (defender.numbers.traits & champions_dragon_trait) != 0;
@@ -6675,7 +6700,9 @@ int Session::weapon_damage_defenses(Fighter &attacker, Fighter &defender, int da
     {
         damage /= 2;
     }
-    if (defender.has(119) && plus == 0 && (attacker.numbers.race > 0 || attacker.numbers.level < 4))
+    // Gateway's option has its stone golem need a weapon of +2 or better.
+    const bool too_weak = gateway_golem_needs_plus_two(defender) ? plus < 2 : plus == 0;
+    if (defender.has(119) && too_weak && (attacker.numbers.race > 0 || attacker.numbers.level < 4))
     {
         damage = 0;
     }
@@ -6824,11 +6851,13 @@ int Session::weapon_damage_defenses(Fighter &attacker, Fighter &defender, int da
     // A ranger adds its level against giants (Curse, AffectRangerVsGiant); in
     // Secret and Pools of Darkness against the creatures its flags name, and
     // in the kit those its monster types do, from next to them
-    // (EffRangerDamageBonus; the kit's effects.c, 105).
+    // (EffRangerDamageBonus; the kit's effects.c, 105). Gateway's flags name
+    // them too, near or far (its EffRangerDamageBonus).
     const bool ranger_foe =
         secret_engine() || kit() || game_of(identity_) == GoldBoxGame::dark_queen_of_krynn
             ? (defender.numbers.traits & trait::ranger_foe) && adjacent(attacker, defender)
-            : (defender.numbers.kin & kin::giant) != 0;
+        : gateway() ? (defender.numbers.traits & trait::ranger_foe) != 0
+                    : (defender.numbers.kin & kin::giant) != 0;
     if (attacker.has(334) && ranger_foe && damage > 0)
     {
         damage += attacker.numbers.class_levels[static_cast<std::size_t>(ClassSlot::ranger)];
@@ -8393,11 +8422,13 @@ std::unique_ptr<rules::CombatSession> create_session(rules::Identity identity,
         encounter.party_move_modifier, encounter.crystals, encounter.frightening_surprise,
         encounter.turning_tries, encounter.turning_penalty, encounter.time_minutes,
         encounter.zero_gravity,
-        content.game == GoldBoxGame::dark_queen_of_krynn && encounter.underwater);
+        content.game == GoldBoxGame::dark_queen_of_krynn && encounter.underwater,
+        content.game == GoldBoxGame::gateway_to_the_savage_frontier && encounter.underwater);
     session->know_item_types(content.item_types);
     session->know_item_words(content.buck_rogers_item_words);
     session->play_gazes(gazes_played);
     session->move_as_the_original(content.original_movement);
+    session->follow_gateway_options(content);
     session->limit_party_area_spells(content.party_spell_limits);
     session->pair_lovers(std::move(encounter.romance));
     return session;
@@ -8411,6 +8442,7 @@ std::unique_ptr<rules::CombatSession> restore_session(rules::Identity identity,
     session->know_item_words(content.buck_rogers_item_words);
     session->play_gazes(gazes_played);
     session->move_as_the_original(content.original_movement);
+    session->follow_gateway_options(content);
     session->limit_party_area_spells(content.party_spell_limits);
     return session;
 }

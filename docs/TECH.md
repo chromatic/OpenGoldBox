@@ -110,7 +110,8 @@ Combat owns participating actors' mutable effects. The campaign receives their
 opaque rules continuation and updates reserve members separately. A snapshot's
 elapsed-time delta is applied once, preventing duplicate recovery rolls.
 Six-second rounds are partitioned across fixed initiative slots; exploration
-steps also advance six seconds. Rendering, menus and wall-clock waiting do not
+steps advance the game's step time (a minute, ten searching, as the
+originals; [CONFIGURATION.md](CONFIGURATION.md)). Rendering, menus and wall-clock waiting do not
 advance effects. Campaign time retains milliseconds within each minute, including
 rest-completion precision. Effect processing orders simultaneous events by entity
 and application ID so different time-update sizes preserve RNG continuation.

@@ -27,8 +27,11 @@ using namespace host_services;
 // Arrow volleys come from Norris the Gray's hidden kobold archers: each arrow is
 // an attack roll with the SRD 5.2.1 Kobold Warrior's +4 ranged bonus.
 constexpr int hidden_archer_attack_bonus = 4;
-// The time a step takes, which ECL CLOCK also counts in.
-constexpr std::chrono::seconds step_time{6};
+// What ECL CLOCK counts in where it does not read its unit: six seconds, the
+// time a step took before steps took the original's (StepTimes). Pool's
+// original counts minutes, the later games' a unit their second operand names
+// (eclvm.pas, EclClock).
+constexpr std::chrono::seconds clock_command_unit{6};
 // The 256-color engine's PLAY SOUND, a host command only there
 // (docs/games/darkness.md, Scripts).
 constexpr std::uint8_t vga_play_sound_command = 0x2C;
@@ -337,6 +340,32 @@ std::vector<std::pair<std::uint16_t, std::uint16_t>> curse_record_cells(const Pa
         !vitals.dead && vitals.hit_points > 0 && vitals.description != original::stoned_description;
     constexpr std::uint16_t able = 1, disabled = 0x80;
     cells.emplace_back(0x100, can_act ? able : disabled);
+    return cells;
+}
+
+// The cells of a Gateway member's record that its scripts read beyond Pool
+// of Radiance's (eclmenu.pas, SpecialReadZ1): Curse's, with every class
+// level from C9h, in the order magic-user, cleric, thief, fighter, monk,
+// druid, paladin, ranger (gdconsts.pas, gbClassMap), a human's earlier
+// class's levels added while they count again. The Kraken cell's grating
+// gives a thief, CBh, 4 more to climb (ECL2:2 0x879F); each map's search
+// for secret passages rolls Find/Remove Traps, A7h (ECL2:1 0x9C25); and a
+// fallen companion, 100h at 80h, leaves (Krevish, ECL2:1 0x9D5F).
+std::vector<std::pair<std::uint16_t, std::uint16_t>> gateway_record_cells(const PartyMember &member)
+{
+    using original::ClassSlot;
+    static constexpr std::array record_order{
+        ClassSlot::magic_user, ClassSlot::cleric, ClassSlot::thief,   ClassSlot::fighter,
+        ClassSlot::monk,       ClassSlot::druid,  ClassSlot::paladin, ClassSlot::ranger};
+    constexpr std::uint16_t first_class_level = 0xC9;
+    auto cells = curse_record_cells(member);
+    const auto levels = original::active_class_levels(*member.character.sheet().original);
+    for (std::size_t at = 0; at < record_order.size(); ++at)
+    {
+        cells.emplace_back(
+            static_cast<std::uint16_t>(first_class_level + at),
+            static_cast<std::uint16_t>(levels[static_cast<std::size_t>(record_order[at])]));
+    }
     return cells;
 }
 
@@ -708,6 +737,44 @@ void RolfTourSession::add_secret_record(PartySlot slot, EclHostReply &reply) con
                                          : okay;
 }
 
+PartySlot RolfTourSession::script_member_slot(unsigned index) const
+{
+    if (game() != GoldBoxGame::gateway_to_the_savage_frontier || !campaign_)
+    {
+        return PartySlot{index};
+    }
+    const auto &slots = campaign_->state().slots;
+    unsigned listed = 0;
+    for (unsigned place = 0; place < slots.size(); ++place)
+    {
+        if (!slots[place])
+        {
+            continue;
+        }
+        if (listed == index)
+        {
+            return PartySlot{place};
+        }
+        ++listed;
+    }
+    return PartySlot{ecl_scanned_slots};
+}
+
+unsigned RolfTourSession::script_member_index(PartySlot slot) const
+{
+    if (game() != GoldBoxGame::gateway_to_the_savage_frontier || !campaign_)
+    {
+        return slot.index;
+    }
+    const auto &slots = campaign_->state().slots;
+    const auto end = slots.begin() + std::min<std::size_t>(slot.index, slots.size());
+    return static_cast<unsigned>(std::count_if(slots.begin(), end,
+                                               [](MemberId id)
+                                               {
+                                                   return id != MemberId{};
+                                               }));
+}
+
 // Secret's throne room on mine level 6 (ECL2:50) frees Vala as soon as the
 // Lizard King's fight is won: the original's script never asks for the Ring
 // of Tyr, Derf's gift (4C85h at 1), though its words have the ring open her
@@ -886,12 +953,26 @@ EclHostReply RolfTourSession::character_reply(PartySlot slot) const
                 {
                     at(0x17) = static_cast<std::uint16_t>(
                         member.character.sheet().scores[rules::Ability::dexterity]);
+                    if (member.character.sheet().original)
+                    {
+                        for (const auto &[offset, value] : gateway_record_cells(member))
+                        {
+                            at(offset) = value;
+                        }
+                    }
                 }
             }
         }
         if (game() == GoldBoxGame::secret_of_the_silver_blades && slot.index < 8)
         {
             add_secret_record(slot, reply);
+        }
+        // The member's place in the creature list (2B1h and 2B4h), which a
+        // script keeps to load the member again after a scan.
+        for (const auto place : {EclAddress{0x6DB1}, EclAddress{0x6DB4}})
+        {
+            std::ranges::find(reply.writes, game_cell(place), &EclMemoryWrite::address)->value =
+                static_cast<std::uint16_t>(script_member_index(slot));
         }
         // The party's size, which the scripts loop over member by member
         // (Tyranthraxus's vote) and test before a companion joins.
@@ -1026,12 +1107,15 @@ void RolfTourSession::read_character()
     if (campaign_)
     {
         const bool curse = game() == GoldBoxGame::curse_of_the_azure_bonds;
-        if (krynn_game(game()) || curse || game() == GoldBoxGame::secret_of_the_silver_blades)
+        // Gateway's window is Curse's (its SpecialWriteZ1).
+        const bool curse_window = curse || game() == GoldBoxGame::gateway_to_the_savage_frontier;
+        if (krynn_game(game()) || curse_window ||
+            game() == GoldBoxGame::secret_of_the_silver_blades)
         {
-            // Champions', Curse's and Secret's SPELL only locates a prepared
-            // copy. The script's later write into its selected character's
-            // spell window spends that copy, after the player has actually
-            // chosen to cast it.
+            // Champions', Curse's, Gateway's and Secret's SPELL only locates
+            // a prepared copy. The script's later write into its selected
+            // character's spell window spends that copy, after the player
+            // has actually chosen to cast it.
             const auto id = selected_character_.index < 8
                                 ? campaign_->state().slots[selected_character_.index]
                                 : MemberId{};
@@ -1043,7 +1127,7 @@ void RolfTourSession::read_character()
             const bool dark_queen = game() == GoldBoxGame::dark_queen_of_krynn;
             // Curse's window is 7C20h to 7C70h (its SpecialWriteZ1).
             const std::uint16_t count = dark_queen      ? 137
-                                        : curse         ? 81
+                                        : curse_window  ? 81
                                         : secret        ? 75
                                         : death_knights ? 74
                                                         : 58;
@@ -1319,20 +1403,9 @@ bool RolfTourSession::move_party(ExplorationCommand command)
     }
     if (campaign_ && command == ExplorationCommand::forward)
     {
-        // A step in Search mode takes ten minutes more (coab MovePartyForward).
-        if (game() == GoldBoxGame::death_knights_of_krynn ||
-            game() == GoldBoxGame::dark_queen_of_krynn)
-        {
-            pass_time(std::chrono::minutes{snapshot_.searching ? 10 : 1});
-        }
-        else
-        {
-            pass_time(step_time);
-            if (snapshot_.searching)
-            {
-                pass_time(std::chrono::minutes{10});
-            }
-        }
+        // The game's settings say how long a step takes; StepTimes' defaults
+        // are the original's.
+        pass_time(snapshot_.searching ? step_times_.searching : step_times_.step);
     }
     bind_pose(pose);
     synchronize_clock();
@@ -2098,7 +2171,11 @@ void RolfTourSession::finish_event()
     // A clock the event's script set is the campaign's before anything saves.
     synchronize_clock();
     event_checkpoint_.reset();
-    if (shop_service_.take_step_out())
+    // A script that walks the party out of the shop itself, as Gateway's turn
+    // round, step and turn back, leaves it outside already.
+    const auto left_shop_pose = shop_service_.take_left_shop_pose();
+    if (left_shop_pose && left_shop_pose->x == snapshot_.pose.x &&
+        left_shop_pose->y == snapshot_.pose.y)
     {
         step_out_of_shop();
     }
@@ -2418,8 +2495,29 @@ bool RolfTourSession::choose(std::uint64_t ticket, std::size_t choice)
     {
         return vault_service_.choose_at_vault(*this, choice);
     }
+    if (appraisal_service_.appraising())
+    {
+        // Done appraising, the party is back in the shop or temple.
+        if (!appraisal_service_.choose(*this, choice))
+        {
+            if (temple_service_.visiting())
+            {
+                temple_service_.show_again(*this);
+            }
+            else
+            {
+                shop_service_.step_back(*this);
+            }
+        }
+        return true;
+    }
     if (temple_service_.visiting())
     {
+        if (temple_service_.appraisal_chosen(choice))
+        {
+            appraisal_service_.open(*this);
+            return true;
+        }
         return temple_service_.choose_at_temple(*this, choice);
     }
     if (damage_request_ && std::exchange(win_training_pending_, false))
@@ -2631,6 +2729,13 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
     {
         return request.arguments.at(n).address();
     };
+    // The three item name words an item search gives after its type, the last
+    // word first, as an item stores them (a last word of 0 matches any name).
+    const auto searched_item_words = [&]
+    {
+        return std::array{static_cast<std::uint8_t>(arg(3)), static_cast<std::uint8_t>(arg(2)),
+                          static_cast<std::uint8_t>(arg(1))};
+    };
     // The party's own requests need a campaign party: a session copied without
     // one (detached_copy) refuses them rather than reading none.
     const bool clock_moved = adopt_script_clock();
@@ -2687,7 +2792,7 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         // cleared record is not read back into anyone.
         if (arg(0) >= 128 && game() == GoldBoxGame::gateway_to_the_savage_frontier && campaign_)
         {
-            const PartySlot target{static_cast<unsigned>(arg(0) & 127)};
+            const auto target = script_member_slot(static_cast<unsigned>(arg(0) & 127));
             const auto leaving =
                 target.index < 8 ? campaign_->state().slots[target.index] : MemberId{};
             const bool cleared = machine_.variable(game_cell(ecl_character_record)) == 0 &&
@@ -2745,7 +2850,7 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         else
         {
             read_character();
-            selected_character_ = PartySlot{arg(0)};
+            selected_character_ = script_member_slot(arg(0));
             reply = character_reply(selected_character_);
             // LOAD CHARACTER is also used to scan slots. WHO, not that VM
             // cursor, changes the player's chosen party member.
@@ -2936,15 +3041,18 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         break;
     }
     case 52:
-        // ECL CLOCK: time passes as for arg(0) steps, while a script walks the
-        // party (the nomad camp's escort, ECL7:17 0x9D37). Curse's, Death
-        // Knights' and Dark Queen's give the amount of a clock unit: rounds,
-        // minutes, tens of minutes, hours, days (4: Curse's journeys, ECL1:80
-        // 0x8EA7), months or years (GameTime.AdvanceTime).
+        // ECL CLOCK: arg(0) times six seconds pass, while a script walks the
+        // party (the nomad camp's escort, ECL7:17 0x9D37). Curse's,
+        // Gateway's, Death Knights' and Dark Queen's give the amount of a
+        // clock unit: rounds, minutes, tens of minutes, hours, days (4:
+        // Curse's journeys, ECL1:80 0x8EA7; Gateway's drift to Neverwinter,
+        // ECL4:13 0x8766), months or years (GameTime.AdvanceTime). Gateway's
+        // overland and voyages pass 12 hours (unit 3).
         read_character();
         if (game() == GoldBoxGame::death_knights_of_krynn ||
             game() == GoldBoxGame::dark_queen_of_krynn ||
-            game() == GoldBoxGame::curse_of_the_azure_bonds)
+            game() == GoldBoxGame::curse_of_the_azure_bonds ||
+            game() == GoldBoxGame::gateway_to_the_savage_frontier)
         {
             static constexpr std::array<std::int64_t, 7> seconds{6,     60,      600,     3600,
                                                                  86400, 2592000, 31104000};
@@ -2956,7 +3064,7 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         }
         else
         {
-            campaign_->advance_time(step_time * arg(0));
+            campaign_->advance_time(clock_command_unit * arg(0));
         }
         reply = character_reply(selected_character_);
         for (const auto &w : clock_reply().writes)
@@ -2973,19 +3081,17 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         // looked only at the first member's spells, by a slip in its code;
         // every member is asked here (KOVEL-1).
         constexpr unsigned knock = 31;
-        // Gateway's squid tank asks for each fire spell (ECL2:2 0x9263): every
-        // memorized one the water ruins is gone, one a question, until none is left.
-        const bool gateway = game() == GoldBoxGame::gateway_to_the_savage_frontier;
-        const auto asked =
-            original::spell_id(gateway ? original::canonical_spell(static_cast<int>(arg(0)), game())
-                                       : static_cast<int>(arg(0)));
-        const bool dispel = gateway && !asked.empty();
-        // Secret's SPELL, as the Krynn games', only finds who has the spell
-        // memorized (its EclSpell); the script spends it by clearing that
-        // place in the member's spells (read_character). The Headquarters'
-        // flame sphere asks for a cleric's or a magic-user's Dispel Magic
-        // before the player chooses to cast one (ECL1:34 9CBAh).
-        if (krynn_game(game()) || game() == GoldBoxGame::secret_of_the_silver_blades)
+        // Secret's SPELL, as the Krynn games' and Gateway's, only finds who
+        // has the spell memorized (its EclSpell); the script spends it by
+        // clearing that place in the member's spells (read_character). The
+        // Headquarters' flame sphere asks for a cleric's or a magic-user's
+        // Dispel Magic before the player chooses to cast one (ECL1:34
+        // 9CBAh). Gateway's squid tank asks for each fire spell and clears
+        // every memorized one the water ruins (ECL2:2 0x9263); Ascore's
+        // locked door only asks whether anyone could cast Knock, which
+        // stays memorized (ECL6:20 0x8549).
+        if (krynn_game(game()) || game() == GoldBoxGame::secret_of_the_silver_blades ||
+            game() == GoldBoxGame::gateway_to_the_savage_frontier)
         {
             read_character();
             reply = character_reply(selected_character_);
@@ -3052,24 +3158,14 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
             reply = vga_.vga_spell(*this, arg(0), address_arg(1), address_arg(2));
             break;
         }
-        if (arg(0) != knock && !dispel)
+        if (arg(0) != knock)
         {
             throw EclError("Unsupported SPELL " + std::to_string(arg(0)));
         }
         read_character();
         reply = character_reply(selected_character_);
         std::uint16_t place = 255, slot = 0;
-        if (dispel)
-        {
-            if (const auto caster = campaign_->cast_exploration_spell(asked))
-            {
-                const auto &slots = campaign_->state().slots;
-                place = 0;
-                slot = static_cast<std::uint16_t>(std::find(slots.begin(), slots.end(), *caster) -
-                                                  slots.begin());
-            }
-        }
-        else if (campaign_->can_try_door(DoorMethod::knock))
+        if (campaign_->can_try_door(DoorMethod::knock))
         {
             const auto caster = campaign_->try_door(DoorMethod::knock, 0).front().member;
             const auto &slots = campaign_->state().slots;
@@ -3078,7 +3174,9 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
                                               slots.begin());
         }
         reply.writes.push_back({address_arg(1), place});
-        reply.writes.push_back({address_arg(2), slot});
+        // The caster as LOAD CHARACTER would name it (EclSpell).
+        reply.writes.push_back(
+            {address_arg(2), static_cast<std::uint16_t>(script_member_index(PartySlot{slot}))});
         break;
     }
     case 54:
@@ -3146,10 +3244,13 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         {
             break;
         }
-        // Secret's NPC joins as its record stands, with its experience and
-        // its Hit Points (AddCreatureToParty): Vala with hers, Sir Deric hurt.
+        // Secret's and Gateway's NPC joins as its record stands, with its
+        // experience and its Hit Points (AddCreatureToParty): Vala with hers,
+        // Sir Deric hurt, Krevish with 3,005 experience.
+        const bool record_standing = game() == GoldBoxGame::secret_of_the_silver_blades ||
+                                     game() == GoldBoxGame::gateway_to_the_savage_frontier;
         const auto standing =
-            original && game() == GoldBoxGame::secret_of_the_silver_blades
+            original && record_standing
                 ? std::optional<CampaignParty::RecordedStanding>{{.experience =
                                                                       original->stored.experience,
                                                                   .hit_points =
@@ -3317,10 +3418,11 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
             {
                 shop_service_.shop_stock() = treasure_service_.take_staged().items;
             }
-            // Secret's and Curse's scripts set the shop's price level first
-            // (SAVE to 7F6Dh).
+            // Secret's, Curse's and Gateway's scripts set the shop's price
+            // level first (SAVE to 7F6Dh).
             const bool priced = game() == GoldBoxGame::secret_of_the_silver_blades ||
-                                game() == GoldBoxGame::curse_of_the_azure_bonds;
+                                game() == GoldBoxGame::curse_of_the_azure_bonds ||
+                                game() == GoldBoxGame::gateway_to_the_savage_frontier;
             const auto price_level =
                 priced ? std::optional<std::uint16_t>{machine_.variable(shop_price_level)}
                        : std::nullopt;
@@ -3576,11 +3678,10 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         // Treasures' FIND and TAKE NAMED ITEM: an item of the type (0 for
         // any) whose name words are these, the last first (a last word of 0
         // matches any name); TAKE takes the first such item from the party.
-        const std::array words{static_cast<std::uint8_t>(arg(3)), static_cast<std::uint8_t>(arg(2)),
-                               static_cast<std::uint8_t>(arg(1))};
         const bool found =
-            campaign_ && campaign_->find_named_item(static_cast<std::uint8_t>(arg(0)), words,
-                                                    op == treasures_take_named_item_command);
+            campaign_ &&
+            campaign_->find_named_item(static_cast<std::uint8_t>(arg(0)), searched_item_words(),
+                                       op == treasures_take_named_item_command);
         if (op == treasures_find_named_item_command)
         {
             reply.conditions = EclConditions{found, !found, false, false, false, false};
@@ -3617,6 +3718,15 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         break;
     }
     case 64:
+        if (game() == GoldBoxGame::gateway_to_the_savage_frontier)
+        {
+            // Gateway's DESTROY ITEMS takes only the first item in the party
+            // of the type with the name words (eclvm.pas EclTakeItem):
+            // Lhyssich's meteorite ore, a type 70 like any necklace.
+            (void)campaign_->find_named_item(static_cast<std::uint8_t>(arg(0)),
+                                             searched_item_words(), true);
+            break;
+        }
         // DESTROY ITEMS (Curse): every item of the type in the party is gone.
         campaign_->destroy_items(static_cast<std::uint8_t>(arg(0)));
         break;
@@ -3710,6 +3820,16 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
     }
     case 50:
     {
+        if (game() == GoldBoxGame::gateway_to_the_savage_frontier && campaign_)
+        {
+            // Gateway's FIND ITEM asks for the type and the name words
+            // (eclvm.pas EclFindMatchingItem): Silverymoon's Banite robes,
+            // Lhyssich's ore.
+            const bool found = campaign_->find_named_item(static_cast<std::uint8_t>(arg(0)),
+                                                          searched_item_words(), false);
+            reply.conditions = EclConditions{found, !found, false, false, false, false};
+            break;
+        }
         const bool found = campaign_ ? party_has_item(*campaign_, arg(0))
                                      : std::any_of(party_.inventory.begin(), party_.inventory.end(),
                                                    [&](const auto &i)
@@ -3940,6 +4060,18 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
             }
             reply = character_reply(selected_character_);
             break;
+        }
+        // Gateway's PROGRAM 3 ends the game as a party's defeat does (its
+        // partyDefeated): the statuettes given to Sundabar's fountain
+        // (ECL5:19 0x8FCE).
+        if (arg(0) == 3 && campaign_ && game() == GoldBoxGame::gateway_to_the_savage_frontier)
+        {
+            read_character();
+            snapshot_.phase = TourPhase::defeated;
+            snapshot_.choices.clear();
+            snapshot_.continue_ticket = 0;
+            ++snapshot_.revision;
+            return true;
         }
         // Gateway's PROGRAM 12h brings every member to full Hit Points (the
         // wish Krevish saved for Ascore) and compares equal when it healed

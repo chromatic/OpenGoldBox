@@ -218,6 +218,12 @@ class UaSession final : public ExplorationSession
         snapshot_.searching = searching;
     }
 
+    // A step in a dungeon; the wilderness's take 12 hours (move.c).
+    void step_times(por::StepTimes times) override
+    {
+        step_times_ = times;
+    }
+
     // The kit's camp (rest.c, camp_rest): the party rests in five-minute
     // steps, each a chance for the area's rest encounter of the party's zone
     // to break it; an unbroken rest heals and memorizes as the rules rest.
@@ -524,6 +530,8 @@ class UaSession final : public ExplorationSession
     void run_step_events(unsigned square);
     void step_back();
     void advance_minutes(unsigned minutes);
+    // Without a party the clock keeps whole minutes.
+    void advance_time(std::chrono::seconds elapsed);
     [[nodiscard]] unsigned hour() const;
     // Members who can still act, and every member.
     [[nodiscard]] std::vector<MemberId> active_members() const;
@@ -610,6 +618,7 @@ class UaSession final : public ExplorationSession
     bool party_can_lose_{true};
     Difficulty difficulty_{default_difficulty};
     DesignDifficulty design_difficulty_{default_design_difficulty};
+    por::StepTimes step_times_;
     // What a treasure event put in the pile: money (the Purse's places) and
     // ITEM.DAT numbers.
     std::array<unsigned, 7> treasure_wealth_{};

@@ -2600,6 +2600,37 @@ class Module final : public RulesModule, public RestResourceRules
         return result;
     }
 
+    // A script's stoning (Valjevo Castle's trap door, CASTLE-1): Petrified,
+    // as a failed second save against a Petrifying Gaze leaves a creature,
+    // until Greater Restoration.
+    void turn_to_stone(VitalState &state, const CharacterSheet &sheet) const override
+    {
+        auto actor = camp_actor(sheet, state);
+        if (detail::has_effect(actor.effects, detail::EffectKind::petrified))
+        {
+            return;
+        }
+        // Effects that last past a fight carry scope 1, as camp effects do.
+        detail::Effect stone;
+        stone.id = actor.effects.next_id++;
+        stone.source_scope = 1;
+        stone.source_actor = 1;
+        stone.source_name = sheet.name;
+        stone.kind = detail::EffectKind::petrified;
+        stone.dc = 1;
+        stone.remaining_ms = detail::benefit_duration_ms(detail::EffectKind::petrified);
+        actor.effects.active.push_back(std::move(stone));
+        state = vitals(actor);
+    }
+
+    std::optional<int> saving_throw_bonus(const CharacterSheet &sheet,
+                                          std::span<const std::string> gear,
+                                          rules::Ability ability) const override
+    {
+        return character_definition(character_profile(sheet, gear).data)
+            .saves[static_cast<unsigned>(ability)];
+    }
+
     // A character's actor outside combat, its resources read from `state`.
     Actor camp_actor(const CharacterSheet &sheet, const VitalState &state) const
     {

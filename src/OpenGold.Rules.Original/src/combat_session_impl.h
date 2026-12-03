@@ -665,14 +665,15 @@ class Session final : public rules::CombatSession
             std::uint64_t seed, unsigned morale, bool outdoors, bool escape_ends_fight,
             int party_facing, int party_move_modifier, bool crystals, bool frightening_surprise,
             int turning_tries, int turning_penalty, std::uint64_t time_minutes, bool zero_gravity,
-            bool underwater)
+            bool underwater, bool gateway_underwater)
         : identity_(std::move(identity)), board_(std::move(board)), fighters_(std::move(fighters)),
           random_{seed}, morale_threshold_(std::min(morale, 100U)), outdoors_(outdoors),
           underwater_(underwater), escape_ends_fight_(escape_ends_fight),
-          party_facing_(party_facing), party_move_modifier_(party_move_modifier),
-          crystals_(crystals), frightening_surprise_(frightening_surprise),
-          turning_tries_(turning_tries), turning_penalty_(turning_penalty),
-          starting_time_minutes_(time_minutes), zero_gravity_(zero_gravity)
+          gateway_underwater_(gateway_underwater), party_facing_(party_facing),
+          party_move_modifier_(party_move_modifier), crystals_(crystals),
+          frightening_surprise_(frightening_surprise), turning_tries_(turning_tries),
+          turning_penalty_(turning_penalty), starting_time_minutes_(time_minutes),
+          zero_gravity_(zero_gravity)
     {
         rules::validate_battlefield(board_);
         // Each creature starts turned along the party's facing, the party's
@@ -749,7 +750,19 @@ class Session final : public rules::CombatSession
     bool escape_ends_fight_{};
     // Pools of Darkness's gazes are played (play_gazes).
     bool gazes_played_{};
+    // Gateway's underwater fight (its cell 4CF7h, rules::Encounter::
+    // underwater): no one fires a missile or throws a weapon, the
+    // computer's fighters ready their melee weapons, and Fireball does
+    // nothing (charhlp.pas, FindDamagingRangedWeapon; combatai.pas,
+    // EquipWeaponAndArmor; magic.pas, SpellFireball). Dark Queen's slowed
+    // moves and its own list of spells that fail (underwater_) are not
+    // Gateway's. A checkpoint does not keep it: no one saves in a fight.
+    bool gateway_underwater_{};
     bool original_movement_{true};
+    // Gateway's options (Content::ghouls_spare_elves and
+    // Content::stone_golem_needs_plus_two).
+    bool ghouls_spare_elves_{};
+    bool stone_golem_needs_plus_two_{};
     // The player's limits on a party member's area spells
     // (Content::party_spell_limits).
     rules::AreaSpellLimits party_spell_limits_;
@@ -859,6 +872,12 @@ class Session final : public rules::CombatSession
         original_movement_ = on;
     }
 
+    void follow_gateway_options(const Content &content)
+    {
+        ghouls_spare_elves_ = content.ghouls_spare_elves;
+        stone_golem_needs_plus_two_ = content.stone_golem_needs_plus_two;
+    }
+
     void limit_party_area_spells(const rules::AreaSpellLimits &limits)
     {
         party_spell_limits_ = limits;
@@ -954,6 +973,23 @@ class Session final : public rules::CombatSession
     [[nodiscard]] bool gateway() const
     {
         return game_of(identity_) == GoldBoxGame::gateway_to_the_savage_frontier;
+    }
+
+    // Whether `defender` is an elf Gateway's option spares the paralyzing
+    // touch of `attacker`, its ghoul (Content::ghouls_spare_elves).
+    [[nodiscard]] bool spared_by_gateway_ghoul(const Fighter &attacker,
+                                               const Fighter &defender) const
+    {
+        return gateway() && ghouls_spare_elves_ && defender.numbers.race == elf_race &&
+               (attacker.numbers.traits & trait::gateway_ghoul) != 0;
+    }
+
+    // Whether `defender` is the stone golem Gateway's option has take harm
+    // only from a weapon of +2 or better (Content::stone_golem_needs_plus_two).
+    [[nodiscard]] bool gateway_golem_needs_plus_two(const Fighter &defender) const
+    {
+        return gateway() && stone_golem_needs_plus_two_ &&
+               (defender.numbers.traits & trait::gateway_stone_golem) != 0;
     }
 
     // Whether the fight plays Secret's rules where Pools of Darkness's
@@ -1072,6 +1108,10 @@ class Session final : public rules::CombatSession
     // name word in any of its parts.
     [[nodiscard]] bool weapon_named(const Fighter &f, int word) const;
     [[nodiscard]] bool armor_named(const Fighter &f, int word) const;
+    // What Gateway's Elven Long Sword +2 vs Undead, a +1 sword in the
+    // original's record, adds against the undead to make it the +2 its name
+    // says (the user, 2026-12-02): 1 to the attack roll and the damage.
+    [[nodiscard]] int undead_bane_bonus(const Fighter &attacker, const Fighter &defender) const;
     // A hold of a Gateway or Treasures creature begins: the holder keeps its
     // victim's number in `hold`, and the victim cannot move.
     void hold_fast(Fighter &holder, Fighter &victim, int hold, int victim_effect);

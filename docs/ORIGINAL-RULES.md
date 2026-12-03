@@ -25,6 +25,10 @@ The user decided these on 2026-11-11 and 2026-11-12:
   both; see [Difficulty](#difficulty).
 - **Look takes ten minutes** in every game, as each original's map menu
   L does (AdvanceTime(1, 2)), asked for on 2026-11-14.
+- **A step takes a minute, ten in search mode,** in every game, as each
+  original's does (explore.pas MovePartyForward3D, AdvanceTime(1, 1) or
+  (1, 2)); the Options screen sets other times per game (the user,
+  2026-12-02; [CONFIGURATION.md](CONFIGURATION.md)).
 - **Obvious bugs in the original are fixed, not kept.** Since 2026-11-14 an
   obvious one is fixed without asking first, listed in [Bugs](#bugs-in-the-original) and told
   to the user; one that may not be a bug, or has more than one fair fix, is
@@ -540,6 +544,62 @@ reconstruction), with these differences (2026-11-14):
 - **Ascore's maze of fights** (its combat mode 1, cell 4D01h): the first
   member to get away ends the fight, and the party leaves facing the side it
   ran off (2026-11-14).
+- **Under water** (cell 4CF7h, the squid tank's fight): no one fires a
+  missile or throws a weapon, the computer's fighters ready their melee
+  weapons, and Fireball and the Necklace of Missiles do nothing (its
+  charhlp.pas FindDamagingRangedWeapon, combatai.pas EquipWeaponAndArmor,
+  magic.pas SpellFireball; 2026-12-02). Moves and the other spells are as on
+  land.
+- **Time:** a step takes a minute, ten in search mode (its explore.pas
+  MovePartyForward3D; 2026-12-02).
+- **Shop prices** are the value scaled by cell 7F6Dh, as in *Curse*
+  (`shop.pas`), an item worth nothing counting as worth 1 gp; a level other
+  than the seven named ones asks the value, which *Gateway*'s Buy charges
+  (2026-12-02).
+- **Appraise** at a shop or temple (`money.pas`, AppraiseMenu): a gem is
+  worth 10 gp on 1-25 of a d100, 50 on 26-50, 100 on 51-70, 500 on 71-90,
+  1,000 on 91-99 and 5,000 on 100; a piece of jewelry 100 plus up to 899 on
+  1-10, 200 plus up to 999 on 11-20, 300 plus up to 1,499 on 21-40, 500 plus
+  up to 2,499 on 41-50, 1,000 plus up to 4,999 on 51-70, 2,000 plus up to
+  5,999 on 71-90 and 2,000 plus up to 9,999 on 91-100. Sold, it pays a fifth
+  of that in platinum, the remainder lost; kept, it is an item of type 70
+  worth that value (2026-12-02). The original appraises the current
+  character's own gems; OpenGoldBox's party keeps one purse, so the purse's.
+- **FIND ITEM and DESTROY ITEMS** match the item type (0 for any) and the
+  three name words; DESTROY ITEMS removes only the first match in the party
+  (`eclvm.pas`, EclFindMatchingItem, EclTakeItem) (2026-12-02).
+- **Monster loot** never holds boulders (types 87 to 89) or manticore spines
+  (98) (`postcbt.pas`, DetermineLootExp) (2026-12-02).
+- **Companions** (2026-12-02): one joins as its record stands, with its
+  experience and Hit Points (`saveload.pas`, AddCreatureToParty), and after
+  a won fight each companion who is up takes its record's shares of the
+  coins first, as in *Pool of Radiance* (`postcbt.pas`, NpcTreasureShare;
+  *Curse*'s and *Secret*'s originals do the same, not yet played).
+- **The camp's Fix** (2026-12-02; its `camp.pas`, CampFixMenu): *Curse*'s,
+  with these differences. It counts only the living members' missing Hit
+  Points. With none missing and no one sick it does nothing and says so.
+  The rest is cut in exact proportion where the Hit Points missing are fewer
+  than the casters' minutes, and lasts 45 minutes more for each sick member,
+  shared among the standing members who know Cure Disease, who then cure
+  every member's disease. Where no standing member has a cure slot the party
+  rests a day. Each whole day rested gives every living member a Hit Point.
+  It rests again, up to four rests in all, while anyone is still hurt. Its
+  bugs are fixed as *Curse*'s (Bugs). It memorizes nothing: the original
+  also finished the spells chosen to be memorized, which OpenGoldBox's camp
+  chooses after a rest.
+- **A ranger's foes** (2026-12-02; its EffRangerDamageBonus): a ranger adds
+  its level to the damage it does a creature its record flags (byte 331, bit
+  8: the fire and hill giants, ettin, scrag, trolls and stone golem), near
+  or far, not to giants by name as *Curse*'s does.
+- **The hell hound's breath** (2026-12-02; its EffBreatheFireAdjacent) is
+  fire alone, which proof against breath does not turn aside.
+- **Two options** (the user, 2026-12-02; off by default, as the original):
+  Gateway's ghouls spares elves a ghoul's paralyzing touch, the AD&D 2nd
+  edition rule (its ghoul's touch is the giant snake's paralyzing hit, 67,
+  which the original lets paralyze elves); Gateway's stone golem lets only
+  a weapon of +2 or better harm the golem (its record's 119 is any magic
+  weapon), and gives it no proof against spells
+  ([CONFIGURATION.md](CONFIGURATION.md), [DEVIATIONS.md](DEVIATIONS.md)).
 
 ## Pools of Darkness
 
@@ -1922,8 +1982,12 @@ gear.
    - **Effects of the later games** (2026-11-15; `canonical_effect`, their
      `effhndlr.pas`, judged by what each handler does): *Gateway*'s are
      *Curse*'s, code for code, but for 160, which ends Spiritual Hammer as
-     *Pool of Radiance*'s 137 does, and its own 126, 148 to 159 and 161
-     (`gateway_effect_offset` higher). *Treasures*' are *Pools of
+     *Pool of Radiance*'s 137 does, 99, 111 and 117 (fighting on while
+     down, proof against paralysis and poison, holy water), which keep *Pool
+     of Radiance*'s numbers as their handlers are its own, 113 (the
+     efreeti's 1 less fire a die), the kit's 219, and its own 126, 148 to
+     159 and 161 (`gateway_effect_offset` higher; 2026-12-02 for 99 to
+     117, which before did nothing). *Treasures*' are *Pools of
      Darkness*'s to 127 (its engine's, `darkness_canonical_effect`); past
      them its own (128 to 160, `vga_effect_offset` higher), but for 156,
      which holds its bearer still as *Curse*'s 136 does. Before, these games'
@@ -2532,7 +2596,7 @@ scales Hit Points takes only the table's to-hit and Armor Class.
 | *Pools of Darkness:* bringing a *Secret* character across copies its attack level (record byte 230) into the known spells' place of Fire Touch (118), so every one arrives knowing it (`saveload.pas`, LoadChar) | It knows only the spells it knew |
 | *Curse:* the wilderness script (ECL1 80) marks a camp with a cell Tilverton's sage and Kybor's library also set for themselves (0x4C13), so a party that paid the sage reaches the wilderness as if back from camp: it skips loading the roads from Tilverton, and the first journey goes where stale cells say | Arriving from another script, the party is not back from camp |
 | *Curse* and *Gateway:* a dual-class human's saving throws never take its earlier class's, though its THAC0, slots and skills do once that class counts again: the check meant for each earlier class reads a loop variable after its loop, so it looks at the monk's slot alone (`classcal.pas`, RecalcSaves) | The earlier class's saving throws count once it counts again |
-| *Curse:* the Fix's casting time adds up from a count it never sets to 0, so whether a party missing few Hit Points rests less depends on what that memory held, and it gives a member who cannot cast the casting times of the member before it (`camp.pas`, `CampFixMenu`, ComputeFixTime) | Counted from 0; one who cannot cast adds no time |
+| *Curse* and *Gateway:* the Fix's casting time adds up from a count it never sets to 0, so whether a party missing few Hit Points rests less depends on what that memory held, and it gives a member who cannot cast the casting times of the member before it (`camp.pas`, `CampFixMenu`, ComputeFixTime) | Counted from 0; one who cannot cast adds no time |
 | *Secret:* the Fix's casting time adds up from a count it never sets to 0, so whether a party missing few Hit Points rests less depends on what that memory held (`camp.pas`, `CampFixMenu`, ComputeFixTime) | Counted from 0 |
 | *Secret:* the Fix gives a member who cannot cast the casting times of the member before it, so a party rests longer for its unconscious (`camp.pas`, `CampFixMenu`, ComputeFixTime) | One who cannot cast adds no time |
 | *Secret:* the Fix's Cure Disease and Cure Blindness are never spent, and its Cure Blindness lifts the blindness of whichever member is current, not of the member it cures (`camp.pas`, `CampFixMenu`, CureStatusEffects) | Each cures the member it is for, one a member, and is spent |
@@ -2556,7 +2620,7 @@ scales Hit Points takes only the table's to-hit and Armor Class.
 | *Pools of Darkness:* the finale's recovery loop starts at the count in cell C4h left by Xoham's beholders (3 or 4), skipping the first members (ECL1:75 0x95BF) | The final combat reply resets the counter for the recognized recovery loop, restoring every member without changing the original files (2026-11-17) |
 | *Curse:* the Cave of the Beholder spends the Find Traps its SPELL found by clearing 7C00h plus the spell's place, in the record's name, where the Shrine of Bane clears 7C20h plus it, its spells (ECL4:34 0x87EF, ECL4:33 0x8E60): the spell stays memorized and the caster's name is cut short | The clearing spends the spell; the name is kept (2026-11-30) |
 | *Curse* and *Secret:* ROB lowers its chance for good at the first item heavier than 24 coins (50 less, 90 above 255), so every item after it goes at the lowered chance too (`eclmenu.pas`, `RobItems`) | Each item's chance is lowered by its own weight (the user, 2026-11-30) |
-| *Pool of Radiance:* the NPCs' share of a won fight's coins is kept in a byte, so where a share of a coin would be over 255 they take only its remainder after 256 (`postcbt.pas`, NpcTreasureShare) | The whole share (2026-11-30) |
+| *Pool of Radiance* and *Gateway:* the NPCs' share of a won fight's coins is kept in a byte, so where a share of a coin would be over 255 they take only its remainder after 256 (`postcbt.pas`, NpcTreasureShare) | The whole share (2026-11-30) |
 | *Pool of Radiance:* the spell ban (`antimagic`, which the lizard men's keep sets) takes Cast from the player's menus and Use from the items, but the computer's choice of spell never looks at it, so monsters and members on Quick still cast (`combatai.pas`, SelectSpellToCast) | No one casts while it holds, as *Pools of Darkness*' computer already obeys its own (2026-11-30) |
 | *Pool of Radiance:* Sokal Keep's camp is safe only once more than four patrols are beaten (ECL4:21 0x9A29), though patrols stop coming on foot at four (0x9D99), so until a fifth meets the party in camp every rest may be broken | Safe at four (2026-11-30) |
 | *Pool of Radiance:* Norris's loot is offered by a cell (0x4A0F, set as he falls at ECL8:29 0x9F09) that every new script clears, so a party that leaves Kuto's Well before stepping into his hideout's treasure room never finds it | Offered while he is beaten and it is untaken (2026-11-30) |

@@ -283,12 +283,14 @@ func run_checks() -> void:
 	# the other games' options, not the Buck Rogers games' ship combat.
 	var gameplay: Control = options.get_node("Options/Gameplay/Scroll/Page")
 	require(gameplay.get_node("Choices/OriginalShops").visible and gameplay.get_node("Choices/DarknessGazes").visible
-		and gameplay.get_node("Choices/SecretMines").visible
+		and gameplay.get_node("Choices/SecretMines").visible and gameplay.get_node("Choices/GatewayGhouls").visible
+		and gameplay.get_node("Choices/GatewayGolem").visible
 		and not gameplay.get_node("Choices/CommandEveryRound").visible and not gameplay.get_node("Choices/EmptyHelmDodges").visible
 		and not gameplay.get_node("Choices/BoardingFuel").visible,
 		"Another game's Options leave out the ship-combat options")
 	require(not menu.visible, "The menu steps aside for Options")
 	check_secret_mines(gameplay)
+	check_gateway_options(gameplay)
 	check_vaults(gameplay)
 	await check_speed_and_position(gameplay)
 	await check_options_layout(options)
@@ -740,6 +742,22 @@ func check_secret_mines(gameplay: Control) -> void:
 		require(config.get_value("mines_stay_safe", "SECRET", "") == ("on" if choice == 0 else "off"),
 			"Secret's mines is saved under Secret's folder")
 
+# Gateway's ghouls and stone golem (docs/CONFIGURATION.md): Off by default,
+# as its original's ghouls paralyze elves and any magic weapon harms its
+# golem; each choice is saved under Gateway's folder.
+func check_gateway_options(gameplay: Control) -> void:
+	for row in [["GatewayGhouls", "ghouls_spare_elves"], ["GatewayGolem", "stone_golem_plus_two"]]:
+		var option: OptionButton = gameplay.get_node("Choices/" + row[0])
+		require(option.item_count == 2 and option.get_item_text(0) == "On" and option.selected == 1,
+			row[0] + " offers On and Off, Off by default")
+		for choice in [0, 1]:
+			option.select(choice)
+			option.item_selected.emit(choice)
+			var config := ConfigFile.new()
+			config.load(OS.get_environment("OPENGOLD_SETTINGS_FILE"))
+			require(config.get_value(row[1], "GATEWAY", "") == ("on" if choice == 0 else "off"),
+				row[0] + " is saved under Gateway's folder")
+
 # Every vault works as its original's (the user, 2026-12-02): Options offers
 # no choice for the vaults.
 func check_vaults(gameplay: Control) -> void:
@@ -779,6 +797,7 @@ func check_buck_rogers() -> void:
 		var gameplay: Control = current_scene.get_node("Options/Options/Gameplay/Scroll/Page")
 		require(not gameplay.get_node("Choices/OriginalShops").visible and not gameplay.get_node("Choices/DarknessGazes").visible
 			and not gameplay.get_node("Choices/SecretMines").visible
+			and not gameplay.get_node("Choices/GatewayGhouls").visible and not gameplay.get_node("Choices/GatewayGolem").visible
 			and not gameplay.get_node("Choices/DesignDifficulty").visible and not gameplay.get_node("Choices/RingSpells").visible
 			and not gameplay.get_node("Choices/CurseWinTraining").visible,
 			"The other games' options step aside for the ship combat's and the solar map's")
@@ -1005,6 +1024,26 @@ func check_ua() -> void:
 	require(config.get_value("win_training", "CURSE", "") == "off", "Skipping the win's training is saved")
 	training.select(0)
 	training.item_selected.emit(0)
+	# The step times (docs/CONFIGURATION.md, step_time): the original's minute,
+	# ten searching, by default, marked as the original's; a choice is saved
+	# under the game.
+	var step_time: OptionButton = current_scene.get_node("GameMenu/Options/Gameplay/Scroll/Page/Choices/StepTime")
+	var search_step_time: OptionButton = current_scene.get_node("GameMenu/Options/Gameplay/Scroll/Page/Choices/SearchStepTime")
+	require(step_time.is_visible_in_tree() and step_time.selected == 1
+		and step_time.get_item_text(1) == "1 minute, as the original"
+		and search_step_time.selected == 1 and search_step_time.get_item_text(1) == "10 minutes, as the original",
+		"A step takes the original's minute, ten searching, by default")
+	step_time.select(0)
+	step_time.item_selected.emit(0)
+	search_step_time.select(3)
+	search_step_time.item_selected.emit(3)
+	config.load(OS.get_environment("OPENGOLD_SETTINGS_FILE"))
+	require(config.get_value("step_time", "UA", 0) == 6 and config.get_value("search_step_time", "UA", 0) == 1800,
+		"The chosen step times are saved for the game")
+	step_time.select(1)
+	step_time.item_selected.emit(1)
+	search_step_time.select(1)
+	search_step_time.item_selected.emit(1)
 	await press("GameMenu/Options/Close")
 	await press("GameMenu/Menu/Save")
 	var slots: Window = current_scene.get_node("SaveSlots")

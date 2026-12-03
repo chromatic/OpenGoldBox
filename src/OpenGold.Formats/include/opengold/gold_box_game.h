@@ -174,6 +174,16 @@ inline constexpr std::array<GoldBoxGame, 12> gold_box_games{
            game == GoldBoxGame::pools_of_darkness;
 }
 
+// Whether the game names every item by its own words, magic or not, never by
+// Pool's type names: the games that renumber their item types, and Gateway,
+// which keeps Pool's numbers but adds types Pool never named (its staff sling
+// 101, silver mirror 71) and names each item by its words (charhlp.pas,
+// PrintItemString).
+[[nodiscard]] constexpr bool names_every_item(GoldBoxGame game) noexcept
+{
+    return renumbers_item_types(game) || game == GoldBoxGame::gateway_to_the_savage_frontier;
+}
+
 // The file of the game's item types: Gateway to the Savage Frontier names it
 // ITEMS.1.
 [[nodiscard]] constexpr std::string_view item_types_file(GoldBoxGame game) noexcept

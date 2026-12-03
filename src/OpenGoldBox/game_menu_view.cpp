@@ -20,6 +20,7 @@
 #include <godot_cpp/core/class_db.hpp>
 #include <algorithm>
 #include <array>
+#include <chrono>
 
 using namespace godot;
 using presentation::required_node;
@@ -39,6 +40,15 @@ constexpr std::array<settings::SoundKind, 2> volume_kinds{settings::SoundKind::e
 // GameMenuView::PartySpellLimit's order.
 constexpr std::array<const char *, 5> party_spell_rows{"DeathLimit", "HurtShare", "HurtChance",
                                                        "FightEndChance", "PartyWeight"};
+
+// Where a time setting stands among its row's choices; the settings only
+// return one of them.
+template <std::size_t Count>
+int choice_index(const std::array<int, Count> &choices, std::chrono::seconds time)
+{
+    const auto found = std::find(choices.begin(), choices.end(), static_cast<int>(time.count()));
+    return static_cast<int>(found - choices.begin());
+}
 } // namespace
 
 void GameMenuView::_bind_methods()
@@ -243,10 +253,19 @@ void GameMenuView::open_options()
         .select(settings::keep_quick() ? 0 : 1);
     required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/AlwaysShowPosition")
         .select(settings::always_show_position() ? 0 : 1);
+    const auto game = application_settings(*this).chosen_game();
+    required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/StepTime")
+        .select(choice_index(settings::step_time_choices, settings::step_time(game)));
+    required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/SearchStepTime")
+        .select(choice_index(settings::search_step_time_choices, settings::search_step_time(game)));
     required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/OriginalShops")
         .select(settings::original_shops(opengold::GoldBoxGame::pool_of_radiance) ? 0 : 1);
     required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/TreasuresMoney")
         .select(settings::gateway_money_kept() ? 0 : 1);
+    required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/GatewayGhouls")
+        .select(settings::gateway_ghouls_spare_elves() ? 0 : 1);
+    required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/GatewayGolem")
+        .select(settings::gateway_stone_golem_needs_plus_two() ? 0 : 1);
     required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/DarknessGazes")
         .select(settings::darkness_gazes() ? 0 : 1);
     required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/SecretMines")
@@ -360,6 +379,10 @@ void GameMenuView::build_options()
                     &GameMenuView::original_shops_selected},
           std::pair{"Options/Gameplay/Scroll/Page/Choices/TreasuresMoney",
                     &GameMenuView::treasures_money_selected},
+          std::pair{"Options/Gameplay/Scroll/Page/Choices/GatewayGhouls",
+                    &GameMenuView::gateway_ghouls_selected},
+          std::pair{"Options/Gameplay/Scroll/Page/Choices/GatewayGolem",
+                    &GameMenuView::gateway_golem_selected},
           std::pair{"Options/Gameplay/Scroll/Page/Choices/DarknessGazes",
                     &GameMenuView::darkness_gazes_selected},
           std::pair{"Options/Gameplay/Scroll/Page/Choices/SecretMines",
@@ -382,6 +405,26 @@ void GameMenuView::build_options()
                        presentation::guarded(this, &GameMenuView::game_switch_selected)
                            .bind(static_cast<std::int64_t>(option)));
     }
+    // A step's time and a searching step's, in the order of their settings'
+    // choices; the original's is the one marked.
+    auto &step_time =
+        required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/StepTime");
+    for (const char *choice : {N_("6 seconds"), N_("1 minute, as the original"), N_("2 minutes"),
+                               N_("5 minutes"), N_("10 minutes")})
+    {
+        step_time.add_item(i18n::text(choice));
+    }
+    step_time.connect("item_selected",
+                      presentation::guarded(this, &GameMenuView::step_time_selected));
+    auto &search_step_time =
+        required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/SearchStepTime");
+    for (const char *choice :
+         {N_("1 minute"), N_("10 minutes, as the original"), N_("20 minutes"), N_("30 minutes")})
+    {
+        search_step_time.add_item(i18n::text(choice));
+    }
+    search_step_time.connect("item_selected",
+                             presentation::guarded(this, &GameMenuView::search_step_time_selected));
     // How the difficulty plays in an Unlimited Adventures design, in
     // ua::DesignDifficulty's order.
     auto &design_difficulty =
@@ -671,6 +714,16 @@ void GameMenuView::treasures_money_selected(std::int64_t index)
     settings::save_gateway_money_kept(index == 0);
 }
 
+void GameMenuView::gateway_ghouls_selected(std::int64_t index)
+{
+    settings::save_gateway_ghouls_spare_elves(index == 0);
+}
+
+void GameMenuView::gateway_golem_selected(std::int64_t index)
+{
+    settings::save_gateway_stone_golem_needs_plus_two(index == 0);
+}
+
 void GameMenuView::darkness_gazes_selected(std::int64_t index)
 {
     settings::save_darkness_gazes(index == 0);
@@ -684,6 +737,20 @@ void GameMenuView::secret_mines_selected(std::int64_t index)
 void GameMenuView::curse_win_training_selected(std::int64_t index)
 {
     settings::save_curse_win_training(index == 0);
+}
+
+void GameMenuView::step_time_selected(std::int64_t index)
+{
+    settings::save_step_time(
+        application_settings(*this).chosen_game(),
+        std::chrono::seconds{settings::step_time_choices.at(static_cast<std::size_t>(index))});
+}
+
+void GameMenuView::search_step_time_selected(std::int64_t index)
+{
+    settings::save_search_step_time(application_settings(*this).chosen_game(),
+                                    std::chrono::seconds{settings::search_step_time_choices.at(
+                                        static_cast<std::size_t>(index))});
 }
 
 void GameMenuView::design_difficulty_selected(std::int64_t index)
@@ -704,11 +771,13 @@ void GameMenuView::show_game_options()
     auto &gameplay = required_node<Control>(*this, "Options/Gameplay/Scroll/Page/Choices");
     // Unlimited Adventures' Design difficulty steps aside too, for the solar
     // map's rows.
-    for (const char *name :
-         {"OriginalShopsLabel", "OriginalShops", "OriginalShopsNote", "TreasuresMoneyLabel",
-          "TreasuresMoney", "TreasuresMoneyNote", "DarknessGazesLabel", "DarknessGazes",
-          "DarknessGazesNote", "SecretMinesLabel", "SecretMines", "SecretMinesNote",
-          "DesignDifficultyLabel", "DesignDifficulty", "DesignDifficultyNote"})
+    for (const char *name : {"OriginalShopsLabel",    "OriginalShops",    "OriginalShopsNote",
+                             "TreasuresMoneyLabel",   "TreasuresMoney",   "TreasuresMoneyNote",
+                             "GatewayGhoulsLabel",    "GatewayGhouls",    "GatewayGhoulsNote",
+                             "GatewayGolemLabel",     "GatewayGolem",     "GatewayGolemNote",
+                             "DarknessGazesLabel",    "DarknessGazes",    "DarknessGazesNote",
+                             "SecretMinesLabel",      "SecretMines",      "SecretMinesNote",
+                             "DesignDifficultyLabel", "DesignDifficulty", "DesignDifficultyNote"})
     {
         required_node<Control>(gameplay, name).set_visible(!buck_rogers);
     }

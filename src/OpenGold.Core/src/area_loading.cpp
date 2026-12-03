@@ -176,9 +176,9 @@ std::vector<Equipment> AreaFiles::equipment_list(std::span<const std::uint8_t> b
         equipment.bonuses = equipment_bonuses(item, equipment.base);
         // Fixed lists name their magic items as the original does ("Long
         // Sword +2 Flame Tongue"); without START.EXE's words they keep the
-        // generic label and bonus. A game that renumbers its item types
-        // names every item by its words.
-        if ((is_magic(item) || renumbers_item_types(game_)) && !item_words_.empty())
+        // generic label and bonus. A game that names every item by its words
+        // (names_every_item) names its plain items so too.
+        if ((is_magic(item) || names_every_item(game_)) && !item_words_.empty())
         {
             equipment.decoded_name = item_name(item, item_words_);
             equipment.unidentified_name = item_name(item, item_words_, item.hidden_name_words);
@@ -228,7 +228,7 @@ std::map<unsigned, Equipment> AreaFiles::item_definitions(const std::string &nam
         equipment.stored = item;
         equipment.base = templates_[item.type];
         equipment.bonuses = equipment_bonuses(item, equipment.base);
-        if ((is_magic(item) || renumbers_item_types(game_)) && !item_words_.empty())
+        if ((is_magic(item) || names_every_item(game_)) && !item_words_.empty())
         {
             equipment.decoded_name = item_name(item, item_words_);
             equipment.unidentified_name = item_name(item, item_words_, item.hidden_name_words);

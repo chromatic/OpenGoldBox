@@ -2874,6 +2874,57 @@ void fireball_burns_all_around()
           "Friend and foe take the same 5d6, neither saving but on a 20");
 }
 
+// Gateway's underwater fight, the squid tank's (its cell 4CF7h): no one
+// shoots, the monsters' archers no more than the party's (charhlp.pas,
+// FindDamagingRangedWeapon), and a Fireball does nothing (magic.pas,
+// SpellFireball). The move is not slowed, as Dark Queen's is.
+void gateway_water_stops_missiles_and_fireballs()
+{
+    using original::ClassSlot;
+    constexpr auto gateway = GoldBoxGame::gateway_to_the_savage_frontier;
+    const auto submerged = [](bool wet)
+    {
+        return [wet](rules::Encounter &encounter)
+        {
+            encounter.underwater = wet;
+        };
+    };
+    // The monsters' archer stands where it is.
+    auto bowman = archer(10);
+    bowman.movement = 0;
+    std::vector<int> archer_feet;
+    for (const bool wet : {false, true})
+    {
+        auto fight = arrange({{"Archer", rules::Side::party, {0, 3}, archer(10)},
+                              {"Bowman", rules::Side::opposition, {5, 3}, bowman}},
+                             21, {}, 100, gateway, false, false, submerged(wet));
+        auto &session = *fight.session;
+        until_turn_of(session, "Archer");
+        check(offered(session, "ranged", "Bowman").has_value() == !wet,
+              wet ? "Under water the party cannot shoot" : "On dry land the party shoots");
+        archer_feet.push_back(view_of(session.snapshot(), "Archer").movement_feet);
+        until_turn_of(session, "Bowman");
+        check(offered(session, "ranged", "Archer").has_value() == !wet,
+              wet ? "Under water the monsters' archer cannot shoot either"
+                  : "On dry land the monsters' archer shoots");
+    }
+    check(archer_feet.size() == 2 && archer_feet[0] > 0 && archer_feet[0] == archer_feet[1],
+          "The water does not slow anyone");
+    auto fight =
+        arrange({{"Mage", rules::Side::party, {0, 0}, caster(ClassSlot::magic_user, 5, {47})},
+                 {"Foe", rules::Side::opposition, {6, 5}, victim(100)}},
+                103, {}, 100, gateway, false, false, submerged(true));
+    auto &session = *fight.session;
+    cast_now(session, "Mage", 47,
+             [&]
+             {
+                 return aim_at_cell(session, {6, 5});
+             });
+    check(view_of(session.snapshot(), "Foe").hit_points == 100 &&
+              logged(session, "Nothing happens.") == 1,
+          "Under water the Fireball does nothing");
+}
+
 // Haste doubles a creature's attacks (effhndlr.pas, EffHasted).
 void haste_doubles_attacks()
 {
@@ -8590,6 +8641,249 @@ void gateway_effects_play_their_own()
     check(view_of(fight.session->snapshot(), "Monster").hit_points > 400, "Vaalgamon regenerates");
 }
 
+// Gateway's effects that keep Pool of Radiance's numbers, their handlers
+// being Pool of Radiance's (its effhndlr.pas): the wild boar fights on while
+// down (99), the Ascorian mummy is proof against paralysis and poison (111)
+// and holy water burns its undead (117); its efreeti takes 1 less fire a die
+// (113, the kit's 219). Its hell hound breathes fire alone, which proof
+// against breath does not turn aside (its magic.pas, EffBreatheFireAdjacent),
+// and its ranger strikes harder the creatures its record flags as foes, near
+// or far (EffRangerDamageBonus), not giants by name.
+void gateway_effects_keep_pool_numbers()
+{
+    constexpr auto gateway = GoldBoxGame::gateway_to_the_savage_frontier;
+    for (const int code : {99, 111, 117})
+    {
+        check(original::canonical_effect(code, gateway) == code,
+              "Gateway's effect " + std::to_string(code) + " is Pool of Radiance's");
+    }
+    check(original::canonical_effect(113, gateway) ==
+              original::canonical_effect(219, GoldBoxGame::unlimited_adventures),
+          "Gateway's efreeti takes 1 less fire a die, as the kit's");
+
+    const auto breath_on_the_proof = [](GoldBoxGame game)
+    {
+        auto hound = special({{331, 0, 0, false}}, 30);
+        hound.attacks[0] = {0, 0, 0, 0};
+        auto proof = victim(500);
+        proof.effects.push_back({273, 0, 0, false});
+        auto burn = arrange({{"Fighter", rules::Side::party, {3, 3}, proof},
+                             {"Hound", rules::Side::opposition, {4, 3}, hound}},
+                            223, {}, 100, game);
+        play_until(
+            *burn.session,
+            [&](const std::string &actor)
+            {
+                return order(*burn.session, actor == "Hound" ? "quick" : "end");
+            },
+            [&]
+            {
+                return logged(*burn.session, "{name} breathes fire.") > 0 ||
+                       burn.session->snapshot().round > 10;
+            },
+            400);
+        check(logged(*burn.session, "{name} breathes fire.") > 0, "The hell hound breathes");
+        return 500 - view_of(burn.session->snapshot(), "Fighter").hit_points;
+    };
+    const int burned = breath_on_the_proof(gateway);
+    check(burned == 7 || burned == 3,
+          "Gateway's hell hound burns one proof against breath: fire alone");
+    check(breath_on_the_proof(GoldBoxGame::curse_of_the_azure_bonds) == 0,
+          "Curse's breathes fire and breath, which the proof turns aside");
+
+    auto ranger = monster({2, 1, 1, 0}, {0, 0, 0, 0}, {{334, 0, 0, false}});
+    ranger.class_levels[static_cast<std::size_t>(original::ClassSlot::ranger)] = 10;
+    auto flagged = creature(1000, 0);
+    flagged.traits = original::trait::ranger_foe;
+    auto named_giant = creature(1000, 0);
+    named_giant.kin = original::kin::giant;
+    check(first_hit(ranger, flagged, gateway) == 11,
+          "Gateway's ranger adds its level against a creature flagged as its foe");
+    check(first_hit(ranger, named_giant, gateway) == 1,
+          "Not against one only the giants' names call a giant");
+}
+
+// A Gateway fight on an open field: the Attacker strikes the Target at each
+// of its turns, the module's options chosen by `choose`.
+Fight gateway_fight(const original::Combatant &attacker, const original::Combatant &target,
+                    const std::function<void(rules::RulesModule &)> &choose,
+                    const std::function<bool(const rules::CombatSession &)> &done)
+{
+    original::Content content;
+    content.game = GoldBoxGame::gateway_to_the_savage_frontier;
+    Fight fight{original::rules_module(std::move(content)), nullptr};
+    choose(*fight.module);
+    rules::Encounter encounter;
+    encounter.battlefield = {8, 8, std::vector<rules::Terrain>(64, rules::Terrain::open)};
+    const auto add = [&encounter](rules::EntityId id, std::string name, rules::Side side,
+                                  rules::Cell cell, const original::Combatant &numbers)
+    {
+        rules::Participant participant;
+        participant.id = id;
+        participant.name = std::move(name);
+        participant.definition = side == rules::Side::party ? "member" : "monster";
+        participant.side = side;
+        participant.cell = cell;
+        participant.character_profile = numbers.encode();
+        encounter.participants.push_back(participant);
+    };
+    add(1, "Attacker", rules::Side::party, {3, 3}, attacker);
+    add(2, "Target", rules::Side::opposition, {4, 3}, target);
+    auto bystander = creature(1000, 0);
+    bystander.movement = 0;
+    add(3, "Ogre", rules::Side::opposition, {7, 7}, bystander);
+    fight.session = fight.module->create(std::move(encounter), 53);
+    auto &session = *fight.session;
+    play_until(
+        session,
+        [&](const std::string &actor)
+        {
+            if (actor == "Attacker")
+            {
+                if (const auto melee = offered(session, "melee", "Target"))
+                {
+                    return *melee;
+                }
+            }
+            return order(session, "end");
+        },
+        [&]
+        {
+            return done(session) || session.snapshot().round > 20;
+        },
+        600);
+    return fight;
+}
+
+// Gateway's two options (docs/CONFIGURATION.md), both off by default as its
+// original plays: a ghoul's touch paralyzes an elf, and its stone golem
+// takes harm from any magic weapon. On, an elf is spared the ghoul, as the
+// AD&D 2nd edition rule has it, and only a weapon of +2 or better harms the
+// golem; the giant snake's paralyzing bite and the margoyle stay as they were.
+void gateway_options_for_ghouls_and_the_stone_golem()
+{
+    const auto paralyzes_the_elf = [](int biter, bool spare_elves)
+    {
+        auto elf = victim(500);
+        elf.race = 2;
+        auto bites = monster({2, 1, 1, 0}, {0, 0, 0, 0}, {{67, 0, 0, false}});
+        bites.traits = biter;
+        const auto paralyzed = [](const rules::CombatSession &session)
+        {
+            return logged(session, "{name} is paralyzed.") > 0;
+        };
+        auto fight = gateway_fight(
+            bites, elf,
+            [spare_elves](rules::RulesModule &module)
+            {
+                module.spare_elves_from_ghouls(spare_elves);
+            },
+            paralyzed);
+        return paralyzed(*fight.session);
+    };
+    constexpr int ghoul = original::trait::gateway_ghoul, snake = 0;
+    check(paralyzes_the_elf(ghoul, false), "Gateway's ghoul paralyzes an elf, as the original");
+    check(!paralyzes_the_elf(ghoul, true), "With the option on it spares the elf");
+    check(paralyzes_the_elf(snake, true), "The giant snake's bite still paralyzes an elf");
+
+    const auto first_blow = [](int struck, bool plus_two_needed)
+    {
+        auto sword = monster({2, 1, 1, 9}, {0, 0, 0, 0}, {});
+        sword.striker = original::StrikingItem{1, false, 0};
+        sword.race = 7;
+        auto golem = creature(1000, 0);
+        golem.effects.push_back({119, 0, 0, false});
+        golem.traits = struck;
+        const auto hit = [](const rules::CombatSession &session)
+        {
+            return logged(session, "{attacker} hits {name} for {damage}.") > 0;
+        };
+        auto fight = gateway_fight(
+            sword, golem,
+            [plus_two_needed](rules::RulesModule &module)
+            {
+                module.harm_stone_golem_only_by_plus_two(plus_two_needed);
+            },
+            hit);
+        return 1000 - view_of(fight.session->snapshot(), "Target").hit_points;
+    };
+    constexpr int stone_golem = original::trait::gateway_stone_golem, margoyle = 0;
+    check(first_blow(stone_golem, false) == 10,
+          "A sword +1 harms Gateway's stone golem, as the original");
+    check(first_blow(stone_golem, true) == 0, "With the option on it does not");
+    check(first_blow(margoyle, true) == 10, "It still harms the margoyle");
+}
+
+// Gateway's Elven Long Sword +2 vs Undead (name word 253) is a +1 sword in
+// the original's record; the user made it +2 against the undead (creature
+// type 4, 2026-12-02): its blow at one does 1 more, and at anyone else, or
+// another sword's, no more.
+void gateway_elven_sword_bites_the_undead()
+{
+    constexpr auto gateway = GoldBoxGame::gateway_to_the_savage_frontier;
+    constexpr std::uint8_t vs_undead_word = 253, long_sword = 36;
+    const auto first_blow = [&](bool elven, int creature_type)
+    {
+        auto wielder = kobold_record();
+        wielder.game = gateway;
+        wielder.race = 7;
+        wielder.base_thac0 = 0;
+        wielder.max_hit_points = wielder.current.hit_points_raw = 100;
+        wielder.item_limit = 255;
+        wielder.base_attacks[0] = {2, {1, 1, 0}};
+        wielder.current_abilities = wielder.abilities = {10, 10, 10, 3, 10, 10, 0};
+        std::vector<std::uint8_t> raw_sword(63);
+        raw_sword[46] = long_sword;
+        raw_sword[47] = elven ? vs_undead_word : 0;
+        raw_sword[50] = 1;
+        raw_sword[52] = raw_sword[57] = 1;
+        const auto sword = opengold::por::decode_items(raw_sword)->front();
+        por::ItemTemplate sword_type;
+        sword_type.worn_location = 0;
+        sword_type.hands = 1;
+        sword_type.class_restrictions = 255;
+        sword_type.small_medium_damage = sword_type.large_damage = {1, 1, 2};
+        const std::array<original::CarriedItem, 1> gear{{{sword, sword_type}}};
+        std::vector<por::ItemTemplate> item_types(long_sword + 1);
+        item_types[long_sword] = sword_type;
+        auto target = victim(500);
+        target.creature_type = creature_type;
+        target.armor_class = 10;
+        auto fight = arrange(
+            {{"Attacker",
+              rules::Side::party,
+              {3, 3},
+              original::combatant_from_record(wielder, gear)},
+             {"Target", rules::Side::opposition, {4, 3}, target}},
+            53, {}, 100, gateway, false, false,
+            [&](rules::Encounter &encounter)
+            {
+                auto &hero = encounter.participants.front();
+                hero.character_record = original::encode_fight_record(wielder);
+                hero.inventory.push_back(
+                    {7, opengold::por::original_item_key(sword), 1, 0, "Sword"});
+            },
+            item_types);
+        play_until(
+            *fight.session,
+            [&](const std::string &actor)
+            {
+                return actor == "Attacker" ? order(*fight.session, "melee", "Target")
+                                           : order(*fight.session, "end");
+            },
+            [&]
+            {
+                return logged(*fight.session, "{attacker} hits {name} for {damage}.") > 0;
+            });
+        return 500 - view_of(fight.session->snapshot(), "Target").hit_points;
+    };
+    constexpr int undead = 4, other = 0;
+    const int plain = first_blow(false, undead);
+    check(plain > 0 && first_blow(true, other) == plain,
+          "The Elven Long Sword strikes the living as its +1");
+    check(first_blow(true, undead) == plain + 1, "The Elven Long Sword strikes the undead as a +2");
+}
+
 // Treasures' crystal battles (its effhndlr.pas, EffRedCrystal and
 // ShowCrystalSmash): the first creature carrying a crystal to fall gives it
 // up, and the others smash theirs; outside such a battle no crystal is won.
@@ -10176,6 +10470,9 @@ int main()
         strength_items_give_their_strength();
         later_games_effects_take_their_own_numbers();
         gateway_effects_play_their_own();
+        gateway_effects_keep_pool_numbers();
+        gateway_options_for_ghouls_and_the_stone_golem();
+        gateway_elven_sword_bites_the_undead();
         each_game_bolts_its_own_length();
         a_fight_without_attacks_ends_after_15_rounds();
         each_game_storms_by_its_own_element();
@@ -10208,6 +10505,7 @@ int main()
         treasures_spell_table();
         treasures_creatures_join_late();
         fireball_burns_all_around();
+        gateway_water_stops_missiles_and_fireballs();
         haste_doubles_attacks();
         mirror_images_take_blows();
         silence_stops_casting();
