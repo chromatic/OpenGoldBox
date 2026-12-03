@@ -634,7 +634,9 @@ bool Session::shield_blocks_bow(const Actor &a) const
         return false;
     }
     auto unshielded = a;
-    unshielded.definition = without_shield(a.source.character_profile, a.definition);
+    const auto keys = keys_without_shield(a.definition);
+    unshielded.definition =
+        profiles_->of(a.source.character_profile, std::span<const std::string>(keys));
     return !carried_ranged_weapon(unshielded).empty();
 }
 
