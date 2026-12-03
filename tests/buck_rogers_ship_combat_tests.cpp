@@ -472,8 +472,8 @@ void hits_fall_by_the_table()
         std::size_t system;
     };
 
-    for (const auto [roll, system] : {Case{28, hull}, Case{29, sensors}, Case{47, life_support},
-                                      Case{69, fuel}, Case{70, engines}})
+    for (const auto &[roll, system] : {Case{28, hull}, Case{29, sensors}, Case{47, life_support},
+                                       Case{69, fuel}, Case{70, engines}})
     {
         auto dice = laid({3, 7, 11, roll, 100});
         auto rocketjock = as_rocketjock(pilot("Buck"));

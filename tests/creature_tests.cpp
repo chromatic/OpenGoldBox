@@ -260,17 +260,17 @@ void parsing()
 void modifiers_and_effects()
 {
     auto c = *decode_character(character());
-    for (const auto [percent, hit, damage] : std::array<std::array<int, 3>, 11>{{{0, 1, 2},
-                                                                                 {1, 1, 3},
-                                                                                 {50, 1, 3},
-                                                                                 {51, 2, 3},
-                                                                                 {75, 2, 3},
-                                                                                 {76, 2, 4},
-                                                                                 {90, 2, 4},
-                                                                                 {91, 2, 5},
-                                                                                 {99, 2, 5},
-                                                                                 {100, 3, 6},
-                                                                                 {101, 0, 0}}})
+    for (const auto &[percent, hit, damage] : std::array<std::array<int, 3>, 11>{{{0, 1, 2},
+                                                                                  {1, 1, 3},
+                                                                                  {50, 1, 3},
+                                                                                  {51, 2, 3},
+                                                                                  {75, 2, 3},
+                                                                                  {76, 2, 4},
+                                                                                  {90, 2, 4},
+                                                                                  {91, 2, 5},
+                                                                                  {99, 2, 5},
+                                                                                  {100, 3, 6},
+                                                                                  {101, 0, 0}}})
     {
         c.abilities.exceptional_strength = static_cast<std::uint8_t>(percent);
         const auto m = ability_modifiers(c);
@@ -301,14 +301,14 @@ void modifiers_and_effects()
                 ability_modifiers(c).constitution_hp_per_hit_die_by_class[0] == 2 &&
                 ability_modifiers(c).constitution_hp_per_hit_die_by_class[2] == 4,
             "Multiclass CON retains each class rate, no misleading scalar");
-    for (const auto [score, missile, ac] : std::array<std::array<int, 3>, 8>{{{3, -3, 4},
-                                                                              {4, -2, 3},
-                                                                              {5, -1, 2},
-                                                                              {6, 0, 1},
-                                                                              {7, 0, 0},
-                                                                              {14, 0, 0},
-                                                                              {15, 0, -1},
-                                                                              {19, 3, -4}}})
+    for (const auto &[score, missile, ac] : std::array<std::array<int, 3>, 8>{{{3, -3, 4},
+                                                                               {4, -2, 3},
+                                                                               {5, -1, 2},
+                                                                               {6, 0, 1},
+                                                                               {7, 0, 0},
+                                                                               {14, 0, 0},
+                                                                               {15, 0, -1},
+                                                                               {19, 3, -4}}})
     {
         c.abilities.dexterity = static_cast<std::uint8_t>(score);
         const auto dex = ability_modifiers(c);

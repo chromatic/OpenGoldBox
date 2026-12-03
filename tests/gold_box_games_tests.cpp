@@ -20585,10 +20585,10 @@ bool walk_census(GoldBoxGame game, bool route, CurseProgress progress = CursePro
                 if (earned_dark_queen &&
                     s.dialogue.find("GIVE US ALL YOUR STEEL") != std::string::npos)
                 {
-                    const auto fight = std::ranges::find(s.choices, "ATTACK");
-                    check(fight != s.choices.end() &&
+                    const auto attack = std::ranges::find(s.choices, "ATTACK");
+                    check(attack != s.choices.end() &&
                               session.choose(s.continue_ticket,
-                                             static_cast<std::size_t>(fight - s.choices.begin())),
+                                             static_cast<std::size_t>(attack - s.choices.begin())),
                           "Fight Kristophan's thieves rather than hand them the party's steel");
                     continue;
                 }

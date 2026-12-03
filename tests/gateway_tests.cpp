@@ -1421,7 +1421,7 @@ void the_star_mounts_dragon_that_got_away_falls()
         return;
     }
     constexpr std::uint32_t dragons = 0x92F4;
-    for (const auto [escaping, giving_up] :
+    for (const auto &[escaping, giving_up] :
          {std::pair<std::size_t, std::size_t>{0, 0}, {1, 0}, {0, 1}})
     {
         const auto party = gateway_party(folder);

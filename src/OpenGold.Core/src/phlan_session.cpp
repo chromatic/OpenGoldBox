@@ -334,7 +334,7 @@ std::vector<std::pair<std::uint16_t, std::uint16_t>> curse_record_cells(const Pa
     const bool can_act =
         !vitals.dead && vitals.hit_points > 0 && vitals.description != original::stoned_description;
     constexpr std::uint16_t able = 1, disabled = 0x80;
-    cells.emplace_back(0x100, can_act ? able : disabled);
+    cells.emplace_back(std::uint16_t{0x100}, can_act ? able : disabled);
     return cells;
 }
 

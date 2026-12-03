@@ -185,7 +185,7 @@ std::vector<RouteBeat> dark_queen_earned_route(DarkQueenProgress progress)
     }
     // The boy's sister is in one of the guardrooms. Search the rooms and
     // escort the children back before expecting another aid assignment.
-    for (const auto [x, y] : {std::pair{7U, 20U}, std::pair{6U, 22U}, std::pair{12U, 15U}})
+    for (const auto &[x, y] : {std::pair{7U, 20U}, std::pair{6U, 22U}, std::pair{12U, 15U}})
     {
         RouteBeat guardroom{14, x, y, D::east, {"YES"}};
         guardroom.cure_first = true;

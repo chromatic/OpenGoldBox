@@ -357,7 +357,7 @@ class ScriptCommands
             {
                 traced.complete = false;
             }
-            for (const auto [earlier, after_call] : before)
+            for (const auto &[earlier, after_call] : before)
             {
                 const auto &command = commands_[earlier];
                 if (after_call)
