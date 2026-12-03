@@ -432,7 +432,7 @@ func check_quick_end(combat: Control) -> void:
 # minutes of play.
 func finish_fight() -> String:
 	var combat: Control = node("CampaignCombat")
-	Engine.time_scale = 8.0
+	Engine.time_scale = WAIT_SPEED
 	var deadline := Time.get_ticks_msec() + 120000
 	var outcome := "endless"
 	# The town takes a won fight's screen away the frame after it shows
