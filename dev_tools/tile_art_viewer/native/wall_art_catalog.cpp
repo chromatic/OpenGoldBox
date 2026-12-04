@@ -463,7 +463,20 @@ String WallArtCatalog::load_new_art(const String &folder)
 {
     try
     {
-        auto replacements = load_wall_art_files(folder);
+        std::vector<std::string> undecodable;
+        auto replacements = load_wall_art_files(folder,
+                                                [&undecodable](const std::string &problem)
+                                                {
+                                                    undecodable.push_back(problem);
+                                                });
+        // The game decodes a set when it is first shown. The viewer lists them
+        // all, so it decodes them all now, while `undecodable` can be told.
+        for (const auto &[key, pieces] : replacements.sets)
+        {
+            static_cast<void>(pieces.get());
+        }
+        replacements.problems.insert(replacements.problems.end(), undecodable.begin(),
+                                     undecodable.end());
         // The game shows the original for a set it cannot load; the viewer
         // refuses the folder, so whoever made the art sees why.
         if (!replacements.problems.empty())
@@ -508,7 +521,8 @@ Dictionary WallArtCatalog::new_art_sets() const
     for (const auto &[key, pieces] : new_art_.sets)
     {
         Array images;
-        for (const auto &piece : pieces)
+        // load_new_art keeps only sets that all decoded.
+        for (const auto &piece : *pieces.get())
         {
             images.push_back(godot_image(piece));
         }
