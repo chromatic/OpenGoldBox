@@ -202,6 +202,45 @@ const ReplacementPieces::Pieces *ReplacementPieces::get() const
     return state_->pieces ? &*state_->pieces : nullptr;
 }
 
+struct DistrictWalls::State
+{
+    std::once_flag once;
+    std::function<WallArtSet()> build;
+    WallArtSet walls;
+};
+
+DistrictWalls::DistrictWalls(WallArtSet ready) : state_(std::make_shared<State>())
+{
+    state_->walls = std::move(ready);
+}
+
+DistrictWalls::DistrictWalls(std::function<WallArtSet()> build) : state_(std::make_shared<State>())
+{
+    state_->build = std::move(build);
+}
+
+const WallArtSet &DistrictWalls::get() const
+{
+    static const WallArtSet none;
+
+    if (!state_)
+    {
+        return none;
+    }
+
+    std::call_once(state_->once,
+                   [this]
+                   {
+                       if (state_->build)
+                       {
+                           state_->walls = state_->build();
+                           state_->build = nullptr;
+                       }
+                   });
+
+    return state_->walls;
+}
+
 std::string wall_appearance_key(std::string_view archive, unsigned record, unsigned appearance)
 {
     return std::string(archive) + ":" + std::to_string(record) + ":" + std::to_string(appearance);
