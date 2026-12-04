@@ -89,7 +89,7 @@ void shipped_folder()
     check(shipped.sets.size() == 168, "new-art-pack/walls holds the 168 used appearances");
     check(shipped.sets.contains("WALLDEF3.DAX:0:1") && shipped.sets.contains("WALLDEF2.DAX:4:5"),
           "Sets are keyed by their WALLDEF archive, record and appearance");
-    const auto &near_front = shipped.sets.at("WALLDEF3.DAX:0:1")[6];
+    const auto &near_front = shipped.sets.at("WALLDEF3.DAX:0:1").get()->at(6);
     check(near_front.width == 56 * 4 && near_front.height == 64 * 4,
           "A near front piece is four times the original 56 x 64");
     check(load_wall_art_replacements(root / "no-such-folder", png_size_only).sets.empty(),
@@ -132,6 +132,50 @@ void broken_folders()
     std::filesystem::remove_all(folder);
 }
 
+// An area shows few of the sets, so loading decodes none of them: each is
+// decoded when first shown, once.
+void decoded_when_first_shown()
+{
+    unsigned decoded = 0;
+    const auto counting = [&](std::span<const std::uint8_t> bytes)
+    {
+        ++decoded;
+        return png_size_only(bytes);
+    };
+    const auto shipped = load_wall_art_replacements(root / "new-art-pack/walls", counting);
+    check(decoded == 0, "Loading the new art decodes no pieces");
+    const auto &set = shipped.sets.at("WALLDEF1.DAX:1:1");
+    check(set.get() != nullptr && decoded == 10, "Showing one set decodes its ten pieces alone");
+    const auto copy = shipped;
+    check(copy.sets.at("WALLDEF1.DAX:1:1").get() == set.get() && decoded == 10,
+          "A set is decoded once, whoever shows it");
+}
+
+// Pixels that turn out bad when first shown leave the original art, and the
+// report names the file.
+void bad_pixels_found_when_shown()
+{
+    std::vector<std::string> reported;
+    const auto shipped = load_wall_art_replacements(
+        root / "new-art-pack/walls",
+        [](std::span<const std::uint8_t>)
+        {
+            return std::optional<Image>{};
+        },
+        [&](const std::string &problem)
+        {
+            reported.push_back(problem);
+        });
+    check(shipped.problems.empty() && reported.empty(), "Sound headers pass at load");
+    const std::vector<std::string> keys{"WALLDEF1.DAX:1:1"};
+    const auto shown = with_replacements(one_appearance(10), keys, shipped);
+    check(shown.appearances[0][6].rgba[0] == 10 && shown.originals[0][6].width == 0,
+          "The original walls show instead");
+    (void)with_replacements(one_appearance(10), keys, shipped);
+    check(reported.size() == 1 && reported[0].find("far_front.png") != std::string::npos,
+          "The bad file is reported once");
+}
+
 void replacement_and_fallback()
 {
     WallArtSet original = one_appearance(10);
@@ -156,7 +200,9 @@ void replacement_and_fallback()
               mixed.originals[1][6].rgba[0] == 20 && mixed.originals[1][6].width == 56 * 4,
           "The replaced appearance keeps its original pieces at the new scale");
 
-    replacements.sets.begin()->second[3] = solid(24, 32, 30);
+    auto small_piece = enlarged;
+    small_piece[3] = solid(24, 32, 30);
+    replacements.sets.insert_or_assign("WALLDEF1.DAX:1:2", ReplacementPieces{small_piece});
     check(throws(
               [&]
               {
@@ -243,6 +289,8 @@ int main()
     try
     {
         shipped_folder();
+        decoded_when_first_shown();
+        bad_pixels_found_when_shown();
         broken_folders();
         replacement_and_fallback();
         scaled_view();
