@@ -59,6 +59,14 @@ if [ -z "$PRESET" ]; then
     fi
 fi
 
+# A renamed or moved checkout leaves build folders CMake refuses to reuse.
+if [ "$PRESET" = default ]; then
+    BUILD_DIR=build
+else
+    BUILD_DIR="build/$PRESET"
+fi
+"$CMAKE" -DBUILD_DIR="$BUILD_DIR" -P cmake/remove_moved_build_dir.cmake
+
 # Configuration warnings fail just like the project compiler warnings.
 "$CMAKE" --preset "$PRESET" -Werror=dev -Werror=deprecated
 "$CMAKE" --build --preset "$PRESET" --parallel "$JOBS"

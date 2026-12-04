@@ -14,6 +14,8 @@ if [[ ! -x "$godot_bin" ]]; then
     exit 1
 fi
 
+# A renamed or moved checkout leaves a build folder CMake refuses to reuse.
+cmake -DBUILD_DIR="$build_dir" -P "$repo_dir/cmake/remove_moved_build_dir.cmake"
 cmake -S "$tool_dir" -B "$build_dir" -G Ninja -Werror=dev -Werror=deprecated \
     -DCMAKE_BUILD_TYPE=RelWithDebInfo
 cmake --build "$build_dir" --target opengold_party_tester -j6
