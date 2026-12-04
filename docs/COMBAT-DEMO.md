@@ -1,10 +1,34 @@
 # Combat demo
 
-From PowerShell, after building the Windows package:
+The combat demo is part of the game, so build the game as
+[BUILD.md](BUILD.md#the-game) describes for your system (it lists the
+prerequisites, including Godot and its export templates), then start it with
+`--combat-demo` after `--`. Run these from the checkout's root.
+
+Windows, from PowerShell:
 
 ```powershell
+.\build-opengoldbox.cmd
 .\win-package\opengoldbox.exe -- --combat-demo
 ```
+
+macOS:
+
+```bash
+./build.sh
+./mac-package/OpenGoldBox.app/Contents/MacOS/OpenGoldBox -- --combat-demo
+```
+
+Linux (see [BUILD.md](BUILD.md#linux) for the GCC the first configure needs):
+
+```bash
+./build.sh
+./linux-package/opengoldbox.x86_64 -- --combat-demo
+```
+
+`build-opengoldbox.cmd` also runs the tests; `build.sh` runs none unless given
+`--test` or `--test-all`. Quit the game before building again on macOS and
+Linux. The other flags below go after the same `--`.
 
 The normal language and game-folder setup runs first. The demo then opens the
 same campaign combat screen and encounter handoff with six level-one heroes:
