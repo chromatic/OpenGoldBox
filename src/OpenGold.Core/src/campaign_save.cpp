@@ -1,3 +1,4 @@
+#include "content_fingerprint.h"
 #include "opengold/campaign_save.h"
 #include "opengold/diagnostic_log.h"
 #include "opengold/path_text.h"
@@ -17,6 +18,7 @@ namespace opengold
 {
 namespace
 {
+using por::detail::fingerprint;
 constexpr std::size_t limit = 16 * 1024 * 1024;
 constexpr std::string_view campaign_magic = "OPENGOLD-CAMPAIGN ";
 
@@ -132,17 +134,6 @@ bool original_gear_left(const std::vector<por::Equipment> &gear,
         }
     }
     return true;
-}
-
-std::uint64_t fingerprint(std::string_view data)
-{
-    std::uint64_t n = 14695981039346656037ULL;
-    for (unsigned char c : data)
-    {
-        n ^= c;
-        n *= 1099511628211ULL;
-    }
-    return n;
 }
 
 // The containers the codec visits, const or not: the writer sees const values.

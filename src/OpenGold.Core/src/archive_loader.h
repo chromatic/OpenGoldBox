@@ -3,6 +3,7 @@
 
 #include "opengold/formats.h"
 
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <functional>
@@ -18,9 +19,11 @@ namespace opengold::por::detail
 // Everything handed out is shared and read-only, so a caller that needs to
 // change or keep its own copy of anything makes that copy itself.
 //
-// A file or folder is read again when its size or time of change differs. One
-// changed within the last second is not kept at all, because a second change
-// could leave the same time on it. Safe to use from several threads.
+// A file is read each time and decoded again only when its contents differ,
+// which a fingerprint of them tells. A folder is listed again when its time of
+// change differs. One changed within the last second is not kept at all, because
+// a second change could leave the same time on it. Safe to use from several
+// threads.
 class ArchiveLoader
 {
   public:
@@ -37,29 +40,35 @@ class ArchiveLoader
     entries(const std::filesystem::path &folder);
 
   private:
-    struct Stamp
+    // What a kept value was made from.
+    struct Contents
     {
-        std::uintmax_t size{};
-        std::filesystem::file_time_type changed{};
-        friend bool operator==(const Stamp &, const Stamp &) = default;
+        std::size_t size{};
+        std::uint64_t fingerprint{};
+        friend bool operator==(const Contents &, const Contents &) = default;
     };
 
-    template <class Value> struct Kept
+    using ChangeTime = std::filesystem::file_time_type;
+
+    template <class Stamp, class Value> struct Kept
     {
         Stamp stamp;
         std::shared_ptr<const Value> value;
     };
 
-    template <class Value> using Shelf = std::map<std::filesystem::path, Kept<Value>>;
+    template <class Stamp, class Value>
+    using Shelf = std::map<std::filesystem::path, Kept<Stamp, Value>>;
 
-    template <class Value, class Make>
-    [[nodiscard]] std::shared_ptr<const Value> keep(Shelf<Value> &shelf,
-                                                    const std::filesystem::path &path,
-                                                    const Stamp &stamp, const Make &make);
+    // The value kept for `path` with this stamp, or else what `make` returns,
+    // which is kept only if `keepable`.
+    template <class Stamp, class Value, class Make>
+    [[nodiscard]] std::shared_ptr<const Value>
+    keep(Shelf<Stamp, Value> &shelf, const std::filesystem::path &path, const Stamp &stamp,
+         bool keepable, const Make &make);
 
     std::mutex mutex_;
-    Shelf<DaxDecodeResult> archives_;
-    Shelf<std::vector<std::filesystem::directory_entry>> folders_;
+    Shelf<Contents, DaxDecodeResult> archives_;
+    Shelf<ChangeTime, std::vector<std::filesystem::directory_entry>> folders_;
 };
 
 // The loader every campaign reads its game's files through.

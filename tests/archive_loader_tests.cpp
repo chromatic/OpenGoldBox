@@ -5,6 +5,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <iterator>
 #include <string_view>
 
 using opengold::por::detail::ArchiveLoader;
@@ -12,8 +13,8 @@ using opengold::test::check;
 
 namespace
 {
-// The loader keeps only what has stayed unchanged for a while, so a file or
-// folder written here is dated back to count as one that has.
+// The loader keeps a folder's listing only once the folder has stayed unchanged
+// for a while, so one written here is dated back to count as one that has.
 void date_back(const std::filesystem::path &path, std::chrono::hours age)
 {
     std::filesystem::last_write_time(path, std::filesystem::file_time_type::clock::now() - age);
@@ -24,30 +25,29 @@ void write(const std::filesystem::path &file, std::string_view text)
     std::ofstream(file, std::ios::binary) << text;
 }
 
-void archives_are_read_again_only_when_they_change(const std::filesystem::path &folder)
+void archives_are_decoded_again_only_when_their_contents_change(const std::filesystem::path &folder)
 {
     ArchiveLoader loader;
-    int reads = 0;
-    const auto read = [&reads](const std::filesystem::path &)
+    const auto read = [](const std::filesystem::path &path)
     {
-        ++reads;
-        return std::vector<std::uint8_t>{};
+        std::ifstream in(path, std::ios::binary);
+        return std::vector<std::uint8_t>(std::istreambuf_iterator<char>(in),
+                                         std::istreambuf_iterator<char>{});
     };
     const auto file = folder / "PIC1.DAX";
     write(file, "first");
-    date_back(file, std::chrono::hours(2));
 
     const auto first = loader.dax(file, read);
-    check(loader.dax(file, read) == first && reads == 1, "An unchanged file is read once");
+    check(loader.dax(file, read) == first, "An unchanged file is decoded once");
 
-    write(file, "second");
-    date_back(file, std::chrono::hours(1));
-    check(loader.dax(file, read) != first && reads == 2, "A changed file is read again");
+    date_back(file, std::chrono::hours(2));
+    check(loader.dax(file, read) == first, "A new time of change alone decodes nothing again");
 
-    write(file, "third");
-    static_cast<void>(loader.dax(file, read));
-    static_cast<void>(loader.dax(file, read));
-    check(reads == 4, "A file changed just now is not kept");
+    const auto written = std::filesystem::last_write_time(file);
+    write(file, "other");
+    std::filesystem::last_write_time(file, written);
+    check(loader.dax(file, read) != first,
+          "New contents are decoded, whatever the file's size and time say");
 }
 
 void folders_are_listed_again_when_they_change(const std::filesystem::path &folder)
@@ -80,7 +80,7 @@ int main()
     try
     {
         std::filesystem::create_directories(folder);
-        archives_are_read_again_only_when_they_change(folder);
+        archives_are_decoded_again_only_when_their_contents_change(folder);
         folders_are_listed_again_when_they_change(folder);
         std::filesystem::remove_all(folder);
     }
