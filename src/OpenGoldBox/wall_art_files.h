@@ -30,14 +30,16 @@ inline std::optional<opengold::Image> decode_wall_png(std::span<const std::uint8
     return result;
 }
 
-inline opengold::por::WallArtReplacements load_wall_art_files(const godot::String &folder)
+// `report` is told of a set whose pixels cannot be decoded when it is first shown.
+inline opengold::por::WallArtReplacements load_wall_art_files(
+    const godot::String &folder, const std::function<void(const std::string &)> &report =
+                                     [](const std::string &problem)
+                                 {
+                                     log_unloadable_art(problem);
+                                 })
 {
     return opengold::por::load_wall_art_replacements(presentation::path_from_godot(folder),
-                                                     decode_wall_png,
-                                                     [](const std::string &problem)
-                                                     {
-                                                         log_unloadable_art(problem);
-                                                     });
+                                                     decode_wall_png, report);
 }
 
 #endif
