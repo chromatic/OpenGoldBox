@@ -65,6 +65,23 @@ struct WallArtReplacements
 load_wall_art_replacements(const std::filesystem::path &folder, const PngDecoder &decode,
                            const std::function<void(const std::string &)> &report = {});
 
+// A district's walls, put together when first shown: a game builds every
+// district at once, and each one's new art is decoded only if the party goes
+// there. Copies share them.
+class DistrictWalls
+{
+  public:
+    DistrictWalls() = default;
+    explicit DistrictWalls(WallArtSet ready);
+    explicit DistrictWalls(std::function<WallArtSet()> build);
+
+    [[nodiscard]] const WallArtSet &get() const;
+
+  private:
+    struct State;
+    std::shared_ptr<State> state_;
+};
+
 // The original art with each appearance that has new art replaced. keys[i]
 // names appearance i + 1. With any new art loaded, every remaining original
 // piece is enlarged to the new art's scale so one view can show both.

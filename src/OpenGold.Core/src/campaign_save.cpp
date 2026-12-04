@@ -1042,7 +1042,7 @@ template <class Codec, class Tour> void RolfTourSession::save(Codec &codec, Tour
         if (tour.town_->map)
         {
             tour.map_ = *tour.town_->map;
-            tour.wall_art_ = tour.town_->wall_art;
+            tour.wall_art_ = tour.town_->wall_art.get();
         }
         tour.change_area(area);
         tour.visited_areas_.clear();

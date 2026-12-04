@@ -84,7 +84,7 @@ void RolfTourSession::change_area(unsigned id)
     if (game() == GoldBoxGame::pool_of_radiance || game() == GoldBoxGame::dark_queen_of_krynn ||
         wall_art_.appearances.empty())
     {
-        wall_art_ = resource.wall_art;
+        wall_art_ = resource.wall_art.get();
     }
     doors_.apply_entrances(*this);
     snapshot_.visited = visited_areas_[id];

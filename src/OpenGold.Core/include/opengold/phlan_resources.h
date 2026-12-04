@@ -17,6 +17,7 @@
 #include "opengold/overland.h"
 #include "opengold/vga_picture.h"
 #include "opengold/wall_art.h"
+#include "opengold/wall_art_replacements.h"
 
 #include <algorithm>
 #include <array>
@@ -97,7 +98,7 @@ struct PhlanResources
     // Immutable district profiles. Root owns districts; children never own root.
     std::map<unsigned, std::shared_ptr<const PhlanResources>> districts;
     std::optional<GeoMap> map;
-    WallArtSet wall_art;
+    DistrictWalls wall_art;
     std::map<unsigned, Creature> encounter_creatures;
     // On the town only: every creature record of every MONnCHA bank, from
     // which an NPC who joins under rules that play the original's records is
