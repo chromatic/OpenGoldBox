@@ -425,13 +425,35 @@ struct LoadedBank
     std::vector<WallTiles> blocks;
 };
 
+// A bank's walls in the original art, with the key of each appearance.
+struct KeyedWalls
+{
+    WallArtSet walls;
+    std::vector<std::string> keys;
+};
+
+// The walls with their new art, swapped in when first shown.
+DistrictWalls with_new_art_when_shown(KeyedWalls keyed, const WallArtReplacements &new_wall_art)
+{
+    if (new_wall_art.sets.empty())
+    {
+        return DistrictWalls{std::move(keyed.walls)};
+    }
+
+    return DistrictWalls{std::function<WallArtSet()>{[keyed = std::move(keyed), new_wall_art]
+                                                     {
+                                                         return with_replacements(
+                                                             keyed.walls, keyed.keys, new_wall_art);
+                                                     }}};
+}
+
 // A bank's walls. A block of 70 tiles names the view's space of symbols: the
 // original adds 70 for each slot past the bank's first to every symbol from
 // the shared set's last (45) up, and one past the space is drawn blank. A
 // large block of 210 names the shared 45 as 1 to 45 and its own tiles as 46
 // to 255, in whatever slot it is (docs/games/gateway.md).
-WallArtSet wall_bank(const AreaFiles &files, unsigned disk, const LoadedBank &bank,
-                     const WallTiles &symbols, const WallArtReplacements &new_wall_art)
+KeyedWalls wall_bank(const AreaFiles &files, unsigned disk, const LoadedBank &bank,
+                     const WallTiles &symbols)
 {
     const auto archive = files.disk_record_archive("WALLDEF", disk, bank.id);
     const auto &definition = files.record(archive, bank.id);
@@ -469,22 +491,23 @@ WallArtSet wall_bank(const AreaFiles &files, unsigned disk, const LoadedBank &ba
         walls.appearances.insert(walls.appearances.end(), decoded->appearances.begin(),
                                  decoded->appearances.end());
     }
-    const auto appearances = walls.appearances.size();
-    return with_replacements(std::move(walls), wall_appearance_keys(archive, bank.id, appearances),
-                             new_wall_art);
+    auto keys = wall_appearance_keys(archive, bank.id, walls.appearances.size());
+    return {std::move(walls), std::move(keys)};
 }
 
 } // namespace
 
-WallArtSet load_wall_art(const AreaFiles &files, unsigned disk,
-                         const std::array<unsigned, 3> &pieces,
-                         const WallArtReplacements &new_wall_art)
+DistrictWalls load_wall_art(const AreaFiles &files, unsigned disk,
+                            const std::array<unsigned, 3> &pieces,
+                            const WallArtReplacements &new_wall_art)
 {
     if (files.game() == GoldBoxGame::death_knights_of_krynn)
     {
-        WallArtSet walls;
+        KeyedWalls keyed;
+        auto &walls = keyed.walls;
         walls.appearances.resize(15);
-        walls.originals.resize(15);
+        keyed.keys.resize(15);
+        bool any_bank = false;
         for (std::size_t slot = 0; slot < pieces.size(); ++slot)
         {
             const auto bank = pieces[slot];
@@ -501,16 +524,16 @@ WallArtSet load_wall_art(const AreaFiles &files, unsigned disk,
             {
                 throw EclError("Invalid Death Knights wall bank " + std::to_string(bank));
             }
-            auto replaced = with_replacements(
-                std::move(*decoded),
-                wall_appearance_keys(archive, bank, bytes.size() / wall_block_size * 5),
-                new_wall_art);
-            std::copy(replaced.appearances.begin(), replaced.appearances.end(),
+            const auto keys =
+                wall_appearance_keys(archive, bank, bytes.size() / wall_block_size * 5);
+            if (keys.size() != decoded->appearances.size())
+            {
+                throw EclError("Invalid Death Knights wall bank " + std::to_string(bank));
+            }
+            std::copy(decoded->appearances.begin(), decoded->appearances.end(),
                       walls.appearances.begin() + slot * 5);
-            replaced.originals.resize(replaced.appearances.size());
-            std::copy(replaced.originals.begin(), replaced.originals.end(),
-                      walls.originals.begin() + slot * 5);
-            walls.scale = replaced.scale;
+            std::copy(keys.begin(), keys.end(), keyed.keys.begin() + slot * 5);
+            any_bank = true;
             if (slot == 0)
             {
                 auto backdrop = decode_ega_picture(
@@ -524,7 +547,12 @@ WallArtSet load_wall_art(const AreaFiles &files, unsigned disk,
                 walls.sky_backdrop = std::move(sky.image);
             }
         }
-        return walls;
+        if (!any_bank)
+        {
+            walls.originals.resize(15);
+            return DistrictWalls{std::move(walls)};
+        }
+        return with_new_art_when_shown(std::move(keyed), new_wall_art);
     }
     // The view draws every slot's walls from one space of symbols: blank, the
     // shared 45, then each slot's first 70. A slot left empty is blank, and a
@@ -562,7 +590,8 @@ WallArtSet load_wall_art(const AreaFiles &files, unsigned disk,
         loaded.push_back(std::move(bank));
         slot += blocks;
     }
-    WallArtSet walls;
+    KeyedWalls keyed;
+    auto &walls = keyed.walls;
     // Three five-appearance slots, each from its LOAD PIECES bank.
     std::size_t next_slot = 0;
     for (const auto &bank : loaded)
@@ -570,23 +599,25 @@ WallArtSet load_wall_art(const AreaFiles &files, unsigned disk,
         for (; next_slot < bank.slot; ++next_slot)
         {
             walls.appearances.resize(walls.appearances.size() + 5);
-            walls.originals.resize(walls.appearances.size());
+            keyed.keys.resize(walls.appearances.size());
         }
-        auto with_new_art = wall_bank(files, disk, bank, symbols, new_wall_art);
-        walls.scale = with_new_art.scale;
-        walls.appearances.insert(walls.appearances.end(), with_new_art.appearances.begin(),
-                                 with_new_art.appearances.end());
-        with_new_art.originals.resize(with_new_art.appearances.size());
-        walls.originals.insert(walls.originals.end(), with_new_art.originals.begin(),
-                               with_new_art.originals.end());
-        next_slot = bank.slot + with_new_art.appearances.size() / 5;
+        auto filled = wall_bank(files, disk, bank, symbols);
+        walls.appearances.insert(walls.appearances.end(), filled.walls.appearances.begin(),
+                                 filled.walls.appearances.end());
+        keyed.keys.insert(keyed.keys.end(), filled.keys.begin(), filled.keys.end());
+        next_slot = bank.slot + filled.walls.appearances.size() / 5;
     }
     for (; next_slot < pieces.size(); ++next_slot)
     {
         walls.appearances.resize(walls.appearances.size() + 5);
-        walls.originals.resize(walls.appearances.size());
+        keyed.keys.resize(walls.appearances.size());
     }
-    return walls;
+    walls.originals.resize(walls.appearances.size());
+    if (loaded.empty())
+    {
+        return DistrictWalls{std::move(walls)};
+    }
+    return with_new_art_when_shown(std::move(keyed), new_wall_art);
 }
 
 namespace
@@ -735,8 +766,9 @@ std::shared_ptr<PhlanResources> load_district(const AreaFiles &files, const MapC
     {
         district->treasure = files.item_lists("ITEM" + bank + ".DAX");
     }
-    district->wall_art = vga ? load_vga_wall_art(files, geo.pieces, buck_rogers ? area.bank : 1)
-                             : load_wall_art(files, area.bank, geo.pieces, new_wall_art);
+    district->wall_art =
+        vga ? DistrictWalls{load_vga_wall_art(files, geo.pieces, buck_rogers ? area.bank : 1)}
+            : load_wall_art(files, area.bank, geo.pieces, new_wall_art);
     // Gateway to the Savage Frontier has no sprite files.
     if (files.game() != GoldBoxGame::gateway_to_the_savage_frontier)
     {

@@ -1063,9 +1063,10 @@ por::RolfTourSession load_later_campaign(const std::filesystem::path &folder, Go
             if (!root->wall_sets.contains(key))
             {
                 root->wall_sets.emplace(
-                    key, vga_art(game) ? por::detail::load_vga_wall_art(files, walls,
-                                                                        buck_rogers ? load.disk : 1)
-                                       : por::detail::load_wall_art(files, load.disk, walls, {}));
+                    key,
+                    vga_art(game)
+                        ? por::detail::load_vga_wall_art(files, walls, buck_rogers ? load.disk : 1)
+                        : por::detail::load_wall_art(files, load.disk, walls, {}).get());
             }
         }
     }

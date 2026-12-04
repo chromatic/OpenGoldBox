@@ -264,9 +264,18 @@ void scaled_view()
 
 void game_uses_new_art(const std::filesystem::path &directory)
 {
-    const auto shipped = load_wall_art_replacements(root / "new-art-pack/walls", png_size_only);
-    // Loading checks every district's sets against its original pieces too.
+    unsigned decoded = 0;
+    const auto shipped = load_wall_art_replacements(root / "new-art-pack/walls",
+                                                    [&](std::span<const std::uint8_t> bytes)
+                                                    {
+                                                        ++decoded;
+                                                        return png_size_only(bytes);
+                                                    });
     const auto tour = RolfTourSession::load(directory, repository_encounters(), shipped);
+    // Ten pieces for each of New Phlan's fifteen appearances at most: the
+    // other districts' walls wait until the party goes there.
+    check(decoded > 0 && decoded <= 150,
+          "Loading the town decodes only its own walls: " + std::to_string(decoded));
     check(tour.wall_art().scale == 4 && tour.wall_art().appearances.size() == 15,
           "New Phlan loads with new wall art");
     check(tour.wall_art().appearances[0][6].rgba[0] == 1 &&

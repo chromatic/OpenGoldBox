@@ -497,7 +497,7 @@ RolfTourSession RolfTourSession::load(const std::filesystem::path &directory,
         }
     }
     town->map = map->get();
-    town->wall_art = *wall_art;
+    town->wall_art = DistrictWalls{*wall_art};
     town->closing_story = std::move(closing_story);
 
     using detail::AreaSource;
@@ -689,7 +689,7 @@ RolfTourSession::RolfTourSession(GeoMap map, std::shared_ptr<const EclProgram> p
     // A town supplies its own map and wall art, as restart() reloads them.
     : map_(town && town->map ? *town->map : std::move(map)), program_(std::move(program)),
       sprites_(std::move(sprites)),
-      wall_art_(town && town->map ? town->wall_art : std::move(wall_art)), machine_(program_),
+      wall_art_(town && town->map ? town->wall_art.get() : std::move(wall_art)), machine_(program_),
       entry_(entry), town_(std::move(town))
 {
     // The members above are initialized once; only the per-run state is reset
@@ -888,7 +888,7 @@ void RolfTourSession::restart()
     if (town_ && town_->map)
     {
         map_ = *town_->map;
-        wall_art_ = town_->wall_art;
+        wall_art_ = town_->wall_art.get();
     }
     else if (town_ && town_->opening_script)
     {
