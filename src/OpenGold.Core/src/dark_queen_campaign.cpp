@@ -87,8 +87,7 @@ std::vector<AnimationFrame> picture_frames(const ua::TileLibrary &tiles, bool la
                             overlay.rgba[source + 3])
                         {
                             const auto target = (std::size_t(dy) * canvas.width + dx) * 4;
-                            std::copy_n(overlay.rgba.begin() + source, 4,
-                                        pixels.begin() + target);
+                            std::copy_n(overlay.rgba.begin() + source, 4, pixels.begin() + target);
                         }
                     }
                 }
@@ -353,7 +352,7 @@ RolfTourSession load_dark_queen_campaign(const std::filesystem::path &folder)
             set.glyphs = std::move(tiles.glyphs);
             art.sets[slot] = std::move(set);
         }
-        district->wall_art = ua::wall_art(art);
+        district->wall_art = DistrictWalls{ua::wall_art(art)};
         root->districts.emplace(entry.number, std::move(district));
     }
     auto opening = root->programs.at(4);
