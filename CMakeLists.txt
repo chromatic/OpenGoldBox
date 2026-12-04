@@ -1381,6 +1381,16 @@ if(OPENGOLD_BUILD_TESTS AND NOT WIN32)
     set_tests_properties(opengold_running_game_guard PROPERTIES
         PASS_REGULAR_EXPRESSION "Running game guard passed")
 endif()
+# The launchers delete a build folder a renamed or moved checkout left behind,
+# which CMake would otherwise refuse to configure.
+if(OPENGOLD_BUILD_TESTS)
+    add_test(NAME opengold_moved_build_dir COMMAND "${CMAKE_COMMAND}"
+        "-DGUARD=${PROJECT_SOURCE_DIR}/cmake/remove_moved_build_dir.cmake"
+        "-DWORK=${CMAKE_BINARY_DIR}/moved-build-dir"
+        -P "${PROJECT_SOURCE_DIR}/tests/moved_build_dir.cmake")
+    set_tests_properties(opengold_moved_build_dir PROPERTIES
+        PASS_REGULAR_EXPRESSION "Moved build folder guard passed")
+endif()
 
 if(OPENGOLD_BUILD_GODOT OR OPENGOLD_BUILD_GAME)
     # Every static library linked into a shared extension must be PIC on Linux.

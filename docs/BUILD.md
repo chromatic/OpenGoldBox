@@ -25,6 +25,16 @@ their own compiler flags. Build entry points also stop on CMake developer and
 deprecation warnings; a failed configuration or compilation never runs tests or
 launches an older executable.
 
+The checkout's folder may have any name and live anywhere. CMake writes a build
+folder's full path into its `CMakeCache.txt` and refuses to use the folder from
+another path, so a checkout that is renamed or moved cannot reuse its build
+folders. Every launcher (`build.sh`, `build.cmd`, `build-opengoldbox.cmd`, the
+`play-opengoldbox` scripts and the dev tools' `run.sh`) runs
+`cmake/remove_moved_build_dir.cmake` before it configures: a build folder made at
+another path is deleted, with a message saying so, and built again from scratch.
+Running `cmake --preset` yourself skips that check; delete the old build folder
+first.
+
 ## Before you build
 
 On Windows, the helper scripts expect Visual Studio Build Tools at
