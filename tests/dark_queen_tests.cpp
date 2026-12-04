@@ -1466,9 +1466,9 @@ void installed_records_decode()
     {
         const auto library = files.library(file);
         check(library.has_value(), "Read a native wall library");
-        const auto index = opengold::ua::decode_index(*library);
-        check(index.has_value(), "Read the native wall-set index");
-        for (const auto &entry : *index)
+        const auto wall_index = opengold::ua::decode_index(*library);
+        check(wall_index.has_value(), "Read the native wall-set index");
+        for (const auto &entry : *wall_index)
         {
             const auto tiles = opengold::ua::nested_tiles(
                 *library, entry.number, std::string(file) + ":" + std::to_string(entry.number));
