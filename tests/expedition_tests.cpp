@@ -76,6 +76,14 @@ bool requested_fixtures_written()
     return requested;
 }
 
+// Whether a run may stop once its requested saves are written. The fixtures test
+// sets OPENGOLD_FINISH_EXPEDITION, so that its run plays the route to the end,
+// and opengold_expedition_tests need not play it again.
+bool stop_after_fixtures()
+{
+    return !std::getenv("OPENGOLD_FINISH_EXPEDITION") && requested_fixtures_written();
+}
+
 using opengold::test::check;
 using opengold::test::throws;
 
@@ -10068,7 +10076,7 @@ void installed_first_expedition(const std::filesystem::path &executable,
                             encode_campaign(*party, &town, assets));
         written_fixtures.insert("OPENGOLD_REST_CHOICE_FIXTURE");
     }
-    if (requested_fixtures_written())
+    if (stop_after_fixtures())
     {
         return;
     }
@@ -10089,7 +10097,7 @@ void installed_first_expedition(const std::filesystem::path &executable,
     {
         write_campaign_file(fixture, after_return);
         written_fixtures.insert("OPENGOLD_GATE_FIXTURE");
-        if (requested_fixtures_written())
+        if (stop_after_fixtures())
         {
             return;
         }
@@ -10111,7 +10119,7 @@ void installed_first_expedition(const std::filesystem::path &executable,
     {
         write_campaign_file(fixture, at_ohlo_door);
         written_fixtures.insert("OPENGOLD_OHLO_FIXTURE");
-        if (requested_fixtures_written())
+        if (stop_after_fixtures())
         {
             return;
         }
@@ -10123,7 +10131,7 @@ void installed_first_expedition(const std::filesystem::path &executable,
         {
             write_slums_fixtures(save, fixtures, directory);
             written_fixtures.insert("OPENGOLD_SLUMS_FIXTURES");
-            if (requested_fixtures_written())
+            if (stop_after_fixtures())
             {
                 return;
             }
@@ -10158,7 +10166,7 @@ void installed_first_expedition(const std::filesystem::path &executable,
         {
             write_campaign_file(fixture, encode_campaign(*podol.party, &podol.town, assets));
             written_fixtures.insert("OPENGOLD_WHOLE_MAP_FIXTURE");
-            if (requested_fixtures_written())
+            if (stop_after_fixtures())
             {
                 return;
             }
@@ -10171,7 +10179,7 @@ void installed_first_expedition(const std::filesystem::path &executable,
         {
             write_area_event_fixtures(directory, area_events, assets);
             written_fixtures.insert("OPENGOLD_AREA_EVENT_FIXTURES");
-            if (requested_fixtures_written())
+            if (stop_after_fixtures())
             {
                 return;
             }
@@ -10459,12 +10467,19 @@ int main(int argc, char **argv)
         deferred_treasure_tests();
         scanned_slot_save_tests();
         locked_door_tests();
-        if (!directory.empty())
+        // opengold_expedition_fixtures plays the route to its end.
+        if (!directory.empty() && !std::getenv("OPENGOLD_ROUTE_IN_FIXTURES"))
         {
             installed_first_expedition(std::filesystem::absolute(argv[0]), directory);
         }
-        std::cout << (requested_fixtures_written() ? "Expedition fixtures written.\n"
-                                                   : "Expedition tests passed.\n");
+        if (requested_fixtures_written())
+        {
+            std::cout << "Expedition fixtures written.\n";
+        }
+        if (!stop_after_fixtures())
+        {
+            std::cout << "Expedition tests passed.\n";
+        }
     }
     catch (const std::exception &e)
     {
