@@ -6,12 +6,39 @@
 #include <algorithm>
 #include <fstream>
 #include <iterator>
+#include <map>
+#include <mutex>
 #include <set>
 #include <stdexcept>
 #include <utility>
 
 namespace opengold::por
 {
+
+namespace
+{
+// Rendering takes far longer than reading an effect, and each view that plays
+// sounds loads a bank. A process renders each effect once, known by everything
+// its samples depend on. A failure is thrown and tried again next time.
+[[nodiscard]] PcmBuffer rendered_once(const SoundEffect &effect)
+{
+    using Ticks = std::vector<std::pair<std::uint16_t, bool>>;
+    std::pair<std::uint16_t, Ticks> key{effect.tick_divisor, {}};
+    key.second.reserve(effect.ticks.size());
+    for (const auto &tick : effect.ticks)
+    {
+        key.second.emplace_back(tick.divisor, tick.enabled);
+    }
+    static std::mutex mutex;
+    static std::map<std::pair<std::uint16_t, Ticks>, PcmBuffer> rendered;
+    const std::lock_guard lock(mutex);
+    if (const auto found = rendered.find(key); found != rendered.end())
+    {
+        return found->second;
+    }
+    return rendered.emplace(std::move(key), PcmBuffer(render_speaker_audio(effect))).first->second;
+}
+} // namespace
 
 SoundBank::SoundBank(std::vector<SoundEffect> effects)
 {
@@ -31,7 +58,7 @@ SoundBank::SoundBank(std::vector<SoundEffect> effects)
     clips_.reserve(effects.size());
     for (auto &effect : effects)
     {
-        PcmBuffer pcm(render_speaker_audio(effect));
+        auto pcm = rendered_once(effect);
         clips_.push_back(
             {effect.id, std::move(effect.name), effect.unused, effect.audible(), std::move(pcm)});
     }
