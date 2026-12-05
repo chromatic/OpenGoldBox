@@ -6,21 +6,23 @@
 
 namespace opengold::por
 {
-PcmBuffer::PcmBuffer(std::vector<std::int16_t> samples) : samples_(std::move(samples))
+PcmBuffer::PcmBuffer(std::vector<std::int16_t> samples)
+    : samples_(std::make_shared<const std::vector<std::int16_t>>(std::move(samples)))
 {
 }
 
 double PcmBuffer::duration() const noexcept
 {
-    return static_cast<double>(samples_.size()) / sample_rate();
+    return static_cast<double>(samples_->size()) / sample_rate();
 }
 
 std::vector<std::uint8_t> PcmBuffer::little_endian_bytes() const
 {
-    std::vector<std::uint8_t> bytes(samples_.size() * 2);
-    for (std::size_t i = 0; i < samples_.size(); ++i)
+    const auto &samples = *samples_;
+    std::vector<std::uint8_t> bytes(samples.size() * 2);
+    for (std::size_t i = 0; i < samples.size(); ++i)
     {
-        const auto value = static_cast<std::uint16_t>(samples_[i]);
+        const auto value = static_cast<std::uint16_t>(samples[i]);
         bytes[i * 2] = value & 255;
         bytes[i * 2 + 1] = value >> 8;
     }

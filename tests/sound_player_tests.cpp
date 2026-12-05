@@ -161,6 +161,13 @@ void bank_contract()
             (void)SoundBank({tone(2), invalid});
         });
     require(SoundBank({}).clips().empty(), "Empty bank is usable without a game installation");
+    auto higher = tone(5);
+    higher.ticks.front().divisor = 600;
+    const SoundBank first = bank(), second({tone(9), higher});
+    require(first.at(7).pcm.samples().data() == second.at(9).pcm.samples().data(),
+            "Banks share the samples of one effect");
+    require(first.at(7).pcm.samples().data() != second.at(5).pcm.samples().data(),
+            "Different effects keep their own samples");
 }
 
 void playback_contract()
