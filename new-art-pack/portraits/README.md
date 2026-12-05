@@ -31,3 +31,9 @@ All portraits use the built-in image generator. Pixel-art styling does not
 imply a mathematically uniform low-resolution pixel grid or a separate,
 hand-tuned 88 x 88 asset. Race and gender metadata describe picker options;
 they do not impose character-creation rules.
+
+`thumbnails/` holds each cataloged portrait at the picker's 100 x 100, and
+`thumbnails/thumbnails.json` the SHA-256 of the portrait each was made from.
+After adding or replacing a portrait, run
+`godot --headless --script tools/portrait_thumbnails.gd -- new-art-pack/portraits`.
+The game shrinks a portrait itself when its thumbnail is missing or stale.
