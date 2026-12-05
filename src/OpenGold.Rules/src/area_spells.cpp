@@ -61,6 +61,19 @@ bool reaches(double chance, double limit)
 
 } // namespace
 
+bool ally_would_be_slain(const CreatureOutlook &ally, const AreaSpellLimits &limits)
+{
+    // A member down already is slain; one disabled beside an able enemy as
+    // good as down.
+    const double down =
+        ally.hit_points <= 0
+            ? 1.0
+            : std::min(chance_of_losing(ally.loss, ally.hit_points) +
+                           (ally.enemy_beside ? ally.disabled : 0.0),
+                       1.0);
+    return reaches(down, limits.death_limit);
+}
+
 AreaSpellJudgement judge_area_spell(const AreaOutlook &outlook, const AreaSpellLimits &limits)
 {
     // A spell effect lost or gained counts as a quarter of being badly hurt;
@@ -73,13 +86,7 @@ AreaSpellJudgement judge_area_spell(const AreaOutlook &outlook, const AreaSpellL
         const double felled = chance_of_losing(creature.loss, creature.hit_points);
         if (creature.ally)
         {
-            // A member down already is slain; one disabled beside an able
-            // enemy as good as down.
-            const double down =
-                creature.hit_points <= 0
-                    ? 1.0
-                    : std::min(felled + (creature.enemy_beside ? creature.disabled : 0.0), 1.0);
-            if (reaches(down, limits.death_limit))
+            if (ally_would_be_slain(creature, limits))
             {
                 return {};
             }
