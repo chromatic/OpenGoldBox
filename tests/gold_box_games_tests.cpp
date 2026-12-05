@@ -14769,7 +14769,21 @@ bool walk_census(GoldBoxGame game, bool route, CurseProgress progress = CursePro
                                                  });
                         return static_cast<int>(found - favorites.begin());
                     };
-                    std::ranges::stable_sort(candidates, {}, rank);
+                    // Each candidate is ranked once: as a projection, rank would be
+                    // worked out again for every comparison.
+                    std::vector<std::pair<int, std::string>> ranked;
+                    ranked.reserve(candidates.size());
+                    for (auto &candidate : candidates)
+                    {
+                        const auto candidate_rank = rank(candidate);
+                        ranked.emplace_back(candidate_rank, std::move(candidate));
+                    }
+                    std::ranges::stable_sort(ranked, {}, &std::pair<int, std::string>::first);
+                    std::ranges::transform(ranked, candidates.begin(),
+                                           [](auto &entry)
+                                           {
+                                               return std::move(entry.second);
+                                           });
                     const auto level_slots =
                         static_cast<std::size_t>(slots[static_cast<std::size_t>(level - 1)]);
                     // The ward's copies ("#2", "#3" after the first) first,
