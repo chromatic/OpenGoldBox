@@ -11,6 +11,7 @@
 [ext_resource type="Script" path="res://scenes/themed_rich_text.gd" id="98_rich_text"]
 
 [node name="CombatDemo" type="CombatView"]
+auto_translate_mode = 2
 texture_filter = 1
 layout_mode = 3
 anchors_preset = 15

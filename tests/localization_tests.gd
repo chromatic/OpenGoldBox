@@ -87,7 +87,17 @@ func require_no_auto_translation(node: Node) -> void:
 	for child in node.get_children():
 		require_no_auto_translation(child)
 
+# A view that translates its own text declares in its scene that nothing under it
+# translates by itself. Changing that once the view is in the tree would notify
+# every node under it.
+func require_prepared_scenes() -> void:
+	for scene in ["character_creation", "rolf_tour", "combat_demo", "ship_combat", "level_up_lab", "game_menu"]:
+		var view: Node = load("res://scenes/%s.tscn" % scene).instantiate()
+		require(view.auto_translate_mode == Node.AUTO_TRANSLATE_MODE_DISABLED, "The scene leaves translation on: " + scene)
+		view.free()
+
 func run_checks() -> void:
+	require_prepared_scenes()
 	check_glyphs("res://scenes")
 	check_glyphs("res://locale")
 	# Written only in the C++ views.
