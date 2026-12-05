@@ -5,6 +5,7 @@
 #include "guarded_handlers.h"
 #include "godot_nodes.h"
 #include <godot_cpp/classes/option_button.hpp>
+#include <godot_cpp/classes/translation_server.hpp>
 #include <godot_cpp/variant/callable_method_pointer.hpp>
 #include <algorithm>
 #include <array>
@@ -41,6 +42,7 @@ void CharacterCreationView::reload_portraits()
 void CharacterCreationView::fill_portrait_filters()
 {
     portraits_ = PortraitCatalog::load(application_settings(*this));
+    listed_portraits_ = String();
     for (int field = 0; field < 3; ++field)
     {
         static constexpr std::array names{"PortraitGender", "PortraitClass", "PortraitRace"};
@@ -93,10 +95,11 @@ void CharacterCreationView::refresh_portraits()
         match_portrait_filters();
     }
     on_portrait_page_ = on_page;
-    filtered_portraits_.clear();
     const auto &appearance = creator_->appearance();
     if (!portraits_->shows_new(appearance, creator_->draft()))
     {
+        filtered_portraits_.clear();
+        listed_portraits_ = String();
         required_node<Control>(*this, "PortraitPreview")
             .call("show_texture", portraits_->original(appearance));
         presentation::show_original_parts(required_node<Node>(*this, "OriginalParts"),
@@ -104,11 +107,16 @@ void CharacterCreationView::refresh_portraits()
                                           appearance);
         return;
     }
-    const auto matches = [&](const char *node, const std::string &value)
+    const auto filter = [&](const char *node)
     {
         auto *c = &required_node<OptionButton>(*this, node);
-        return c->get_selected() <= 0 ||
-               String(c->get_item_metadata(c->get_selected())) == gs(value);
+        return c->get_selected() <= 0 ? String() : String(c->get_item_metadata(c->get_selected()));
+    };
+    const std::array filters{filter("PortraitGender"), filter("PortraitClass"),
+                             filter("PortraitRace")};
+    const auto matches = [](const String &wanted, const std::string &value)
+    {
+        return wanted.is_empty() || wanted == gs(value);
     };
     const auto caption = [](const PortraitCatalog::Portrait &p)
     {
@@ -117,33 +125,55 @@ void CharacterCreationView::refresh_portraits()
                              {"class", i18n::text(p.klass)},
                              {"gender", i18n::text(p.gender)}});
     };
-    const auto &current = creator_->appearance().portrait;
-    int selected = -1;
-    PackedStringArray files, captions;
-    for (std::size_t i = 0; i < portraits_->entries().size(); ++i)
+    const auto &entries = portraits_->entries();
+    const auto &current = appearance.portrait;
+    const auto shown = std::find_if(entries.begin(), entries.end(),
+                                    [&](const PortraitCatalog::Portrait &p)
+                                    {
+                                        return p.filename == current;
+                                    });
+    if (shown != entries.end())
     {
-        const auto &p = portraits_->entries()[i];
-        if (p.filename == current)
-        {
-            required_node<Control>(*this, "PortraitPreview")
-                .call("show_portrait", portraits_->file_path(p.filename), caption(p),
-                      portraits_->texture(creator_->appearance(), creator_->draft()));
-        }
-        if (!matches("PortraitGender", p.gender) || !matches("PortraitClass", p.klass) ||
-            !matches("PortraitRace", p.race))
+        required_node<Control>(*this, "PortraitPreview")
+            .call("show_portrait", portraits_->file_path(shown->filename), caption(*shown),
+                  portraits_->texture(creator_->appearance(), creator_->draft()));
+    }
+    const auto selected = [&]
+    {
+        const auto at = std::find_if(filtered_portraits_.begin(), filtered_portraits_.end(),
+                                     [&](std::size_t index)
+                                     {
+                                         return entries[index].filename == current;
+                                     });
+        return at == filtered_portraits_.end() ? -1
+                                               : static_cast<int>(at - filtered_portraits_.begin());
+    };
+    auto &sheet = required_node<Control>(*this, "PortraitScroll/PortraitSheet");
+    // The list and its captions take longer to build than a choice does, and
+    // change only with the filters and the language.
+    const auto listed = TranslationServer::get_singleton()->get_locale() + String("/") +
+                        filters[0] + String("/") + filters[1] + String("/") + filters[2];
+    if (listed == listed_portraits_)
+    {
+        sheet.call("choose_portrait", selected(), !added_to_party_);
+        return;
+    }
+    filtered_portraits_.clear();
+    PackedStringArray files, captions;
+    for (std::size_t i = 0; i < entries.size(); ++i)
+    {
+        const auto &p = entries[i];
+        if (!matches(filters[0], p.gender) || !matches(filters[1], p.klass) ||
+            !matches(filters[2], p.race))
         {
             continue;
-        }
-        if (p.filename == current)
-        {
-            selected = static_cast<int>(filtered_portraits_.size());
         }
         filtered_portraits_.push_back(i);
         files.push_back(portraits_->file_path(p.filename));
         captions.push_back(caption(p));
     }
-    required_node<Control>(*this, "PortraitScroll/PortraitSheet")
-        .call("show_portraits", files, captions, selected, !added_to_party_);
+    sheet.call("show_portraits", files, captions, selected(), !added_to_party_);
+    listed_portraits_ = listed;
 }
 
 void CharacterCreationView::portrait_filter_selected(std::int64_t)

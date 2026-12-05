@@ -93,6 +93,9 @@ class CharacterCreationView : public godot::Control
     void show_race_portrait(bool again);
     std::optional<PortraitCatalog> portraits_;
     std::vector<std::size_t> filtered_portraits_;
+    // The language and filters filtered_portraits_ and the sheet's list were
+    // built for; empty when they must be built again.
+    godot::String listed_portraits_;
     void load_portraits();
     void fill_portrait_filters();
     void refresh_portraits();

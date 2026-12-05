@@ -6,6 +6,7 @@
 #include "godot_images.h"
 #include "application_settings.h"
 #include "game_lifecycle.h"
+#include <godot_cpp/classes/translation_server.hpp>
 #include <godot_cpp/classes/texture_rect.hpp>
 #include "character_creation_view.h"
 #include "character_sheet_text.h"
@@ -2059,6 +2060,24 @@ void CharacterCreationView::check_run()
         if (filtered_portraits_.size() != portraits_->entries().size())
         {
             throw std::runtime_error("Clearing filters failed");
+        }
+        // The sheet's list is kept between choices, but not between languages.
+        const auto captions = [&]
+        {
+            return PackedStringArray(
+                required_node<Control>(*this, "PortraitScroll/PortraitSheet").get("_captions"));
+        };
+        auto *translations = TranslationServer::get_singleton();
+        const auto language = translations->get_locale();
+        const auto before_translation = captions();
+        translations->set_locale("es");
+        refresh();
+        const auto translated = captions();
+        translations->set_locale(language);
+        refresh();
+        if (translated == before_translation || captions() != before_translation)
+        {
+            throw std::runtime_error("The portrait sheet's captions do not follow the language");
         }
         // Portraits: Original turns the page into the original's head and body.
         settings::save_original_portraits(true);
