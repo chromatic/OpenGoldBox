@@ -272,7 +272,7 @@ std::string logged_line(const LogEntry &entry)
 
 // Writes the lines `after` has beyond those `before` ended with. The fight keeps
 // only its last 80 lines, so the oldest may have gone from its start.
-void log_new_fight_lines(const std::vector<LogEntry> &before, const std::vector<LogEntry> &after)
+void log_new_fight_lines(const rules::CombatLog &before, const rules::CombatLog &after)
 {
     std::size_t kept = std::min(before.size(), after.size());
     for (; kept > 0; --kept)
@@ -1180,7 +1180,7 @@ bool CombatDemo::submit(const Command &command)
     // The log file names what each die is for and keeps every line of the
     // fight's log, with the dice behind each damage total.
     const bool logging = diagnostic_log_enabled();
-    const auto before = logging ? impl_->combat_->snapshot().log_entries : std::vector<LogEntry>{};
+    const auto before = logging ? impl_->combat_->snapshot().log_entries : rules::CombatLog{};
     std::optional<RollPurpose> purpose;
     if (logging)
     {
