@@ -1,13 +1,25 @@
 extends "save_fixture.gd"
 
-# The new art's ready-made portrait thumbnails: every cataloged portrait has one
-# made from its file as it is now (tools/portrait_thumbnails.gd), and the
+# The new art's portraits and their ready-made thumbnails: every cataloged
+# portrait is full size and has a thumbnail made from its file as it is now
+# (tools/portrait_thumbnails.gd), and the
 # picker's sheet shrinks a portrait itself when its folder's has gone stale.
 const PortraitThumbnail := preload("res://scenes/portrait_thumbnail.gd")
 
 
 func _initialize() -> void:
     call_deferred("run_checks")
+
+
+# A PNG's width and height, the first fields of its header chunk.
+func png_size(path: String) -> Vector2i:
+    var file := FileAccess.open(path, FileAccess.READ)
+    if file == null:
+        return Vector2i.ZERO
+    file.big_endian = true
+    file.seek(16)
+    var width := file.get_32()
+    return Vector2i(width, file.get_32())
 
 
 func run_checks() -> void:
@@ -24,6 +36,10 @@ func run_checks() -> void:
             missing.append(name)
     require(missing.is_empty(), "Run tools/portrait_thumbnails.gd: no current thumbnail for " + str(missing.slice(0, 5)) + " of " + str(missing.size()))
     require(manifests[folder]["sources"].size() == names.size(), "The manifest lists only cataloged portraits")
+    # A current thumbnail shows its portrait decoded when the thumbnail was made;
+    # the header gives the size without decoding it again.
+    var odd := names.filter(func(name: String) -> bool: return png_size(folder.path_join(name)) != Vector2i(1254, 1254))
+    require(odd.is_empty(), "Every portrait is 1254 x 1254: " + str(odd.slice(0, 5)))
 
     # The tool and the sheet shrink alike.
     for name: String in [names[0], names[names.size() / 2], names[-1]]:
