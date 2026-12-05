@@ -10,6 +10,10 @@ if(GRAPHICAL)
     # A check that reads rendered pixels needs a window, but never the speakers.
     set(display_arguments --audio-driver Dummy)
     include("${CMAKE_CURRENT_LIST_DIR}/virtual_display.cmake")
+    # A graphical check that rarely draws asks for the same fixed frames.
+    if(FIXED_FPS)
+        list(APPEND display_arguments --fixed-fps 60)
+    endif()
 endif()
 if(NOT DEFINED TEST_TIMEOUT)
     set(TEST_TIMEOUT 30)
