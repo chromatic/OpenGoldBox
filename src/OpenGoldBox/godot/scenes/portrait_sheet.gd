@@ -4,6 +4,8 @@ extends Control
 # portrait; a double click shows it full size in the view's PortraitZoom.
 signal portrait_chosen(index: int)
 
+const PortraitThumbnail := preload("portrait_thumbnail.gd")
+
 # False once the character joins the party: its portrait is then fixed.
 var enabled := true
 
@@ -12,6 +14,8 @@ var _captions := PackedStringArray()
 var _selected := -1
 # A file's thumbnail, or null for a file that cannot be read.
 var _thumbnails := {}
+# Each portrait folder's manifest of ready-made thumbnails.
+var _manifests := {}
 
 
 func show_portraits(files: PackedStringArray, captions: PackedStringArray, selected: int,
@@ -74,20 +78,25 @@ func _process(_delta: float) -> void:
         var file := _files[index]
         if _thumbnails.has(file):
             continue
-        # A file in the new art's folder, read as it is rather than imported.
-        var image := Image.load_from_file(file)
-        if image != null:
-            # Lanczos reads every source pixel under its kernel. Halving a large
-            # source first leaves it a quarter of them, with no visible difference.
-            if image.get_width() >= _cell() * 4:
-                image.shrink_x2()
-            image.resize(_cell(), _cell(), Image.INTERPOLATE_LANCZOS)
+        var image := _thumbnail(file)
         _thumbnails[file] = null if image == null else ImageTexture.create_from_image(image)
         made += 1
         if made == 8:
             break
     if made > 0:
         queue_redraw()
+
+
+# The folder's ready-made thumbnail, else one shrunk from the portrait. Both are
+# files in the new art's folder, read as they are rather than imported.
+func _thumbnail(file: String) -> Image:
+    var image := PortraitThumbnail.ready_made(file, _cell(), _manifests)
+    if image != null:
+        return image
+    image = Image.load_from_file(file)
+    if image != null:
+        PortraitThumbnail.shrink(image, _cell())
+    return image
 
 
 # The portraits on the rows the enclosing scroll container shows.
