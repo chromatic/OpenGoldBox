@@ -36,7 +36,7 @@ Character Character::recreated(const rules::CharacterRules &creation,
                                const rules::RulesModule &rules, rules::CharacterDraft draft) const
 {
     Character result(creation, std::move(draft), appearance_);
-    result.replay(rules, advancements_, spell_edits_, training_edits_, hall_training_);
+    result.replay(rules, advancements_, spell_edits(), training_edits_, hall_training_);
     result.inventory_ = inventory_;
     return result;
 }
@@ -167,7 +167,7 @@ void Character::choose_spells(const rules::AdvancementRules &rules,
     {
         throw std::runtime_error("Spell choices require a completed Long Rest");
     }
-    if (std::any_of(spell_edits_.begin(), spell_edits_.end(),
+    if (std::any_of(spell_edits().begin(), spell_edits().end(),
                     [&](const auto &edit)
                     {
                         return edit.rest_session >= rest_session;
@@ -176,7 +176,7 @@ void Character::choose_spells(const rules::AdvancementRules &rules,
         throw std::runtime_error("Spell choices already used for this rest");
     }
     auto candidate = sheet_;
-    auto history = spell_edits_;
+    auto history = spell_edits();
     rules.apply_spell_choices(candidate, choices, context, completeness);
     // The same spells chosen again at the same level change nothing on
     // replay: the last choice only moves to this rest, so a long game's
@@ -192,7 +192,7 @@ void Character::choose_spells(const rules::AdvancementRules &rules,
     }
     (void)rules.character_profile(candidate, {});
     sheet_ = std::move(candidate);
-    spell_edits_ = std::move(history);
+    spell_edits_ = std::make_shared<const std::vector<SpellChoiceEdit>>(std::move(history));
 }
 
 void Character::replace_rest_training(const rules::RulesModule &rules,
