@@ -1338,6 +1338,17 @@ class CombatSession
     virtual ~CombatSession() = default;
     [[nodiscard]] virtual Snapshot snapshot() const = 0;
     [[nodiscard]] virtual std::vector<Command> legal_commands() const = 0;
+
+    // For rules with a computer player of their own: the command that has it
+    // play this turn, with its spells when `magic`. It is the one
+    // legal_commands() lists, got without building the list. Nothing when the
+    // list would not hold it, and for rules without such a player.
+    [[nodiscard]] virtual std::optional<Command> own_ai_command(bool magic) const
+    {
+        (void)magic;
+        return std::nullopt;
+    }
+
     // Preview the remaining movement range of a combatant, including one
     // selected outside its turn. Only legal_commands() can authorize a move.
     [[nodiscard]] virtual std::vector<Cell> movement_reach(EntityId actor) const = 0;
