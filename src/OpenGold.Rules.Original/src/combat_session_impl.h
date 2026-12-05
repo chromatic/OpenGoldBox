@@ -748,7 +748,7 @@ class Session final : public rules::CombatSession
     mutable std::optional<std::vector<rules::Command>> legal_commands_;
     EntityId actor_{};
     rules::Outcome outcome_{rules::Outcome::ongoing};
-    std::vector<rules::LogEntry> log_;
+    rules::CombatLog log_;
     // The encounter's morale, 0 to 100, which the opposition's whole strength
     // is weighed against (the script's MORALE_THRESHOLD).
     unsigned morale_threshold_{100};
