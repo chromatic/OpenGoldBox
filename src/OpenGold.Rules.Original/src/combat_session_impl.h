@@ -723,6 +723,7 @@ class Session final : public rules::CombatSession
 
     [[nodiscard]] rules::Snapshot snapshot() const override;
     [[nodiscard]] std::vector<rules::Command> legal_commands() const override;
+    [[nodiscard]] std::optional<rules::Command> own_ai_command(bool magic) const override;
     [[nodiscard]] std::vector<Cell> movement_reach(EntityId actor) const override;
     bool submit(const rules::Command &command) override;
     void turn_against_party(const std::vector<EntityId> &turning) override;

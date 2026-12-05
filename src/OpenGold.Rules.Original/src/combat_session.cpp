@@ -2175,8 +2175,7 @@ std::vector<rules::Command> Session::aiming_commands(const Fighter &caster) cons
         }
     }
     commands.push_back(command("abort"));
-    // The AI aims a spell that comes due on its turn (combat.pas, ManualControl).
-    commands.push_back(command("quick"));
+    commands.push_back(own_ai_command(false).value());
     return commands;
 }
 
@@ -7654,6 +7653,52 @@ std::vector<rules::Command> Session::legal_commands() const
     return *legal_commands_;
 }
 
+std::optional<rules::Command> Session::own_ai_command(bool magic) const
+{
+    const auto *actor = find(actor_);
+    if (may_continue_battle() || outcome_ != rules::Outcome::ongoing || !actor)
+    {
+        return std::nullopt;
+    }
+
+    rules::Command quick;
+    quick.revision = revision_;
+    quick.actor = actor_;
+    quick.verb = magic ? "quick_magic" : "quick";
+
+    // The AI aims a spell that comes due on its turn (combat.pas, ManualControl).
+    if (actor->aiming)
+    {
+        if (magic)
+        {
+            return std::nullopt;
+        }
+
+        quick.label = std::string(game_spell(actor->aiming)->name);
+        quick.item = static_cast<unsigned>(actor->aiming);
+        return quick;
+    }
+
+    // A Buck Rogers creature in flight only lands, unless the computer plays it.
+    if (actor->ground)
+    {
+        if (magic || (actor->ground->flying && !actor->ground->computer_plays))
+        {
+            return std::nullopt;
+        }
+
+        return quick;
+    }
+
+    // Only a party member's turn may be played with its spells.
+    if (magic && (frenzied(*actor) || actor->numbers.morale >= non_player))
+    {
+        return std::nullopt;
+    }
+
+    return quick;
+}
+
 std::vector<rules::Command> Session::build_legal_commands() const
 {
     std::vector<rules::Command> commands;
@@ -7682,11 +7727,7 @@ std::vector<rules::Command> Session::build_legal_commands() const
     // a berserker does (EffBerserk).
     if (frenzied(*actor))
     {
-        rules::Command quick;
-        quick.revision = revision_;
-        quick.actor = actor_;
-        quick.verb = "quick";
-        commands.push_back(quick);
+        commands.push_back(own_ai_command(false).value());
         return commands;
     }
     for (const auto &cell : movement_reach(actor_))
@@ -7844,10 +7885,10 @@ std::vector<rules::Command> Session::build_legal_commands() const
     offer("delay");
     // Quick: the original's AI plays its turn (combat.pas, TurnOnAuto); a party
     // member's also with its spells, as with the party's Quick magic on.
-    offer("quick");
-    if (actor->numbers.morale < non_player)
+    commands.push_back(own_ai_command(false).value());
+    if (const auto with_spells = own_ai_command(true))
     {
-        offer("quick_magic");
+        commands.push_back(*with_spells);
     }
     // Turn, once a fight for one with cleric levels (combat.pas, CombatMenu).
     // Secret has no turning (its CombatMenu offers none).
@@ -7912,18 +7953,26 @@ std::vector<Cell> Session::movement_reach(EntityId id) const
 
 bool Session::submit(const rules::Command &command)
 {
-    const auto legal = legal_commands();
-    const bool offered =
-        std::any_of(legal.begin(), legal.end(),
-                    [&command](const rules::Command &c)
-                    {
-                        return c.revision == command.revision && c.actor == command.actor &&
-                               c.verb == command.verb && c.target == command.target &&
-                               c.item == command.item &&
-                               ((c.verb != "move" && c.verb != "flee" && c.verb != "aim" &&
-                                 c.verb != "launch" && c.verb != "land") ||
-                                c.destination == command.destination);
-                    });
+    const auto matches = [&command](const rules::Command &c)
+    {
+        return c.revision == command.revision && c.actor == command.actor &&
+               c.verb == command.verb && c.target == command.target && c.item == command.item &&
+               ((c.verb != "move" && c.verb != "flee" && c.verb != "aim" && c.verb != "launch" &&
+                 c.verb != "land") ||
+                c.destination == command.destination);
+    };
+    // A turn handed to the computer is checked without listing every command.
+    const bool offered = [&]
+    {
+        if (command.verb == "quick" || command.verb == "quick_magic")
+        {
+            const auto only = own_ai_command(command.verb == "quick_magic");
+            return only && matches(*only);
+        }
+
+        const auto legal = legal_commands();
+        return std::any_of(legal.begin(), legal.end(), matches);
+    }();
     if (!offered)
     {
         return false;

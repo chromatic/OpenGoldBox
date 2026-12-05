@@ -281,6 +281,10 @@ bool shows_spell(const CombatantView &unit, std::string_view label)
 Command choose_demo_command(const CombatSession &session, Searching searching,
                             Difficulty difficulty)
 {
+    if (const auto own_ai = session.own_ai_command(false))
+    {
+        return *own_ai;
+    }
     return choose_from(session.snapshot(), session.legal_commands(), searching, difficulty);
 }
 
@@ -2329,16 +2333,14 @@ std::vector<Command> without_spells(const rules::Snapshot &state, std::vector<Co
 Command choose_quick_command(const CombatSession &session, bool magic, Searching searching)
 {
     constexpr auto quick_difficulty = ai_tuning::quick_difficulty;
+    // Rules with an AI of their own (the original's Quick) play the turn by it,
+    // casting for a party member with Quick magic on.
+    if (const auto own_ai = session.own_ai_command(magic))
+    {
+        return *own_ai;
+    }
     if (magic)
     {
-        // The original's AI casts for a party member with Quick magic on.
-        const auto offered = session.legal_commands();
-        if (const auto own_ai =
-                std::ranges::find(offered, std::string_view("quick_magic"), &Command::verb);
-            own_ai != offered.end())
-        {
-            return *own_ai;
-        }
         return choose_demo_command(session, searching, quick_difficulty);
     }
     const auto state = session.snapshot();
