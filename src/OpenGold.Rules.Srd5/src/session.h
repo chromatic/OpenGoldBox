@@ -698,7 +698,7 @@ class Session final : public CombatSession
     [[nodiscard]] Definition equipped_definition(const Actor &a,
                                                  const std::vector<HeldItemView> &items,
                                                  unsigned selected = 0) const;
-    std::vector<LogEntry> log_;
+    rules::CombatLog log_;
     std::vector<Cell> path_;
     std::size_t path_index_{};
     std::vector<EntityId> reactors_;
@@ -800,7 +800,7 @@ class Session final : public CombatSession
         }
         if (log_.size() == 80)
         {
-            log_.erase(log_.begin());
+            log_.drop_oldest();
         }
         log_.push_back({std::move(english), std::move(message)});
     }

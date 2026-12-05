@@ -4,6 +4,7 @@
 // sets apart from their callers (Effective C++ Item 31), and it needs both the
 // combat and the character types, so splitting them would spare only about 10
 // of the 106 files that include this one (measured 2026-10-10).
+#include "opengold/combat_log.h"
 #include "opengold/message.h"
 #include "opengold/random_state.h"
 #include <chrono>
@@ -1119,15 +1120,6 @@ struct FreeMovement
     int remaining_feet{};
 };
 
-// One line of the combat log: the English text and the message the game
-// translates, kept together so a module cannot let them drift apart
-// (Effective C++ Item 18).
-struct LogEntry
-{
-    std::string english;
-    Message message;
-};
-
 struct Snapshot
 {
     Identity identity;
@@ -1137,7 +1129,7 @@ struct Snapshot
     Outcome outcome{};
     Battlefield battlefield;
     std::vector<CombatantView> combatants; // Initiative order.
-    std::vector<LogEntry> log_entries;     // Oldest first.
+    CombatLog log_entries;                 // Oldest first.
     bool reaction_pending{};
     // Spells whose aiming was cancelled this turn. The computer does not choose them
     // again this turn, which it would without end when it can never aim them.
