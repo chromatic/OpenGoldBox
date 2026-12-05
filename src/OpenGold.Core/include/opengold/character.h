@@ -4,6 +4,7 @@
 #include "opengold/character_rules.h"
 #include "opengold/inventory.h"
 #include "opengold/rules.h"
+#include <memory>
 #include <span>
 
 namespace opengold
@@ -17,6 +18,11 @@ struct SpellChoiceEdit
     rules::SpellChoices choices;
     bool operator==(const SpellChoiceEdit &) const = default;
 };
+
+// A character's spell choices so far. A copy of the character shares them,
+// so a party copied at a checkpoint or a preview copies no history; a new
+// choice makes a new list.
+using SpellChoiceHistory = std::shared_ptr<const std::vector<SpellChoiceEdit>>;
 
 struct TrainingChoiceEdit
 {
@@ -120,9 +126,10 @@ class Character
         return training_edits_;
     }
 
-    [[nodiscard]] const auto &spell_edits() const noexcept
+    [[nodiscard]] const std::vector<SpellChoiceEdit> &spell_edits() const noexcept
     {
-        return spell_edits_;
+        static const std::vector<SpellChoiceEdit> none;
+        return spell_edits_ ? *spell_edits_ : none;
     }
 
     [[nodiscard]] const auto &advancements() const noexcept
@@ -136,7 +143,7 @@ class Character
     por::CharacterAppearance appearance_;
     Inventory inventory_;
     std::vector<rules::AdvancementChoice> advancements_;
-    std::vector<SpellChoiceEdit> spell_edits_;
+    SpellChoiceHistory spell_edits_;
     std::vector<TrainingChoiceEdit> training_edits_;
     std::vector<HallTraining> hall_training_;
 };
