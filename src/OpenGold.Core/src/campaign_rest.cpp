@@ -297,34 +297,40 @@ rules::SpellChoices CampaignParty::rest_to_memorize(MemberId id, const rules::Sp
     {
         return static_cast<std::uint64_t>(finishes[spell].count()) <= limit;
     };
-    auto next = state_;
     const auto rested = rest.rested_minutes;
     const auto needed =
         finishes.empty() ? 0 : std::min(static_cast<std::uint64_t>(finishes.back().count()), limit);
-    if (needed > rested)
-    {
-        const auto more = needed - rested;
-        elapse(next, std::chrono::minutes{more});
-        const auto days =
-            static_cast<unsigned>((rested + more) / day_minutes - rested / day_minutes);
-        for (const auto member_id : next.slots)
-        {
-            if (member_id)
-            {
-                auto &healing = member_in(next, member_id);
-                rules_->recover_days(healing.vitals, healing.character.sheet(), days);
-            }
-        }
-        next.spell_rest->rested_minutes += more;
-        next.spell_rest->completed_minutes = next.time_minutes;
-        next.spell_rest->completed_subminute_milliseconds = next.subminute_milliseconds;
-    }
     std::size_t scribed = 0;
     while (scribed < scribing.size() && done(scribed))
     {
         ++scribed;
     }
-    scribe_pending(member_in(next, id), scribed);
+    // A rest that is already long enough and scribes nothing changes nothing,
+    // so the party is copied only when it will.
+    if (needed > rested || scribed > 0)
+    {
+        auto next = state_;
+        if (needed > rested)
+        {
+            const auto more = needed - rested;
+            elapse(next, std::chrono::minutes{more});
+            const auto days =
+                static_cast<unsigned>((rested + more) / day_minutes - rested / day_minutes);
+            for (const auto member_id : next.slots)
+            {
+                if (member_id)
+                {
+                    auto &healing = member_in(next, member_id);
+                    rules_->recover_days(healing.vitals, healing.character.sheet(), days);
+                }
+            }
+            next.spell_rest->rested_minutes += more;
+            next.spell_rest->completed_minutes = next.time_minutes;
+            next.spell_rest->completed_subminute_milliseconds = next.subminute_milliseconds;
+        }
+        scribe_pending(member_in(next, id), scribed);
+        state_ = std::move(next);
+    }
     auto memorized = choices;
     if (memorized.prepared)
     {
@@ -343,7 +349,6 @@ rules::SpellChoices CampaignParty::rest_to_memorize(MemberId id, const rules::Sp
         }
         memorized.prepared = std::move(kept);
     }
-    state_ = std::move(next);
     return memorized;
 }
 
