@@ -14301,7 +14301,10 @@ bool walk_census(GoldBoxGame game, bool route, CurseProgress progress = CursePro
         std::cout << "Earned Champions winners are not supplied: set OPENGOLD_CHAMPIONS_WINNERS.\n";
         return true;
     }
-    auto session = opengold::load_campaign(folder, game);
+    // Loaded once. Each new start is a copy of the unplayed session, which
+    // shares its town: nothing changes a town once it is loaded.
+    const auto unplayed = opengold::load_campaign(folder, game);
+    auto session = unplayed.detached_copy();
     const auto optional_treasure_patrol = [&]
     {
         if (!earned_treasure)
@@ -21540,7 +21543,7 @@ bool walk_census(GoldBoxGame game, bool route, CurseProgress progress = CursePro
             ++phases["unreferenced native map parsed by census"];
             return false;
         }
-        session = opengold::load_campaign(folder, game);
+        session = unplayed.detached_copy();
         new_party();
         session.campaign_party(party);
         diagnosed = 0;
