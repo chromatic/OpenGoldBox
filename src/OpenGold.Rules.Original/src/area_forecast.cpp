@@ -470,15 +470,10 @@ class Session::Forecast
 
     void add_fate(Scenario &scenario, const Fighter &target, Fate fate)
     {
-        if (auto found = scenario.fates.find(target.id); found != scenario.fates.end())
-        {
-            found->second = std::make_shared<const Fate>(joined(*found->second, fate, cap_of(target)));
-            return;
-        }
-        scenario.fates.emplace(target.id, std::make_shared<const Fate>(std::move(fate)));
+        add_shared_fate(scenario, target, std::make_shared<const Fate>(std::move(fate)));
     }
 
-    // The same for a fate that was worked out once and is shared.
+    // A creature's fate in a scenario, joined with the one it already has there.
     void add_shared_fate(Scenario &scenario, const Fighter &target,
                          const std::shared_ptr<const Fate> &fate)
     {
