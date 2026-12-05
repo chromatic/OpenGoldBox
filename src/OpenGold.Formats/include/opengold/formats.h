@@ -151,6 +151,11 @@ struct ImageDecodeResult
 [[nodiscard]] ImageDecodeResult decode_ega_combat_icon(std::span<const std::uint8_t> dax,
                                                        std::uint8_t record_id,
                                                        std::uint8_t frame_index = 0);
+// Every frame of a combat icon record, in order; empty when the archive has no
+// such record or it is not one. A record is unpacked whole, so ask this way for
+// more than one of its frames.
+[[nodiscard]] std::vector<Image> decode_ega_combat_icons(std::span<const std::uint8_t> dax,
+                                                         std::uint8_t record_id);
 // The red, green and blue of an EGA color, 0 to 15, as the decoders draw it.
 [[nodiscard]] std::array<std::uint8_t, 3> ega_rgb(std::uint8_t index);
 
