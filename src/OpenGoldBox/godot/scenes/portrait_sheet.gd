@@ -29,6 +29,14 @@ func show_portraits(files: PackedStringArray, captions: PackedStringArray, selec
     queue_redraw()
 
 
+# Marks another portrait of the list already shown.
+func choose_portrait(selected: int, choosable: bool) -> void:
+    _selected = selected
+    enabled = choosable
+    _reveal.call_deferred()
+    queue_redraw()
+
+
 # Scrolls so the chosen portrait is in view.
 func _reveal() -> void:
     var scroll := get_parent() as ScrollContainer
