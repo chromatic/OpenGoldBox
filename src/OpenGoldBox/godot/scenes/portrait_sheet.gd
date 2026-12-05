@@ -77,6 +77,10 @@ func _process(_delta: float) -> void:
         # A file in the new art's folder, read as it is rather than imported.
         var image := Image.load_from_file(file)
         if image != null:
+            # Lanczos reads every source pixel under its kernel. Halving a large
+            # source first leaves it a quarter of them, with no visible difference.
+            if image.get_width() >= _cell() * 4:
+                image.shrink_x2()
             image.resize(_cell(), _cell(), Image.INTERPOLATE_LANCZOS)
         _thumbnails[file] = null if image == null else ImageTexture.create_from_image(image)
         made += 1
