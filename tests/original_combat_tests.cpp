@@ -1537,6 +1537,25 @@ void native_scrolls_after_class_changes()
     }
 }
 
+// A snapshot is the fight as it stood: later lines do not appear in it. The
+// lines themselves never change, so snapshots share them.
+void a_snapshot_keeps_its_log_and_shares_its_lines()
+{
+    auto fight = arrange({{"Fighter", rules::Side::party, {3, 3}, creature(50)},
+                          {"Kobold", rules::Side::opposition, {6, 3}, creature(50, 0)}},
+                         3);
+    auto &session = *fight.session;
+    until_turn_of(session, "Fighter");
+    const auto earlier = session.snapshot();
+    const auto lines = earlier.log_entries.size();
+    check(lines > 0 && session.submit(order(session, "guard")), "The fighter guards");
+    const auto later = session.snapshot();
+    check(earlier.log_entries.size() == lines && later.log_entries.size() > lines,
+          "An earlier snapshot keeps the log as it stood");
+    check(&earlier.log_entries.front() == &later.log_entries.front(),
+          "Snapshots share a line rather than copying it");
+}
+
 // A member of the party's side may strike its own side, which the original
 // asks first ("Attack Ally", cbtacts.pas CheckAttackAlly). Yes tells the
 // scripts the party attacked its own (Snapshot::allies_attacked, the cell
@@ -13189,6 +13208,7 @@ int main()
         native_scrolls_after_class_changes();
         a_drained_ranger_loses_the_arcane_scroll_menu();
         the_party_may_continue_the_battle();
+        a_snapshot_keeps_its_log_and_shares_its_lines();
         a_member_may_attack_an_ally();
         a_fighter_sweeps_level_0_enemies();
         pools_and_treasures_keep_ordinary_melee_targets();
