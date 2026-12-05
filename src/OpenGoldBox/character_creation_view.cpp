@@ -1658,7 +1658,9 @@ void CharacterCreationView::_process(double)
         {
             throw std::runtime_error(error_.utf8().get_data());
         }
-        if (++check_frames_ % 4 == 0)
+        const bool walking_portraits = creator_->step() == CreationStep::portrait &&
+                                       check_head_ < portraits_->entries().size();
+        if (++check_frames_ % 4 == 0 || walking_portraits)
         {
             check_run();
         }
