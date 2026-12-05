@@ -1659,8 +1659,8 @@ void CharacterCreationView::_process(double)
         {
             throw std::runtime_error(error_.utf8().get_data());
         }
-        const bool walking_portraits = creator_->step() == CreationStep::portrait &&
-                                       check_head_ < portraits_->entries().size();
+        const bool walking_portraits =
+            creator_->step() == CreationStep::portrait && check_head_ < portrait_walk_length();
         if (++check_frames_ % 4 == 0 || walking_portraits)
         {
             check_run();
@@ -1677,6 +1677,16 @@ void CharacterCreationView::_process(double)
         checking_ = false;
         get_tree()->quit(1);
     }
+}
+
+std::size_t CharacterCreationView::portrait_walk_length() const
+{
+    // Decoding every portrait takes most of a minute, so the character check
+    // takes the first few. opengold_godot_portrait_thumbnails covers each file,
+    // and --portrait-check steps through them all.
+    constexpr std::size_t sampled = 12;
+    const auto count = portraits_->entries().size();
+    return portrait_check_ ? count : std::min(sampled, count);
 }
 
 void CharacterCreationView::check_run()
@@ -1948,7 +1958,7 @@ void CharacterCreationView::check_run()
     };
     // The portrait picker is checked on its own page, after combat appearance.
     const bool on_portraits = creator_->step() == CreationStep::portrait;
-    if (on_portraits && check_head_ < portraits_->entries().size())
+    if (on_portraits && check_head_ < portrait_walk_length())
     {
         if (check_head_ == 0)
         {
@@ -1979,13 +1989,26 @@ void CharacterCreationView::check_run()
             }
             portrait_selected(0);
         }
-        const auto &p = portraits_->entries()[check_head_];
-        if (creator_->appearance().portrait != p.filename || images_[0]->get_width() != 1254)
+        const auto &entries = portraits_->entries();
+        const auto require_shown = [&](const PortraitCatalog::Portrait &p)
         {
-            throw std::runtime_error("Portrait navigation or full-resolution texture failed");
+            if (creator_->appearance().portrait != p.filename || images_[0]->get_width() != 1254)
+            {
+                throw std::runtime_error("Portrait navigation or full-resolution texture failed");
+            }
+        };
+        require_shown(entries[check_head_]);
+        if (++check_head_ < portrait_walk_length())
+        {
+            portrait_part(1);
+            return;
         }
-        ++check_head_;
+        // The list's ends meet: back from the first is the last, and on again.
+        portrait_selected(0);
+        portrait_part(-1);
+        require_shown(entries.back());
         portrait_part(1);
+        require_shown(entries.front());
         return;
     }
     if (on_portraits && check_default_ == 0)

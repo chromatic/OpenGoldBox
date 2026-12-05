@@ -354,7 +354,7 @@ OPENGOLD_GAME_DIR=/path/to/POOLRAD godot --headless --path src/OpenGoldBox/godot
 ```
 
 The full `--character-check` exercises choices, rolling, swaps, background
-bonuses, HP, name entry, all catalog portraits, combined optional filters,
+bonuses, HP, name entry, a sample of the portraits, combined optional filters,
 race/gender defaults, all twelve
 colors, sheet review and restart. Each
 palette click checks the preview texture pixels against the composed icon and

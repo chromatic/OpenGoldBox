@@ -161,6 +161,8 @@ class CharacterCreationView : public godot::Control
     void color_selected(int bank, int part);
     void palette_selected(int index);
     void check_run();
+    // How many portraits the check steps through from the first.
+    [[nodiscard]] std::size_t portrait_walk_length() const;
     void capture(const char *name);
     // The Buck Rogers games' pages (buck_rogers_creation_pages.cpp): the
     // character is its record, the roll shows its seven abilities, and the
