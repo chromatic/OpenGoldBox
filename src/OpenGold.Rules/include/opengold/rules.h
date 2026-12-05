@@ -1320,16 +1320,29 @@ struct AreaSpellJudgement
     double score{};
 };
 
+// What one creature adds to the verdict on an aim (judge_area_spell), which
+// does not depend on the others the aim reaches: an ally the spell would
+// likely slay rules the aim out, one badly hurt lets it pass only if every
+// enemy likely goes down, and the rest is weighed as gain and cost.
+struct AreaCreatureTerms
+{
+    bool slain{}, badly_hurt{};
+    double gain{}, cost{};
+};
+
+[[nodiscard]] AreaCreatureTerms judge_area_creature(const CreatureOutlook &creature,
+                                                    const AreaSpellLimits &limits);
+
+// The verdict on an aim that rules out no member and hurts none badly, from
+// the gain and cost its creatures add up to.
+[[nodiscard]] AreaSpellJudgement unhurt_area_judgement(double gain, double cost) noexcept;
+
 // Whether a computer-run party member casts an area spell aimed so, and how
 // well that aim ranks (docs/ORIGINAL-RULES.md, Party area spells): no member
 // may go down with death_limit's chance or more; a member badly hurt allows
 // it only if every enemy likely goes down; lighter harm only if the enemies'
 // loss outweighs the party's, weighed by party_weight; with no member caught,
 // any gain does.
-// Whether the spell would likely slay this ally, which judge_area_spell
-// judges at once, whatever else the aim reaches.
-[[nodiscard]] bool ally_would_be_slain(const CreatureOutlook &ally, const AreaSpellLimits &limits);
-
 [[nodiscard]] AreaSpellJudgement judge_area_spell(const AreaOutlook &outlook,
                                                   const AreaSpellLimits &limits);
 // Whether the aim judged `first` is better than the one judged `second`.
