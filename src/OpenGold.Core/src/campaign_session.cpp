@@ -15,6 +15,7 @@
 
 #include <algorithm>
 #include <array>
+#include <iterator>
 #include <map>
 #include <mutex>
 #include <optional>
@@ -250,15 +251,12 @@ void add_wilderness_art(const std::filesystem::path &folder, por::PhlanResources
     for (const auto &[name, frames] : banks)
     {
         const auto archive = por::detail::read_archive(por::detail::resolve_archive(folder, name));
-        for (unsigned frame = 0; frame < frames; ++frame)
+        auto art = decode_ega_combat_icons(archive, 1);
+        if (art.size() < frames)
         {
-            auto art = decode_ega_combat_icon(archive, 1, static_cast<std::uint8_t>(frame));
-            if (!art)
-            {
-                throw EclError(std::string("Invalid wilderness battlefield tile in ") + name);
-            }
-            root.wilderness_art.push_back(std::move(art.image));
+            throw EclError(std::string("Invalid wilderness battlefield tile in ") + name);
         }
+        std::move(art.begin(), art.begin() + frames, std::back_inserter(root.wilderness_art));
     }
 }
 
@@ -1016,10 +1014,8 @@ por::RolfTourSession load_later_campaign(const std::filesystem::path &folder, Go
         for (std::size_t at = 0; at < rgba.size(); at += 4)
         {
             const bool background =
-                death_knights ? rgba[at] == 255 && rgba[at + 1] == 85 &&
-                                    rgba[at + 2] == 255
-                              : rgba[at] == 0 && rgba[at + 1] == 0 &&
-                                    rgba[at + 2] == 0;
+                death_knights ? rgba[at] == 255 && rgba[at + 1] == 85 && rgba[at + 2] == 255
+                              : rgba[at] == 0 && rgba[at + 1] == 0 && rgba[at + 2] == 0;
             if (background)
             {
                 rgba[at + 3] = 0;

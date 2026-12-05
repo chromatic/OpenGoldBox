@@ -124,6 +124,22 @@ void decode_tests()
     check(!opengold::decode_ega_combat_icon(cpic, 4, 1), "Absent combat icon frame rejects");
     cpic.pop_back();
     check(!opengold::decode_ega_combat_icon(cpic, 4), "Truncated combat icon rejects");
+    check(opengold::decode_ega_combat_icons(cpic, 4).empty(), "Truncated record has no frames");
+
+    std::vector<std::uint8_t> poses{9, 0, 4, 0, 0, 0, 0, 33, 0, 34, 0, 32};
+    poses.resize(12 + 33, 0);
+    poses[12] = 1;
+    poses[14] = 2;
+    poses[20] = 2;
+    poses[29] = 0x08;
+    poses[37] = 0xd1;
+    const auto both = opengold::decode_ega_combat_icons(poses, 4);
+    check(both.size() == 2 &&
+              both[0].rgba == opengold::decode_ega_combat_icon(poses, 4, 0).image.rgba &&
+              both[1].rgba == opengold::decode_ega_combat_icon(poses, 4, 1).image.rgba &&
+              both[0].rgba != both[1].rgba,
+          "A record's frames decode together as they do one at a time");
+    check(opengold::decode_ega_combat_icons(poses, 5).empty(), "Absent record has no frames");
 
     if (const auto game_dir =
             opengold::test::installed_game_folder(opengold::GoldBoxGame::pool_of_radiance);

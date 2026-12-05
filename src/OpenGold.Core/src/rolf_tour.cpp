@@ -449,16 +449,12 @@ RolfTourSession RolfTourSession::load(const std::filesystem::path &directory,
         const auto tile_archive = read_archive(resolve_archive(directory, "SQRPACI.DAX"));
         for (std::uint8_t set = 1; set <= 2; ++set)
         {
-            for (unsigned frame = 0; frame < 128; ++frame)
+            auto tiles = decode_ega_combat_icons(tile_archive, set);
+            if (tiles.size() < 128)
             {
-                auto tile =
-                    decode_ega_combat_icon(tile_archive, set, static_cast<std::uint8_t>(frame));
-                if (!tile)
-                {
-                    throw EclError("Invalid overland tile " + std::to_string(frame));
-                }
-                town->overland_tiles.push_back(std::move(tile.image));
+                throw EclError("Invalid overland tile " + std::to_string(tiles.size()));
             }
+            std::move(tiles.begin(), tiles.begin() + 128, std::back_inserter(town->overland_tiles));
         }
         auto icon =
             decode_ega_combat_icon(read_archive(resolve_archive(directory, "ICON.DAX")), 0, 0);
@@ -471,14 +467,14 @@ RolfTourSession RolfTourSession::load(const std::filesystem::path &directory,
                    debris = read_archive(resolve_archive(directory, "RANDCOM.DAX"));
         for (const auto &[set, frames] : {std::pair{&wild, 34u}, std::pair{&debris, 6u}})
         {
+            auto art = decode_ega_combat_icons(*set, 1);
             for (unsigned frame = 0; frame < frames; ++frame)
             {
-                auto art = decode_ega_combat_icon(*set, 1, static_cast<std::uint8_t>(frame));
-                if (!art || art.image.width != 24 || art.image.height != 24)
+                if (frame >= art.size() || art[frame].width != 24 || art[frame].height != 24)
                 {
                     throw EclError("Invalid wilderness battlefield tile " + std::to_string(frame));
                 }
-                town->wilderness_art.push_back(std::move(art.image));
+                town->wilderness_art.push_back(std::move(art[frame]));
             }
         }
         town->healed_overland_tiles = healed_overland_tiles(*overland, town->overland_tiles);
@@ -605,14 +601,15 @@ RolfTourSession RolfTourSession::load(const std::filesystem::path &directory,
     const auto creatures = CreatureCatalog::load(directory);
     const auto dungeon = read_archive(resolve_archive(directory, "DUNGCOM.DAX"));
     std::vector<Image> terrain_art;
+    auto dungeon_tiles = decode_ega_combat_icons(dungeon, 1);
     for (unsigned tile = 0; tile < 25; ++tile)
     {
-        auto image = decode_ega_combat_icon(dungeon, 1, static_cast<std::uint8_t>(tile));
-        if (!image || image.image.width != 24 || image.image.height != 24)
+        if (tile >= dungeon_tiles.size() || dungeon_tiles[tile].width != 24 ||
+            dungeon_tiles[tile].height != 24)
         {
             throw EclError("Invalid dungeon tactical tile");
         }
-        terrain_art.push_back(std::move(image.image));
+        terrain_art.push_back(std::move(dungeon_tiles[tile]));
     }
     for (const auto &area : areas)
     {
