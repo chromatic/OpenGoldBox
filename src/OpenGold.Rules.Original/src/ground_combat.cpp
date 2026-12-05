@@ -985,7 +985,7 @@ std::vector<rules::Command> Session::ground_commands(const Fighter &actor) const
     const auto &types = g.gear.types;
     if (g.computer_plays)
     {
-        add("quick");
+        commands.push_back(own_ai_command(false).value());
         return commands;
     }
     const auto open = [this, &actor](Cell cell)
@@ -1073,7 +1073,7 @@ std::vector<rules::Command> Session::ground_commands(const Fighter &actor) const
         }
     }
     add("delay");
-    add("quick");
+    commands.push_back(own_ai_command(false).value());
     if (actor.half_moves >= 2)
     {
         for (const auto step : off_field_steps(actor))

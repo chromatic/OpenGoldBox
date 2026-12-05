@@ -1149,6 +1149,38 @@ void a_snapshot_keeps_its_log_and_shares_its_lines()
           "Snapshots share a line rather than copying it");
 }
 
+// The command that hands a turn to the computer is the one the full list
+// holds, whoever's turn it is.
+void the_computers_turn_needs_no_list()
+{
+    auto fight = arrange({{"Fighter", rules::Side::party, {3, 3}, creature(50)},
+                          {"Companion", rules::Side::party, {3, 4}, creature(50)},
+                          {"Kobold", rules::Side::opposition, {6, 3}, creature(50, 0)}},
+                         3);
+    auto &session = *fight.session;
+    for (unsigned turn = 0; turn < 40 && session.snapshot().outcome == rules::Outcome::ongoing;
+         ++turn)
+    {
+        const auto listed = session.legal_commands();
+        for (const bool magic : {false, true})
+        {
+            const auto verb = std::string_view(magic ? "quick_magic" : "quick");
+            const auto in_list = std::ranges::find(listed, verb, &rules::Command::verb);
+            const auto alone = session.own_ai_command(magic);
+            check(alone.has_value() == (in_list != listed.end()),
+                  "The computer's turn is offered alone just when the list offers it");
+            check(!alone ||
+                      (alone->revision == in_list->revision && alone->actor == in_list->actor &&
+                       alone->item == in_list->item && alone->label == in_list->label),
+                  "It is the same command");
+        }
+
+        const auto quick = session.own_ai_command(false);
+        check(quick && session.submit(*quick), "The computer plays the turn");
+        check(!session.submit(*quick), "A command from an earlier state is refused");
+    }
+}
+
 // A member of the party's side may strike its own side, which the original
 // asks first ("Attack Ally", cbtacts.pas CheckAttackAlly). Yes tells the
 // scripts the party attacked its own (Snapshot::allies_attacked, the cell
@@ -10530,6 +10562,7 @@ int main()
         curse_scrolls_need_a_caster();
         the_party_may_continue_the_battle();
         a_snapshot_keeps_its_log_and_shares_its_lines();
+        the_computers_turn_needs_no_list();
         a_member_may_attack_an_ally();
         a_fighter_sweeps_level_0_enemies();
         bandage_needs_a_neighbor();
