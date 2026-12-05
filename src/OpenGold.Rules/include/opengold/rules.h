@@ -1326,6 +1326,10 @@ struct AreaSpellJudgement
 // it only if every enemy likely goes down; lighter harm only if the enemies'
 // loss outweighs the party's, weighed by party_weight; with no member caught,
 // any gain does.
+// Whether the spell would likely slay this ally, which judge_area_spell
+// judges at once, whatever else the aim reaches.
+[[nodiscard]] bool ally_would_be_slain(const CreatureOutlook &ally, const AreaSpellLimits &limits);
+
 [[nodiscard]] AreaSpellJudgement judge_area_spell(const AreaOutlook &outlook,
                                                   const AreaSpellLimits &limits);
 // Whether the aim judged `first` is better than the one judged `second`.

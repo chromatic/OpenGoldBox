@@ -62,6 +62,11 @@ class Session::Forecast
             {
                 continue;
             }
+            // Such a reach is judged at once to hold no aim, so it is not weighed.
+            if (reaches_a_slain_ally(reach, limits))
+            {
+                continue;
+            }
             auto [found, unjudged] = judged.try_emplace(reach.key());
             if (unjudged)
             {
@@ -158,6 +163,55 @@ class Session::Forecast
         std::map<EntityId, std::vector<std::shared_ptr<const Fate>>> fates;
     };
 
+    // Whether a spell of damage rolled once for all slays an ally the aim
+    // reaches once: the verdict judge_area_spell gives alone, which does not
+    // depend on the aim or on the others it reaches.
+    [[nodiscard]] bool reaches_a_slain_ally(const Reach &reach,
+                                            const rules::AreaSpellLimits &limits)
+    {
+        if (!rolls_damage_once(number_))
+        {
+            return false;
+        }
+        return std::ranges::any_of(
+            reach.hits,
+            [&](const Hit &hit)
+            {
+                return std::ranges::count(reach.hits, hit.id, &Hit::id) == 1 &&
+                       slays_ally(reach, hit.id, limits);
+            });
+    }
+
+    // The spells whose damage is rolled once for all they reach (damage_scenarios).
+    [[nodiscard]] static bool rolls_damage_once(int number) noexcept
+    {
+        return number == 47 || number == 64 || number == 187 || number == 192 || number == 198 ||
+               number == 315;
+    }
+
+    // Whether the spell would likely slay this creature, if it is an ally,
+    // reached by itself.
+    [[nodiscard]] bool slays_ally(const Reach &reach, EntityId id,
+                                  const rules::AreaSpellLimits &limits)
+    {
+        if (const auto found = slays_ally_.find(id); found != slays_ally_.end())
+        {
+            return found->second;
+        }
+        const auto &target = fighter(id);
+        const auto &cases = damage_cases();
+        const auto &fates = damage_fates(target);
+        std::vector<Scenario> alone;
+        for (std::size_t n = 0; n < cases.rolls.size(); ++n)
+        {
+            alone.push_back(Scenario{cases.rolls[n].chance, {{id, fates[n]}}});
+        }
+        const auto outlook = summed(Reach{reach.aim, {{id, burst_way}}, {}}, alone);
+        const bool slain = outlook.creatures.front().ally &&
+                           rules::ally_would_be_slain(outlook.creatures.front(), limits);
+        return slays_ally_.emplace(id, slain).first->second;
+    }
+
     static constexpr int burst_way = 0, bolt_way = 1, mark_way = 2, meteor_path_way = 3,
                          meteor_burst_way = 4;
 
@@ -170,6 +224,7 @@ class Session::Forecast
     std::map<EntityId, Known> known_;
     std::map<std::tuple<EntityId, int, bool, int, int, int, int>, std::vector<double>> harm_;
     std::optional<DamageCases> damage_cases_;
+    std::map<EntityId, bool> slays_ally_;
 
     // The side a creature fights for at heart: a charmed one its own.
     [[nodiscard]] bool is_ally(const Fighter &f) const
