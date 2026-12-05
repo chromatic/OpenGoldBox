@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scenes/large_text_form.gd" id="large_text"]
 
 [node name="LevelUpLab" type="LevelUpLabView"]
+auto_translate_mode = 2
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
