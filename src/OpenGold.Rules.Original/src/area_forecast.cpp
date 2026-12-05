@@ -62,17 +62,18 @@ class Session::Forecast
             {
                 continue;
             }
-            // Such a reach is judged at once to hold no aim, so it is not weighed.
-            if (reaches_a_slain_ally(reach, limits))
+            auto verdict = quick_judgement(reach, limits);
+            if (!verdict)
             {
-                continue;
+                auto [found, unjudged] = judged.try_emplace(reach.key());
+                if (unjudged)
+                {
+                    found->second =
+                        rules::judge_area_spell(summed(reach, scenarios(reach)), limits);
+                }
+                verdict = found->second;
             }
-            auto [found, unjudged] = judged.try_emplace(reach.key());
-            if (unjudged)
-            {
-                found->second = rules::judge_area_spell(summed(reach, scenarios(reach)), limits);
-            }
-            const auto &judgement = found->second;
+            const auto &judgement = *verdict;
             if (judgement.cast && (!best || rules::better_area_aim(judgement, best_judgement)))
             {
                 best = aim;
@@ -163,25 +164,6 @@ class Session::Forecast
         std::map<EntityId, std::vector<std::shared_ptr<const Fate>>> fates;
     };
 
-    // Whether a spell of damage rolled once for all slays an ally the aim
-    // reaches once: the verdict judge_area_spell gives alone, which does not
-    // depend on the aim or on the others it reaches.
-    [[nodiscard]] bool reaches_a_slain_ally(const Reach &reach,
-                                            const rules::AreaSpellLimits &limits)
-    {
-        if (!rolls_damage_once(number_))
-        {
-            return false;
-        }
-        return std::ranges::any_of(
-            reach.hits,
-            [&](const Hit &hit)
-            {
-                return std::ranges::count(reach.hits, hit.id, &Hit::id) == 1 &&
-                       slays_ally(reach, hit.id, limits);
-            });
-    }
-
     // The spells whose damage is rolled once for all they reach (damage_scenarios).
     [[nodiscard]] static bool rolls_damage_once(int number) noexcept
     {
@@ -189,27 +171,85 @@ class Session::Forecast
                number == 315;
     }
 
-    // Whether the spell would likely slay this creature, if it is an ally,
-    // reached by itself.
-    [[nodiscard]] bool slays_ally(const Reach &reach, EntityId id,
-                                  const rules::AreaSpellLimits &limits)
+    // What one creature an aim reaches adds to the verdict on it, which does
+    // not depend on the others it reaches, worked out once.
+    [[nodiscard]] const rules::AreaCreatureTerms &
+    creature_terms(const Reach &reach, EntityId id, bool downed, const rules::AreaSpellLimits &limits)
     {
-        if (const auto found = slays_ally_.find(id); found != slays_ally_.end())
+        const auto key = std::pair{id, downed};
+        if (const auto found = terms_.find(key); found != terms_.end())
         {
             return found->second;
         }
-        const auto &target = fighter(id);
-        const auto &cases = damage_cases();
-        const auto &fates = damage_fates(target);
-        std::vector<Scenario> alone;
-        for (std::size_t n = 0; n < cases.rolls.size(); ++n)
+        rules::AreaOutlook alone;
+        if (downed)
         {
-            alone.push_back(Scenario{cases.rolls[n].chance, {{id, fates[n]}}});
+            alone = summed(Reach{reach.aim, {}, {id}}, {});
         }
-        const auto outlook = summed(Reach{reach.aim, {{id, burst_way}}, {}}, alone);
-        const bool slain = outlook.creatures.front().ally &&
-                           rules::ally_would_be_slain(outlook.creatures.front(), limits);
-        return slays_ally_.emplace(id, slain).first->second;
+        else
+        {
+            const auto &cases = damage_cases();
+            const auto &fates = damage_fates(fighter(id));
+            std::vector<Scenario> scenarios;
+            for (std::size_t way = 0; way < cases.rolls.size(); ++way)
+            {
+                scenarios.push_back(Scenario{cases.rolls[way].chance, {{id, fates[way]}}});
+            }
+            alone = summed(Reach{reach.aim, {{id, burst_way}}, {}}, scenarios);
+        }
+        return terms_.emplace(key, rules::judge_area_creature(alone.creatures.front(), limits))
+            .first->second;
+    }
+
+    // The verdict on an aim of a spell of damage rolled once for all, from the
+    // creatures' own terms, with no outlook built. None when that does not
+    // settle it: a creature the aim reaches twice (its fates join), or a member
+    // badly hurt, which the chance every enemy goes down decides.
+    [[nodiscard]] std::optional<rules::AreaSpellJudgement>
+    quick_judgement(const Reach &reach, const rules::AreaSpellLimits &limits)
+    {
+        if (!rolls_damage_once(number_))
+        {
+            return std::nullopt;
+        }
+        for (std::size_t n = 0; n < reach.hits.size(); ++n)
+        {
+            if (std::ranges::count(reach.hits, reach.hits[n].id, &Hit::id) != 1)
+            {
+                return std::nullopt;
+            }
+        }
+        double gain = 0, cost = 0;
+        bool badly_hurt = false;
+        const auto add = [&](const rules::AreaCreatureTerms &terms)
+        {
+            gain += terms.gain;
+            cost += terms.cost;
+            badly_hurt = badly_hurt || terms.badly_hurt;
+        };
+        for (const auto &hit : reach.hits)
+        {
+            const auto &terms = creature_terms(reach, hit.id, false, limits);
+            if (terms.slain)
+            {
+                return rules::AreaSpellJudgement{};
+            }
+            add(terms);
+        }
+        for (const auto id : reach.downed)
+        {
+            const auto &terms = creature_terms(reach, id, true, limits);
+            if (terms.slain)
+            {
+                return rules::AreaSpellJudgement{};
+            }
+            add(terms);
+        }
+        if (badly_hurt)
+        {
+            return std::nullopt;
+        }
+        return rules::unhurt_area_judgement(gain, cost);
     }
 
     static constexpr int burst_way = 0, bolt_way = 1, mark_way = 2, meteor_path_way = 3,
@@ -224,7 +264,7 @@ class Session::Forecast
     std::map<EntityId, Known> known_;
     std::map<std::tuple<EntityId, int, bool, int, int, int, int>, std::vector<double>> harm_;
     std::optional<DamageCases> damage_cases_;
-    std::map<EntityId, bool> slays_ally_;
+    std::map<std::pair<EntityId, bool>, rules::AreaCreatureTerms> terms_;
 
     // The side a creature fights for at heart: a charmed one its own.
     [[nodiscard]] bool is_ally(const Fighter &f) const
