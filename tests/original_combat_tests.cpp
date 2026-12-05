@@ -1149,6 +1149,9 @@ void a_member_may_attack_an_ally()
     const auto companion = view_of(session.snapshot(), "Companion").id;
     session.turn_against_party({companion});
     const auto turned = session.snapshot();
+    const auto strike = offered(session, "melee", "Companion");
+    check(strike && strike->revision == turned.revision,
+          "Commands offered after an ally turns belong to the fight as it now stands");
     check(turned.allies_attacked && view_of(turned, "Companion").side == rules::Side::opposition,
           "Attacking an ally turns the NPC against the party, and the scripts hear of it");
     check(fight.module->restore(session.save())->snapshot().allies_attacked,

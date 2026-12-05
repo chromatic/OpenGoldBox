@@ -711,12 +711,14 @@ class Session final : public rules::CombatSession
     void know_item_types(std::vector<por::ItemTemplate> types)
     {
         item_types_ = std::move(types);
+        legal_commands_.reset();
     }
 
     // A Buck Rogers game's item words, which name what the fight offers to ready.
     void know_item_words(std::vector<std::string> words)
     {
         item_words_ = std::move(words);
+        legal_commands_.reset();
     }
 
     [[nodiscard]] rules::Snapshot snapshot() const override;
@@ -731,12 +733,19 @@ class Session final : public rules::CombatSession
   private:
     Session() = default;
 
+    // The legal commands as the fight stands, built afresh.
+    [[nodiscard]] std::vector<rules::Command> build_legal_commands() const;
+
     rules::Identity identity_;
     rules::Battlefield board_;
     std::vector<Fighter> fighters_;
     RandomState random_;
     unsigned round_{};
     std::uint64_t revision_{1};
+    // One state's commands are asked for by whoever chooses and again by
+    // submit(). Empty once anything may have changed the fight. Nothing in the
+    // session asks for them while a command is being applied.
+    mutable std::optional<std::vector<rules::Command>> legal_commands_;
     EntityId actor_{};
     rules::Outcome outcome_{rules::Outcome::ongoing};
     std::vector<rules::LogEntry> log_;
