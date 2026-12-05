@@ -26,6 +26,7 @@
 [ext_resource type="PackedScene" path="res://scenes/original_portrait_parts.tscn" id="95_original_parts"]
 
 [node name="CharacterCreation" type="CharacterCreationView"]
+auto_translate_mode = 2
 texture_filter = 1
 layout_mode = 3
 anchors_preset = 15

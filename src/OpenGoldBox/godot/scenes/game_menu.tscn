@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [node name="GameMenu" type="GameMenuView"]
+auto_translate_mode = 2
 anchor_right = 1
 anchor_bottom = 1
 visible = false
