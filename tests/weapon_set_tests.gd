@@ -136,6 +136,9 @@ func run_checks() -> void:
     var f := FileAccess.open(path, FileAccess.WRITE); f.store_buffer(FileAccess.get_file_as_bytes(fixture)); f.close()
     root.gui_embed_subwindows = true
     TranslationServer.set_locale("en")
+    # Rendering in software takes far longer than the game's frames themselves.
+    # check_missiles draws the one frame it reads.
+    RenderingServer.render_loop_enabled = false
     # Each load rolls new dice, and some let the orcs down the party before they
     # have both hit and missed: as a player would, load the save and try again.
     var seen_all := false
