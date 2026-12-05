@@ -8075,6 +8075,16 @@ rules::Snapshot Session::snapshot() const
 
 std::vector<rules::Command> Session::legal_commands() const
 {
+    if (!legal_commands_)
+    {
+        legal_commands_ = build_legal_commands();
+    }
+
+    return *legal_commands_;
+}
+
+std::vector<rules::Command> Session::build_legal_commands() const
+{
     std::vector<rules::Command> commands;
     if (may_continue_battle())
     {
@@ -8398,6 +8408,9 @@ bool Session::submit(const rules::Command &command)
     {
         return false;
     }
+
+    legal_commands_.reset();
+
     if (command.verb == "continue_battle")
     {
         ++revision_;
@@ -8620,6 +8633,7 @@ void Session::turn_against_party(const std::vector<EntityId> &turning)
         }
     }
     ++revision_;
+    legal_commands_.reset();
 }
 
 namespace
