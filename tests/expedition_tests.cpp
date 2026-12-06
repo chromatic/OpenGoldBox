@@ -2406,6 +2406,22 @@ void use_shop_data(por::RolfTourSession &town)
                        earned_campaign ? ShopStock::original : ShopStock::modified);
 }
 
+// The town loaded from a game's folder with the repository's encounters and the
+// game's monsters. The folder does not change during a run, so it is loaded once
+// and kept pristine: a caller takes a detached copy, as decode_campaign does.
+const por::RolfTourSession &loaded_town_template(const std::filesystem::path &directory)
+{
+    static std::map<std::filesystem::path, por::RolfTourSession> towns;
+    auto found = towns.find(directory);
+    if (found == towns.end())
+    {
+        auto town =
+            por::RolfTourSession::load(directory, repository_encounters(), {}, game_monsters());
+        found = towns.emplace(directory, std::move(town)).first;
+    }
+    return found->second;
+}
+
 // Six created fighters with the new-character purse, after Rolf's tour, in a
 // town that uses data/shops and, unless told otherwise, data/monsters as the
 // game does.
@@ -2420,7 +2436,9 @@ Expedition create_party(const std::filesystem::path &directory,
         (void)party->add_pc(character(name, seed++));
         party->add_coins(Coin::gold, 250);
     }
-    auto town = por::RolfTourSession::load(directory, encounters, {}, std::move(monsters));
+    const bool game_data = monsters == game_monsters() && &encounters == &repository_encounters();
+    auto town = game_data ? loaded_town_template(directory).detached_copy()
+                          : por::RolfTourSession::load(directory, encounters, {}, std::move(monsters));
     use_shop_data(town);
     town.companion_rules(srd5::character_rules(), repository_companions());
     town.campaign_party(party);
@@ -3479,8 +3497,7 @@ Expedition load_expedition(const std::filesystem::path &save,
     const auto selected_rules = game_rules_of(saved_campaign_rules(bytes));
     auto party = new_campaign_party(selected_rules, rules_files());
     const auto creation = party->character_rules();
-    const auto base =
-        por::RolfTourSession::load(directory, repository_encounters(), {}, game_monsters());
+    const auto &base = loaded_town_template(directory);
     auto loaded = decode_campaign(bytes, *creation, party->rule_module(), assets, &base);
     if (fresh)
     {
