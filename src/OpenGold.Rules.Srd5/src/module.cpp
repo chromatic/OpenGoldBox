@@ -9,9 +9,11 @@
 #include <cctype>
 #include <chrono>
 #include <cmath>
+#include <functional>
 #include <iomanip>
 #include <iterator>
 #include <limits>
+#include <map>
 #include <mutex>
 #include <sstream>
 #include <stdexcept>
@@ -108,6 +110,27 @@ ExpectedAttack melee_attack(const Definition &d)
 // `off` rows and `switched` leave out ("ability" or "ability creature").
 Content read_content(std::string_view bytes, const std::set<std::string> &switched);
 
+// What a module works out from its content alone, kept apart from the module
+// so that the modules made from one content share it. A profile and a
+// definition are pure functions of the content, the sheet, and the gear.
+struct ProfileMemo
+{
+    mutable std::mutex definitions_mutex;
+    detail::ProfileDefinitions definitions;
+
+    // A profile with the sheet and gear it came from. The fingerprint only
+    // narrows the search: a match is the sheet itself, compared whole.
+    struct KeptProfile
+    {
+        CharacterSheet sheet;
+        std::vector<std::string> gear;
+        CharacterProfile profile;
+    };
+
+    mutable std::mutex profiles_mutex;
+    std::unordered_multimap<std::size_t, KeptProfile> profiles;
+};
+
 class Module final : public RulesModule, public RestResourceRules
 {
   public:
@@ -116,8 +139,9 @@ class Module final : public RulesModule, public RestResourceRules
         return this;
     }
 
-    Module(Content content, std::string bytes)
-        : content_(std::make_shared<const Content>(std::move(content))), bytes_(std::move(bytes))
+    Module(std::shared_ptr<const Content> content, std::shared_ptr<ProfileMemo> memo,
+           std::string bytes)
+        : content_(std::move(content)), bytes_(std::move(bytes)), memo_(std::move(memo))
     {
     }
 
@@ -128,6 +152,7 @@ class Module final : public RulesModule, public RestResourceRules
         content_ = std::make_shared<const Content>(
             read_content(bytes_, {std::make_move_iterator(abilities.begin()),
                                   std::make_move_iterator(abilities.end())}));
+        memo_ = std::make_shared<ProfileMemo>();
     }
 
     Identity identity() const override
@@ -4348,8 +4373,8 @@ class Module final : public RulesModule, public RestResourceRules
     {
         const auto fingerprint = profile_fingerprint(sheet, gear);
         {
-            const std::scoped_lock lock(profiles_mutex_);
-            const auto [first, last] = profiles_.equal_range(fingerprint);
+            const std::scoped_lock lock(memo_->profiles_mutex);
+            const auto [first, last] = memo_->profiles.equal_range(fingerprint);
             for (auto at = first; at != last; ++at)
             {
                 if (at->second.sheet == sheet &&
@@ -4360,13 +4385,13 @@ class Module final : public RulesModule, public RestResourceRules
             }
         }
         auto profile = build_character_profile(sheet, gear);
-        const std::scoped_lock lock(profiles_mutex_);
+        const std::scoped_lock lock(memo_->profiles_mutex);
         // A long game with many changes of gear keeps the cache bounded.
-        if (profiles_.size() >= max_kept_profiles)
+        if (memo_->profiles.size() >= max_kept_profiles)
         {
-            profiles_.clear();
+            memo_->profiles.clear();
         }
-        profiles_.emplace(fingerprint, KeptProfile{sheet, {gear.begin(), gear.end()}, profile});
+        memo_->profiles.emplace(fingerprint, ProfileMemo::KeptProfile{sheet, {gear.begin(), gear.end()}, profile});
         return profile;
     }
 
@@ -4967,23 +4992,12 @@ class Module final : public RulesModule, public RestResourceRules
   private:
     std::shared_ptr<const Content> content_;
     std::string bytes_;
-    // Outside combat the same few profiles are parsed again for every question
-    // about a character and every step of the clock.
-    mutable std::mutex definitions_mutex_;
-    mutable detail::ProfileDefinitions definitions_;
-
-    // A profile with the sheet and gear it came from. The fingerprint only
-    // narrows the search: a match is the sheet itself, compared whole.
-    struct KeptProfile
-    {
-        CharacterSheet sheet;
-        std::vector<std::string> gear;
-        CharacterProfile profile;
-    };
-
+    // What is worked out from the content alone: outside combat the same few
+    // profiles are parsed again for every question about a character and every
+    // step of the clock, and a game makes a module again for each save it
+    // restores. Modules made from the same content share it.
+    std::shared_ptr<ProfileMemo> memo_;
     static constexpr std::size_t max_kept_profiles = 512;
-    mutable std::mutex profiles_mutex_;
-    mutable std::unordered_multimap<std::size_t, KeptProfile> profiles_;
 
     [[nodiscard]] static std::size_t profile_fingerprint(const CharacterSheet &sheet,
                                                          std::span<const std::string> gear)
@@ -5008,8 +5022,8 @@ class Module final : public RulesModule, public RestResourceRules
     // parse is not kept, so it is rejected every time.
     [[nodiscard]] Definition definition_of(std::string_view profile) const
     {
-        const std::scoped_lock lock(definitions_mutex_);
-        return definitions_.of(profile);
+        const std::scoped_lock lock(memo_->definitions_mutex);
+        return memo_->definitions.of(profile);
     }
 
     // The Weapon Mastery kinds learned after level 1, through the sheet's level.
@@ -5148,7 +5162,30 @@ class Module final : public RulesModule, public RestResourceRules
 
 std::unique_ptr<RulesModule> make_module(std::string_view content_bytes)
 {
-    return std::make_unique<Module>(read_content(content_bytes, {}), std::string(content_bytes));
+    // A game loads its rules again for each campaign it starts, restores, or
+    // checks. The content is read-only (a module that switches abilities off
+    // reads its own), so modules made from the same bytes share one reading.
+    struct Read
+    {
+        std::shared_ptr<const Content> content;
+        std::shared_ptr<ProfileMemo> memo;
+    };
+
+    static std::mutex guard;
+    static std::map<std::string, Read, std::less<>> reads;
+    {
+        const std::scoped_lock lock(guard);
+        if (const auto found = reads.find(content_bytes); found != reads.end())
+        {
+            return std::make_unique<Module>(found->second.content, found->second.memo,
+                                            std::string(content_bytes));
+        }
+    }
+    Read read{std::make_shared<const Content>(read_content(content_bytes, {})),
+              std::make_shared<ProfileMemo>()};
+    const std::scoped_lock lock(guard);
+    const auto &kept = reads.emplace(std::string(content_bytes), std::move(read)).first->second;
+    return std::make_unique<Module>(kept.content, kept.memo, std::string(content_bytes));
 }
 
 } // namespace opengold::srd5::detail
