@@ -711,14 +711,14 @@ class Session final : public rules::CombatSession
     void know_item_types(std::vector<por::ItemTemplate> types)
     {
         item_types_ = std::move(types);
-        legal_commands_.reset();
+        state_changed();
     }
 
     // A Buck Rogers game's item words, which name what the fight offers to ready.
     void know_item_words(std::vector<std::string> words)
     {
         item_words_ = std::move(words);
-        legal_commands_.reset();
+        state_changed();
     }
 
     [[nodiscard]] rules::Snapshot snapshot() const override;
@@ -736,6 +736,15 @@ class Session final : public rules::CombatSession
 
     // The legal commands as the fight stands, built afresh.
     [[nodiscard]] std::vector<rules::Command> build_legal_commands() const;
+    // The snapshot as the fight stands, built afresh.
+    [[nodiscard]] rules::Snapshot build_snapshot() const;
+
+    // Whatever was worked out about the fight's last state no longer holds.
+    void state_changed() noexcept
+    {
+        legal_commands_.reset();
+        snapshot_.reset();
+    }
 
     rules::Identity identity_;
     rules::Battlefield board_;
@@ -747,6 +756,9 @@ class Session final : public rules::CombatSession
     // submit(). Empty once anything may have changed the fight. Nothing in the
     // session asks for them while a command is being applied.
     mutable std::optional<std::vector<rules::Command>> legal_commands_;
+    // The same holds for the snapshot, which the game takes after every
+    // command, more than once.
+    mutable std::optional<rules::Snapshot> snapshot_;
     EntityId actor_{};
     rules::Outcome outcome_{rules::Outcome::ongoing};
     rules::CombatLog log_;
