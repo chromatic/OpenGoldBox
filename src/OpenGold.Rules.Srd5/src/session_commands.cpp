@@ -90,6 +90,16 @@ std::vector<Command> Session::build_legal_commands() const
 
 std::vector<Command> Session::offered_commands() const
 {
+    // Kept for this list only: the fight does not change while it is built.
+    spell_bases_.emplace();
+    const struct DropSpellBases
+    {
+        std::optional<std::vector<CasterSpellBases>> &bases;
+        ~DropSpellBases()
+        {
+            bases.reset();
+        }
+    } drop_spell_bases{spell_bases_};
     std::vector<Command> commands;
     if (outcome_ != Outcome::ongoing)
     {

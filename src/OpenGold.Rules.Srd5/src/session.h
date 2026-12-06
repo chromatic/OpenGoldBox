@@ -468,6 +468,33 @@ class Session final : public CombatSession
     // The snapshot is asked for after every command, more than once. Kept and
     // dropped like legal_commands_.
     mutable std::optional<Snapshot> snapshot_;
+
+    // What a caster alone decides about each spell it may offer, in one pass
+    // of the commands: the same for every creature it aims at, so worked out
+    // once per caster. Kept only while offered_commands() builds the list.
+    struct SpellOfferBasis
+    {
+        const SpellDef *spell{};
+        const MagicItem *item{};
+        std::optional<ScrollEntry> scroll;
+        std::optional<std::size_t> innate;
+        bool intervene{}, arcanum{}, usual{}, natural{}, as_bonus{}, drink{}, item_ready{},
+            scroll_ready{};
+    };
+
+    using SpellOfferBases = std::vector<SpellOfferBasis>;
+
+    struct CasterSpellBases
+    {
+        EntityId actor{};
+        bool bonus_pass{};
+        std::shared_ptr<const SpellOfferBases> bases;
+    };
+
+    mutable std::optional<std::vector<CasterSpellBases>> spell_bases_;
+    [[nodiscard]] SpellOfferBases build_spell_offer_bases(const Actor &a, bool bonus_pass) const;
+    [[nodiscard]] std::shared_ptr<const SpellOfferBases> spell_offer_bases(const Actor &a,
+                                                                           bool bonus_pass) const;
     bool applying_command_{};
 
     // Whatever was worked out about the fight's last state no longer holds.
