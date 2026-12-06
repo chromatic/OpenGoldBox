@@ -23,11 +23,13 @@
 #include <functional>
 #include <limits>
 #include <map>
+#include <mutex>
 #include <optional>
 #include <ranges>
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <unordered_map>
 #include <utility>
 
 // The original rules as the rules module the game's fights and party run
@@ -932,12 +934,29 @@ class OriginalModule final : public RulesModule
                                 std::string_view spell) const override;
 
   private:
+    // The profile as the sheet and gear give it, worked out afresh.
+    [[nodiscard]] CharacterProfile build_character_profile(const CharacterSheet &,
+                                                           std::span<const std::string>) const;
     // An item of this game, by its key: its record and its type.
     [[nodiscard]] CarriedItem item_for(std::string_view key) const;
     // The gear, every item readied.
     [[nodiscard]] std::vector<CarriedItem> readied(std::span<const std::string> gear) const;
 
     Content content_;
+
+    // A profile with the sheet and gear it came from. The fingerprint only
+    // narrows the search: a match is the sheet itself, compared whole.
+    struct KeptProfile
+    {
+        CharacterSheet sheet;
+        std::vector<std::string> gear;
+        CharacterProfile profile;
+    };
+
+    static constexpr std::size_t max_kept_profiles = 512;
+    mutable std::mutex profiles_mutex_;
+    mutable std::unordered_multimap<std::size_t, KeptProfile> profiles_;
+
     // Pools of Darkness's gazes are played in later fights (the game's option).
     bool gazes_played_{};
     // A Ring of Wizardry taken off forgets the spells past the slots it
@@ -962,8 +981,58 @@ std::unique_ptr<CombatSession> OriginalModule::restore(std::string_view checkpoi
     return detail::restore_session(identity(), checkpoint, content_, gazes_played_);
 }
 
+namespace
+{
+std::size_t profile_fingerprint(const CharacterSheet &sheet, std::span<const std::string> gear)
+{
+    const std::hash<std::string> hash_text;
+    auto fingerprint = hash_text(sheet.name);
+    const auto mix = [&fingerprint](std::size_t value)
+    {
+        fingerprint ^= value + 0x9e3779b97f4a7c15ULL + (fingerprint << 6) + (fingerprint >> 2);
+    };
+    mix(static_cast<std::size_t>(sheet.level));
+    mix(static_cast<std::size_t>(sheet.hit_points));
+    mix(sheet.grants.size());
+    for (const auto &item : gear)
+    {
+        mix(hash_text(item));
+    }
+    return fingerprint;
+}
+} // namespace
+
+// The same few characters are asked about again and again, so a profile is
+// kept by the sheet and gear it was worked out from. A sheet that is refused
+// is not kept, so it is refused every time.
 CharacterProfile OriginalModule::character_profile(const CharacterSheet &sheet,
                                                    std::span<const std::string> gear) const
+{
+    const auto fingerprint = profile_fingerprint(sheet, gear);
+    {
+        const std::scoped_lock lock(profiles_mutex_);
+        const auto [first, last] = profiles_.equal_range(fingerprint);
+        for (auto at = first; at != last; ++at)
+        {
+            if (at->second.sheet == sheet && std::ranges::equal(at->second.gear, gear))
+            {
+                return at->second.profile;
+            }
+        }
+    }
+    auto profile = build_character_profile(sheet, gear);
+    const std::scoped_lock lock(profiles_mutex_);
+    // A long game with many changes of gear keeps the cache bounded.
+    if (profiles_.size() >= max_kept_profiles)
+    {
+        profiles_.clear();
+    }
+    profiles_.emplace(fingerprint, KeptProfile{sheet, {gear.begin(), gear.end()}, profile});
+    return profile;
+}
+
+CharacterProfile OriginalModule::build_character_profile(const CharacterSheet &sheet,
+                                                         std::span<const std::string> gear) const
 {
     // A Buck Rogers character fights as its record (buck_rogers_characters.h).
     if (sheet.original && !sheet.original->game_record.empty())
