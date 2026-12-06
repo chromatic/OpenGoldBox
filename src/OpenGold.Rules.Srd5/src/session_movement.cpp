@@ -443,6 +443,19 @@ Message bonus_action_label(const std::string &verb, EntityId actor,
 
 Snapshot Session::snapshot() const
 {
+    if (applying_command_)
+    {
+        return build_snapshot();
+    }
+    if (!snapshot_)
+    {
+        snapshot_ = build_snapshot();
+    }
+    return *snapshot_;
+}
+
+Snapshot Session::build_snapshot() const
+{
     Snapshot s;
     s.identity = content_->identity;
     s.revision = revision_;
