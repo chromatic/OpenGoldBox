@@ -40,7 +40,7 @@ bool Session::submit(const Command &command)
     // through restores the session as it was (Effective C++ Item 29). The
     // restore moves, so it cannot itself fail part way.
     static_assert(std::is_nothrow_move_assignable_v<Session>);
-    legal_commands_.reset();
+    state_changed();
     Session before = *this;
     applying_command_ = true;
     rolled_dice_.clear();
