@@ -17,7 +17,8 @@ por::CharacterAppearance validated(por::CharacterAppearance appearance)
 Character::Character(const rules::CharacterRules &rules, rules::CharacterDraft creation,
                      por::CharacterAppearance appearance)
     : creation_(std::move(creation)),
-      sheet_(rules.evaluate(creation_, rules::NameRequirement::required)),
+      sheet_(std::make_shared<rules::CharacterSheet>(
+          rules.evaluate(creation_, rules::NameRequirement::required))),
       appearance_(validated(std::move(appearance)))
 {
 }
@@ -29,7 +30,7 @@ void Character::rename(std::string name)
         throw std::runtime_error("A character needs a name");
     }
     creation_.name = name;
-    sheet_.name = std::move(name);
+    own_sheet().name = std::move(name);
 }
 
 Character Character::recreated(const rules::CharacterRules &creation,
@@ -62,7 +63,7 @@ void Character::replay(const rules::RulesModule &rules,
     const bool has_petition_history = remaining_petitions != 0;
     const auto at_level = [&]
     {
-        const auto level = static_cast<unsigned>(sheet_.level);
+        const auto level = static_cast<unsigned>(sheet_->level);
 
         // Original scroll grants only add to the spellbook. A later rest
         // at this same level may already prepare that spell, while these
@@ -76,7 +77,7 @@ void Character::replay(const rules::RulesModule &rules,
             {
                 if (hall_training[at].grant.starts_with("boon:scroll:"))
                 {
-                    rules.train_at_hall(sheet_, hall_training[at].grant);
+                    rules.train_at_hall(own_sheet(), hall_training[at].grant);
                 }
             }
         }
@@ -90,7 +91,7 @@ void Character::replay(const rules::RulesModule &rules,
             // earlier noncaster visit; leave it for the actual later grant.
             if (remaining_petitions > 0 && edit.choices.prepared &&
                 !edit.choices.prepared->empty() &&
-                !rules.spell_choice_options(sheet_, rules::SpellChoiceContext::long_rest)
+                !rules.spell_choice_options(*sheet_, rules::SpellChoiceContext::long_rest)
                      .may_prepare)
             {
                 break;
@@ -138,13 +139,13 @@ void Character::appearance(por::CharacterAppearance value)
 
 bool Character::advance(const rules::AdvancementRules &rules, rules::VitalState &state)
 {
-    return advance(rules, state, rules.default_advancement(sheet_));
+    return advance(rules, state, rules.default_advancement(*sheet_));
 }
 
 bool Character::advance(const rules::AdvancementRules &rules, rules::VitalState &state,
                         const rules::AdvancementChoice &choice)
 {
-    auto sheet = sheet_;
+    auto sheet = *sheet_;
     auto vitals = state;
     auto history = advancements_;
     if (!rules.advance_character(sheet, vitals, choice))
@@ -152,7 +153,7 @@ bool Character::advance(const rules::AdvancementRules &rules, rules::VitalState 
         return false;
     }
     history.push_back(choice);
-    sheet_ = std::move(sheet);
+    own_sheet() = std::move(sheet);
     state = std::move(vitals);
     advancements_ = std::move(history);
     return true;
@@ -175,13 +176,13 @@ void Character::choose_spells(const rules::AdvancementRules &rules,
     {
         throw std::runtime_error("Spell choices already used for this rest");
     }
-    auto candidate = sheet_;
+    auto candidate = *sheet_;
     auto history = spell_edits();
     rules.apply_spell_choices(candidate, choices, context, completeness);
     // The same spells chosen again at the same level change nothing on
     // replay: the last choice only moves to this rest, so a long game's
     // nightly choices do not grow its save without end.
-    const auto level = static_cast<unsigned>(sheet_.level);
+    const auto level = static_cast<unsigned>(sheet_->level);
     if (!history.empty() && history.back().level == level && history.back().choices == choices)
     {
         history.back().rest_session = rest_session;
@@ -191,7 +192,7 @@ void Character::choose_spells(const rules::AdvancementRules &rules,
         history.push_back({level, rest_session, choices});
     }
     (void)rules.character_profile(candidate, {});
-    sheet_ = std::move(candidate);
+    own_sheet() = std::move(candidate);
     spell_edits_ = std::make_shared<const std::vector<SpellChoiceEdit>>(std::move(history));
 }
 
@@ -212,23 +213,33 @@ void Character::replace_rest_training(const rules::RulesModule &rules,
     {
         throw std::runtime_error("These rules have no training a rest replaces");
     }
-    auto candidate = sheet_;
+    auto candidate = *sheet_;
     auto history = training_edits_;
     (void)resources->replace_rest_training(candidate, selections);
     history.push_back(
-        {static_cast<unsigned>(sheet_.level), session, {selections.begin(), selections.end()}});
+        {static_cast<unsigned>(sheet_->level), session, {selections.begin(), selections.end()}});
     (void)rules.character_profile(candidate, {});
-    sheet_ = std::move(candidate);
+    own_sheet() = std::move(candidate);
     training_edits_ = std::move(history);
 }
 
 void Character::train_at_hall(const rules::AdvancementRules &rules, std::string grant)
 {
-    auto candidate = sheet_;
+    auto candidate = *sheet_;
     auto history = hall_training_;
     rules.train_at_hall(candidate, grant);
-    history.push_back({static_cast<unsigned>(sheet_.level), std::move(grant)});
-    sheet_ = std::move(candidate);
+    history.push_back({static_cast<unsigned>(sheet_->level), std::move(grant)});
+    own_sheet() = std::move(candidate);
     hall_training_ = std::move(history);
+}
+
+rules::CharacterSheet &Character::own_sheet()
+{
+    // A party is used from one thread at a time (Effective Modern C++ Item 16).
+    if (sheet_.use_count() > 1)
+    {
+        sheet_ = std::make_shared<rules::CharacterSheet>(*sheet_);
+    }
+    return *sheet_;
 }
 } // namespace opengold

@@ -53,7 +53,7 @@ class Character
 
     [[nodiscard]] const rules::CharacterSheet &sheet() const noexcept
     {
-        return sheet_;
+        return *sheet_;
     }
 
     [[nodiscard]] const por::CharacterAppearance &appearance() const noexcept
@@ -139,7 +139,11 @@ class Character
 
   private:
     rules::CharacterDraft creation_;
-    rules::CharacterSheet sheet_;
+    // Shared by copies of the character, which a party makes after nearly every
+    // command of a fight. A change goes through own_sheet(), which gives the
+    // character a sheet of its own first when others hold this one.
+    std::shared_ptr<rules::CharacterSheet> sheet_;
+    [[nodiscard]] rules::CharacterSheet &own_sheet();
     por::CharacterAppearance appearance_;
     Inventory inventory_;
     std::vector<rules::AdvancementChoice> advancements_;
