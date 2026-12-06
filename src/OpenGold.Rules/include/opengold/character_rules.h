@@ -42,6 +42,7 @@ struct AbilityAdjustment
     unsigned level{};
     AbilityArray<int> bonuses{};
     Message label_message;
+    bool operator==(const AbilityAdjustment &) const = default;
 };
 
 // Stable rules IDs, never translated labels. A source and acquisition level
@@ -61,12 +62,14 @@ struct SkillTraining
     int bonus{};
     bool proficient{}, expertise{};
     std::vector<FeatureGrant> sources;
+    bool operator==(const SkillTraining &) const = default;
 };
 
 struct TrainingEntry
 {
     std::string id, label;
     std::vector<FeatureGrant> sources;
+    bool operator==(const TrainingEntry &) const = default;
 };
 
 struct TrainingProfile
@@ -74,6 +77,7 @@ struct TrainingProfile
     bool complete{};
     std::vector<SkillTraining> skills;
     std::vector<TrainingEntry> masteries;
+    bool operator==(const TrainingProfile &) const = default;
 };
 
 struct AbilityCheckModifier
@@ -192,6 +196,8 @@ struct CharacterSheet
         // its characters as their records (the Buck Rogers games'); empty
         // for the others.
         std::string game_record;
+
+        bool operator==(const Original &) const = default;
     };
 
     std::optional<Original> original;
@@ -199,6 +205,10 @@ struct CharacterSheet
     // class (character_class names it), and a multiclass character's later
     // levels may name others (MULTI-1). One entry per level.
     std::vector<std::string> level_classes;
+
+    // Whole-value equality, so a result worked out from a sheet can be kept and
+    // found again by the sheet itself.
+    bool operator==(const CharacterSheet &) const = default;
 };
 
 // Creation is a separate optional capability: campaign and Godot code do not
