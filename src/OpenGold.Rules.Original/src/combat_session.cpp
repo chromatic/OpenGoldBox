@@ -7457,6 +7457,15 @@ int unread_spells(const UsableItem &scroll)
 
 rules::Snapshot Session::snapshot() const
 {
+    if (!snapshot_)
+    {
+        snapshot_ = build_snapshot();
+    }
+    return *snapshot_;
+}
+
+rules::Snapshot Session::build_snapshot() const
+{
     rules::Snapshot state;
     state.identity = identity_;
     state.revision = revision_;
@@ -7978,7 +7987,7 @@ bool Session::submit(const rules::Command &command)
         return false;
     }
 
-    legal_commands_.reset();
+    state_changed();
 
     if (command.verb == "continue_battle")
     {
@@ -8173,7 +8182,7 @@ void Session::turn_against_party(const std::vector<EntityId> &turning)
         }
     }
     ++revision_;
-    legal_commands_.reset();
+    state_changed();
 }
 
 namespace
