@@ -433,15 +433,15 @@ void EclMachine::write(EclAddress cell, std::uint16_t v)
         image_[offset] = static_cast<std::uint8_t>(v);
         // A table may share the script image with code. Invalidate affected decoded
         // spans after a write so subsequent fetches see this machine's new bytes.
-        for (auto it = instruction_spans_.begin(); it != instruction_spans_.end();)
+        // The spans never overlap (decode() sees to that), so only the last one
+        // to start at or before the address can hold it.
+        if (auto after = instruction_spans_.upper_bound(address.location);
+            after != instruction_spans_.begin())
         {
-            if (address.location >= it->first && address.location < it->second)
+            const auto holding = std::prev(after);
+            if (address.location < holding->second)
             {
-                it = instruction_spans_.erase(it);
-            }
-            else
-            {
-                ++it;
+                instruction_spans_.erase(holding);
             }
         }
     }
@@ -532,12 +532,23 @@ EclInstruction EclMachine::decode(std::uint32_t address)
             }
         }
     }
-    for (const auto &[start, end] : instruction_spans_)
+    // The spans never overlap, so one that overlaps this instruction is the last
+    // to start before it or the first to start inside it.
+    const auto overlaps = [&](std::uint32_t start, std::uint32_t end)
     {
-        if (start != address && address < end && result.next > start)
-        {
-            throw EclError("Overlapping instruction or target inside operand data");
-        }
+        return start != address && address < end && result.next > start;
+    };
+    const auto first_at_or_after = instruction_spans_.lower_bound(address);
+    const auto first_after = instruction_spans_.upper_bound(address);
+    const bool before_overlaps = first_at_or_after != instruction_spans_.begin() &&
+                                 overlaps(std::prev(first_at_or_after)->first,
+                                          std::prev(first_at_or_after)->second);
+    const bool inside_overlaps =
+        first_after != instruction_spans_.end() &&
+        overlaps(first_after->first, first_after->second);
+    if (before_overlaps || inside_overlaps)
+    {
+        throw EclError("Overlapping instruction or target inside operand data");
     }
     instruction_spans_[address] = result.next;
     return result;
