@@ -1799,19 +1799,16 @@ void Session::cast_resolved_spell(const detail::SpellDef &spell, std::string_vie
     }
 }
 
-void Session::offer_spells(std::vector<Command> &commands, const Actor &a, const Actor &other,
-                           int feet, detail::SpellTarget scope, bool bonus_pass) const
+Session::SpellOfferBases Session::build_spell_offer_bases(const Actor &a, bool bonus_pass) const
 {
-    // The Bonus Action pass runs before the loop that skips corpses, so filter
-    // them here too; the Action pass has already done it and is unaffected.
+    SpellOfferBases bases;
     // A raging creature cannot cast spells, nor anyone in an Antimagic Field,
     // where no magic item works either. Befuddlement stops the creature's
     // spells.
-    if (other.life.dead || sealed_off(a))
+    if (sealed_off(a))
     {
-        return;
+        return bases;
     }
-    const auto first = commands.size();
     const bool spells_blocked =
         rage_of(a) || detail::has_effect(a.effects, detail::EffectKind::befuddled);
     const auto &d = def(a);
@@ -1822,49 +1819,112 @@ void Session::offer_spells(std::vector<Command> &commands, const Actor &a, const
             spell.pattern == detail::SpellPattern::camp ||
             spell.pattern == detail::SpellPattern::exploration ||
             spell.pattern == detail::SpellPattern::weapon_strike ||
-            spell.pattern == detail::SpellPattern::reaction || spell.target != scope)
+            spell.pattern == detail::SpellPattern::reaction)
         {
             continue;
         }
+        SpellOfferBasis basis;
+        basis.spell = &spell;
         // Divine Intervention (Cleric 10): any Cleric spell of level 5 or lower,
         // prepared or not, cast as a Magic action without a slot.
-        const bool intervene = !spells_blocked && !bonus_pass && d.divine_intervention &&
-                               a.arcane[CharacterClass::cleric] > 0 && spell.level &&
-                               spell.level <= 5 &&
-                               detail::on_class_list(CharacterClass::cleric, spell.id);
+        basis.intervene = !spells_blocked && !bonus_pass && d.divine_intervention &&
+                          a.arcane[CharacterClass::cleric] > 0 && spell.level &&
+                          spell.level <= 5 && detail::on_class_list(CharacterClass::cleric, spell.id);
         // Mystic Arcanum (Warlock 11, 13, 15): its spell once per Long Rest,
         // as a Magic action without a slot.
-        const bool arcanum = !spells_blocked && !bonus_pass && d.arcanum.contains(spell.id) &&
-                             !arcanum_spent(a, spell.level);
+        basis.arcanum = !spells_blocked && !bonus_pass && d.arcanum.contains(spell.id) &&
+                        !arcanum_spent(a, spell.level);
         const bool known = !spells_blocked && detail::knows_spell(d.spells, spell.id);
         // A carried item's spell or effect (MAGIC-3): a potion with the Bonus
         // Action; a wand, missile or dust with the Action. A raging creature can
         // still drink or throw, but casts nothing from a wand.
         // Fast Hands takes the Magic or Utilize action to use one as a Bonus
         // Action, too.
-        const auto *item = usable_item(a, spell);
-        const bool drink = item && item->use == detail::ItemUse::drink;
-        const bool item_ready = item && (drink ? bonus_pass : !bonus_pass || d.fast_hands) &&
-                                !(spells_blocked && item->use == detail::ItemUse::wand);
+        basis.item = usable_item(a, spell);
+        basis.drink = basis.item && basis.item->use == detail::ItemUse::drink;
+        basis.item_ready = basis.item &&
+                           (basis.drink ? bonus_pass : !bonus_pass || d.fast_hands) &&
+                           !(spells_blocked && basis.item->use == detail::ItemUse::wand);
         // A spell on a carried scroll (MAGIC-6), read with its own casting time.
-        const auto scroll = spells_blocked ? std::nullopt : readable_scroll(a, spell);
-        const bool scroll_ready = scroll && spell.bonus_action == bonus_pass;
+        basis.scroll = spells_blocked ? std::nullopt : readable_scroll(a, spell);
+        basis.scroll_ready = basis.scroll && spell.bonus_action == bonus_pass;
         // A monster's innate spell, with the pass's own action.
-        const auto innate = spells_blocked ? std::nullopt : innate_pool(a, spell, bonus_pass);
-        if (!known && !intervene && !arcanum && !item_ready && !scroll_ready && !innate)
+        basis.innate = spells_blocked ? std::nullopt : innate_pool(a, spell, bonus_pass);
+        if (!known && !basis.intervene && !basis.arcanum && !basis.item_ready &&
+            !basis.scroll_ready && !basis.innate)
         {
             continue;
         }
         // Quickened Spell offers an Action spell in the Bonus Action pass.
-        const bool as_bonus = spell.bonus_action || readies(a, Metamagic::quickened, spell);
-        const bool usual = known && as_bonus == bonus_pass;
-        if (!usual && !intervene && !arcanum && !item_ready && !scroll_ready && !innate)
+        basis.as_bonus = spell.bonus_action || readies(a, Metamagic::quickened, spell);
+        basis.usual = known && basis.as_bonus == bonus_pass;
+        if (!basis.usual && !basis.intervene && !basis.arcanum && !basis.item_ready &&
+            !basis.scroll_ready && !basis.innate)
         {
             continue;
         }
         // Natural Recovery (Land 6): a Circle spell once per Long Rest, no slot.
-        const bool natural = usual && d.circle.contains(spell.id) && d.natural_recovery &&
-                             !detail::has_effect(a.effects, detail::EffectKind::natural_cast);
+        basis.natural = basis.usual && d.circle.contains(spell.id) && d.natural_recovery &&
+                        !detail::has_effect(a.effects, detail::EffectKind::natural_cast);
+        bases.push_back(std::move(basis));
+    }
+    return bases;
+}
+
+std::shared_ptr<const Session::SpellOfferBases> Session::spell_offer_bases(const Actor &a,
+                                                                           bool bonus_pass) const
+{
+    if (!spell_bases_)
+    {
+        return std::make_shared<const SpellOfferBases>(build_spell_offer_bases(a, bonus_pass));
+    }
+    const auto kept = std::ranges::find_if(*spell_bases_,
+                                           [&](const auto &entry)
+                                           {
+                                               return entry.actor == a.source.id &&
+                                                      entry.bonus_pass == bonus_pass;
+                                           });
+    if (kept != spell_bases_->end())
+    {
+        return kept->bases;
+    }
+    auto bases = std::make_shared<const SpellOfferBases>(build_spell_offer_bases(a, bonus_pass));
+    spell_bases_->push_back({a.source.id, bonus_pass, bases});
+    return bases;
+}
+
+void Session::offer_spells(std::vector<Command> &commands, const Actor &a, const Actor &other,
+                           int feet, detail::SpellTarget scope, bool bonus_pass) const
+{
+    // The Bonus Action pass runs before the loop that skips corpses, so filter
+    // them here too; the Action pass has already done it and is unaffected.
+    if (other.life.dead || sealed_off(a))
+    {
+        return;
+    }
+    const auto first = commands.size();
+    const auto &d = def(a);
+    // What the caster alone decides about each spell is the same for every
+    // creature it aims at, so it is worked out once for the list of commands.
+    const auto bases = spell_offer_bases(a, bonus_pass);
+    for (const auto &basis : *bases)
+    {
+        const auto &spell = *basis.spell;
+        if (spell.target != scope)
+        {
+            continue;
+        }
+        const bool intervene = basis.intervene;
+        const bool arcanum = basis.arcanum;
+        const auto *item = basis.item;
+        const bool drink = basis.drink;
+        const bool item_ready = basis.item_ready;
+        const auto &scroll = basis.scroll;
+        const bool scroll_ready = basis.scroll_ready;
+        const auto &innate = basis.innate;
+        const bool as_bonus = basis.as_bonus;
+        const bool usual = basis.usual;
+        const bool natural = basis.natural;
         switch (spell.target)
         {
         case detail::SpellTarget::enemy:
