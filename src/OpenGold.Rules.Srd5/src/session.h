@@ -258,6 +258,8 @@ class Session final : public CombatSession
     }
 
     Snapshot snapshot() const override;
+    // The snapshot as the fight stands, built afresh.
+    [[nodiscard]] Snapshot build_snapshot() const;
     std::vector<Command> legal_commands() const override;
     // The legal commands as the fight stands, built afresh.
     [[nodiscard]] std::vector<Command> build_legal_commands() const;
@@ -463,7 +465,17 @@ class Session final : public CombatSession
     // chooses from it, and submit(). Empty after anything changes the fight,
     // and not kept while a command is being applied.
     mutable std::optional<std::vector<Command>> legal_commands_;
+    // The snapshot is asked for after every command, more than once. Kept and
+    // dropped like legal_commands_.
+    mutable std::optional<Snapshot> snapshot_;
     bool applying_command_{};
+
+    // Whatever was worked out about the fight's last state no longer holds.
+    void state_changed() noexcept
+    {
+        legal_commands_.reset();
+        snapshot_.reset();
+    }
     std::shared_ptr<ProfileDefinitions> profiles_ = std::make_shared<ProfileDefinitions>();
     std::vector<ChampionMove> champion_offers_;
     std::optional<EffectReaction> effect_reaction_origin_;
