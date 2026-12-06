@@ -189,13 +189,7 @@ ReachableCells MovementGrid::reachable(int budget) const
     result.origin_ = index(origin_);
     result.costs_.assign(board_.terrain.size(), unreachable);
     result.previous_.assign(board_.terrain.size(), -1);
-    for (int y = 0; y < board_.height; ++y)
-    {
-        for (int x = 0; x < board_.width; ++x)
-        {
-            result.destinations_.push_back(can_stop_at({x, y}));
-        }
-    }
+    result.destinations_.assign(board_.terrain.size(), false);
 
     // Dijkstra: the cheapest queued cell is final when removed. Every edge
     // costs more than 0, so a route through a more expensive cell cannot improve it.
@@ -219,6 +213,10 @@ ReachableCells MovementGrid::reachable(int budget) const
             for (int dx = -1; dx <= 1; ++dx)
             {
                 const Cell next{current.x + dx, current.y + dy};
+                if ((!dx && !dy) || !board_.contains(next))
+                {
+                    continue; // Not a step, or one off the board: neither can be taken.
+                }
                 const auto step = step_price(current, next);
                 if (!step || step->need > budget - spent)
                 {
@@ -233,6 +231,16 @@ ReachableCells MovementGrid::reachable(int budget) const
                 result.previous_[next_index] = current_index;
                 queue.push({total, next_index});
             }
+        }
+    }
+    // Only a square the search reached can be a destination, so only those are
+    // asked whether a creature may stop there.
+    for (std::size_t at = 0; at < result.costs_.size(); ++at)
+    {
+        if (result.costs_[at] != unreachable)
+        {
+            const int cell = static_cast<int>(at);
+            result.destinations_[at] = can_stop_at({cell % board_.width, cell / board_.width});
         }
     }
     return result;
