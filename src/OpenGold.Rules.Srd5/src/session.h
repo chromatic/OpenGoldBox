@@ -280,10 +280,18 @@ class Session final : public CombatSession
         }
     }
 
-    Snapshot snapshot() const override;
+    Snapshot snapshot() const override
+    {
+        return *shared_snapshot();
+    }
+    std::shared_ptr<const Snapshot> shared_snapshot() const override;
     // The snapshot as the fight stands, built afresh.
     [[nodiscard]] Snapshot build_snapshot() const;
-    std::vector<Command> legal_commands() const override;
+    std::vector<Command> legal_commands() const override
+    {
+        return *shared_legal_commands();
+    }
+    std::shared_ptr<const std::vector<Command>> shared_legal_commands() const override;
     // The legal commands as the fight stands, built afresh.
     [[nodiscard]] std::vector<Command> build_legal_commands() const;
     [[nodiscard]] std::vector<Command> offered_commands() const;
@@ -500,10 +508,10 @@ class Session final : public CombatSession
     // One command is asked for several times over: by the snapshot, whoever
     // chooses from it, and submit(). Empty after anything changes the fight,
     // and not kept while a command is being applied.
-    mutable std::optional<std::vector<Command>> legal_commands_;
+    mutable std::shared_ptr<const std::vector<Command>> legal_commands_;
     // The snapshot is asked for after every command, more than once. Kept and
     // dropped like legal_commands_.
-    mutable std::optional<Snapshot> snapshot_;
+    mutable std::shared_ptr<const Snapshot> snapshot_;
 
     // What a caster alone decides about each spell it may offer, in one pass
     // of the commands: the same for every creature it aims at, so worked out

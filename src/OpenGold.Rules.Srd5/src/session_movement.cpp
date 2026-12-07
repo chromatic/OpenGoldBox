@@ -441,21 +441,21 @@ Message bonus_action_label(const std::string &verb, EntityId actor,
 }
 } // namespace
 
-Snapshot Session::snapshot() const
+std::shared_ptr<const Snapshot> Session::shared_snapshot() const
 {
     if (applying_command_)
     {
-        return build_snapshot();
+        return std::make_shared<const Snapshot>(build_snapshot());
     }
     if (!snapshot_)
     {
-        snapshot_ = build_snapshot();
+        snapshot_ = std::make_shared<const Snapshot>(build_snapshot());
     }
     else if (verifying_caches())
     {
         require_fresh("snapshot", *snapshot_, build_snapshot());
     }
-    return *snapshot_;
+    return snapshot_;
 }
 
 Snapshot Session::build_snapshot() const
@@ -661,7 +661,7 @@ Snapshot Session::build_snapshot() const
     }
     else if (!legal_commands_)
     {
-        legal_commands_ = build_legal_commands();
+        legal_commands_ = std::make_shared<const std::vector<Command>>(build_legal_commands());
     }
     const auto &offered = applying_command_ ? offered_while_applying : *legal_commands_;
     for (const auto &a : actors_)

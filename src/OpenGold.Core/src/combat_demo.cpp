@@ -377,9 +377,9 @@ void CombatDemo::synchronize_party()
     {
         return;
     }
-    const auto state = impl_->combat_->snapshot();
-    impl_->campaign_->apply_combat(state);
-    finish_campaign_combat(state.outcome);
+    const auto state = impl_->combat_->shared_snapshot();
+    impl_->campaign_->apply_combat(*state);
+    finish_campaign_combat(state->outcome);
 }
 
 void CombatDemo::finish_campaign_combat(Outcome outcome)

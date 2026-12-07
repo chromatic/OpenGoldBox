@@ -15,21 +15,21 @@ bool Session::verifying_caches()
     return verifying;
 }
 
-std::vector<Command> Session::legal_commands() const
+std::shared_ptr<const std::vector<Command>> Session::shared_legal_commands() const
 {
     if (applying_command_)
     {
-        return build_legal_commands();
+        return std::make_shared<const std::vector<Command>>(build_legal_commands());
     }
     if (!legal_commands_)
     {
-        legal_commands_ = build_legal_commands();
+        legal_commands_ = std::make_shared<const std::vector<Command>>(build_legal_commands());
     }
     else if (verifying_caches())
     {
         require_fresh("legal commands", *legal_commands_, build_legal_commands());
     }
-    return *legal_commands_;
+    return legal_commands_;
 }
 
 std::vector<Command> Session::build_legal_commands() const
