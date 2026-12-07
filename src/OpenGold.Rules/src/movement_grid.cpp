@@ -119,6 +119,16 @@ std::optional<int> MovementGrid::step_cost(Cell from, Cell to) const
 // charges its anchor square's cost.
 std::optional<StepPrice> MovementGrid::step_price(Cell from, Cell to) const
 {
+    // Most creatures fill one square, whose cost is both the dearest and the anchor's.
+    if (footprint_.width == 1 && footprint_.height == 1)
+    {
+        const auto square = square_step_cost(from, to);
+        if (!square)
+        {
+            return std::nullopt;
+        }
+        return StepPrice{*square, *square};
+    }
     int need = 0, anchor = 0;
     for (int dy = 0; dy < footprint_.height; ++dy)
     {
@@ -143,7 +153,8 @@ std::optional<int> MovementGrid::square_step_cost(Cell from, Cell to) const
     {
         return std::nullopt;
     }
-    if (!incorporeal_ && (blocks_movement(board_.at(from)) || blocks_movement(board_.at(to))))
+    const auto ground = board_.at(to);
+    if (!incorporeal_ && (blocks_movement(board_.at(from)) || blocks_movement(ground)))
     {
         return std::nullopt;
     }
@@ -162,7 +173,6 @@ std::optional<int> MovementGrid::square_step_cost(Cell from, Cell to) const
     {
         return std::nullopt;
     }
-    const auto ground = board_.at(to);
     const bool difficult = (!flying_ && ground == Terrain::difficult) ||
                            occupant == Occupancy::incapacitated_enemy || blocks_movement(ground);
     const int base = dx && dy ? costs_.diagonal : costs_.straight;
