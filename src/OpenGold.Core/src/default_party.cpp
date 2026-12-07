@@ -663,7 +663,13 @@ void memorize(CampaignParty &party, std::span<const DefaultPartyMember> members,
     }
     for (std::size_t n = 0; n < members.size(); ++n)
     {
-        const auto &waiting = party.state().spell_rest->members;
+        // The last choice ends the rest, so the session is gone by then.
+        const auto &rest = party.state().spell_rest;
+        if (!rest)
+        {
+            return;
+        }
+        const auto &waiting = rest->members;
         if (std::ranges::find(waiting, ids[n]) == waiting.end())
         {
             continue;
