@@ -48,7 +48,8 @@ struct GameFolder
 // on up to and including home (home only when start is not under it); at each
 // it looks at the children and grandchildren, the first in sorted order
 // winning. It never lists a hidden folder or home's Desktop, Documents,
-// Downloads or Library: macOS asks the player before a program reads those.
+// Downloads, Library, Music, Pictures or Movies: macOS asks the player before a
+// program reads those or the media libraries in them.
 [[nodiscard]] std::optional<GameFolder> locate_game_folder(GoldBoxGame game,
                                                            const GameSearch &search);
 
