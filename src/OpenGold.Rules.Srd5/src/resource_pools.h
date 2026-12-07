@@ -192,7 +192,7 @@ std::istream &operator>>(std::istream &in, ClassCounts &counts);
 // A vital record keeps one count for each class with the resource, in class
 // order, or a single 0 when none has it: a single-class character's record
 // reads as it always has (MULTI-1).
-void write_pool(std::ostream &out, const ClassCounts &counts, const ClassCounts &capacity);
+void write_pool(std::string &out, const ClassCounts &counts, const ClassCounts &capacity);
 
 void read_pool(std::istream &in, ClassCounts &counts, const ClassCounts &capacity);
 

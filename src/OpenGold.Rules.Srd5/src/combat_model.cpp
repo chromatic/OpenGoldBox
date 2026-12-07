@@ -3,6 +3,7 @@
 #include "character_definition.h"
 #include "combat_geometry.h"
 #include "definition.h"
+#include "record_text.h"
 #include "resource_pools.h"
 #include "spell_table.h"
 #include <algorithm>
@@ -486,20 +487,24 @@ std::istream &operator>>(std::istream &in, ClassCounts &counts)
     return in;
 }
 
-void write_pool(std::ostream &out, const ClassCounts &counts, const ClassCounts &capacity)
+void write_pool(std::string &out, const ClassCounts &counts, const ClassCounts &capacity)
 {
     bool written = false;
     for (std::size_t n = 0; n < counts.by_class.size(); ++n)
     {
         if (capacity.by_class[n])
         {
-            out << (written ? " " : "") << counts.by_class[n];
+            if (written)
+            {
+                out += ' ';
+            }
+            append_number(out, counts.by_class[n]);
             written = true;
         }
     }
     if (!written)
     {
-        out << 0;
+        out += '0';
     }
 }
 
