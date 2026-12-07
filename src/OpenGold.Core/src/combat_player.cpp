@@ -285,7 +285,9 @@ Command choose_demo_command(const CombatSession &session, Searching searching,
     {
         return *own_ai;
     }
-    return choose_from(session.snapshot(), session.legal_commands(), searching, difficulty);
+    const auto state = session.shared_snapshot();
+    const auto offered = session.shared_legal_commands();
+    return choose_from(*state, *offered, searching, difficulty);
 }
 
 Command choose_demo_command(const rules::Snapshot &state, const std::vector<Command> &offered,

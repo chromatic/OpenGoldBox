@@ -27,8 +27,8 @@ void Session::remember_target(const Command &command)
 
 bool Session::submit(const Command &command)
 {
-    const auto offered = legal_commands();
-    if (std::none_of(offered.begin(), offered.end(),
+    const auto offered = shared_legal_commands();
+    if (std::none_of(offered->begin(), offered->end(),
                      [&](const auto &c)
                      {
                          return same_command(c, command);
