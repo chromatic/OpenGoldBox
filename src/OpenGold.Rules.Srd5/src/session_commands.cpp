@@ -2172,15 +2172,27 @@ std::vector<Command> Session::offered_commands() const
                   });
     // Antimagic Field: no spell or other magic in it, nor reaching into it;
     // none from a befuddled creature, nor where the area bans magic.
+    // Whether a command is magic costs a spell lookup, so it is asked only of
+    // the commands the rest would bar.
+    const bool field_up = std::any_of(zones_.begin(), zones_.end(),
+                                      [](const auto &zone)
+                                      {
+                                          return zone.kind == ZoneKind::antimagic;
+                                      });
+    const bool magic_barred = no_magic_ || in_antimagic(a.source.cell) ||
+                              detail::has_effect(a.effects, detail::EffectKind::befuddled);
     std::erase_if(
         offered,
         [&](const Command &command)
         {
-            const bool magic = magical_command(command.verb) || is_smite(command.verb) ||
-                               (detail::find_spell(command.verb) && command.verb != "flee");
-            return magic && (no_magic_ || in_antimagic(a.source.cell) ||
-                             detail::has_effect(a.effects, detail::EffectKind::befuddled) ||
-                             (command.target && in_antimagic(actor(command.target).source.cell)));
+            const bool aimed_into_field =
+                field_up && command.target && in_antimagic(actor(command.target).source.cell);
+            if (!magic_barred && !aimed_into_field)
+            {
+                return false;
+            }
+            return magical_command(command.verb) || is_smite(command.verb) ||
+                   (detail::find_spell(command.verb) && command.verb != "flee");
         });
     return offered;
 }
