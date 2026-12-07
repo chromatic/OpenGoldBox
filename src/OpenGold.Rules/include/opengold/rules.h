@@ -976,6 +976,8 @@ struct BundleSpellUses
     unsigned remaining{};
     std::vector<unsigned> read;
     bool reveals_all{}, reveals_cleric{};
+
+    bool operator==(const BundleSpellUses &) const = default;
 };
 
 struct CombatantView
