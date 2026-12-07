@@ -767,9 +767,10 @@ this order; the game, the tools and the tests all use it (user's decision,
 The game's own folder is the source checkout (the nearest folder holding
 `.git`) in a developer's or a check's run, else the folder holding the program
 (on macOS, the folder holding `OpenGoldBox.app`). The search never lists a
-hidden folder or home's `Desktop`, `Documents`, `Downloads` or `Library`
-(iCloud's folders are under `Library`): macOS asks the player before a program
-reads them. It passes over folders it cannot read and links back up the tree.
+hidden folder or home's `Desktop`, `Documents`, `Downloads`, `Library`,
+`Music`, `Pictures` or `Movies` (iCloud's folders are under `Library`; the
+Music, Photos and TV libraries under the last three): macOS asks the player
+before a program reads them. It passes over folders it cannot read and links back up the tree.
 It only lists folders, three levels at each place (so
 `~/GoldBox/game_files/<GAME>` is found; user's decision, 2026-11-29), and the game looks once per
 run.
