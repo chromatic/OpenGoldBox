@@ -378,6 +378,7 @@ struct StatusEffectView
     std::string source; // who caused it; empty when the creature did itself
     EffectEnd end{EffectEnd::timed};
     std::chrono::milliseconds remaining{};
+    bool operator==(const StatusEffectView &) const = default;
 };
 
 // Module-owned continuation, separate from encounter turn budgets.
@@ -496,6 +497,7 @@ struct ResourcePool
     std::string id;
     Message label;
     unsigned remaining{}, capacity{}, short_rest_recovery{};
+    bool operator==(const ResourcePool &) const = default;
 };
 
 struct RestRecoveryChoice
@@ -667,6 +669,7 @@ struct Battlefield
                            static_cast<std::size_t>(p.x);
         return index < terrain.size() ? terrain[index] : Terrain::obstacle;
     }
+    bool operator==(const Battlefield &) const = default;
 };
 
 // Endpoints are cell centers. Touching either wall at a diagonal corner blocks
@@ -686,6 +689,7 @@ struct HeldItemView
     std::uint64_t inventory_id{}; // Original source identity; zero for legacy/profile equipment.
     unsigned quantity{1};         // A held stack means one held unit and the remainder carried.
     bool stowed{};
+    bool operator==(const HeldItemView &) const = default;
 };
 
 // An item a fight made, by its definition and name, readied or not.
@@ -693,6 +697,7 @@ struct GainedItem
 {
     std::string definition, name;
     bool readied{};
+    bool operator==(const GainedItem &) const = default;
 };
 
 // What a spell cast outside a fight leaves the campaign to keep, for rules
@@ -934,6 +939,7 @@ struct ThrownWeaponOption
     unsigned item{};
     Message label;
     bool available{};
+    bool operator==(const ThrownWeaponOption &) const = default;
 };
 
 struct ItemAttackOption
@@ -942,6 +948,7 @@ struct ItemAttackOption
     std::string verb;
     Message label;
     bool available{};
+    bool operator==(const ItemAttackOption &) const = default;
 };
 
 // A Bonus Action a combatant is entitled to: its command verb and the label the
@@ -950,6 +957,7 @@ struct BonusActionView
 {
     std::string verb;
     Message label;
+    bool operator==(const BonusActionView &) const = default;
 };
 
 // Which of its weapon sets a monster shows: as it was staged until it attacks.
@@ -1068,18 +1076,21 @@ struct CombatantView
     // The rules have given the player control of this allied creature.
     // Otherwise the host retains its normal automatic policy for allies.
     bool player_controls_ally{};
+    bool operator==(const CombatantView &) const = default;
 };
 
 struct TemporaryHpOffer
 {
     EntityId recipient{};
     TemporaryHitPoints current, offered;
+    bool operator==(const TemporaryHpOffer &) const = default;
 };
 
 struct AbilityCheckChoice
 {
     EntityId actor{}, target{};
     int natural{}, modifier{}, total{}, difficulty{}, resource_uses{};
+    bool operator==(const AbilityCheckChoice &) const = default;
 };
 
 struct EffectOption
@@ -1087,6 +1098,7 @@ struct EffectOption
     unsigned id{};
     Message title, description;
     bool available{true};
+    bool operator==(const EffectOption &) const = default;
 };
 
 struct OptionalEffectChoice
@@ -1094,6 +1106,7 @@ struct OptionalEffectChoice
     EntityId actor{}, target{};
     Message title, description;
     std::vector<EffectOption> options;
+    bool operator==(const OptionalEffectChoice &) const = default;
 };
 
 struct EffectTargeting
@@ -1102,6 +1115,7 @@ struct EffectTargeting
     std::string verb;
     Message prompt;
     bool destination{};
+    bool operator==(const EffectTargeting &) const = default;
 };
 
 // Choosing the creatures of a spell that affects several, such as Bless.
@@ -1116,6 +1130,7 @@ struct SpellTargeting
     // Magic Missile's darts and Scorching Ray's rays: a creature can be chosen
     // again, and the spell is cast only once all `maximum` are aimed.
     bool repeats{};
+    bool operator==(const SpellTargeting &) const = default;
 };
 
 // An area spell being aimed (CLASS-5): `center` is the previewed point and
@@ -1130,6 +1145,7 @@ struct SpellFacts
     // beside it, a line).
     int area_feet{};
     bool from_caster{};
+    bool operator==(const SpellFacts &) const = default;
 };
 
 struct AreaTargeting
@@ -1140,16 +1156,19 @@ struct AreaTargeting
     std::vector<Cell> cells;
     int step{1}; // squares an arrow key moves the aim: 2 for Fire Storm's 10-foot cubes
     SpellFacts spell;
+    bool operator==(const AreaTargeting &) const = default;
 };
 
 struct FreeMovement
 {
     EntityId actor{};
     int remaining_feet{};
+    bool operator==(const FreeMovement &) const = default;
 };
 
 struct Snapshot
 {
+    bool operator==(const Snapshot &) const = default;
     Identity identity;
     std::uint64_t revision{};
     unsigned round{};
@@ -1168,6 +1187,7 @@ struct Snapshot
     struct AttackRoll
     {
         int total{}, armor_class{};
+        bool operator==(const AttackRoll &) const = default;
     };
 
     std::optional<AttackRoll> reaction_attack;
@@ -1262,6 +1282,7 @@ enum class Intent
 // Presentation submits only currently offered commands. The module revalidates.
 struct Command
 {
+    bool operator==(const Command &) const = default;
     std::uint64_t revision{};
     EntityId actor{}, target{};
     std::string verb, label;

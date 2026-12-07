@@ -2,6 +2,7 @@
 #define OPENGOLD_COMBAT_LOG_H
 
 #include "opengold/message.h"
+#include <algorithm>
 #include <compare>
 #include <cstddef>
 #include <iterator>
@@ -18,6 +19,7 @@ struct LogEntry
 {
     std::string english;
     Message message;
+    bool operator==(const LogEntry &) const = default;
 };
 
 // A fight's log, oldest line first. A line never changes once written, so
@@ -190,6 +192,16 @@ class CombatLog
     [[nodiscard]] const_reverse_iterator rend() const noexcept
     {
         return const_reverse_iterator{begin()};
+    }
+
+    // Copies share their lines, so most lines are the same object.
+    friend bool operator==(const CombatLog &a, const CombatLog &b)
+    {
+        return std::ranges::equal(a.lines_, b.lines_,
+                                  [](const auto &x, const auto &y)
+                                  {
+                                      return x == y || *x == *y;
+                                  });
     }
 
   private:
