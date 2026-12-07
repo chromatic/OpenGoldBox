@@ -649,7 +649,17 @@ Snapshot Session::build_snapshot() const
             actors_[turn_].source.id, actors_[turn_].life.temporary_hp, *temporary_offer_};
     }
     // What may be done now, the same for every combatant's weapons below.
-    const auto offered = legal_commands();
+    // Read from the cached list where there is one, not copied out of it.
+    std::vector<Command> offered_while_applying;
+    if (applying_command_)
+    {
+        offered_while_applying = build_legal_commands();
+    }
+    else if (!legal_commands_)
+    {
+        legal_commands_ = build_legal_commands();
+    }
+    const auto &offered = applying_command_ ? offered_while_applying : *legal_commands_;
     for (const auto &a : actors_)
     {
         std::string status = a.life.dead ? "Dead"
