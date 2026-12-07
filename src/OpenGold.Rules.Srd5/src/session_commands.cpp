@@ -23,16 +23,23 @@ std::vector<Command> Session::build_legal_commands() const
 {
     // A banished creature is off the field: nothing can be aimed at it.
     auto commands = offered_commands();
-    std::erase_if(commands,
-                  [&](const auto &command)
-                  {
-                      return command.target != command.actor &&
-                             std::any_of(actors_.begin(), actors_.end(),
-                                         [&](const auto &a)
-                                         {
-                                             return a.source.id == command.target && absent(a);
-                                         });
-                  });
+    std::vector<EntityId> absent_ids;
+    for (const auto &a : actors_)
+    {
+        if (absent(a))
+        {
+            absent_ids.push_back(a.source.id);
+        }
+    }
+    if (!absent_ids.empty())
+    {
+        std::erase_if(commands,
+                      [&](const auto &command)
+                      {
+                          return command.target != command.actor &&
+                                 std::ranges::find(absent_ids, command.target) != absent_ids.end();
+                      });
+    }
     // The features that strike or heal one creature, offered apart from the
     // weapon attacks and spells that mark their own.
     for (auto &command : commands)
