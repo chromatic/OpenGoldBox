@@ -5,6 +5,7 @@
 #include <array>
 #include <cmath>
 #include <iterator>
+#include <optional>
 #include <queue>
 #include <stdexcept>
 #include <tuple>
@@ -678,59 +679,70 @@ Command choose_in_sight(const rules::Snapshot &state, const std::vector<Command>
     {
         return p.y * board.width + p.x;
     };
-    std::vector<int> routes(board.terrain.size(), 10000);
-    std::queue<Cell> frontier;
-    for (const auto *enemy : in_view)
+    const auto flood_from_enemies = [&]()
     {
-        if (!walk_target || enemy == walk_target)
+        std::vector<int> routes(board.terrain.size(), 10000);
+        std::queue<Cell> frontier;
+        for (const auto *enemy : in_view)
         {
-            for (const auto square : squares_of(*enemy))
+            if (!walk_target || enemy == walk_target)
             {
-                if (board.contains(square))
+                for (const auto square : squares_of(*enemy))
                 {
-                    routes[index(square)] = 0;
-                    frontier.push(square);
+                    if (board.contains(square))
+                    {
+                        routes[index(square)] = 0;
+                        frontier.push(square);
+                    }
                 }
             }
         }
-    }
-    while (!frontier.empty())
-    {
-        const auto p = frontier.front();
-        frontier.pop();
-        for (int y = -1; y <= 1; ++y)
+        while (!frontier.empty())
         {
-            for (int x = -1; x <= 1; ++x)
+            const auto p = frontier.front();
+            frontier.pop();
+            for (int y = -1; y <= 1; ++y)
             {
-                const Cell next{p.x + x, p.y + y};
-                if ((!x && !y) || board.at(next) == Terrain::obstacle)
+                for (int x = -1; x <= 1; ++x)
                 {
-                    continue;
+                    const Cell next{p.x + x, p.y + y};
+                    if ((!x && !y) || board.at(next) == Terrain::obstacle)
+                    {
+                        continue;
+                    }
+                    if (x && y &&
+                        (board.at({p.x + x, p.y}) == Terrain::obstacle ||
+                         board.at({p.x, p.y + y}) == Terrain::obstacle))
+                    {
+                        continue;
+                    }
+                    if (routes[index(next)] <= routes[index(p)] + 1)
+                    {
+                        continue;
+                    }
+                    routes[index(next)] = routes[index(p)] + 1;
+                    frontier.push(next);
                 }
-                if (x && y &&
-                    (board.at({p.x + x, p.y}) == Terrain::obstacle ||
-                     board.at({p.x, p.y + y}) == Terrain::obstacle))
-                {
-                    continue;
-                }
-                if (routes[index(next)] <= routes[index(p)] + 1)
-                {
-                    continue;
-                }
-                routes[index(next)] = routes[index(p)] + 1;
-                frontier.push(next);
             }
         }
-    }
+        return routes;
+    };
+    // Most turns are decided without asking how far a square is, so the fill
+    // waits for the first question.
+    std::optional<std::vector<int>> routes;
     // From the nearest of the squares the creature would fill there.
     const auto nearest = [&](Cell p)
     {
+        if (!routes)
+        {
+            routes = flood_from_enemies();
+        }
         int steps = 10000;
         for (const auto square : squares_of(p, active.footprint))
         {
             if (board.contains(square))
             {
-                steps = std::min(steps, routes[index(square)]);
+                steps = std::min(steps, (*routes)[index(square)]);
             }
         }
         return steps;
