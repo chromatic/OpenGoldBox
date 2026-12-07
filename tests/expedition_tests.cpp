@@ -1771,14 +1771,14 @@ void fight(por::RolfTourSession &town, const std::shared_ptr<CampaignParty> &par
             }
         }
         unsigned commands = 0;
-        for (; commands < 4000 && (combat.combat().snapshot().outcome == rules::Outcome::ongoing ||
+        for (; commands < 4000 && (combat.combat().shared_snapshot()->outcome == rules::Outcome::ongoing ||
                                    combat.asking_to_continue());
              ++commands)
         {
             if (combat.asking_to_continue())
             {
                 combat.answer_continue(!fought_on);
-                check(fought_on || combat.combat().snapshot().outcome == rules::Outcome::ongoing,
+                check(fought_on || combat.combat().shared_snapshot()->outcome == rules::Outcome::ongoing,
                       "Continue Battle's yes fights on");
                 fights_fought_on += fought_on ? 0 : 1;
                 fought_on = true;
@@ -4178,7 +4178,7 @@ void podol_pitt(const std::filesystem::path &save, const std::filesystem::path &
         combat.campaign_party(party);
         combat.encounter(*town.pending_encounter(), seed);
         for (unsigned n = 0;
-             n < 4000 && combat.combat().snapshot().outcome == rules::Outcome::ongoing; ++n)
+             n < 4000 && combat.combat().shared_snapshot()->outcome == rules::Outcome::ongoing; ++n)
         {
             check(combat.submit(choose_demo_command(combat.combat(), Searching::party)),
                   "Combat accepts the command");
@@ -7762,7 +7762,7 @@ void slums_flight(const std::filesystem::path &save, const std::filesystem::path
             return best;
         };
         for (unsigned n = 0;
-             n < 2000 && combat.combat().snapshot().outcome == rules::Outcome::ongoing; ++n)
+             n < 2000 && combat.combat().shared_snapshot()->outcome == rules::Outcome::ongoing; ++n)
         {
             const auto s = combat.combat().snapshot();
             const auto offered = combat.combat().legal_commands();

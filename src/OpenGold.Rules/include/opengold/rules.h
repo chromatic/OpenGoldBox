@@ -1377,6 +1377,20 @@ class CombatSession
     [[nodiscard]] virtual Snapshot snapshot() const = 0;
     [[nodiscard]] virtual std::vector<Command> legal_commands() const = 0;
 
+    // The same two, shared and never changed. A session that keeps them hands
+    // out the very object it kept, so asking again while nothing has happened
+    // copies nothing; another is given a copy to share, as snapshot() and
+    // legal_commands() give.
+    [[nodiscard]] virtual std::shared_ptr<const Snapshot> shared_snapshot() const
+    {
+        return std::make_shared<const Snapshot>(snapshot());
+    }
+
+    [[nodiscard]] virtual std::shared_ptr<const std::vector<Command>> shared_legal_commands() const
+    {
+        return std::make_shared<const std::vector<Command>>(legal_commands());
+    }
+
     // For rules with a computer player of their own: the command that has it
     // play this turn, with its spells when `magic`. It is the one
     // legal_commands() lists, got without building the list. Nothing when the
