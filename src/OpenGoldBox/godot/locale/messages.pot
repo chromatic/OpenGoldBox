@@ -1413,7 +1413,7 @@ msgstr ""
 msgid "Attack Ally"
 msgstr ""
 
-#: src/OpenGold.Rules.Srd5/src/combat_model.cpp:256
+#: src/OpenGold.Rules.Srd5/src/combat_model.cpp:257
 msgid "Attack rolls against it from within 5 feet have Advantage, others Disadvantage; standing up costs half its Speed."
 msgstr ""
 
@@ -1745,7 +1745,7 @@ msgstr ""
 msgid "Biology"
 msgstr ""
 
-#: src/OpenGold.Rules.Srd5/src/combat_model.cpp:176 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Srd5/src/combat_model.cpp:177 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Bite"
 msgstr ""
 
@@ -1923,7 +1923,7 @@ msgstr ""
 msgid "Body ▶"
 msgstr ""
 
-#: src/OpenGold.Rules.Srd5/src/combat_model.cpp:172 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Srd5/src/combat_model.cpp:173 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Bone bow"
 msgstr ""
 
@@ -2691,7 +2691,7 @@ msgstr ""
 msgid "Charging Gore"
 msgstr ""
 
-#: src/OpenGold.Rules.Srd5/src/combat_model.cpp:264
+#: src/OpenGold.Rules.Srd5/src/combat_model.cpp:265
 msgid "Charging in panic"
 msgstr ""
 
@@ -3515,7 +3515,7 @@ msgstr ""
 msgid "Conjure Woodland Beings"
 msgstr ""
 
-#: src/OpenGold.Rules.Srd5/src/actor_state.cpp:293 src/OpenGold.Rules.Srd5/src/session_turns.cpp:900 src/OpenGoldBox/character_sheet_text.cpp:220 src/OpenGoldBox/character_text.h:10 src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/character_creation.tscn:1751
+#: src/OpenGold.Rules.Srd5/src/actor_state.cpp:294 src/OpenGold.Rules.Srd5/src/session_turns.cpp:900 src/OpenGoldBox/character_sheet_text.cpp:220 src/OpenGoldBox/character_text.h:10 src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/character_creation.tscn:1751
 msgid "Constitution"
 msgstr ""
 
@@ -3614,7 +3614,7 @@ msgstr ""
 msgid "Course flown"
 msgstr ""
 
-#: src/OpenGold.Rules.Srd5/src/combat_model.cpp:260 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Srd5/src/combat_model.cpp:261 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Covered in oil"
 msgstr ""
 
@@ -3774,7 +3774,7 @@ msgstr ""
 msgid "DEX"
 msgstr ""
 
-#: src/OpenGold.Rules.Srd5/src/combat_model.cpp:119 src/OpenGold.Rules.Srd5/src/combat_model.cpp:123 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Srd5/src/combat_model.cpp:120 src/OpenGold.Rules.Srd5/src/combat_model.cpp:124 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Dagger"
 msgstr ""
 
@@ -4044,7 +4044,7 @@ msgstr ""
 msgid "Devouring Blade"
 msgstr ""
 
-#: src/OpenGold.Rules.Srd5/src/actor_state.cpp:293 src/OpenGold.Rules.Srd5/src/session_turns.cpp:900 src/OpenGoldBox/buck_rogers_creation_pages.cpp:68 src/OpenGoldBox/character_sheet_text.cpp:220 src/OpenGoldBox/character_text.h:9 src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/character_creation.tscn:1724
+#: src/OpenGold.Rules.Srd5/src/actor_state.cpp:294 src/OpenGold.Rules.Srd5/src/session_turns.cpp:900 src/OpenGoldBox/buck_rogers_creation_pages.cpp:68 src/OpenGoldBox/character_sheet_text.cpp:220 src/OpenGoldBox/character_text.h:9 src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/character_creation.tscn:1724
 msgid "Dexterity"
 msgstr ""
 
@@ -4693,7 +4693,7 @@ msgstr ""
 msgid "Elemental spirits flit around {name}."
 msgstr ""
 
-#: src/OpenGold.Rules.Srd5/src/actor_state.cpp:286 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Srd5/src/actor_state.cpp:287 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Elementals"
 msgstr ""
 
@@ -5197,7 +5197,7 @@ msgstr ""
 msgid "Feral Instinct: Advantage on Initiative.\nInstinctive Pounce: move up to half your Speed as part of entering a Rage."
 msgstr ""
 
-#: src/OpenGold.Rules.Srd5/src/actor_state.cpp:286 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Srd5/src/actor_state.cpp:287 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Fey"
 msgstr ""
 
@@ -5391,7 +5391,7 @@ msgstr ""
 msgid "Fire Touch"
 msgstr ""
 
-#: src/OpenGold.Rules.Srd5/src/combat_model.cpp:260
+#: src/OpenGold.Rules.Srd5/src/combat_model.cpp:261
 msgid "Fire damage deals it 5 more."
 msgstr ""
 
@@ -5467,7 +5467,7 @@ msgstr ""
 msgid "Fleeing"
 msgstr ""
 
-#: src/OpenGold.Rules.Srd5/src/combat_model.cpp:261 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Srd5/src/combat_model.cpp:262 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Fleeing in panic"
 msgstr ""
 
@@ -6055,7 +6055,7 @@ msgstr ""
 msgid "Gore"
 msgstr ""
 
-#: src/OpenGold.Rules.Srd5/src/combat_model.cpp:151
+#: src/OpenGold.Rules.Srd5/src/combat_model.cpp:152
 msgid "Grab"
 msgstr ""
 
@@ -6096,11 +6096,11 @@ msgstr ""
 msgid "Great Weapon Fighting: eligible Melee weapon damage dice showing 1 or 2 count as 3 while held in two hands."
 msgstr ""
 
-#: src/OpenGold.Rules.Srd5/src/combat_model.cpp:139 src/OpenGold.Rules.Srd5/src/combat_model.cpp:143 src/OpenGold.Rules.Srd5/src/combat_model.cpp:147 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Srd5/src/combat_model.cpp:140 src/OpenGold.Rules.Srd5/src/combat_model.cpp:144 src/OpenGold.Rules.Srd5/src/combat_model.cpp:148 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Greataxe"
 msgstr ""
 
-#: src/OpenGold.Rules.Srd5/src/combat_model.cpp:160 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Srd5/src/combat_model.cpp:161 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Greatclub"
 msgstr ""
 
@@ -7055,7 +7055,7 @@ msgstr ""
 msgid "It can keep someone up again after a Long Rest."
 msgstr ""
 
-#: src/OpenGold.Rules.Srd5/src/combat_model.cpp:265
+#: src/OpenGold.Rules.Srd5/src/combat_model.cpp:266
 msgid "It could not get away. It runs at its enemies and strikes wildly at whoever is in reach, friend or foe, with Disadvantage; attack rolls against it have Advantage, and it has no Bonus Actions or Reactions."
 msgstr ""
 
@@ -7121,7 +7121,7 @@ msgstr ""
 msgid "Its free use returns with a Long Rest."
 msgstr ""
 
-#: src/OpenGold.Rules.Srd5/src/combat_model.cpp:262
+#: src/OpenGold.Rules.Srd5/src/combat_model.cpp:263
 msgid "Its morale broke; it runs for the edge of the field."
 msgstr ""
 
@@ -7149,7 +7149,7 @@ msgstr ""
 msgid "Jack of All Trades"
 msgstr ""
 
-#: src/OpenGold.Rules.Srd5/src/combat_model.cpp:139 src/OpenGold.Rules.Srd5/src/combat_model.cpp:143 src/OpenGold.Rules.Srd5/src/combat_model.cpp:160 src/OpenGold.Rules.Srd5/src/combat_model.cpp:176 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Srd5/src/combat_model.cpp:140 src/OpenGold.Rules.Srd5/src/combat_model.cpp:144 src/OpenGold.Rules.Srd5/src/combat_model.cpp:161 src/OpenGold.Rules.Srd5/src/combat_model.cpp:177 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Javelin"
 msgstr ""
 
@@ -7645,7 +7645,7 @@ msgstr ""
 msgid "Light blue"
 msgstr ""
 
-#: src/OpenGold.Rules.Srd5/src/combat_model.cpp:127
+#: src/OpenGold.Rules.Srd5/src/combat_model.cpp:128
 msgid "Light crossbow"
 msgstr ""
 
@@ -7669,7 +7669,7 @@ msgstr ""
 msgid "Light green"
 msgstr ""
 
-#: src/OpenGold.Rules.Srd5/src/combat_model.cpp:151
+#: src/OpenGold.Rules.Srd5/src/combat_model.cpp:152
 msgid "Light hammer"
 msgstr ""
 
@@ -7707,7 +7707,7 @@ msgstr ""
 msgid "Lightning strikes from the storm cloud."
 msgstr ""
 
-#: src/OpenGold.Rules.Srd5/src/combat_model.cpp:624
+#: src/OpenGold.Rules.Srd5/src/combat_model.cpp:629
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Lineage: {spell}"
 msgstr ""
@@ -7800,7 +7800,7 @@ msgstr ""
 msgid "Long rest complete: eight hours passed; eligible members recovered HP and supported resources."
 msgstr ""
 
-#: src/OpenGold.Rules.Srd5/src/combat_model.cpp:147 src/OpenGold.Rules.Srd5/src/combat_model.cpp:156 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Srd5/src/combat_model.cpp:148 src/OpenGold.Rules.Srd5/src/combat_model.cpp:157 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Longbow"
 msgstr ""
 
@@ -7816,7 +7816,7 @@ msgstr ""
 msgid "Longstrider (level 2 slot)"
 msgstr ""
 
-#: src/OpenGold.Rules.Srd5/src/combat_model.cpp:156 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Srd5/src/combat_model.cpp:157 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Longsword"
 msgstr ""
 
@@ -7957,7 +7957,7 @@ msgstr ""
 msgid "Magic Initiate spellcasting ability"
 msgstr ""
 
-#: src/OpenGold.Rules.Srd5/src/combat_model.cpp:625
+#: src/OpenGold.Rules.Srd5/src/combat_model.cpp:630
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Magic Initiate: {spell}"
 msgstr ""
@@ -9298,11 +9298,11 @@ msgstr ""
 msgid "One extra Druid cantrip."
 msgstr ""
 
-#: src/OpenGold.Rules.Srd5/src/actor_state.cpp:95 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Srd5/src/actor_state.cpp:96 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "One level-one spell slot"
 msgstr ""
 
-#: src/OpenGold.Rules.Srd5/src/actor_state.cpp:103 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Srd5/src/actor_state.cpp:104 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "One level-two spell slot"
 msgstr ""
 
@@ -10874,7 +10874,7 @@ msgstr ""
 msgid "Remove member"
 msgstr ""
 
-#: src/OpenGold.Rules.Srd5/src/combat_model.cpp:172 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Srd5/src/combat_model.cpp:173 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Rend"
 msgstr ""
 
@@ -11687,7 +11687,7 @@ msgstr ""
 msgid "Scholar Expertise"
 msgstr ""
 
-#: src/OpenGold.Rules.Srd5/src/combat_model.cpp:127 src/OpenGold.Rules.Srd5/src/combat_model.cpp:131 src/OpenGold.Rules.Srd5/src/combat_model.cpp:135 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Srd5/src/combat_model.cpp:128 src/OpenGold.Rules.Srd5/src/combat_model.cpp:132 src/OpenGold.Rules.Srd5/src/combat_model.cpp:136 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Scimitar"
 msgstr ""
 
@@ -12088,7 +12088,7 @@ msgstr ""
 msgid "Short rest complete: one hour passed; eligible members can spend Hit Dice."
 msgstr ""
 
-#: src/OpenGold.Rules.Srd5/src/combat_model.cpp:131 src/OpenGold.Rules.Srd5/src/combat_model.cpp:135 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Srd5/src/combat_model.cpp:132 src/OpenGold.Rules.Srd5/src/combat_model.cpp:136 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Shortbow"
 msgstr ""
 
@@ -12691,7 +12691,7 @@ msgstr ""
 msgid "Spell attacks and save DCs for these spells."
 msgstr ""
 
-#: src/OpenGold.Rules.Srd5/src/actor_state.cpp:92
+#: src/OpenGold.Rules.Srd5/src/actor_state.cpp:93
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Spell slots of levels {levels}"
 msgstr ""
@@ -13118,7 +13118,7 @@ msgstr ""
 msgid "Take:"
 msgstr ""
 
-#: src/OpenGold.Rules.Srd5/src/combat_model.cpp:259
+#: src/OpenGold.Rules.Srd5/src/combat_model.cpp:260
 msgid "Takes 1d4 Fire damage at the start of each of its turns."
 msgstr ""
 
@@ -13147,7 +13147,7 @@ msgstr ""
 msgid "Takes effect the next time the game starts."
 msgstr ""
 
-#: src/OpenGold.Rules.Srd5/src/combat_model.cpp:270
+#: src/OpenGold.Rules.Srd5/src/combat_model.cpp:271
 msgid "Taking damage calls for a Constitution save to keep its spell."
 msgstr ""
 
@@ -14528,7 +14528,7 @@ msgstr ""
 msgid "Two Wizard cantrips and one level-one spell, cast once per Long Rest without a slot; Intelligence, Wisdom or Charisma for them."
 msgstr ""
 
-#: src/OpenGold.Rules.Srd5/src/actor_state.cpp:99 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Srd5/src/actor_state.cpp:100 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Two level-one spell slots"
 msgstr ""
 

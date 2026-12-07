@@ -1,4 +1,5 @@
 #include "conditions.h"
+#include "record_text.h"
 #include "resource_pools.h"
 #include "spell_table.h"
 #include "opengold/srd5.h"
@@ -512,27 +513,35 @@ void end_befuddlement(Actor &a)
 
 VitalState vitals(const Actor &a)
 {
-    std::ostringstream out;
-    out << vitals_magic << ' ' << a.winds << ' ';
+    std::string out(vitals_magic);
+    const auto put = [&out](auto... numbers)
+    {
+        ((out += ' ', append_number(out, numbers)), ...);
+    };
+    put(a.winds);
     for (unsigned level = 1; level <= max_slot_level; ++level)
     {
-        out << a.slots[level] << ' ';
+        put(a.slots[level]);
     }
-    out << a.life.successes << ' ' << a.life.failures << ' ' << a.life.stable << ' ' << a.hit_dice
-        << ' ' << a.life.recovery.death_save_in_ms << ' '
-        << detail::encode_stable_recovery(a.life.recovery) << ' ' << a.life.temporary_hp.amount
-        << ' ' << std::quoted(a.life.temporary_hp.source_id) << ' ' << a.rushes << ' ';
+    put(a.life.successes, a.life.failures, a.life.stable, a.hit_dice,
+        a.life.recovery.death_save_in_ms, detail::encode_stable_recovery(a.life.recovery),
+        a.life.temporary_hp.amount);
+    out += ' ';
+    append_quoted(out, a.life.temporary_hp.source_id);
+    put(a.rushes);
     const auto &d = a.definition;
-    write_pool(out, a.surges, surge_capacity(d));
-    out << ' ';
-    write_pool(out, a.arcane, arcane_capacity(d));
-    out << ' ';
-    write_pool(out, a.lay_on_hands, lay_capacity(d));
-    out << ' ';
-    write_pool(out, a.free_casts, free_cast_capacity(d));
-    out << ' ';
-    write_pool(out, a.channel_divinity, channel_capacity(d));
-    out << ' ' << a.initiate_casts << ' ';
+    const auto put_pool = [&out](const ClassCounts &counts, const ClassCounts &capacity)
+    {
+        out += ' ';
+        write_pool(out, counts, capacity);
+    };
+    put_pool(a.surges, surge_capacity(d));
+    put_pool(a.arcane, arcane_capacity(d));
+    put_pool(a.lay_on_hands, lay_capacity(d));
+    put_pool(a.free_casts, free_cast_capacity(d));
+    put_pool(a.channel_divinity, channel_capacity(d));
+    put(a.initiate_casts);
+    out += ' ';
     // A creature hides from one fight's enemies; it is not hidden after it.
     auto effects = all_effects(a);
     std::erase_if(effects.active,
@@ -578,7 +587,7 @@ VitalState vitals(const Actor &a)
                                                   std::to_string(a.life.failures) + " failures"
                                             : "");
     }
-    return {a.life.hp, a.life.dead, out.str(), description};
+    return {a.life.hp, a.life.dead, std::move(out), description};
 }
 } // namespace opengold::srd5::detail
 
