@@ -10,6 +10,7 @@
 #include "opengold/magic_item_catalog.h"
 #include "opengold/original_combat.h"
 #include <algorithm>
+#include <iterator>
 #include <limits>
 #include <set>
 #include <stdexcept>
@@ -4477,6 +4478,7 @@ void CampaignParty::begin_combat()
     combat_elapsed_ = 0;
     combat_offerings_ = 0;
     combat_checked_.clear();
+    combat_items_.clear();
 }
 
 // A member of the party in a fight's result, on its side or charmed onto the
@@ -4514,8 +4516,8 @@ void CampaignParty::apply_combat(const rules::Snapshot &snapshot)
         throw std::runtime_error("Combat offerings exceed the party purse");
     }
     // Everything that can throw is worked out first, without touching the
-    // party; the commit below only moves. A member is copied only when the
-    // fight used up thrown gear it carried.
+    // party; the commit below only moves. A member is copied only when its
+    // lasting state or the items the fight reported for it changed.
     std::vector<MemberId> active;
     for (const auto &actor : snapshot.combatants)
     {
@@ -4533,6 +4535,7 @@ void CampaignParty::apply_combat(const rules::Snapshot &snapshot)
     std::vector<std::pair<MemberId, rules::VitalState>> vitals;
     std::vector<PartyMember> thrown;
     std::vector<std::pair<MemberId, int>> newly_checked;
+    std::vector<std::pair<MemberId, CombatItems>> newly_kept;
     for (const auto &actor : snapshot.combatants)
     {
         if (fights_for_party(actor))
@@ -4598,10 +4601,16 @@ void CampaignParty::apply_combat(const rules::Snapshot &snapshot)
                 }
             }
             vitals.emplace_back(actor.id, lasting);
-            const bool items_changed = !actor.thrown_gear_left.empty() || actor.curse_lifted ||
-                                       !actor.item_uses_left.empty() ||
-                                       actor.readied_items.has_value() ||
-                                       !actor.item_pluses.empty() || !actor.items_gained.empty();
+            // The report is cumulative and keeping it is idempotent, so a member whose
+            // inventory already reflects it is left alone. Gained items are added
+            // each time, so they are always kept.
+            CombatItems reported{actor.thrown_gear_left, actor.item_uses_left,
+                                 actor.readied_items, actor.item_pluses, actor.curse_lifted};
+            const auto kept = std::ranges::find(combat_items_, actor.id,
+                                                &std::pair<MemberId, CombatItems>::first);
+            const bool items_changed =
+                !actor.items_gained.empty() ||
+                reported != (kept == combat_items_.end() ? CombatItems{} : kept->second);
             if (changed && !items_changed)
             {
                 thrown.push_back(std::move(*changed));
@@ -4648,11 +4657,13 @@ void CampaignParty::apply_combat(const rules::Snapshot &snapshot)
                     put_down_cursed_items(*rules_, member);
                 }
                 thrown.push_back(std::move(member));
+                newly_kept.emplace_back(actor.id, std::move(reported));
             }
         }
     }
     // Room now, so the commit allocates nothing.
     combat_checked_.reserve(combat_checked_.size() + newly_checked.size());
+    combat_items_.reserve(combat_items_.size() + newly_kept.size());
     // Revivify's offering is paid from the party purse as it is made.
     state_.wealth =
         pay_gold(state_.wealth, snapshot.offerings_gold - combat_offerings_, coin_rates()).purse;
@@ -4689,6 +4700,14 @@ void CampaignParty::apply_combat(const rules::Snapshot &snapshot)
                                          });
                   });
     combat_checked_.insert(combat_checked_.end(), newly_checked.begin(), newly_checked.end());
+    std::erase_if(combat_items_,
+                  [&](const auto &entry)
+                  {
+                      return std::ranges::find(newly_kept, entry.first,
+                                               &std::pair<MemberId, CombatItems>::first) !=
+                             newly_kept.end();
+                  });
+    std::ranges::move(newly_kept, std::back_inserter(combat_items_));
     combat_elapsed_ = snapshot.elapsed_milliseconds;
     combat_offerings_ = snapshot.offerings_gold;
     combat_registered_ = true;
