@@ -1157,6 +1157,43 @@ void remaining_turn_handoff()
           "Campaign reload preserves post-combat HP, spent recovery and exact clock");
 }
 
+// Combat reports thrown gear and item uses as the totals left, after every
+// action. Keeping the same report again, or a smaller one, leaves exactly what
+// keeping only the last would.
+void repeated_combat_reports_keep_the_same_gear()
+{
+    const auto fight = [](const std::vector<unsigned> &oil_reports)
+    {
+        auto person = character();
+        const auto oil = person.add_item(
+            {.definition_id = "oil", .name = "Oil", .quantity = 3});
+        CampaignParty party(module());
+        const auto hero = party.add_pc(std::move(person));
+        auto participants = party.participants();
+        participants.push_back({1000, "vanguard", "Enemy", Side::opposition, {2, 1}});
+        auto combat = module()->create({{8, 5, std::vector<Terrain>(40)}, participants}, 1);
+        party.begin_combat();
+        for (const auto left : oil_reports)
+        {
+            auto snapshot = combat->snapshot();
+            for (auto &unit : snapshot.combatants)
+            {
+                if (unit.id == hero)
+                {
+                    unit.thrown_gear_left = {{"oil", left}};
+                    unit.item_uses_left = {{oil, left}};
+                }
+            }
+            party.apply_combat(snapshot);
+        }
+        party.end_combat();
+        return encode_campaign(party, nullptr, "repeated-report");
+    };
+    check(fight({1}) == fight({1, 1, 1}), "A report applied again changes nothing");
+    check(fight({1}) == fight({3, 2, 2, 1, 1}), "Reports that shrink end as the last one does");
+    check(fight({1}) != fight({2}), "A different report keeps a different inventory");
+}
+
 void untrained_equipment()
 {
     auto rules = module();
@@ -3714,6 +3751,7 @@ int main()
         class_weapon_proficiency();
         stabilization_handoff();
         remaining_turn_handoff();
+        repeated_combat_reports_keep_the_same_gear();
         untrained_equipment();
         combat_handoff();
         campaign_encounters();

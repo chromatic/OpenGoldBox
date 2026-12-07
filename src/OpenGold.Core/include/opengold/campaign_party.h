@@ -863,6 +863,23 @@ class CampaignParty
     // Hit Point maximum it was checked at: a member is checked again only
     // when that changes.
     std::vector<std::pair<MemberId, int>> combat_checked_;
+
+    // What a fight reported about a member's items. The report is cumulative,
+    // so apply_combat() keeps these only when they differ from the last it
+    // kept.
+    struct CombatItems
+    {
+        std::vector<std::pair<std::string, unsigned>> thrown_gear_left;
+        std::vector<std::pair<std::uint64_t, unsigned>> item_uses_left;
+        std::optional<std::vector<std::uint64_t>> readied_items;
+        std::vector<std::pair<std::uint64_t, int>> item_pluses;
+        bool curse_lifted{};
+
+        bool operator==(const CombatItems &) const = default;
+    };
+
+    // The items each member's inventory already reflects in this fight.
+    std::vector<std::pair<MemberId, CombatItems>> combat_items_;
     void elapse(PartyState &state, std::chrono::milliseconds elapsed,
                 std::span<const MemberId> in_combat = {}) const;
 
