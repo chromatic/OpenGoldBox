@@ -18,9 +18,12 @@
 #include "weapon_mastery.h"
 #include "opengold/scroll_key.h"
 #include "opengold/srd5.h"
+#include <cstdio>
+#include <cstdlib>
 #include <istream>
 #include <iterator>
 #include <stdexcept>
+#include <string_view>
 
 // One SRD fight: the actors on the board, their turns, commands and effects.
 // The declaration keeps its small bodies; the rest live in the themed
@@ -254,6 +257,25 @@ class Session final : public CombatSession
             {
                 start_encounter_turns();
             }
+        }
+    }
+
+    // With OPENGOLD_VERIFY_CACHES set, a kept value found again is built afresh
+    // and compared, so a change that forgot state_changed() fails where the
+    // stale value is read. It costs a rebuild on every hit: for test runs only.
+    // It aborts and does not throw, because a test's own handlers would catch
+    // an exception and call the failure something else.
+    [[nodiscard]] static bool verifying_caches();
+    template <typename Value>
+    static void require_fresh(std::string_view what, const Value &kept, const Value &fresh)
+    {
+        if (!(kept == fresh))
+        {
+            std::fprintf(stderr,
+                         "The kept %.*s no longer matches the fight: a change did not call "
+                         "state_changed().\n",
+                         static_cast<int>(what.size()), what.data());
+            std::abort();
         }
     }
 

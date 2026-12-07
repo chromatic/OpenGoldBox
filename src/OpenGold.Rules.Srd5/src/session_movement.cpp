@@ -451,6 +451,10 @@ Snapshot Session::snapshot() const
     {
         snapshot_ = build_snapshot();
     }
+    else if (verifying_caches())
+    {
+        require_fresh("snapshot", *snapshot_, build_snapshot());
+    }
     return *snapshot_;
 }
 

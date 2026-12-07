@@ -6,6 +6,15 @@ namespace opengold::srd5::detail
 {
 using namespace rules;
 
+bool Session::verifying_caches()
+{
+    static const bool verifying = [] {
+        const char *setting = std::getenv("OPENGOLD_VERIFY_CACHES");
+        return setting && std::string_view(setting) != "0";
+    }();
+    return verifying;
+}
+
 std::vector<Command> Session::legal_commands() const
 {
     if (applying_command_)
@@ -15,6 +24,10 @@ std::vector<Command> Session::legal_commands() const
     if (!legal_commands_)
     {
         legal_commands_ = build_legal_commands();
+    }
+    else if (verifying_caches())
+    {
+        require_fresh("legal commands", *legal_commands_, build_legal_commands());
     }
     return *legal_commands_;
 }
