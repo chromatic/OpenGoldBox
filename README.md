@@ -72,8 +72,8 @@ all 337 checks passed, with no skips. Both DOS-probe checks and 21 Python
 tooling tests passed; see
 [the earned Original Rules campaign](docs/TESTING.md#earned-original-rules-campaign-2026-11-17).
 
-The last full macOS test run of the game build was on 2026-12-04 (commit
-8bd7706ef): all 461 checks passed. The native build's last full run was on
+The last full macOS test run of the game build was on 2026-12-07 (commit
+19805a286): all 461 checks passed. The native build's last full run was on
 2026-11-28 (commit 3ab7ac552, with every installed game): all 233 checks passed. The last full Windows run was on 2026-11-27 (at 425fe7e6 with
 the MSVC build fixes): 435 of the game build's 446 checks passed, and the
 other 11 passed run alone; see
