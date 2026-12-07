@@ -214,12 +214,12 @@ std::vector<Command> Session::offered_commands() const
         const bool centered = !spell.cone && !spell.line && !spell.cube && !door;
         const auto aimable = [&](Cell cell)
         {
-            const bool free = room_for(&caster, placed, cell);
             // Telekinesis moves its creature up to 30 feet.
             const bool within = spell.rider != detail::Rider::telekinesis ||
                                 distance(actor(area_->companion), cell) <= 30;
-            return (!open_square || teleport_open(caster, cell, placed)) && (!door || free) &&
-                   within && (!centered || line_of_sight(caster, cell));
+            return (!open_square || teleport_open(caster, cell, placed)) &&
+                   (!door || room_for(&caster, placed, cell)) && within &&
+                   (!centered || line_of_sight(caster, cell));
         };
         // Call Lightning's later bolts strike under its cloud, wherever the
         // caster has gone.
