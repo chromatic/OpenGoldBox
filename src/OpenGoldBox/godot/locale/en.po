@@ -17070,7 +17070,7 @@ msgstr "{name} coats a weapon with Basic Poison."
 msgid "{name} collapses."
 msgstr "{name} collapses."
 
-#: src/OpenGold.Rules.Srd5/src/session_commands.cpp:2278
+#: src/OpenGold.Rules.Srd5/src/session_commands.cpp:2290
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} compels the charmed to go {direction}."
 msgstr "{name} compels the charmed to go {direction}."
@@ -18010,7 +18010,7 @@ msgstr "{name} is lost in a maze."
 msgid "{name} is no longer Blinded."
 msgstr "{name} is no longer Blinded."
 
-#: src/OpenGold.Rules.Srd5/src/session_commands.cpp:2341 src/OpenGold.Rules.Srd5/src/session_spells.cpp:539
+#: src/OpenGold.Rules.Srd5/src/session_commands.cpp:2353 src/OpenGold.Rules.Srd5/src/session_spells.cpp:539
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is no longer Charmed."
 msgstr "{name} is no longer Charmed."
