@@ -2,6 +2,7 @@
 #include "beast_forms.h"
 #include "damage.h"
 #include "dice.h"
+#include "record_text.h"
 #include "spell_table.h"
 #include <algorithm>
 #include <charconv>
@@ -1130,16 +1131,40 @@ void elapse_effects(std::span<EffectSubject> subjects, std::uint64_t millisecond
     }
 }
 
-void write_effects(std::ostream &out, const EffectState &effects)
+void write_effects(std::string &out, const EffectState &effects)
 {
-    out << effects_magic << ' ' << effects.next_id << ' ' << effects.active.size();
+    out += effects_magic;
+    out += ' ';
+    append_number(out, effects.next_id);
+    out += ' ';
+    append_number(out, effects.active.size());
     for (const auto &e : effects.active)
     {
-        out << ' ' << e.id << ' ' << static_cast<unsigned>(e.kind) << ' ' << e.source_scope << ' '
-            << e.source_actor << ' ' << std::quoted(e.source_name) << ' ' << e.dc << ' '
-            << e.remaining_ms << ' ' << e.save_in_ms << ' ' << e.slot;
+        for (const auto number : {e.id, static_cast<std::uint64_t>(e.kind), e.source_scope,
+                                  static_cast<std::uint64_t>(e.source_actor)})
+        {
+            out += ' ';
+            append_number(out, number);
+        }
+        out += ' ';
+        append_quoted(out, e.source_name);
+        out += ' ';
+        append_number(out, e.dc);
+        for (const auto number : {e.remaining_ms, e.save_in_ms, e.slot})
+        {
+            out += ' ';
+            append_number(out, number);
+        }
     }
-    out << ' ' << effects.prone;
+    out += ' ';
+    append_number(out, effects.prone);
+}
+
+void write_effects(std::ostream &out, const EffectState &effects)
+{
+    std::string text;
+    write_effects(text, effects);
+    out << text;
 }
 
 namespace
