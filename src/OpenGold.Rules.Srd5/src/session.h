@@ -22,6 +22,7 @@
 #include <cstdlib>
 #include <istream>
 #include <iterator>
+#include <memory>
 #include <stdexcept>
 #include <string_view>
 
@@ -483,6 +484,19 @@ class Session final : public CombatSession
     };
 
     mutable std::array<std::optional<WalledBoard>, 2> walled_boards_;
+
+    // The squares movement_reach() found last, and the whole search it came
+    // from. A search is a pure function of its grid and budget, so an equal
+    // pair finds the same squares and nothing has to say when to forget them.
+    // Shared so the copy a command takes for rollback costs a count.
+    struct RememberedReach
+    {
+        detail::MovementGrid grid;
+        int budget{};
+        std::vector<Cell> cells;
+    };
+
+    mutable std::shared_ptr<const RememberedReach> remembered_reach_;
     // One command is asked for several times over: by the snapshot, whoever
     // chooses from it, and submit(). Empty after anything changes the fight,
     // and not kept while a command is being applied.

@@ -2365,7 +2365,14 @@ std::vector<Cell> Session::movement_reach(EntityId id) const
     {
         return cells;
     }
-    const auto reachable = movement_grid(*actor).reachable(budget);
+    auto grid = movement_grid(*actor);
+    const bool remembered = remembered_reach_ && remembered_reach_->budget == budget &&
+                            remembered_reach_->grid == grid;
+    if (remembered && !verifying_caches())
+    {
+        return remembered_reach_->cells;
+    }
+    const auto reachable = grid.reachable(budget);
     for (int y = 0; y < board_.height; ++y)
     {
         for (int x = 0; x < board_.width; ++x)
@@ -2376,6 +2383,13 @@ std::vector<Cell> Session::movement_reach(EntityId id) const
             }
         }
     }
+    if (remembered)
+    {
+        require_fresh("movement reach", remembered_reach_->cells, cells);
+        return cells;
+    }
+    remembered_reach_ = std::make_shared<const RememberedReach>(
+        RememberedReach{std::move(grid), budget, cells});
     return cells;
 }
 } // namespace opengold::srd5::detail
