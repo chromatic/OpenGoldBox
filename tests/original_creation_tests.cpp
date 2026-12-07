@@ -542,6 +542,71 @@ void arrows_spent_leave_the_inventory()
           "The inventory keeps the arrows the fight left");
 }
 
+// A fight that reports a freed cursed sword still readied, as a later report
+// may again: the sword is already gone from the inventory, so the party must
+// drop the stale worn entry, not look the sword up.
+void a_freed_cursed_sword_reported_again_is_dropped()
+{
+    const auto game =
+        opengold::test::installed_game_folder(opengold::GoldBoxGame::pool_of_radiance);
+    if (game.empty())
+    {
+        return;
+    }
+    std::ifstream file(std::filesystem::path(game) / "ITEMS", std::ios::binary);
+    const std::vector<std::uint8_t> bytes{std::istreambuf_iterator<char>(file), {}};
+    const auto types = *por::decode_item_templates(bytes);
+    por::CharacterRecord kobold;
+    kobold.name = "KOBOLD";
+    kobold.base_thac0 = 20;
+    kobold.base_armor_class = 7;
+    kobold.max_hit_points = 40;
+    kobold.base_movement = 1;
+    kobold.base_attacks[0] = {2, {1, 4, 0}};
+    original::Content content{{}, types};
+    content.bestiary.emplace("MON2CHA.DAX:0", original::combatant_from_record(kobold));
+    std::shared_ptr<const rules::CharacterRules> creation = original::character_rules();
+    CampaignParty party(original::rules_module(content), creation);
+    constexpr std::uint8_t long_sword = 36;
+    auto cursed_sword = original_item(types, long_sword, 60);
+    std::array<std::uint8_t, 63> raw{};
+    raw[46] = long_sword;
+    raw[54] = 1;
+    cursed_sword.stored = por::decode_items(raw)->front();
+    const auto warrior = member_with(party, creation, "fighter", "Brand");
+    const auto stuck = carried(party, warrior, cursed_sword);
+    party.equip(warrior, stuck, rules::EquipmentOperation::equip);
+
+    rules::Encounter encounter;
+    encounter.battlefield = {12, 6, std::vector<rules::Terrain>(72, rules::Terrain::open)};
+    encounter.participants = party.participants();
+    rules::Participant target;
+    target.id = 1000;
+    target.definition = "MON2CHA.DAX:0";
+    target.name = "Kobold";
+    target.side = rules::Side::opposition;
+    target.cell = {10, 1};
+    encounter.participants.push_back(target);
+    party.begin_combat();
+    auto session = original::rules_module(content)->create(encounter, 5);
+    const auto report = [&](std::vector<std::uint64_t> readied)
+    {
+        auto snapshot = session->snapshot();
+        auto &view = *std::ranges::find(snapshot.combatants, warrior, &rules::CombatantView::id);
+        view.curse_lifted = true;
+        view.readied_items = std::move(readied);
+        party.apply_combat(snapshot);
+    };
+    report({stuck});
+    check(party.member(warrior).equipped.empty() &&
+              !party.member(warrior).character.inventory().find(stuck),
+          "A lifted curse puts the cursed sword down and loses it");
+    report({stuck, stuck});
+    check(party.member(warrior).equipped.empty(),
+          "A sword reported readied after it is gone is not worn again");
+    party.end_combat();
+}
+
 // A magic-user's magic under the original rules: it knows Detect Magic, Read
 // Magic, Shield and Sleep; after a day's rest it memorizes as many as its
 // slots hold, fights with them, keeps those it cast spent until the next
@@ -4263,6 +4328,7 @@ int main()
         a_dual_class_keeps_its_earlier_levels();
         the_pool_offers_original_characters();
         arrows_spent_leave_the_inventory();
+        a_freed_cursed_sword_reported_again_is_dropped();
         a_magic_user_memorizes_and_learns();
         a_magic_user_scribes_a_scroll();
         a_rest_lasts_any_length_and_memorizing_takes_time();
