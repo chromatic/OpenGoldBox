@@ -317,8 +317,15 @@ void put_down_cursed_items(const rules::EquipmentRules &rules, PartyMember &memb
     std::erase_if(member.equipped,
                   [&](std::uint64_t worn)
                   {
-                      const auto &definition = inventory.find(worn)->get().definition_id;
-                      if (!rules.cursed_item(definition))
+                      const auto carried = inventory.find(worn);
+                      if (!carried)
+                      {
+                          // Already put down: a fight that reports it still readied
+                          // must not wear it again.
+                          member.item_sources.erase(worn);
+                          return true;
+                      }
+                      if (!rules.cursed_item(carried->get().definition_id))
                       {
                           return false;
                       }
