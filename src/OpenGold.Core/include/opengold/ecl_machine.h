@@ -147,6 +147,10 @@ class EclMachine
     explicit EclMachine(std::shared_ptr<const EclProgram> program);
     // Variables persist across invocations; binding is allowed only while idle/completed.
     void bind_variable(EclAddress address, std::uint16_t value);
+    // The same as bind_variable for each write in turn, but a run of writes that
+    // follows the table's order costs no search: a character's record is hundreds of
+    // cells the host binds again at every event.
+    void bind_variables(std::span<const EclMemoryWrite> writes);
     // Refresh an existing logical binding between executions, including while
     // waiting for input. Never inserts a binding, patches code or marks a script write.
     [[nodiscard]] bool refresh_bound_variable(EclAddress address, std::uint16_t value) noexcept;

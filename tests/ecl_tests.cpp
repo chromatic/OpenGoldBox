@@ -211,6 +211,73 @@ void divide_leaves_remainder()
     }
 }
 
+// A character's record is bound again at every event: binding the writes together
+// leaves the machine as binding them one by one does, in any order.
+void bind_variables_matches_binding_one_by_one()
+{
+    const std::vector<EclMemoryWrite> writes{
+        {EclAddress{0x9710}, 5}, {EclAddress{0x9700}, 1}, {EclAddress{0x9701}, 2},
+        {EclAddress{0x9702}, 3}, {EclAddress{0x9710}, 9}, {EclAddress{0x9705}, 4},
+        {EclAddress{0x9706}, 0x1234}, {EclAddress{0x9704}, 6}, {EclAddress{0x9703}, 7},
+        {EclAddress{0x96FF}, 8}};
+    const auto build = [](bool together, const std::vector<EclMemoryWrite> &writes_to_bind)
+    {
+        EclMachine vm(program({0}));
+        // Cells bound before: one the writes change, one between them, and one after.
+        vm.bind_variable(EclAddress{0x9702}, 99);
+        vm.bind_variable(EclAddress{0x9708}, 77);
+        vm.bind_variable(EclAddress{0x9800}, 55);
+        if (together)
+        {
+            vm.bind_variables(writes_to_bind);
+        }
+        else
+        {
+            for (const auto &write : writes_to_bind)
+            {
+                vm.bind_variable(write.address, write.value);
+            }
+        }
+        return vm;
+    };
+    for (const auto &order : {writes, std::vector<EclMemoryWrite>(writes.rbegin(), writes.rend())})
+    {
+        const auto together = build(true, order);
+        const auto one_by_one = build(false, order);
+        for (std::uint16_t address = 0x96F0; address < 0x9720; ++address)
+        {
+            const auto probe = [address](const EclMachine &vm)
+            {
+                try
+                {
+                    return static_cast<int>(vm.variable(EclAddress{address}));
+                }
+                catch (const EclError &)
+                {
+                    return -1;
+                }
+            };
+            check(probe(together) == probe(one_by_one),
+                  "Binding together binds the same cells to the same values");
+        }
+        for (const std::uint16_t address : {0x9708, 0x9800})
+        {
+            check(together.variable(EclAddress{address}) == one_by_one.variable(EclAddress{address}),
+                  "Binding together keeps the cells it does not name");
+        }
+        check(together.variable(EclAddress{0x9706}) == one_by_one.variable(EclAddress{0x9706}) &&
+                  together.variable(EclAddress{0x9710}) == one_by_one.variable(EclAddress{0x9710}),
+              "The last of two writes to a cell wins");
+    }
+    // A write to the program's own memory is refused, as binding it alone is.
+    EclMachine vm(program({0}));
+    rejects<EclError>(
+        [&vm]
+        {
+            vm.bind_variables(std::vector<EclMemoryWrite>{{EclAddress{0x9700}, 1}, {EclAddress{0x9914}, 2}});
+        });
+}
+
 void construction()
 {
     // A machine is never built without a program to copy its image from.
@@ -709,6 +776,7 @@ void host_services()
           "New ECL exits old script, resets local flags, preserves campaign flags");
     check(transition.start(4) && transition.run().request->text == "42", "New ECL startup entry");
     map_cells_cleared();
+    bind_variables_matches_binding_one_by_one();
     EclMachine query(
         program({30, 1, 0x1b, 0x6c, 0, 0, 1, 0, 0x97, 1, 1, 0x97, 1, 2, 0x97, 1, 3, 0x97, 0}));
     for (std::uint16_t a = 0x9700; a < 0x9704; ++a)
