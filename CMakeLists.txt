@@ -1306,6 +1306,13 @@ if(OPENGOLD_BUILD_TESTS)
     # With the game's files, opengold_expedition_fixtures plays the installed
     # route to its end while it writes the saves, so this one need not play it too.
     set_tests_properties(opengold_expedition_tests PROPERTIES ENVIRONMENT OPENGOLD_ROUTE_IN_FIXTURES=1)
+    # The same run plays the installed route itself, with every kept value
+    # (command list, snapshot, movement reach) rebuilt on each hit and compared,
+    # so a cache that goes stale aborts here instead of changing a save.
+    add_test(NAME opengold_expedition_verified_caches COMMAND opengold_expedition_tests)
+    set_tests_properties(opengold_expedition_verified_caches PROPERTIES
+        ENVIRONMENT OPENGOLD_VERIFY_CACHES=1 TIMEOUT 1800
+        LABELS "installed-data" SKIP_REGULAR_EXPRESSION "Skipped: ")
     add_test(NAME opengold_encounter_override_tests
         COMMAND opengold_expedition_tests --encounter-overrides)
     # A party made under the original rules fights the Slums' orcs.
