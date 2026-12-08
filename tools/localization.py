@@ -10,6 +10,7 @@ import ast
 import json
 from pathlib import Path
 import re
+import struct
 
 ROOT = Path(__file__).resolve().parents[1]
 # The SRD module's files that carry player text: the rules, the class and
@@ -149,6 +150,60 @@ def read_po(path):
     return entries
 
 
+def binary_catalog(entries):
+    """The gettext .mo bytes for the entries read_po returned.
+
+    Godot parses a .po file one byte at a time, which costs about 0.4 G
+    instructions for each catalog at every start. A .mo file takes its binary
+    branch. Like msgfmt, this leaves out fuzzy and untranslated messages.
+    """
+    messages = {}
+    for (context, source), entry in entries.items():
+        if entry.get("fuzzy") and source:
+            continue
+        if "msgid_plural" in entry:
+            forms = [entry[name] for name in sorted(k for k in entry if k.startswith("msgstr["))]
+            original, translation = source + "\0" + entry["msgid_plural"], "\0".join(forms)
+            translated = any(forms)
+        else:
+            original, translation = source, entry.get("msgstr", "")
+            translated = bool(translation)
+        if not translated:
+            continue
+        if context:
+            original = context + "\x04" + original
+        messages[original.encode("utf-8")] = translation.encode("utf-8")
+    keys = sorted(messages)
+    table = 28
+    originals_at = table + 16 * len(keys)
+    originals = b"".join(key + b"\0" for key in keys)
+    translations_at = originals_at + len(originals)
+    offsets = []
+    position = originals_at
+    for key in keys:
+        offsets.append((len(key), position))
+        position += len(key) + 1
+    translation_offsets = []
+    position = translations_at
+    for key in keys:
+        translation_offsets.append((len(messages[key]), position))
+        position += len(messages[key]) + 1
+    out = struct.pack("<7I", 0x950412DE, 0, len(keys), table, table + 8 * len(keys), 0, 0)
+    out += b"".join(struct.pack("<2I", *pair) for pair in offsets)
+    out += b"".join(struct.pack("<2I", *pair) for pair in translation_offsets)
+    out += originals + b"".join(messages[key] + b"\0" for key in keys)
+    return out
+
+
+def write_binary_catalogs():
+    """Writes locale/<language>.mo next to each .po, only when its bytes change."""
+    for language in ("en", "es"):
+        content = binary_catalog(read_po(LOCALE / f"{language}.po"))
+        path = LOCALE / f"{language}.mo"
+        if not path.exists() or path.read_bytes() != content:
+            path.write_bytes(content)
+
+
 def catalog(messages, language, previous):
     header = ("Project-Id-Version: OpenGoldBox\n" + f"Language: {language}\n" +
               "MIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n" +
@@ -196,9 +251,14 @@ def validate(messages, language):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--binary", action="store_true",
+                        help="write the .mo catalogs the game loads from the .po files, and stop")
     parser.add_argument("--allow-removals", action="store_true",
                         help="regenerate even if messages disappear from the catalogs")
     args = parser.parse_args()
+    if args.binary:
+        write_binary_catalogs()
+        return
     messages = extract()
     if args.check:
         expected = catalog(messages, "", {})

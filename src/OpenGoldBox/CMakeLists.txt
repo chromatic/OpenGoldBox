@@ -145,7 +145,15 @@ add_custom_command(OUTPUT "${combat_weapon_output}"
     COMMAND "${CMAKE_COMMAND}" -E make_directory "${game_project}/data/art"
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${combat_weapon_source}" "${combat_weapon_output}"
     DEPENDS "${combat_weapon_source}" VERBATIM)
-add_custom_target(opengoldbox_assets DEPENDS ${portrait_outputs} ${splash_outputs} "${combat_body_output}" "${combat_weapon_output}")
+# Godot reads a .po file one byte at a time, which is about 40% of its start
+# for these two catalogs. The game loads the .mo files made from them instead.
+set(catalog_outputs "${game_project}/locale/en.mo" "${game_project}/locale/es.mo")
+add_custom_command(OUTPUT ${catalog_outputs}
+    COMMAND "${Python3_EXECUTABLE}" -B "${PROJECT_SOURCE_DIR}/tools/localization.py" --binary
+    DEPENDS "${game_project}/locale/en.po" "${game_project}/locale/es.po" "${PROJECT_SOURCE_DIR}/tools/localization.py"
+    VERBATIM)
+add_custom_target(opengoldbox_assets DEPENDS ${portrait_outputs} ${splash_outputs} "${combat_body_output}" "${combat_weapon_output}"
+    ${catalog_outputs})
 # The new art is a separate download the game reads from the folder chosen in
 # Options, so the project holds none of it; copies earlier builds made go.
 set(wall_art_project_commands
@@ -237,6 +245,7 @@ if(OPENGOLD_BUILD_TESTS)
             ENVIRONMENT "OPENGOLD_GAME_DIR=;OPENGOLD_GOLDBOX_DIR=;OPENGOLD_LANG=en;OPENGOLD_SCREENSHOT_DIR=${CMAKE_BINARY_DIR}/screenshots-test/${name}")
     endfunction()
     opengold_godot_test(save_fixture save_fixture_tests "Save fixture checks passed")
+    opengold_godot_test(binary_catalogs binary_catalog_tests "Binary catalogs match their .po files")
     opengold_godot_test(portrait_thumbnails portrait_thumbnail_tests "Portrait thumbnail checks passed")
     opengold_godot_test(rest rest_view_tests "Godot rest controls passed" "--rest-check")
     opengold_godot_test(combat_view combat_view_tests "Game combat view checks passed")
