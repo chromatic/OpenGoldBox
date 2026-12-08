@@ -1492,10 +1492,7 @@ void RolfTourSession::advance(double seconds)
             {
                 // The script's cells show the members as the camp left them,
                 // so the event's end reads back no stale one.
-                for (const auto &w : character_reply(selected_character_).writes)
-                {
-                    machine_.bind_variable(w.address, w.value);
-                }
+                machine_.bind_variables(character_reply(selected_character_).writes);
                 finish_event();
             }
             return;

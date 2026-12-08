@@ -520,10 +520,7 @@ void RolfTourSession::configure_town()
     {
         selected_character_ = campaign_->state().selected_slot;
     }
-    for (const auto &w : character_reply(selected_character_).writes)
-    {
-        machine_.bind_variable(w.address, w.value);
-    }
+    machine_.bind_variables(character_reply(selected_character_).writes);
     for (const std::uint8_t op :
          std::initializer_list<std::uint8_t>{10, 28, 32, 33, 36, 39, 40, 50, 55, 56, 57, 60})
     {
@@ -578,15 +575,9 @@ void RolfTourSession::synchronize_clock()
 {
     if (adopt_script_clock())
     {
-        for (const auto &w : character_reply(selected_character_).writes)
-        {
-            machine_.bind_variable(w.address, w.value);
-        }
+        machine_.bind_variables(character_reply(selected_character_).writes);
     }
-    for (const auto &w : clock_reply().writes)
-    {
-        machine_.bind_variable(w.address, w.value);
-    }
+    machine_.bind_variables(clock_reply().writes);
 }
 
 // A script may set the clock: the nomads' feast lasts until hour 18 (ECL7:17
@@ -598,10 +589,7 @@ void RolfTourSession::synchronize_clock()
 void RolfTourSession::pass_time(std::chrono::milliseconds elapsed)
 {
     campaign_->advance_time(elapsed);
-    for (const auto &w : character_reply(selected_character_).writes)
-    {
-        machine_.bind_variable(w.address, w.value);
-    }
+    machine_.bind_variables(character_reply(selected_character_).writes);
 }
 
 // True when the clock moved, so the caller must refresh the record a script reads.
@@ -1492,10 +1480,7 @@ void RolfTourSession::begin_event(EventTrigger trigger, std::optional<std::size_
     if (campaign_)
     {
         selected_character_ = campaign_->state().selected_slot;
-        for (const auto &w : character_reply(selected_character_).writes)
-        {
-            machine_.bind_variable(w.address, w.value);
-        }
+        machine_.bind_variables(character_reply(selected_character_).writes);
         campaign = campaign_->checkpoint();
     }
     event_checkpoint_ = EventCheckpoint{.machine = machine_,
@@ -1867,10 +1852,7 @@ void RolfTourSession::finish_event()
 {
     read_character();
     // Another script may follow in this event; it must see the settled purse.
-    for (const auto &w : character_reply(selected_character_).writes)
-    {
-        machine_.bind_variable(w.address, w.value);
-    }
+    machine_.bind_variables(character_reply(selected_character_).writes);
     publish_pose();
     if (matrix_ending_completed())
     {
@@ -2083,10 +2065,7 @@ void RolfTourSession::finish_event()
                 return;
             }
             add_camp_line(rest_complete_line(waited.rest, true));
-            for (const auto &w : character_reply(selected_character_).writes)
-            {
-                machine_.bind_variable(w.address, w.value);
-            }
+            machine_.bind_variables(character_reply(selected_character_).writes);
             synchronize_clock();
         }
         else
@@ -2138,10 +2117,7 @@ void RolfTourSession::finish_event()
             {
                 add_camp_line("Rest denied: no active member is eligible.");
             }
-            for (const auto &w : character_reply(selected_character_).writes)
-            {
-                machine_.bind_variable(w.address, w.value);
-            }
+            machine_.bind_variables(character_reply(selected_character_).writes);
             synchronize_clock();
         }
     }

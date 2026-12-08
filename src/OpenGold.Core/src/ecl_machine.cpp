@@ -306,6 +306,38 @@ void EclMachine::bind_variable(EclAddress address, std::uint16_t v)
     }
 }
 
+void EclMachine::bind_variables(std::span<const EclMemoryWrite> writes)
+{
+    require_configurable();
+    // Where the last write ended: the next write usually names the cell after it.
+    auto next = variables_.begin();
+    for (const auto &write : writes)
+    {
+        if (program_address(*program_, write.address))
+        {
+            throw EclError("Program addresses cannot be bound as variables");
+        }
+        const std::uint16_t value = byte_address(*program_, write.address) ? write.value & 255 : write.value;
+        if (next == variables_.end() || next->first != write.address.location)
+        {
+            next = std::lower_bound(variables_.begin(), variables_.end(), write.address.location,
+                                    [](const auto &entry, std::uint16_t key)
+                                    {
+                                        return entry.first < key;
+                                    });
+        }
+        if (next != variables_.end() && next->first == write.address.location)
+        {
+            next->second = value;
+        }
+        else
+        {
+            next = variables_.insert(next, {write.address.location, value});
+        }
+        ++next;
+    }
+}
+
 bool EclMachine::refresh_bound_variable(EclAddress address, std::uint16_t value) noexcept
 {
     if (executing_)
