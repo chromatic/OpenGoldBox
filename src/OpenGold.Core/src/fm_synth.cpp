@@ -324,6 +324,18 @@ double FmSynth::attenuation_db(const Channel &channel, const Operator &op) const
 
 double FmSynth::channel_output(Channel &channel, double vibrato_factor)
 {
+    // A channel whose operators are both off sounds nothing, and nothing in it
+    // is read before its key goes on, which starts every phase over (key_on).
+    // Its feedback history takes the silence the full sum would have given it.
+    if (std::ranges::all_of(channel.operators,
+                            [](const Operator &op)
+                            {
+                                return op.stage == Stage::off;
+                            }))
+    {
+        channel.modulator_history = {channel.modulator_history[1], 0.0};
+        return 0.0;
+    }
     const auto base_hz = channel.frequency_number * std::exp2(channel.block) * fm_chip_rate /
                          static_cast<double>(1 << 20);
     for (auto &op : channel.operators)
