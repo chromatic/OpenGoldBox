@@ -40,6 +40,14 @@ class RolfTourView : public godot::Control
         embedded_party_ = true;
     }
 
+    // The screen is about to be given a saved game's session (restore_campaign
+    // or restore_design), so it does not start a session of its own, which the
+    // restore would replace.
+    void expect_restore()
+    {
+        restore_pending_ = true;
+    }
+
     [[nodiscard]] bool can_leave() const
     {
         return !session_ || session_->can_leave();
@@ -188,6 +196,8 @@ class RolfTourView : public godot::Control
     void apply_step_times();
     std::shared_ptr<opengold::CampaignParty> campaign_;
     std::array<godot::Ref<godot::ImageTexture>, 3> sprites_;
+    bool restore_pending_{};
+    void load_sprites(const opengold::por::RolfTourSession &session);
     godot::Ref<godot::ImageTexture> wall_view_;
     // Complete NPC portraits by file, loaded when first shown.
     std::map<std::string, godot::Ref<godot::Texture2D>, std::less<>> npc_portraits_;

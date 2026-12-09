@@ -434,6 +434,7 @@ void CharacterCreationView::load_campaign_bytes(const std::string &bytes)
         town->set_name("CampaignTown");
         town->hide();
         town->campaign_party(replacement);
+        town->expect_restore();
         auto *sheet = &required_node<TownSheetDialog>(*this, "TownSheet");
         town->connect("party_member_selected",
                       presentation::guarded(sheet, &TownSheetDialog::show_member));
