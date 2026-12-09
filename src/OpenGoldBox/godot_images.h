@@ -120,10 +120,9 @@ inline void write(const godot::String &cache_file, const godot::Ref<godot::Image
 // Newer race heads are packaged PNGs, not DAX records, fitted here to the size of
 // a portrait panel.
 [[nodiscard]] inline opengold::Image
-read_additional_portrait_head(const opengold::por::AdditionalPortraitHead &head)
+decode_additional_portrait_head(const opengold::por::AdditionalPortraitHead &head,
+                                const godot::String &path)
 {
-    const auto path =
-        godot::String::utf8(("res://bin/portraits/" + std::string(head.filename)).c_str());
     godot::Ref<godot::Texture2D> texture = godot::ResourceLoader::get_singleton()->load(path);
     if (texture.is_null())
     {
@@ -142,6 +141,43 @@ read_additional_portrait_head(const opengold::por::AdditionalPortraitHead &head)
     decoded.height = static_cast<uint16_t>(source->get_height());
     decoded.rgba = std::vector<std::uint8_t>(pixels.ptr(), pixels.ptr() + pixels.size());
     return opengold::por::prepare_portrait_head(decoded, head.id);
+}
+
+// The checks keep each fitted panel (88 by 40) in their decoded-image cache, named
+// for the packaged picture's SHA-256 and the head, so the large picture is decoded
+// once for the whole run and not once by every check that makes a character.
+[[nodiscard]] inline opengold::Image
+read_additional_portrait_head(const opengold::por::AdditionalPortraitHead &head)
+{
+    const auto path =
+        godot::String::utf8(("res://bin/portraits/" + std::string(head.filename)).c_str());
+    const auto folder =
+        godot::OS::get_singleton()->get_environment("OPENGOLD_DECODED_IMAGE_CACHE").strip_edges();
+    const auto hash = folder.is_empty() ? godot::String() : godot::FileAccess::get_sha256(path);
+    if (hash.is_empty())
+    {
+        return decode_additional_portrait_head(head, path);
+    }
+    const auto cache_file =
+        folder.path_join(hash + godot::String("-head") + godot::String::num_uint64(head.id) +
+                         godot::String(".image"));
+    if (const auto cached = decoded_cache::read(cache_file);
+        cached.is_valid() && cached->get_format() == godot::Image::FORMAT_RGBA8)
+    {
+        const auto pixels = cached->get_data();
+        opengold::Image panel;
+        panel.width = static_cast<std::uint16_t>(cached->get_width());
+        panel.height = static_cast<std::uint16_t>(cached->get_height());
+        panel.rgba = std::vector<std::uint8_t>(pixels.ptr(), pixels.ptr() + pixels.size());
+        if (opengold::consistent(panel))
+        {
+            return panel;
+        }
+    }
+    auto panel = decode_additional_portrait_head(head, path);
+    godot::DirAccess::make_dir_recursive_absolute(folder);
+    decoded_cache::write(cache_file, rgba_image(panel));
+    return panel;
 }
 
 // Each head's panel by its ID. The source pictures are large and a game screen
