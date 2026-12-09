@@ -771,17 +771,20 @@ class Session final : public rules::CombatSession
     // The same holds for the snapshot, which the game takes after every
     // command, more than once.
     mutable std::optional<rules::Snapshot> snapshot_;
-    // The squares movement_reach() found last, and the whole search they came
-    // from. A search is a pure function of its grid and budget, so an equal
-    // pair finds the same squares and nothing has to say when to forget them.
-    // Shared, so the copy a rollback takes costs a count.
+    // The squares movement_reach() found for each creature last, and the whole
+    // search they came from. A search is a pure function of its grid and
+    // budget, so an equal pair finds the same squares and nothing has to say
+    // when to forget them. One for each creature, because the turns of the
+    // others come between a creature's own. Shared, so the copy a rollback
+    // takes costs a count for each.
     struct RememberedReach
     {
+        EntityId mover{};
         rules::MovementGrid grid;
         int budget{};
         std::vector<Cell> cells;
     };
-    mutable std::shared_ptr<const RememberedReach> remembered_reach_;
+    mutable std::vector<std::shared_ptr<const RememberedReach>> remembered_reaches_;
     // With OPENGOLD_VERIFY_CACHES set, a remembered reach found again is worked
     // out afresh and compared. It aborts and does not throw, as the SRD 5
     // session's checks do, for test runs only.
