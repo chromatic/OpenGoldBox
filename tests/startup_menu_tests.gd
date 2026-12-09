@@ -234,6 +234,8 @@ func activate(button: Button, by_keyboard: bool) -> void:
 			event.pressed = down
 			viewport.push_input(event, true)
 	else:
+		if button.get_window().has_node("LargeTextForm"):
+			button.get_window().get_node("LargeTextForm").reveal(button)
 		var point := Vector2(button.get_window().position) + button.get_global_rect().get_center()
 		var motion := InputEventMouseMotion.new()
 		motion.position = point

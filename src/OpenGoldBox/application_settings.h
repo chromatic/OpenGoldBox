@@ -21,6 +21,8 @@ bool flag(const char *name);
 godot::String path();
 godot::String saved_game_path();
 godot::String saved_language();
+int text_size_percent();
+bool save_text_size(int percent);
 int combat_zoom_percent();
 // [combat] encounter_challenge: a percentage of the SRD's Moderate XP budget, 0-200.
 unsigned encounter_challenge();

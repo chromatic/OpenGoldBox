@@ -27,6 +27,58 @@ var _leader := false
 # A member who will fight for the monsters: its name is drawn in the original's
 # yellow.
 var _hostile := false
+var _large_text: RichTextLabel
+
+
+func _ready() -> void:
+    _large_text = RichTextLabel.new()
+    _large_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    _large_text.fit_content = true
+    _large_text.scroll_active = false
+    add_child(_large_text)
+    _large_text.minimum_size_changed.connect(_fit_large_card, CONNECT_DEFERRED)
+    resized.connect(_fit_large_card)
+    theme_changed.connect(_format_large_card, CONNECT_DEFERRED)
+    _format_large_card()
+
+
+func _format_large_card() -> void:
+    if not is_instance_valid(_large_text):
+        return
+    var display := get_node("/root/DisplayLayout")
+    _large_text.visible = display.percent > 100 and not _identity.is_empty()
+    if not _large_text.visible:
+        return
+    _large_text.add_theme_font_override("normal_font", get_theme_font("font"))
+    _large_text.add_theme_font_size_override("normal_font_size", get_theme_font_size("font_size"))
+    _large_text.add_theme_color_override("default_color", get_theme_color("font_color"))
+    _large_text.clear()
+    _large_text.push_color(name_color())
+    _large_text.add_text(_identity[0])
+    _large_text.pop()
+    for index in range(1, _identity.size()):
+        _large_text.add_text("\n" + _identity[index])
+    if not _health.is_empty():
+        _large_text.newline()
+        for index in _health.size():
+            var shaded := index == 1 and not _health_color.is_empty()
+            if shaded:
+                _large_text.push_color(get_theme_color(_health_color, "OpenGoldPalette"))
+            _large_text.add_text(_health[index])
+            if shaded:
+                _large_text.pop()
+    for line in _condition:
+        _large_text.add_text("\n" + line)
+    _fit_large_card()
+
+
+func _fit_large_card() -> void:
+    if not is_instance_valid(_large_text) or not _large_text.visible:
+        return
+    var style := get_theme_stylebox("normal")
+    _large_text.position = Vector2(style.get_margin(SIDE_LEFT), style.get_margin(SIDE_TOP) + PORTRAIT_SIDE + 4)
+    _large_text.size.x = maxf(1, size.x - style.get_minimum_size().x)
+    custom_minimum_size.y = compact_height()
 
 
 # A row with no `condition` lines is compact.
@@ -41,6 +93,7 @@ func show_member(portrait: Texture2D, identity: PackedStringArray, health: Packe
     _leader = leader
     _hostile = hostile
     tooltip_text = "\n".join(identity + PackedStringArray(["".join(health)]) + condition)
+    _format_large_card()
     queue_redraw()
 
 
@@ -70,6 +123,8 @@ func portrait_side() -> float:
 # Armor Class and hit points.
 func compact_height() -> float:
     var style := get_theme_stylebox("normal")
+    if is_instance_valid(_large_text) and _large_text.visible:
+        return ceilf(_large_text.position.y + _large_text.get_content_height() + style.get_margin(SIDE_BOTTOM))
     var line := get_theme_font("font").get_height(get_theme_font_size("font_size"))
     return ceilf(style.get_margin(SIDE_TOP) + style.get_margin(SIDE_BOTTOM) + 3 * line)
 
@@ -113,6 +168,11 @@ func _gui_input(event: InputEvent) -> void:
 func _draw() -> void:
     var style := get_theme_stylebox("normal")
     var top := style.get_margin(SIDE_TOP)
+    if is_instance_valid(_large_text) and _large_text.visible:
+        if _portrait:
+            draw_texture_rect(_portrait, Rect2(Vector2(style.get_margin(SIDE_LEFT), top),
+                Vector2(PORTRAIT_SIDE, PORTRAIT_SIDE)), false)
+        return
     if _portrait:
         var side := portrait_side()
         draw_texture_rect(_portrait, Rect2(Vector2(style.get_margin(SIDE_LEFT),

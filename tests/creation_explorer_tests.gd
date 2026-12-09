@@ -434,14 +434,14 @@ func check_layout() -> void:
 		shot[page()] = true
 		RenderingServer.force_draw(false)
 		root.get_texture().get_image().save_png(shots + "/" + page().replace(" ", "_").replace("&", "and") + ".png")
-	var view := Rect2(Vector2.ZERO, Vector2(root.size)).grow(1)
+	var view := root.get_visible_rect().grow(1)
 	var shown := []
 	gather_shown(current_scene, shown)
 	shown = shown.filter(func(c): return readable(c))
 	var title := page()
 	for control in shown:
 		var rect: Rect2 = control.get_global_rect()
-		if not inside_scroll(control) and not view.encloses(rect):
+		if not inside_scroll(control) and not preload("ui_audit_checks.gd").reachable_bounds(control, view).encloses(rect):
 			bug("drawn off the window", title + " " + control.name + " at " + str(rect))
 		if control is Label and control.autowrap_mode != TextServer.AUTOWRAP_OFF and control.get_line_count() > control.get_visible_line_count():
 			bug("text cut off", title + " " + control.name + " '" + control.text.substr(0, 60) + "'")
@@ -489,8 +489,9 @@ func roll_for(klass: String) -> Dictionary:
 	return dice
 
 func drag(from_control: Control, to_control: Control) -> void:
+	var form := current_scene.get_node("LargeTextForm")
+	form.reveal(from_control)
 	var from := from_control.get_global_rect().get_center()
-	var to := to_control.get_global_rect().get_center()
 	var down := InputEventMouseButton.new()
 	down.button_index = MOUSE_BUTTON_LEFT
 	down.pressed = true
@@ -498,6 +499,8 @@ func drag(from_control: Control, to_control: Control) -> void:
 	down.global_position = from
 	root.push_input(down, true)
 	await settle(1)
+	form.reveal(to_control)
+	var to := to_control.get_global_rect().get_center()
 	var motion := InputEventMouseMotion.new()
 	motion.button_mask = MOUSE_BUTTON_MASK_LEFT
 	motion.position = to

@@ -105,7 +105,7 @@ func step_toward_boarding() -> void:
 
 # Every control of the screen lies inside the window.
 func check_fit(where: String) -> void:
-	var window := Rect2(Vector2.ZERO, Vector2(root.size))
+	var window := root.get_visible_rect()
 	var minimum: Vector2 = view.get_combined_minimum_size()
 	require(minimum.x <= window.size.x + 0.5 and minimum.y <= window.size.y + 0.5,
 		"The screen fits " + str(window.size) + " " + where + ": needs " + str(minimum))

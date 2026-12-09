@@ -26,10 +26,13 @@ const NEWS_DIVIDER := "  |  "
 
 # The news shown in the text's place in a shop or at a treasure pile.
 var _news := ""
+var _text_height := 0.0
 
 
 func _ready() -> void:
     (get_node("%Heading") as Control).resized.connect(_place_news)
+    theme_changed.connect(_fit_text)
+    _fit_text()
 
 
 func show_mode(mode: String) -> void:
@@ -45,8 +48,16 @@ func show_mode(mode: String) -> void:
     for name in ["DialogueBottom", "Choices"]:
         (get_node("%" + name) as Control).size_flags_vertical = (
             Control.SIZE_FILL if text_fills else fill)
-    (get_node("%Dialogue") as Control).custom_minimum_size.y = rules["text_height"]
+    _text_height = rules["text_height"]
+    _fit_text()
     (get_node("%DialogueBottom") as BoxContainer).vertical = not rules["choices_beside_buttons"]
+
+
+func _fit_text() -> void:
+    var dialogue: RichTextLabel = get_node("%Dialogue")
+    var font := dialogue.get_theme_font("normal_font")
+    var line_height := font.get_height(dialogue.get_theme_font_size("normal_font_size"))
+    dialogue.custom_minimum_size.y = maxf(_text_height, ceilf(line_height) + 4)
 
 
 func fit_shop(shopping: bool) -> void:

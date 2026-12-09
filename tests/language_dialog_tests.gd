@@ -86,6 +86,7 @@ func capture(viewport: Viewport, name: String) -> void:
 
 func run_checks() -> void:
 	if args.has("--language-restore"):
+		require(root.get_node("DisplayLayout").percent == 200, "Text size survives a restart")
 		require(TranslationServer.get_locale() == "es", "Saved Spanish preference did not survive process restart")
 		change_scene_to_file("res://scenes/startup.tscn")
 		await settle()
@@ -129,6 +130,18 @@ func run_checks() -> void:
 		await settle()
 		require(false, "Language dialog Ctrl+X did not exit")
 		return
+	root.size = Vector2i(1120, 800)
+	await settle()
+	var picker: OptionButton = dialog.get_node("TextSize")
+	var starting_size := choices.get_theme_font_size("font_size")
+	require(picker.item_count == 5 and picker.get_item_id(4) == 200, "All five text sizes are available")
+	await key(dialog, KEY_TAB)
+	require(picker.has_focus(), "Tab reaches text size from the language list")
+	for step in range(4):
+		await key(dialog, KEY_RIGHT)
+	require(picker.get_selected_id() == 200 and picker.has_focus(), "Keyboard selects 200%% and keeps focus (selected %d, focus %s)" % [picker.get_selected_id(), picker.has_focus()])
+	require(choices.get_theme_font_size("font_size") >= 2 * starting_size - 1, "Language names enlarge immediately")
+	choices.grab_focus()
 	await key(dialog, KEY_DOWN)
 	require(choices.get_selected_items() == PackedInt32Array([1]), "Arrow key did not select Spanish")
 	require(dialog.title == "Idioma" and dialog.get_node("Title").text == "Elige idioma" and dialog.get_node("Continue").text == "Continuar", "Highlighting Spanish did not translate the dialog")

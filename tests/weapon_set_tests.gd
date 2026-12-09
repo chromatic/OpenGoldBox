@@ -113,7 +113,7 @@ func check_weapon_sets() -> bool:
         check_missiles(combat)
         if sets.values().has("ranged") and hit_seen and miss_seen and missile_drawn: return true
         if combat.get_node("StatusStack/Turn").text.contains(tr("Party incapacitated / defeat")): return false
-        for name in ["Decline", "End"]:
+        for name in ["%Decline", "%End"]:
             var b: Button = combat.get_node(name)
             if b.is_visible_in_tree() and not b.disabled:
                 b.pressed.emit(); break

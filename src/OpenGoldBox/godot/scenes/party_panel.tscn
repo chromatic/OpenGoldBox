@@ -1,7 +1,9 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scenes/themed_rich_text.gd" id="98_rich_text"]
 [ext_resource type="Script" path="res://scenes/party_roster.gd" id="97_party_roster"]
+
+[ext_resource type="Script" path="res://scenes/large_text_form.gd" id="large_text"]
 
 [node name="PartyPanel" type="Control"]
 layout_mode = 3
@@ -85,7 +87,7 @@ offset_bottom = -7
 metadata/layout_reference = Rect2(24, 1041, 1872, 32)
 autowrap_mode = 2
 
-[node name="ActionRow1" type="HBoxContainer" parent="."]
+[node name="ActionRow1" type="HFlowContainer" parent="."]
 anchor_right = 1.0
 anchor_top = 1.0
 anchor_bottom = 1.0
@@ -126,7 +128,7 @@ size_flags_horizontal = 3
 size_flags_stretch_ratio = 300.0
 text = "Modify character"
 
-[node name="ActionRow2" type="HBoxContainer" parent="."]
+[node name="ActionRow2" type="HFlowContainer" parent="."]
 anchor_right = 1.0
 anchor_top = 1.0
 anchor_bottom = 1.0
@@ -272,3 +274,7 @@ offset_right = 324
 offset_bottom = -216
 metadata/layout_reference = Rect2(24, 828, 300, 36)
 text = "Make leader"
+
+[node name="LargeTextForm" type="Control" parent="."]
+script = ExtResource("large_text")
+rows = PackedStringArray("Title", "FromPool Pool Save Load", "Roster", "MakeLeader", "Sheet", "Inventory", "Portrait", "ReadyLabel ReadySprite ActionLabel ActionSprite", "Status", "ActionRow1", "ActionRow2")

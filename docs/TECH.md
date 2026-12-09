@@ -679,6 +679,19 @@ Fullscreen is available through Godot's `--fullscreen` launch option and uses
 the display's fullscreen dimensions. The 1920 x 1080 baseline is a design target,
 not a requirement to change the monitor's display mode.
 
+Godot scales the UI canvas from the reference viewport. Noncombat screens
+preserve the proportions of the artwork and controls. The tactical map uses
+1490/1920 of the combat window width and 765/1080 of its height. At the same
+map zoom and display density, a larger viewport shows more map cells. Text
+size, active commands and the number of party members do not set the camera
+zoom. Command rows and the party list scroll when they need more space.
+
+Players choose **Text size** at first launch or in **Options → Interface**.
+The setting ranges from 100% through 200% in steps of 25, takes effect at
+once, and is stored under `interface/text_size` in application settings.
+The display theme measures text at the selected size. Menus, action rows and
+long forms wrap or scroll to fit it.
+
 The two startup screens share one static texture,
 `art/OpenGoldBoxSplashBackground.png`. It is loaded once; advancing the sequence
 changes only a transparent lettering texture containing the title and supporting text. The background's

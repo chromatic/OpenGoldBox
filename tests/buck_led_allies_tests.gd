@@ -83,7 +83,7 @@ func run_checks() -> void:
 	require(unled.all(func(a): return a["quick"]), "Every ally not led stays on Quick: " + str(unled))
 	# The team's turns are ended, and the computer plays the allies not led,
 	# until a led ally's turn comes.
-	var end: Button = combat().get_node("End")
+	var end: Button = combat().get_node("%End")
 	for wait in range(600):
 		if led_ally_acting() and not end.disabled: break
 		if not end.disabled:

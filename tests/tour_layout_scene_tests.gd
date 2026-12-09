@@ -28,7 +28,7 @@ func run_checks() -> void:
         # Below zero it would draw under the character creator beneath the town.
         if (scene.get_node("Backdrop") as Control).z_index < 0:
             return fail("The town's backdrop draws under the screen it covers")
-        var window := Rect2(Vector2.ZERO, Vector2(dimensions))
+        var window := root.get_visible_rect()
         for shopping in [false, true]:
             scene.get_node("Layout").call("apply_layout", shopping)
             await settle()

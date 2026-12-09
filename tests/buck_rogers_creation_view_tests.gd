@@ -86,7 +86,7 @@ func disabled_choice(text: String) -> bool:
 
 # Every control of the page inside the window: nothing cut off at 1120 x 800.
 func fits(page: String) -> void:
-	var window := Rect2(Vector2.ZERO, Vector2(root.size))
+	var window := root.get_visible_rect()
 	for control in current_scene.find_children("*", "Control", true, false):
 		var c := control as Control
 		if not c.is_visible_in_tree() or c.get_parent() is ScrollContainer: continue
@@ -97,7 +97,7 @@ func fits(page: String) -> void:
 			if parent is ScrollContainer: inside = true
 			parent = parent.get_parent()
 		if inside: continue
-		require(window.encloses(c.get_global_rect().grow(-1)),
+		require(preload("ui_audit_checks.gd").reachable_bounds(c, window).encloses(c.get_global_rect().grow(-1)),
 			page + ": " + str(c.get_path()) + " leaves the window: " + str(c.get_global_rect()))
 
 func game_files_here() -> bool:
