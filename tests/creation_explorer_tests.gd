@@ -168,9 +168,11 @@ func collect(root_node: Node, into: Array) -> void:
 		elif child is Label and heading_pattern.search(child.text): into.append(child)
 		collect(child, into)
 
-func by_position(a: Control, b: Control) -> bool:
-	var pa := a.get_global_rect().position
-	var pb := b.get_global_rect().position
+# Takes [position, control] pairs: a control's position is read once, not on
+# every comparison of the sort.
+func by_position(a: Array, b: Array) -> bool:
+	var pa: Vector2 = a[0]
+	var pb: Vector2 = b[0]
 	if absf(pa.y - pb.y) > 2: return pa.y < pb.y
 	return pa.x < pb.x
 
@@ -178,9 +180,13 @@ func by_position(a: Control, b: Control) -> bool:
 func groups(container_path: String) -> Array:
 	var container: Control = node(container_path)
 	if container == null or not container.is_visible_in_tree(): return []
-	var items := []
-	collect(container, items)
-	items.sort_custom(by_position)
+	var found_items := []
+	collect(container, found_items)
+	var placed := []
+	for item in found_items:
+		placed.append([item.get_global_rect().position, item])
+	placed.sort_custom(by_position)
+	var items := placed.map(func(pair): return pair[1])
 	var result := []
 	var stray := []
 	for item in items:
@@ -452,14 +458,20 @@ func check_layout() -> void:
 				bug("text cut off", title + " " + control.name + " '" + control.text.substr(0, 60) + "'")
 		elif control is RichTextLabel and not control.scroll_active and not control.fit_content and control.get_content_height() > control.size.y + 2:
 			bug("text cut off", title + " " + control.name + " '" + control.get_parsed_text().substr(0, 60) + "'")
+	# Each control's text box and scroll are worked out once, not once per pair.
+	var text_rects := []
+	var scrolled := []
+	for control in shown:
+		text_rects.append(text_rect(control))
+		scrolled.append(inside_scroll(control))
 	for i in range(shown.size()):
 		var a: Control = shown[i]
-		var ra := text_rect(a)
+		var ra: Rect2 = text_rects[i]
 		for j in range(i + 1, shown.size()):
 			var b: Control = shown[j]
 			if a.is_ancestor_of(b) or b.is_ancestor_of(a): continue
-			if inside_scroll(a) != inside_scroll(b): continue
-			var overlap := ra.intersection(text_rect(b))
+			if scrolled[i] != scrolled[j]: continue
+			var overlap := ra.intersection(text_rects[j])
 			if overlap.size.x > 2 and overlap.size.y > 2:
 				bug("controls drawn over each other", title + " " + a.name + " and " + b.name)
 
