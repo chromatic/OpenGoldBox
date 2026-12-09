@@ -36,6 +36,12 @@ constexpr std::array<double, 16> key_scale_db{0,  24,   30,    33.75, 36,    38.
 // Register 40h's two key-scale bits: none, 3, 1.5 or 6 dB an octave.
 constexpr std::array<double, 4> key_scale_shares{0, 0.5, 0.25, 1};
 
+// 2 to the power of the block (the octave) and of the feedback setting less 6:
+// exact, and read once a sample by each channel. Both registers are 3 bits.
+constexpr std::array<double, 8> octave_scale{1, 2, 4, 8, 16, 32, 64, 128};
+constexpr std::array<double, 8> feedback_scale{1.0 / 64, 1.0 / 32, 1.0 / 16, 1.0 / 8,
+                                               1.0 / 4,  1.0 / 2,  1,       2};
+
 constexpr std::size_t sine_steps = 4096;
 constexpr double amplitude_steps_per_db = 16;
 
@@ -336,7 +342,7 @@ double FmSynth::channel_output(Channel &channel, double vibrato_factor)
         channel.modulator_history = {channel.modulator_history[1], 0.0};
         return 0.0;
     }
-    const auto base_hz = channel.frequency_number * std::exp2(channel.block) * fm_chip_rate /
+    const auto base_hz = channel.frequency_number * octave_scale[channel.block] * fm_chip_rate /
                          static_cast<double>(1 << 20);
     for (auto &op : channel.operators)
     {
@@ -353,7 +359,7 @@ double FmSynth::channel_output(Channel &channel, double vibrato_factor)
     const auto feedback = channel.feedback == 0
                               ? 0.0
                               : (channel.modulator_history[0] + channel.modulator_history[1]) / 2 *
-                                    std::exp2(channel.feedback - 6);
+                                    feedback_scale[channel.feedback];
     const auto modulator_out =
         sine(modulator.phase + feedback) * amplitude(attenuation_db(channel, modulator));
     channel.modulator_history = {channel.modulator_history[1], modulator_out};
