@@ -7558,7 +7558,7 @@ rules::Snapshot Session::build_snapshot() const
             (native_npc && f->has(dq_effect::led_by_knight)) || led_companion;
         view.computer_plays = frenzied(*f) || (f->ground && f->ground->computer_plays) ||
                               (native_npc && !view.player_controls_ally);
-        view.persistent = {keeps ? f->hit_points : 0, view.dead, f->numbers.encode(),
+        view.persistent = {keeps ? f->hit_points : 0, view.dead, encoded_numbers_of(*f),
                            f->condition == Condition::stoned ? std::string(stoned_description)
                                                              : std::string()};
         // A Buck Rogers creature shows its ascending Armor Class and its
@@ -7948,6 +7948,28 @@ bool Session::verifying_caches()
         return setting && std::string_view(setting) != "0";
     }();
     return verifying;
+}
+
+const std::string &Session::encoded_numbers_of(const Fighter &fighter)
+{
+    const bool kept = fighter.encoded_numbers && fighter.encoded_numbers->numbers == fighter.numbers;
+    if (kept && !verifying_caches())
+    {
+        return fighter.encoded_numbers->text;
+    }
+    auto fresh = std::make_shared<const EncodedNumbers>(
+        EncodedNumbers{fighter.numbers, fighter.numbers.encode()});
+    if (kept)
+    {
+        if (fighter.encoded_numbers->text != fresh->text)
+        {
+            std::fprintf(stderr, "kept encoding of a fighter's numbers no longer matches.\n");
+            std::abort();
+        }
+        return fighter.encoded_numbers->text;
+    }
+    fighter.encoded_numbers = std::move(fresh);
+    return fighter.encoded_numbers->text;
 }
 
 std::vector<Cell> Session::movement_reach(EntityId id) const

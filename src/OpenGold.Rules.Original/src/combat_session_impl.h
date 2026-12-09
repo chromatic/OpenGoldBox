@@ -390,6 +390,15 @@ struct GroundFighter
     }
 };
 
+// A fighter's numbers as Combatant::encode wrote them, with the numbers they
+// came from. The snapshot after each command encodes every fighter, and most
+// have not changed since the one before.
+struct EncodedNumbers
+{
+    Combatant numbers;
+    std::string text;
+};
+
 struct Fighter
 {
     EntityId id{};
@@ -417,6 +426,9 @@ struct Fighter
     rules::Footprint footprint;
     bool facing_left{};
     Combatant numbers;
+    // Shared, so the copy a rollback takes costs a count. Kept only while it
+    // equals `numbers`, so nothing has to say when to forget it.
+    mutable std::shared_ptr<const EncodedNumbers> encoded_numbers;
     int hit_points{};
     Condition condition{Condition::okay};
     // How far below 0 a dying creature's Hit Points are; past 9 it is dead.
@@ -774,6 +786,8 @@ class Session final : public rules::CombatSession
     // out afresh and compared. It aborts and does not throw, as the SRD 5
     // session's checks do, for test runs only.
     [[nodiscard]] static bool verifying_caches();
+    // The fighter's numbers encoded, from its memo while that still holds.
+    [[nodiscard]] static const std::string &encoded_numbers_of(const Fighter &fighter);
     EntityId actor_{};
     rules::Outcome outcome_{rules::Outcome::ongoing};
     rules::CombatLog log_;

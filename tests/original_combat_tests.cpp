@@ -1127,6 +1127,61 @@ void curse_armor_keeps_magic_user_spells_back()
     }
 }
 
+// The snapshot after each command encodes each fighter's numbers, and keeps what
+// it wrote while they stay as they were. A session restored from the save has
+// kept nothing, so what its snapshot reports is what the kept encoding must
+// equal. Returns how many encodings were compared.
+int encodings_match_a_restored_fight(Fight &fight, const std::string &when)
+{
+    const auto kept = fight.session->snapshot();
+    const auto fresh = fight.module->restore(fight.session->save())->snapshot();
+    check(kept.combatants.size() == fresh.combatants.size(),
+          when + ": a restored fight has the same combatants");
+    int compared = 0;
+    for (std::size_t at = 0; at < kept.combatants.size() && at < fresh.combatants.size(); ++at)
+    {
+        check(kept.combatants[at].persistent.resources == fresh.combatants[at].persistent.resources,
+              when + ": " + kept.combatants[at].name + "'s kept encoding is a fresh snapshot's");
+        ++compared;
+    }
+    return compared;
+}
+
+void the_kept_encoding_is_the_one_a_fresh_snapshot_writes()
+{
+    // A whole melee fight, command by command.
+    auto fight = start(42);
+    int compared = 0;
+    for (int command = 0; command < 400 &&
+                          fight.session->snapshot().outcome == rules::Outcome::ongoing;
+         ++command)
+    {
+        compared += encodings_match_a_restored_fight(fight, "Melee");
+        if (!fight.session->submit(order(*fight.session, "quick")))
+        {
+            break;
+        }
+    }
+    check(compared > 50, "Many encodings were compared");
+    // Blows change a fighter's Hit Points, which its numbers do not hold. A
+    // spent item does change them, so the encoding must follow it.
+    constexpr int magic_missile = 15;
+    auto reader = creature(50);
+    // Curse's fighter misreads a scroll, and its item is spent with the turn.
+    reader.class_levels[static_cast<std::size_t>(original::ClassSlot::fighter)] = 1;
+    reader.items = {{0, true, true, 11, true, {magic_missile, 0, 0}, 0, 1}};
+    auto scroll = arrange({{"Reader", rules::Side::party, {3, 3}, reader},
+                           {"Kobold", rules::Side::opposition, {6, 3}, creature(50, 0)}},
+                          67, {}, 100, GoldBoxGame::curse_of_the_azure_bonds);
+    until_turn_of(*scroll.session, "Reader");
+    check(encodings_match_a_restored_fight(scroll, "Before the scroll") == 2,
+          "Both fighters were compared");
+    const auto use = use_command(*scroll.session, 0, magic_missile);
+    check(use && scroll.session->submit(*use), "The reader uses the scroll");
+    check(left_by_fight(*scroll.session, "Reader").items.empty(), "The reader's item is spent");
+    encodings_match_a_restored_fight(scroll, "After the scroll");
+}
+
 // Curse's scroll is read by a magic-user or cleric; anyone else (a thief at
 // most level 9) says "oops!", and its spell is spent with the turn
 // (viewchar.pas, UseItem). Pool of Radiance lets anyone read it.
@@ -10584,6 +10639,7 @@ int main()
         a_checkpoint_keeps_the_costs();
         the_original_movement_option();
         the_kept_reach_is_the_one_a_fresh_search_finds();
+        the_kept_encoding_is_the_one_a_fresh_snapshot_writes();
         a_guard_strikes_who_comes_near();
         leaving_an_enemy_draws_a_free_attack();
         delay_acts_later_in_the_round();
