@@ -15,17 +15,17 @@ func settle() -> void:
     for frame in range(4): await process_frame
 
 func item_index(label: String) -> int:
-    var items: OptionButton = current_scene.get_node("ItemAction")
+    var items: OptionButton = current_scene.get_node("%ItemAction")
     for i in range(items.item_count):
         if items.get_item_text(i) == label: return i
     return -1
 
 func use(label: String) -> void:
-    var items: OptionButton = current_scene.get_node("ItemAction")
+    var items: OptionButton = current_scene.get_node("%ItemAction")
     var index := item_index(label)
     require(index >= 0, label + " is listed under Items")
     items.select(index); items.item_selected.emit(index); await settle()
-    current_scene.get_node("UseItemAction").pressed.emit(); await settle()
+    current_scene.get_node("%UseItemAction").pressed.emit(); await settle()
 
 func run_checks() -> void:
     save_path = ProjectSettings.globalize_path("user://checks/combat.save")
@@ -50,7 +50,7 @@ func run_checks() -> void:
         var cold := "Cold flames" if locale == "en" else "Llamas frías"
         require(item_index(hot) >= 0 and item_index(cold) >= 0, "Fire Shield's flames are offered: " + locale)
         await use(cold)
-        var log_text: String = combat.get_node("LogStack/Log").get_parsed_text()
+        var log_text: String = combat.get_node("%Log").get_parsed_text()
         var spell := "Fire Shield" if locale == "en" else "Escudo de fuego"
         require(log_text.contains(spell), "Choosing the flames casts Fire Shield: " + locale)
         require(item_index(hot) < 0, "The flames are no longer asked for: " + locale)

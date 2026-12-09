@@ -328,28 +328,37 @@ void CharacterCreationView::_ready()
 
 void CharacterCreationView::layout()
 {
-    auto &creation_layout = required_node<Node>(*this, "CreationLayout");
-    creation_layout.call("play", "normal");
-    creation_layout.call("advance", 0);
-
-    if (creator_)
+    auto &form = required_node<Node>(*this, "LargeTextForm");
+    if (bool(form.call("handles_layout")))
     {
-        if (creator_->step() == CreationStep::race)
-        {
-            creation_layout.call("play", "race");
-        }
-        else if (creator_->step() == CreationStep::attributes)
-        {
-            creation_layout.call("play", "attributes");
-        }
-        else if (creator_->step() == CreationStep::sheet)
-        {
-            creation_layout.call("play", "sheet");
-        }
-        creation_layout.call("advance", 0);
+        required_node<Node>(*this, "CreationLayout").call("stop", true);
+        form.call("request_layout");
     }
+    else
+    {
+        auto &creation_layout = required_node<Node>(*this, "CreationLayout");
+        creation_layout.call("play", "normal");
+        creation_layout.call("advance", 0);
 
-    required_node<Node>(*this, "ColumnLayout").call("apply_layout");
+        if (creator_)
+        {
+            if (creator_->step() == CreationStep::race)
+            {
+                creation_layout.call("play", "race");
+            }
+            else if (creator_->step() == CreationStep::attributes)
+            {
+                creation_layout.call("play", "attributes");
+            }
+            else if (creator_->step() == CreationStep::sheet)
+            {
+                creation_layout.call("play", "sheet");
+            }
+            creation_layout.call("advance", 0);
+        }
+
+        required_node<Node>(*this, "ColumnLayout").call("apply_layout");
+    }
 
     required_node<Node>(*this, "ModifiersModal/WindowLayout").call("fit", Vector2i(get_size()));
     required_node<Node>(*this, "SavingThrowsModal/WindowLayout").call("fit", Vector2i(get_size()));
@@ -1901,6 +1910,7 @@ void CharacterCreationView::check_run()
         {
             throw std::runtime_error(std::string("Unavailable button: ") + name);
         }
+        required_node<Node>(*this, "LargeTextForm").call("reveal", button);
         click(button->get_global_rect().get_center());
     };
     const auto select_size = [&](por::IconSize size)

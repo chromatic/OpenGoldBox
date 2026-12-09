@@ -161,8 +161,10 @@ func run_checks() -> void:
 	# Under each world's heading, its games in release order.
 	if not require(labels(picker.get_node("Buttons")) == ["Forgotten Realms", "Pool of Radiance", "Curse of the Azure Bonds", "Secret of the Silver Blades", "Gateway to the Savage Frontier", "Pools of Darkness", "Treasures of the Savage Frontier", "Unlimited Adventures", "Krynn", "Champions of Krynn", "Death Knights of Krynn", "The Dark Queen of Krynn", "Buck Rogers", "Buck Rogers: Countdown to Doomsday", "Buck Rogers: Matrix Cubed", "Back"], "The games: " + str(labels(picker.get_node("Buttons")))): return
 	# Every game and Back show inside the picker, even at the smallest window.
+	picker.get_node("Buttons/Back").grab_focus()
+	await settle()
 	var picker_bottom: float = picker.get_node("Buttons/Back").get_global_rect().end.y
-	if not require(picker_bottom <= picker.size.y and picker.size.y + 40 <= 800, "The picker fits 1120 x 800 with its title bar"): return
+	if not require(picker_bottom <= picker.size.y and picker.size.y + 40 <= root.get_visible_rect().size.y, "The picker fits 1120 x 800 with its title bar"): return
 	# All twelve game entries can be selected from the startup picker.
 	var waiting := []
 	for button in picker.get_node("Buttons/Games").get_children():

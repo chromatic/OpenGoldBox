@@ -46,7 +46,7 @@ func audit(label: String, screen: Node = null) -> void:
     if screen == null: screen = current_scene
     if not audited.has(label): audited.append(label)
     var name := "%s@%dx%d/%s" % [label, root.size.x, root.size.y, TranslationServer.get_locale()]
-    for finding in checks.audit(screen, Vector2(root.size)):
+    for finding in checks.audit(screen, root.get_visible_rect().size):
         findings.append(name + ": " + finding)
     var file_name := name.replace("/", "-").replace("@", "-")
     if not out.is_empty():
@@ -134,10 +134,10 @@ func campaign() -> void:
         findings.append("the hobgoblins' fight did not start"); return
     var combat := current_scene.get_node("CampaignCombat")
     for frame in range(600):
-        if (combat.get_node("End") as Button).is_visible_in_tree(): break
+        if (combat.get_node("%End") as Button).is_visible_in_tree(): break
         await process_frame
     await audit("campaign-combat", combat)
-    (combat.get_node("Quick") as Button).pressed.emit()
+    (combat.get_node("%Quick") as Button).pressed.emit()
     await audit("campaign-combat-quick", combat)
 
 func drag(from: Vector2, to: Vector2) -> void:
@@ -183,25 +183,25 @@ func creation_pages() -> void:
 func level_up_lab() -> void:
     await open("res://scenes/level_up_lab.tscn")
     await audit("level-up-lab")
-    var klass: OptionButton = current_scene.get_node("Class")
+    var klass: OptionButton = current_scene.get_node("%Class")
     var wizard := -1
     for i in range(klass.item_count):
         if str(klass.get_item_metadata(i)) == "wizard": wizard = i
     if wizard < 0:
         findings.append("level-up lab has no Wizard choice"); return
     klass.select(wizard)
-    (current_scene.get_node("CurrentLevel") as OptionButton).select(2)
-    await press("CreateCharacter")
-    await press("ViewCharacter")
+    (current_scene.get_node("%CurrentLevel") as OptionButton).select(2)
+    await press("%CreateCharacter")
+    await press("%ViewCharacter")
     await audit("level-up-character-sheet", current_scene.get_node("CharacterSheet"))
     await press("CharacterSheet/Close")
-    await press("SaveCharacter")
+    await press("%SaveCharacter")
     await audit("level-up-save-character", current_scene.get_node("SaveSlots"))
     await press("SaveSlots/Cancel")
-    await press("LoadCharacter")
+    await press("%LoadCharacter")
     await audit("level-up-load-character", current_scene.get_node("SaveSlots"))
     await press("SaveSlots/Cancel")
-    await press("OpenLevelUp")
+    await press("%OpenLevelUp")
     await audit("level-up-dialog", current_scene.get_node("LevelUp"))
     await press("LevelUp/Confirm")
     if current_scene.get_node("LevelUp/SpellChoicesPage").visible:
@@ -227,7 +227,7 @@ func screens() -> void:
         if await load_fixture(fixture): await audit("combat-" + fixture)
     # A member's turn played by the computer (Quick): Take control and Quick magic.
     if await load_fixture("gear-ally"):
-        current_scene.get_node("Quick").pressed.emit()
+        current_scene.get_node("%Quick").pressed.emit()
         await audit("combat-quick")
 
 func run() -> void:

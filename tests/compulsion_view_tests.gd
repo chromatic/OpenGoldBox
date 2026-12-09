@@ -63,7 +63,7 @@ func run_checks() -> void:
         await capture("compulsion-aim-" + locale)
         await key(KEY_SPACE)
         var named := "Bard compels the charmed to go " + way + "." if locale == "en" else "Bard obliga a los hechizados a ir hacia el este."
-        require(combat.get_node("LogStack/Log").get_parsed_text().contains(named), "Space names the aimed way: " + locale)
+        require(combat.get_node("%Log").get_parsed_text().contains(named), "Space names the aimed way: " + locale)
         require(not await cycle_to(combat, label), "The Bonus Action is spent: " + locale)
     TranslationServer.set_locale("en")
     restore_files()

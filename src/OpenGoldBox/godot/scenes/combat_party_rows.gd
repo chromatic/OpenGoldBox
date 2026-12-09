@@ -1,8 +1,32 @@
-extends Control
+extends ScrollContainer
 
-# The combat view supplies character state and art. This scene-owned canvas
-# places and styles the party display using editable theme metrics.
+# The eight party slots keep their share of the sidebar until wrapped names
+# and statistics need taller cards. Then the list scrolls within that region.
+const WRAP := TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
+
 var _rows: Array = []
+var _heights := PackedFloat32Array()
+@onready var cards: Control = $Cards
+
+
+func _ready() -> void:
+    cards.draw.connect(_draw_cards)
+    cards.resized.connect(_measure)
+    resized.connect(_measure)
+    theme_changed.connect(_measure)
+    var zoom: Control = get_parent().get_node("ZoomButtons")
+    zoom.resized.connect(_fit_below.bind(zoom))
+    _fit_below(zoom)
+
+
+func _fit_below(zoom: Control) -> void:
+    offset_top = zoom.get_rect().end.y + 10
+
+
+func set_rows(rows: Array) -> void:
+    if rows != _rows:
+        _rows = rows
+        _measure()
 
 
 func _metric(name: String) -> float:
@@ -13,80 +37,90 @@ func _color(name: String) -> Color:
     return get_theme_color(name, "OpenGoldPalette")
 
 
-func set_rows(rows: Array) -> void:
-    _rows = rows
-    queue_redraw()
+func _name(entry: Dictionary) -> String:
+    var title: String = entry.get("name", "")
+    if entry.get("quick", false):
+        title += "  " + str(entry["quick_text"])
+    return title
+
+
+func _text_width() -> float:
+    return maxf(1, cards.size.x - _metric("combat_party_text_left") - 5)
+
+
+func _text_height(value: String, font_size: int) -> float:
+    return get_theme_default_font().get_multiline_string_size(value, HORIZONTAL_ALIGNMENT_LEFT,
+        _text_width(), font_size, -1, WRAP).y
+
+
+func _measure() -> void:
+    if not is_node_ready() or _rows.size() != 8:
+        return
+    _heights.clear()
+    var total := 0.0
+    for slot in _rows.size():
+        var entry: Dictionary = _rows[slot]
+        var hp := cards.get_node("PartyHP%d" % slot) as RichTextLabel
+        hp.size.x = _text_width()
+        var hp_height := ceili(hp.get_theme_font("normal_font").get_height(hp.get_theme_font_size("normal_font_size")))
+        hp.size.y = maxf(hp_height, hp.get_content_height())
+        var needed := _text_height(_name(entry), int(_metric("combat_name_font_size"))) + \
+            _text_height(str(entry.get("detail", "")), int(_metric("combat_detail_font_size"))) + 14
+        if hp.visible:
+            hp.position = Vector2(_metric("combat_party_text_left"), total + needed - 6)
+            needed += hp.size.y
+        var height := maxf(size.y / 8, needed)
+        _heights.append(height)
+        total += height
+    cards.custom_minimum_size.y = ceilf(total)
+    cards.queue_redraw()
 
 
 func slot_at_root(local: Vector2) -> int:
-    if not Rect2(position, size).has_point(local):
+    if not get_rect().has_point(local) or (get_v_scroll_bar().visible and
+            get_v_scroll_bar().get_rect().has_point(local - position)):
         return -1
-    return mini(int((local.y - position.y) / (size.y / 8.0)), 7)
+    var y := local.y - position.y + scroll_vertical
+    for slot in _heights.size():
+        y -= _heights[slot]
+        if y < 0:
+            return slot
+    return -1
 
 
-func _notification(what: int) -> void:
-    if what == NOTIFICATION_RESIZED:
-        queue_redraw()
-
-
-func _line(font: Font, value: String, x: float, y: float, font_size: int, color: Color) -> void:
-    var cursor := Vector2(x, y)
-    for index in value.length():
-        cursor.x += font.draw_char(get_canvas_item(), cursor, value.unicode_at(index), font_size, color)
-
-
-func _draw() -> void:
-    if _rows.size() != 8:
-        return
+func _draw_cards() -> void:
+    var top := 0.0
     var font := get_theme_default_font()
-    var row_height := size.y / 8.0
     var name_size := int(_metric("combat_name_font_size"))
     var detail_size := int(_metric("combat_detail_font_size"))
-    var quick_size := int(_metric("combat_quick_font_size"))
-    for slot in 8:
+    for slot in _heights.size():
         var entry: Dictionary = _rows[slot]
-        var top := slot * row_height
-        draw_rect(Rect2(0, top, size.x, row_height - _metric("combat_party_row_gap")),
+        var height := _heights[slot]
+        cards.draw_rect(Rect2(0, top, cards.size.x, height - _metric("combat_party_row_gap")),
             _color("combat_row_selected" if entry.get("selected", false) else "combat_row"))
-        if entry.is_empty():
-            continue
-        var portrait_size := minf(_metric("combat_party_portrait_max"),
-            row_height - _metric("combat_party_portrait_height_reserve"))
-        var portrait_y := top + _metric("combat_party_portrait_top")
-        var image_rect := Rect2(_metric("combat_party_portrait_left"), portrait_y,
-            portrait_size, portrait_size)
-        draw_rect(image_rect, _color("creation_field"))
-        var portrait: Texture2D = entry.get("portrait")
-        if portrait != null:
-            draw_texture_rect(portrait, image_rect, false)
-        var hp_y := portrait_y + portrait_size + _metric("combat_party_hp_gap")
-        var hp_height := _metric("combat_party_hp_height")
-        draw_rect(Rect2(image_rect.position.x, hp_y, portrait_size, hp_height),
-            _color("combat_hp_track"))
-        var hp: int = entry["hp"]
-        var maximum: int = maxi(1, entry["maximum"])
-        var hp_color := "score_negative" if hp <= 0 or hp * 100 <= \
-            maximum * _metric("combat_low_hp_percent") else \
-            "score_positive" if hp < maximum else "hp_full"
-        draw_rect(Rect2(image_rect.position.x, hp_y,
-            portrait_size * clampf(float(hp) / maximum, 0.0, 1.0), hp_height), _color(hp_color))
-        var text_x := _metric("combat_party_text_left")
-        _line(font, entry["name"], text_x,
-            top + _metric("combat_party_name_baseline"), name_size, _color("combat_name"))
-        if entry.get("quick", false):
-            var tag := Rect2(size.x - _metric("combat_party_quick_right")
-                - _metric("combat_party_quick_width"),
-                top + _metric("combat_party_quick_top"),
-                _metric("combat_party_quick_width"), _metric("combat_party_quick_height"))
-            draw_rect(tag, _color("combat_quick_bg"))
-            draw_rect(tag, _color("combat_quick_border"), false,
-                _metric("combat_party_quick_border_width"))
-            var quick_text: String = entry["quick_text"]
-            var width := 0.0
-            for index in quick_text.length():
-                width += font.get_char_size(quick_text.unicode_at(index), quick_size).x
-            _line(font, quick_text, tag.get_center().x - width / 2.0,
-                top + _metric("combat_party_quick_text_baseline"), quick_size,
-                _color("combat_quick_text"))
-        _line(font, entry["detail"], text_x,
-            top + _metric("combat_party_detail_baseline"), detail_size, _color("combat_detail"))
+        if not entry.is_empty():
+            var side := minf(_metric("combat_party_portrait_max"),
+                height - _metric("combat_party_portrait_height_reserve"))
+            var portrait := Rect2(_metric("combat_party_portrait_left"),
+                top + _metric("combat_party_portrait_top"), side, side)
+            cards.draw_rect(portrait, _color("creation_field"))
+            if entry.get("portrait"):
+                cards.draw_texture_rect(entry["portrait"], portrait, false)
+            var hp: int = entry["hp"]
+            var maximum := maxi(1, entry["maximum"])
+            var bar := Rect2(portrait.position.x, portrait.end.y + _metric("combat_party_hp_gap"),
+                side, _metric("combat_party_hp_height"))
+            cards.draw_rect(bar, _color("combat_hp_track"))
+            bar.size.x *= clampf(float(hp) / maximum, 0, 1)
+            var shade := "score_negative" if hp * 100 <= maximum * _metric("combat_low_hp_percent") \
+                else "score_positive" if hp < maximum else "hp_full"
+            cards.draw_rect(bar, _color(shade))
+            var x := _metric("combat_party_text_left")
+            var y := top + 4
+            cards.draw_multiline_string(font, Vector2(x, y + font.get_ascent(name_size)), _name(entry),
+                HORIZONTAL_ALIGNMENT_LEFT, _text_width(), name_size, -1, _color("combat_name"), WRAP)
+            y += _text_height(_name(entry), name_size) + 2
+            cards.draw_multiline_string(font, Vector2(x, y + font.get_ascent(detail_size)),
+                entry["detail"], HORIZONTAL_ALIGNMENT_LEFT, _text_width(), detail_size, -1,
+                _color("combat_detail"), WRAP)
+        top += height

@@ -50,4 +50,4 @@ func _fit_party_columns() -> void:
     var fitted := floorf((party.size.y - gap * (PARTY_ROWS - 1)) / PARTY_ROWS)
     for card in rows.get_children():
         var least: float = card.call("compact_height")
-        (card as Control).custom_minimum_size.y = clampf(fitted, least, CARD_HEIGHT)
+        (card as Control).custom_minimum_size.y = maxf(least, minf(fitted, CARD_HEIGHT))

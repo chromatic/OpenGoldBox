@@ -98,6 +98,17 @@ func check_sprite_geometry(canvas: Control) -> void:
             is_equal_approx(troll.position.y + 120.0 * troll.size.y / 128.0, squares.end.y),
             "New art of a tall creature stands on its lower square's bottom edge")
 
+# A point inside a board cell in the viewport, including the current camera pan.
+func board_point(combat: Node, cell: Vector2i, fraction: Vector2) -> Vector2:
+    var canvas: Control = combat.get_node("BattlefieldScroll/Canvas")
+    return canvas.get_global_transform_with_canvas() * ((Vector2(cell) + fraction) * combat.cell_pixels())
+
+
+func board_color(image: Image, combat: Node, cell: Vector2i) -> Color:
+    var point := board_point(combat, cell, Vector2(0.12, 0.12))
+    return image.get_pixelv(Vector2i(root.get_final_transform() * point))
+
+
 func check_demo() -> void:
     keep_settings()
     root.size = Vector2i(1920, 1080)
@@ -123,7 +134,7 @@ func check_demo() -> void:
         "Demo battlefield reaches the top of the combat screen")
     require(is_equal_approx(combat.get_node("BattlefieldScroll").size.y, (combat.size.y - 180) * 0.85),
         "Demo uses the shorter shared battlefield layout")
-    require(combat.get_node("ZoomLevel").text == "100%", "Demo shows the combat zoom level")
+    require(combat.get_node("%ZoomLevel").text == "100%", "Demo shows the combat zoom level")
     var party_rows: Control = combat.get_node("PartyRowsBounds")
     require(party_rows.visible and party_rows.call("slot_at_root", party_rows.position + Vector2(4, 4)) == 0,
         "Party rows remain visible and the first row is selectable")
@@ -133,14 +144,14 @@ func check_demo() -> void:
     root.size = Vector2i(1120, 800)
     TranslationServer.set_locale("es")
     # A zoom step and back refreshes every text on the screen.
-    combat.get_node("ZoomIn10").pressed.emit()
-    combat.get_node("ZoomOut10").pressed.emit()
+    combat.get_node("%ZoomIn10").pressed.emit()
+    combat.get_node("%ZoomOut10").pressed.emit()
     for frame in range(4):
         await process_frame
     var spanish_detail: String = party_rows.get("_rows")[0]["detail"]
     # The turn line names everything the active character has left, even in
     # Spanish on the smallest window: a line too wide for it wraps.
-    var header: Label = combat.get_node("LogStack/LogHeader")
+    var header: Label = combat.get_node("%LogHeader")
     var font := header.get_theme_font("font")
     var font_size := header.get_theme_font_size("font_size")
     var lines := header.text.split("\n")
@@ -152,29 +163,29 @@ func check_demo() -> void:
         "The turn line shows whole: " + header.text)
     root.size = Vector2i(1920, 1080)
     TranslationServer.set_locale("en")
-    combat.get_node("ZoomIn10").pressed.emit()
-    combat.get_node("ZoomOut10").pressed.emit()
+    combat.get_node("%ZoomIn10").pressed.emit()
+    combat.get_node("%ZoomOut10").pressed.emit()
     for frame in range(4):
         await process_frame
     require(spanish_detail != english_detail,
         "A party card names class, race and gender in the player's language: " + spanish_detail)
-    require(combat.get_node("Footer").text.contains("Shift+arrow: diagonal"),
+    require(combat.get_node("%Footer").text.contains("Shift+arrow: diagonal"),
         "Demo explains the combat keyboard controls")
     require(not combat.get_node("StatusStack/Roster").visible and not combat.get_node("StatusStack/Turn").visible,
         "The upper-right text window is removed")
-    require(combat.get_node("LogStack/LogHeader").text.contains("Dorian Nightwind turn"),
+    require(combat.get_node("%LogHeader").text.contains("Dorian Nightwind turn"),
         "Turn text moved below the battlefield")
-    require(combat.get_node("LogStack/Log").text.contains("Combat begins."),
+    require(combat.get_node("%Log").text.contains("Combat begins."),
         "Demo uses the campaign encounter log presentation")
-    require(combat.get_node("End").visible and not combat.get_node("End").disabled,
+    require(combat.get_node("%End").visible and not combat.get_node("%End").disabled,
         "Active party turn has a visible End turn button")
-    require(combat.get_node("End").position.y < combat.get_node("LogStack/Log").global_position.y,
+    require(combat.get_node("%End").position.y < combat.get_node("%Log").global_position.y,
         "Turn control sits above the combat log without covering portraits")
-    require(not combat.get_node("React").visible and not combat.get_node("Decline").visible,
+    require(not combat.get_node("%React").visible and not combat.get_node("%Decline").visible,
         "Reaction choices stay hidden until a reaction is pending")
     # A long reaction name, as Spanish's "Ataque de oportunidad", pushes Decline along.
-    var react_button: Button = combat.get_node("React")
-    var decline_button: Button = combat.get_node("Decline")
+    var react_button: Button = combat.get_node("%React")
+    var decline_button: Button = combat.get_node("%Decline")
     var react_text := react_button.text
     react_button.text = "A very long reaction name in some language or other"
     react_button.show(); decline_button.show()
@@ -185,19 +196,19 @@ func check_demo() -> void:
     react_button.text = react_text
     react_button.hide(); decline_button.hide()
     await process_frame
-    require(combat.get_node("ZoomLevel").text == "100%", "Showcase uses 100 percent zoom")
+    require(combat.get_node("%ZoomLevel").text == "100%", "Showcase uses 100 percent zoom")
     # A hidden or minimized window skips drawing, so frame_post_draw may never
     # come; draw explicitly after one processed frame.
     await process_frame
     RenderingServer.force_draw(false)
     var screenshot := root.get_texture().get_image()
-    require(screenshot.get_pixel(1015, 415).r > screenshot.get_pixel(1140, 415).r,
+    require(board_color(screenshot, combat, Vector2i(8, 5)).r > board_color(screenshot, combat, Vector2i(9, 5)).r,
         "Reachable movement squares visibly lighten in the surrounded demo")
     var click := InputEventMouseButton.new()
     click.button_index = MOUSE_BUTTON_LEFT
     click.pressed = true
-    click.position = Vector2(1550, 90)
-    root.push_input(click)
+    click.position = party_rows.global_position + Vector2(8, 12)
+    root.push_input(click, true)
     await process_frame
     RenderingServer.force_draw(false)
     var other_selected := root.get_texture().get_image()
@@ -205,9 +216,9 @@ func check_demo() -> void:
         "Selecting the portrait row selects its party character")
     require(other_selected.get_pixel(1540, 65).r > screenshot.get_pixel(1540, 65).r,
         "Selected portrait row is visibly highlighted")
-    require(other_selected.get_pixel(1050, 415).r < 0.25,
+    require(board_color(other_selected, combat, Vector2i(8, 5)).r < 0.25,
         "Off-turn portrait selection shows no movement highlights")
-    require(combat.get_node("LogStack/LogHeader").text.contains("It is not Liora Hallowgrove's turn."),
+    require(combat.get_node("%LogHeader").text.contains("It is not Liora Hallowgrove's turn."),
         "Off-turn selection explains why movement is unavailable")
     var off_turn_key := InputEventKey.new()
     off_turn_key.keycode = KEY_RIGHT
@@ -215,25 +226,25 @@ func check_demo() -> void:
     root.push_input(off_turn_key)
     require(combat.selected_character_cell() == Vector2i(5, 5),
         "Arrow keys do not bypass the selected character's turn")
-    click.position = Vector2(940, 460)
-    root.push_input(click)
+    click.position = board_point(combat, Vector2i(7, 5), Vector2(0.5, 0.5))
+    root.push_input(click, true)
     # Under a full parallel test run a read can come a frame before the new
     # highlight is drawn, so a few frames are drawn before the check fails.
     for frame in 10:
         await process_frame
         RenderingServer.force_draw(false)
         screenshot = root.get_texture().get_image()
-        if screenshot.get_pixel(1015, 415).r > screenshot.get_pixel(1140, 415).r:
+        if board_color(screenshot, combat, Vector2i(8, 5)).r > board_color(screenshot, combat, Vector2i(9, 5)).r:
             break
     require(combat.selected_character_id() == 3 and combat.selected_character_cell() == Vector2i(7, 5),
         "Selecting the combat sprite selects the same active party character")
-    require(screenshot.get_pixel(1015, 415).r > screenshot.get_pixel(1140, 415).r,
+    require(board_color(screenshot, combat, Vector2i(8, 5)).r > board_color(screenshot, combat, Vector2i(9, 5)).r,
         "Sprite selection shows the active hero's legal movement squares")
     var blocked_key := InputEventKey.new()
     blocked_key.keycode = KEY_LEFT
     blocked_key.pressed = true
     root.push_input(blocked_key)
-    require(combat.get_node("LogStack/Log").text.contains("That square is occupied."),
+    require(combat.get_node("%Log").text.contains("That square is occupied."),
         "Blocked movement explains why the hero cannot enter an ally's square")
     # The footstep is short: on a busy machine it can finish before the move is
     # seen, so it counts as heard once it played or finished.
@@ -244,7 +255,7 @@ func check_demo() -> void:
     active_key.keycode = KEY_RIGHT
     active_key.pressed = true
     root.push_input(active_key)
-    require(combat.get_node("LogStack/LogHeader").text.contains("reaction"),
+    require(combat.get_node("%LogHeader").text.contains("reaction"),
         "Arrow key starts the selected character's legal move and handles enemy reactions")
     for frame in range(180):
         footstep[0] = footstep[0] or effect_audio.playing
@@ -283,9 +294,9 @@ func check_demo() -> void:
     require(attack_sound[0] or attack_audio.playing, "Attack plays the original attack sound")
     require(is_equal_approx(combat.get_node("AttackAudio").volume_linear, 0.125),
         "Attack effects use one-eighth volume")
-    require(combat.get_node("LogStack/Log").text.contains("Dorian Nightwind -> Kobold"),
+    require(combat.get_node("%Log").text.contains("Dorian Nightwind -> Kobold"),
         "Arrow key submits a melee attack against the occupied enemy square")
-    require(combat.get_node("StatusStack/Turn").text.contains("Dorian Nightwind turn") and not combat.get_node("End").disabled,
+    require(combat.get_node("StatusStack/Turn").text.contains("Dorian Nightwind turn") and not combat.get_node("%End").disabled,
         "Attack preserves the hero's remaining turn and explicit End control")
     await process_frame
     RenderingServer.force_draw(false)
@@ -295,10 +306,10 @@ func check_demo() -> void:
     await create_timer(1.1).timeout
     require(not combat.attack_pose_active(3), "Action pose ends after one second")
     for frame in range(500):
-        if combat.get_node("LogStack/Log").text.contains("Kobold 7 -> Dorian Nightwind"):
+        if combat.get_node("%Log").text.contains("Kobold 7 -> Dorian Nightwind"):
             break
         # Dorian's Stone's Endurance asks when a Kobold hits; it is declined.
-        var decline: Button = combat.get_node("Decline")
+        var decline: Button = combat.get_node("%Decline")
         if decline.visible and not decline.disabled:
             decline.pressed.emit()
             await create_timer(0.02).timeout
@@ -308,7 +319,7 @@ func check_demo() -> void:
         end_key.pressed = true
         root.push_input(end_key)
         await create_timer(0.02).timeout
-    require(combat.get_node("LogStack/Log").text.contains("Kobold 7 -> Dorian Nightwind"),
+    require(combat.get_node("%Log").text.contains("Kobold 7 -> Dorian Nightwind"),
         "Kobold on the right attacks the hero to its left")
     require(combat.sprite_facing_left(1007), "Kobold faces left toward its attack target")
     await process_frame
@@ -337,15 +348,15 @@ func check_demo() -> void:
     for frame in range(4):
         await process_frame
     click.position = canvas.get_global_transform_with_canvas() * destination
-    root.push_input(click)
+    root.push_input(click, true)
     require(combat.selected_character_cell() == Vector2i(4, 5),
         "Clicking a free square moves the active character through two allied spaces")
     require(combat.get_node("StatusStack/Turn").text.contains("Move %d ft" % (initial_movement - 15)) and combat.get_node("StatusStack/Turn").text.contains("Action spent"),
         "Transit costs fifteen feet and preserves the spent Disengage action")
     root.push_input(active_key)
-    require(combat.selected_character_cell() == Vector2i(4, 5) and combat.get_node("LogStack/Log").text.contains("That square is occupied."),
+    require(combat.selected_character_cell() == Vector2i(4, 5) and combat.get_node("%Log").text.contains("That square is occupied."),
         "A one-square arrow cannot voluntarily end movement on an ally")
-    require(combat.get_node("End").visible and not combat.get_node("End").disabled,
+    require(combat.get_node("%End").visible and not combat.get_node("%End").disabled,
         "Allied transit keeps the existing End Turn control available")
     if failed:
         finish(1)

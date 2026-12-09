@@ -121,7 +121,7 @@ func shot(name: String) -> void:
 func check_fits(size: Vector2i) -> void:
 	root.size = size
 	await settle(12)
-	var window := Rect2(Vector2.ZERO, Vector2(size))
+	var window := root.get_visible_rect()
 	var outside := []
 	for node in town().find_children("*", "Control", true, false):
 		var control := node as Control

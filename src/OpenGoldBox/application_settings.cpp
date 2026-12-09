@@ -236,6 +236,31 @@ String saved_language()
     return read("interface", "language");
 }
 
+int text_size_percent()
+{
+    Ref<ConfigFile> config;
+    config.instantiate();
+    if (config->load(path()) == OK)
+    {
+        const Variant value = config->get_value("interface", "text_size", 100);
+        if (value.get_type() == Variant::INT)
+        {
+            const int64_t percent = value;
+            if (percent >= 100 && percent <= 200 && percent % 25 == 0)
+            {
+                return static_cast<int>(percent);
+            }
+        }
+    }
+    return 100;
+}
+
+bool save_text_size(int percent)
+{
+    return percent >= 100 && percent <= 200 && percent % 25 == 0 &&
+           save("interface", "text_size", percent);
+}
+
 int combat_zoom_percent()
 {
     Ref<ConfigFile> config;

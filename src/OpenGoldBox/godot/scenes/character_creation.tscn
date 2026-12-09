@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="AnimationLibrary" path="res://scenes/creation_layout.tres" id="1_creation_layout"]
 
@@ -25,6 +25,8 @@
 [ext_resource type="Script" path="res://scenes/portrait_preview.gd" id="93_portrait_preview"]
 [ext_resource type="PackedScene" path="res://scenes/original_portrait_parts.tscn" id="95_original_parts"]
 [ext_resource type="PackedScene" path="res://scenes/game_folder_questions.tscn" id="92_folder_questions"]
+
+[ext_resource type="Script" path="res://scenes/large_text_form.gd" id="large_text"]
 
 [node name="CharacterCreation" type="CharacterCreationView"]
 texture_filter = 1
@@ -2535,3 +2537,7 @@ libraries = {
 }
 
 [node name="FolderQuestions" parent="." instance=ExtResource("92_folder_questions")]
+
+[node name="LargeTextForm" type="Control" parent="."]
+script = ExtResource("large_text")
+rows = PackedStringArray("PageTitle", "Instructions", "NameLabel Name GenderLabel Gender", "RaceSelection", "Choices", "RacePortraitBounds", "Description", "SpeciesChoices", "BackgroundLabel Background BonusLabel Bonus", "Columns", "DiceHeader DiceHint", "BaseHeader BonusHeader TotalHeader", "Ability0 Dice0 Score0 BonusScore0 TotalScore0 Warning0", "Ability1 Dice1 Score1 BonusScore1 TotalScore1 Warning1", "Ability2 Dice2 Score2 BonusScore2 TotalScore2 Warning2", "Ability3 Dice3 Score3 BonusScore3 TotalScore3 Warning3", "Ability4 Dice4 Score4 BonusScore4 TotalScore4 Warning4", "Ability5 Dice5 Score5 BonusScore5 TotalScore5 Warning5", "Roll ModifyRoll", "SwapHint", "TargetsTitle", "Targets", "TargetHint", "TrainingFixedTitle", "TrainingFixed", "Training", "SpellChoices", "BuckRogersRoll", "Specializations", "Skills", "BodyIcons", "PortraitIdentity", "PortraitFilters PortraitGender PortraitClass PortraitRace", "PortraitPreview", "PortraitScroll", "OriginalParts", "CombatHeadPrevious CombatHeadLabel CombatHeadNext", "BodyPrevious BodyLabel BodyNext", "Size", "ColorTitle Color1Title Color2Title", "Part0 Color0_0 Color1_0", "Part1 Color0_1 Color1_1", "Part2 Color0_2 Color1_2", "Part3 Color0_3 Color1_3", "Part4 Color0_4 Color1_4", "Part5 Color0_5 Color1_5", "PaletteHint", "Palette0 Palette1 Palette2 Palette3 Palette4 Palette5 Palette6 Palette7 Palette8 Palette9 Palette10 Palette11 Palette12 Palette13 Palette14 Palette15", "ReadyLabel ReadyBounds ActionLabel ActionBounds", "Status", "Restart Party AddParty ReturnParty Modifiers SavingThrows Back Next", "Steps", "Footer")

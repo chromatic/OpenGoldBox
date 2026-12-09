@@ -233,7 +233,6 @@ class CombatView : public godot::Control
     opengold::rules::EntityId selected_{};
     opengold::rules::EntityId last_actor_{};
     // The rows of controls the battlefield was last sized to leave room for.
-    double laid_out_controls_height_{};
     double combat_zoom_{1.0};
     std::string mode_{"move"}, error_;
     opengold::rules::EntityId aid_target_{};
@@ -269,9 +268,7 @@ class CombatView : public godot::Control
     std::optional<std::pair<opengold::rules::EntityId, opengold::rules::Cell>> followed_;
     bool panning_{}, check_target_centered_{};
     void layout();
-    void layout_log();
-    [[nodiscard]] double controls_height(bool show_controls) const;
-    void layout_reaction_controls(bool show_controls);
+    void refresh_encounter();
     void refresh();
     void sync_art(const settings::Settings &settings, bool preserve_effects = false);
     // By value: the command often comes from the cached legal commands, which

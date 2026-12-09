@@ -339,12 +339,7 @@ void StartupView::show_game_picker()
         required_node<Button>(*picker, "Buttons/Back")
             .connect("pressed", presentation::guarded(this, &StartupView::show_main_menu));
         add_game_buttons(required_node<VBoxContainer>(*picker, "Buttons/Games"));
-        // As tall as its games need: all twelve fit the smallest window
-        // (1120 x 800).
-        const auto needed = required_node<Control>(*picker, "Buttons").get_combined_minimum_size();
-        const Vector2i size{picker->get_size().x, static_cast<int>(needed.y) + 56};
-        picker->set_min_size(size);
-        picker->set_size(size);
+
     }
     stage_ = Stage::menus;
     required_node<Window>(*this, "MainMenu").hide();
@@ -694,6 +689,7 @@ void StartupView::preview_language(std::int64_t index)
     translations->set_locale(choices->get_item_metadata(static_cast<std::int32_t>(index)));
     dialog->set_title(i18n::text("Language"));
     required_node<Label>(*dialog, "Title").set_text(i18n::text("Choose language"));
+    required_node<Label>(*dialog, "TextSizeLabel").set_text(i18n::text("Text size"));
     required_node<Button>(*dialog, "Continue").set_text(i18n::text("Continue"));
     required_node<Button>(*dialog, "Cancel").set_text(i18n::text("Cancel"));
     required_node<Label>(*dialog, "Status")

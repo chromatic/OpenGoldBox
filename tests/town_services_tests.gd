@@ -239,7 +239,7 @@ func double_click(index: int) -> void:
 			click.double_click = second and pressed
 			click.position = at
 			click.global_position = at
-			root.push_input(click)
+			root.push_input(click, true)
 			await process_frame
 	await settle()
 
@@ -337,7 +337,7 @@ func check_shop_colors(stock: Array, gold: int) -> void:
 func check_portrait_change() -> void:
 	var creation := town().get_parent()
 	var card: Node = town().get_node("%PartyList/Rows/Member0")
-	var choice: OptionButton = creation.get_node("GameMenu/Options/Interface/PortraitArt")
+	var choice: OptionButton = creation.get_node("GameMenu/Options/Interface/Page/Choices/PortraitArt")
 	for mode in ["original", "new"]:
 		var original: bool = mode == "original"
 		choice.select(1 if original else 0)
@@ -420,7 +420,7 @@ func check_new_art_folder(file: String) -> void:
 	var menu: Node = town().get_parent().get_node("GameMenu")
 	menu.get_node("Menu/Options").pressed.emit()
 	await settle(4)
-	var choose: Button = menu.get_node("Options/Interface/NewArtChoose")
+	var choose: Button = menu.get_node("Options/Interface/Page/Choices/NewArtChoose")
 	if choose.disabled:
 		bug("the new art folder cannot be chosen while exploring", "")
 	menu.get_node("Options/Interface/NewArtDialog").dir_selected.emit(art)
