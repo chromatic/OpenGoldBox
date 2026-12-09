@@ -1178,4 +1178,7 @@ foreach(game_test IN LISTS game_tests)
         set_property(TEST ${game_test} APPEND PROPERTY ENVIRONMENT
             "OPENGOLD_NEW_ART_DIR=${PROJECT_SOURCE_DIR}/new-art-pack")
     endif()
+    # Portraits are decoded once for the whole run, not once by each check.
+    set_property(TEST ${game_test} APPEND PROPERTY ENVIRONMENT
+        "OPENGOLD_DECODED_IMAGE_CACHE=${PROJECT_BINARY_DIR}/decoded-images")
 endforeach()

@@ -3,11 +3,15 @@
 
 #include "opengold/character_art.h"
 #include "opengold/formats.h"
+#include <godot_cpp/classes/dir_access.hpp>
+#include <godot_cpp/classes/file_access.hpp>
 #include <godot_cpp/classes/image.hpp>
 #include <godot_cpp/classes/image_texture.hpp>
 #include <godot_cpp/classes/resource_loader.hpp>
+#include <godot_cpp/classes/os.hpp>
 #include <godot_cpp/classes/texture2d.hpp>
 #include <algorithm>
+#include <cstdint>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -15,6 +19,85 @@
 
 namespace presentation
 {
+// A decoded image kept by the checks, so a portrait is decoded once for the whole
+// run and not once by every check that shows it. The folder is named by
+// OPENGOLD_DECODED_IMAGE_CACHE, which only the test harness sets. A file is named
+// for the SHA-256 of the image file it came from, so an edited image is never
+// found under its old name.
+namespace decoded_cache
+{
+constexpr std::uint64_t header_bytes = 20;
+
+[[nodiscard]] inline godot::Ref<godot::Image> read(const godot::String &cache_file)
+{
+    const auto file = godot::FileAccess::open(cache_file, godot::FileAccess::READ);
+    if (file.is_null() || file->get_length() < header_bytes)
+    {
+        return {};
+    }
+    const auto width = static_cast<std::int32_t>(file->get_32());
+    const auto height = static_cast<std::int32_t>(file->get_32());
+    const auto format = static_cast<std::int32_t>(file->get_32());
+    const auto size = file->get_64();
+    if (width <= 0 || height <= 0 || size != file->get_length() - header_bytes)
+    {
+        return {};
+    }
+    return godot::Image::create_from_data(width, height, false,
+                                          static_cast<godot::Image::Format>(format),
+                                          file->get_buffer(size));
+}
+
+inline void write(const godot::String &cache_file, const godot::Ref<godot::Image> &image)
+{
+    // Tests run side by side: a half-written file is never named for its image.
+    const auto temporary = cache_file + godot::String(".") +
+                           godot::String::num_int64(godot::OS::get_singleton()->get_process_id()) +
+                           godot::String(".tmp");
+    const auto file = godot::FileAccess::open(temporary, godot::FileAccess::WRITE);
+    if (file.is_null())
+    {
+        return;
+    }
+    const auto pixels = image->get_data();
+    file->store_32(static_cast<std::uint32_t>(image->get_width()));
+    file->store_32(static_cast<std::uint32_t>(image->get_height()));
+    file->store_32(static_cast<std::uint32_t>(image->get_format()));
+    file->store_64(static_cast<std::uint64_t>(pixels.size()));
+    file->store_buffer(pixels);
+    file->close();
+    godot::DirAccess::rename_absolute(temporary, cache_file);
+}
+} // namespace decoded_cache
+
+// Image::load_from_file, through the checks' decoded-image cache when there is one.
+[[nodiscard]] inline godot::Ref<godot::Image> load_image(const godot::String &path)
+{
+    const auto folder =
+        godot::OS::get_singleton()->get_environment("OPENGOLD_DECODED_IMAGE_CACHE").strip_edges();
+    if (folder.is_empty())
+    {
+        return godot::Image::load_from_file(path);
+    }
+    const auto hash = godot::FileAccess::get_sha256(path);
+    if (hash.is_empty())
+    {
+        return godot::Image::load_from_file(path);
+    }
+    const auto cache_file = folder.path_join(hash + godot::String(".image"));
+    if (auto cached = decoded_cache::read(cache_file); cached.is_valid())
+    {
+        return cached;
+    }
+    auto image = godot::Image::load_from_file(path);
+    if (image.is_valid())
+    {
+        godot::DirAccess::make_dir_recursive_absolute(folder);
+        decoded_cache::write(cache_file, image);
+    }
+    return image;
+}
+
 // Keep the engine's RGBA image representation independent of Godot resources.
 [[nodiscard]] inline godot::Ref<godot::Image> rgba_image(const opengold::Image &source)
 {

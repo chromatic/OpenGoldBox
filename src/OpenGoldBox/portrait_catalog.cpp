@@ -206,7 +206,7 @@ Ref<ImageTexture> PortraitCatalog::new_texture(const std::string &filename)
         return {};
     }
     const auto path = file_path(filename);
-    const auto image = path.is_empty() ? Ref<Image>() : Image::load_from_file(path);
+    const auto image = path.is_empty() ? Ref<Image>() : presentation::load_image(path);
     if (image.is_null())
     {
         unloadable_.insert(filename);

@@ -3320,7 +3320,7 @@ Ref<Texture2D> RolfTourView::npc_portrait(std::string_view file)
     auto found = npc_portraits_.find(key);
     if (found == npc_portraits_.end())
     {
-        const auto image = Image::load_from_file(path);
+        const auto image = presentation::load_image(path);
         if (image.is_null())
         {
             log_unloadable_art("Cannot load portrait " + key);
