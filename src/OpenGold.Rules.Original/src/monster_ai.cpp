@@ -377,38 +377,31 @@ bool Session::darkness_balks(const Fighter &f, const Fighter &moved) const
 std::optional<Session::Route> Session::route_to_enemy(const Fighter &f) const
 {
     constexpr int unlimited = 1'000'000;
-    const auto reach = grid_for(f).reachable(unlimited);
-    std::optional<int> best_cost;
-    rules::Cell best{};
     EntityId target{};
     auto moved = f;
-    for (int y = 0; y < board_.height; ++y)
+    const auto next_to_enemy = [&](rules::Cell cell)
     {
-        for (int x = 0; x < board_.width; ++x)
+        moved.cell = cell;
+        const auto enemy =
+            std::ranges::find_if(fighters_,
+                                 [&](const auto &o)
+                                 {
+                                     return o.side != f.side && o.able() && can_target(f, o) &&
+                                            distance(moved, o) <= 1;
+                                 });
+        if (enemy == fighters_.end())
         {
-            moved.cell = {x, y};
-            const auto cost = reach.cost_to(moved.cell);
-            if (!cost || (best_cost && *cost >= *best_cost))
-            {
-                continue;
-            }
-            for (const auto &o : fighters_)
-            {
-                if (o.side != f.side && o.able() && can_target(f, o) && distance(moved, o) <= 1)
-                {
-                    best_cost = cost;
-                    best = moved.cell;
-                    target = o.id;
-                    break;
-                }
-            }
+            return false;
         }
-    }
-    if (!best_cost)
+        target = enemy->id;
+        return true;
+    };
+    const auto nearest = grid_for(f).nearest(unlimited, next_to_enemy);
+    if (!nearest)
     {
         return std::nullopt;
     }
-    const auto path = reach.path_to(best);
+    const auto &path = nearest->path;
     for (int direction = 0; direction < 8 && !path.empty(); ++direction)
     {
         const rules::Cell step{f.cell.x + step_x[static_cast<std::size_t>(direction)],
