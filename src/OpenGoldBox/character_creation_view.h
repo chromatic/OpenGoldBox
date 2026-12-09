@@ -75,6 +75,20 @@ class CharacterCreationView : public godot::Control
     // The race and gender the original portrait was last chosen at random for.
     std::string original_portrait_of_;
     void layout();
+    // What the layout is worked out from. A refresh lays the screen out again
+    // only when one of these has changed since the last layout; a resize or a
+    // language change always does.
+    struct LayoutInputs
+    {
+        std::optional<opengold::CreationStep> step;
+        godot::Vector2 size;
+        bool campaign{}, race_list{}, target_hint{}, roll{}, modify{}, identity{};
+        godot::String title, identity_text;
+        bool operator==(const LayoutInputs &) const = default;
+    };
+    [[nodiscard]] LayoutInputs layout_inputs();
+    void layout_if_changed();
+    std::optional<LayoutInputs> laid_out_;
     void refresh();
     // Whether the game's rules roll a character whole, scores in place (the
     // original's), not assigned from six rolls.
