@@ -1,4 +1,6 @@
 #include "combat_session_impl.h"
+#include <cstdio>
+#include <cstdlib>
 
 // A fight under the original rules, as Pool of Radiance's combat units play it
 // (docs/ORIGINAL-RULES.md, "Combat"): melee and missiles.
@@ -7938,6 +7940,16 @@ std::vector<rules::Command> Session::build_legal_commands() const
     return commands;
 }
 
+bool Session::verifying_caches()
+{
+    static const bool verifying = []
+    {
+        const char *setting = std::getenv("OPENGOLD_VERIFY_CACHES");
+        return setting && std::string_view(setting) != "0";
+    }();
+    return verifying;
+}
+
 std::vector<Cell> Session::movement_reach(EntityId id) const
 {
     std::vector<Cell> cells;
@@ -7946,7 +7958,15 @@ std::vector<Cell> Session::movement_reach(EntityId id) const
     {
         return cells;
     }
-    const auto reach = grid_for(*mover).reachable(mover->half_moves);
+    auto grid = grid_for(*mover);
+    const int budget = mover->half_moves;
+    const bool remembered =
+        remembered_reach_ && remembered_reach_->budget == budget && remembered_reach_->grid == grid;
+    if (remembered && !verifying_caches())
+    {
+        return remembered_reach_->cells;
+    }
+    const auto reach = grid.reachable(budget);
     for (int y = 0; y < board_.height; ++y)
     {
         for (int x = 0; x < board_.width; ++x)
@@ -7957,6 +7977,19 @@ std::vector<Cell> Session::movement_reach(EntityId id) const
             }
         }
     }
+    if (remembered)
+    {
+        if (!(remembered_reach_->cells == cells))
+        {
+            // Lower case, so the localization extractor does not take a developer's
+            // diagnostic for the player's text.
+            std::fprintf(stderr, "kept movement reach no longer matches the fight.\n");
+            std::abort();
+        }
+        return cells;
+    }
+    remembered_reach_ =
+        std::make_shared<const RememberedReach>(RememberedReach{std::move(grid), budget, cells});
     return cells;
 }
 

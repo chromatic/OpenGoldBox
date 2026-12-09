@@ -763,6 +763,37 @@ void the_original_movement_option()
     }
 }
 
+// The squares a fighter reaches are kept while its grid and budget stay as they
+// were. At every turn and step, a session restored from the save has kept
+// nothing, so what it finds is what the kept answer must equal.
+void the_kept_reach_is_the_one_a_fresh_search_finds()
+{
+    auto walker = creature(50);
+    walker.movement = 6;
+    auto fight = arrange({{"Walker", rules::Side::party, {0, 0}, walker},
+                          {"Kobold", rules::Side::opposition, {7, 7}, creature(50)}},
+                         9, {{1, 1}}, 100, GoldBoxGame::curse_of_the_azure_bonds);
+    auto &session = *fight.session;
+    until_turn_of(session, "Walker");
+    const auto matches_a_fresh_search = [&](const std::string &when)
+    {
+        const auto actor = session.snapshot().actor;
+        const auto kept = session.movement_reach(actor);
+        check(!kept.empty(), when + ": the walker can reach squares");
+        check(kept == fight.module->restore(session.save())->movement_reach(actor),
+              when + ": the kept reach is a fresh search's");
+    };
+    matches_a_fresh_search("On its first turn");
+    matches_a_fresh_search("Asked again");
+    check(session.submit(order(session, "move", {}, rules::Cell{2, 0})), "The walker steps");
+    matches_a_fresh_search("After a step");
+    check(session.submit(order(session, "move", {}, rules::Cell{2, 2})), "The walker steps again");
+    matches_a_fresh_search("After a second step");
+    check(session.submit(order(session, "end")), "The walker ends its turn");
+    until_turn_of(session, "Walker");
+    matches_a_fresh_search("On its next turn");
+}
+
 // A guard strikes an enemy that comes next to it; one that only ended its
 // actions does not (cbtacts.pas, GuardersAttack).
 void a_guard_strikes_who_comes_near()
@@ -10552,6 +10583,7 @@ int main()
         readied_gear_counts();
         a_checkpoint_keeps_the_costs();
         the_original_movement_option();
+        the_kept_reach_is_the_one_a_fresh_search_finds();
         a_guard_strikes_who_comes_near();
         leaving_an_enemy_draws_a_free_attack();
         delay_acts_later_in_the_round();
