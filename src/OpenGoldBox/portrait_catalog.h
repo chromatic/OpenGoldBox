@@ -35,6 +35,9 @@ class PortraitCatalog
     struct Portrait
     {
         std::string filename, gender, klass, race;
+        // The three above as the draft is compared with them: set once when the
+        // catalog loads, not for every portrait on every comparison.
+        std::string gender_key, klass_key, race_key;
     };
 
     // Reads the new art's portraits.json; none without the new art. A catalog

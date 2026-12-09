@@ -72,7 +72,10 @@ PortraitCatalog PortraitCatalog::load(const settings::Settings &settings)
                        ? std::string(String(entry[key]).utf8().get_data())
                        : std::string();
         };
-        Portrait p{filename, field("Gender"), field("Class"), field("Race")};
+        Portrait p{filename, field("Gender"), field("Class"), field("Race"), {}, {}, {}};
+        p.gender_key = normalized(p.gender);
+        p.klass_key = normalized(p.klass);
+        p.race_key = normalized(p.race);
         const auto file = result.file_path(filename);
         // A file name a save may hold: no folders, a .png.
         const bool storable = [&]
@@ -129,11 +132,13 @@ std::string PortraitCatalog::recommended(const opengold::rules::CharacterDraft &
     }
     const Portrait *best = &portraits_.front();
     int score = -1;
+    const auto race = normalized(draft.race);
+    const auto gender = normalized(draft.gender);
+    const auto klass = normalized(draft.character_class);
     for (const auto &p : portraits_)
     {
-        const int value = 4 * (normalized(p.race) == normalized(draft.race)) +
-                          2 * (normalized(p.gender) == normalized(draft.gender)) +
-                          (normalized(p.klass) == normalized(draft.character_class));
+        const int value = 4 * (p.race_key == race) + 2 * (p.gender_key == gender) +
+                          (p.klass_key == klass);
         if (value > score)
         {
             score = value;
@@ -147,10 +152,11 @@ std::string PortraitCatalog::of_race_and_gender(const opengold::rules::Character
                                                 std::uint32_t pick) const
 {
     std::vector<const Portrait *> matches;
+    const auto race = normalized(draft.race);
+    const auto gender = normalized(draft.gender);
     for (const auto &p : portraits_)
     {
-        if (normalized(p.race) == normalized(draft.race) &&
-            normalized(p.gender) == normalized(draft.gender))
+        if (p.race_key == race && p.gender_key == gender)
         {
             matches.push_back(&p);
         }
