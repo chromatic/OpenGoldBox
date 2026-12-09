@@ -8462,11 +8462,16 @@ std::vector<Cell> Session::movement_reach(EntityId id) const
     }
     auto grid = grid_for(*mover);
     const int budget = mover->half_moves;
+    const auto kept = std::ranges::find_if(remembered_reaches_,
+                                           [id](const auto &reach)
+                                           {
+                                               return reach->mover == id;
+                                           });
     const bool remembered =
-        remembered_reach_ && remembered_reach_->budget == budget && remembered_reach_->grid == grid;
+        kept != remembered_reaches_.end() && (*kept)->budget == budget && (*kept)->grid == grid;
     if (remembered && !verifying_caches())
     {
-        return remembered_reach_->cells;
+        return (*kept)->cells;
     }
     const auto reach = grid.reachable(budget);
     for (int y = 0; y < board_.height; ++y)
@@ -8481,7 +8486,7 @@ std::vector<Cell> Session::movement_reach(EntityId id) const
     }
     if (remembered)
     {
-        if (!(remembered_reach_->cells == cells))
+        if (!((*kept)->cells == cells))
         {
             // Lower case, so the localization extractor does not take a developer's
             // diagnostic for the player's text.
@@ -8490,8 +8495,16 @@ std::vector<Cell> Session::movement_reach(EntityId id) const
         }
         return cells;
     }
-    remembered_reach_ =
-        std::make_shared<const RememberedReach>(RememberedReach{std::move(grid), budget, cells});
+    auto fresh =
+        std::make_shared<const RememberedReach>(RememberedReach{id, std::move(grid), budget, cells});
+    if (kept == remembered_reaches_.end())
+    {
+        remembered_reaches_.push_back(std::move(fresh));
+    }
+    else
+    {
+        *kept = std::move(fresh);
+    }
     return cells;
 }
 
