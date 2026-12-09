@@ -309,8 +309,16 @@ void EclMachine::bind_variable(EclAddress address, std::uint16_t v)
 void EclMachine::bind_variables(std::span<const EclMemoryWrite> writes)
 {
     require_configurable();
+    const auto by_location = [](const auto &entry, std::uint16_t key)
+    {
+        return entry.first < key;
+    };
     // Where the last write ended: the next write usually names the cell after it.
     auto next = variables_.begin();
+    // Cells not bound yet join the sorted ones in one merge: inserting each
+    // where it belongs moves everything after it, which costs a restart's
+    // thousands of cells a pass over the vector each.
+    std::vector<std::pair<std::uint16_t, std::uint16_t>> added;
     for (const auto &write : writes)
     {
         if (program_address(*program_, write.address))
@@ -321,21 +329,40 @@ void EclMachine::bind_variables(std::span<const EclMemoryWrite> writes)
         if (next == variables_.end() || next->first != write.address.location)
         {
             next = std::lower_bound(variables_.begin(), variables_.end(), write.address.location,
-                                    [](const auto &entry, std::uint16_t key)
-                                    {
-                                        return entry.first < key;
-                                    });
+                                    by_location);
         }
         if (next != variables_.end() && next->first == write.address.location)
         {
             next->second = value;
+            ++next;
+            continue;
         }
-        else
-        {
-            next = variables_.insert(next, {write.address.location, value});
-        }
-        ++next;
+        added.emplace_back(write.address.location, value);
     }
+    if (added.empty())
+    {
+        return;
+    }
+    // The last write to a cell wins, so keep the last of each run of equals.
+    std::stable_sort(added.begin(), added.end(),
+                     [](const auto &left, const auto &right)
+                     {
+                         return left.first < right.first;
+                     });
+    const auto last_of_each = std::unique(added.rbegin(), added.rend(),
+                                          [](const auto &left, const auto &right)
+                                          {
+                                              return left.first == right.first;
+                                          });
+    added.erase(added.begin(), last_of_each.base());
+    const auto bound_count = variables_.size();
+    variables_.insert(variables_.end(), added.begin(), added.end());
+    std::inplace_merge(variables_.begin(), variables_.begin() + static_cast<std::ptrdiff_t>(bound_count),
+                       variables_.end(),
+                       [](const auto &left, const auto &right)
+                       {
+                           return left.first < right.first;
+                       });
 }
 
 bool EclMachine::refresh_bound_variable(EclAddress address, std::uint16_t value) noexcept
