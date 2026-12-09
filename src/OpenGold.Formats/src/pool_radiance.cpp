@@ -8,6 +8,9 @@
 #include "little_endian.h"
 #include "record_fields.h"
 
+#include <unordered_map>
+#include <string>
+#include <functional>
 #include <algorithm>
 #include <string_view>
 #include <utility>
@@ -470,7 +473,9 @@ std::string original_item_key(const ItemRecord &item)
     return key;
 }
 
-std::optional<ItemRecord> item_of_original_key(std::string_view key)
+namespace
+{
+std::optional<ItemRecord> decode_item_key(std::string_view key)
 {
     if (!key.starts_with(item_key_prefix))
     {
@@ -498,6 +503,37 @@ std::optional<ItemRecord> item_of_original_key(std::string_view key)
         return std::nullopt;
     }
     return items->front();
+}
+
+struct KeyHash
+{
+    using is_transparent = void;
+
+    std::size_t operator()(std::string_view key) const noexcept
+    {
+        return std::hash<std::string_view>{}(key);
+    }
+};
+} // namespace
+
+// The clock and the equipment rules ask about the same few hundred items again
+// and again, and each key is a record in hex; what a key decodes to never
+// changes, so the answers are kept.
+std::optional<ItemRecord> item_of_original_key(std::string_view key)
+{
+    constexpr std::size_t kept_limit = 4096;
+    thread_local std::unordered_map<std::string, std::optional<ItemRecord>, KeyHash,
+                                    std::equal_to<>>
+        decoded;
+    if (const auto found = decoded.find(key); found != decoded.end())
+    {
+        return found->second;
+    }
+    if (decoded.size() >= kept_limit)
+    {
+        decoded.clear();
+    }
+    return decoded.emplace(std::string(key), decode_item_key(key)).first->second;
 }
 
 } // namespace opengold::por
