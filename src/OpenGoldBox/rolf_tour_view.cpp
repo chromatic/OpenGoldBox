@@ -671,7 +671,10 @@ void RolfTourView::prepare_view()
     }
     apply_sound_volume();
     setup_rest();
-    restart();
+    if (!restore_pending_)
+    {
+        restart();
+    }
     if (embedded_party_)
     {
         required_node<Button>(*this, "%Restart").hide();
@@ -700,6 +703,20 @@ RolfTourSession &RolfTourView::dax_session() const
         throw std::logic_error("No DAX campaign is being played");
     }
     return *campaign;
+}
+
+void RolfTourView::load_sprites(const opengold::por::RolfTourSession &session)
+{
+    for (unsigned i = 0; i < sprites_.size(); ++i)
+    {
+        const auto &source = session.sprites()[i];
+        // Only Rolf's tour has a guide to show (Curse's campaign has none).
+        if (source.width == 0 || source.height == 0)
+        {
+            continue;
+        }
+        sprites_[i] = presentation::image_texture(source);
+    }
 }
 
 void RolfTourView::restart()
@@ -782,16 +799,7 @@ void RolfTourView::restart()
                 campaign.campaign_party(campaign_);
                 campaign_->forget_spells_past_worn_slots(settings::ring_spells_forgotten(game));
             }
-            for (unsigned i = 0; i < sprites_.size(); ++i)
-            {
-                const auto &source = campaign.sprites()[i];
-                // Only Rolf's tour has a guide to show (Curse's campaign has none).
-                if (source.width == 0 || source.height == 0)
-                {
-                    continue;
-                }
-                sprites_[i] = presentation::image_texture(source);
-            }
+            load_sprites(campaign);
         }
         rendered_pose_.reset();
         rendered_sprite_id_ = 999;
