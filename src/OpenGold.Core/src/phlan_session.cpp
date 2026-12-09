@@ -437,11 +437,13 @@ void RolfTourSession::configure_town()
     // finds none.
     // Each cell where the campaign's game keeps it (game_address): Pools of
     // The 256-color engine keeps its named cells apart, not in runs.
-    const auto bind_range = [this](std::uint16_t first, std::uint16_t last)
+    // Bound together at the end of the ranges: see EclMachine::bind_variables.
+    std::vector<EclMemoryWrite> zeroed_cells;
+    const auto bind_range = [this, &zeroed_cells](std::uint16_t first, std::uint16_t last)
     {
         for (auto a = first; a <= last; ++a)
         {
-            machine_.bind_variable(game_cell(EclAddress{a}), 0);
+            zeroed_cells.push_back({game_cell(EclAddress{a}), 0});
         }
     };
     const bool pool_of_radiance = game() == GoldBoxGame::pool_of_radiance;
@@ -458,9 +460,10 @@ void RolfTourSession::configure_town()
         constexpr std::uint16_t first_cell = 0x0001, last_cell = 0x0800;
         for (auto a = first_cell; a <= last_cell; ++a)
         {
-            machine_.bind_variable(EclAddress{a}, 0);
+            zeroed_cells.push_back({EclAddress{a}, 0});
         }
     }
+    machine_.bind_variables(zeroed_cells);
     machine_.bind_variable(game_cell(EclAddress{0xB8}), 0);
     machine_.bind_variable(game_cell(EclAddress{0xB9}), 0);
     if (game() == GoldBoxGame::secret_of_the_silver_blades)
