@@ -189,6 +189,25 @@ std::optional<int> MovementGrid::square_step_cost(Cell from, Cell to) const
 
 ReachableCells MovementGrid::reachable(int budget) const
 {
+    std::optional<Cell> found;
+    return search(budget, nullptr, found);
+}
+
+std::optional<MovementGrid::Nearest>
+MovementGrid::nearest(int budget, const std::function<bool(Cell)> &wanted) const
+{
+    std::optional<Cell> found;
+    const auto reach = search(budget, &wanted, found);
+    if (!found)
+    {
+        return std::nullopt;
+    }
+    return Nearest{*found, *reach.cost_to(*found), reach.path_to(*found)};
+}
+
+ReachableCells MovementGrid::search(int budget, const std::function<bool(Cell)> *wanted,
+                                    std::optional<Cell> &found) const
+{
     if (budget < 0)
     {
         throw std::runtime_error("Negative movement budget");
@@ -218,6 +237,14 @@ ReachableCells MovementGrid::reachable(int budget) const
             continue; // Superseded route.
         }
         const Cell current{current_index % board_.width, current_index / board_.width};
+        // Squares come off the queue by cost, then row-major index: the first
+        // that accepts is the cheapest, and the lowest among equals.
+        if (wanted && can_stop_at(current) && (*wanted)(current))
+        {
+            result.destinations_[current_index] = true;
+            found = current;
+            return result;
+        }
         for (int dy = -1; dy <= 1; ++dy)
         {
             for (int dx = -1; dx <= 1; ++dx)
@@ -242,6 +269,10 @@ ReachableCells MovementGrid::reachable(int budget) const
                 queue.push({total, next_index});
             }
         }
+    }
+    if (wanted)
+    {
+        return result;
     }
     // Only a square the search reached can be a destination, so only those are
     // asked whether a creature may stop there.

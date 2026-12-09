@@ -111,6 +111,43 @@ void compare_routes(const Battlefield &board, const std::vector<int> &occupants,
             check(spent == *cost, "Path and advertised movement cost disagree");
         }
     }
+    // The nearest square a rule accepts is what a scan of every reachable
+    // square finds: the cheapest, the first in row-major order among equals.
+    for (const int budget : {0, 10, 20, std::numeric_limits<int>::max()})
+    {
+        const auto reach = grid.reachable(budget);
+        for (int modulus = 1; modulus <= 3; ++modulus)
+        {
+            for (int remainder = 0; remainder < modulus; ++remainder)
+            {
+                const auto wanted = [&](Cell cell)
+                {
+                    return (cell.y * board.width + cell.x) % modulus == remainder;
+                };
+                std::optional<Cell> expected;
+                int cheapest = 0;
+                for (int i = 0; i < static_cast<int>(occupants.size()); ++i)
+                {
+                    const Cell cell{i % board.width, i / board.width};
+                    const auto cost = reach.cost_to(cell);
+                    if (cost && wanted(cell) && (!expected || *cost < cheapest))
+                    {
+                        expected = cell;
+                        cheapest = *cost;
+                    }
+                }
+                const auto found = grid.nearest(budget, wanted);
+                check(found.has_value() == expected.has_value(),
+                      "Nearest and a scan disagree on whether a square is in reach");
+                if (found && expected)
+                {
+                    check(found->cell == *expected && found->cost == cheapest &&
+                              found->path == reach.path_to(*expected),
+                          "Nearest is not the scan's cheapest first square or its way there");
+                }
+            }
+        }
+    }
 }
 
 void exhaustive_movement()

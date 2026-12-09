@@ -2,6 +2,7 @@
 #define OPENGOLD_MOVEMENT_GRID_H
 
 #include "opengold/rules.h"
+#include <functional>
 
 // Movement on a battlefield, shared by every set of rules: which squares a
 // creature can reach and by which path, for its rules' step costs.
@@ -86,6 +87,18 @@ class MovementGrid
     [[nodiscard]] std::optional<int> step_cost(rules::Cell from, rules::Cell to) const;
     [[nodiscard]] std::optional<StepPrice> step_price(rules::Cell from, rules::Cell to) const;
     [[nodiscard]] ReachableCells reachable(int budget) const;
+    // The cheapest square a creature may stop at that `wanted` accepts, the
+    // first in row-major order among equals, as reachable(budget) would offer it,
+    // and the way there. The search ends when it finds that square, so the rest
+    // of the board is never costed. Nothing when no such square is in reach.
+    struct Nearest
+    {
+        rules::Cell cell;
+        int cost{};
+        std::vector<rules::Cell> path;
+    };
+    [[nodiscard]] std::optional<Nearest> nearest(int budget,
+                                                 const std::function<bool(rules::Cell)> &wanted) const;
     // Equal grids give equal searches: everything reachable() reads is compared.
     bool operator==(const MovementGrid &) const = default;
 
@@ -106,6 +119,10 @@ class MovementGrid
     std::vector<Occupancy> occupancy_;
     std::vector<bool> held_; // A creature not downed stands there.
     [[nodiscard]] int index(rules::Cell cell) const;
+    // The search both public ones share. With `wanted`, it ends at the first
+    // square that accepts and names it in `found`; without, it costs the board.
+    [[nodiscard]] ReachableCells search(int budget, const std::function<bool(rules::Cell)> *wanted,
+                                        std::optional<rules::Cell> &found) const;
     // One square of the footprint stepping from `from` to `to`.
     [[nodiscard]] std::optional<int> square_step_cost(rules::Cell from, rules::Cell to) const;
 };
