@@ -352,6 +352,32 @@ void CharacterCreationView::_ready()
     }
 }
 
+CharacterCreationView::LayoutInputs CharacterCreationView::layout_inputs()
+{
+    const auto visible = [&](const char *node)
+    {
+        return required_node<Control>(*this, node).is_visible();
+    };
+    return {creator_ ? std::optional(creator_->step()) : std::nullopt,
+            get_size(),
+            campaign_ != nullptr,
+            visible("RaceSelection"),
+            visible("TargetHint"),
+            visible("Roll"),
+            visible("ModifyRoll"),
+            visible("PortraitIdentity"),
+            required_node<Label>(*this, "PageTitle").get_text(),
+            required_node<Label>(*this, "PortraitIdentity").get_text()};
+}
+
+void CharacterCreationView::layout_if_changed()
+{
+    if (laid_out_ != layout_inputs())
+    {
+        layout();
+    }
+}
+
 void CharacterCreationView::layout()
 {
     auto &form = required_node<Node>(*this, "LargeTextForm");
@@ -407,6 +433,7 @@ void CharacterCreationView::layout()
     {
         party_layout();
     }
+    laid_out_ = layout_inputs();
 }
 
 void CharacterCreationView::recommend_portrait()
@@ -1175,7 +1202,7 @@ void CharacterCreationView::refresh()
     }
     refresh_buck_rogers(step);
     refresh_art();
-    layout();
+    layout_if_changed();
     queue_redraw();
 }
 
