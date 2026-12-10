@@ -1128,6 +1128,11 @@ int dispel_percent(GoldBoxGame game, int caster_level, int strength) noexcept
 
 int canonical_effect(int code, GoldBoxGame game) noexcept
 {
+    // All ten AD&D tables assign native effect 19 to Find Traps.
+    if (code == 19 && !is_buck_rogers(game))
+    {
+        return code;
+    }
     if (code == 0)
     {
         return 0;
