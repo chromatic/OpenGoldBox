@@ -3510,6 +3510,18 @@ void OriginalModule::turn_to_stone(VitalState &state, const CharacterSheet &) co
 
 namespace
 {
+// Secret's CastSpell refuses memorized spells while feebleminded. Items
+// and class abilities follow their own permission checks.
+std::vector<int> castable_from_memory(const CharacterSheet &sheet, const VitalState &state)
+{
+    if (game_of(sheet.identity) == GoldBoxGame::secret_of_the_silver_blades &&
+        condition(conditions_of(sheet, state), feebleminded))
+    {
+        return {};
+    }
+    return spells_left(sheet, state);
+}
+
 // Whether a game's camp casts a spell whose effect carries into the next
 // fight: Pool of Radiance's refuses only a spell of no camp target
 // (magic.pas, CastSpell), so its Blink too; the later games' a spell their
@@ -3791,7 +3803,7 @@ std::vector<CampAction> OriginalModule::camp_actions(const CharacterSheet &sheet
     {
         return {};
     }
-    const auto left = spells_left(sheet, state);
+    const auto left = castable_from_memory(sheet, state);
     std::vector<CampAction> actions;
     if (may_lay_on_hands(sheet, state))
     {
@@ -3871,7 +3883,7 @@ void OriginalModule::use_camp_action(const CharacterSheet &user, VitalState &use
     if (game == GoldBoxGame::dark_queen_of_krynn &&
         (action == hot_fire_shield || action == cold_fire_shield))
     {
-        const auto left = spells_left(user, user_state);
+        const auto left = castable_from_memory(user, user_state);
         if (user_state.dead || std::ranges::find(left, 185) == left.end())
         {
             throw std::runtime_error("That spell cannot be cast now");
@@ -3937,7 +3949,7 @@ void OriginalModule::use_camp_action(const CharacterSheet &user, VitalState &use
         return;
     }
     const auto number = cast_number(action, game);
-    const auto left = spells_left(user, user_state);
+    const auto left = castable_from_memory(user, user_state);
     if (!number || !cast_on_one_in_camp(*number, game) ||
         std::ranges::find(left, *number) == left.end() || user_state.dead)
     {
@@ -4105,7 +4117,7 @@ void OriginalModule::use_party_camp_action(const CharacterSheet &user, VitalStat
             ? spell_number(action.substr(cast_prefix.size()), game_of(user.identity))
             : std::nullopt;
     const auto game = game_of(user.identity);
-    const auto left = spells_left(user, user_state);
+    const auto left = castable_from_memory(user, user_state);
     if (!number || std::ranges::find(camp_effect_spells, *number) == camp_effect_spells.end() ||
         std::ranges::find(left, *number) == left.end() || user_state.dead ||
         spell(*number, game)->camp_target != party_target ||

@@ -4356,6 +4356,67 @@ void cast_dispel_from_camp()
     }
 }
 
+void prayer_targets_and_secret_memory()
+{
+    for (const auto game : gold_box_games)
+    {
+        if (is_buck_rogers(game))
+        {
+            continue;
+        }
+        original::Content content;
+        content.game = game;
+        const auto module = original::rules_module(content);
+        auto priest = original_character(game, "cleric", "lawful_good", 131);
+        priest.prepared_spells = {"cleric:prayer", "cleric:cure_light_wounds"};
+        priest.original->class_levels[0] = 7;
+        const auto guard = original_character(game, "fighter", "lawful_good", 103);
+        rules::VitalState own{priest.hit_points, false, {}, {}}, first{1, false, {}, {}}, second = first;
+        std::array<rules::CampTarget, 3> party{{{priest, own}, {guard, first}, {guard, second}}};
+        RandomState random{173};
+        constexpr std::string_view action = "cast:cleric:prayer";
+        if (game == GoldBoxGame::secret_of_the_silver_blades)
+        {
+            own.resources = original::rested_state(std::array{original::Effect{268, 0, 7, false}});
+            const auto before = own;
+            const auto dice = random.value;
+            check(module->camp_actions(priest, own).empty() &&
+                      throws([&] { module->use_camp_action(priest, own, guard, first,
+                                                          "cast:cleric:cure_light_wounds", random); }) &&
+                      throws([&] { module->use_party_camp_action(priest, own, party, action, random); }),
+                  "Feeblemind prevents both individual and party spells from memory in Secret");
+            check(own == before && first.hit_points == 1 && random.value == dice,
+                  "A rejected memorized spell leaves preparations, patient and dice untouched");
+            module->temple_service(own, priest, rules::TempleService::heal, random);
+        }
+        const auto offers = module->camp_actions(priest, own);
+        const auto prayer = std::ranges::find(offers, action, &rules::CampAction::id);
+        const bool whole = game != GoldBoxGame::pool_of_radiance;
+        check(prayer != offers.end() && prayer->whole_party == whole, "The camp uses the DOS Prayer target");
+        if (whole)
+        {
+            module->use_party_camp_action(priest, own, party, action, random);
+        }
+        else
+        {
+            module->use_camp_action(priest, own, guard, first, action, random);
+        }
+        check(carries(priest, own, 49) && carries(guard, first, 49) == whole &&
+                  carries(guard, second, 49) == whole, "Every intended recipient carries Prayer");
+        const auto remaining = module->camp_actions(priest, own);
+        check(std::ranges::find(remaining, action, &rules::CampAction::id) == remaining.end(),
+              "One party Prayer spends a single preparation");
+        if (whole)
+        {
+            const auto battle = fought_from(*module, guard, second, game);
+            check(std::ranges::find(battle.effects, 49, &original::Effect::code) != battle.effects.end(),
+                  "A companion enters combat already affected by Prayer");
+            module->pass_time(second, guard, 0, 7);
+            check(!carries(guard, second, 49), "The companion's own Prayer expires");
+        }
+    }
+}
+
 void friends_in_every_camp()
 {
     constexpr std::string_view action = "cast:magic_user:friends";
@@ -4613,6 +4674,7 @@ int main()
         cast_dispel_from_camp();
         pool_camp_casts_its_own_spells();
         friends_in_every_camp();
+        prayer_targets_and_secret_memory();
         pool_scrolls_are_read_in_camp();
         pool_restoration_scroll_gives_a_level_back();
         ages_change_after_creation();
