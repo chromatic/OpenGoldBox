@@ -109,6 +109,73 @@ func board_color(image: Image, combat: Node, cell: Vector2i) -> Color:
     return image.get_pixelv(Vector2i(root.get_final_transform() * point))
 
 
+# The viewport center is the pointer location throughout the resize. Derive
+# its world position from the actual canvas transform, independently of picking.
+func world_at_center(combat: Node) -> Vector2:
+    var scroll: ScrollContainer = combat.get_node("BattlefieldScroll")
+    var canvas: Control = scroll.get_node("Canvas")
+    return (canvas.get_global_transform_with_canvas().affine_inverse() *
+        scroll.get_global_rect().get_center()) / combat.cell_pixels()
+
+
+func check_resize_burst(combat: Node) -> void:
+    var scroll: ScrollContainer = combat.get_node("BattlefieldScroll")
+    combat.get_node("%ZoomIn100").pressed.emit()
+    for frame in 6: await process_frame
+    var target := Vector2(5.5, 5.5)
+    var pan: Vector2 = target * combat.cell_pixels() - scroll.size * 0.5
+    scroll.scroll_horizontal = roundi(pan.x)
+    scroll.scroll_vertical = roundi(pan.y)
+    for frame in 3: await process_frame
+    var before := world_at_center(combat)
+    require(before.distance_to(target) < 0.02, "Camera panned to Liora before the resize: " + str(before))
+    for size in [Vector2i(1120, 800), Vector2i(1600, 1000), Vector2i(1280, 800)]:
+        root.size = size
+    for frame in 8: await process_frame
+    require(world_at_center(combat).distance_to(before) < 0.02,
+        "A burst of resizes preserves the panned world center: %s -> %s" % [before, world_at_center(combat)])
+    require(combat.get_node("%ZoomLevel").text == "200%", "Resizing preserves combat magnification")
+    require(combat.selected_character_id() != 1, "Liora starts unselected")
+    var click := InputEventMouseButton.new()
+    click.button_index = MOUSE_BUTTON_LEFT
+    click.pressed = true
+    click.position = scroll.get_global_rect().get_center()
+    root.push_input(click, true)
+    require(combat.selected_character_id() == 1 and combat.selected_character_cell() == Vector2i(5, 5),
+        "The center click after resizing selects Liora at (5, 5)")
+
+
+func check_cleared_sidebar(combat: Node) -> void:
+    # The first slot belongs to Liora. A stale hit there would select her.
+    var rows: ScrollContainer = combat.get_node("PartyRowsBounds")
+    require(combat.selected_character_id() == 3, "Cleric selected before clearing Liora's row")
+    require(rows.get("_rows").size() == 8, "Demo supplies eight party slots")
+    var old_bottom := rows.offset_bottom
+    rows.size.y = 120
+    for frame in 6: await process_frame
+    rows.scroll_vertical = 16
+    require(rows.scroll_vertical > 0, "Populated sidebar can scroll")
+    var old_position := rows.position + Vector2(8, 12)
+    require(rows.slot_at_root(old_position) == 0, "Old pointer location hits the populated first row")
+    rows.set_rows([])
+    rows.get_node("Cards").queue_redraw()
+    for frame in 3: await process_frame
+    RenderingServer.force_draw(false)
+    require(rows.slot_at_root(old_position) == -1 and rows.get_node("Cards").custom_minimum_size.y == 0
+        and rows.scroll_vertical == 0 and not rows.get_v_scroll_bar().visible
+        and not rows.get_node("Cards/PartyHP0").is_visible_in_tree(),
+        "Cleared sidebar: slot %d, content height %s, scroll %d, scrollbar visible %s, HP visible %s" % [
+            rows.slot_at_root(old_position), rows.get_node("Cards").custom_minimum_size.y, rows.scroll_vertical,
+            rows.get_v_scroll_bar().visible, rows.get_node("Cards/PartyHP0").is_visible_in_tree()])
+    var click := InputEventMouseButton.new()
+    click.button_index = MOUSE_BUTTON_LEFT
+    click.pressed = true
+    click.position = old_position
+    root.push_input(click, true)
+    require(combat.selected_character_id() == 3, "Clicking the cleared first row keeps the Cleric selected")
+    rows.offset_bottom = old_bottom
+
+
 func check_demo() -> void:
     keep_settings()
     root.size = Vector2i(1920, 1080)
@@ -358,6 +425,8 @@ func check_demo() -> void:
         "A one-square arrow cannot voluntarily end movement on an ally")
     require(combat.get_node("%End").visible and not combat.get_node("%End").disabled,
         "Allied transit keeps the existing End Turn control available")
+    await check_cleared_sidebar(combat)
+    await check_resize_burst(combat)
     if failed:
         finish(1)
     else:

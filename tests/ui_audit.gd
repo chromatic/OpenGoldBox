@@ -1,7 +1,8 @@
 extends SceneTree
 
 # Audits the game's screens for broken layout (tests/ui_audit_checks.gd) at
-# three window sizes, in English and Spanish, and fails on any finding: the
+# three window sizes in English and Spanish, plus Spanish at 200% text in
+# the smallest window. It fails on any finding. Screens covered include the
 # startup screen and the combat screen in the play-test fights; with the
 # original files (OPENGOLD_GAME_DIR), character creation and the party; with
 # Slums saves (--slums-fixtures or OPENGOLD_SLUMS_FIXTURES, written by
@@ -46,6 +47,8 @@ func audit(label: String, screen: Node = null) -> void:
     if screen == null: screen = current_scene
     if not audited.has(label): audited.append(label)
     var name := "%s@%dx%d/%s" % [label, root.size.x, root.size.y, TranslationServer.get_locale()]
+    if root.get_node("DisplayLayout").percent != 100:
+        name += "-%dpct" % root.get_node("DisplayLayout").percent
     for finding in checks.audit(screen, root.get_visible_rect().size):
         findings.append(name + ": " + finding)
     var file_name := name.replace("/", "-").replace("@", "-")
@@ -230,6 +233,66 @@ func screens() -> void:
         current_scene.get_node("%Quick").pressed.emit()
         await audit("combat-quick")
 
+func send_key(window: Window, code: Key) -> void:
+    for down in [true, false]:
+        var event := InputEventKey.new()
+        event.keycode = code
+        event.pressed = down
+        window.push_input(event, true)
+        await settle(2)
+
+
+func keyboard_game_picker() -> void:
+    await open("res://scenes/startup.tscn")
+    await send_key(root, KEY_SPACE)
+    await press("MainMenu/Buttons/PickGame")
+    var picker: Window = current_scene.get_node("GamePicker")
+    var back: Button = picker.get_node("Buttons/Back")
+    var bar: VScrollBar = picker.get_node("LargeTextForm/FormScrollBar")
+    var visible_area := Rect2(Vector2.ZERO, Vector2(picker.size))
+    if root.size != Vector2i(1120, 800) or root.get_node("DisplayLayout").percent != 200 or TranslationServer.get_locale() != "es":
+        findings.append("Game picker did not retain the Spanish 1120x800 200% configuration"); return
+    if not picker.visible or not bar.visible or visible_area.encloses(back.get_global_rect()):
+        findings.append("Large-text game picker must open with Back below the visible page"); return
+    var buttons: Array[Node] = picker.get_node("Buttons/Games").find_children("*", "Button", false, false)
+    buttons.append(back)
+    for button in buttons:
+        if picker.gui_get_focus_owner() != button or not visible_area.encloses(button.get_global_rect()):
+            findings.append("Tab did not show and focus game picker button " + str(button.name)); return
+        if button != back: await send_key(picker, KEY_TAB)
+    if bar.value <= 0:
+        findings.append("Tab did not scroll to Back"); return
+    await audit("keyboard-game-picker", picker)
+    await send_key(picker, KEY_ENTER)
+    if picker.visible or not current_scene.get_node("MainMenu").visible:
+        findings.append("Enter on Back did not return to the main menu")
+
+
+func large_spanish_text() -> void:
+    # Give this pass its own settings even when someone runs the audit by hand.
+    var temp := DirAccess.create_temp("opengold-ui-audit")
+    if not temp:
+        findings.append("Could not create temporary settings for the large-text audit"); return
+    var settings := temp.get_current_dir().path_join("settings.cfg")
+    var previous_path := OS.get_environment("OPENGOLD_SETTINGS_FILE")
+    var had_path := OS.has_environment("OPENGOLD_SETTINGS_FILE")
+    OS.set_environment("OPENGOLD_SETTINGS_FILE", settings)
+    var config := ConfigFile.new()
+    config.set_value("interface", "language", "es")
+    var display := root.get_node("DisplayLayout")
+    var previous_percent: int = display.percent
+    locale = "es"
+    root.size = Vector2i(1120, 800)
+    if config.save(settings) != OK or not display.set_text_size(200):
+        findings.append("Could not configure Spanish at 200% text")
+    else:
+        await screens()
+        await keyboard_game_picker()
+        display.set_text_size(previous_percent)
+    if had_path: OS.set_environment("OPENGOLD_SETTINGS_FILE", previous_path)
+    else: OS.unset_environment("OPENGOLD_SETTINGS_FILE")
+
+
 func run() -> void:
     root.gui_embed_subwindows = true
     save_path = ProjectSettings.globalize_path("user://checks/combat.save")
@@ -242,6 +305,7 @@ func run() -> void:
         for size in SIZES:
             root.size = size
             await screens()
+    await large_spanish_text()
     if original == null:
         if FileAccess.file_exists(save_path): DirAccess.remove_absolute(save_path)
     else:

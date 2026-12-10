@@ -4,6 +4,7 @@ extends Control
 # the controls used as drop targets. Keep those actual fields in their scene
 # and lay visible rows out in reading order when the text needs more room.
 @export var always_reflow := false
+@export var reflow_when_visible: Control
 @export var fit_dialog := false
 var _dialog_min := Vector2i.ZERO
 @export var rows: PackedStringArray
@@ -15,7 +16,38 @@ var _placing := false
 var _active := false
 
 
+func row_configuration_error() -> String:
+    var host := get_parent()
+    var scene := host
+    while scene.get_parent() and scene.scene_file_path.is_empty():
+        scene = scene.get_parent()
+    var context := "%s (%s)" % [scene.scene_file_path, scene.get_path_to(self)]
+    if rows.is_empty():
+        return "%s: no form rows configured" % context
+    var seen := {}
+    for i in rows.size():
+        var names := rows[i].split(" ", false)
+        if names.is_empty():
+            return "%s: row %d is empty" % [context, i + 1]
+        if i == 0 and fit_dialog and names.size() != 1:
+            return "%s: the first row of a fitted dialog must contain one control" % context
+        for field in names:
+            var control := host.get_node_or_null(NodePath(field))
+            if control == null:
+                return "%s: row %d is missing '%s'" % [context, i + 1, field]
+            if not control is Control:
+                return "%s: row %d field '%s' is not a Control" % [context, i + 1, field]
+            if seen.has(control):
+                return "%s: row %d repeats '%s' from row %d" % [context, i + 1, field, seen[control]]
+            seen[control] = i + 1
+    return ""
+
+
 func _ready() -> void:
+    var error := row_configuration_error()
+    if not error.is_empty():
+        push_error(error)
+        return
     mouse_filter = Control.MOUSE_FILTER_IGNORE
     set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     var host := get_parent()
@@ -45,6 +77,8 @@ func _ready() -> void:
             }
             control.visibility_changed.connect(_queue)
             control.minimum_size_changed.connect(_queue)
+    if reflow_when_visible and not reflow_when_visible.visibility_changed.is_connected(_queue):
+        reflow_when_visible.visibility_changed.connect(_queue)
     get_viewport().gui_focus_changed.connect(_follow_focus)
     var display := get_node("/root/DisplayLayout")
     display.text_size_changed.connect(func(_value: int) -> void: _queue())
@@ -53,9 +87,8 @@ func _ready() -> void:
 
 
 func handles_layout() -> bool:
-    var dice_hint := get_parent().get_node_or_null("DiceHint") as Control
-    return always_reflow or (dice_hint != null and dice_hint.visible) or \
-        get_node("/root/DisplayLayout").percent > 100 or get_tree().root.size.x <= 1600
+    return _scroll != null and (always_reflow or (reflow_when_visible and reflow_when_visible.visible)
+        or get_node("/root/DisplayLayout").percent > 100 or get_tree().root.size.x <= 1600)
 
 
 func reveal(field: Control) -> void:
@@ -69,7 +102,7 @@ func request_layout() -> void:
 
 
 func _queue() -> void:
-    if not _queued and not _placing:
+    if _scroll and not _queued and not _placing:
         _queued = true
         _layout.call_deferred()
 
@@ -106,7 +139,7 @@ func _layout() -> void:
         return
     _active = true
     if fit_dialog and host is Window:
-        var page: Control = _fields[rows[0]].control
+        var page: Control = _fields[rows[0].strip_edges()].control
         var available: Vector2i = Vector2i(host.get_parent().get_viewport_rect().size) - Vector2i(32, 80)
         var desired := Vector2i(page.get_combined_minimum_size().ceil()) + Vector2i(64, 56)
         var fitted := desired.max(_dialog_min).min(available)

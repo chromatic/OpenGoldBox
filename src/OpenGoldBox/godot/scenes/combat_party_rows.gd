@@ -17,6 +17,7 @@ func _ready() -> void:
     var zoom: Control = get_parent().get_node("ZoomButtons")
     zoom.resized.connect(_fit_below.bind(zoom))
     _fit_below(zoom)
+    _measure()
 
 
 func _fit_below(zoom: Control) -> void:
@@ -54,7 +55,7 @@ func _text_height(value: String, font_size: int) -> float:
 
 
 func _measure() -> void:
-    if not is_node_ready() or _rows.size() != 8:
+    if not cards:
         return
     _heights.clear()
     var total := 0.0
@@ -73,6 +74,10 @@ func _measure() -> void:
         _heights.append(height)
         total += height
     cards.custom_minimum_size.y = ceilf(total)
+    cards.visible = not _rows.is_empty()
+    if _rows.is_empty():
+        scroll_vertical = 0
+        queue_sort()
     cards.queue_redraw()
 
 
