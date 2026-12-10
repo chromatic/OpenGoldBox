@@ -464,6 +464,8 @@ std::filesystem::path build_test_design(const std::filesystem::path &kit,
                {{1, 3}});
     // The kit's other doors, east from column 5: a wizard lock (row 5), a
     // false door (7), a secret door (9) and a locked secret door (11).
+    town.event(20, {9, 0, 0, 0, 5, 0}, {{2, 3}});  // Free cures through fifth level.
+    town.event(21, {9, 0, 0, 0, 5, 10}, {{3, 3}}); // Standard price, fifth level.
     town.wall(5, 5, MapDirection::east, 0x43);
     town.wall(5, 7, MapDirection::east, 0xF3);
     town.wall(5, 9, MapDirection::east, 0x13);
@@ -1960,7 +1962,12 @@ void the_town_serves_the_party(const std::filesystem::path &kit)
     party->add_coins(opengold::Coin::platinum, 1500);
     const auto before_restoration =
         opengold::gold_value(party->state().wealth, party->coin_rates());
-    visit(4, 1, {"Heal", "Restoration / 1500 platinum", "FIGHTER 1", "Leave"});
+    visit(4, 1, {"Heal", "Restoration / 1500 platinum", "FIGHTER 1", "No", "Leave"});
+    check(player.heard("Restoration costs 1500 platinum. Pay for the cure?") &&
+              party->purse_gold() == before_restoration &&
+              party->member(first).character.sheet().level == level_before_drain - 1,
+          "Declining an eligible paid cure preserves the purse and the patient's condition");
+    visit(4, 1, {"Heal", "Restoration / 1500 platinum", "FIGHTER 1", "Yes", "Leave"});
     check(player.heard("FIGHTER 1 is cured.") &&
               party->member(first).character.sheet().level == level_before_drain,
           "The temple's Restoration gives the drained level back");
@@ -1983,16 +1990,23 @@ void the_town_serves_the_party(const std::filesystem::path &kit)
             patient.vitals.hit_points = 0;
             party->restore(std::move(state));
         };
-        const auto visit_for = [&](std::string service, std::string name)
+        const auto visit_for = [&](std::string service, std::string name, bool confirm)
         {
-            visit(4, 1, {"Heal", std::move(service), std::move(name), "Leave"});
+            std::vector<std::string> answers{"Heal", service, name};
+            if (confirm)
+            {
+                answers.push_back("Yes");
+            }
+            answers.push_back("Leave");
+            const bool fifth_level = service.starts_with("Raise Dead");
+            visit(fifth_level ? 3 : 4, fifth_level ? 3 : 1, std::move(answers));
         };
         const auto elf = healthy.slots[1];
         for (const auto &service : {"Raise Dead / 1100 platinum", "Resurrection / 2000 platinum"})
         {
             die(elf);
             party->set_wealth({0, 0, 0, 0, 2000, 0, 0});
-            visit_for(service, "FIGHTER 2");
+            visit_for(service, "FIGHTER 2", false);
             check(party->member(elf).vitals.dead && party->state().wealth[4] == 2000,
                   "The temple cannot raise a full elf");
         }
@@ -2008,12 +2022,12 @@ void the_town_serves_the_party(const std::filesystem::path &kit)
         const auto sheet = party->member(first).character.sheet();
         die(first);
         party->set_wealth({0, 0, 0, 0, 1999, 0, 0});
-        visit_for("Resurrection / 2000 platinum", "FIGHTER 1");
+        visit_for("Resurrection / 2000 platinum", "FIGHTER 1", true);
         check(party->member(first).vitals.dead && party->state().wealth[4] == 1999 &&
                   player.heard("Not enough money."),
               "The temple refuses an underpaid Resurrection");
         party->add_coins(Coin::platinum, 1);
-        visit_for("Resurrection / 2000 platinum", "FIGHTER 1");
+        visit_for("Resurrection / 2000 platinum", "FIGHTER 1", true);
         reload();
         const auto &raised = party->member(first);
         check(!raised.vitals.dead && raised.vitals.hit_points == sheet.hit_points &&
@@ -2031,7 +2045,7 @@ void the_town_serves_the_party(const std::filesystem::path &kit)
         }
         die(first);
         party->set_wealth({0, 0, 0, 0, 1100, 0, 0});
-        visit_for("Raise Dead / 1100 platinum", "FIGHTER 1");
+        visit_for("Raise Dead / 1100 platinum", "FIGHTER 1", true);
         reload();
         const auto &raised_again = party->member(first);
         check(!raised_again.vitals.dead && raised_again.vitals.hit_points == 1 &&
@@ -2043,10 +2057,16 @@ void the_town_serves_the_party(const std::filesystem::path &kit)
         party->set_wealth({0, 0, 0, 0, 2000, 0, 0});
         for (const auto &service : {"Raise Dead / 1100 platinum", "Resurrection / 2000 platinum"})
         {
-            visit_for(service, "FIGHTER 1");
+            visit_for(service, "FIGHTER 1", false);
             check(party->member(first).vitals.dead && party->state().wealth[4] == 2000,
                   "Neither service raises a patient at zero base Constitution");
         }
+        party->restore(healthy);
+        die(first);
+        visit(2, 3, {"Heal", "Raise Dead / 0 platinum", "FIGHTER 1", "Leave"});
+        check(!party->member(first).vitals.dead && party->state().wealth == healthy.wealth &&
+                  !player.heard("Pay for the cure?"),
+              "A free service cures immediately and returns to the temple menu");
         party->restore(healthy);
     }
     const auto purse = party->state().wealth;
