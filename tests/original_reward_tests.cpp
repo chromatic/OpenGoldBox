@@ -358,6 +358,17 @@ void play_rewards(GoldBoxGame game)
         game == GoldBoxGame::treasures_of_the_savage_frontier)
         accumulated_vga_grants(game, party, initial, world);
     auto resources = world.resources();
+    unsigned indoor_map = 0;
+    if (krynn_game(game))
+    {
+        // Dark Queen stores its MONST.GLB catalog in the root, independently
+        // of its GEO.GLB dungeon. The EGA games keep monsters in the district.
+        indoor_map = game == GoldBoxGame::champions_of_krynn ? 49U
+                     : game == GoldBoxGame::death_knights_of_krynn ? 36U
+                     : resources->districts.upper_bound(0)->first;
+        if (game != GoldBoxGame::dark_queen_of_krynn)
+            resources = resources->districts.at(indoor_map);
+    }
     if (resources->encounter_creatures.empty())
     {
         const auto area =
@@ -394,6 +405,18 @@ void play_rewards(GoldBoxGame game)
     monster.stored.xp_per_hit_point = 0;
     monster.stored.wealth = {};
     monster.equipment.clear();
+    auto root = std::make_shared<por::PhlanResources>(*enemies);
+    if (indoor_map)
+    {
+        // The wilderness controller permits Look only after LOAD FILES has
+        // selected a 3D district. Keep both the installed map and its combat assets.
+        root = std::make_shared<por::PhlanResources>(*world.resources());
+        root->opening_script.reset();
+        if (game == GoldBoxGame::dark_queen_of_krynn)
+            root->encounter_creatures = enemies->encounter_creatures;
+        else
+            root->districts[indoor_map] = enemies;
+    }
     for (const auto &[with_monster, with_jewel, flight] :
          {std::tuple{true, true, false}, std::tuple{true, false, false},
           std::tuple{false, true, false}, std::tuple{true, true, true}})
@@ -404,7 +427,7 @@ void play_rewards(GoldBoxGame game)
         const auto script =
             reward_script(game, with_monster ? std::optional<unsigned>(found->first) : std::nullopt,
                           icon, with_jewel);
-        por::RolfTourSession site({}, script, {}, por::ecl_memory(game).origin + 20, {}, enemies);
+        por::RolfTourSession site({}, script, {}, por::ecl_memory(game).origin + 20, {}, root);
         site.campaign_party(party);
         if (game == GoldBoxGame::dark_queen_of_krynn)
             test::TourAccess::dark_queen_combat_set(site, 1);
@@ -414,6 +437,11 @@ void play_rewards(GoldBoxGame game)
                 site.advance(.5);
         };
         advance();
+        if (indoor_map)
+        {
+            test::TourAccess::enter_indoor_map(site, indoor_map);
+            test::TourAccess::place(site, {0, 0, por::MapDirection::north});
+        }
         check(site.explore(por::ExplorationCommand::look),
               std::string(game_title(game)) + " runs TREASURE and COMBAT");
         advance();
