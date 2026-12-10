@@ -163,6 +163,53 @@ void spend_bundle_spell(PartyMember &member, std::uint64_t id, unsigned spell,
     }
 }
 
+void keep_bundle_uses(PartyMember &member, const rules::BundleSpellUses &result,
+                      const rules::RulesModule &rules)
+{
+    const auto id = result.inventory_id;
+    const auto source = member.item_sources.find(id);
+    if (source == member.item_sources.end())
+        return;
+    auto &record = source->second;
+    const auto count = [&](por::ItemRecord &raw, const por::ItemTemplate &type)
+    {
+        if (result.reveals_all || (result.reveals_cleric && type.worn_location == 12))
+            raw.raw[53] = raw.hidden_name_words &= 0xf8;
+        return std::ranges::count_if(raw.effect_codes,
+                                     [](auto code)
+                                     {
+                                         return code != 0;
+                                     });
+    };
+    unsigned unread = 0;
+    if (record.bundle_scrolls.empty())
+        unread = static_cast<unsigned>(count(record.stored, record.base));
+    else
+        for (auto &child : record.bundle_scrolls)
+            unread += static_cast<unsigned>(count(child.stored, child.base));
+    if (unread <= result.remaining || unread - result.remaining > result.read.size())
+        return;
+    for (std::size_t n = result.read.size() - (unread - result.remaining); n < result.read.size();
+         ++n)
+    {
+        const auto number = result.read[n];
+        if (!record.bundle_scrolls.empty())
+            spend_bundle_spell(member, id, number, rules);
+        else
+        {
+            auto &codes = record.stored.effect_codes;
+            const auto slot = std::find_if(codes.rbegin(), codes.rend(),
+                                           [number](auto b)
+                                           {
+                                               return (b & 0x7fU) == number;
+                                           });
+            if (slot != codes.rend())
+                keep_original_scroll_spells(member, id,
+                                            7U ^ (1U << (slot.base() - codes.begin() - 1)));
+        }
+    }
+}
+
 // Marks a spell on an original scroll to be scribed at the next rest
 // (camp.pas, CampScribeMenu's pending flag on its record's spell byte).
 void mark_original_scroll_spell(PartyMember &member, std::uint64_t id, unsigned entry)
@@ -5341,6 +5388,18 @@ std::vector<rules::Participant> CampaignParty::participants() const
                      equipped == m.equipped.end() ? -1
                                                   : static_cast<int>(equipped - m.equipped.begin()),
                      item.name});
+                const auto source = m.item_sources.find(item.id);
+                if (source != m.item_sources.end())
+                    for (const auto &child : source->second.bundle_scrolls)
+                    {
+                        por::Equipment record{.stored = child.stored,
+                                              .base = child.base,
+                                              .decoded_name = child.decoded_name,
+                                              .unidentified_name = child.unidentified_name};
+                        result.back().inventory.back().linked_scrolls.push_back(
+                            {por::original_item_key(child.stored), record.label(),
+                             child.stored.readied_raw, child.stored.stack_size});
+                    }
             }
         }
     }
@@ -5492,6 +5551,7 @@ void CampaignParty::apply_combat(const rules::Snapshot &snapshot)
             const bool items_changed = actor.equipment_destroyed ||
                                        !actor.thrown_gear_left.empty() || actor.curse_lifted ||
                                        !actor.item_uses_left.empty() ||
+                                       !actor.bundle_uses.empty() ||
                                        actor.readied_items.has_value() ||
                                        !actor.item_pluses.empty() || !actor.items_gained.empty();
             if (changed && !items_changed)
@@ -5523,6 +5583,8 @@ void CampaignParty::apply_combat(const rules::Snapshot &snapshot)
                 {
                     keep_thrown_gear(member, definition, left);
                 }
+                for (const auto &bundle : actor.bundle_uses)
+                    keep_bundle_uses(member, bundle, *rules_);
                 for (const auto &[item, left] : actor.item_uses_left)
                 {
                     keep_item_uses(member, item, left);

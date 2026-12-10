@@ -3755,6 +3755,8 @@ bool Session::armor_bars_spell(const Fighter &caster, int number) const
 // Whether the reader is reading a scroll's spell, not using another item.
 bool Session::scroll_in_use(const Fighter &reader) const
 {
+    if (reader.using_item >= bundle_ordinal)
+        return true;
     const auto &items = reader.numbers.items;
     const auto item = std::ranges::find(items, reader.using_item, &UsableItem::ordinal);
     return item != items.end() && item->scroll;
@@ -3783,6 +3785,65 @@ bool Session::reads_scroll(const Fighter &reader)
 // An item of no charges never runs out.
 void Session::spend_item(Fighter &user, int ordinal, int number)
 {
+    if (ordinal >= bundle_ordinal)
+    {
+        const auto before = held_now(user);
+        auto after = before;
+        auto &held = after.at(static_cast<std::size_t>(ordinal - bundle_ordinal));
+        const auto game = game_of(identity_);
+        const auto code = static_cast<unsigned>(native_spell(number, game));
+        held.reveals_all |= user.has(effect::read_magic);
+        held.reveals_cleric |=
+            user.numbers.class_levels[static_cast<std::size_t>(ClassSlot::cleric)] > 0;
+        for (auto &child : held.linked_scrolls)
+            if (held.reveals_all || (held.reveals_cleric && child.carried.type.worn_location == 12))
+                child.carried.item.raw[53] = child.carried.item.hidden_name_words &= 0xf8;
+        for (auto it = held.linked_scrolls.begin(); it != held.linked_scrolls.end(); ++it)
+        {
+            auto &raw = it->carried.item;
+            auto &codes = raw.effect_codes;
+            const auto slot = std::find_if(codes.rbegin(), codes.rend(),
+                                           [code](auto b)
+                                           {
+                                               return (b & 0x7fU) == code;
+                                           });
+            if (slot == codes.rend())
+                continue;
+            clear_scroll_entry(raw, static_cast<unsigned>(slot.base() - codes.begin() - 1), game);
+            held.spells_read.push_back(code);
+            const auto was = held.linked_scrolls.size();
+            if (std::ranges::none_of(codes,
+                                     [](auto b)
+                                     {
+                                         return b != 0;
+                                     }))
+                held.linked_scrolls.erase(it);
+            if (held.linked_scrolls.empty())
+                held.gone = true;
+            else if (held.linked_scrolls.size() == 1)
+            {
+                const bool ready = held.carried.item.readied();
+                held.carried = held.linked_scrolls.front().carried;
+                held.name = held.linked_scrolls.front().name;
+                if (was == 1)
+                    set_readied(held, ready);
+            }
+            else
+            {
+                held.carried.item.raw[57] = held.carried.item.stack_size =
+                    static_cast<std::uint8_t>(held.linked_scrolls.size());
+                held.name = "Bundle of " + std::to_string(held.linked_scrolls.size()) + " Scrolls";
+            }
+            if (held.gone || !held.carried.item.readied())
+            {
+                place_readied(after, ordinal - bundle_ordinal, false);
+                user.readied_changed = true;
+            }
+            rework_gear(user, before, std::move(after));
+            return;
+        }
+        return;
+    }
     auto &items = user.numbers.items;
     const auto item = std::find_if(items.begin(), items.end(),
                                    [ordinal](const UsableItem &i)
@@ -7949,8 +8010,21 @@ rules::Snapshot Session::snapshot() const
                 {
                     continue;
                 }
+                if (item.was_bundle() && !item.spells_read.empty())
+                {
+                    unsigned remaining = 0;
+                    for (const auto &child : item.linked_scrolls)
+                        remaining += static_cast<unsigned>(
+                            std::ranges::count_if(child.carried.item.effect_codes,
+                                                  [](auto b)
+                                                  {
+                                                      return b != 0;
+                                                  }));
+                    view.bundle_uses.push_back({item.inventory_id, remaining, item.spells_read,
+                                                item.reveals_all, item.reveals_cleric});
+                }
                 const int left = item.gone ? 0 : held_count(item.carried, game_of(identity_));
-                if (left != item.start_count)
+                if (!item.was_bundle() && left != item.start_count)
                 {
                     view.item_uses_left.emplace_back(item.inventory_id,
                                                      static_cast<unsigned>(left));
@@ -8114,13 +8188,13 @@ std::vector<rules::Command> Session::legal_commands() const
     {
         const bool cleric =
             actor->numbers.class_levels[static_cast<std::size_t>(ClassSlot::cleric)] > 0;
-        for (const auto &item : actor->numbers.items)
+        const auto offer = [&](const UsableItem &item)
         {
             const bool readable = !item.scroll || item.identified ||
                                   actor->has(effect::read_magic) || (cleric && item.slot == 12);
             if (!item.readied || !readable)
             {
-                continue;
+                return;
             }
             for (const int number : item.spells)
             {
@@ -8141,6 +8215,26 @@ std::vector<rules::Command> Session::legal_commands() const
                     break;
                 }
             }
+        };
+        for (const auto &item : actor->numbers.items)
+        {
+            const auto n = static_cast<std::size_t>(item.ordinal);
+            if (n < actor->worked_from.size() && actor->held[actor->worked_from[n]].was_bundle())
+                continue;
+            offer(item);
+        }
+        for (std::size_t at = 0; at < actor->held.size(); ++at)
+        {
+            const auto &held = actor->held[at];
+            if (held.gone || !held.carried.item.readied())
+                continue;
+            for (const auto &child : held.linked_scrolls)
+                for (auto entry : usable_items(std::span(&child.carried, 1), game_of(identity_)))
+                {
+                    entry.ordinal = bundle_ordinal + static_cast<int>(at);
+                    entry.readied = true;
+                    offer(entry);
+                }
         }
     }
     // Ready, for an item a party member carries and may ready, and put away,
@@ -8577,6 +8671,17 @@ void take_gear(Fighter &f, const rules::Participant &p, const Content &content)
             continue;
         }
         Held h{{*item, content.item_types[item->type]}, carried.inventory_id, carried.name};
+        for (const auto &child : carried.linked_scrolls)
+        {
+            auto raw = por::item_of_original_key(child.definition);
+            if (item->type != 73 || !raw || (raw->type != 39 && raw->type != 40) ||
+                raw->type >= content.item_types.size() || child.readied > 255 ||
+                child.quantity > 255)
+                throw std::runtime_error("Invalid scroll bundle");
+            raw->raw[52] = raw->readied_raw = static_cast<std::uint8_t>(child.readied);
+            raw->raw[57] = raw->stack_size = static_cast<std::uint8_t>(child.quantity);
+            h.linked_scrolls.push_back({{*raw, content.item_types[raw->type]}, child.name});
+        }
         // A hammer an earlier fight conjured goes as its spell does.
         h.conjured = is_spiritual_hammer(*item, content.game);
         const auto count = static_cast<int>(carried.quantity);

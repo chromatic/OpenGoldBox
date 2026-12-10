@@ -351,6 +351,15 @@ template <class Range, class Matches> auto *first_matching(Range &range, const M
 // (viewchar.pas, ToggleReadyItem): its record, readied or not, with what is
 // left of it, and its type; its inventory entry (0 for a monster's own) and
 // name; its count as the fight began (held_count); and whether it is spent.
+struct HeldScroll
+{
+    CarriedItem carried;
+    std::string name;
+};
+
+// A bundle command uses its physical inventory row even as its child spell rows change.
+inline constexpr int bundle_ordinal = 256;
+
 struct Held
 {
     CarriedItem carried;
@@ -363,6 +372,14 @@ struct Held
     // Spiritual Hammer's hammer, which is no item of the party's and goes
     // with its spell (effhndlr.pas, EffSpiritualHammer).
     bool conjured{};
+    std::vector<HeldScroll> linked_scrolls;
+    std::vector<unsigned> spells_read;
+    bool reveals_all{}, reveals_cleric{};
+
+    [[nodiscard]] bool was_bundle() const
+    {
+        return !linked_scrolls.empty() || !spells_read.empty();
+    }
 };
 
 // A Buck Rogers creature in the fight (buck_rogers_combat.h): its record,

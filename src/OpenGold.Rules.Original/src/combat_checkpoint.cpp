@@ -8,6 +8,11 @@ namespace opengold::original::detail
 
 namespace
 {
+[[noreturn]] void invalid()
+{
+    throw std::runtime_error("Invalid original-rules combat checkpoint");
+}
+constexpr std::string_view linked_scroll_checkpoint_format = "OGORIGINALCOMBAT 40";
 constexpr std::string_view buck_terrain_checkpoint_format = "OGORIGINALCOMBAT 34";
 } // namespace
 
@@ -172,6 +177,32 @@ std::string Session::save() const
             if (fighter.equipment_destroyed)
                 out(fighter.id);
     }
+    unsigned bundles = 0;
+    for (const auto &f : fighters_)
+        bundles += static_cast<unsigned>(std::ranges::count_if(f.held, &Held::was_bundle));
+    if (bundles)
+    {
+        Writer linked;
+        linked(std::string(linked_scroll_checkpoint_format), out.text(), bundles);
+        for (const auto &f : fighters_)
+            for (std::size_t n = 0; n < f.held.size(); ++n)
+            {
+                const auto &held = f.held[n];
+                if (!held.was_bundle())
+                    continue;
+                linked(f.id, n, held.reveals_all, held.reveals_cleric, held.linked_scrolls.size());
+                for (const auto &child : held.linked_scrolls)
+                {
+                    const auto &row = child.carried.item;
+                    linked(por::original_item_key(row), row.readied_raw, row.stack_size,
+                           child.name);
+                }
+                linked(held.spells_read.size());
+                for (auto spell : held.spells_read)
+                    linked(spell);
+            }
+        return linked.text();
+    }
     return out.text();
 }
 
@@ -181,10 +212,6 @@ namespace
 // from the game's.
 void read_gear(Reader &in, Fighter &f, const Content &content)
 {
-    const auto invalid = []
-    {
-        throw std::runtime_error("Invalid original-rules combat checkpoint");
-    };
     if (const auto record = in.text(); !record.empty())
     {
         f.record = decode_fight_record(record);
@@ -239,6 +266,55 @@ std::unique_ptr<Session> Session::restored(rules::Identity identity, std::string
 {
     Reader in(checkpoint);
     auto format = in.text();
+    if (format == linked_scroll_checkpoint_format)
+    {
+        const auto game = game_of(identity);
+        const auto base = in.text();
+        if (Reader(base).text() == linked_scroll_checkpoint_format ||
+            (game != GoldBoxGame::secret_of_the_silver_blades &&
+             game != GoldBoxGame::dark_queen_of_krynn && game != GoldBoxGame::unlimited_adventures))
+            invalid();
+        auto session = restored(identity, base, content);
+        const auto count = in.as<std::size_t>();
+        if (!count || count > 255 * session->fighters_.size())
+            invalid();
+        for (std::size_t i = 0; i < count; ++i)
+        {
+            auto *f = session->find(in.as<EntityId>());
+            const auto n = in.as<std::size_t>();
+            if (!f || n >= f->held.size() || f->held[n].was_bundle())
+                invalid();
+            auto &held = f->held[n];
+            held.reveals_all = in.as<bool>();
+            held.reveals_cleric = in.as<bool>();
+            const auto children = in.as<std::size_t>();
+            if (children > 255 || (children > 1 && held.carried.item.type != 73))
+                invalid();
+            for (std::size_t child = 0; child < children; ++child)
+            {
+                auto raw = por::item_of_original_key(in.text());
+                if (!raw || (raw->type != 39 && raw->type != 40) ||
+                    raw->type >= content.item_types.size())
+                    invalid();
+                raw->raw[52] = raw->readied_raw = in.as<std::uint8_t>();
+                raw->raw[57] = raw->stack_size = in.as<std::uint8_t>();
+                held.linked_scrolls.push_back({{*raw, content.item_types[raw->type]}, in.text()});
+            }
+            const auto uses = in.as<std::size_t>();
+            if (uses > 3 * 255 || (!uses && !children))
+                invalid();
+            for (std::size_t j = 0; j < uses; ++j)
+            {
+                const auto spell = in.as<unsigned>();
+                if (spell == 0 || spell > 127)
+                    invalid();
+                held.spells_read.push_back(spell);
+            }
+        }
+        if (!in.finished())
+            invalid();
+        return session;
+    }
     const bool lost_gear = format == destroyed_equipment_checkpoint_format;
     if (lost_gear)
         format = in.text();

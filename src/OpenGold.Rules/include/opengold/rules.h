@@ -688,6 +688,12 @@ struct CampSpellOutcome
     std::optional<GainedItem> gained;
 };
 
+struct LinkedScroll
+{
+    std::string definition, name;
+    unsigned readied{}, quantity{};
+};
+
 struct CarriedEquipment
 {
     std::uint64_t inventory_id{};
@@ -696,6 +702,7 @@ struct CarriedEquipment
     int equipment_index{-1};
     // Its name as the inventory shows it, for a fight's commands.
     std::string name;
+    std::vector<LinkedScroll> linked_scrolls;
 };
 
 // Which side of an encounter a participant fights on, named so a comparison
@@ -935,6 +942,16 @@ enum class WeaponSetShown : std::uint8_t
     ranged
 };
 
+// Ordered native spell uses and the absolute count left make repeated campaign
+// synchronization safe, including after the final child becomes an ordinary scroll.
+struct BundleSpellUses
+{
+    std::uint64_t inventory_id{};
+    unsigned remaining{};
+    std::vector<unsigned> read;
+    bool reveals_all{}, reveals_cleric{};
+};
+
 struct CombatantView
 {
     EntityId id{};
@@ -974,6 +991,7 @@ struct CombatantView
     std::vector<std::pair<std::uint64_t, unsigned>> item_uses_left;
     // Disintegrate removed this unit's carried equipment, including its unready gear.
     bool equipment_destroyed{};
+    std::vector<BundleSpellUses> bundle_uses;
     // The inventory IDs of the items it has readied, when the fight changed
     // which (the original rules' readying mid-fight); the campaign equips them.
     std::optional<std::vector<std::uint64_t>> readied_items;
