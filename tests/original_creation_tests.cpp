@@ -250,6 +250,118 @@ void ua_fixed_hit_points_survive_replay()
           "An old veteran's first new training grants the DOS fixed amount");
 }
 
+// Add Character checks the active level in the ranger slot. Load Game and
+// scripted recruitment use different DOS paths.
+void three_rangers_can_join()
+{
+    using enum GoldBoxGame;
+    const auto create = [](const std::shared_ptr<const rules::CharacterRules> &rules,
+                           std::string_view race, std::string_view profession,
+                           std::string_view name)
+    {
+        CharacterCreator creator(rules, 71);
+        creator.select(CreationField::race, std::string(race));
+        creator.select(CreationField::character_class, std::string(profession));
+        creator.select(CreationField::alignment, "lawful_good");
+        creator.name(std::string(name));
+        test::walk_original_creation(creator);
+        return creator.create_character();
+    };
+    for (const auto game :
+         {curse_of_the_azure_bonds, secret_of_the_silver_blades, gateway_to_the_savage_frontier,
+          pools_of_darkness, treasures_of_the_savage_frontier, champions_of_krynn,
+          death_knights_of_krynn, dark_queen_of_krynn, unlimited_adventures})
+    {
+        std::shared_ptr<const rules::CharacterRules> rules =
+            original::character_rules(original::default_aging, game);
+        original::Content content;
+        content.game = game;
+        CampaignParty party(original::rules_module(content), rules);
+        const auto race = krynn_game(game) ? "krynn_human" : "human";
+        const auto first = party.add_pc(create(rules, race, "ranger", "First"));
+        const bool multiclass = game == curse_of_the_azure_bonds;
+        const auto companion = create(rules, multiclass ? "half_elf" : race,
+                                      multiclass ? "cleric_ranger" : "ranger", "Companion");
+        const auto npc = party.recruit("original:companion", companion, 75);
+        (void)party.add_pc(create(rules, race, "ranger", "Third"));
+        auto candidate = create(rules, race, "ranger", "Fourth");
+        const DesignSave design{"ranger-test.dsn", {}};
+        const auto save = [&]
+        {
+            return encode_campaign(party, nullptr, "rangers", game,
+                                   game == unlimited_adventures ? &design : nullptr);
+        };
+        const auto saved = save();
+        auto decoded = decode_campaign(saved, *rules, party.rule_module(), "rangers", nullptr);
+        party.restore(std::move(decoded.party));
+        test::rejects_mentioning(
+            [&]
+            {
+                (void)party.add_pc(candidate);
+            },
+            "Too many rangers");
+        check(save() == saved, "A fourth ranger consumes no roster entry, slot or member ID");
+        (void)party.add_pc(create(rules, race, "fighter", "Guard"));
+        party.remove(npc);
+        const auto fourth = party.add_pc(candidate);
+        test::rejects_mentioning(
+            [&]
+            {
+                party.rejoin(npc);
+            },
+            "Too many rangers");
+        check(party.recruit("original:companion", companion, 75) == npc &&
+                  party.state().slots[6] == npc,
+              "Scripted NPC recruitment bypasses the Add Character cap");
+        party.remove(first);
+        test::rejects_mentioning(
+            [&]
+            {
+                party.rejoin(first);
+            },
+            "Too many rangers");
+        party.remove(fourth);
+        party.rejoin(first);
+        check(party.state().slots[0] == first,
+              "Removing an active ranger frees a place for a reserved ranger");
+    }
+
+    std::shared_ptr<const rules::CharacterRules> pool =
+        original::character_rules(original::default_aging, pool_of_radiance);
+    auto pool_record = create(pool, "human", "fighter", "Pool").sheet();
+    pool_record.original->class_levels[static_cast<std::size_t>(original::ClassSlot::ranger)] = 1;
+    std::array occupied{&std::as_const(pool_record), &std::as_const(pool_record),
+                        &std::as_const(pool_record)};
+    check(!original::ranger_party_full(pool_record, occupied),
+          "Pool has no ranger admission check, even on a record with ranger levels");
+
+    // A saved group can already contain four rangers, e.g. a character changed
+    // class after joining. Pools' Load Game appends its members directly.
+    std::shared_ptr<const rules::CharacterRules> secret =
+        original::character_rules(original::default_aging, secret_of_the_silver_blades);
+    original::Content before;
+    before.game = secret_of_the_silver_blades;
+    CampaignParty earlier(original::rules_module(before), secret);
+    const auto id = earlier.add_pc(create(secret, "human", "ranger", "Veteran"));
+    original::Content after;
+    after.game = pools_of_darkness;
+    CampaignParty sequel(original::rules_module(after),
+                         original::character_rules(original::default_aging, after.game));
+    for (int i = 0; i < 3; ++i)
+        (void)sequel.bring_across(earlier.member(id));
+    test::rejects_mentioning(
+        [&]
+        {
+            (void)sequel.bring_across(earlier.member(id));
+        },
+        "Too many rangers");
+    (void)sequel.bring_across(earlier.member(id), {}, std::nullopt,
+                              CampaignParty::ConvertedItems::unreadied,
+                              CampaignParty::TransferRoster::saved_party);
+    check(sequel.state().roster.size() == 4,
+          "Loading an existing DOS group preserves its four rangers");
+}
+
 // Curse's change of class for a human (classcal.pas, ChangeClass and
 // EarlierClassActive): a fighter of 18 in every score may become a cleric,
 // not a fighter again; it is then a level 1 cleric with no experience, its
@@ -4890,6 +5002,7 @@ int main()
         the_original_pages_in_their_order();
         a_fighter_trains_and_keeps_the_level();
         ua_fixed_hit_points_survive_replay();
+        three_rangers_can_join();
         curse_humans_change_class();
         characters_ready_original_gear();
         a_dual_class_keeps_its_earlier_levels();

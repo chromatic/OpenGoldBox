@@ -44,6 +44,7 @@ struct SequelArrival
     bool gateway_money_kept{};
     // Only a party save contains the vault. Adding a removed individual preserves it.
     std::optional<std::uint32_t> champions_bank_lots{};
+    CampaignParty::TransferRoster roster{CampaignParty::TransferRoster::individual};
 };
 
 MemberId bring_into_sequel(CampaignParty &party, const PartyMember &member,

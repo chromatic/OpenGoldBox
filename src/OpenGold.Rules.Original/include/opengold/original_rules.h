@@ -195,6 +195,11 @@ struct AbilityLimits
 // Whether the character is one who may change class at all: a human that
 // never changed, in a game with the change of class.
 [[nodiscard]] bool changes_class(const rules::CharacterSheet &sheet);
+
+// DOS Add Character counts positive current ranger levels in occupied positions,
+// including companions and multiclass rangers. Pool has no such admission test.
+[[nodiscard]] bool ranger_party_full(const rules::CharacterSheet &candidate,
+                                     std::span<const rules::CharacterSheet *const> active);
 // The change of class to `slot`, for the party to keep
 // (CampaignParty::keep_class_change): its experience goes to 0, its class's
 // level is kept as its earlier level, and it is a level 1 of the new class.

@@ -656,7 +656,9 @@ void EarlierGameDialog::bring_in(CampaignParty &party, std::size_t index)
          .player_character = place,
          .player_characters = count,
          .gateway_money_kept = settings::gateway_money_kept(),
-         .champions_bank_lots = champions_bank_lots_});
+         .champions_bank_lots = champions_bank_lots_,
+         .roster = whole_original_party_ ? CampaignParty::TransferRoster::saved_party
+                                         : CampaignParty::TransferRoster::individual});
 }
 
 void EarlierGameDialog::load_party()
