@@ -8,6 +8,7 @@
 #include "opengold/original_content.h"
 #include "opengold/original_rules.h"
 #include "opengold/original_spells.h"
+#include "opengold/ua_session.h"
 #include "installed_games.h"
 #include "original_creation_support.h"
 #include "test_support.h"
@@ -8500,6 +8501,99 @@ void secret_periapt_of_health_keeps_disease_off()
     check(left >= 1 && left <= 4, "Harm still leaves it 1d4 Hit Points");
 }
 
+void disintegrate_destroys_equipment_in_the_later_games()
+{
+    for (const auto game :
+         {GoldBoxGame::pools_of_darkness, GoldBoxGame::treasures_of_the_savage_frontier,
+          GoldBoxGame::dark_queen_of_krynn, GoldBoxGame::unlimited_adventures,
+          GoldBoxGame::secret_of_the_silver_blades, GoldBoxGame::death_knights_of_krynn})
+    {
+        const bool destroys = vga_engine(game) || game == GoldBoxGame::unlimited_adventures;
+        const auto folder = test::installed_game_folder(game);
+        if (folder.empty())
+            continue;
+        const auto item_types = game == GoldBoxGame::unlimited_adventures
+                                    ? ua::load_design_items(ua::DesignFiles(folder, folder)).types
+                                    : load_original_content(folder, game).item_types;
+        for (const auto target_side : {rules::Side::party, rules::Side::opposition})
+        {
+            const auto caster_side =
+                target_side == rules::Side::party ? rules::Side::opposition : rules::Side::party;
+            bool saved = false, failed = false;
+            for (unsigned seed = 10; !(saved && failed) && seed < 100; ++seed)
+            {
+                auto target = victim(60);
+                target.saving_throws.fill(10);
+                auto fight = arrange(
+                    {{"Mage",
+                      caster_side,
+                      {0, 4},
+                      caster(original::ClassSlot::magic_user, 14, {311})},
+                     {"Target", target_side, {3, 4}, target},
+                     {"Witness", target_side, {7, 7}, victim(60)}},
+                    seed, {}, 100, game, false, false,
+                    [&](rules::Encounter &encounter)
+                    {
+                        // The same DOS encounter can retain summons and disintegrated gear.
+                        // Keep the other side's test on the ordinary combat checkpoint.
+                        if (target_side == rules::Side::party &&
+                            (game == GoldBoxGame::pools_of_darkness ||
+                             game == GoldBoxGame::dark_queen_of_krynn ||
+                             game == GoldBoxGame::unlimited_adventures))
+                            encounter.summoning_ground.assign(encounter.battlefield.terrain.size(), true);
+                        auto record = kobold_record();
+                        record.game = game;
+                        auto &unit = encounter.participants.at(1);
+                        unit.character_record = original::encode_fight_record(record);
+                        for (unsigned i : {0, 1})
+                        {
+                            por::ItemRecord item;
+                            item.type = 8 + i;
+                            item.write_item_fields();
+                            unit.inventory.push_back({11 + i, por::original_item_key(item), 1,
+                                                      i == 0 ? 0 : -1,
+                                                      i ? "Packed weapon" : "Readied weapon"});
+                        }
+                    },
+                    item_types);
+                const auto initial_uses =
+                    view_of(fight.session->snapshot(), "Target").item_uses_left;
+                cast_now(*fight.session, "Mage", 311,
+                         [&]
+                         {
+                             return aim_at(*fight.session, "Target");
+                         });
+                const bool dead = logged(*fight.session, "{name} disintegrates.") != 0;
+                const auto before = view_of(fight.session->snapshot(), "Target");
+                const auto bytes = fight.session->save();
+                fight.session = fight.module->restore(bytes);
+                const auto after = view_of(fight.session->snapshot(), "Target");
+                check(before.equipment_destroyed == (dead && destroys) &&
+                          after.equipment_destroyed == before.equipment_destroyed &&
+                          fight.session->save() == bytes,
+                      std::string(game_title(game)) +
+                          " preserves the spell's actual equipment result");
+                if (dead && destroys)
+                {
+                    for (unsigned id : {11, 12})
+                        check(std::ranges::find(after.item_uses_left,
+                                                std::pair<std::uint64_t, unsigned>{id, 0}) !=
+                                  after.item_uses_left.end(),
+                              "Both the readied and packed physical record are gone");
+                }
+                else
+                    check(after.item_uses_left == initial_uses,
+                          std::string(game_title(game)) +
+                              " keeps its weapon quantities on a save or a kill-only result");
+                saved |= !dead;
+                failed |= dead;
+            }
+            check(saved && failed, std::string(game_title(game)) +
+                                       " covers a successful and failed save on each side");
+        }
+    }
+}
+
 // Secret's slaying spells (SpellDeathSpell, SpellDisintegrate,
 // SpellFleshToStone, SpellStoneToFlesh): Death Spell drops the weak its
 // budget pays for, never the mighty or the unliving; Disintegrate and Flesh
@@ -13155,6 +13249,7 @@ int main()
         secret_heal_and_harm();
         secret_periapt_of_health_keeps_disease_off();
         secret_spells_slay();
+        disintegrate_destroys_equipment_in_the_later_games();
         secret_spells_stun_hide_and_burn();
         the_kits_defenses_weigh_the_blow();
         the_kits_defenses_weigh_the_spell();

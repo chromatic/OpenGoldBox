@@ -21,6 +21,9 @@ std::string Session::save() const
         !board_.buck_terrain.empty() ? buck_terrain_checkpoint_format :
         move_origin_ ? (dark_queen ? moving_dark_queen_checkpoint_format : moving_checkpoint_format)
                      : (dark_queen ? dark_queen_checkpoint_format : checkpoint_format);
+    const auto destroyed = std::ranges::count(fighters_, true, &Fighter::equipment_destroyed);
+    if (destroyed)
+        out(std::string(destroyed_equipment_checkpoint_format));
     if (!summoning_ground_.empty())
         out(std::string(dark_queen ? summoning_dark_queen_checkpoint_format
                                    : summoning_checkpoint_format));
@@ -162,6 +165,13 @@ std::string Session::save() const
             mask.push_back(eligible ? '1' : '0');
         out(mask);
     }
+    if (destroyed)
+    {
+        out(destroyed);
+        for (const auto &fighter : fighters_)
+            if (fighter.equipment_destroyed)
+                out(fighter.id);
+    }
     return out.text();
 }
 
@@ -229,6 +239,9 @@ std::unique_ptr<Session> Session::restored(rules::Identity identity, std::string
 {
     Reader in(checkpoint);
     auto format = in.text();
+    const bool lost_gear = format == destroyed_equipment_checkpoint_format;
+    if (lost_gear)
+        format = in.text();
     const bool summoning =
         format == summoning_checkpoint_format || format == summoning_dark_queen_checkpoint_format;
     if (summoning)
@@ -591,6 +604,21 @@ std::unique_ptr<Session> Session::restored(rules::Identity identity, std::string
             throw std::runtime_error("Invalid summoning terrain in combat checkpoint");
         for (const char bit : mask)
             session->summoning_ground_.push_back(bit == '1');
+    }
+    if (lost_gear)
+    {
+        const auto game = game_of(session->identity_);
+        const auto count = in.as<std::size_t>();
+        if ((!vga_engine(game) && game != GoldBoxGame::unlimited_adventures) || !count ||
+            count > session->fighters_.size())
+            throw std::runtime_error("Invalid original-rules combat checkpoint");
+        for (std::size_t i = 0; i < count; ++i)
+        {
+            auto *fighter = session->find(in.as<EntityId>());
+            if (!fighter || fighter->equipment_destroyed)
+                throw std::runtime_error("Invalid original-rules combat checkpoint");
+            fighter->equipment_destroyed = true;
+        }
     }
     const bool order_known = std::ranges::all_of(session->turn_order_,
                                                  [&session](EntityId id)

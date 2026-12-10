@@ -95,6 +95,13 @@ struct TourAccess
         town.shop_service_.enter_shop(town, 0, {});
     }
 
+    static por::PendingLoot encounter_loot(const por::RolfTourSession &town, unsigned area,
+                                           unsigned record, bool destroyed)
+    {
+        return town.encounter_loot(area, {record}, "disintegrate:loot", true,
+                                   {{record, {}, destroyed}});
+    }
+
     // Present a known item through the normal treasure-pile transaction.
     static void offer_loot(por::RolfTourSession &town, por::PendingLoot loot)
     {

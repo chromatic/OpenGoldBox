@@ -66,6 +66,7 @@ constexpr std::string_view checkpoint_format = "OGORIGINALCOMBAT 32";
 constexpr std::string_view dark_queen_checkpoint_format = "OGORIGINALCOMBAT 33";
 constexpr std::string_view moving_checkpoint_format = "OGORIGINALCOMBAT 35";
 constexpr std::string_view moving_dark_queen_checkpoint_format = "OGORIGINALCOMBAT 36";
+constexpr std::string_view destroyed_equipment_checkpoint_format = "OGORIGINALCOMBAT 39";
 constexpr std::string_view allyless_checkpoint_format = "OGORIGINALCOMBAT 30";
 constexpr std::string_view allyless_dark_queen_checkpoint_format = "OGORIGINALCOMBAT 31";
 constexpr std::string_view costless_checkpoint_format = "OGORIGINALCOMBAT 27";
@@ -411,6 +412,7 @@ struct Fighter
     bool weighs_unreadied{};
     // The fight changed which items it has readied.
     bool readied_changed{};
+    bool equipment_destroyed{}; // Disintegrate removed the entire creature inventory.
     // A party member's items as its inventory knows them: each usable item's
     // inventory ID by its place (UsableItem::ordinal), and the item its
     // missile shoots, whose counts left the snapshot reports.

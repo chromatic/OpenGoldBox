@@ -5435,7 +5435,8 @@ void CampaignParty::apply_combat(const rules::Snapshot &snapshot)
                 }
             }
             vitals.emplace_back(actor.id, lasting);
-            const bool items_changed = !actor.thrown_gear_left.empty() || actor.curse_lifted ||
+            const bool items_changed = actor.equipment_destroyed ||
+                                       !actor.thrown_gear_left.empty() || actor.curse_lifted ||
                                        !actor.item_uses_left.empty() ||
                                        actor.readied_items.has_value() ||
                                        !actor.item_pluses.empty() || !actor.items_gained.empty();
@@ -5475,6 +5476,13 @@ void CampaignParty::apply_combat(const rules::Snapshot &snapshot)
                 for (const auto &[item, plus] : actor.item_pluses)
                 {
                     keep_item_plus(member, item, plus);
+                }
+                if (actor.equipment_destroyed)
+                {
+                    // Keep the inventory's next serial; repeated snapshots must not
+                    // make a destroyed item's ID available to a new acquisition.
+                    while (!member.character.inventory().empty())
+                        remove_item(member, member.character.inventory().items().back().id);
                 }
                 for (const auto &gained : actor.items_gained)
                 {
