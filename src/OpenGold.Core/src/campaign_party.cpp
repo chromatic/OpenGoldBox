@@ -3394,13 +3394,41 @@ void CampaignParty::temple_service(MemberId target, rules::TempleService service
     state_ = std::move(next);
 }
 
+void CampaignParty::repair_at_temple()
+{
+    editable();
+    if (!rules_->offers_temple_repair())
+    {
+        throw std::runtime_error("This temple does not offer Repair");
+    }
+    auto next = state_;
+    for (const auto id : next.slots)
+    {
+        if (!id)
+        {
+            continue;
+        }
+        auto &patient = member_in(next, id);
+        while (const auto change = rules_->repair_temple_member(sheet_as_worn(patient), patient.vitals))
+        {
+            if (!patient.character.advance(*rules_, patient.vitals, *change))
+            {
+                throw std::runtime_error("Temple Repair could not restore the character");
+            }
+            patient.experience = rules_->experience_after_lasting_change(
+                patient.character.sheet(), *change, patient.experience);
+        }
+    }
+    state_ = std::move(next);
+}
+
 std::optional<HazardHit> CampaignParty::hazard_attack(const rules::HazardAttack &attack)
 {
     editable();
     std::vector<MemberId> conscious;
     for (const auto id : state_.slots)
     {
-        if (id && member(id).vitals.hit_points > 0)
+        if (id && !member(id).vitals.dead && member(id).vitals.hit_points > 0)
         {
             conscious.push_back(id);
         }
@@ -3425,7 +3453,7 @@ std::optional<rules::HazardAttackResult>
 CampaignParty::hazard_attack(MemberId target, const rules::HazardAttack &attack)
 {
     editable();
-    if (member(target).vitals.hit_points <= 0)
+    if (member(target).vitals.dead || member(target).vitals.hit_points <= 0)
     {
         return std::nullopt;
     }
@@ -4210,7 +4238,8 @@ std::optional<CoinExchange> CampaignParty::read_character(PartySlot slot, const 
     const bool stood_up = current.vitals.dead && hp > 0 && okay_written;
     const bool unstoned =
         secret && okay_written && temple_service_helps(id, rules::TempleService::stone_to_flesh);
-    if (hp > hit_point_maximum(id) || (current.vitals.dead && hp && !stood_up))
+    if (hp > hit_point_maximum(id) ||
+        (current.vitals.dead && hp && !stood_up && hp != current.vitals.hit_points))
     {
         throw std::runtime_error("Unsupported script HP change");
     }
@@ -4279,6 +4308,12 @@ void CampaignParty::validate(const PartyState &state, NpcPositions npc_positions
         {
             throw std::runtime_error("Invalid creation source checkpoint");
         }
+        // Pools RepairParty fills a corpse's HP byte as well as a survivor's.
+        // The dead flag still excludes it from play and from hazard targeting.
+        const auto &sheet = m.character.sheet();
+        const bool native_dead_hp =
+            sheet.original && original::game_of(sheet.identity) == GoldBoxGame::pools_of_darkness &&
+            m.vitals.hit_points == sheet.hit_points;
         if (!m.id || m.id >= state.next_id || !ids.insert(m.id).second || m.vitals.hit_points < 0 ||
             (m.last_rest_minutes &&
              (*m.last_rest_minutes > state.time_minutes ||
@@ -4286,7 +4321,7 @@ void CampaignParty::validate(const PartyState &state, NpcPositions npc_positions
                m.last_rest_subminute_milliseconds > state.subminute_milliseconds))) ||
             m.last_rest_subminute_milliseconds >= 60000 ||
             (!m.last_rest_minutes && m.last_rest_subminute_milliseconds) ||
-            (m.vitals.dead && m.vitals.hit_points) || m.morale > 255 ||
+            (m.vitals.dead && m.vitals.hit_points && !native_dead_hp) || m.morale > 255 ||
             (!m.npc_source.empty() && !sources.insert(m.npc_source).second))
         {
             throw std::runtime_error("Invalid roster checkpoint");

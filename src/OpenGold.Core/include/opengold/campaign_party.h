@@ -636,6 +636,7 @@ class CampaignParty
     // A temple casts the service on an active member it would help, paid
     // from the party's gold.
     void temple_service(MemberId target, rules::TempleService service, std::uint32_t price_gp);
+    void repair_at_temple();
     // An attack from outside combat, such as an arrow trap, on a random active
     // conscious member; nothing when none is conscious.
     std::optional<HazardHit> hazard_attack(const rules::HazardAttack &attack);

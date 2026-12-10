@@ -4146,46 +4146,9 @@ void Session::cast_strength_spell(Fighter &caster, int number, int level,
     }
 }
 
-// A creature's Strength again (fxengine.pas, RecalcAbility): its own, less
-// what a disease has wasted, or the best its Enlarge and Strength effects
-// give; a change moves its blows' to-hit and damage when they take Strength.
 void Session::recount_strength(Fighter &f)
 {
-    auto &n = f.numbers;
-    int base = n.natural_strength, exceptional = n.natural_exceptional_strength;
-    if (const auto *wasted = f.find_effect(effect::strength_wasted); wasted && wasted->strength > 0)
-    {
-        base = std::max(3, base - wasted->strength);
-        exceptional = 0;
-    }
-    for (const auto &e : n.effects)
-    {
-        if (e.code != effect::enlarged && e.code != effect::strengthened &&
-            !(game_of(identity_) == GoldBoxGame::dark_queen_of_krynn && e.code == 113))
-        {
-            continue;
-        }
-        const auto [given, given_exceptional] = strength_of_code(e.strength);
-        if (stronger_than(given, given_exceptional, base, exceptional))
-        {
-            base = given;
-            exceptional = given_exceptional;
-        }
-    }
-    if (n.strength_counts)
-    {
-        n.thac0 += strength_to_hit_bonus(n.strength, n.exceptional_strength) -
-                   strength_to_hit_bonus(base, exceptional);
-        const int more_damage = strength_damage_bonus(base, exceptional) -
-                                strength_damage_bonus(n.strength, n.exceptional_strength);
-        n.attacks[0].modifier += more_damage;
-        if (n.large_attack)
-        {
-            n.large_attack->modifier += more_damage;
-        }
-    }
-    n.strength = base;
-    n.exceptional_strength = exceptional;
+    recalculate_combat_strength(f.numbers, game_of(identity_));
 }
 
 // Out of doors a fireball catches only those within 2 squares of its aim,
@@ -7547,7 +7510,10 @@ rules::Snapshot Session::snapshot() const
                               (native_npc && !view.player_controls_ally);
         view.persistent = {keeps ? f->hit_points : 0, view.dead, f->numbers.encode(),
                            f->condition == Condition::stoned ? std::string(stoned_description)
-                                                             : std::string()};
+                           : f->condition == Condition::gone &&
+                                   party_repair_game(game_of(identity_))
+                               ? std::string(gone_description)
+                               : std::string()};
         // A Buck Rogers creature shows its ascending Armor Class and its
         // record's status, and leaves its record and items as the fight left
         // them: Hit Points, injury, rounds and readied gear

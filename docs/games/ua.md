@@ -346,8 +346,9 @@ kit's twenty rates (`ua::rated_price`, temple.c's `rate_price`):
   casts the spell on a drained member, `restore_levels`, giving a level
   back, `rules::TempleService::restoration`); Donate (byte
   7, bit 8) counts toward a tithe (bytes 8 to 11) that runs event 0Ch;
-  Appraise where it charges (a rate above 0) or takes donations
-  (`temple.c`, `temple_shop`).
+  Appraise where it charges (a rate above 0) or takes donations.
+  A standalone temple of level 7 or higher with rate 0 also offers free party
+  Repair (`temple.c`, `temple_shop` and `heal_all`).
 - **Appraise** (since 2026-11-15; `money.c`, `appraise`): the party's gems
   and jewels one at a time, a gem valued by a d100 at 5, 25, 50, 250, 500
   or 2,500 platinum, a jewel by a d100's band at 50 to 6,000; each is sold

@@ -1062,6 +1062,160 @@ void krynn_temple_raising(opengold::GoldBoxGame title, opengold::CampaignParty &
     party.restore(healthy);
 }
 
+std::unique_ptr<opengold::por::RolfTourSession>
+scripted_temple(opengold::GoldBoxGame title, const std::shared_ptr<opengold::CampaignParty> &party,
+                bool program_repair = false)
+{
+    using namespace opengold;
+    std::vector<std::uint8_t> bytes(por::ecl_memory(title).record_header_size);
+    for (unsigned entry = 0; entry < 5; ++entry)
+    {
+        bytes.insert(bytes.end(), {1, 1, 0x14, 0x80});
+    }
+    if (program_repair)
+    {
+        bytes.insert(bytes.end(), {56, 0, 5, 0});
+    }
+    else
+    {
+        const auto cell = por::game_address(por::ecl_temple_service, title).location;
+        bytes.insert(bytes.end(), {9, 0, 1, 1, static_cast<std::uint8_t>(cell),
+                                   static_cast<std::uint8_t>(cell >> 8), 36, 0});
+    }
+    auto program = std::make_shared<const por::EclProgram>(
+        por::EclProgram::decode(bytes, "Krynn temple", title));
+    auto resources = std::make_shared<por::PhlanResources>();
+    resources->opening_script = 1;
+    auto temple = std::make_unique<por::RolfTourSession>(
+        por::GeoMap{}, program, std::array<Image, 3>{}, 0x8014, por::WallArtSet{}, resources);
+    temple->campaign_party(party);
+    temple->advance(1);
+    return temple;
+}
+
+void native_party_repair(opengold::GoldBoxGame title)
+{
+    using namespace opengold;
+    using namespace original;
+    const auto krynn = title == GoldBoxGame::dark_queen_of_krynn;
+    const auto pools = title == GoldBoxGame::pools_of_darkness;
+    const std::shared_ptr<const rules::CharacterRules> creation =
+        character_rules(default_aging, title);
+    Content content;
+    content.game = title;
+    auto party = std::make_shared<CampaignParty>(rules_module(content), creation);
+    const auto &module = party->rule_module();
+    for (const auto name : {"Injured", "Poisoned", "Dead", "Elf", "Stone", "Gone"})
+    {
+        CharacterCreator creator(creation, 173);
+        const bool elf = std::string_view(name) == "Elf" || std::string_view(name) == "Poisoned";
+        creator.select(rules::CreationField::race,
+                       krynn ? (elf ? "qualinesti_elf" : "krynn_human") : (elf ? "elf" : "human"));
+        creator.select(rules::CreationField::character_class, "fighter");
+        creator.name(name);
+        test::walk_original_creation(creator);
+        party->add_pc(creator.create_character());
+    }
+    const auto first = party->state().slots[0];
+    const auto initial = party->member(first).character.sheet();
+    auto drained = *Combatant::decode(module.character_profile(initial, {}).data);
+    drained.class_levels[2] -= 2;
+    drained.max_hit_points -= 4;
+    const auto losses =
+        module.lasting_changes(initial, {drained.max_hit_points, false, drained.encode(), {}});
+    check(losses.size() == 1, "The fighter suffers a two-level native combat drain");
+    party->keep_lasting_change(first, losses.front());
+    // An existing character whose stored HP differs from the result of DOS's
+    // stat recalculation records its new maximum exactly once.
+    auto stale = initial;
+    stale.original->class_levels = {};
+    stale.original->class_levels[2] = 5;
+    stale.original->peak_class_levels = stale.original->class_levels;
+    stale.original->rolled_hit_points = 40;
+    stale.scores[rules::Ability::constitution] = 16;
+    stale.hit_points = 20;
+    rules::VitalState state{1};
+    auto correction = module.repair_temple_member(stale, state);
+    check(correction && module.advance_character(stale, state, *correction) && stale.hit_points == 50 &&
+              !module.repair_temple_member(stale, state) && state.hit_points == 50,
+          "Repair rebuilds maximum HP from dice and the bonus for each restored fighter level");
+    const auto native_three = canonical_effect(3, title);
+    auto injured = party->checkpoint();
+    for (std::size_t idx = 0; idx < injured.roster.size(); ++idx)
+    {
+        auto &member = injured.roster[idx];
+        auto numbers =
+            *Combatant::decode(module.character_profile(member.character.sheet(), {}).data);
+        numbers.intelligence = 3;
+        numbers.strength = 3;
+        if (numbers.native_progression)
+        {
+            numbers.native_progression->wisdom = 3;
+        }
+        numbers.effects = {{31, 0, 1, false},  {33, 0, 1, false}, {34, 0, 1, false},
+                           {268, 0, 1, false}, {36, 0, 1, false}, {native_three, 0, 1, false}};
+        numbers.effects.push_back({strength_wasted, 0, 6, false});
+        if (idx == 1)
+        {
+            for (int code : {55, 15, 22})
+                numbers.effects.push_back({code, 0, 1, false});
+        }
+        if (idx == 0)
+            numbers.effects.push_back({15, 0, 1, false});
+        const bool dead = idx == 1 || idx == 2 || idx == 3 || idx == 5;
+        member.vitals = {dead ? 0 : 1, dead, numbers.encode(),
+                         idx == 4   ? std::string(stoned_description)
+                         : idx == 5 ? std::string(gone_description)
+                                    : ""};
+    }
+    party->restore(injured);
+    auto temple = scripted_temple(title, party);
+    choose_at_temple(*temple, "Repair");
+    const auto after = party->checkpoint();
+    check(after.wealth == injured.wealth && after.time_minutes == injured.time_minutes &&
+              party->member(first).character.sheet().original->class_levels ==
+                  initial.original->class_levels &&
+              party->member(first).character.sheet().hit_points == initial.hit_points,
+          "The ordinary temple restores both lost levels without price or elapsed time");
+    for (std::size_t idx = 0; idx < after.roster.size(); ++idx)
+    {
+        const auto &member = after.roster[idx];
+        const bool dead = idx == 3 || idx == 5;
+        const auto &sheet = member.character.sheet();
+        const auto numbers = *Combatant::decode(member.vitals.resources);
+        const auto effect = [&](int code)
+        {
+            return std::ranges::find(numbers.effects, code, &Effect::code) != numbers.effects.end();
+        };
+        check(
+            member.vitals.dead == dead &&
+                member.vitals.hit_points == (!dead || (idx == 3 && pools) ? sheet.hit_points : 0) &&
+                !effect(33) && !effect(34) && !effect(268) && effect(36) && effect(31) == krynn &&
+                effect(native_three) == !krynn && !effect(55) && !effect(22) &&
+                effect(15) == (idx == 0) &&
+                !effect(strength_wasted) && numbers.strength == sheet.scores[rules::Ability::strength] &&
+                numbers.max_hit_points == sheet.hit_points &&
+                numbers.intelligence == sheet.base[rules::Ability::intelligence] &&
+                (!numbers.native_progression ||
+                 numbers.native_progression->wisdom == sheet.base[rules::Ability::wisdom]),
+            "Repair respects native disease bytes, poison, statuses, current stats and elven resurrection");
+    }
+    const auto bytes = encode_campaign(*party, nullptr, "group-repair", title);
+    auto saved = decode_campaign(bytes, *creation, module, "group-repair", nullptr);
+    party->restore(std::move(saved.party));
+    choose_at_temple(*temple, "Repair");
+    check(encode_campaign(*party, nullptr, "group-repair", title) == bytes,
+          "The repaired party reloads and a repeated Repair is idempotent");
+    choose_at_temple(*temple, "Leave");
+    if (title == GoldBoxGame::treasures_of_the_savage_frontier)
+    {
+        party->restore(injured);
+        auto script = scripted_temple(title, party, true);
+        check(encode_campaign(*party, nullptr, "group-repair", title) == bytes,
+              "Treasures PROGRAM 5 performs the same free Repair as the temple");
+    }
+}
+
 // Exercise the DOS temple entry (set its service cell, then COMBAT without
 // monsters) through its actual list, patient, confirmation and payment menus.
 void krynn_temples_charge_their_native_fees(opengold::GoldBoxGame title)
@@ -1082,21 +1236,8 @@ void krynn_temples_charge_their_native_fees(opengold::GoldBoxGame title)
     const auto patient = party->add_pc(creator.create_character());
     const auto healthy = party->checkpoint();
 
-    std::vector<std::uint8_t> bytes(vga_engine(title) ? 0 : 2);
-    for (unsigned entry = 0; entry < 5; ++entry)
-    {
-        bytes.insert(bytes.end(), {1, 1, 0x14, 0x80});
-    }
-    const auto cell = por::game_address(por::ecl_temple_service, title).location;
-    bytes.insert(bytes.end(), {9, 0, 1, 1, static_cast<std::uint8_t>(cell),
-                               static_cast<std::uint8_t>(cell >> 8), 36, 0});
-    auto program = std::make_shared<const por::EclProgram>(
-        por::EclProgram::decode(bytes, "Krynn temple", title));
-    auto resources = std::make_shared<por::PhlanResources>();
-    resources->opening_script = 1;
-    por::RolfTourSession temple({}, program, {}, 0x8014, {}, resources);
-    temple.campaign_party(party);
-    temple.advance(1);
+    auto temple_owner = scripted_temple(title, party);
+    auto &temple = *temple_owner;
 
     struct Fee
     {
@@ -1175,6 +1316,9 @@ void krynn_temples_charge_their_native_fees(opengold::GoldBoxGame title)
         }
     }
     const auto &choices = temple.snapshot().choices;
+    check((std::ranges::find(choices, "Repair") != choices.end()) ==
+              (title == GoldBoxGame::dark_queen_of_krynn),
+          "Earlier Krynn temples retain their native menus");
     check((std::ranges::find(choices, "Restoration (0 steel)") != choices.end()) == (title != game),
           "Death Knights and Dark Queen offer free Restoration at an ordinary temple");
     if (title == GoldBoxGame::death_knights_of_krynn)
@@ -2507,6 +2651,9 @@ int main()
         native_strength_can_force_the_required_wizard_locked_door();
         native_creation_keeps_krynns_choices_and_progression();
         steel_prices_and_change_conserve_value();
+        native_party_repair(opengold::GoldBoxGame::pools_of_darkness);
+        native_party_repair(opengold::GoldBoxGame::treasures_of_the_savage_frontier);
+        native_party_repair(opengold::GoldBoxGame::dark_queen_of_krynn);
         krynn_temples_charge_their_native_fees(game);
         krynn_temples_charge_their_native_fees(opengold::GoldBoxGame::death_knights_of_krynn);
         krynn_temples_charge_their_native_fees(opengold::GoldBoxGame::dark_queen_of_krynn);

@@ -822,6 +822,11 @@ std::string VgaHost::next_luck_reading(TourHost &tour)
 
 void VgaHost::repair_party(TourHost &tour)
 {
+    if (tour.campaign()->rule_module().offers_temple_repair())
+    {
+        tour.campaign()->repair_at_temple();
+        return;
+    }
     // Every member's feeblemind, blindness, disease and poison cured, the
     // dead but elves resurrected, the stoned made flesh, every drained level
     // restored, and every Hit Point back.

@@ -886,6 +886,9 @@ class OriginalModule final : public RulesModule
         return service != TempleService::resurrection && service != TempleService::cure_feeblemind;
     }
 
+    [[nodiscard]] bool offers_temple_repair() const override;
+    [[nodiscard]] std::optional<AdvancementChoice>
+    repair_temple_member(const CharacterSheet &sheet, VitalState &state) const override;
     [[nodiscard]] bool temple_service_helps(const CharacterSheet &sheet, const VitalState &state,
                                             TempleService service) const override;
     void temple_service(VitalState &state, const CharacterSheet &sheet, TempleService service,
@@ -2144,6 +2147,11 @@ void OriginalModule::take_advancement(CharacterSheet &sheet, VitalState &state,
         drain_character(sheet, state, *drain);
         return;
     }
+    if (const auto maximum = decode_temple_hp(choice.rules_data))
+    {
+        sheet.hit_points = *maximum;
+        return;
+    }
     if (choice.rules_data == native_raise)
     {
         if (!cure(sheet, state, std::array{revived_from_poison}))
@@ -2508,18 +2516,17 @@ void OriginalModule::age_character(CharacterSheet &sheet, int years) const
     sheet = std::move(next);
 }
 
-// The later Krynn and kit Raise Dead handlers decrement base Constitution
-// then recalculate maximum HP from the stored dice (fx_stat_recalc, stat 4;
-// Death Knights' RecalcAbility). A previous-format "raised" entry replays as
-// recorded, so already-created characters keep their historical HP.
-void OriginalModule::apply_native_raise(CharacterSheet &sheet) const
+namespace
+{
+int recalculated_hit_points(const CharacterSheet &sheet, int constitution)
 {
     const auto game = game_of(sheet.identity);
     const bool death_knights = game == GoldBoxGame::death_knights_of_krynn;
     const auto &numbers = original_numbers(sheet);
-    const auto constitution = std::max(0, sheet.base[Ability::constitution] - 1);
+    const bool pascal = death_knights || game == GoldBoxGame::pools_of_darkness ||
+                        game == GoldBoxGame::treasures_of_the_savage_frontier;
     int classes = 0, bonus = 0;
-    const std::array limits{10, death_knights ? 15 : 10, 10, 10, 11, 12, 11, 10};
+    const std::array limits{10, pascal ? 15 : 10, 10, 10, 11, 12, 11, 10};
     for (std::size_t at = 0; at < limits.size(); ++at)
     {
         const auto slot = static_cast<ClassSlot>(at);
@@ -2538,11 +2545,23 @@ void OriginalModule::apply_native_raise(CharacterSheet &sheet) const
         {
             bonus += contribution(numbers.earlier_class_levels[at]);
         }
-        const int dual = death_knights ? 0 : numbers.level_at_class_change;
+        const bool subtract_dual =
+            !death_knights && (game != GoldBoxGame::pools_of_darkness ||
+                               numbers.race == static_cast<int>(Race::human));
+        const int dual = subtract_dual ? numbers.level_at_class_change : 0;
         bonus += contribution(std::min(current, limits[at]) - dual);
     }
+    return std::max(1, numbers.rolled_hit_points + bonus / std::max(1, classes));
+}
+} // namespace
+
+// The later Krynn and kit Raise Dead handlers decrement base Constitution,
+// then recalculate maximum HP from the stored dice (fx_stat_recalc, stat 4).
+void OriginalModule::apply_native_raise(CharacterSheet &sheet) const
+{
+    const auto constitution = std::max(0, sheet.base[Ability::constitution] - 1);
     sheet.base[Ability::constitution] = sheet.scores[Ability::constitution] = constitution;
-    sheet.hit_points = std::max(1, numbers.rolled_hit_points + bonus / std::max(1, classes));
+    sheet.hit_points = recalculated_hit_points(sheet, constitution);
 }
 
 // A raised character loses a point of Constitution while it has one
@@ -3243,6 +3262,103 @@ bool is_full_krynn_elf(const CharacterSheet &sheet)
     return race == Race::silvanesti_elf || race == Race::qualinesti_elf;
 }
 } // namespace
+
+bool OriginalModule::offers_temple_repair() const
+{
+    return party_repair_game(content_.game);
+}
+
+std::optional<AdvancementChoice> OriginalModule::repair_temple_member(const CharacterSheet &sheet,
+                                                                      VitalState &state) const
+{
+    if (const auto restored = restoration_of(sheet))
+    {
+        AdvancementChoice level;
+        level.rules_data = encode_restoration(*restored);
+        return level;
+    }
+    const int maximum = recalculated_hit_points(sheet, sheet.scores[Ability::constitution]);
+    if (sheet.hit_points != maximum)
+    {
+        AdvancementChoice change;
+        change.rules_data = std::string(temple_hp_word) + std::to_string(maximum);
+        return change;
+    }
+    const auto game = game_of(sheet.identity);
+    const bool c_engine =
+        game == GoldBoxGame::dark_queen_of_krynn || game == GoldBoxGame::unlimited_adventures;
+    const bool unpoisoned = has_any(sheet, state, std::array{poisoned, canonical_effect(55, game)});
+    auto removed = disease_codes(game);
+    for (const int raw : {33, 34, 43, 44, 68})
+    {
+        removed.push_back(canonical_effect(raw, game));
+    }
+    removed.insert(removed.end(), {blind, feebleminded});
+    if (c_engine)
+    {
+        // heal_all visits disease_fx[1..N]. It skips the first byte (31) and
+        // reads the first byte (3) of the following fx_clear table at index N.
+        std::erase(removed, 31);
+        for (const int raw : {3, 172, 215})
+        {
+            removed.push_back(canonical_effect(raw, game));
+        }
+        if (game == GoldBoxGame::dark_queen_of_krynn)
+        {
+            removed.push_back(canonical_effect(185, game));
+        }
+    }
+    if (unpoisoned)
+    {
+        for (const int code : poison_codes)
+        {
+            removed.push_back(code);
+            removed.push_back(canonical_effect(code, game));
+        }
+    }
+    // Group Repair removes these under its effect lock, including Dark Queen spores.
+    change_conditions(sheet, state,
+                      [&](std::vector<Effect> &effects)
+                      {
+                          std::erase_if(effects,
+                                        [&](const Effect &effect)
+                                        {
+                                            return std::ranges::find(removed, effect.code) !=
+                                                   removed.end();
+                                        });
+                      });
+    if (unpoisoned || state.description == stoned_description ||
+        (state.dead && state.description != gone_description &&
+         sheet.base[Ability::constitution] > 0 &&
+         original_numbers(sheet).race != static_cast<int>(Race::elf) && !is_full_krynn_elf(sheet)))
+    {
+        state.dead = false;
+        state.description.clear();
+    }
+    // Pools checks only GONE before filling the HP byte. A dead elf in that
+    // game keeps DEAD with full HP; Treasures and the C engines skip DEAD.
+    if (!state.dead ||
+        (game == GoldBoxGame::pools_of_darkness && state.description != gone_description))
+    {
+        state.hit_points = sheet.hit_points;
+    }
+    if (auto last = Combatant::decode(state.resources))
+    {
+        last->natural_strength = sheet.scores[Ability::strength];
+        last->natural_exceptional_strength = original_numbers(sheet).exceptional_strength;
+        recalculate_combat_strength(*last, game);
+        last->constitution = sheet.scores[Ability::constitution];
+        last->intelligence = sheet.scores[Ability::intelligence];
+        last->max_hit_points = sheet.hit_points;
+        if (last->native_progression)
+        {
+            last->native_progression->wisdom = sheet.scores[Ability::wisdom];
+        }
+        last->hit_points = state.hit_points;
+        state.resources = last->encode();
+    }
+    return std::nullopt;
+}
 
 // The original's temple (temple.pas): Cure Light, Serious and Critical
 // Wounds heal 1d8, 2d8+1 and 3d8+3, and Raise Dead brings the dead back with 1

@@ -68,6 +68,7 @@ class TempleService
             beyond_raising, // dead too long or turned to dust, on Hard and above
             confirm,
             back,
+            repair,
             appraise, // Gateway's temples appraise gems and jewelry
             leave
         };

@@ -800,34 +800,48 @@ void UaSession::temple_menu(const EventRecord &event, bool in_town, ServiceEnd e
     {
         choices.push_back({"Appraise", {}});
     }
+    // temple_shop exposes Repair only in a standalone, free temple of level seven or higher.
+    const bool repairs =
+        !in_town && event[4] >= 7 && event[5] == 0 && party_->rule_module().offers_temple_repair();
+    const auto repair_at = choices.size();
+    if (repairs)
+    {
+        choices.push_back({"Repair", {}});
+    }
     choices.push_back({"Leave", {}});
-    ask_kit(std::move(choices),
-            [this, event, in_town, end, donations, appraises](std::size_t choice)
+    ask_kit(
+        std::move(choices),
+        [this, event, in_town, end, donations, appraises, repairs, repair_at](std::size_t choice)
+        {
+            const std::size_t donate_at = donations ? 1 : 0;
+            const std::size_t appraise_at = donate_at + (appraises ? 1 : 0);
+            if (choice == 0)
             {
-                const std::size_t donate_at = donations ? 1 : 0;
-                const std::size_t appraise_at = donate_at + (appraises ? 1 : 0);
-                if (choice == 0)
-                {
-                    temple_heal(event, in_town, end);
-                }
-                else if (donations && choice == donate_at)
-                {
-                    donate(event, in_town, end);
-                }
-                else if (appraises && choice == appraise_at)
-                {
-                    appraise(
-                        [this, event, in_town, end]
-                        {
-                            temple_menu(event, in_town, end);
-                        });
-                }
-                else
-                {
-                    looking_ = false;
-                    end(std::exchange(temple_child_on_leave_, 0));
-                }
-            });
+                temple_heal(event, in_town, end);
+            }
+            else if (donations && choice == donate_at)
+            {
+                donate(event, in_town, end);
+            }
+            else if (appraises && choice == appraise_at)
+            {
+                appraise(
+                    [this, event, in_town, end]
+                    {
+                        temple_menu(event, in_town, end);
+                    });
+            }
+            else if (repairs && choice == repair_at)
+            {
+                party_->repair_at_temple();
+                temple_menu(event, in_town, end);
+            }
+            else
+            {
+                looking_ = false;
+                end(std::exchange(temple_child_on_leave_, 0));
+            }
+        });
 }
 
 void UaSession::temple_heal(const EventRecord &event, bool in_town, ServiceEnd end)
