@@ -3665,7 +3665,11 @@ void OriginalModule::temple_service(VitalState &state, const CharacterSheet &she
         // (magic.pas, SpellResurrection).
         (void)cure(sheet, state, poison_codes);
         stand_unpoisoned(sheet, state);
-        state.hit_points = sheet.hit_points;
+        // The two later Fix routines set one hit point before distributing their pool.
+        state.hit_points =
+            (game == GoldBoxGame::pools_of_darkness || game == GoldBoxGame::dark_queen_of_krynn)
+                ? 1
+                : sheet.hit_points;
         break;
     case TempleService::raise_dead:
     {

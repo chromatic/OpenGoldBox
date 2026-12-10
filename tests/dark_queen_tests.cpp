@@ -728,6 +728,53 @@ void native_readied_eyes_resist_stone_to_flesh()
                   module->camp_actions(mage, caster).empty(),
               "The prepared spell spends its copy even against readied Eyes");
     }
+    // Fix uses sixth-level wizard slots in its second pass even if that spell
+    // wasn't selected beforehand. Its timing and application both skip readied Eyes.
+    party->restore(initial);
+    CharacterCreator wizard(creation, 128);
+    wizard.select(rules::CreationField::race, "krynn_human");
+    wizard.select(rules::CreationField::character_class, "magic_user");
+    wizard.name("Restorer");
+    test::walk_original_creation(wizard);
+    const auto wiz = party->add_pc(wizard.create_character());
+    check(party->member(wiz).character.sheet().original->magic_user_slots[5] > 0,
+          "The native wizard has a sixth-level slot for Fix");
+    const auto before_fix = party->checkpoint();
+    Bytes fix_script;
+    for (int i = 0; i < 5; ++i)
+        fix_script.insert(fix_script.end(), {1, 1, 0x14, 0x80});
+    fix_script.push_back(0);
+    const auto fix_program =
+        std::make_shared<const por::EclProgram>(por::EclProgram::decode(fix_script, "Fix", game));
+    auto camp_resources = std::make_shared<por::PhlanResources>();
+    camp_resources->opening_script = 4;
+    camp_resources->programs.emplace(4, fix_program);
+    camp_resources->script_banks.emplace(4, 1);
+    camp_resources->bank = 1;
+    camp_resources->map = por::GeoMap{};
+    for (const bool wear : {true, false})
+    {
+        party->restore(before_fix);
+        party->take_item(id, item);
+        if (wear)
+            (void)party->equip(id, party->member(id).character.inventory().items().back().id);
+        party->turn_to_stone(id);
+        por::RolfTourSession camp(*camp_resources->map, fix_program, {}, fix_program->entries()[4],
+                                  {}, camp_resources);
+        camp.campaign_party(party);
+        camp.advance(1);
+        const auto before = party->state().time_minutes;
+        check(camp.camp_offers_fix() && camp.camp_fix(), "Fix can be chosen in the safe camp");
+        camp.advance(1);
+        check((party->member(id).vitals.description == stoned_description) == wear &&
+                  party->member(id).vitals.hit_points == (wear ? 0 : 1) &&
+                  party->state().time_minutes == before + (wear ? 0 : 90),
+              "Readied Eyes prevent both the cure and its 90-minute preparation: wear " +
+                  std::to_string(wear) + " hp " +
+                  std::to_string(party->member(id).vitals.hit_points) + " condition " +
+                  party->member(id).vitals.description + " mins " +
+                  std::to_string(party->state().time_minutes - before));
+    }
     auto control = content;
     control.game = GoldBoxGame::death_knights_of_krynn;
     const auto previous = rules_module(std::move(control));

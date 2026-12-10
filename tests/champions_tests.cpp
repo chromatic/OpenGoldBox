@@ -1093,6 +1093,140 @@ scripted_temple(opengold::GoldBoxGame title, const std::shared_ptr<opengold::Cam
     return temple;
 }
 
+// CampFixMenu in the two Pascal Krynn titles, Pools, and Dark Queen's fix_menu.
+void camp_fix_follows_native_timing(opengold::GoldBoxGame title)
+{
+    using namespace opengold;
+    using namespace por;
+    using enum GoldBoxGame;
+    const std::shared_ptr<const rules::CharacterRules> creation =
+        original::character_rules(original::default_aging, title);
+    original::Content content;
+    content.game = title;
+    auto party = std::make_shared<CampaignParty>(original::rules_module(content), creation);
+    const auto member = [&](std::string_view profession, std::string_view name)
+    {
+        CharacterCreator creator(creation, 45);
+        creator.select(rules::CreationField::race, krynn_game(title) ? "krynn_human" : "human");
+        creator.select(rules::CreationField::character_class, std::string(profession));
+        creator.name(std::string(name));
+        test::walk_original_creation(creator);
+        return party->add_pc(creator.create_character());
+    };
+    const auto patient = member("fighter", "Patient");
+    const auto healer = member("cleric", "Healer");
+    check(party->rest(RestKind::long_rest).has_value(), "The healer can prepare a real cure");
+    party->choose_spells(healer, {{}, std::vector<std::string>{"cleric:cure_light_wounds"}});
+    const auto learned = party->memorized_spells(healer);
+    std::vector<std::uint8_t> bytes(ecl_memory(title).record_header_size);
+    for (unsigned i = 0; i < 5; ++i)
+        bytes.insert(bytes.end(), {1, 1, 0x14, 0x80});
+    bytes.push_back(0);
+    const auto program =
+        std::make_shared<const EclProgram>(EclProgram::decode(bytes, "Camp", title));
+    auto resources = std::make_shared<PhlanResources>();
+    resources->opening_script = 4;
+    resources->programs.emplace(4, program);
+    resources->script_banks.emplace(4, 1);
+    resources->bank = 1;
+    resources->map = GeoMap{};
+    RolfTourSession world(*resources->map, program, {}, program->entries()[4], {}, resources);
+    world.campaign_party(party);
+    world.advance(1);
+    const auto checks = [&](unsigned interval, unsigned chance)
+    {
+        test::TourAccess::set_variable(world, game_address(ecl_rest_check_interval, title),
+                                       interval);
+        test::TourAccess::set_variable(world, game_address(ecl_rest_interruption_chance, title),
+                                       chance);
+    };
+    const auto fix = [&]
+    {
+        check(world.camp_offers_fix() && world.camp_fix(), "The rest menu exposes a usable Fix");
+        for (int i = 0; i < 8 && world.snapshot().phase == TourPhase::running; ++i)
+            world.advance(1);
+        check(world.snapshot().phase == TourPhase::completed,
+              "The camp or interruption entry returns");
+    };
+    const auto start = party->state().time_minutes;
+    checks(0, 0);
+    fix();
+    check(party->state().time_minutes == start, "A healthy party spends no time in Fix");
+    const auto wound = [&]
+    {
+        auto changed = party->checkpoint();
+        changed.roster.front().vitals.hit_points = 1;
+        party->restore(std::move(changed));
+    };
+    wound();
+    const auto wounded = party->checkpoint();
+    const auto missing = party->hit_point_maximum(patient) - 1;
+    const auto &slots = party->member(healer).character.sheet().original->cleric_slots;
+    const auto base = slots[0] * 15 + slots[3] * 60 + slots[4] * 75 + slots[5] * 90;
+    int score, minutes;
+    if (title == champions_of_krynn || title == death_knights_of_krynn)
+    {
+        score = (slots[0] ? 27 : 0) + (slots[4] ? 78 : slots[3] ? 34 : 0) + (slots[5] ? 90 : 0);
+        minutes = base + (slots[5] ? 480 : (slots[3] || slots[4]) ? 360 : 240);
+    }
+    else
+    {
+        const auto &known = party->member(healer).character.sheet().original->known_spells;
+        const auto knows = [&](std::string_view spell)
+        {
+            return std::ranges::find(known, *original::spell_number(spell, title)) != known.end();
+        };
+        score = (knows("cleric:cure_light_wounds") ? slots[0] * 9 : 0) +
+                (knows("cleric:cure_serious_wounds") ? slots[3] * 17 : 0) +
+                (knows("cleric:cure_critical_wounds") ? slots[4] * 27 : 0) +
+                (knows("cleric:heal") ? slots[5] * 50 : 0);
+        minutes = base;
+    }
+    if (score > missing)
+        minutes /= score / missing;
+    fix();
+    check(party->member(patient).vitals.hit_points > 1 &&
+              party->state().time_minutes == start + minutes &&
+              party->memorized_spells(healer) == learned,
+          "Fix heals after its native duration and retains the prepared cure: " +
+              std::to_string(static_cast<int>(title)) + " expected " + std::to_string(minutes) +
+              " got " + std::to_string(party->state().time_minutes - start) + " HP " +
+              std::to_string(party->member(patient).vitals.hit_points) + " spells " +
+              std::to_string(learned.size()) + "/" +
+              std::to_string(party->memorized_spells(healer).size()));
+    party->restore(wounded);
+    checks(1, 100);
+    check(!world.camp_offers_fix() && !world.camp_fix(), "A camp that always interrupts bars Fix");
+    checks(2, 100);
+    fix();
+    check(party->state().time_minutes == start + 10 &&
+              party->member(patient).vitals.hit_points == 1 &&
+              party->memorized_spells(healer) == learned,
+          "An interrupted first rest stops before curing");
+    const auto saved = encode_campaign(*party, &world, "fix", title);
+    const auto loaded = decode_campaign(saved, *creation, party->rule_module(), "fix", &world);
+    check(loaded.town && loaded.party.time_minutes == start + 10 &&
+              loaded.party.roster.front().vitals.hit_points == 1,
+          "Saving and reloading the interrupted camp preserves its wounds and elapsed time");
+    party->restore(wounded);
+    party->remove(healer);
+    checks(0, 0);
+    fix();
+    check(party->state().time_minutes == start && party->member(patient).vitals.hit_points == 1,
+          "A wounded fighter without a healer gets no curing and spends no time");
+    if (title != champions_of_krynn)
+    {
+        party->restore(wounded);
+        checks(0, 0);
+        test::TourAccess::set_variable(
+            world,
+            EclAddress{static_cast<std::uint16_t>(title == death_knights_of_krynn ? 0x4be5 : 2)},
+            1);
+        fix();
+        check(party->member(patient).vitals.hit_points == 1 && party->state().time_minutes == start,
+              "The native anti-magic byte makes Fix do nothing");
+    }
+}
 void native_party_repair(opengold::GoldBoxGame title)
 {
     using namespace opengold;
@@ -2654,6 +2788,11 @@ int main()
         native_party_repair(opengold::GoldBoxGame::pools_of_darkness);
         native_party_repair(opengold::GoldBoxGame::treasures_of_the_savage_frontier);
         native_party_repair(opengold::GoldBoxGame::dark_queen_of_krynn);
+        for (const auto title :
+             {opengold::GoldBoxGame::champions_of_krynn,
+              opengold::GoldBoxGame::death_knights_of_krynn,
+              opengold::GoldBoxGame::pools_of_darkness, opengold::GoldBoxGame::dark_queen_of_krynn})
+            camp_fix_follows_native_timing(title);
         krynn_temples_charge_their_native_fees(game);
         krynn_temples_charge_their_native_fees(opengold::GoldBoxGame::death_knights_of_krynn);
         krynn_temples_charge_their_native_fees(opengold::GoldBoxGame::dark_queen_of_krynn);
