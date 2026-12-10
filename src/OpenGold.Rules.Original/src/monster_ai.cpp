@@ -61,12 +61,19 @@ void Session::ai_turn(Fighter &f, bool magic)
     {
         return;
     }
-    equip_best(f);
+    if (!f.ground)
+    {
+        equip_best(f);
+    }
     while (f.able() && f.initiative > 0)
     {
         if (!acquire_target(f, 255, true, false) || f.initiative <= 0)
         {
             finish_round(f);
+            return;
+        }
+        if (f.ground && ground_ai_equip(f, true))
+        {
             return;
         }
         if (ai_move_attack(f))
@@ -239,7 +246,9 @@ bool Session::missile_in_hand(const Fighter &f) const
 // guards.
 void Session::finish_round(Fighter &f)
 {
-    if (f.helpless() || missile_in_hand(f) || f.initiative <= 0)
+    const bool can_guard =
+        f.ground ? may_guard_with(f.ground->gear.items, f.ground->gear.types) : !missile_in_hand(f);
+    if (f.helpless() || !can_guard || f.initiative <= 0)
     {
         end_actions(f);
         return;
@@ -257,12 +266,9 @@ bool Session::ai_move_attack(Fighter &f)
 {
     if (f.ground)
     {
-        ground_monster_specials(f);
+        return ground_ai_move_attack(f);
     }
-    else
-    {
-        monster_specials(f);
-    }
+    monster_specials(f);
     if (f.initiative <= 0 || !f.able())
     {
         return true;
