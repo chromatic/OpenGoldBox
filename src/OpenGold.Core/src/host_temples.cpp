@@ -46,6 +46,11 @@ void TempleService::open_temple(TownServiceHost &host, std::uint64_t request)
             offering.price_gp /= 2;
         }
     }
+    if (host.game() == GoldBoxGame::death_knights_of_krynn && rules.plays_original_records())
+    {
+        // The eleventh entry of Death Knights' HealMenu (temple.pas, case 10).
+        offerings.push_back({opengold::rules::TempleService::restoration, 0});
+    }
     for (const auto &site : temples_)
     {
         if (host.standing_at(site.archive, site.record, site.markers))
