@@ -464,6 +464,7 @@ std::filesystem::path build_test_design(const std::filesystem::path &kit,
                {{1, 3}});
     // The kit's other doors, east from column 5: a wizard lock (row 5), a
     // false door (7), a secret door (9) and a locked secret door (11).
+    town.event(22, {9, 0, 0, 0, 4, 12}, {{4, 3}}); // Fourth level, double the usual fee.
     town.event(20, {9, 0, 0, 0, 5, 0}, {{2, 3}});  // Free cures through fifth level.
     town.event(21, {9, 0, 0, 0, 5, 10}, {{3, 3}}); // Standard price, fifth level.
     town.wall(5, 5, MapDirection::east, 0x43);
@@ -2047,6 +2048,33 @@ void the_town_serves_the_party(const std::filesystem::path &kit)
             party->restore(std::move(saved.party));
         };
         const auto sheet = party->member(first).character.sheet();
+        for (const bool dead : {true, false})
+        {
+            auto state = healthy;
+            auto &vitals = state.roster.front().vitals;
+            vitals.hit_points = dead ? 0 : 3;
+            vitals.dead = dead;
+            const std::array<original::Effect, 4> conditions{{{55}, {22}, {15}, {36}}};
+            vitals.resources = original::rested_state(conditions);
+            party->restore(std::move(state));
+            const unsigned fee = dead ? 200 : 400;
+            party->set_wealth({0, 0, 0, 0, fee - 1, 0, 0});
+            const std::vector<std::string> answers{"Heal", "Neutralize Poison / " + std::to_string(fee) +
+                                                  " platinum", "FIGHTER 1", "Yes", "Leave"};
+            visit(4, dead ? 1 : 3, answers);
+            check(party->member(first).vitals.resources == original::rested_state(conditions) &&
+                      party->state().wealth[4] == fee - 1, "Unaffordable poison treatment leaves the patient alone");
+            party->add_coins(Coin::platinum, 1);
+            visit(4, dead ? 1 : 3, answers);
+            reload();
+            const auto &patient = party->member(first);
+            check(!patient.vitals.dead && patient.vitals.hit_points == (dead ? 1 : 3) &&
+                      patient.character.sheet().base == sheet.base && party->purse_gold() == 0 &&
+                      original::carried_state(patient.vitals.resources, GoldBoxGame::unlimited_adventures).conditions ==
+                          std::vector<original::Effect>{{36}},
+                  "The kit cures living and dead poisoned patients for the design's fee, without a raising penalty");
+        }
+        party->restore(healthy);
         die(first);
         party->set_wealth({0, 0, 0, 0, 1999, 0, 0});
         visit_for("Resurrection / 2000 platinum", "FIGHTER 1", true);

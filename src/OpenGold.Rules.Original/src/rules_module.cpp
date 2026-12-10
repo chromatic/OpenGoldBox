@@ -3193,6 +3193,12 @@ bool OriginalModule::temple_service_helps(const CharacterSheet &sheet, const Vit
     case TempleService::cure_disease:
         return !state.dead && has_any(sheet, state, disease_codes(game));
     case TempleService::neutralize_poison:
+        if (krynn_game(game) || game == GoldBoxGame::unlimited_adventures)
+        {
+            // These temples require the poison itself (native effect 55).
+            // The two Slow Poison effects are removed with it if present.
+            return has_any(sheet, state, std::array{poisoned});
+        }
         return (!state.dead || reviving_poison) && has_any(sheet, state, poison_codes);
     case TempleService::remove_curse:
         return !state.dead && has_any(sheet, state, std::array{bestow_curse});
@@ -3280,6 +3286,13 @@ void OriginalModule::temple_service(VitalState &state, const CharacterSheet &she
         if (state.dead)
         {
             stand_unpoisoned(sheet, state);
+        }
+        if (krynn_game(game) || game == GoldBoxGame::unlimited_adventures)
+        {
+            // NeutralizePoison / cure_poison sets status OK, even for a
+            // zero-HP patient who had not yet been marked dead.
+            state.hit_points = std::max(state.hit_points, 1);
+            state.description.clear();
         }
         break;
     case TempleService::remove_curse:
