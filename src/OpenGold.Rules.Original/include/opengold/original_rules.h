@@ -195,6 +195,9 @@ struct AbilityLimits
 // Whether the character is one who may change class at all: a human that
 // never changed, in a game with the change of class.
 [[nodiscard]] bool changes_class(const rules::CharacterSheet &sheet);
+[[nodiscard]] bool changes_class(const rules::CharacterSheet &sheet,
+                                 const rules::VitalState &state);
+[[nodiscard]] std::string_view class_slot_label(ClassSlot slot) noexcept;
 
 // DOS Add Character counts positive current ranger levels in occupied positions,
 // including companions and multiclass rangers. Pool has no such admission test.

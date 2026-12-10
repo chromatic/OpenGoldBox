@@ -263,7 +263,10 @@ and a save each know which tables they use.
 - **The rakshasa** (its effect 130) struck by a quarrel of name word 135 is
   gone for good (`EffBanishByWeapon`).
 - **Change of class** (2026-11-30, the cluebook audit; `classcal.pas`,
-  ChangeClass and EarlierClassActive, the same in *Gateway*): at a training
+  ChangeClass and EarlierClassActive) applies in *Curse*, *Secret*, *Pools
+  of Darkness*, *Gateway*, *Treasures* and *Unlimited Adventures* (the
+  kit’s `party.c` and `train.c`). *Pools of Darkness*, *Treasures* and
+  the kit require a conscious character. At a training
   hall a human that never changed class may become another class its race
   allows, if each prime score of its class is 15 or more and each of the new
   class's 17 or more, and the new class allows its alignment ("{name}:
@@ -274,7 +277,7 @@ and a save each know which tables they use.
   Enlarge, Read Magic and Sleep), and its readied items the new class may
   not use, but cursed ones, are put away. Until its new class passes the
   level at the change it gains no Hit Points by training and its earlier
-  class counts for nothing but its items; then its earlier levels count
+  class gives no class abilities. Its earlier levels then count
   again for THAC0, attacks, saving throws, spell slots and the spells it
   knows, thief skills, backstab, Lay on Hands and Cure Disease, its casting
   level, and a ranger's casting in armor. It reads scrolls as a magic-user

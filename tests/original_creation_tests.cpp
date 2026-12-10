@@ -1,5 +1,7 @@
 #include "opengold/dice.h"
 #include "opengold/campaign_save.h"
+#include "opengold/campaign_session.h"
+#include "tour_access.h"
 #include "opengold/character_creator.h"
 #include "opengold/character_pool.h"
 #include "opengold/creature_catalog.h"
@@ -431,6 +433,210 @@ void curse_humans_change_class()
               reloaded.earlier_class_levels == passed.earlier_class_levels &&
               reloaded.level_at_class_change == passed.level_at_class_change,
           "A save makes the change of class again the same");
+}
+
+// Run the installed area's PROGRAM 0 and click through the normal hall menu.
+void change_at_realms_hall(const std::shared_ptr<CampaignParty> &party, GoldBoxGame game)
+{
+    const auto folder = test::installed_game_folder(game);
+    if (folder.empty())
+    {
+        party->keep_class_change(party->state().slots[0],
+                                 original::class_change(original::ClassSlot::cleric));
+        return;
+    }
+    auto hall = load_campaign(folder, game);
+    hall.campaign_party(party);
+    for (unsigned step = 0; step < 200 && !hall.can_leave(); ++step)
+    {
+        const auto &view = hall.snapshot();
+        if (view.phase == por::TourPhase::awaiting_continue)
+        {
+            check(hall.choose(view.continue_ticket, 0), "Continue the campaign opening");
+        }
+        else if (view.phase == por::TourPhase::treasure)
+        {
+            check(hall.leave_treasure(view.continue_ticket), "Leave the opening treasure");
+        }
+        else
+        {
+            hall.advance(1.0);
+        }
+    }
+    // New Verdigris, Zhentil Keep and Neverwinter.
+    const unsigned script = game == GoldBoxGame::secret_of_the_silver_blades ? 16
+                            : game == GoldBoxGame::pools_of_darkness         ? 19
+                                                                             : 28;
+    const auto walk = por::walk_reachable(*test::TourAccess::program(hall, script));
+    const auto instruction = std::ranges::find_if(
+        walk.instructions,
+        [game](const auto &op)
+        {
+            return por::ecl_opcode(op.opcode, game).name == "PROGRAM" && op.operands[0].value == 0;
+        });
+    check(instruction != walk.instructions.end(),
+          std::string(game_title(game)) + " hall contains PROGRAM 0");
+    test::TourAccess::set_variable(hall, por::game_address(por::ecl_training_class_mask, game),
+                                   127);
+    test::TourAccess::run_from(hall, script, instruction->address);
+    for (unsigned step = 0; step < 50 && hall.snapshot().phase == por::TourPhase::running; ++step)
+    {
+        hall.advance(1.0);
+    }
+    const auto pick = [&hall](const std::string &label)
+    {
+        const auto &view = hall.snapshot();
+        const auto item = std::ranges::find(view.choices, label);
+        check(item != view.choices.end() &&
+                  hall.choose(view.continue_ticket, item - view.choices.begin()),
+              "The original hall offers " + label + ": " + view.dialogue);
+    };
+    pick("Dual: change class");
+    pick("Back");
+    pick("Dual: change class");
+    pick("Cleric");
+    check(std::ranges::find(hall.snapshot().choices, "Dual: change class") ==
+              hall.snapshot().choices.end(),
+          "The hall removes the command after changing class");
+}
+
+void sequel_humans_change_class()
+{
+    using original::ClassSlot;
+    constexpr auto fighter = static_cast<std::size_t>(ClassSlot::fighter);
+    constexpr auto cleric = static_cast<std::size_t>(ClassSlot::cleric);
+    for (const auto game :
+         {GoldBoxGame::secret_of_the_silver_blades, GoldBoxGame::pools_of_darkness,
+          GoldBoxGame::treasures_of_the_savage_frontier, GoldBoxGame::unlimited_adventures,
+          GoldBoxGame::gateway_to_the_savage_frontier})
+    {
+        const bool kit = game == GoldBoxGame::unlimited_adventures;
+        original::Content content;
+        content.game = game;
+        std::shared_ptr<const rules::CharacterRules> creation =
+            original::character_rules(original::default_aging, game);
+        auto party = std::make_shared<CampaignParty>(original::rules_module(content), creation);
+        CharacterCreator creator(creation, 31);
+        creator.select(CreationField::race, "human");
+        creator.select(CreationField::character_class, "fighter");
+        creator.name("Dual");
+        test::walk_original_creation(creator);
+        const auto id = party->add_pc(creator.create_character());
+        test::modify_to_the_highest(*party, id);
+        const auto before = party->member(id).character.sheet();
+        const auto old_level = before.original->class_levels[fighter];
+        const auto qualifies = [](const auto &sheet, ClassSlot slot)
+        {
+            const auto choices = original::class_change_options(sheet);
+            return std::ranges::find(choices, slot) != choices.end();
+        };
+        auto candidate = before;
+        candidate.base[rules::Ability::strength] = 14;
+        check(!qualifies(candidate, ClassSlot::cleric), "Old prime 14 fails");
+        candidate.base[rules::Ability::strength] = 15;
+        candidate.base[rules::Ability::wisdom] = 16;
+        check(!qualifies(candidate, ClassSlot::cleric), "New prime 16 fails");
+        candidate.scores[rules::Ability::wisdom] = 12;
+        candidate.base[rules::Ability::wisdom] = 17;
+        check(qualifies(candidate, ClassSlot::cleric), "Prime scores 15 and 17 qualify");
+        candidate.original->alignment = static_cast<int>(original::Alignment::chaotic_evil);
+        check(!qualifies(candidate, ClassSlot::paladin), "The new class must allow the alignment");
+        candidate.original->race = static_cast<int>(original::Race::half_elf);
+        check(original::class_change_options(candidate).empty(), "A half-elf cannot change class");
+        auto checkpoint = party->checkpoint();
+        auto fallen = checkpoint;
+        fallen.roster.front().vitals.hit_points = 0;
+        party->restore(std::move(fallen));
+        const bool needs_conscious = kit || game == GoldBoxGame::pools_of_darkness ||
+                                     game == GoldBoxGame::treasures_of_the_savage_frontier;
+        check(throws(
+                  [&]
+                  {
+                      party->keep_class_change(id, original::class_change(ClassSlot::cleric));
+                  }) == needs_conscious,
+              std::string(game_title(game)) + " checks the original status condition");
+        party->restore(checkpoint);
+        auto profile =
+            original::Combatant::decode(party->rule_module().character_profile(before, {}).data)
+                .value();
+        profile.spells = {11, 11};
+        profile.effects.push_back({8, 20, 3, false});
+        profile.effects.push_back({334, 0, 255, false});
+        profile.effects.push_back({119, 0, 0, false});
+        checkpoint.roster.front().vitals.resources = profile.encode();
+        party->restore(checkpoint);
+        party->keep_class_change(id, original::class_change(ClassSlot::magic_user));
+        const auto &mage = party->member(id).character.sheet();
+        for (const auto spell : {11, 12, 18, 21})
+        {
+            check(std::ranges::find(mage.original->known_spells, spell) !=
+                      mage.original->known_spells.end(),
+                  "A new mage receives its four starting spells");
+        }
+        const auto carried = original::carried_state(party->member(id).vitals.resources, game);
+        check(
+            carried.last_fight && carried.last_fight->spells.empty() &&
+                std::ranges::none_of(carried.last_fight->effects,
+                                     [](const auto &e)
+                                     {
+                                         return e.code == 8 || e.code == 334;
+                                     }) &&
+                std::ranges::any_of(carried.last_fight->effects,
+                                    [](const auto &e)
+                                    {
+                                        return e.code == 119;
+                                    }),
+            "Class change clears memorized copies and the outgoing class effects, preserving unrelated effects");
+        party->restore(checkpoint);
+        if (kit || game == GoldBoxGame::gateway_to_the_savage_frontier)
+        {
+            party->keep_class_change(id, original::class_change(ClassSlot::cleric));
+        }
+        else
+        {
+            change_at_realms_hall(party, game);
+        }
+        const auto &changed = party->member(id);
+        const auto &sheet = changed.character.sheet();
+        check(
+            sheet.original->class_levels[cleric] == 1 &&
+                sheet.original->class_levels[fighter] == 0 &&
+                sheet.original->earlier_class_levels[fighter] == old_level &&
+                sheet.original->level_at_class_change == old_level && changed.experience == 0 &&
+                changed.vitals.hit_points == checkpoint.roster.front().vitals.hit_points &&
+                sheet.hit_points == before.hit_points && sheet.original->cleric_slots[0] > 0 &&
+                !original::changes_class(sheet),
+            "Class change preserves HP and records the earlier level, new class, XP, and spell slots");
+        party->add_coins(Coin::gold, 100000);
+        while (party->member(id).character.sheet().level <= old_level)
+        {
+            const auto &previous = party->member(id).character.sheet();
+            const int level = previous.level;
+            const int hp = previous.hit_points;
+            party->award_experience(4'000'000, "test:dual-" + std::to_string(level), id);
+            party->train_at_hall_level(id, 127U, {});
+            const auto &trained = party->member(id).character.sheet();
+            check(trained.level == level + 1 &&
+                      (trained.level <= old_level ? trained.hit_points == hp
+                                                  : trained.hit_points > hp),
+                  "Old class reactivates strictly above its former level");
+        }
+        const auto &trained = party->member(id).character.sheet();
+        check(trained.original->thac0 <= before.original->thac0,
+              "Active old fighter contributes to THAC0");
+        const DesignSave design{"TRAINING.DSN", {}};
+        const auto saved =
+            encode_campaign(*party, nullptr, "class-change", game, kit ? &design : nullptr);
+        const auto loaded =
+            decode_campaign(saved, *creation, party->rule_module(), "class-change", nullptr);
+        const auto &reloaded = loaded.party.roster.front().character.sheet();
+        check(reloaded.original->class_levels == trained.original->class_levels &&
+                  reloaded.original->earlier_class_levels ==
+                      trained.original->earlier_class_levels &&
+                  reloaded.original->thac0 == trained.original->thac0 &&
+                  reloaded.hit_points == trained.hit_points && !original::changes_class(reloaded),
+              "A save round trip keeps both classes and the reactivated abilities");
+    }
 }
 
 // An item of a type, as a shop sells it: no name of its own, with its weight.
@@ -5111,6 +5317,7 @@ int main()
         ua_fixed_hit_points_survive_replay();
         three_rangers_can_join();
         curse_humans_change_class();
+        sequel_humans_change_class();
         characters_ready_original_gear();
         a_dual_class_keeps_its_earlier_levels();
         realms_sequels_keep_permanent_scores_and_rolled_hit_points();

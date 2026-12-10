@@ -2842,6 +2842,11 @@ void CampaignParty::keep_lasting_change(MemberId id, const rules::AdvancementCho
 void CampaignParty::keep_class_change(MemberId id, const rules::AdvancementChoice &change)
 {
     editable();
+    const auto &candidate = member(id);
+    if (!original::changes_class(candidate.character.sheet(), candidate.vitals))
+    {
+        throw std::invalid_argument("The character cannot change to that class");
+    }
     const auto before = state_;
     try
     {

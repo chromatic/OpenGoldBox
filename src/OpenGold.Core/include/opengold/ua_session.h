@@ -460,6 +460,7 @@ class UaSession final : public ExplorationSession
     [[nodiscard]] ServiceEnd service_end(const EventRecord &event);
     void training_event(const EventRecord &event, bool in_town, ServiceEnd end);
     void hall_menu(const EventRecord &event, ServiceEnd end);
+    void choose_class(const EventRecord &event, ServiceEnd end, MemberId member);
     void train_member(const EventRecord &event, ServiceEnd end, unsigned fee, MemberId id);
     void tavern_event(const EventRecord &event, bool in_town, ServiceEnd end);
     void tavern_menu(const EventRecord &event, bool in_town, ServiceEnd end);

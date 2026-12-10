@@ -356,10 +356,11 @@ void HallService::show_original_hall(TownServiceHost &host, std::vector<Message>
         {
             if (id)
             {
-                const auto &sheet = host.campaign()->member(id).character.sheet();
+                const auto &candidate = host.campaign()->member(id);
+                const auto &sheet = candidate.character.sheet();
                 add({"{name}", {{"name", sheet.name}}}, {HallChoice::Kind::train, id});
                 // The party menu's Human Change Class, at a hall (chargen.pas).
-                if (opengold::original::changes_class(sheet))
+                if (visit.class_mask && opengold::original::changes_class(sheet, candidate.vitals))
                 {
                     add({"{name}: change class", {{"name", sheet.name}}},
                         {HallChoice::Kind::class_change, id});
