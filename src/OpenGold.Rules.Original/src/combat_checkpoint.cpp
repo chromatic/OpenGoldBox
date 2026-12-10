@@ -82,14 +82,21 @@ std::string Session::save() const
     out(fighters_.size());
     for (const auto &f : fighters_)
     {
+        const auto source_item =
+            std::ranges::find(f.numbers.items, f.using_item, &UsableItem::ordinal);
+        const bool charged = source_item != f.numbers.items.end() && !source_item->scroll;
+        const auto saved_spell = [&](int number)
+        {
+            return kit() ? kit_saved_spell(number, charged, true) : number;
+        };
         out(f.id, f.name, f.definition, static_cast<unsigned>(f.side), f.cell.x, f.cell.y,
             f.footprint.width, f.footprint.height, f.facing_left, f.numbers.encode(), f.hit_points,
             static_cast<unsigned>(f.condition), f.overkill, f.initiative, f.half_moves,
             f.attacks_left[0], f.attacks_left[1], f.surprised, f.attack_phase, f.sweep_budget,
             f.direction, f.flank_count, f.flank_spread, f.guarding, f.fleeing, f.turned,
-            f.tried_turning, f.turn_attempts, f.cast_allowed, f.pending_spell, f.aiming,
-            f.picks_left, f.blast_delay, static_cast<unsigned>(f.own_side), f.item_use_allowed,
-            f.using_item, f.stance, f.lock, f.arrival_round,
+            f.tried_turning, f.turn_attempts, f.cast_allowed, saved_spell(f.pending_spell),
+            saved_spell(f.aiming), f.picks_left, f.blast_delay, static_cast<unsigned>(f.own_side),
+            f.item_use_allowed, f.using_item, f.stance, f.lock, f.arrival_round,
             f.before_animation ? f.before_animation->encode() : std::string(), f.picked.size());
         for (const auto id : f.picked)
         {
@@ -392,7 +399,7 @@ std::unique_ptr<Session> Session::restored(rules::Identity identity, std::string
         f.cell = {in.as<int>(), in.as<int>()};
         f.footprint = {in.as<int>(), in.as<int>()};
         f.facing_left = in.as<bool>();
-        const auto numbers = Combatant::decode(in.text());
+        const auto numbers = Combatant::decode(in.text(), game_of(session->identity_));
         if (!numbers)
         {
             throw std::runtime_error("Invalid original-rules combat checkpoint");
@@ -423,12 +430,20 @@ std::unique_ptr<Session> Session::restored(rules::Identity identity, std::string
         f.own_side = in.as<Side>();
         f.item_use_allowed = in.as<bool>();
         f.using_item = in.as<int>();
+        if (session->kit())
+        {
+            const auto source =
+                std::ranges::find(f.numbers.items, f.using_item, &UsableItem::ordinal);
+            const bool charged = source != f.numbers.items.end() && !source->scroll;
+            f.pending_spell = kit_saved_spell(f.pending_spell, charged, false);
+            f.aiming = kit_saved_spell(f.aiming, charged, false);
+        }
         f.stance = in.as<int>();
         f.lock = in.as<EntityId>();
         f.arrival_round = in.as<int>();
         if (const auto before = in.text(); !before.empty())
         {
-            f.before_animation = Combatant::decode(before);
+            f.before_animation = Combatant::decode(before, game_of(session->identity_));
             if (!f.before_animation)
             {
                 throw std::runtime_error("Invalid original-rules combat checkpoint");

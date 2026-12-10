@@ -331,10 +331,27 @@ constexpr std::array<int, 30> curse_castable{158, 166, 167, 168, 169, 170, 171, 
     return vga_engine(game) || game == GoldBoxGame::unlimited_adventures;
 }
 
+// CKIT's spellfx.c installs seven class-3 spells at the old item positions.
+// charview.c translates the codes on charged items to its separate final rows.
+constexpr std::array kit_item_codes{57, 59, 60, 61, 62, 63, 64, 65, 95, 97, 99};
+constexpr std::array kit_item_spells{57, 59, 60,  61,  62, native_elixir_youth,
+                                     64, 65, 195, 197, 199};
+constexpr std::array kit_gift_codes{57, 59, 60, 61, 62, 63, 64};
 } // namespace
 
 int canonical_spell(int number, GoldBoxGame game) noexcept
 {
+    if (game == GoldBoxGame::unlimited_adventures)
+    {
+        if (const auto gift = std::ranges::find(kit_gift_codes, number);
+            gift != kit_gift_codes.end())
+            return 501 + static_cast<int>(gift - kit_gift_codes.begin());
+        if (number >= 127 && number <= 137)
+            return kit_item_spells[static_cast<std::size_t>(number - 127)];
+        if (number < 1 || number > 137 || number == 65 || number == 95 || number == 97 ||
+            number == 99)
+            return 0; // No spell function is installed for these positions.
+    }
     if (game == GoldBoxGame::dark_queen_of_krynn)
     {
         return number >= 1 && number <= static_cast<int>(dark_queen_data::spells.size())
@@ -369,6 +386,14 @@ int canonical_spell(int number, GoldBoxGame game) noexcept
 
 int canonical_item_power(int number, GoldBoxGame game) noexcept
 {
+    if (game == GoldBoxGame::unlimited_adventures)
+    {
+        number &= 127;
+        const auto code = std::ranges::find(kit_item_codes, number);
+        return code == kit_item_codes.end()
+                   ? canonical_spell(number, game)
+                   : kit_item_spells[static_cast<std::size_t>(code - kit_item_codes.begin())];
+    }
     if (game == GoldBoxGame::dark_queen_of_krynn)
     {
         // charview.c, use_item: these item powers share stored numbers
@@ -393,6 +418,14 @@ int canonical_item_power(int number, GoldBoxGame game) noexcept
 
 int native_spell(int number, GoldBoxGame game) noexcept
 {
+    if (game == GoldBoxGame::unlimited_adventures)
+    {
+        if (number >= 501 && number <= 507)
+            return kit_gift_codes[static_cast<std::size_t>(number - 501)];
+        const auto power = std::ranges::find(kit_item_spells, number);
+        if (power != kit_item_spells.end())
+            return 127 + static_cast<int>(power - kit_item_spells.begin());
+    }
     if (game == GoldBoxGame::dark_queen_of_krynn)
     {
         if (number > 0)
@@ -426,6 +459,26 @@ int native_spell(int number, GoldBoxGame game) noexcept
            : number > secret_spell_offset ? number - secret_spell_offset
            : number > curse_spell_offset  ? number - curse_spell_offset
                                           : number;
+}
+
+int kit_saved_spell(int number, bool charged_item, bool writing) noexcept
+{
+    if (!number)
+        return 0;
+    // The save field already distinguishes a memorized spell or scroll from a
+    // charged item. Preserve its original integer encoding in every version.
+    constexpr auto old_table = GoldBoxGame::pools_of_darkness;
+    constexpr auto kit = GoldBoxGame::unlimited_adventures;
+    if (writing)
+    {
+        const int native = native_spell(number, kit);
+        const int stored = charged_item && native >= 127 && native <= 137
+                               ? kit_item_codes[static_cast<std::size_t>(native - 127)]
+                               : native;
+        return canonical_spell(stored, old_table);
+    }
+    const int stored = native_spell(number, old_table);
+    return charged_item ? canonical_item_power(stored, kit) : canonical_spell(stored, kit);
 }
 
 std::vector<int> castable_spells(GoldBoxGame game)
@@ -719,6 +772,13 @@ const Spell *title_spell(int number, GoldBoxGame game) noexcept
             return row;
         }();
         return &no_effect;
+    }
+    if (game == GoldBoxGame::unlimited_adventures &&
+        ((number >= 501 && number <= 507) ||
+         std::ranges::find(kit_item_spells, number) != kit_item_spells.end()))
+    {
+        // CKIT shares these DQK rows, including the self-only elixir handler.
+        return title_spell(number, GoldBoxGame::dark_queen_of_krynn);
     }
     if (game == GoldBoxGame::dark_queen_of_krynn)
     {

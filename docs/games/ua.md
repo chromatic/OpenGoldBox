@@ -452,6 +452,9 @@ does it (`ua_combat`, `ua_session`; the reconstruction's `cmbsetup.c`,
   a qualifying target must pass both the four-class percentile check and its
   d5 priority check. Fleeing creatures skip casting, and no-magic encounters
   suppress it (CKIT `aiturn.c`, `spelltab.c`, and `cbaction.c`).
+  Memorized slots 57 and 59–64 carry the seven class-3 spells. Charged items
+  with those same codes use the separate item powers at 127–133
+  (`charview.c`, `spellfx.c`). Existing saved profiles retain both meanings.
 - **Where they stand.** The event's distance (byte 0Eh's bits 60h), cut
   short by a wall ahead in a dungeon. With a quarter set (byte 10h's top
   bits north, east and south, byte 12h's bit 20h west) the enemies are dealt

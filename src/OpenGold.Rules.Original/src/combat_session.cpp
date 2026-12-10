@@ -8623,7 +8623,7 @@ std::unique_ptr<rules::CombatSession> create_session(rules::Identity identity,
         }
         if (!p.character_profile.empty())
         {
-            const auto numbers = Combatant::decode(p.character_profile);
+            const auto numbers = Combatant::decode(p.character_profile, content.game);
             if (!numbers)
             {
                 throw std::runtime_error("A party member has no original-rules profile: " + f.name);

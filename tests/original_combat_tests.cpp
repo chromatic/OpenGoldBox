@@ -1136,7 +1136,7 @@ void the_native_elf_weapon_bonus_changes_accuracy_only()
                     equipped.thac0 == ordinary.thac0 - static_cast<int>(eligible) &&
                         equipped.attacks == ordinary.attacks &&
                         equipped.large_attack == ordinary.large_attack &&
-                        original::Combatant::decode(equipped.encode()) == equipped,
+                        original::Combatant::decode(equipped.encode(), game) == equipped,
                     "The campaign profile's native elf weapon changes only accuracy and survives a reload");
             }
         }
@@ -6462,6 +6462,43 @@ void early_spell_priorities()
 void ua_spell_choice()
 {
     constexpr auto kit = GoldBoxGame::unlimited_adventures;
+    // Versioned saves carry the old shared spell numbers, including 263 for
+    // slot 63. Scrolls follow the spell table, while charged equipment uses
+    // charview's remapping of that same raw byte.
+    original::Combatant previous;
+    previous.spells = {57, 59, 60, 61, 62, 263, 64, 327};
+    original::UsableItem scroll;
+    scroll.scroll = true;
+    scroll.spells = {57, 263, 64};
+    previous.items.push_back(scroll);
+    auto charged = scroll;
+    charged.scroll = false;
+    charged.spells = {263, 0, 0};
+    previous.items.push_back(charged);
+    const auto old_encoding = previous.encode();
+    const auto migrated = original::Combatant::decode(old_encoding, kit);
+    check(
+        migrated && migrated->spells == std::vector<int>({501, 502, 503, 504, 505, 506, 507, 57}) &&
+            migrated->items[0].spells == std::array<int, 3>{501, 506, 507} &&
+            migrated->items[1].spells[0] == original::native_elixir_youth &&
+            migrated->encode() == old_encoding,
+        "The kit reads and writes historical spells, scrolls and charged equipment without losing their distinct meanings");
+    for (const auto [raw, gift, item] : {std::tuple{57, 501, 57},
+                                         {59, 502, 59},
+                                         {60, 503, 60},
+                                         {61, 504, 61},
+                                         {62, 505, 62},
+                                         {63, 506, original::native_elixir_youth},
+                                         {64, 507, 64}})
+    {
+        check(original::canonical_spell(raw, kit) == gift &&
+                  original::native_spell(gift, kit) == raw &&
+                  original::canonical_item_power(raw, kit) == item &&
+                  original::canonical_spell(original::native_spell(item, kit), kit) == item,
+              "All seven native gift rows remain distinct from their equipment powers");
+    }
+    check(first_enemy_spell(kit, 1, {263}, {}, {}, "Charm Person"),
+          "A legacy UA monster profile casts its native Charm Person gift");
     const auto four_levels = [](int levels)
     {
         return [levels](original::Combatant &c)

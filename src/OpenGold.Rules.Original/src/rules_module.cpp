@@ -1059,7 +1059,7 @@ CreatureStats OriginalModule::creature_stats(const Participant &creature) const
     Combatant c;
     if (!creature.character_profile.empty())
     {
-        const auto decoded = Combatant::decode(creature.character_profile);
+        const auto decoded = Combatant::decode(creature.character_profile, content_.game);
         if (!decoded)
         {
             throw std::runtime_error("Invalid original-rules profile");
@@ -3236,7 +3236,7 @@ void OriginalModule::elapse(std::span<Participant> participants, std::chrono::mi
         {
             continue;
         }
-        auto profile = Combatant::decode(participant.character_profile);
+        auto profile = Combatant::decode(participant.character_profile, content_.game);
         if (!profile)
         {
             continue;
@@ -3517,7 +3517,7 @@ std::optional<AdvancementChoice> OriginalModule::repair_temple_member(const Char
     {
         state.hit_points = sheet.hit_points;
     }
-    if (auto last = Combatant::decode(state.resources))
+    if (auto last = Combatant::decode(state.resources, game_of(sheet.identity)))
     {
         last->natural_strength = sheet.scores[Ability::strength];
         last->natural_exceptional_strength = original_numbers(sheet).exceptional_strength;
@@ -3654,7 +3654,7 @@ void OriginalModule::temple_service(VitalState &state, const CharacterSheet &she
         // 68 is gone. The two earlier Krynn engines leave these scores alone.
         if (game == GoldBoxGame::dark_queen_of_krynn)
         {
-            if (auto last = Combatant::decode(state.resources))
+            if (auto last = Combatant::decode(state.resources, game_of(sheet.identity)))
             {
                 last->intelligence = sheet.base[Ability::intelligence];
                 if (last->native_progression)
@@ -4782,7 +4782,7 @@ std::optional<bool> OriginalModule::script_has_effect(const CharacterProfile &pr
     {
         return std::nullopt;
     }
-    const auto base = Combatant::decode(profile.data);
+    const auto base = Combatant::decode(profile.data, content_.game);
     if (!base)
     {
         return std::nullopt;
