@@ -30,6 +30,14 @@ struct TemplePriceTexts
     return krynn_game(game) ? steel : gold;
 }
 
+// Krynn's RaiseDead explicitly permits an ineffective attempt, after a
+// warning. Champions then asks whether to pay its usual steel fee.
+bool offers_ineffective_raise(TownServiceHost &host, opengold::rules::TempleService service)
+{
+    return service == opengold::rules::TempleService::raise_dead && krynn_game(host.game()) &&
+           host.campaign()->rule_module().plays_original_records();
+}
+
 } // namespace
 
 void TempleService::open_temple(TownServiceHost &host, std::uint64_t request)
@@ -102,7 +110,15 @@ void TempleService::show_temple(TownServiceHost &host, std::vector<Message> noti
         return opengold::rules::MessageArgument{
             "spell", std::string(opengold::temple_service_info(offering.service).name), true};
     };
-    if (visit.member)
+    if (visit.asking_anyway)
+    {
+        dialogue.push_back(
+            {"Raise Dead cannot help {name}. Try anyway?",
+             {{"name", host.campaign()->member(visit.member).character.sheet().name}}});
+        add({"Yes", {}}, {TempleChoice::Kind::try_anyway, visit.member, *visit.chosen});
+        add({"No", {}}, {TempleChoice::Kind::back});
+    }
+    else if (visit.member)
     {
         const auto &offering = *visit.chosen;
         dialogue.push_back({temple_price_texts(host.game()).cast_offer,
@@ -129,6 +145,11 @@ void TempleService::show_temple(TownServiceHost &host, std::vector<Message> noti
             if (host.campaign()->temple_service_helps(id, offering.service))
             {
                 add({"{name}", {{"name", name}}}, {TempleChoice::Kind::member, id, offering});
+            }
+            else if (offers_ineffective_raise(host, offering.service))
+            {
+                add({"{name}", {{"name", name}}},
+                    {TempleChoice::Kind::ineffective_member, id, offering});
             }
             else if (offering.service == TempleService::raise_dead &&
                      host.campaign()->temple_service_helps(id, TempleService::resurrection))
@@ -200,6 +221,7 @@ bool TempleService::choose_at_temple(TownServiceHost &host, std::size_t choice)
         return true;
     }
     case TempleChoice::Kind::back:
+        visit.asking_anyway = false;
         if (visit.member)
         {
             visit.member = 0;
@@ -223,7 +245,7 @@ bool TempleService::choose_at_temple(TownServiceHost &host, std::size_t choice)
                          host.campaign()->temple_service_helps(
                              id, opengold::rules::TempleService::resurrection)));
             });
-        if (!needed)
+        if (!needed && !offers_ineffective_raise(host, picked.offering.service))
         {
             show_temple(host, {{"No one in the party needs {spell}.", {spell}}});
             return true;
@@ -237,9 +259,25 @@ bool TempleService::choose_at_temple(TownServiceHost &host, std::size_t choice)
                     {{"Raise Dead cannot bring back {name}, who has been dead too long or is dust.",
                       {{"name", name}}}});
         return true;
+    case TempleChoice::Kind::ineffective_member:
+        visit.member = picked.member;
+        visit.asking_anyway = true;
+        show_temple(host, {});
+        return true;
+    case TempleChoice::Kind::try_anyway:
+        visit.asking_anyway = false;
+        if (!picked.offering.price_gp)
+        {
+            visit.member = 0;
+            visit.chosen.reset();
+            show_temple(host, {{"Raise Dead has no effect on {name}.", {{"name", name}}}});
+            return true;
+        }
+        [[fallthrough]];
     case TempleChoice::Kind::member:
         if (host.campaign()->purse_gold() < picked.offering.price_gp)
         {
+            visit.member = 0;
             show_temple(host, {{temple_price_texts(host.game()).cannot_pay,
                                 {{"fee", amount(picked.offering.price_gp)}}}});
             return true;
@@ -251,6 +289,24 @@ bool TempleService::choose_at_temple(TownServiceHost &host, std::size_t choice)
         // The tour's AppraisalService serves it (appraisal_chosen).
         return false;
     case TempleChoice::Kind::confirm:
+        if (offers_ineffective_raise(host, picked.offering.service) &&
+            !host.campaign()->temple_service_helps(picked.member, picked.offering.service))
+        {
+            auto &party = *host.campaign();
+            if (party.purse_gold() < picked.offering.price_gp)
+            {
+                visit.member = 0;
+                show_temple(host, {{temple_price_texts(host.game()).cannot_pay,
+                                    {{"fee", amount(picked.offering.price_gp)}}}});
+                return true;
+            }
+            party.set_wealth(
+                pay_gold(party.state().wealth, picked.offering.price_gp, party.coin_rates()).purse);
+            visit.member = 0;
+            visit.chosen.reset();
+            show_temple(host, {{"Raise Dead has no effect on {name}.", {{"name", name}}}});
+            return true;
+        }
         host.campaign()->temple_service(picked.member, picked.offering.service,
                                         picked.offering.price_gp);
         visit.member = 0;
