@@ -2295,6 +2295,115 @@ rules::CharacterSheet original_character(GoldBoxGame game, std::string professio
     return creation->evaluate(draft, rules::NameRequirement::required);
 }
 
+// The permanent stats and rolled hit dice in each native sequel's LoadChar.
+void realms_sequels_keep_permanent_scores_and_rolled_hit_points()
+{
+    using enum GoldBoxGame;
+    using rules::Ability;
+    for (const auto [earlier, sequel] :
+         {std::pair{pool_of_radiance, curse_of_the_azure_bonds},
+          std::pair{curse_of_the_azure_bonds, secret_of_the_silver_blades},
+          std::pair{secret_of_the_silver_blades, pools_of_darkness},
+          std::pair{gateway_to_the_savage_frontier, treasures_of_the_savage_frontier}})
+    {
+        auto source = original_character(earlier, "fighter", "neutral_good", 317);
+        source.original->class_levels = {};
+        source.original->class_levels[2] = source.level = 5;
+        source.original->race = static_cast<int>(original::Race::dwarf);
+        source.original->rolled_hit_points = 30;
+        source.hit_points = 40;
+        std::shared_ptr<const rules::CharacterRules> creation =
+            original::character_rules(original::default_aging, sequel);
+        original::Content content;
+        content.game = sequel;
+        const auto module = original::rules_module(content);
+        const auto reloaded = [&]()
+        {
+            const auto draft = creation->imported_draft(source, 20000);
+            CampaignParty party(original::rules_module(content), creation);
+            const auto id = party.add_pc(Character(*creation, draft.value(), {}));
+            const auto bytes = encode_campaign(party, nullptr, "transfer", sequel);
+            const auto bank = decode_campaign(bytes, *creation, *module, "transfer", nullptr);
+            return std::ranges::find(bank.party.roster, id, &PartyMember::id)->character.sheet();
+        };
+
+        source.base[Ability::constitution] = source.scores[Ability::constitution] = 16;
+        auto fighter = reloaded();
+        check(
+            fighter.original->rolled_hit_points == 30 && fighter.hit_points == 40,
+            "Every Realms sequel copies the level-five fighter's rolled HP apart from maximum HP");
+        if (sequel == curse_of_the_azure_bonds || sequel == secret_of_the_silver_blades)
+        {
+            RandomState random{330};
+            rules::VitalState dead{0, true, {}, {}};
+            module->temple_service(dead, fighter, rules::TempleService::raise_dead, random);
+            const auto changes = module->revival_changes(fighter, rules::Revival::temple);
+            check(module->advance_character(fighter, dead, changes.at(0)) && !dead.dead &&
+                      fighter.scores[Ability::constitution] == 15 && fighter.hit_points == 38,
+                  "The destination temple bases Raise Dead on the fighter's actual rolled HP");
+        }
+
+        source.base[Ability::constitution] = source.scores[Ability::constitution] = 12;
+        rules::VitalState alive{1, false, {}, {}};
+        const auto change = module->revival_changes(source, rules::Revival::spell);
+        check(module->advance_character(source, alive, change.at(0)) &&
+                  source.base[Ability::constitution] == 11,
+              "Raising the source dwarf reduced Constitution below the creation minimum");
+        if (earlier != pool_of_radiance)
+        {
+            source.scores[Ability::constitution] = 13;
+        } // A temporary bonus does not change the base.
+        source.base[Ability::strength] = source.scores[Ability::strength] = 19;
+        const auto imported = reloaded();
+        const bool pool = earlier == pool_of_radiance;
+        check(
+            imported.base[Ability::constitution] == (pool ? 12 : 11) &&
+                imported.scores[Ability::constitution] == imported.base[Ability::constitution] &&
+                imported.base[Ability::strength] ==
+                    (pool || sequel == secret_of_the_silver_blades ? 18 : 19) &&
+                source.base[Ability::strength] == 19 && source.base[Ability::constitution] == 11,
+            "Secret caps only Strength, Pools and Treasures retain the bases, and Pool uses Curse's checks");
+    }
+}
+
+void secret_filters_the_curse_spellbook()
+{
+    using enum GoldBoxGame;
+    auto source = original_character(curse_of_the_azure_bonds, "magic_user", "neutral_good", 419);
+    source.original->class_levels[5] = source.level = 8;
+    source.original->known_spells = {47, 189, 200};
+    source.prepared_spells = {"magic_user:bestow_curse"};
+    std::shared_ptr<const rules::CharacterRules> creation =
+        original::character_rules(original::default_aging, secret_of_the_silver_blades);
+    const auto draft = creation->imported_draft(source, 95000);
+    original::Content content;
+    content.game = secret_of_the_silver_blades;
+    const auto module = original::rules_module(content);
+    CampaignParty party(original::rules_module(content), creation);
+    const auto id = party.add_pc(Character(*creation, draft.value(), {}));
+    const auto bytes = encode_campaign(party, nullptr, "spellbook", secret_of_the_silver_blades);
+    const auto restored = decode_campaign(bytes, *creation, *module, "spellbook", nullptr);
+    const auto &sheet = restored.party.roster.at(0).character.sheet();
+    check(
+        sheet.original->known_spells == std::vector<int>{47, 189} &&
+            sheet.prepared_spells.empty() &&
+            source.original->known_spells == std::vector<int>{47, 189, 200},
+        "Secret keeps Fireball and Remove Curse, dropping only the mage's Bestow Curse from the source book");
+    party.award_experience(1000000, "spellbook-test");
+    party.add_coins(Coin::platinum, 1000);
+    party.train_at_hall_level(id, TrainingHall::magic_users, {"magic_user:bestow_curse"});
+    const auto &book = party.member(id).character.sheet().original->known_spells;
+    check(std::ranges::find(book, 200) != book.end(),
+          "The mage can learn Bestow Curse anew in Secret");
+    source = original_character(curse_of_the_azure_bonds, "cleric", "lawful_good", 419);
+    source.original->class_levels[0] = source.level = 9;
+    source.original->known_spells = {44};
+    const Character priest(*creation, creation->imported_draft(source, 250000).value(), {});
+    const auto &prayers = priest.sheet().original->known_spells;
+    check(std::ranges::find(prayers, 44) != prayers.end(),
+          "The cleric still has the separate Bestow Curse prayer");
+}
+
 // A member's state as a fight left it, with these effects.
 rules::VitalState left_with(const rules::CharacterSheet &sheet,
                             std::vector<original::Effect> effects, bool dead = false)
@@ -4333,6 +4442,8 @@ int main()
         curse_humans_change_class();
         characters_ready_original_gear();
         a_dual_class_keeps_its_earlier_levels();
+        realms_sequels_keep_permanent_scores_and_rolled_hit_points();
+        secret_filters_the_curse_spellbook();
         the_pool_offers_original_characters();
         arrows_spent_leave_the_inventory();
         a_magic_user_memorizes_and_learns();

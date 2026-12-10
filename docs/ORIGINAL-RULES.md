@@ -1422,9 +1422,7 @@ lines in all:
      reckoned with the Constitution it is left with, as the original reckons
      them: at Constitution 14 or more, what its maximum holds above the Hit
      Points its dice rolled (the original's hpRolled, which the sheet keeps
-     from creation, training and drains; a character brought from another
-     game counts its maximum less one level's Constitution bonus, as
-     *Curse*'s ConvertPoolRadPlayer does), divided by a bonus summed over its
+     from creation, training, drains and each Realms sequel transfer), divided by a bonus summed over its
      class levels (a fighter's Constitution above 14 a level, any other
      class's 1 a level at 14 or 15 and 2 above); none at 17 or more for a
      character without fighter levels. The division takes far fewer Hit
