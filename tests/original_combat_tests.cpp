@@ -9860,6 +9860,93 @@ void darkness_clouds_spare_the_poison_proof()
           "A stinking cloud takes only the one not proof against poison");
 }
 
+void later_cloudkill_uses_each_occupant_once()
+{
+    for (const auto game :
+         {GoldBoxGame::pools_of_darkness, GoldBoxGame::treasures_of_the_savage_frontier,
+          GoldBoxGame::dark_queen_of_krynn, GoldBoxGame::unlimited_adventures})
+    {
+        const auto target = [&](int hd, bool proof)
+        {
+            por::CharacterRecord record;
+            record.game = game;
+            record.highest_level_raw = hd;
+            record.target_flags = proof ? 0x10 : 0;
+            auto creature = victim(100);
+            const auto native = original::combatant_from_record(record);
+            creature.traits = native.traits;
+            creature.level = hd;
+            creature.saving_throws[0] = 10;
+            return creature;
+        };
+        std::set<std::pair<int, bool>> saves;
+        for (unsigned seed = 1; seed <= 64 && saves.size() < 4; ++seed)
+        {
+            auto fight =
+                arrange({{"Caster",
+                          rules::Side::party,
+                          {1, 3},
+                          caster(original::ClassSlot::magic_user, 12, {191})},
+                         {"Large", rules::Side::opposition, {3, 3}, target(7, false)},
+                         {"Immune", rules::Side::opposition, {2, 2}, target(4, true)},
+                         {"Five", rules::Side::opposition, {2, 3}, target(5, false)},
+                         {"Six", rules::Side::opposition, {2, 4}, target(6, false)},
+                         {"Outside", rules::Side::opposition, {5, 3}, target(4, false)},
+                         {"Weak", rules::Side::opposition, {3, 2}, target(4, false)},
+                         {"Immune giant", rules::Side::opposition, {4, 2}, target(7, true)}},
+                        seed, {}, 100, game, false, false,
+                        [](rules::Encounter &encounter)
+                        {
+                            encounter.participants[1].footprint = {2, 2};
+                        });
+            auto &session = *fight.session;
+            until_turn_of(session, "Caster");
+            auto forecast = session.area_outlook(id_of(session, "Caster"), 191, {3, 3});
+            check(forecast &&
+                      near(expected_loss(outlook_for(*forecast, id_of(session, "Large"))), 5.5),
+                  "Forecast gives the whole large icon one 1d10 exposure");
+            check(session.submit(*cast_command(session, 191)), "Cloudkill begins");
+            auto aim = aim_at_cell(session, {3, 3});
+            if (!aim)
+            {
+                until_turn_of(session, "Caster");
+                aim = aim_at_cell(session, {3, 3});
+            }
+            check(aim.has_value(), "Cloudkill takes its aim in " + std::string(game_title(game)) +
+                                       " seed " + std::to_string(seed));
+            std::vector<RolledDie> rolls;
+            {
+                DiceTally tally(rolls);
+                check(session.submit(*aim), "The cloud is placed");
+            }
+            const auto state = session.snapshot();
+            const auto damage = std::ranges::find(rolls, 10, &RolledDie::sides);
+            check(damage != rolls.end() && std::ranges::count(rolls, 10, &RolledDie::sides) == 1 &&
+                      view_of(state, "Large").hit_points == 100 - damage->result,
+                  "Four occupied cloud cells cause one exact damage roll");
+            check(view_of(state, "Immune").hit_points == 100 &&
+                      view_of(state, "Immune giant").hit_points == 100 &&
+                      view_of(state, "Outside").hit_points == 100 && view_of(state, "Weak").dead,
+                  "Native poison immunity applies before hit dice or saving throws");
+            std::vector<int> save_rolls;
+            for (const auto &roll : rolls)
+                if (roll.sides == 20)
+                    save_rolls.push_back(roll.result);
+            check(save_rolls.size() >= 2 && view_of(state, "Six").dead == (save_rolls[0] < 10) &&
+                      view_of(state, "Five").dead == (save_rolls[1] < 14),
+                  "Clockwise first exposure gives the southwest six-HD target the first save");
+            for (const auto &[name, hd] : {std::pair{"Five", 5}, std::pair{"Six", 6}})
+                saves.emplace(hd, view_of(state, name).dead);
+            auto restored = fight.module->restore(session.save());
+            const auto wait = session.legal_commands().front();
+            check(restored->submit(wait) == session.submit(wait) &&
+                      restored->save() == session.save(),
+                  "Cloud coverage and subsequent dice survive a mid-cloud save");
+        }
+        check(saves.size() == 4, "Both the five and six HD targets can save or die");
+    }
+}
+
 // Pools of Darkness's Fear (magic.pas, SpellFear) sends one that fails its
 // save running only while the fright lasts, a round a caster level: its
 // EffFear ends the flight as the effect goes (effhndlr.pas). Its dragons'
@@ -12809,6 +12896,7 @@ int main()
         native_knights_can_lead_allied_creatures();
         darkness_ai_shuns_clouds();
         darkness_clouds_spare_the_poison_proof();
+        later_cloudkill_uses_each_occupant_once();
         darkness_beholder_fires_its_rays();
         darkness_fear_ends_with_the_fright();
         std::cout << "Original-rules combat passed.\n";

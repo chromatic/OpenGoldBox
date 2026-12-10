@@ -959,6 +959,12 @@ class Session final : public rules::CombatSession
         return game_of(identity_) == GoldBoxGame::unlimited_adventures;
     }
 
+    [[nodiscard]] bool later_spell_clouds() const
+    {
+        return darkness() || treasures() || kit() ||
+               game_of(identity_) == GoldBoxGame::dark_queen_of_krynn;
+    }
+
     [[nodiscard]] bool darkness() const
     {
         return game_of(identity_) == GoldBoxGame::pools_of_darkness;
