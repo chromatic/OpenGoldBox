@@ -1806,7 +1806,7 @@ void CampaignParty::take_item(MemberId id, const por::Equipment &item)
     editable();
     const auto weight = entry_weight(*rules_, item_definition(*rules_, item),
                                      carried_quantity(*rules_, item), &item);
-    if (carried_weight(id) + weight > carrying_capacity(id) * 100u)
+    if (std::uint64_t{carried_weight(id)} + weight > carrying_capacity(id) * 100u)
     {
         throw std::runtime_error("Too heavy to carry");
     }
@@ -1825,14 +1825,31 @@ void CampaignParty::take_item(MemberId id, const por::Equipment &item)
 unsigned CampaignParty::carried_weight(MemberId id) const
 {
     const auto &m = member(id);
-    unsigned total = 0;
+    std::uint64_t total = 0, readied = 0;
+    bool bag = false;
+    const bool pool = rules_->plays_original_records() &&
+                      original::game_of(rules_->identity()) == GoldBoxGame::pool_of_radiance;
     for (const auto &item : m.character.inventory().items())
     {
         const auto source = m.item_sources.find(item.id);
-        total += entry_weight(*rules_, item.definition_id, item.quantity,
-                              source == m.item_sources.end() ? nullptr : &source->second);
+        const auto weight =
+            entry_weight(*rules_, item.definition_id, item.quantity,
+                         source == m.item_sources.end() ? nullptr : &source->second);
+        total += weight;
+        if (pool && std::ranges::find(m.equipped, item.id) != m.equipped.end())
+        {
+            readied += weight;
+            bag = bag || (source != m.item_sources.end() &&
+                          source->second.stored.name_components[0] == original::holding_word);
+        }
     }
-    return total;
+    if (bag)
+    {
+        // Original records weigh in coins, ten hundredths of a pound each.
+        total = original::bag_of_holding_load(total / 10, readied / 10) * 10;
+    }
+    return static_cast<unsigned>(
+        std::min<std::uint64_t>(total, std::numeric_limits<unsigned>::max()));
 }
 
 unsigned CampaignParty::carrying_capacity(MemberId id) const

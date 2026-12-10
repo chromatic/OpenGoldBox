@@ -526,11 +526,6 @@ const CarriedItem *readied_quarrels(std::span<const CarriedItem> carried,
     return found == carried.end() ? nullptr : &*found;
 }
 
-// Name word 186 is "Holding": a readied bag of holding carries 5,000 coins'
-// weight for nothing (charhlp.pas, RecalcStats).
-constexpr std::uint8_t holding_word = 186;
-constexpr int bag_of_holding_weight = 5000;
-
 // The coins' weight of every item carried and every coin.
 int load_of(const por::CharacterRecord &record, std::span<const CarriedItem> carried)
 {
@@ -552,8 +547,7 @@ int load_of(const por::CharacterRecord &record, std::span<const CarriedItem> car
     }
     if (bag)
     {
-        load =
-            std::max(load < bag_of_holding_weight ? 0 : load - bag_of_holding_weight, readied_load);
+        load = static_cast<int>(bag_of_holding_load(load, readied_load));
     }
     return load;
 }

@@ -600,6 +600,15 @@ struct CasterSlots
 [[nodiscard]] int strength_damage_bonus(int strength, int exceptional_strength) noexcept;
 // How many coins' weight Strength lets a creature carry before it slows
 // (charhlp.pas, WeightAllowance); below zero for a weak one.
+// Pool, charhlp.pas: the first name word identifies a Bag of Holding.
+inline constexpr std::uint8_t holding_word = 186;
+
+[[nodiscard]] constexpr std::uint64_t bag_of_holding_load(std::uint64_t total,
+                                                          std::uint64_t readied) noexcept
+{
+    constexpr std::uint64_t allowance = 5000; // native coins of weight
+    return total > readied + allowance ? total - allowance : readied;
+}
 [[nodiscard]] int weight_allowance(int strength, int exceptional_strength) noexcept;
 // A creature's movement under this load, in coins' weight: up to 512 over its
 // allowance changes nothing, then 9, 6 to 1,024 over and 3 beyond. A load only
