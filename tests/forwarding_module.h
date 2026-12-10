@@ -661,21 +661,21 @@ class ForwardingModule : public rules::RulesModule, public rules::RestResourceRu
         return rules_->saving_throw_bonus(sheet, gear, ability);
     }
 
-    void use_original_scroll(const rules::CharacterSheet &user, rules::VitalState &user_state,
+    bool use_original_scroll(const rules::CharacterSheet &user, rules::VitalState &user_state,
                              const rules::CharacterSheet &target, rules::VitalState &target_state,
                              std::string_view scroll, std::string_view action,
-                             RandomState &random_state) const override
+                             RandomState &random_state, bool underwater = false) const override
     {
-        rules_->use_original_scroll(user, user_state, target, target_state, scroll, action,
-                                    random_state);
+        return rules_->use_original_scroll(user, user_state, target, target_state, scroll, action,
+                                           random_state, underwater);
     }
 
-    void use_original_party_scroll(const rules::CharacterSheet &user, rules::VitalState &user_state,
+    bool use_original_party_scroll(const rules::CharacterSheet &user, rules::VitalState &user_state,
                                    std::span<rules::CampTarget> party, std::string_view scroll,
                                    std::string_view action,
                                    RandomState &random_state) const override
     {
-        rules_->use_original_party_scroll(user, user_state, party, scroll, action, random_state);
+        return rules_->use_original_party_scroll(user, user_state, party, scroll, action, random_state);
     }
 
     int friends_bonus(const rules::CharacterSheet &sheet, const rules::VitalState &state) const override
@@ -683,16 +683,18 @@ class ForwardingModule : public rules::RulesModule, public rules::RestResourceRu
         return rules_->friends_bonus(sheet, state);
     }
     rules::CampSpellOutcome camp_spell_outcome(const rules::CharacterSheet &caster,
-                                               std::string_view action) const override
+                                               std::string_view action,
+                                               const rules::VitalState &state = {}) const override
     {
-        return rules_->camp_spell_outcome(caster, action);
+        return rules_->camp_spell_outcome(caster, action, state);
     }
 
     std::vector<rules::ScrollCopy> scroll_copies(const rules::CharacterSheet &sheet,
                                                  const rules::VitalState &state,
-                                                 std::string_view scroll) const override
+                                                 std::string_view scroll,
+                                                 std::optional<unsigned> bundle_name_flags = {}) const override
     {
-        return rules_->scroll_copies(sheet, state, scroll);
+        return rules_->scroll_copies(sheet, state, scroll, bundle_name_flags);
     }
 
     std::chrono::minutes copying_time(unsigned level) const override
