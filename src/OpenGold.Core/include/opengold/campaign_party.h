@@ -502,10 +502,12 @@ class CampaignParty
     // member, or only `only`, gains `amount` divided among its own classes,
     // with no bonus for its prime scores.
     void grant_script_experience(unsigned amount, MemberId only = {});
+    void grant_script_experience(unsigned amount, std::span<const MemberId> recipients);
     // A member's share of a fight's experience as its rules give it (the
     // original's bonus for prime scores, divided among its classes);
     // nothing for a dead member.
     void grant_experience_share(unsigned amount, MemberId id);
+    void grant_experience_shares(unsigned amount, std::span<const MemberId> recipients);
     // The first member who can cast this spell out of a fight casts it (a
     // script's SPELL); or only `only`, when a script chose the caster.
     // None when the chosen member (or the party) cannot cast it.

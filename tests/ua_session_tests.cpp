@@ -355,6 +355,10 @@ std::filesystem::path build_test_design(const std::filesystem::path &kit,
     const auto trap_hidden = hall.text("THE GLYPH IS HIDDEN.");
     hall.event(34, {2, 12 << 3, 0, 35, 0, 0, 0, 0, low(trap_seen), high(trap_seen)}, {{14, 9}});
     hall.event(35, {2, 13 << 3, 0, 0, 0, 0, 0, 0, low(trap_hidden), high(trap_hidden)});
+
+    hall.event(27, {26, 0, 0, 0, 0, 0, 0, 0, 101}, {{14, 12}});
+    hall.event(28, {26, 0, 0, 0, 0, 0, 0, 4, 101}, {{14, 11}});
+    hall.event(29, {3, 0, 0, 0, 100}, {{14, 10}});
     write(folder / "GEO005.DAT", hall.finish());
 
     AreaBuilder cellar(*blank);
@@ -601,7 +605,8 @@ void rest(opengold::CampaignParty &party)
 // computer's.
 opengold::rules::Snapshot fight(const opengold::CampaignEncounter &encounter,
                                 const std::shared_ptr<opengold::CampaignParty> &party,
-                                const opengold::original::Content &content, int commands = 3000)
+                                const opengold::original::Content &content, int commands = 3000,
+                                opengold::MemberId escapee = {})
 {
     opengold::CombatDemo combat(opengold::original::rules_module(content));
     combat.campaign_party(party);
@@ -616,6 +621,15 @@ opengold::rules::Snapshot fight(const opengold::CampaignEncounter &encounter,
                                              &opengold::rules::CombatantView::id);
         const bool member =
             actor != snapshot.combatants.end() && actor->side == opengold::rules::Side::party;
+        if (escapee && snapshot.actor == escapee)
+        {
+            const auto legal = state.legal_commands();
+            const auto leave = std::ranges::find(legal, "flee", &opengold::rules::Command::verb);
+            if (leave != legal.end() && combat.submit(*leave))
+            {
+                continue;
+            }
+        }
         const auto chosen =
             member ? opengold::choose_quick_command(state, false, opengold::Searching::everyone)
                    : opengold::choose_demo_command(state, opengold::Searching::everyone);
@@ -1847,6 +1861,104 @@ void the_kits_fights_end_as_the_kit_ends_them(const std::filesystem::path &kit)
     session.campaign_party(party);
     Player player{session, party, content};
     player.play();
+
+    {
+        auto events = ua::UaSession::start(files);
+        auto heroes = new_party(content, {"fighter", "fighter_magic_user", "fighter", "fighter"},
+                                {}, {"human", "elf", "human", "human"});
+        events.campaign_party(heroes);
+        Player{events, heroes, content}.play();
+        auto state = heroes->state();
+        const auto slots = state.slots;
+        const auto before = [&](unsigned n) { return state.roster[n].experience; };
+        state.roster[2].vitals.hit_points = 0;
+        state.roster[3].vitals.hit_points = 0;
+        state.roster[3].vitals.description = std::string(opengold::original::stoned_description);
+        heroes->restore(state);
+        events.place(5, 14, 12, MapDirection::east);
+        events.look();
+        check(heroes->member(slots[0]).experience == before(0) + 101 &&
+                  heroes->member(slots[1]).experience == before(1) + 50 &&
+                  heroes->member(slots[2]).experience == before(2) &&
+                  heroes->member(slots[3]).experience == before(3),
+              "A Gain Experience event rewards active members, divided by each member's class count");
+        heroes->select(opengold::PartySlot{2});
+        events.place(5, 14, 11, MapDirection::east);
+        events.look();
+        check(heroes->member(slots[2]).experience == before(2),
+              "Choosing an unconscious hero cannot award scripted experience");
+        events.place(5, 14, 10, MapDirection::east);
+        events.look();
+        const auto xp = heroes->member(slots[0]).experience;
+        const auto share = heroes->rule_module().experience_share(heroes->member(slots[0]).character.sheet(), 100);
+        check(xp == before(0) + 101 + share && heroes->member(slots[3]).experience == before(3),
+              "A standalone 100-platinum pile pays its two active recipients before collection");
+        choose_choice(events, "Exit");
+        choose_choice(events, "No");
+        check(heroes->member(slots[0]).experience == xp, "Leaving the pile neither revokes nor doubles XP");
+    }
+
+    {
+        auto battle = ua::UaSession::start(files);
+        auto heroes = new_party(content, {"fighter", "fighter"});
+        battle.campaign_party(heroes);
+        Player{battle, heroes, content}.play();
+        battle.place(5, 8, 2, MapDirection::east);
+        battle.look();
+        while (battle.snapshot().phase == TourPhase::awaiting_continue)
+        {
+            check(battle.continue_dialogue(battle.snapshot().continue_ticket), "Read the kobold encounter");
+        }
+        auto encounter = battle.pending_encounter().value();
+        // Put the fugitive at the edge so its first turn can step off the field.
+        encounter.field.geometry = {8, 8, std::vector<opengold::rules::Terrain>(64, opengold::rules::Terrain::open)};
+        encounter.field.tiles.assign(64, 0);
+        encounter.positions = {{0, 0}, {3, 4}, {5, 3}, {5, 4}, {5, 5}};
+        const auto runner = heroes->state().slots[0], fighter = heroes->state().slots[1];
+        const auto before_runner = heroes->member(runner).experience;
+        const auto before_fighter = heroes->member(fighter).experience;
+        const auto won = fight(encounter, heroes, content, 3000, runner);
+        const auto fled = std::ranges::find(won.combatants, runner, &opengold::rules::CombatantView::id);
+        check(won.outcome == opengold::rules::Outcome::victory && fled != won.combatants.end() && fled->fled,
+              "One fighter escapes and the other wins the native kobold encounter");
+        const auto kobold = *ua::decode_monster(*files.data("MONST", 1));
+        const unsigned total = 3 * (record_word(kobold, 0x54) + record_word(kobold, 0x4C) * 2 +
+                                     record_word(kobold, 0x4E) * 250 + record_word(kobold, 0x50) * 2200);
+        check(battle.resolve_combat(won) && heroes->member(runner).experience == before_runner &&
+                  heroes->member(fighter).experience == before_fighter +
+                      heroes->rule_module().experience_share(heroes->member(fighter).character.sheet(), total),
+              "Only the remaining fighter shares the victory and its treasure");
+    }
+
+    for (const bool lethal : {true, false})
+    {
+        auto retreat = ua::UaSession::start(files);
+        auto heroes = new_party(content, {"fighter", "fighter", "fighter", "fighter"});
+        retreat.campaign_party(heroes);
+        Player{retreat, heroes, content}.play();
+        const auto slots = heroes->state().slots;
+        const auto start_xp = heroes->member(slots[0]).experience;
+        heroes->make_leader(slots[2]);
+        heroes->select(opengold::PartySlot{1});
+        retreat.place(5, 11, lethal ? 5 : 7, MapDirection::north);
+        retreat.look();
+        while (retreat.snapshot().phase == TourPhase::awaiting_continue)
+        {
+            check(retreat.continue_dialogue(retreat.snapshot().continue_ticket), "Read the combat event");
+        }
+        opengold::rules::Snapshot result;
+        result.outcome = opengold::rules::Outcome::fled;
+        result.combatants = {{.id = slots[0], .fled = true}, {.id = slots[1]}, {.id = slots[2], .dead = true}};
+        check(retreat.resolve_combat(result), "The escape resolves");
+        const auto &remaining = heroes->state().roster;
+        check(remaining.size() == 2 && remaining[0].id == slots[0] && remaining[1].id == slots[3] &&
+                  heroes->selected() == slots[0] && heroes->leader() == slots[0] &&
+                  heroes->member(slots[0]).experience == start_xp,
+              "Escape preserves the fugitive and undeployed reserve and abandons both casualties");
+        const auto saved = retreat.saved_state();
+        check(ua::UaSession::resume(files, saved).saved_state() == saved,
+              "The settled escape is saveable");
+    }
 
     // The kobolds' experience and their money's worth (2 a platinum, 250 a
     // gem, 2,200 a jewel), shared among the members standing; a fighter of

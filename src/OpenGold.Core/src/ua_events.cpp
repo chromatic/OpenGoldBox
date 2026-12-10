@@ -573,6 +573,7 @@ void UaSession::treasure_event(const EventRecord &event, bool now)
     if (now)
     {
         looking_ = false;
+        award_treasure_experience(0, active_members());
         offer_treasure();
     }
 }
@@ -794,8 +795,12 @@ void UaSession::experience_event(const EventRecord &event)
                             return;
                         }
                         const bool everyone = !(event[7] & 4);
-                        party_->grant_script_experience(long_at(event, 8),
-                                                        everyone ? MemberId{} : party_->selected());
+                        auto recipients = active_members();
+                        if (!everyone)
+                        {
+                            std::erase_if(recipients, [this](MemberId id) { return id != party_->selected(); });
+                        }
+                        party_->grant_script_experience(long_at(event, 8), recipients);
                     });
 }
 

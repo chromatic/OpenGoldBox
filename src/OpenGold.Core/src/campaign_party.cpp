@@ -2344,11 +2344,17 @@ void CampaignParty::award_experience(unsigned amount, std::string reward_id, Mem
 
 void CampaignParty::grant_script_experience(unsigned amount, MemberId only)
 {
+    grant_script_experience(amount, only ? std::span<const MemberId>(&only, 1)
+                                         : std::span<const MemberId>(state_.slots));
+}
+
+void CampaignParty::grant_script_experience(unsigned amount, std::span<const MemberId> recipients)
+{
     editable();
     auto next = state_;
     for (auto id : next.slots)
     {
-        if (!id || (only && id != only))
+        if (!id || std::ranges::find(recipients, id) == recipients.end())
         {
             continue;
         }
@@ -2376,19 +2382,27 @@ void CampaignParty::grant_script_experience(unsigned amount, MemberId only)
 
 void CampaignParty::grant_experience_share(unsigned amount, MemberId id)
 {
+    grant_experience_shares(amount, {&id, 1});
+}
+
+void CampaignParty::grant_experience_shares(unsigned amount, std::span<const MemberId> recipients)
+{
     editable();
     auto next = state_;
-    auto &member = member_in(next, id);
-    if (!rules_->receives_experience(member.character.sheet(), member.vitals))
+    for (const auto id : recipients)
     {
-        return;
+        auto &member = member_in(next, id);
+        if (!rules_->receives_experience(member.character.sheet(), member.vitals))
+        {
+            continue;
+        }
+        const auto share = rules_->experience_share(member.character.sheet(), amount);
+        if (share > std::numeric_limits<unsigned>::max() - member.experience)
+        {
+            throw std::runtime_error("Experience overflow");
+        }
+        member.experience += share;
     }
-    const auto share = rules_->experience_share(member.character.sheet(), amount);
-    if (share > std::numeric_limits<unsigned>::max() - member.experience)
-    {
-        throw std::runtime_error("Experience overflow");
-    }
-    member.experience += share;
     state_ = std::move(next);
 }
 
