@@ -12049,6 +12049,11 @@ msgstr "Vendre pour {platinum} pp"
 
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
+msgid "Sell for {platinum} steel"
+msgstr "Vendre pour {platinum} pièces d’acier"
+
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Sell {item} for {price} platinum?"
 msgstr "Vendre {item} pour {price} pièces de platine ?"
 
@@ -12462,6 +12467,11 @@ msgstr "Système solaire  /  {place}"
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Sold for {platinum} pp."
 msgstr "Vendu pour {platinum} pièces de platine."
+
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
+msgid "Sold for {platinum} steel."
+msgstr "Vendu pour {platinum} pièces d’acier."
 
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
@@ -13705,6 +13715,16 @@ msgstr "La gemme est estimée à {value} po."
 msgid "The gem is valued at {value} platinum."
 msgstr "La gemme est estimée à {value} pièces de platine."
 
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
+msgid "The gem is valued at {value} pp."
+msgstr "La gemme est estimée à {value} pp."
+
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
+msgid "The gem is valued at {value} steel."
+msgstr "La gemme est estimée à {value} pièces d’acier."
+
 #: src/OpenGold.Rules.Srd5/src/session_zones.cpp:1642
 msgid "The ground shakes."
 msgstr "Le sol tremble."
@@ -13741,6 +13761,16 @@ msgstr "Le bijou est estimé à {value} pièces de platine."
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "The jewelry is valued at {value} gp."
 msgstr "Le bijou est estimé à {value} po."
+
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
+msgid "The jewelry is valued at {value} pp."
+msgstr "Le bijou est estimé à {value} pp."
+
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
+msgid "The jewelry is valued at {value} steel."
+msgstr "Le bijou est estimé à {value} pièces d’acier."
 
 #: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:1813
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.

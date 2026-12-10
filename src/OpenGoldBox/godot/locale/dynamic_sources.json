@@ -2100,5 +2100,11 @@
   "No injuries were successfully treated.",
   "Healing completed.",
   "Confirm curing a healthy target",
-  "The spell has no effect on {name}."
+  "The spell has no effect on {name}.",
+  "The gem is valued at {value} steel.",
+  "The jewelry is valued at {value} steel.",
+  "The gem is valued at {value} pp.",
+  "The jewelry is valued at {value} pp.",
+  "Sell for {platinum} steel",
+  "Sold for {platinum} steel."
 ]

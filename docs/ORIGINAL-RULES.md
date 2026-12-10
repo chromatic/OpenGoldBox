@@ -584,6 +584,15 @@ reconstruction), with these differences (2026-11-14):
   of that in platinum, the remainder lost; kept, it is an item of type 70
   worth that value (2026-12-02). The original appraises the current
   character's own gems; OpenGoldBox's party keeps one purse, so the purse's.
+  Pool and Curse use those same rolls, payouts and item words. Secret uses
+  half the gem values and jewelry die ranges, quotes gold and pays one platinum
+  per five gold. Pools of Darkness and Treasures quote and pay the smaller
+  table directly in platinum. All three Krynn campaigns quote and pay steel.
+  These six use kept-item type 47, with name word 122 for gems or 123 for jewelry.
+  Dark Queen stores twice the quoted value on the kept item. Earlier titles use
+  the value as quoted. Pool, Curse, Secret, Gateway, Champions and Death Knights
+  also offer appraisal at temples. A full pack or an overloaded member may
+  sell the appraised piece.
 - **FIND ITEM and DESTROY ITEMS** match the item type (0 for any) and the
   three name words; DESTROY ITEMS removes only the first match in the party
   (`eclvm.pas`, EclFindMatchingItem, EclTakeItem) (2026-12-02).

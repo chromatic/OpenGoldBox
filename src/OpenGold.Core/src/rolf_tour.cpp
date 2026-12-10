@@ -426,6 +426,7 @@ RolfTourSession RolfTourSession::load(const std::filesystem::path &directory,
     town->treasure = files.item_lists("ITEM3.DAX");
 
     town->item_templates = *templates;
+    town->item_words = item_words;
     town->monsters = std::move(monsters);
     town->sprite_archive = std::move(bytes);
     const auto pictures = [&](const char *name, auto &destination)

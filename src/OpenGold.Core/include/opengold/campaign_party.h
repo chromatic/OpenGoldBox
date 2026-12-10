@@ -500,11 +500,8 @@ class CampaignParty
     [[nodiscard]] std::uint32_t take_banked_steel();
     // Money a joining character brings; throws if the party purse cannot hold it.
     void add_coins(Coin coin, std::uint32_t count);
-    // Gateway's Appraise (money.pas, AppraiseMenu): one of the purse's gems,
-    // or pieces of jewelry, leaves it, and its value in gold is rolled on the
-    // party's dice: a gem's on a d100 at 10 to 5,000, a piece of jewelry's at
-    // 100 to 11,999. Throws when the purse holds none.
-    [[nodiscard]] unsigned appraise_gem(Coin kind);
+    // Consume one unappraised gem or jewel and roll its value in the game's appraisal currency.
+    [[nodiscard]] unsigned appraise_gem(Coin kind, GoldBoxGame game);
     // Each living member gains `amount`, or only `only` when it is given (a
     // duel's champion, as the original's other members stand aside).
     void award_experience(unsigned amount, std::string reward_id, MemberId only = {});
