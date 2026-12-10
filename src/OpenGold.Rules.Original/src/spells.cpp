@@ -245,7 +245,7 @@ constexpr std::array<NumberedSpell, 18> darkness_spells{{
 // 10' Radius aimed beside the caster and reaching 6 squares around.
 constexpr std::array<NumberedSpell, 4> gateway_rows{{
     {35, {"Strength", SpellClass::magic_user, 2, 0, 0, 0, 60, 0, 2, 0, 4, 38, 2, 10, 0, false, 0}},
-    {42, {"Prayer", SpellClass::cleric, 3, 0, 0, 0, 1, 3, 1, 0, 4, 49, 2, 6, 6, false, 0}},
+    {42, {"Prayer", SpellClass::cleric, 3, 0, 0, 0, 1, 3, 4, 0, 4, 49, 2, 6, 6, false, 0}},
     {45, {"Blink", SpellClass::magic_user, 3, 0, 0, 0, 1, 0, 1, 0, 4, 37, 2, 1, 2, false, 0}},
     {50,
      {"Invisibility, 10' Radius", SpellClass::magic_user, 3, 1, 0, 0, 0, 14, 4, 0, 4, 25, 2, 3, 1,
@@ -817,6 +817,10 @@ const Spell *spell(int number, GoldBoxGame game) noexcept
                 row.range_per_level = change.range_per_level;
                 row.minutes_fixed = change.minutes_fixed;
                 row.minutes_per_level = change.minutes_per_level;
+                if (change.number == 42)
+                {
+                    row.camp_target = 4;
+                }
                 row.save_result = change.save_result;
                 row.when = change.when;
                 row.ai_priority = change.ai_priority;
@@ -880,6 +884,16 @@ const Spell *spell(int number, GoldBoxGame game) noexcept
                 return &entry.spell;
             }
         }
+    }
+    if (number == 42 && game != GoldBoxGame::pool_of_radiance && !is_buck_rogers(game))
+    {
+        static const Spell party_prayer = []
+        {
+            auto row = *spell(42);
+            row.camp_target = 4;
+            return row;
+        }();
+        return &party_prayer;
     }
     return spell(number);
 }
