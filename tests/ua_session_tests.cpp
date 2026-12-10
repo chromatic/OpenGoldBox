@@ -2813,12 +2813,23 @@ void the_kits_monsters_and_events_play_as_the_kit_has_them(const std::filesystem
     };
     const auto goblin = numbers(2), ogre = numbers(8);
     const auto ranger_foe = opengold::original::trait::ranger_foe;
-    check(goblin.kin == (kin::dwarf_foe | kin::gnome_foe) && goblin.traits == ranger_foe,
+    const auto spell_traits = [&](unsigned number)
+    {
+        const auto monster = *ua::decode_monster(*files.data("MONST", number));
+        namespace trait = opengold::original::trait;
+        const auto type = monster.raw[0xBF], immunity = monster.raw[0xC0];
+        return (type & 2 ? trait::mammal : 0) | (type & 0x40 ? trait::hold_animal : 0) |
+               (immunity & 2 ? trait::mind_spell_target : 0) |
+               (immunity & 8 ? trait::immune_to_death_magic : 0);
+    };
+    check(goblin.kin == (kin::dwarf_foe | kin::gnome_foe) &&
+              goblin.traits == (ranger_foe | spell_traits(2)),
           "The kit's goblin is a dwarf's foe, a gnome's and a ranger's");
-    check(ogre.kin == (kin::giant | kin::bugbear) &&
-              ogre.traits == (ranger_foe | opengold::original::trait::giant_bane |
-                             opengold::original::trait::animal_invisibility_mask),
-          "The kit's ogre retains its combat traits and the native type mask tested by Invisibility to Animals");
+    check(
+        ogre.kin == (kin::giant | kin::bugbear) &&
+            ogre.traits == (ranger_foe | spell_traits(8) | opengold::original::trait::giant_bane |
+                            opengold::original::trait::animal_invisibility_mask),
+        "The kit's ogre retains its combat traits and the native type mask tested by Invisibility to Animals");
     // The black pudding and the gorgon against the party, in the game's fight.
     const auto content = ua::load_design_content(files);
     const auto against = [&](unsigned number, const std::string &name, int commands)

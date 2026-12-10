@@ -2514,7 +2514,7 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
                 treasures() ? f.numbers.race == 0 &&
                                   ((f.numbers.traits & trait::person) == 0 || f.numbers.large)
                             : f.numbers.creature_type > 1 || f.numbers.large;
-            if (!secret_engine() && !champions() && refused)
+            if (!secret_engine() && !champions() && !kit() && refused)
             {
                 log({"{name} is unaffected.", {{"name", f.name}}});
                 continue;
@@ -3064,7 +3064,8 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
                 log({"{name} is unaffected.", {{"name", target.name}}});
                 continue;
             }
-            if (!saving_throw(target, 4, 0, &caster))
+            if (!saving_throw(target, 4, 0, &caster) &&
+                (target.numbers.traits & trait::immune_to_death_magic) == 0)
             {
                 log({"{name} is slain.", {{"name", target.name}}});
                 kill(target);
@@ -3935,6 +3936,10 @@ void Session::cast_generic(Fighter &caster, int number, int level,
         {
             saved = true;
         }
+        if (number == 308 && (darkness() || treasures() || kit() ||
+                              game_of(identity_) == GoldBoxGame::dark_queen_of_krynn))
+            saved = saved || (target.numbers.traits & trait::hold_animal) == 0 ||
+                    (treasures() && (target.numbers.traits & trait::person) == 0);
         if (known.range_fixed == 255)
         {
             const int natural = roll(20);
@@ -4012,6 +4017,12 @@ bool Session::refuses_spell(const Fighter &target, int number) const
 {
     constexpr int charm_person = 10, slay_living = 176, charm_person_or_mammal = 296,
                   death_spell = 310;
+    const bool native_vga = kit() || game_of(identity_) == GoldBoxGame::dark_queen_of_krynn;
+    if (native_vga && (number == charm_person || number == charm_person_or_mammal))
+        return (number == charm_person && target.numbers.large) ||
+               (target.numbers.race == 0 && (target.numbers.traits & trait::mammal) == 0);
+    if (number == death_spell && (target.numbers.traits & trait::immune_to_death_magic) != 0)
+        return true;
     if (champions() && (number == charm_person || number == 506))
     {
         // The native person flag admits humanoid monsters; draconians and
@@ -4042,6 +4053,7 @@ bool Session::refuses_spell(const Fighter &target, int number) const
     case charm_person_or_mammal:
         return monster && (traits & trait::mammal) == 0;
     case slay_living:
+        return secret() && (traits & trait::unliving) != 0;
     case death_spell:
         return (traits & trait::unliving) != 0;
     default:
@@ -4586,7 +4598,10 @@ Session::mass_charm_takes(const Fighter &caster, int level,
         const auto &target = *find(id);
         const bool person =
             target.numbers.race != 0 || (target.numbers.traits & trait::person) != 0;
-        if ((darkness() && !person) || target.numbers.large || target.side == caster.side)
+        const bool native_vga = kit() || game_of(identity_) == GoldBoxGame::dark_queen_of_krynn;
+        const bool refused = native_vga ? (target.numbers.traits & trait::mind_spell_target) == 0
+                                        : ((darkness() && !person) || target.numbers.large);
+        if (refused || target.side == caster.side)
         {
             takes.emplace_back(id, MassCharmTake::unaffected);
             continue;
