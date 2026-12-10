@@ -89,6 +89,12 @@ struct TourAccess
         town.vga_.vga_play_sound(town, sound);
     }
 
+    static void offer_shop_stock(por::RolfTourSession &town, std::vector<por::Equipment> stock)
+    {
+        town.shop_service_.shop_stock() = std::move(stock);
+        town.shop_service_.enter_shop(town, 0, {});
+    }
+
     // Present a known item through the normal treasure-pile transaction.
     static void offer_loot(por::RolfTourSession &town, por::PendingLoot loot)
     {

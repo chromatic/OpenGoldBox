@@ -121,7 +121,7 @@ bool TreasureService::take_treasure(TownServiceHost &host, std::uint64_t ticket,
     const auto before = host.held_items();
     try
     {
-        campaign->take_item(taker, treasure_pile_[item]);
+        campaign->take_item(taker, treasure_pile_[item], ItemAcquisition::shop_or_loot);
     }
     catch (const std::exception &e)
     {
