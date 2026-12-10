@@ -1,5 +1,6 @@
 #include "dark_queen_progression.h"
 #include "dark_queen_rules.h"
+#include "opengold/dice.h"
 #include "installed_games.h"
 #include "opengold/campaign_save.h"
 #include "opengold/campaign_session.h"
@@ -176,6 +177,93 @@ void native_progression_and_spells_use_dark_queen_rules()
               native_spell(501, game) == 57 && !canonical_spell(65, game) &&
               spell(324, game)->level == 9 && spell(501, game)->level == 0,
           "Native deity gifts, empty rows and ninth-level spells retain their identities");
+}
+
+void cleric_creation_uses_one_die_per_roll()
+{
+    using namespace opengold;
+    using namespace original;
+    for (const auto deity : {1, 6})
+    {
+        for (const auto profession : {Profession::cleric, Profession::cleric_fighter})
+        {
+            RandomState random{79};
+            std::vector<RolledDie> dice;
+            RolledCharacter rolled;
+            {
+                DiceTally tally(dice);
+                rolled = roll_character(Race::krynn_half_elf, profession, game, 0, random,
+                                        {deity, 0, 0});
+            }
+            const auto percentile = std::ranges::find(dice, 100, &RolledDie::sides);
+            check(percentile != dice.end(),
+                  "The native creation roll contains exceptional Strength");
+            const auto hits = std::span{dice}.subspan(percentile - dice.begin() + 1);
+            const int classes = profession == Profession::cleric ? 1 : 2;
+            check(hits.size() == static_cast<std::size_t>(2 * classes) && hits[0].sides == 8 &&
+                      hits[1].sides == 8 &&
+                      rolled.first_level_hit_dice[0] == std::max(hits[0].result, hits[1].result),
+                  "Dark Queen takes the better of two single cleric d8 rolls for either deity");
+            int total = rolled.first_level_hit_dice[0];
+            if (classes == 2)
+            {
+                check(hits[2].sides == 10 && hits[3].sides == 10,
+                      "The second class rolls its own fighter d10 twice");
+                total += std::max(hits[2].result, hits[3].result);
+            }
+            for (const int constitution : {10, 16})
+            {
+                const int expected = total / classes + (constitution == 16 ? 2 : 0);
+                check(first_level_hit_points(profession, rolled, constitution, game,
+                                             {deity, 0, 0}) == expected,
+                      "The original divides the dice and Constitution bonuses separately");
+            }
+        }
+    }
+    RolledCharacter first;
+    first.first_level_hit_dice[0] = 7;
+    for (const auto title : {GoldBoxGame::champions_of_krynn, GoldBoxGame::death_knights_of_krynn})
+    {
+        bool over_eight = false;
+        for (unsigned seed = 0; seed < 12; ++seed)
+        {
+            RandomState random{seed};
+            over_eight |=
+                roll_character(Race::krynn_human, Profession::cleric, title, 0, random, {1, 0, 0})
+                    .first_level_hit_dice[0] > 8;
+        }
+        check(over_eight &&
+                  first_level_hit_points(Profession::cleric, first, 16, title, {1, 0, 0}) == 11 &&
+                  first_level_hit_points(Profession::cleric, first, 16, title, {6, 0, 0}) == 9,
+              "Earlier Krynn games retain the extra good cleric die and Constitution bonus");
+    }
+
+    const auto creation = character_rules(Aging::original, game);
+    rules::CharacterDraft draft;
+    draft.name = "First die";
+    draft.race = "krynn_human";
+    draft.gender = "male";
+    draft.character_class = "cleric";
+    draft.background = "mishakal";
+    draft.alignment = "lawful_good";
+    RandomState random{73};
+    creation->roll_in_place(draft, random);
+    const rules::AbilityArray<int> scores{16, 16, 16, 16, 16, 16};
+    creation->set_rolled_scores(draft, scores);
+    const auto current = creation->evaluate(draft, rules::NameRequirement::required);
+    check(draft.rules_data.starts_with("2 ") && current.level > 2 &&
+              current.base[rules::Ability::constitution] == 16,
+          "A new Dark Queen roll carries its own format through automatic training");
+    draft.rules_data[0] = '1';
+    const auto historical = creation->evaluate(draft, rules::NameRequirement::required);
+    check(historical.hit_points == current.hit_points + 2 && historical.level == current.level &&
+              historical.original->rolled_hit_points == current.original->rolled_hit_points,
+          "A released roll preserves its first-level Constitution award and later training");
+    ClassLevels levels{};
+    levels[0] = 2;
+    check(training_hit_points(Profession::cleric, 6, 16, game, levels,
+                              std::array{ClassSlot::cleric}) == 8,
+          "A later cleric training awards one die and one Constitution bonus");
 }
 
 void every_native_creation_choice_produces_a_live_profile()
@@ -2651,6 +2739,7 @@ int main()
                   static_cast<unsigned>(opengold::GoldBoxGame::death_knights_of_krynn) == 8,
               "Append Dark Queen without renumbering released game identities");
         native_progression_and_spells_use_dark_queen_rules();
+        cleric_creation_uses_one_die_per_roll();
         native_constitution_raises_the_death_save();
         every_native_creation_choice_produces_a_live_profile();
         native_knight_petitions_apply_every_required_level_loss();
