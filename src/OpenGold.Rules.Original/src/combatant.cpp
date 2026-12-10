@@ -1070,7 +1070,37 @@ int treasures_canonical_effect(int code) noexcept
     return code > 127 ? code + vga_effect_offset : darkness_canonical_effect(code);
 }
 
+int effect_level_bits(GoldBoxGame game) noexcept
+{
+    return vga_engine(game) || game == GoldBoxGame::unlimited_adventures ? 5 : 4;
+}
 } // namespace
+
+int mirror_image_strength(GoldBoxGame game, int count, int caster_level) noexcept
+{
+    if (game == GoldBoxGame::pool_of_radiance)
+    {
+        return count;
+    }
+    // The DOS handlers OR the caster level into the count shifted to its native position.
+    return ((count << effect_level_bits(game)) | caster_level) & 255;
+}
+
+int mirror_image_unit(GoldBoxGame game, int strength) noexcept
+{
+    // A newly cast packed spell always has at least one image. Values 1–4
+    // were written by earlier remake builds that stored only the image count.
+    const bool old_count =
+        game != GoldBoxGame::dark_queen_of_krynn && strength >= 1 && strength <= 4;
+    return game == GoldBoxGame::pool_of_radiance || old_count ? 1 : 1 << effect_level_bits(game);
+}
+
+int dispel_percent(GoldBoxGame game, int caster_level, int strength) noexcept
+{
+    const int effect_level = strength & ((1 << effect_level_bits(game)) - 1);
+    const int difference = caster_level - effect_level;
+    return 50 + (difference >= 0 ? 5 : 2) * difference;
+}
 
 int canonical_effect(int code, GoldBoxGame game) noexcept
 {

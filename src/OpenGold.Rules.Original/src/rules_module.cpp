@@ -3437,9 +3437,7 @@ bool listed(std::span<const int> numbers, int number)
 // Pool of Radiance's Spiritual Hammer and Dispel Magic.
 bool effect_spell(int number, GoldBoxGame game)
 {
-    const bool pool_effect = game == GoldBoxGame::pool_of_radiance &&
-                             (number == spiritual_hammer_spell || number == cleric_dispel_magic ||
-                              number == magic_user_dispel_magic);
+    const bool pool_effect = game == GoldBoxGame::pool_of_radiance && number == spiritual_hammer_spell;
     const auto *known = spell(number, game);
     return pool_effect ||
            (known && listed(camp_effect_spells, number) && casts_effect_in_camp(*known, game));

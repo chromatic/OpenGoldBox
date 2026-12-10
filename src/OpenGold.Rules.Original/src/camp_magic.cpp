@@ -329,9 +329,9 @@ void lay_camp_effect(const CharacterSheet &caster, int caster_level, const Chara
                    : number == mirror_image               ? roll_die(random_state, 4)
                                                           : level;
     int code = known.effect;
-    if (number == mirror_image && game_of(caster.identity) == GoldBoxGame::dark_queen_of_krynn)
+    if (number == mirror_image)
     {
-        strength = (strength << 5) | level;
+        strength = mirror_image_strength(game_of(caster.identity), strength, level);
     }
     // Mind Blank lasts a day (magic.pas, CalcSpellDuration). Protection from
     // Fire gives a ranger the druid's protection, which lasts until it has
@@ -362,7 +362,7 @@ void lay_camp_effect(const CharacterSheet &caster, int caster_level, const Chara
 
 // Dispel Magic on a member in camp (magic.pas, SpellDispelMagic): each
 // condition it carries of a strength below 255 has its level in the
-// strength's low 4 bits, and goes on a d100 within 50%, 5% more for each
+// strength's low 4 or 5 bits, and goes on a d100 within 50%, 5% more for each
 // level the caster has above it or 2% less for each below. OpenGoldBox's own
 // markers (a paladin's gifts used, its numbers from 600 on) are no effects
 // of the original's and stay.
@@ -376,12 +376,6 @@ void dispel_in_camp(int caster_level, const CharacterSheet &target, VitalState &
         return lasting_condition(e, game) && e.strength < 255 && e.code != laid_on_hands &&
                e.code != cured_this_week && e.code < first_marker;
     };
-    const auto chance = [caster_level](const Effect &e)
-    {
-        const int effect_level = e.strength & 0x0F;
-        return caster_level >= effect_level ? 50 + 5 * (caster_level - effect_level)
-                                            : 50 - 2 * (effect_level - caster_level);
-    };
     change_conditions(target, state,
                       [&](std::vector<Effect> &effects)
                       {
@@ -389,7 +383,9 @@ void dispel_in_camp(int caster_level, const CharacterSheet &target, VitalState &
                                         [&](const Effect &e)
                                         {
                                             return dispellable(e) &&
-                                                   roll_die(random_state, 100) <= chance(e);
+                                                   roll_die(random_state, 100) <=
+                                                       dispel_percent(game, caster_level,
+                                                                      e.strength);
                                         });
                       });
 }

@@ -1,3 +1,4 @@
+#include "opengold/dice.h"
 #include "opengold/campaign_save.h"
 #include "opengold/character_creator.h"
 #include "opengold/character_pool.h"
@@ -4300,6 +4301,58 @@ void pool_camp_casts_its_own_spells()
           "Dispel Magic in camp takes the member's effects, not OpenGoldBox's markers");
 }
 
+// The native Dispel Magic reads four or five level bits and rolls d100
+// separately for each removable effect on the chosen member.
+void cast_dispel_from_camp()
+{
+    for (const auto game : gold_box_games)
+    {
+        if (is_buck_rogers(game))
+            continue;
+        original::Content content;
+        content.game = game;
+        auto module = original::rules_module(std::move(content));
+        auto patient = original_character(game, "fighter", "lawful_good", 11);
+        for (const std::string klass : {"cleric", "magic_user"})
+        {
+            auto caster = original_character(game, klass, "lawful_good", 73);
+            caster.original->class_levels[klass == "cleric" ? 0 : 5] = 16;
+            caster.original->krynn_moon_phases.fill(3);
+            const auto spell = klass + ":dispel_magic";
+            caster.prepared_spells = {spell};
+            for (const int wanted : {50, 51})
+            {
+                RandomState random;
+                for (std::uint64_t seed = 1;; ++seed)
+                {
+                    random.value = seed;
+                    auto probe = random;
+                    if (roll_die(probe, 100) == wanted)
+                        break;
+                }
+                rules::VitalState own{caster.hit_points, false, {}, {}};
+                auto guard = left_with(patient, {{1, 30, 16 + 64, false}, {17, 20, 255, false}});
+                const auto action = "cast:" + spell;
+                const auto actions = module->camp_actions(caster, own);
+                check(std::ranges::count(actions, action, &rules::CampAction::id) == 1,
+                      "The memorized version appears once in the camp menu");
+                module->use_camp_action(caster, own, patient, guard, action, random);
+                const bool five_bits =
+                    vga_engine(game) || game == GoldBoxGame::unlimited_adventures;
+                check(carries(patient, guard, 1) == (five_bits && wanted > 50) &&
+                          carries(patient, guard, 17),
+                      "Camp Dispel roll " + std::to_string(wanted) + " game " +
+                          std::to_string(static_cast<int>(game)) + " " + klass + " bless " +
+                          std::to_string(carries(patient, guard, 1)) + " shield " +
+                          std::to_string(carries(patient, guard, 17)));
+                const auto after = module->camp_actions(caster, own);
+                check(std::ranges::find(after, action, &rules::CampAction::id) == after.end(),
+                      "Only one prepared Dispel is spent");
+            }
+        }
+    }
+}
+
 // A cleric's and a magic-user's scrolls of the four magic-user and cleric
 // spell types (equip slots 11 and 12).
 std::vector<por::ItemTemplate> scroll_types()
@@ -4470,6 +4523,7 @@ int main()
         a_drain_lasts_beyond_the_fight();
         a_camp_cure_keeps_a_training_since_the_fight();
         darkness_restoration_gives_levels_back();
+        cast_dispel_from_camp();
         pool_camp_casts_its_own_spells();
         pool_scrolls_are_read_in_camp();
         pool_restoration_scroll_gives_a_level_back();
