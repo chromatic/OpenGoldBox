@@ -153,9 +153,11 @@ std::span<const P> dark_queen_professions(Race race)
     return lists[krynn_race_index(race)];
 }
 
-bool dark_queen_alignment_allowed(P profession, Alignment alignment)
+bool dark_queen_alignment_allowed(Race race, P profession, Alignment alignment)
 {
-    const auto base = native_profession(profession) * 11;
+    // create.c: align_base selects the second 17-row class block for either dwarf race.
+    const bool dwarf = race == Race::hill_dwarf || race == Race::mountain_dwarf;
+    const auto base = (native_profession(profession) + (dwarf ? 17 : 0)) * 11;
     for (int at = 1; at <= data::class_aligns.at(base); ++at)
     {
         if (data::class_aligns.at(base + at) == static_cast<int>(alignment))

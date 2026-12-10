@@ -15,7 +15,8 @@ struct Effect;
 [[nodiscard]] AbilityLimits dark_queen_ability_limits(Race race, Gender gender);
 [[nodiscard]] rules::AbilityArray<int> dark_queen_class_minimums(Profession profession);
 [[nodiscard]] std::span<const Profession> dark_queen_professions(Race race);
-[[nodiscard]] bool dark_queen_alignment_allowed(Profession profession, Alignment alignment);
+[[nodiscard]] bool dark_queen_alignment_allowed(Race race, Profession profession,
+                                                Alignment alignment);
 [[nodiscard]] int dark_queen_level_limit(Race race, ClassSlot slot, KrynnOrders orders = {});
 [[nodiscard]] std::optional<int> dark_queen_experience_for_level(ClassSlot slot, int level,
                                                                  KrynnOrders orders = {});

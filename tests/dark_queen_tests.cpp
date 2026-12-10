@@ -129,8 +129,10 @@ void native_progression_and_spells_use_dark_queen_rules()
     check(std::ranges::find(half_elves, Profession::knight) != half_elves.end() &&
               dark_queen_level_limit(Race::krynn_half_elf, ClassSlot::monk) == 10 &&
               dark_queen_level_limit(Race::krynn_half_elf, ClassSlot::monk, {0, 0, 3}) == 40 &&
-              dark_queen_alignment_allowed(Profession::thief, Alignment::neutral_good) &&
-              !dark_queen_alignment_allowed(Profession::thief, Alignment::lawful_good),
+              dark_queen_alignment_allowed(Race::krynn_human, Profession::thief,
+                                           Alignment::neutral_good) &&
+              !dark_queen_alignment_allowed(Race::krynn_human, Profession::thief,
+                                            Alignment::lawful_good),
           "Native knight slot one and the Rose cap do not become a druid or obsolete class seven");
     check(ability_limits(Race::qualinesti_elf, Gender::male, game).minimum[A::wisdom] == 6 &&
               ability_limits(Race::qualinesti_elf, Gender::male, GoldBoxGame::champions_of_krynn)
@@ -266,6 +268,116 @@ void cleric_creation_uses_one_die_per_roll()
           "A later cleric training awards one die and one Constitution bonus");
 }
 
+void native_creation_limits_alignments_and_patrons()
+{
+    using namespace opengold;
+    using namespace original;
+    using Field = rules::CreationField;
+    const std::shared_ptr<const rules::CharacterRules> creation =
+        character_rules(Aging::original, game);
+    RandomState random{2026};
+    rules::CharacterDraft draft;
+    draft.name = "Cleric";
+    draft.gender = "female";
+    const auto valid = [&](const rules::CharacterDraft &candidate)
+    {
+        try
+        {
+            (void)creation->evaluate(candidate, rules::NameRequirement::required);
+            return true;
+        }
+        catch (const std::invalid_argument &)
+        {
+            return false;
+        }
+    };
+    for (const auto race : {"hill_dwarf", "mountain_dwarf"})
+    {
+        draft.race = race;
+        for (const auto profession : {"cleric", "cleric_fighter"})
+        {
+            draft.character_class = profession;
+            draft.background = "reorx";
+            for (const auto alignment :
+                 {"lawful_neutral", "neutral", "chaotic_neutral", "neutral_good"})
+            {
+                draft.alignment = alignment;
+                const bool allowed = draft.alignment != "neutral_good";
+                check(creation->allows(draft, Field::alignment, alignment) == allowed &&
+                          creation->allows(draft, Field::background, "reorx") == allowed &&
+                          !creation->allows(draft, Field::background, "sirrion"),
+                      "Both dwarf races use the separate class row and worship Reorx");
+                creation->roll_in_place(draft, random);
+                check(valid(draft) == allowed,
+                      "The dwarf creation validator enforces its visible choices");
+            }
+        }
+    }
+    // This version-one combination was legal in released OpenGoldBox. Verify it
+    // through campaign loading as well as the isolated rules decoder.
+    draft.rules_data[0] = '1';
+    Content content;
+    content.game = game;
+    const auto module = rules_module(content);
+    CampaignParty party(rules_module(content), creation);
+    const auto member = party.add_pc(Character(*creation, draft, {}));
+    const auto hp = party.member(member).character.sheet().hit_points;
+    const auto bytes = encode_campaign(party, nullptr, "historical-dwarf-cleric", game);
+    auto saved = decode_campaign(bytes, *creation, *module, "historical-dwarf-cleric", nullptr);
+    party.restore(std::move(saved.party));
+    const auto &historical = party.member(member).character.sheet();
+    check(historical.hit_points == hp && historical.original->alignment == 3 &&
+              historical.original->deity == 6 &&
+              encode_campaign(party, nullptr, "historical-dwarf-cleric", game) == bytes,
+          "A released neutral-good dwarf keeps her deity, alignment and HP on load");
+
+    draft.race = "krynn_human";
+    draft.character_class = "cleric";
+    for (const auto alignment : {"neutral_good", "neutral"})
+    {
+        draft.alignment = alignment;
+        for (const auto &deity : creation->choices(Field::background))
+        {
+            draft.background = deity.id;
+            const bool good_god =
+                deity.id != "sirrion" && deity.id != "reorx" && deity.id != "shinare";
+            const bool allowed = good_god == (draft.alignment == "neutral_good");
+            check(creation->allows(draft, Field::background, deity.id) == allowed,
+                  "The human cleric sees four good patrons or three neutral patrons");
+            creation->roll_in_place(draft, random);
+            check(valid(draft) == allowed, "An incompatible human patron fails final creation");
+        }
+    }
+
+    CharacterCreator wizard(creation, 310);
+    wizard.select(Field::race, "krynn_human");
+    wizard.select(Field::character_class, "cleric");
+    wizard.select(Field::alignment, "neutral_good");
+    wizard.select(Field::background, "mishakal");
+    wizard.select(Field::alignment, "neutral");
+    wizard.select(Field::background, "shinare");
+    check(wizard.draft().alignment == "neutral" && wizard.draft().background == "shinare",
+          "The alignment and deity pages can switch families in the normal creation wizard");
+    wizard.select(Field::alignment, "neutral_good");
+    wizard.select(Field::race, "hill_dwarf");
+    check(wizard.draft().background == "reorx" && wizard.draft().alignment == "lawful_neutral",
+          "Changing a good human cleric to a dwarf refreshes both choices immediately");
+    draft.race = "hill_dwarf";
+    draft.character_class = "fighter";
+    draft.alignment = "neutral_good";
+    check(creation->allows(draft, Field::alignment, "neutral_good") &&
+              !creation->allows(draft, Field::background, "reorx"),
+          "A dwarf fighter keeps the native fighter alignment row and has no patron choice");
+
+    const auto champions = character_rules(Aging::original, GoldBoxGame::champions_of_krynn);
+    draft.race = "krynn_human";
+    draft.character_class = "cleric";
+    draft.background = "shinare";
+    check(champions->allows(draft, Field::alignment, "neutral_good") &&
+              champions->allows(draft, Field::background, "shinare"),
+          "Champions preserves its neutral-good cleric of a neutral deity");
+}
+
 void every_native_creation_choice_produces_a_live_profile()
 {
     using namespace opengold;
@@ -297,12 +409,6 @@ void every_native_creation_choice_produces_a_live_profile()
                 continue;
             }
             draft.character_class = profession.id;
-            draft.background =
-                (race.id == "mountain_dwarf" || race.id == "hill_dwarf") ? "reorx" : "mishakal";
-            if (!creation->allows(draft, rules::CreationField::background, draft.background))
-            {
-                draft.background.clear();
-            }
             for (const auto &alignment : creation->choices(rules::CreationField::alignment))
             {
                 if (creation->allows(draft, rules::CreationField::alignment, alignment.id))
@@ -312,6 +418,14 @@ void every_native_creation_choice_produces_a_live_profile()
                 }
             }
             check(!draft.alignment.empty(), "Each native class offers an eligible alignment");
+            for (const auto &deity : creation->choices(rules::CreationField::background))
+            {
+                if (creation->allows(draft, rules::CreationField::background, deity.id))
+                {
+                    draft.background = deity.id;
+                    break;
+                }
+            }
             creation->roll_in_place(draft, random);
             const auto sheet = creation->evaluate(draft, rules::NameRequirement::required);
             const auto &n = *sheet.original;
@@ -2740,6 +2854,7 @@ int main()
               "Append Dark Queen without renumbering released game identities");
         native_progression_and_spells_use_dark_queen_rules();
         cleric_creation_uses_one_die_per_roll();
+        native_creation_limits_alignments_and_patrons();
         native_constitution_raises_the_death_save();
         every_native_creation_choice_produces_a_live_profile();
         native_knight_petitions_apply_every_required_level_loss();
