@@ -926,6 +926,69 @@ void the_dying_fall_into_a_coma()
 
 // shipcbt.pas PlayerTurnBody: SENSORS at twice Sensor Operation; LOAD a
 // mount that is out of rounds.
+void scans_reveal_only_the_opposing_ship_and_replace_previous_readings()
+{
+    for (const auto game : {countdown, GoldBoxGame::matrix_cubed})
+    {
+        for (const int sensor_points : {100, 1, 0})
+        {
+            auto crewman = member("Wilma");
+            give(crewman, Skill::sensor_operation, 40);
+            auto party = made_ship("Team", 100, 150, 2);
+            party.system_status[sensors] = sensor_points;
+            party.armor_class = -1;
+            party.crew = 44;
+            party.reaction = 7;
+            party.weapons[0] = mount(0x84, 1, 3, 2);
+            auto enemy = made_ship("Opponent", 100, 250, 5);
+            enemy.armor_class = 3;
+            enemy.crew = 83;
+            enemy.reaction = 12;
+            enemy.weapons[1] = mount(4, 1, 4, 7);
+            auto dice = laid({3, 7, 81, 80, 81});
+            ShipCombat combat(start_of(party, enemy, {crewman, crewman, crewman, crewman}, game),
+                              ShipDice(dice));
+            const auto own = combat.sensor_figures(ShipSide::party);
+            check(own && own->armor_class == -1 && own->crew == 44 && own->speed == 2 &&
+                      own->reaction == 7 && own->mounts[0].ammunition == 3 &&
+                      own->mounts[0].reloads == 2 && !combat.sensor_figures(ShipSide::enemy),
+                  "Before any scan, own details and public opposing tonnage are available");
+            check(combat.ship(ShipSide::enemy).tonnage == 250, "Tonnage is public before a scan");
+            if (!offers(combat, ShipAction::sensors))
+            {
+                check(sensor_points == 0, "Only destroyed sensors may prevent the attempt");
+                continue;
+            }
+            static_cast<void>(combat.take_events());
+            for (unsigned step = 0; step < 3; ++step)
+            {
+                check(combat.acting_member() == step, "Every scan costs one member their turn");
+                order(combat, ShipAction::sensors);
+                const auto events = events_of(combat.take_events(), ShipEventKind::sensors);
+                const bool revealed = step == 1 && sensor_points > 0;
+                const auto seen = combat.sensor_figures(ShipSide::enemy);
+                check(events.size() == 1 && events[0].success == (step == 1) &&
+                          events[0].scan.has_value() == revealed && seen.has_value() == revealed,
+                      "A failed rescan conceals every previously visible enemy value");
+                if (revealed)
+                {
+                    for (const auto &scan : {*events[0].scan, *seen})
+                    {
+                        check(
+                            scan.armor_class == 3 && scan.crew == 83 && scan.speed == 5 &&
+                                scan.reaction == 12 && scan.mounts[1].ammunition == 4 &&
+                                scan.mounts[1].reloads == 7,
+                            "The enemy's signed AC, crew, speed, reaction and mount ammunition are read individually");
+                    }
+                }
+                check(combat.sensor_figures(ShipSide::party)->crew == 44,
+                      "An enemy scan never conceals or replaces the party's readout");
+            }
+            all_rolled(dice, "Sensor checks without extra report dice");
+        }
+    }
+}
+
 void sensors_and_loading()
 {
     auto operator_ = member("Wilma");
@@ -1435,6 +1498,7 @@ int main()
         aid_bandages_the_dying();
         the_dying_fall_into_a_coma();
         sensors_and_loading();
+        scans_reveal_only_the_opposing_ship_and_replace_previous_readings();
         a_helpless_crew_waits_for_the_round();
         a_fight_no_one_can_end_ends();
         ship_aid_is_ground_aid();

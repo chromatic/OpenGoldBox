@@ -184,6 +184,20 @@ enum class ShipEventKind : std::uint8_t
     breaks_off
 };
 
+// DrawShipDetails displays these together after a successful scan with
+// working sensors. Enemy ammunition and reloads share the same visibility.
+struct ShipSensorFigures
+{
+    int armor_class{}, crew{}, speed{}, reaction{};
+
+    struct Mount
+    {
+        int ammunition{}, reloads{};
+    };
+
+    std::array<Mount, 8> mounts{};
+};
+
 struct ShipEvent
 {
     ShipEventKind kind{};
@@ -194,6 +208,8 @@ struct ShipEvent
     ShipSystem system{ShipSystem::hull};
     bool success{};
     BuckRogersStatus status{};
+    // The enemy at the instant of the scan, before another ship acts.
+    std::optional<ShipSensorFigures> scan;
 };
 
 // How a ship combat ended, for the script and the steps after it.
@@ -265,6 +281,7 @@ class ShipCombat
     [[nodiscard]] int range() const noexcept;
     [[nodiscard]] const buck_rogers::Ship &ship(ShipSide side) const noexcept;
     [[nodiscard]] int boosts(ShipSide side) const noexcept;
+    [[nodiscard]] std::optional<ShipSensorFigures> sensor_figures(ShipSide side) const noexcept;
     [[nodiscard]] std::span<const TeamMember> crew() const noexcept;
     [[nodiscard]] std::optional<std::size_t> pilot() const noexcept;
     // The enemy moves first each round (the team won the pilot roll).
@@ -389,6 +406,7 @@ class ShipCombat
     Phase phase_{Phase::member_turn};
     Stage stage_{Stage::first_turn};
     bool turn_started_{};
+    bool enemy_scanned_{};
     std::size_t member_{};
     Strategy strategy_{Strategy::hold};
 

@@ -438,7 +438,7 @@ void ShipCombatView::begin(Fight fight, bool picture_shrinks)
     picture_shrinks_ = picture_shrinks;
     aftermath_ = nullptr;
     choice_ = Choice::none;
-    sensed_ = enemy_retreating_ = finished_ = done_ = false;
+    enemy_retreating_ = finished_ = done_ = false;
     required_node<RichTextLabel>(*this, "Margin/Columns/Main/Log").clear();
     // The enemy ship of type n is picture n - 1 (saveload.pas LoadShipData).
     const auto picture = std::clamp<std::size_t>(fight_->enemy_type, 1, por::enemy_ship_types) - 1;
@@ -508,10 +508,22 @@ bool ShipCombatView::acting_pilot() const
     return combat.acting_member() && combat.pilot() == combat.acting_member();
 }
 
-bool ShipCombatView::enemy_figures_shown() const
+String
+ShipCombatView::ship_detail_line(ShipSide side,
+                                 const std::optional<original::ShipSensorFigures> &figures) const
 {
-    const auto &party = fight_->combat->ship(ShipSide::party);
-    return sensed_ && party.system_status[static_cast<std::size_t>(ShipSystem::sensors)] > 0;
+    const auto value = [&](int original::ShipSensorFigures::*field)
+    {
+        return figures ? String::num_int64((*figures).*field) : String("?");
+    };
+    return i18n::format(
+        N_("{ship}: {tons} tons, Armor Class {armor}, crew {crew}, speed {speed}, reaction {reaction}."),
+        {{"ship", side_name(side)},
+         {"tons", fight_->combat->ship(side).tonnage},
+         {"armor", value(&original::ShipSensorFigures::armor_class)},
+         {"crew", value(&original::ShipSensorFigures::crew)},
+         {"speed", value(&original::ShipSensorFigures::speed)},
+         {"reaction", value(&original::ShipSensorFigures::reaction)}});
 }
 
 String ShipCombatView::member_name(std::size_t member) const
@@ -639,15 +651,17 @@ void ShipCombatView::show_ship(bool enemy_side)
     const auto &combat = *fight_->combat;
     const auto side = enemy_side ? ShipSide::enemy : ShipSide::party;
     const auto &ship = combat.ship(side);
+    const auto figures = combat.sensor_figures(side);
     const std::string rows = std::string("Margin/Columns/Main/Ships/") +
                              (enemy_side ? "Enemy" : "Party") + "/Margin/Rows/";
     required_node<Label>(*this, path(rows + "Header/Name"))
         .set_text(enemy_side ? i18n::format(N_("Enemy: {ship}"), {{"ship", side_name(side)}})
                              : i18n::format(N_("Your ship: {ship}"), {{"ship", side_name(side)}}));
     required_node<Label>(*this, path(rows + "Header/Facts"))
-        .set_text(i18n::format(
-            N_("{tons} tons · speed {speed}"),
-            {{"tons", ship.tonnage}, {"speed", original::ship_speed(ship, combat.boosts(side))}}));
+        .set_text(
+            i18n::format(N_("{tons} tons · speed {speed}"),
+                         {{"tons", ship.tonnage},
+                          {"speed", figures ? String::num_int64(figures->speed) : String("?")}}));
     // The enemy's meters light green, the team's light cyan, as the
     // original draws them (charhlp.pas DrawSystemMeter).
     const auto normal = palette(*this, enemy_side ? "character_palette_10" : "party");
@@ -714,27 +728,22 @@ void ShipCombatView::show_ship(bool enemy_side)
     {
         presentation::attach_child(weapons, new_label(heading, "LabelMutedText14"));
     }
-    const bool figures = !enemy_side || enemy_figures_shown();
-    for (const auto &mount : ship.weapons)
+    for (std::size_t slot = 0; slot < ship.weapons.size(); ++slot)
     {
+        const auto &mount = ship.weapons[slot];
         const int kind = kind_of(mount);
         if (kind == 0 || mount.maximum == 0)
         {
             continue;
         }
         const auto facts = original::ship_weapon_facts(fight_->game, kind);
-        const bool lasers = facts.reload_rounds == 0;
         const auto unknown = String("?");
         const std::array<String, 6> cells{
             weapon_name(kind),
             i18n::text((mount.kind & original::ship_crew_mount) != 0 ? N_("Crew") : N_("Pilot")),
             String::num_int64(mount.status) + "/" + String::num_int64(mount.maximum),
-            lasers    ? String::utf8("—")
-            : figures ? String::num_int64(mount.ammunition)
-                      : unknown,
-            lasers    ? String::utf8("—")
-            : figures ? String::num_int64(mount.reloads)
-                      : unknown,
+            figures ? String::num_int64(figures->mounts[slot].ammunition) : unknown,
+            figures ? String::num_int64(figures->mounts[slot].reloads) : unknown,
             String::num_int64(facts.maximum_range)};
         const auto color = mount.status == 0              ? destroyed
                            : mount.status < mount.maximum ? damaged
@@ -989,14 +998,14 @@ void ShipCombatView::show_status()
 {
     const auto &combat = *fight_->combat;
     const auto &party = combat.ship(ShipSide::party);
-    const auto &enemy = combat.ship(ShipSide::enemy);
+    const auto enemy = combat.sensor_figures(ShipSide::enemy);
     required_node<Label>(*this, "Margin/Columns/Main/Status")
         .set_text(i18n::format(
             N_("Range {range} · Your speed {speed}, boosts {boosts} of 2 · Enemy speed {enemy}"),
             {{"range", std::max(combat.range(), 0)},
              {"speed", original::ship_speed(party, combat.boosts(ShipSide::party))},
              {"boosts", combat.boosts(ShipSide::party)},
-             {"enemy", original::ship_speed(enemy, combat.boosts(ShipSide::enemy))}}));
+             {"enemy", enemy ? String::num_int64(enemy->speed) : String("?")}}));
 }
 
 void ShipCombatView::order_pressed(std::int64_t action_number)
@@ -1063,19 +1072,10 @@ void ShipCombatView::choice_pressed(std::int64_t index)
     const auto choice = std::exchange(choice_, Choice::none);
     if (choice == Choice::view)
     {
-        const auto &ship = combat.ship(ShipSide::party);
         if (chosen == 0)
         {
-            log_line(
-                i18n::format(
-                    N_("{ship}: {tons} tons, Armor Class {armor}, crew {crew}, speed {speed}, reaction {reaction}."),
-                    {{"ship", side_name(ShipSide::party)},
-                     {"tons", ship.tonnage},
-                     {"armor", ship.armor_class},
-                     {"crew", ship.crew},
-                     {"speed", original::ship_speed(ship, combat.boosts(ShipSide::party))},
-                     {"reaction", ship.reaction}}),
-                palette(*this, "party"));
+            log_line(ship_detail_line(ShipSide::party, combat.sensor_figures(ShipSide::party)),
+                     palette(*this, "party"));
         }
         else if (chosen == 1 && combat.acting_member())
         {
@@ -1118,10 +1118,6 @@ void ShipCombatView::take_events()
 {
     for (const auto &event : fight_->combat->take_events())
     {
-        if (event.kind == ShipEventKind::sensors && event.success)
-        {
-            sensed_ = true;
-        }
         if (event.side == ShipSide::enemy &&
             (event.kind == ShipEventKind::close || event.kind == ShipEventKind::withdraw))
         {
@@ -1132,6 +1128,10 @@ void ShipCombatView::take_events()
         if (!text.is_empty())
         {
             log_line(text, color);
+        }
+        if (event.kind == ShipEventKind::sensors)
+        {
+            log_line(ship_detail_line(ShipSide::enemy, event.scan), palette(*this, "gold"));
         }
     }
     if (fight_->combat->over() && !finished_)
