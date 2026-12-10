@@ -766,6 +766,8 @@ bool Session::treasures_ai_cast(Fighter &f, bool magic)
     std::vector<int> ranked;
     for (auto copy = f.numbers.spells.rbegin(); copy != f.numbers.spells.rend(); ++copy)
     {
+        if (kit() && native_spell(*copy, GoldBoxGame::unlimited_adventures) >= 128)
+            continue;
         const auto *known = game_spell(*copy);
         if (known && known->when != 0 && spell_built(*copy))
         {

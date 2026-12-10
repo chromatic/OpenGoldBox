@@ -131,14 +131,19 @@ std::vector<int> numbers_of(const Combatant &c)
                        {effect.code, effect.minutes, effect.strength, effect_flags(effect)});
     }
     numbers.push_back(static_cast<int>(c.spells.size()));
-    numbers.insert(numbers.end(), c.spells.begin(), c.spells.end());
+    for (const int number : c.spells)
+        numbers.push_back(c.kit_spell_table ? kit_saved_spell(number, false, true) : number);
     numbers.push_back(static_cast<int>(c.items.size()));
     for (const auto &item : c.items)
     {
+        const auto stored = [&](int id)
+        {
+            return c.kit_spell_table ? kit_saved_spell(id, !item.scroll, true) : id;
+        };
         numbers.insert(numbers.end(),
                        {item.ordinal, item.readied ? 1 : 0, item.scroll ? 1 : 0, item.slot,
-                        item.identified ? 1 : 0, item.spells[0], item.spells[1], item.spells[2],
-                        item.charges, item.quantity});
+                        item.identified ? 1 : 0, stored(item.spells[0]), stored(item.spells[1]),
+                        stored(item.spells[2]), item.charges, item.quantity});
     }
     if (c.native_progression)
     {
@@ -179,7 +184,7 @@ std::string Combatant::encode() const
     return text;
 }
 
-std::optional<Combatant> Combatant::decode(std::string_view data)
+std::optional<Combatant> Combatant::decode(std::string_view data, std::optional<GoldBoxGame> game)
 {
     const bool imported =
         data.starts_with(imported_profile_format) || data.starts_with(imported_progression_format);
@@ -402,6 +407,16 @@ std::optional<Combatant> Combatant::decode(std::string_view data)
             }))
     {
         return std::nullopt;
+    }
+    if (game == GoldBoxGame::unlimited_adventures)
+    {
+        c.kit_spell_table = true;
+        for (auto &number : c.spells)
+            number = kit_saved_spell(number, false, false);
+        std::erase(c.spells, 0);
+        for (auto &item : c.items)
+            for (auto &number : item.spells)
+                number = kit_saved_spell(number, !item.scroll, false);
     }
     return c;
 }
@@ -1331,6 +1346,7 @@ Combatant combatant_from_record(const por::CharacterRecord &record,
 {
     Combatant c;
     const bool kit = record.game == GoldBoxGame::unlimited_adventures;
+    c.kit_spell_table = kit;
     const auto scores = abilities_with_items(record, carried);
     const int strength = scores.strength, exceptional = scores.exceptional_strength;
     const int dexterity = scores.dexterity;
@@ -1534,7 +1550,8 @@ Combatant combatant_from_record(const por::CharacterRecord &record,
     {
         if (memorized != 0 && memorized < 0x80)
         {
-            c.spells.push_back(canonical_spell(memorized, record.game));
+            if (const int number = canonical_spell(memorized, record.game))
+                c.spells.push_back(number);
         }
     }
     c.race = combat_race(record);
@@ -2191,7 +2208,7 @@ CarriedState carried_state(std::string_view resources, GoldBoxGame game)
         }
         return carried;
     }
-    carried.last_fight = Combatant::decode(resources);
+    carried.last_fight = Combatant::decode(resources, game);
     if (carried.last_fight)
     {
         std::ranges::copy_if(carried.last_fight->effects, std::back_inserter(carried.conditions),

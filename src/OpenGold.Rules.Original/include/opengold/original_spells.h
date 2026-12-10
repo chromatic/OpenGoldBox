@@ -87,6 +87,8 @@ inline constexpr int native_elixir_youth = 201;
 [[nodiscard]] int canonical_item_power(int number, GoldBoxGame game) noexcept;
 // The record/item number for a canonical spell; zero when this game lacks it.
 [[nodiscard]] int native_spell(int number, GoldBoxGame game) noexcept;
+// Convert a UA profile spell between its stored and runtime numbers.
+[[nodiscard]] int kit_saved_spell(int number, bool charged_item, bool writing) noexcept;
 // The spells a game's characters may know, in its table's order.
 [[nodiscard]] std::vector<int> castable_spells(GoldBoxGame game);
 

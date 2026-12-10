@@ -305,8 +305,10 @@ struct Combatant
     // adds.
     std::vector<Effect> effects;
 
+    bool kit_spell_table{}; // Selects the title-specific encoding of memorized and item powers.
     [[nodiscard]] std::string encode() const;
-    [[nodiscard]] static std::optional<Combatant> decode(std::string_view data);
+    [[nodiscard]] static std::optional<Combatant> decode(std::string_view data,
+                                                         std::optional<GoldBoxGame> game = {});
     bool operator==(const Combatant &) const = default;
 };
 

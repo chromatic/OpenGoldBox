@@ -99,7 +99,7 @@ std::vector<int> heal_cures(GoldBoxGame game)
 // a day's rest its sheet's.
 std::vector<int> spells_left(const CharacterSheet &sheet, const VitalState &state)
 {
-    if (const auto last = Combatant::decode(state.resources))
+    if (const auto last = Combatant::decode(state.resources,game_of(sheet.identity)))
     {
         return last->spells;
     }
