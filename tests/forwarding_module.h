@@ -591,9 +591,10 @@ class ForwardingModule : public rules::RulesModule, public rules::RestResourceRu
     }
 
     std::vector<rules::AdvancementChoice> revival_changes(const rules::CharacterSheet &sheet,
-                                                          rules::Revival by) const override
+                                                          rules::Revival by,
+                                                          rules::VitalState &state) const override
     {
-        return rules_->revival_changes(sheet, by);
+        return rules_->revival_changes(sheet, by, state);
     }
 
     bool receives_experience(const rules::CharacterSheet &sheet,

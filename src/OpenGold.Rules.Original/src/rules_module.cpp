@@ -778,7 +778,8 @@ class OriginalModule final : public RulesModule
     [[nodiscard]] std::vector<AdvancementChoice>
     lasting_changes(const CharacterSheet &sheet, const VitalState &after) const override;
     [[nodiscard]] std::vector<AdvancementChoice> revival_changes(const CharacterSheet &sheet,
-                                                                 Revival by) const override;
+                                                                 Revival by,
+                                                                 VitalState &state) const override;
 
     // The original's coins: 20 sp, 2 ep or 1/5 pp to the gold piece
     // (gdconsts.pas, coinValues). A design's prices are platinum, which the
@@ -2481,11 +2482,18 @@ void OriginalModule::raise_character(CharacterSheet &sheet, VitalState &state, R
 }
 
 std::vector<AdvancementChoice> OriginalModule::revival_changes(const CharacterSheet &sheet,
-                                                               Revival by) const
+                                                               Revival by, VitalState &state) const
 {
-    if (!sheet.original)
+    if (!sheet.original ||
+        (!state.resources.empty() && cure(sheet, state, std::array{revived_from_poison})))
     {
         return {};
+    }
+    // The kit's temple invokes the spell directly (temple.c, raise_dead).
+    // It loses one Constitution and keeps its maximum Hit Points.
+    if (game_of(sheet.identity) == GoldBoxGame::unlimited_adventures)
+    {
+        by = Revival::spell;
     }
     AdvancementChoice change;
     change.rules_data = encode_raised(by);
@@ -3143,6 +3151,15 @@ bool OriginalModule::temple_service_helps(const CharacterSheet &sheet, const Vit
     const auto game = game_of(sheet.identity);
     const bool reviving_poison = game == GoldBoxGame::secret_of_the_silver_blades ||
                                  game == GoldBoxGame::gateway_to_the_savage_frontier;
+    // Both of the kit's raising spells require a non-elf with positive base CON
+    // (spellfx.c, spell_raise_dead and spell_resurrection).
+    if (game == GoldBoxGame::unlimited_adventures &&
+        (service == TempleService::raise_dead || service == TempleService::resurrection))
+    {
+        return state.dead && state.description != stoned_description &&
+               original_numbers(sheet).race != static_cast<int>(Race::elf) &&
+               sheet.base[Ability::constitution] > 0;
+    }
     switch (service)
     {
     case TempleService::cure_light_wounds:

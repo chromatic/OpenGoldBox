@@ -3288,7 +3288,7 @@ bool CampaignParty::temple_service_helps(MemberId target, rules::TempleService s
 // What coming back from death costs the member for good, in its level history.
 void CampaignParty::take_revival_changes(PartyMember &raised, rules::Revival by) const
 {
-    for (const auto &change : rules_->revival_changes(raised.character.sheet(), by))
+    for (const auto &change : rules_->revival_changes(raised.character.sheet(), by, raised.vitals))
     {
         if (!raised.character.advance(*rules_, raised.vitals, change))
         {
