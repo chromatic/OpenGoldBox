@@ -8173,8 +8173,9 @@ bool Session::submit(const rules::Command &command)
         actor.direction = start.direction;
         actor.facing_left = start.facing_left;
         // The native Dark Queen move_menu forces the final blazing Aurak east.
-        if (native_weighs_spells() && actor.has(effect::aurak_invulnerable) &&
-            !actor.has(effect::aurak_zap))
+        if (game_of(identity_) == GoldBoxGame::dark_queen_of_krynn &&
+            (actor.has(dq_effect::blazing_aurak) ||
+             (actor.has(effect::aurak_invulnerable) && !actor.has(effect::aurak_zap))))
         {
             actor.direction = 2;
             actor.facing_left = false;

@@ -26,7 +26,7 @@ inline constexpr int spore_burst = offset + 182, spore_touch = offset + 184,
                      meteor_explosion = offset + 189;
 inline constexpr int disarming_body = offset + 187, baldric_breath = offset + 202,
                      constricting_touch = offset + 208;
-inline constexpr int enchanted_draconian = offset + 191;
+inline constexpr int enchanted_draconian = offset + 191, blazing_aurak = offset + 213;
 inline constexpr int mummy_touch = offset + 170, rot_recovery = offset + 215;
 inline constexpr int cold_harms_more = offset + 192, mundane_blows_fail = offset + 197,
                      resists_fire = offset + 205, venom_touch = offset + 206,

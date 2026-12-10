@@ -800,6 +800,18 @@ void a_native_move_can_be_undone()
         auto pos = blocked.size() - 1;
         for (int n = 0; n < 5; ++n)
             pos = blocked.rfind(' ', pos - 1);
+        auto historical = mid_move.substr(0, pos + 1);
+        const auto tag = historical.find("OGORIGINALCOMBAT ");
+        historical.replace(tag + std::string_view("OGORIGINALCOMBAT ").size(), 2,
+                           game == GoldBoxGame::dark_queen_of_krynn ? "33" : "32");
+        auto migrated = fight.module->restore(historical);
+        check(view_of(migrated->snapshot(), "Walker").cell == rules::Cell{2, 2} &&
+                  !offered(*migrated, "undo_move"),
+              "An old checkpoint starts at its committed square");
+        migrated->submit(order(*migrated, "move", {}, rules::Cell{1, 2}));
+        migrated->submit(order(*migrated, "undo_move"));
+        check(view_of(migrated->snapshot(), "Walker").cell == rules::Cell{2, 2},
+              "A new reversible move starts at the migrated position");
         blocked.replace(pos + 1, 3, "7 7");
         auto obstructed = fight.module->restore(blocked);
         obstructed->submit(order(*obstructed, "undo_move"));
@@ -816,6 +828,17 @@ void a_native_move_can_be_undone()
         session.submit(order(session, "end"));
         check(!offered(session, "undo_move"), "A finished turn cannot undo an old move");
     }
+    auto aurak = creature(100);
+    aurak.effects.push_back(
+        {original::canonical_effect(213, GoldBoxGame::dark_queen_of_krynn), 0, 255, false});
+    auto shape = arrange({{"Aurak", rules::Side::party, {4, 2}, aurak},
+                          {"Foe", rules::Side::opposition, {7, 7}, creature(100)}},
+                         7, {}, 100, GoldBoxGame::dark_queen_of_krynn);
+    until_turn_of(*shape.session, "Aurak");
+    shape.session->submit(order(*shape.session, "move", {}, rules::Cell{3, 2}));
+    shape.session->submit(order(*shape.session, "undo_move"));
+    check(!view_of(shape.session->snapshot(), "Aurak").facing_left,
+          "A Dark Queen combatant with the original blazing shape marker faces east after undo");
     for (int hp : {1, 100})
     {
         auto guard = creature(100);
