@@ -2668,6 +2668,9 @@ void original_rules_orcs(const std::filesystem::path &directory)
     // The player answers yes to Continue Battle once the orcs are down, and
     // ends the fight as the next round ends.
     fight_on_once = true;
+    walk_to(town, party, 14, 1);
+    // A roaming encounter on the way to the papers can already have paid XP.
+    const auto before_orcs = party->checkpoint();
     const auto fought_on_before = fights_fought_on;
     walk_to(town, party, 12, 1);
     fight_on_once = false;
@@ -2677,20 +2680,41 @@ void original_rules_orcs(const std::filesystem::path &directory)
           "Under the original rules the party beats the four orcs");
     check(enemies_fought.size() > before && enemies_fought.back().starts_with("MON2CHA.DAX:"),
           "The orcs fight as the original's records");
-    for (const auto &member : party->state().roster)
+    // Pool's AwardExperience divides among enabled party members and adds
+    // 10% for a single-class fighter with Strength above 15 (postcbt.pas).
+    const auto check_fighter_shares =
+        [&](const PartyState &prior, unsigned total, const std::string &reason)
     {
-        check(member.experience > 0 && member.experience < 300,
-              "Each fighter earns its share of the orcs' original experience");
-    }
+        const auto enabled = [](const PartyMember &fighter)
+        {
+            return fighter.vitals.hit_points > 0 && !fighter.vitals.dead;
+        };
+        const auto &roster = party->state().roster;
+        const auto standing = std::ranges::count_if(roster, enabled);
+        check(standing > 0, "An enabled fighter wins the encounter");
+        const unsigned share = total / static_cast<unsigned>(standing);
+        for (const auto &member : roster)
+        {
+            const auto before = std::ranges::find(prior.roster, member.id, &PartyMember::id);
+            const unsigned bonus =
+                member.character.sheet().scores[rules::Ability::strength] > 15 ? share / 10 : 0;
+            const unsigned earned = enabled(member) ? share + bonus : 0;
+            check(before != prior.roster.end() && member.experience == before->experience + earned,
+                  reason + ": " + member.character.sheet().name);
+        }
+    };
+    // Each installed orc is worth 10 + 5 HP. DetermineLootExp counts the
+    // 96 silver at 20 to 1 and the orc cleric's +1 scroll at 400 XP.
+    check_fighter_shares(before_orcs, 4 * 15 + 96 / 20 + 400, "The orcs pay their native XP");
 
-    // A controlled reward fixture still plays a real fight: five monster XP
-    // and one script-supplied gold piece together give six members one XP
-    // each. Dividing the two awards separately incorrectly gives zero.
+    // Fifty-nine monster XP plus one scripted gold piece divides evenly
+    // between any two to six enabled fighters. Dividing them separately
+    // loses one XP per fighter, even if somebody went down in combat.
     party->restore(created);
     auto resources = std::make_shared<por::PhlanResources>(*town.resources()->districts.at(20));
     resources->monsters.reset();
     auto &orc = resources->encounter_creatures.at(4);
-    orc.stored.base_xp_award = 5;
+    orc.stored.base_xp_award = 59;
     orc.stored.xp_per_hit_point = 0;
     orc.stored.wealth.fill(0);
     orc.equipment.clear();
@@ -2702,11 +2726,7 @@ void original_rules_orcs(const std::filesystem::path &directory)
     check(route_explore(combined, por::ExplorationCommand::look),
           "The combined-reward fight starts");
     settle(combined, party);
-    for (const auto &member : party->state().roster)
-    {
-        check(member.experience == 1,
-              "A fight and its script treasure are combined before experience division");
-    }
+    check_fighter_shares(created, 60, "Combat and script treasure pay one combined award");
 }
 
 // Pool of Radiance's scripts write into a staged monster's record after a
