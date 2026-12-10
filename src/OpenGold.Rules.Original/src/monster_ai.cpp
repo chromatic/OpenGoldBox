@@ -27,6 +27,10 @@ void Session::ai_turn(Fighter &f, bool magic)
     {
         f.stance = roll(8) == 8 ? roll(2) + 4 : roll(4);
     }
+    // Buck's CombatAiControl checks morale after the approach roll. A led
+    // companion can instead take a manual turn without making that check.
+    if (f.ground && check_morale(f))
+        return;
     if (f.aiming)
     {
         if (!ai_aim(f))

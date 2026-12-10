@@ -1482,9 +1482,10 @@ GroundFight ground_fight(std::vector<opengold::rules::Participant> participants,
                          GoldBoxGame game = countdown,
                          std::vector<opengold::rules::Terrain> ground = {},
                          std::vector<std::uint8_t> move_cost = {},
-                         std::vector<std::uint8_t> native_tiles = {})
+                         std::vector<std::uint8_t> native_tiles = {}, unsigned morale = 100)
 {
     opengold::rules::Encounter encounter;
+    encounter.morale = morale;
     encounter.battlefield.width = 12;
     encounter.battlefield.height = 8;
     encounter.battlefield.terrain =
@@ -2206,6 +2207,58 @@ bool to_turn_of(opengold::rules::CombatSession &session, opengold::rules::Entity
         }
     }
     return false;
+}
+
+void a_surrendering_escort_returns_from_a_ground_victory()
+{
+    using namespace opengold::rules;
+    for (const auto game : {countdown, GoldBoxGame::matrix_cubed})
+    {
+        auto crew = made_fighter(Profession::warrior);
+        auto escort = crew;
+        escort.companion = 1;
+        escort.npc = 128;
+        escort.base_movement = 2;
+        escort.abilities[static_cast<unsigned>(og::BuckRogersAbility::intelligence)] = 10;
+        auto fight = ground_fight({ground_participant(1, Side::party, {1, 1}, crew, {}),
+                                   ground_participant(2, Side::party, {1, 3}, escort, {}),
+                                   ground_participant(3, Side::opposition, {10, 4}, crew, {})},
+                                  55, false, false, game);
+        auto &session = *fight.session;
+        check(to_turn_of(session, 2), "Morale belongs to the companion's Quick action");
+        auto replay = fight.module->restore(session.save());
+        const auto quick = *offered(session, "quick");
+        check(session.submit(quick) && replay->submit(quick) && replay->save() == session.save(),
+              "The native surrender and its approach roll replay identically");
+        auto result = view_of(session.snapshot(), 2);
+        const auto record = og::buck_rogers_record_of(result.persistent.resources);
+        check(record && result.fled && !result.conscious &&
+                  result.hit_points == escort.hit_points &&
+                  record->creature.hit_points == escort.hit_points &&
+                  og::status_of(record->creature) == og::BuckRogersStatus::fleeing &&
+                  !record->creature.enabled,
+              "The losing escort leaves the field with its native health intact");
+        std::array team{og::TeamMember{record->creature, record->items}};
+        og::recover_after_fight(team, false);
+        check(team[0].character.hit_points == escort.hit_points && team[0].character.enabled &&
+                  og::status_of(team[0].character) == og::BuckRogersStatus::okay,
+              "The winning team brings its surrendered companion back without needing a clinic");
+        escort.hit_points = 4;
+        auto foe = ground_fight({ground_participant(1, Side::party, {1, 1}, crew, {}),
+                                 ground_participant(2, Side::opposition, {10, 6}, escort, {})},
+                                55, false, false, game, {}, {}, {}, 0);
+        for (int n = 0; n < 12 && foe.session->snapshot().outcome == Outcome::ongoing; ++n)
+        {
+            const auto cmd =
+                offered(*foe.session, foe.session->snapshot().actor == 2 ? "quick" : "end");
+            check(cmd && foe.session->submit(*cmd), "Let the time and morale of the hostile run");
+        }
+        const auto hostile = view_of(foe.session->snapshot(), 2);
+        const auto defeated = og::buck_rogers_record_of(hostile.persistent.resources);
+        check(hostile.surrendered && defeated && defeated->creature.hit_points == 0 &&
+                  og::status_of(defeated->creature) == og::BuckRogersStatus::unconscious,
+              "An opposing companion that surrenders falls unconscious at zero Hit Points");
+    }
 }
 
 void simultaneous_ground_guards_follow_the_movers_target_list()
@@ -3802,6 +3855,7 @@ int main()
         trained_native_hit_points_survive_campaign_validation();
         campaign_rest_uses_the_native_record_and_status();
         a_fight_runs_by_the_buck_rogers_rules();
+        a_surrendering_escort_returns_from_a_ground_victory();
         simultaneous_ground_guards_follow_the_movers_target_list();
         acid_spit_uses_one_percentile_and_only_rolls_damage_on_a_hit();
         area_weapons_and_clouds_in_a_fight();

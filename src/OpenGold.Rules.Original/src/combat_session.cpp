@@ -479,7 +479,7 @@ void Session::next_actor()
             best->guarding = false;
             if (best->ground)
             {
-                if (!ground_turn_starts(*best) || check_morale(*best))
+                if (!ground_turn_starts(*best))
                 {
                     continue;
                 }
@@ -7353,7 +7353,7 @@ bool Session::check_morale(Fighter &f)
         log({"{name} is forced to flee.", {{"name", f.name}}});
         return false;
     }
-    if (f.numbers.morale < non_player)
+    if (f.ground ? f.ground->creature().companion == 0 : f.numbers.morale < non_player)
     {
         return false;
     }
@@ -7392,7 +7392,17 @@ bool Session::check_morale(Fighter &f)
     }
     if (f.numbers.intelligence > 5)
     {
-        put_out_of_play(f, Condition::surrendered);
+        // Buck's CheckMorale sends a team companion away with its Hit Points.
+        // An opposing companion instead becomes unconscious at zero.
+        const bool leaves_team = f.ground && f.side == Side::party;
+        put_out_of_play(f, leaves_team ? Condition::fled : Condition::surrendered);
+        if (f.ground)
+        {
+            auto &creature = f.ground->creature();
+            creature.hit_points = static_cast<std::uint16_t>(f.hit_points);
+            set_status(creature,
+                       leaves_team ? BuckRogersStatus::fleeing : BuckRogersStatus::unconscious);
+        }
         log({"{name} surrenders.", {{"name", f.name}}});
         return true;
     }
