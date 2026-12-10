@@ -1080,17 +1080,17 @@ void Session::shoot(Fighter &attacker, Fighter &target)
 
 // BuildTargetList sorts the visible icons, including allies, before CountTargets
 // filters for enemies. Each multi-square icon contributes its nearest visible pair.
-std::vector<Fighter *> Session::ranked_targets(const Fighter &source, int range)
+std::vector<EntityId> Session::ranked_ids(std::span<const Cell> origin, int range,
+                                          bool ground) const
 {
     struct Target
     {
-        Fighter *fighter;
+        EntityId id;
         int distance, direction;
     };
 
     std::vector<Target> targets;
-    const auto origin = squares_of(source);
-    for (auto &fighter : fighters_)
+    for (const auto &fighter : fighters_)
     {
         if (!fighter.able())
         {
@@ -1107,11 +1107,11 @@ std::vector<Fighter *> Session::ranked_targets(const Fighter &source, int range)
                 const int gap = 2 * line.major() + line.minor();
                 if (gap > 2 * range + 1 || (nearest && gap >= nearest->distance))
                     continue;
-                const bool visible = source.ground ? ground_walk(from, to, range, false).reached
-                                                   : clear_line(board_, from, to);
+                const bool visible = ground ? ground_walk(from, to, range, false).reached
+                                            : clear_line(board_, from, to);
                 if (visible)
                 {
-                    nearest = Target{&fighter, gap, direction_toward(from, to)};
+                    nearest = Target{fighter.id, gap, direction_toward(from, to)};
                 }
             }
         }
@@ -1135,10 +1135,18 @@ std::vector<Fighter *> Session::ranked_targets(const Fighter &source, int range)
             }
         }
     }
-    std::vector<Fighter *> order;
+    std::vector<EntityId> order;
     for (const auto &target : targets)
-        order.push_back(target.fighter);
+        order.push_back(target.id);
     return order;
+}
+
+std::vector<Fighter *> Session::ranked_targets(const Fighter &source, int range)
+{
+    std::vector<Fighter *> targets;
+    for (const auto id : ranked_ids(squares_of(source), range, source.ground.has_value()))
+        targets.push_back(find(id));
+    return targets;
 }
 
 // A fighter sweeps through level-0 enemies: when the defender is one, next to
@@ -4903,7 +4911,7 @@ void Session::cast_sleep(int level, Cell aim)
 std::vector<EntityId> Session::sleep_takes(Cell aim, int pool) const
 {
     std::vector<EntityId> taken;
-    for (const auto id : within(aim, game_spell(21)->area & 7))
+    for (const auto id : ranked_ids(std::array{aim}, game_spell(21)->area & 7, false))
     {
         const auto &f = *find(id);
         if (f.has(effect::sleep) || f.has(effect::animated))
@@ -4911,10 +4919,11 @@ std::vector<EntityId> Session::sleep_takes(Cell aim, int pool) const
             continue;
         }
         const int highest = f.numbers.level;
-        const int cost = highest <= 1   ? 1
-                         : highest == 2 ? 2
-                         : highest == 3 ? 4
-                         : highest == 4 ? 6
+        const int cost = highest == 0 && game_of(identity_) == GoldBoxGame::dark_queen_of_krynn ? 20
+                         : highest <= 1                                                         ? 1
+                         : highest == 2                                                         ? 2
+                         : highest == 3                                                         ? 4
+                         : highest == 4                                                         ? 6
                          : highest == 5 ? (f.numbers.race == 0 ? 10 : 20)
                                         : 20;
         if (cost > pool)
