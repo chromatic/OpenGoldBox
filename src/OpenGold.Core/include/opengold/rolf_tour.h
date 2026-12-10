@@ -138,6 +138,7 @@ class RolfTourSession final : private TourHost
     // the step and location entries after a cast (its NoncombatCastMenu).
     // Throws, casting nothing, while magic_barred().
     // Returns false when the spell was spent but its flame failed underwater.
+    void join_scrolls(MemberId reader, std::uint64_t item);
     bool read_scroll_outside_combat(opengold::MemberId reader, std::uint64_t item,
                                     opengold::MemberId patient, std::string_view action);
     bool cast_outside_combat(opengold::MemberId caster, opengold::MemberId patient,

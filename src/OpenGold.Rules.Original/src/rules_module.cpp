@@ -4557,6 +4557,13 @@ bool reads_camp_scroll(const CharacterSheet &reader, RandomState &random)
 // Read Magic, or a cleric's scroll for a cleric) that the campaign has
 // readied, and each spell on it the camp casts (read_in_camp), on the party
 // for a party's spell.
+bool reveals_scroll(const CharacterSheet &sheet, const VitalState &state, unsigned slot)
+{
+    return sheet.original &&
+           (condition(conditions_of(sheet, state), 16) ||
+            (slot == 12 && level_in(active_class_levels(*sheet.original), ClassSlot::cleric) > 0));
+}
+
 std::vector<CampAction> OriginalModule::scroll_actions(const CharacterSheet &sheet,
                                                        const VitalState &state,
                                                        std::string_view scroll) const
@@ -4568,12 +4575,9 @@ std::vector<CampAction> OriginalModule::scroll_actions(const CharacterSheet &she
     {
         return {};
     }
-    constexpr int read_magic = 16, cleric_scroll = 12;
     const int slot = content_.item_types[record->type].worn_location;
-    const bool cleric = level_in(active_class_levels(*sheet.original), ClassSlot::cleric) > 0;
-    const bool readable = (record->hidden_name_words & 7) == 0 ||
-                          condition(conditions_of(sheet, state), read_magic) ||
-                          (cleric && slot == cleric_scroll);
+    const bool readable =
+        (record->hidden_name_words & 7) == 0 || reveals_scroll(sheet, state, slot);
     if (!original_scroll_type(game_of(sheet.identity), record->type, slot) || !readable)
     {
         return {};

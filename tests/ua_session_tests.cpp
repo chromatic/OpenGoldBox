@@ -1065,6 +1065,55 @@ void choose_choice(ua::UaSession &session, std::string_view choice)
           "The door's choice is taken");
 }
 
+// A design's inventory JOIN constructs the same linked scrolls its item Use reads.
+void read_a_bundle_in_a_design(const std::filesystem::path &kit)
+{
+    const ua::DesignFiles files(kit,
+                                build_test_design(kit, temporary_design("opengold_ua_bundle.dsn")));
+    auto session = ua::UaSession::start(files);
+    const auto content = ua::load_design_content(files);
+    auto party = new_party(content, {"cleric"});
+    session.campaign_party(party);
+    const auto member = party->state().slots[0];
+    opengold::por::Equipment scroll;
+    scroll.stored.type = 40;
+    scroll.stored.name_components[0] = 100;
+    scroll.stored.effect_codes[0] =
+        opengold::original::native_spell(1, opengold::GoldBoxGame::unlimited_adventures);
+    scroll.stored.write_item_fields();
+    scroll.base = content.item_types.at(40);
+    for (int n = 0; n < 2; ++n)
+        party->take_item(member, scroll);
+    const auto id = party->member(member).character.inventory().items().back().id;
+    session.join_scrolls(member, id);
+    party->equip(member, id, opengold::rules::EquipmentOperation::equip);
+    const auto choices = party->scroll_actions(member, id);
+    check(choices.size() == 2 && party->read_scroll(member, id, member, choices.back().id) &&
+              party->member(member).item_sources.at(id).stored.type == 40,
+          "The UA inventory reads a joined party spell and retains the last child in the same row");
+    for (int n = 0; n < 10; ++n)
+        party->take_item(member, scroll);
+    session.join_scrolls(member, id);
+    const auto full = party->member(member).item_sources.at(id);
+    check(full.bundle_scrolls.size() == 10 &&
+              party->member(member).character.inventory().items().size() == 2,
+          "UA keeps the tenth child and leaves the eleventh scroll loose");
+    for (int n = 0; n < 11; ++n)
+        party->take_item(member, full, opengold::ItemAcquisition::native_import);
+    const auto loose = party->member(member).character.inventory().items()[1].id;
+    bool limited = false;
+    try
+    {
+        session.join_scrolls(member, loose);
+    }
+    catch (const std::runtime_error &error)
+    {
+        limited = std::string_view(error.what()) == "Too many bundles";
+    }
+    check(limited && party->member(member).item_sources.at(loose).stored.type == 40,
+          "A loose scroll beyond the UA party's 120 bundled scrolls remains untouched");
+}
+
 void the_design_loads_and_plays(const std::filesystem::path &kit)
 {
     const auto design = build_test_design(kit, temporary_design("opengold_ua_test.dsn"));
@@ -3939,6 +3988,7 @@ int main(int argc, char **argv)
         the_kits_doors_open_as_the_kit_opens_them(*kit);
         a_character_starts_as_the_design_says(*kit);
         the_design_loads_and_plays(*kit);
+        read_a_bundle_in_a_design(*kit);
         the_kits_fights_look_as_the_kit_draws_them(*kit);
         the_kits_fights_end_as_the_kit_ends_them(*kit);
         a_design_plays_the_difficulty(*kit);

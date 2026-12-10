@@ -636,6 +636,13 @@ void UaSession::load_area(unsigned number)
     snapshot_.seen.reset();
 }
 
+void UaSession::join_scrolls(MemberId member, std::uint64_t item)
+{
+    if (!party_ || items_.types.size() <= 73)
+        throw std::runtime_error("Scroll bundle template unavailable");
+    party_->join_scrolls(member, item, items_.types[73]);
+}
+
 void UaSession::campaign_party(std::shared_ptr<CampaignParty> party)
 {
     party_ = std::move(party);

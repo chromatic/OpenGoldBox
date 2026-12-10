@@ -1274,7 +1274,13 @@ void RolfTourView::refresh_inventory()
     required_node<Button>(*this, "InventoryPanel/%Unequip").set_disabled(!items->get_item_count());
     const bool native = dax() && campaign_->rule_module().plays_original_records() &&
                         !opengold::is_buck_rogers(dax()->game());
-    required_node<Control>(*this, "InventoryPanel/%OriginalActions").set_visible(native);
+    const bool design = campaign_->rule_module().plays_original_records() &&
+                        dynamic_cast<opengold::ua::UaSession *>(session_.get());
+    required_node<Control>(*this, "InventoryPanel/%OriginalActions").set_visible(native || design);
+    required_node<Button>(*this, "InventoryPanel/%Halve").set_visible(native);
+    required_node<MenuButton>(*this, "InventoryPanel/%Trade").set_visible(native);
+    if (design)
+        required_node<Button>(*this, "InventoryPanel/%Join").set_disabled(true);
     if (native)
     {
         auto &trade = required_node<MenuButton>(*this, "InventoryPanel/%Trade");
@@ -1338,7 +1344,10 @@ void RolfTourView::inventory_selected(std::int64_t index)
         const bool stack = source != m.item_sources.end() && source->second.stored.stack_size > 0;
         required_node<Button>(*this, "InventoryPanel/%Halve")
             .set_disabled(!stack || item.quantity < 2 || items.size() >= 16);
-        required_node<Button>(*this, "InventoryPanel/%Join").set_disabled(!stack);
+        const bool joins_scrolls = campaign_->joins_scrolls(m.id, item.id);
+        const bool joins_stack = dax() && stack;
+        required_node<Button>(*this, "InventoryPanel/%Join")
+            .set_disabled(!joins_scrolls && !joins_stack);
         auto &trade = required_node<MenuButton>(*this, "InventoryPanel/%Trade");
         trade.set_disabled(!trade.get_popup()->get_item_count() ||
                            !campaign_->can_trade_item(m.id, item.id));
@@ -1379,6 +1388,10 @@ void RolfTourView::change_stack(bool halve)
         const auto item = selected_inventory_item();
         if (halve)
             campaign_->halve_item(donor, item);
+        else if (auto *design = dynamic_cast<opengold::ua::UaSession *>(session_.get()))
+            design->join_scrolls(donor, item);
+        else if (dax() && campaign_->joins_scrolls(donor, item))
+            dax_session().join_scrolls(donor, item);
         else
             campaign_->join_like_items(donor, item);
         const auto &items = campaign_->member(donor).character.inventory().items();

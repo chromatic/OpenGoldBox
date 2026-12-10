@@ -5689,6 +5689,109 @@ void original_inventory_scrolls_use_each_games_table()
     }
 }
 
+void original_linked_scrolls_spend_in_native_order()
+{
+    for (const auto game : {GoldBoxGame::secret_of_the_silver_blades,
+                            GoldBoxGame::dark_queen_of_krynn, GoldBoxGame::unlimited_adventures})
+    {
+        const auto folder = test::installed_game_folder(game);
+        if (folder.empty())
+            continue;
+        auto content = game == GoldBoxGame::unlimited_adventures
+                           ? ua::load_design_content(ua::DesignFiles(folder, {}))
+                           : load_original_content(folder, game);
+        const auto types = content.item_types;
+        const std::shared_ptr<const rules::CharacterRules> creation =
+            original::character_rules(original::default_aging, game);
+        CampaignParty party(original::rules_module(std::move(content)), creation);
+        const auto race = krynn_game(game) ? "krynn_human" : "human";
+        const auto reader = member_with(party, creation, "cleric", "Tobin", race);
+        const auto subject = member_with(party, creation, "fighter", "Gareth", race);
+        const auto spell = [&](int number)
+        {
+            return static_cast<std::uint8_t>(original::native_spell(number, game));
+        };
+        const auto scroll = [&](std::array<std::uint8_t, 3> spells)
+        {
+            auto result = original_item(types, 40, 5);
+            result.stored.name_components[0] =
+                static_cast<std::uint8_t>(99 + std::count_if(spells.begin(), spells.end(),
+                                                             [](auto byte)
+                                                             {
+                                                                 return byte != 0;
+                                                             }));
+            result.stored.effect_codes = spells;
+            result.stored.write_item_fields();
+            return result;
+        };
+        const auto first = scroll({spell(3), static_cast<std::uint8_t>(0x80 | spell(3)), 0});
+        const auto second = scroll({spell(3), spell(1), 0});
+        std::uint64_t id;
+        if (game != GoldBoxGame::dark_queen_of_krynn)
+        {
+            id = carried(party, reader, first);
+            const auto other = carried(party, reader, second);
+            party.join_scrolls(reader, id, types.at(73));
+            check(!party.member(reader).character.inventory().find(other),
+                  "Join retains the selected row and transfers the other physical scroll");
+        }
+        else
+        {
+            auto bundle = original_item(types, 73, 0);
+            bundle.stored.stack_size = 2;
+            bundle.stored.write_item_fields();
+            for (const auto &item : {first, second})
+                bundle.bundle_scrolls.push_back(
+                    {item.stored, item.base, item.decoded_name, item.unidentified_name});
+            party.take_item(reader, bundle, ItemAcquisition::native_import);
+            id = party.member(reader).character.inventory().items().back().id;
+        }
+        check(party.scroll_actions(reader, id).empty(), "A packed bundle cannot be read");
+        party.equip(reader, id, rules::EquipmentOperation::equip);
+        const auto options = party.scroll_actions(reader, id);
+        const std::string chosen = "1/0:cast:cleric:cure_light_wounds";
+        check(options.size() == 4 && options[2].id == chosen,
+              "Each linked entry is offered in DOS order, even when spells repeat");
+        const auto save = [&]
+        {
+            const DesignSave design{"SCROLL.DSN", {}};
+            return encode_campaign(party, nullptr, "bundle", game,
+                                   game == GoldBoxGame::unlimited_adventures ? &design : nullptr);
+        };
+        const auto before = save();
+        check(throws(
+                  [&]
+                  {
+                      party.read_scroll(reader, id, subject, "1/0:cast:cleric:bless");
+                  }) &&
+                  save() == before,
+              "A stale choice leaves the complete bundle and random state intact");
+        check(party.read_scroll(reader, id, subject, chosen),
+              "Read the spell listed on the second child");
+        const auto saved = save();
+        party.restore(
+            decode_campaign(saved, *creation, party.rule_module(), "bundle", nullptr).party);
+        const auto &children = party.member(reader).item_sources.at(id).bundle_scrolls;
+        check(
+            children.size() == 2 &&
+                children[0].stored.effect_codes == std::array<std::uint8_t, 3>{spell(3), 0, 0} &&
+                children[0].stored.name_components[0] == 100 &&
+                children[1].stored.raw == second.stored.raw,
+            "DOS consumes the last matching slot of the first child and preserves the next child's record");
+        check(party.read_scroll(reader, id, subject, chosen),
+              "The remaining first-child cure is readable");
+        const auto &promoted = party.member(reader).item_sources.at(id);
+        check(
+            promoted.bundle_scrolls.empty() && promoted.stored.raw == second.stored.raw &&
+                party.member(reader).character.inventory().find(id)->get().quantity == 1 &&
+                party.scroll_actions(reader, id).empty(),
+            "Removing an empty child promotes the last scroll with its own ready state at the same ID");
+        party.equip(reader, id, rules::EquipmentOperation::equip);
+        check(party.scroll_actions(reader, id).size() == 2,
+              "Both original spells remain on the promoted scroll");
+    }
+}
+
 void pool_scrolls_are_read_in_camp()
 {
     const auto types = scroll_types();
@@ -5876,6 +5979,7 @@ int main()
         prayer_targets_and_secret_memory();
         pool_scrolls_are_read_in_camp();
         original_inventory_scrolls_use_each_games_table();
+        original_linked_scrolls_spend_in_native_order();
         pool_restoration_scroll_gives_a_level_back();
         ages_change_after_creation();
         items_are_readied_mid_fight();

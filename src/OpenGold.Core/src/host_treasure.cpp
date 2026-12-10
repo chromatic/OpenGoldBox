@@ -9,6 +9,13 @@
 
 namespace opengold::por
 {
+void RolfTourSession::join_scrolls(MemberId reader, std::uint64_t item)
+{
+    if (!campaign_ || !town_ || town_->item_templates.size() <= 73)
+        throw std::runtime_error("Scroll bundle template unavailable");
+    campaign_->join_scrolls(reader, item, town_->item_templates[73]);
+}
+
 bool TreasureService::awaits(const std::string &reward_id) const
 {
     return std::any_of(pending_loot_.begin(), pending_loot_.end(),
