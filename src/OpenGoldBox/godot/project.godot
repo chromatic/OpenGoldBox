@@ -42,7 +42,7 @@ timers/tooltip_delay_sec=1.0
 
 [internationalization]
 
-locale/translations=PackedStringArray("res://locale/en.po", "res://locale/es.po", "res://locale/campaign.es.po")
+locale/translations=PackedStringArray("res://locale/en.po", "res://locale/es.po", "res://locale/campaign.es.po", "res://locale/fr.po", "res://locale/campaign.fr.po")
 locale/fallback="en"
 
 [opengold]

@@ -203,6 +203,15 @@ bool save_volume_percent(SoundKind kind, int percent);
 [[nodiscard]] double sound_volume(SoundKind kind);
 // Every monster ability back to its default.
 bool restore_monster_abilities();
+
+struct Language
+{
+    const char *code;
+    const char *native_name;
+};
+
+inline constexpr std::array<Language, 3> languages{
+    {{"en", "English"}, {"es", "Español"}, {"fr", "Français"}}};
 bool valid_language(const godot::String &locale);
 
 struct Validation

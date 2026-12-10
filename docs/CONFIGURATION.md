@@ -111,7 +111,7 @@ music=100
 
 Use the actual folder containing `START.EXE`, `ITEMS`, and the original `.DAX`
 archives, not the Steam launcher directory. Store an absolute folder path.
-The supported language codes are `en` and `es`.
+The supported language codes are `en`, `es` and `fr`.
 
 After the language, the startup menu offers Continue, Pick game, Options and
 Exit to desktop; Pick game shows a button for each game. Choosing a game asks
@@ -455,7 +455,7 @@ Only a confirmed replacement is saved. If the language is confirmed and the user
 then cancels folder selection, the confirmed language remains saved.
 
 The folder dialog accepts a typed path or **Browse...**, followed by **Continue**.
-The language dialog offers native names **English** and **Español**. Highlighting
+The language dialog offers native names **English**, **Español** and **Français**. Highlighting
 a language previews its dialog translation; Enter or the translated Continue
 button confirms it. Initial setup text uses the active language when available,
 otherwise the system language with English fallback.
@@ -473,8 +473,8 @@ set "OPENGOLD_LANG=es"
 win-package\opengoldbox.exe
 ```
 
-`OPENGOLD_LANG` overrides the saved language for that launch; it accepts `en`
-and `es` (case-insensitive), and unsupported values are ignored.
+`OPENGOLD_LANG` overrides the saved language for that launch; it accepts `en`, `es`
+and `fr` (case-insensitive), and unsupported values are ignored.
 `OPENGOLD_GAME_DIR` and `OPENGOLD_GOLDBOX_DIR` name folders where a game whose
 folder is not saved is looked for first, by its files: each folder and the
 three levels of folders below it ([TECH.md](TECH.md#finding-the-games-folders)).

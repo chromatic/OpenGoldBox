@@ -1270,8 +1270,8 @@ Possible later projects:
 
 These should remain separate from strict compatibility mode.
 
-The game interface already supports English and Spanish. `--reset-lang` must offer
-English and Español in a centered dialog before optional splash screens, support
+The game interface already supports English, Spanish and French. `--reset-lang` must offer
+English, Español and Français in a centered dialog before optional splash screens, support
 mouse, arrow keys and Enter, and save the confirmed selection for later launches.
 Highlighting a language immediately translates the dialog into that language;
 language names remain in their native form and previewing does not save a choice.

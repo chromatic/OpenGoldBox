@@ -839,7 +839,11 @@ bool restore_monster_abilities()
 
 bool valid_language(const String &locale)
 {
-    return locale == "en" || locale == "es";
+    return std::ranges::any_of(languages,
+                               [&](const Language &language)
+                               {
+                                   return locale == language.code;
+                               });
 }
 
 String Settings::game_path() const
@@ -863,7 +867,8 @@ String Settings::language() const
     {
         return saved;
     }
-    return OS::get_singleton()->get_locale_language().to_lower() == "es" ? "es" : "en";
+    const auto system = OS::get_singleton()->get_locale_language().to_lower();
+    return valid_language(system) ? system : String("en");
 }
 
 bool Settings::save_game_path(const String &directory)

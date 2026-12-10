@@ -159,9 +159,10 @@ def read_po(path):
 
 
 def catalog(messages, language, previous):
+    plural_rule = "n > 1" if language == "fr" else "n != 1"
     header = ("Project-Id-Version: OpenGoldBox\n" + f"Language: {language}\n" +
               "MIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n" +
-              "Plural-Forms: nplurals=2; plural=(n != 1);\n")
+              f"Plural-Forms: nplurals=2; plural=({plural_rule});\n")
     lines = ["# OpenGoldBox translations. See docs/LOCALIZATION.md.", 'msgid ""', "msgstr " + quoted(header), ""]
     for key, info in sorted(messages.items()):
         context, source = key
@@ -214,11 +215,11 @@ def main():
         errors = []
         if not (LOCALE / "messages.pot").exists() or (LOCALE / "messages.pot").read_text(encoding="utf-8") != expected:
             errors.append("messages.pot is stale; run tools/localization.py")
-        for language in ("en", "es"):
+        for language in ("en", "es", "fr"):
             errors += validate(messages, language)
         if errors:
             raise SystemExit("\n".join(errors))
-        print(f"Localization: {len(messages)} messages; English and Spanish complete; placeholders and BBCode valid.")
+        print(f"Localization: {len(messages)} messages; English, Spanish and French complete; placeholders and BBCode valid.")
     else:
         # A reformat or a concatenated template can hide a message from the
         # extractor; regenerating would then silently delete its translations.
@@ -230,7 +231,7 @@ def main():
         # Write "\n" on every platform; text mode would write "\r\n" on Windows.
         with open(LOCALE / "messages.pot", "w", encoding="utf-8", newline="\n") as out:
             out.write(catalog(messages, "", {}))
-        for language in ("en", "es"):
+        for language in ("en", "es", "fr"):
             path = LOCALE / f"{language}.po"
             content = catalog(messages, language, read_po(path))
             with open(path, "w", encoding="utf-8", newline="\n") as out:
