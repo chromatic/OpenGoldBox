@@ -793,9 +793,6 @@ Blast roll_blast(int kind, const ItemType &type, int plus, RandomState &random)
         blast.minutes = roll_die(random, 6) + 1;
         break;
     case 7:
-        blast.minutes = roll_die(random, 6) + 1;
-        blast.damage = 0;
-        break;
     case 12:
         blast.minutes = blast.damage;
         blast.damage = 0;

@@ -783,8 +783,9 @@ to both games unless a title is specified.
 12. **Gas left its victims helpless for good** (`CombatLaunchProjectile`):
     the gas grenade's helplessness lasts as many rounds as its damage dice
     roll, and its dice are 0d0, so the effect never ran out. The Log Book
-    gives two to seven rounds, as the cloud's own gas gives; a blast's gas now
-    lasts 1d6 + 1 rounds.
+    gives two to seven rounds, which DOS applies on entering a gas cloud.
+    Original rules follow DOS on direct hits. Earlier builds also rolled the
+    cloud duration on a direct hit.
 13. **A failed jetpack flight drifted south** (`CombatUseJetpack`): each lurch
     picks one of the 24 squares round the last, but the rows ran from one
     above to three below. They run two either way now.

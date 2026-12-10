@@ -1169,9 +1169,24 @@ void area_weapons_blast()
         const auto stun = og::roll_blast(12, types[35], 0, random);
         check(stun.damage == 0 && stun.minutes >= 3 && stun.minutes <= 6,
               "A stun grenade stuns for its 1d4 + 2 and does no damage");
+        auto expected = random;
         const auto gas = og::roll_blast(7, types[34], 0, random);
-        check(gas.damage == 0 && gas.minutes >= 2 && gas.minutes <= 7,
-              "Gas leaves its victims helpless 2 to 7 rounds (the original's 0d0 for good)");
+        check(gas.damage == 0 && gas.minutes == 0 && random == expected,
+              "Direct 0d0 gas produces an untimed effect and consumes no duration roll");
+        std::vector<og::GroundEffect> effects;
+        check(og::give_ground_effect(effects, {og::ground_effect::helpless, gas.minutes, 0}, false,
+                                     false, false),
+              "A failed direct gas save applies helplessness");
+        for (int round = 0; round < 8; ++round)
+        {
+            og::age_ground_effects(effects);
+        }
+        check(effects.size() == 1 && effects[0].minutes == 0,
+              "Direct stock gas remains after eight rounds");
+        const auto timed = og::roll_blast(7, types[35], 1, random);
+        const auto native_duration = opengold::roll_die(expected, 4) + types[35].damage_bonus + 1;
+        check(timed.damage == 0 && timed.minutes == native_duration && random == expected,
+              "A gas projectile with dice takes its timer from its own damage roll");
         const auto dazzle = og::roll_blast(5, types[36], 0, random);
         check(dazzle.damage >= 1 && dazzle.damage <= 3 && dazzle.minutes >= 2 &&
                   dazzle.minutes <= 7,
