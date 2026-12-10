@@ -277,15 +277,14 @@ bool CharacterCreator::rolls_in_place() const
 
 void CharacterCreator::keep_allowed(CharacterDraft &candidate) const
 {
-    for (const auto field :
-         {CreationField::character_class, CreationField::background, CreationField::alignment})
+    const auto keep = [&](CreationField field)
     {
         auto &chosen = field == CreationField::character_class ? candidate.character_class
                        : field == CreationField::background    ? candidate.background
                                                                : candidate.alignment;
         if (rules_->allows(candidate, field, chosen))
         {
-            continue;
+            return false;
         }
         if (field == CreationField::background)
         {
@@ -299,6 +298,14 @@ void CharacterCreator::keep_allowed(CharacterDraft &candidate) const
                 break;
             }
         }
+        return true;
+    };
+    keep(CreationField::character_class);
+    keep(CreationField::background);
+    if (keep(CreationField::alignment))
+    {
+        // Dark Queen offers gods for the newly selected alignment.
+        keep(CreationField::background);
     }
 }
 

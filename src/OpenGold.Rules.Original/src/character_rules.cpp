@@ -1070,6 +1070,12 @@ class OriginalCharacterRules final : public rules::CharacterRules
     [[nodiscard]] bool allows(const CharacterDraft &draft, CreationField field,
                               std::string_view id) const override
     {
+        return accepts_choice(draft, field, id, false);
+    }
+
+    [[nodiscard]] bool accepts_choice(const CharacterDraft &draft, CreationField field,
+                                      std::string_view id, bool legacy_dark_queen) const
+    {
         if (is_buck_rogers(game_))
         {
             return buck_rogers_creation_allows(draft, field, id, game_);
@@ -1102,10 +1108,21 @@ class OriginalCharacterRules final : public rules::CharacterRules
             {
                 return false;
             }
-            if (game_ == GoldBoxGame::dark_queen_of_krynn &&
-                !dark_queen_alignment_allowed(*profession, *alignment))
+            if (game_ == GoldBoxGame::dark_queen_of_krynn)
             {
-                return false;
+                // The DOS creator chooses an alignment before it offers matching gods.
+                // Version-one rolls used the non-dwarf block and filtered by their saved god.
+                const auto race = find_id(races, draft.race);
+                if (!race ||
+                    !dark_queen_alignment_allowed(legacy_dark_queen ? Race::krynn_human : *race,
+                                                  *profession, *alignment))
+                {
+                    return false;
+                }
+                if (!legacy_dark_queen)
+                {
+                    return true;
+                }
             }
             if (game_ == GoldBoxGame::death_knights_of_krynn &&
                 !death_knights_alignment_allowed(*profession, *alignment))
@@ -1160,8 +1177,19 @@ class OriginalCharacterRules final : public rules::CharacterRules
                 return false;
             }
             const auto classes = classes_of(*profession);
-            return std::ranges::find(classes, ClassSlot::cleric) != classes.end() &&
-                   (!dwarf_race(*race) || *deity == 6);
+            if (std::ranges::find(classes, ClassSlot::cleric) == classes.end() ||
+                (dwarf_race(*race) && *deity != 6))
+            {
+                return false;
+            }
+            if (game_ == GoldBoxGame::dark_queen_of_krynn && !legacy_dark_queen &&
+                !draft.alignment.empty())
+            {
+                const auto alignment = find_id(alignments, draft.alignment);
+                return alignment && dark_queen_alignment_allowed(*race, *profession, *alignment) &&
+                       static_cast<unsigned>(*alignment) % 3 == (*deity <= 4 ? 0U : 1U);
+            }
+            return true;
         }
         }
         return false;
@@ -1232,15 +1260,16 @@ class OriginalCharacterRules final : public rules::CharacterRules
         }
         const auto chosen = read_choices(draft, game_);
         const auto alignment = require_id(alignments, draft.alignment, "alignment");
-        if (!allows(draft, CreationField::alignment, draft.alignment))
-        {
-            throw std::invalid_argument("The class does not allow that alignment");
-        }
         if (!draft.rolled)
         {
             throw std::invalid_argument("The character's abilities are not rolled");
         }
         const auto rolled = decode(draft.rules_data, game_);
+        if (!accepts_choice(draft, CreationField::alignment, draft.alignment,
+                            rolled.legacy_dark_queen_creation))
+        {
+            throw std::invalid_argument("The class does not allow that alignment");
+        }
         const auto rolled_ability = ability_scores(chosen.race, chosen.gender, chosen.profession,
                                                    rolled, aging_, rolled.starting_age, game_);
         // Modify changes the scores and Hit Points after the original's
@@ -1314,7 +1343,8 @@ class OriginalCharacterRules final : public rules::CharacterRules
         {
             if (level_in(levels, ClassSlot::cleric))
             {
-                if (!allows(draft, CreationField::background, draft.background))
+                if (!accepts_choice(draft, CreationField::background, draft.background,
+                                    rolled.legacy_dark_queen_creation))
                 {
                     throw std::invalid_argument("A cleric must choose an eligible deity");
                 }
