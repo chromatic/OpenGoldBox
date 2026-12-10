@@ -6,6 +6,7 @@
 #include "opengold/ua_session.h"
 
 #include "opengold/coin_purse.h"
+#include "opengold/original_rules.h"
 
 #include <algorithm>
 #include <cctype>
@@ -327,16 +328,72 @@ void UaSession::hall_menu(const EventRecord &event, ServiceEnd end)
 {
     const auto fee = rated_price(1000, event[9]);
     say_kit({"Training costs {fee} platinum. Who will train?", {{"fee", std::to_string(fee)}}});
-    pick_member(
-        [this, event, end, fee](MemberId id)
+
+    struct Action
+    {
+        MemberId member;
+        bool change_class;
+    };
+
+    std::vector<Action> actions;
+    std::vector<Message> choices;
+    for (const auto id : party_members())
+    {
+        const auto &member = party_->member(id);
+        const auto &sheet = member.character.sheet();
+        choices.push_back({"{name}", {{"name", sheet.name}}});
+        actions.push_back({id, false});
+        if (event[8] != 0 && original::changes_class(sheet, member.vitals) &&
+            !original::class_change_options(sheet).empty())
         {
-            if (!id)
+            choices.push_back({"{name}: change class", {{"name", sheet.name}}});
+            actions.push_back({id, true});
+        }
+    }
+    choices.push_back({"Exit", {}});
+    ask_kit(std::move(choices),
+            [this, event, end, fee, actions = std::move(actions)](std::size_t index)
             {
-                end(0);
-                return;
-            }
-            train_member(event, end, fee, id);
-        });
+                if (index >= actions.size())
+                {
+                    end(0);
+                }
+                else if (actions[index].change_class)
+                {
+                    choose_class(event, end, actions[index].member);
+                }
+                else
+                {
+                    train_member(event, end, fee, actions[index].member);
+                }
+            });
+}
+
+void UaSession::choose_class(const EventRecord &event, ServiceEnd end, MemberId id)
+{
+    const auto &sheet = party_->member(id).character.sheet();
+    const auto options = original::class_change_options(sheet);
+    say_kit({"Pick a new class for {name}.", {{"name", sheet.name}}});
+    std::vector<Message> choices;
+    for (const auto slot : options)
+    {
+        choices.push_back(
+            {"{class}", {{"class", std::string(original::class_slot_label(slot)), true}}});
+    }
+    choices.push_back({"Back", {}});
+    ask_kit(std::move(choices),
+            [this, event, end, id, options](std::size_t index)
+            {
+                if (index < options.size())
+                {
+                    party_->keep_class_change(id, original::class_change(options[index]));
+                    say_kit({"{name} is now a 1st level {class}.",
+                             {{"name", member_name(id)},
+                              {"class", std::string(original::class_slot_label(options[index])),
+                               true}}});
+                }
+                hall_menu(event, end);
+            });
 }
 
 void UaSession::train_member(const EventRecord &event, ServiceEnd end, unsigned fee, MemberId id)

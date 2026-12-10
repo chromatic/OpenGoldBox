@@ -331,7 +331,9 @@ kit's twenty rates (`ua::rated_price`, temple.c's `rate_price`):
 - **Training hall** (6): asks whether the party trains, then who; a member
   of a class the hall's bits name (byte 8) with the experience rises a
   level in each class it can, for 1,000 platinum at byte 9's rate; a
-  magic-user's level picks a spell.
+  magic-user's level picks a spell. A hall with classes to teach also offers
+  an eligible human a free change of class. Its class mask restricts level
+  training. The new class may be any class the character qualifies for.
 - **Tavern** (7): Drink (byte 7, bit 20h: the designer's drinks menu, each
   stronger, and at 60 points of drink event 13h), Talk (its four tales and
   the tavern tales of kind 37, at random or in turn), Fight (10h: event

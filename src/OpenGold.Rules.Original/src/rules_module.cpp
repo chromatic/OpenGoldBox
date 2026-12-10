@@ -2267,6 +2267,29 @@ void OriginalModule::take_advancement(CharacterSheet &sheet, VitalState &state,
     if (const auto slot = decode_class_change(choice.rules_data))
     {
         change_class(sheet, *slot);
+        auto carried = carried_state(state.resources, game_of(sheet.identity));
+        // ChangeClass clears every prepared copy and removes the previous class's
+        // protection from evil and ranger damage effects. The sheet supplies the
+        // new class's innate effects on the next combatant.
+        const auto clear_class_effects = [](auto &effects)
+        {
+            std::erase_if(effects,
+                          [](const Effect &effect)
+                          {
+                              return effect.code == 8 || effect.code == 334;
+                          });
+        };
+        if (carried.last_fight)
+        {
+            carried.last_fight->spells.clear();
+            clear_class_effects(carried.last_fight->effects);
+            state.resources = carried.last_fight->encode();
+        }
+        else
+        {
+            clear_class_effects(carried.conditions);
+            state.resources = rested_state(carried.conditions);
+        }
         return;
     }
     const auto training = decode_training(choice.rules_data);
@@ -2404,8 +2427,6 @@ void OriginalModule::change_class(CharacterSheet &sheet, ClassSlot slot)
     {
         throw std::invalid_argument("The character cannot change to that class");
     }
-    static constexpr std::array<std::string_view, class_slot_count> labels{
-        "Cleric", "Druid", "Fighter", "Paladin", "Ranger", "Magic-User", "Thief", "Monk"};
     auto next = sheet;
     auto &numbers = *next.original;
     const auto old_slot = classes_of(static_cast<Profession>(numbers.profession)).front();
@@ -2414,7 +2435,7 @@ void OriginalModule::change_class(CharacterSheet &sheet, ClassSlot slot)
     numbers.class_levels = {};
     level_in(numbers.class_levels, slot) = 1;
     numbers.profession = static_cast<int>(slot);
-    next.character_class = std::string(labels[static_cast<std::size_t>(slot)]);
+    next.character_class = std::string(class_slot_label(slot));
     next.level_classes = {std::string(class_slot_id(slot, game_of(sheet.identity)))};
     next.level = 1;
     next.prepared_spells.clear();

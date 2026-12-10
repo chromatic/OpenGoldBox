@@ -798,7 +798,7 @@ bool prime_scores_reach(Profession profession, const rules::CharacterSheet &shee
     return std::ranges::all_of(rules::all_abilities,
                                [&](Ability ability)
                                {
-                                   return minimums[ability] < 9 || sheet.scores[ability] >= least;
+                                   return minimums[ability] < 9 || sheet.base[ability] >= least;
                                });
 }
 } // namespace
@@ -831,8 +831,7 @@ bool changes_class(const rules::CharacterSheet &sheet)
 {
     const auto game = game_of(sheet.identity);
     if (!sheet.original ||
-        (game != GoldBoxGame::curse_of_the_azure_bonds &&
-         game != GoldBoxGame::gateway_to_the_savage_frontier) ||
+        (game == GoldBoxGame::pool_of_radiance || krynn_game(game) || is_buck_rogers(game)) ||
         static_cast<Race>(sheet.original->race) != Race::human)
     {
         return false;
@@ -843,6 +842,28 @@ bool changes_class(const rules::CharacterSheet &sheet)
                                {
                                    return level == 0;
                                });
+}
+
+bool changes_class(const rules::CharacterSheet &sheet, const rules::VitalState &state)
+{
+    if (!changes_class(sheet))
+    {
+        return false;
+    }
+    // Only these three ChangeClass handlers reject a non-OK status. Secret's
+    // selector and its change handler both accept an unconscious human.
+    const auto game = game_of(sheet.identity);
+    const bool checks_status = game == GoldBoxGame::pools_of_darkness ||
+                               game == GoldBoxGame::treasures_of_the_savage_frontier ||
+                               game == GoldBoxGame::unlimited_adventures;
+    return !checks_status || (!state.dead && state.hit_points > 0);
+}
+
+std::string_view class_slot_label(ClassSlot slot) noexcept
+{
+    static constexpr std::array<std::string_view, class_slot_count> labels{
+        "Cleric", "Druid", "Fighter", "Paladin", "Ranger", "Magic-User", "Thief", "Monk"};
+    return labels[static_cast<std::size_t>(slot)];
 }
 
 std::vector<ClassSlot> class_change_options(const rules::CharacterSheet &sheet)

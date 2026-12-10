@@ -2641,6 +2641,22 @@ void the_town_serves_the_party(const std::filesystem::path &kit)
     visit(1, 3, {}, {"FISH", "TUNA"});
     check(player.heard("Wrong, try again.") && player.heard("BEGONE."), "Two wrong answers fail");
     check(session.diagnostics().empty(), "Every event of the town is played");
+
+    // The same authored, fighter-only hall offers a qualifying human a free
+    // change to another class independently of its list of classes taught.
+    party = new_party(content, {"fighter"});
+    const auto dual = party->state().slots[0];
+    opengold::test::modify_to_the_highest(*party, dual);
+    session.campaign_party(party);
+    player.party = party;
+    const auto before_change = party->state().wealth;
+    visit(1, 1,
+          {"Yes", "FIGHTER 1: change class", "Back", "FIGHTER 1: change class", "Cleric", "Exit"});
+    check(
+        player.answers.empty() && player.heard("FIGHTER 1 is now a 1st level Cleric.") &&
+            party->member(dual).character.sheet().character_class == "Cleric" &&
+            party->member(dual).experience == 0 && party->state().wealth == before_change,
+        "The player can cancel and return to change class in the kit's training hall without paying");
 }
 
 // The game's exploration view plays a design through ExplorationSession, as
