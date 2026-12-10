@@ -19,6 +19,7 @@
 #include "opengold/original_content.h"
 #include "buck_rogers_training_player.h"
 #include "support/buck_rogers_treasure.h"
+#include "support/buck_rogers_grenade.h"
 #include "installed_games.h"
 #include "test_support.h"
 #include "tour_access.h"
@@ -770,68 +771,6 @@ ready_route_equipment(const opengold::rules::Snapshot &state,
     return std::nullopt;
 }
 
-std::optional<opengold::rules::Command>
-grenade_route_order(const opengold::rules::Snapshot &state,
-                    const std::vector<opengold::rules::Command> &offered, int projectile = 6,
-                    int maximum_damage = 20)
-{
-    std::optional<opengold::rules::Command> best;
-    int score = 0;
-    const auto radius = og::projectile(projectile).radius;
-    for (const auto &order : offered)
-    {
-        if (order.verb != "launch")
-        {
-            continue;
-        }
-        int hits = 0;
-        bool safe = true;
-        for (const auto &unit : state.combatants)
-        {
-            if (unit.dead || unit.fled || !unit.conscious)
-            {
-                continue; // Native ground_launch reaches only able combatants.
-            }
-            const int dx = std::abs(unit.cell.x - order.destination.x),
-                      dy = std::abs(unit.cell.y - order.destination.y);
-            if (!og::within_blast(2 * std::max(dx, dy) + std::min(dx, dy), radius))
-            {
-                continue;
-            }
-            if (unit.side == opengold::rules::Side::party)
-            {
-                if (unit.hit_points <= 0 || projectile == 5 || projectile == 12 ||
-                    (!opengold::is_ally(unit.id) && unit.hit_points <= maximum_damage))
-                {
-                    safe = false;
-                    break;
-                }
-                hits -= 2 * std::min(unit.hit_points, 22);
-            }
-            else if (unit.hit_points > 0)
-            {
-                if (projectile == 12 && unit.status == "helpless")
-                {
-                    continue;
-                }
-                const auto record = og::buck_rogers_record_of(unit.persistent.resources);
-                if (projectile == 5 && record &&
-                    (record->creature.armor_flags & og::armor_bit::goggles))
-                {
-                    continue;
-                }
-                hits += std::min(unit.hit_points, 22);
-            }
-        }
-        if (safe && hits > score)
-        {
-            score = hits;
-            best = order;
-        }
-    }
-    return best;
-}
-
 // A healthy front-line warrior can move into throwing range before
 // choosing a real offered launch. This preview does not move the game actor.
 std::optional<opengold::rules::Command>
@@ -887,7 +826,7 @@ grenade_firing_move(const opengold::rules::Snapshot &state,
                                                           og::projectile(projectile).radius);
                               });
                       });
-        const auto shot = grenade_route_order(predicted, targets, projectile);
+        const auto shot = opengold::test::grenade_route_order(predicted, targets, projectile);
         if (!shot)
         {
             continue;
@@ -2489,9 +2428,10 @@ bool settle_route(Campaign &campaign, const std::filesystem::path &folder, unsig
                                       avoid_grenades.at(state.actor) != state.round),
                                  reserve_grenade ? 2U : (specimens && s.script_id == 34 ? 1U : 0U),
                                  (s.script_id == 80 || s.script_id == 81 || s.script_id == 84 ||
-                                  s.script_id == 114) &&
+                                  (s.script_id >= 96 && s.script_id <= 98) || s.script_id == 114) &&
                                      actor->name != "Doc" &&
                                      (campaign.session.pending_encounter()->enemies.size() >= 10 ||
+                                      (s.script_id == 114 && std::ranges::any_of(state.combatants, [](const auto &unit) { return unit.name.starts_with("SID REFUGE"); })) ||
                                       (campaign.prison_rearming && actor->name == "Jock")),
                                  false, og::party_to_hit(level), s.script_id == 114)
                            : std::nullopt;
@@ -2590,7 +2530,7 @@ bool settle_route(Campaign &campaign, const std::filesystem::path &folder, unsig
                                                 : std::nullopt;
                         if (weapon && og::projectile_kind(native->items[*weapon]) != 0)
                         {
-                            if (const auto grenade = grenade_route_order(
+                            if (const auto grenade = opengold::test::grenade_route_order(
                                     state, offered, og::projectile_kind(native->items[*weapon]),
                                     native->types[native->items[*weapon].type].dice_count *
                                             native->types[native->items[*weapon].type].dice_sides +
@@ -2642,14 +2582,43 @@ bool settle_route(Campaign &campaign, const std::filesystem::path &folder, unsig
             }
             check(outcome.outcome != opengold::rules::Outcome::ongoing,
                   "Matrix's real fight terminates");
-            if (outcome.outcome == opengold::rules::Outcome::defeat)
+            // A team may win a firefight yet lose its only medic or pilot.
+            // Replay a newly crippling victory before committing it, just as
+            // a player can reload after seeing the casualty list.
+            const bool lost_member = std::ranges::any_of(
+                outcome.combatants,
+                [&](const auto &member)
+                {
+                    if (member.side != opengold::rules::Side::party || opengold::is_ally(member.id))
+                    {
+                        return false;
+                    }
+                    const auto initial = std::ranges::find(party_before_fight.roster, member.id,
+                                                           &opengold::PartyMember::id);
+                    const auto prior = initial == party_before_fight.roster.end()
+                                           ? std::optional<og::GroundRecord>{}
+                                           : og::buck_rogers_record_of(initial->vitals.resources);
+                    const auto after = og::buck_rogers_record_of(member.persistent.resources);
+                    const auto lost = [](const br::Creature &c)
+                    {
+                        const auto status = og::status_of(c);
+                        return status == og::BuckRogersStatus::comatose ||
+                               status == og::BuckRogersStatus::dead ||
+                               status == og::BuckRogersStatus::gone;
+                    };
+                    return prior && after && !lost(prior->creature) && lost(after->creature);
+                });
+            if (outcome.outcome == opengold::rules::Outcome::defeat ||
+                (outcome.outcome == opengold::rules::Outcome::victory && lost_member &&
+                 fight_reloads < 12))
             {
                 // A player reloads a lost fight and fights it again with the
                 // dice that come next; the fight itself is never changed.
                 check(++fight_reloads <= 20, "A lost fight is won within 20 reloads");
-                ++campaign.reloaded_defeats;
+                const bool defeated = outcome.outcome == opengold::rules::Outcome::defeat;
+                campaign.reloaded_defeats += defeated;
                 campaign.party->restore(party_before_fight);
-                std::cout << "Lost fight reloaded (" << fight_reloads << ").\n";
+                std::cout << (defeated ? "Lost fight" : "Victory with a casualty") << " reloaded (" << fight_reloads << ").\n";
                 continue;
             }
             fight_reloads = 0;
@@ -2753,11 +2722,11 @@ bool walk_route(Campaign &campaign, const std::filesystem::path &folder, unsigne
         {
             return true;
         }
-        if (campaign.malcoln_visit &&
-            (campaign.session.snapshot().script_id == 81 ||
-             campaign.session.snapshot().script_id == 84) &&
+        const bool on_malcoln = campaign.malcoln_visit && (controller == 81 || controller == 84);
+        const bool on_robot_ship = controller >= 96 && controller <= 98;
+        if ((on_malcoln || on_robot_ship) &&
             campaign.session.snapshot().phase == TourPhase::completed &&
-            !ordinary_recovery_camp(campaign, folder, fights, false))
+            !ordinary_recovery_camp(campaign, folder, fights, on_robot_ship))
         {
             return false;
         }
