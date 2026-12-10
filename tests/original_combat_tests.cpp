@@ -3081,18 +3081,9 @@ void clerics_turn_undead()
     auto &rout = *turned.session;
     until_turn_of(rout, "Cleric");
     rout.submit(order(rout, "turn"));
-    play_until(
-        rout,
-        [&](const std::string &)
-        {
-            return order(rout, "end");
-        },
-        [&]
-        {
-            return view_of(rout.snapshot(), "Skeleton").panicked;
-        });
-    check(logged(rout, "{name} is turned.") == 1 && logged(rout, "{name} is forced to flee.") == 1,
-          "A turned skeleton is forced to flee");
+    check(logged(rout, "{name} is turned.") == 1 && view_of(rout.snapshot(), "Skeleton").fled &&
+              logged(rout, "{name} is forced to flee.") == 0,
+          "Gateway removes a successfully turned skeleton immediately");
 }
 
 // Treasures' turning (its cbtacts.pas, CombatTurnUndead; combat.pas,
