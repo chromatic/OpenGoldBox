@@ -4417,6 +4417,36 @@ void prayer_targets_and_secret_memory()
     }
 }
 
+void find_traps_follows_its_caster()
+{
+    for (const auto game : gold_box_games)
+    {
+        if (is_buck_rogers(game))
+        {
+            continue;
+        }
+        original::Content content;
+        content.game = game;
+        auto module = original::rules_module(content);
+        auto priest = original_character(game, "cleric", "lawful_good", 131);
+        priest.prepared_spells = {"cleric:find_traps"};
+        rules::VitalState own{priest.hit_points, false, {}, {}}, companion = own;
+        RandomState random{489};
+        constexpr std::string_view action = "cast:cleric:find_traps";
+        const auto menu = module->camp_actions(priest, own);
+        check(std::ranges::count(menu, action, &rules::CampAction::id) == 1, "Find Traps appears once in camp");
+        module->use_camp_action(priest, own, priest, companion, action, random);
+        const auto spent = module->camp_actions(priest, own);
+        check(std::ranges::count(spent, action, &rules::CampAction::id) == 0 &&
+                  carries(priest, own, 19) && !carries(priest, companion, 19),
+              "Find Traps spends its copy and attaches to the caster");
+        module->pass_time(own, priest, 0, 29);
+        check(carries(priest, own, 19), "Detection continues through minute 29");
+        module->pass_time(own, priest, 29, 30);
+        check(!carries(priest, own, 19), "The party loses detection at minute 30");
+    }
+}
+
 void friends_in_every_camp()
 {
     constexpr std::string_view action = "cast:magic_user:friends";
@@ -4544,7 +4574,7 @@ void pool_scrolls_are_read_in_camp()
     party.equip(priest, divine, rules::EquipmentOperation::equip);
     check(!party.finding_traps() &&
               party.read_scroll(priest, divine, priest, "0:cast:cleric:find_traps") &&
-              party.state().find_traps_until == now + 30 && party.finding_traps(),
+              carries(party.member(priest).character.sheet(), party.member(priest).vitals, 19) && party.finding_traps(),
           "Find Traps from a scroll warns of traps for 30 minutes");
     const auto items_before = party.member(priest).character.inventory().items().size();
     check(party.read_scroll(priest, divine, priest, "1:cast:cleric:spiritual_hammer"),
@@ -4674,6 +4704,7 @@ int main()
         cast_dispel_from_camp();
         pool_camp_casts_its_own_spells();
         friends_in_every_camp();
+        find_traps_follows_its_caster();
         prayer_targets_and_secret_memory();
         pool_scrolls_are_read_in_camp();
         pool_restoration_scroll_gives_a_level_back();

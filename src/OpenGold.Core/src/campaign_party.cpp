@@ -3667,10 +3667,6 @@ void keep_spell_outcome(PartyState &state, PartyMember &caster,
     {
         state.detect_magic_until = std::max(state.detect_magic_until, until(outcome.detect_magic));
     }
-    if (outcome.find_traps.count() > 0)
-    {
-        state.find_traps_until = std::max(state.find_traps_until, until(outcome.find_traps));
-    }
     if (!outcome.gained)
     {
         return;
@@ -3974,6 +3970,23 @@ void CampaignParty::write_scroll(MemberId id, std::string_view spell)
         {.definition_id = rules::scroll_key(writing->arcane, entries), .name = "Scroll"});
     elapse(next, std::chrono::hours{2 * writing->level});
     state_ = std::move(next);
+}
+
+bool CampaignParty::finding_traps() const
+{
+    // Earlier saves and the shared scroll action can carry a party timer.
+    if (state_.time_minutes < state_.find_traps_until)
+    {
+        return true;
+    }
+    if (!rules_->plays_original_records())
+    {
+        return false;
+    }
+    return std::ranges::any_of(state_.slots, [this](MemberId id)
+    {
+        return id && rules_->script_has_effect(profile(id), member(id).vitals, 19).value_or(false);
+    });
 }
 
 int CampaignParty::reaction_charisma(MemberId id) const
