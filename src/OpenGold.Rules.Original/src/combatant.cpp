@@ -1129,7 +1129,8 @@ int dispel_percent(GoldBoxGame game, int caster_level, int strength) noexcept
 int canonical_effect(int code, GoldBoxGame game) noexcept
 {
     // All ten AD&D tables assign native effect 19 to Find Traps.
-    if (code == 19 && !is_buck_rogers(game))
+    if ((code == 19 && !is_buck_rogers(game)) ||
+        (code == 5 && game == GoldBoxGame::unlimited_adventures))
     {
         return code;
     }
@@ -1985,7 +1986,8 @@ bool lasting_condition(const Effect &effect, GoldBoxGame game) noexcept
          code == kit_rotting || code == charisma_rotted ||
          code == dark_queen_effect::spore_infection || code == dark_queen_effect::green_fire ||
          code == 269 || code == 113 || code == 250 || code == 254 || code == 343);
-    return effect.saved_native_id != 0 || pool_rot || kit_rot || champions_ailment ||
+    const bool kit_detection = game == GoldBoxGame::unlimited_adventures && code == 5;
+    return kit_detection || effect.saved_native_id != 0 || pool_rot || kit_rot || champions_ailment ||
            helpless_for_good || breath_scroll || native_venom ||
            std::ranges::find(lasting, code) != lasting.end();
 }

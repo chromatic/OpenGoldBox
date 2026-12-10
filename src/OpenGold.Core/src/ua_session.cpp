@@ -1149,7 +1149,6 @@ void UaSession::offer_treasure()
     treasure_wealth_ = {};
     treasure_items_.clear();
     loot_.clear();
-    pile_magic_shown_ = false;
     if (treasure_left())
     {
         say_kit({"The party finds treasure.", {}});

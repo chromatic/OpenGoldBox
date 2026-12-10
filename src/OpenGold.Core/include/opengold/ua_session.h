@@ -249,6 +249,8 @@ class UaSession final : public ExplorationSession
         return can_leave() || treasure_open_ || camp_open_;
     }
 
+    void party_selection_changed() override;
+
     // No member turns on the party in a design yet.
     [[nodiscard]] bool turns_on_party(MemberId) const override
     {
@@ -630,7 +632,8 @@ class UaSession final : public ExplorationSession
     // open, when the player may choose who takes.
     std::array<unsigned, 3> pile_money_{};
     std::vector<por::Equipment> pile_items_;
-    bool pile_magic_shown_{}, treasure_open_{};
+    bool treasure_open_{};
+    std::uint64_t treasure_menu_ticket_{};
     // The camp menu is open; the rest it offers, and the unit Add and
     // Subtract change.
     enum class RestUnit : std::uint8_t
