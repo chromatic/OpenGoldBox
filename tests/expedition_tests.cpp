@@ -2045,6 +2045,14 @@ void keep_rest_choices(CampaignParty &party)
                                               "stinking_cloud", "silence",           "hold_person",
                                               "sleep",          "magic_missile",     "prayer",
                                               "dispel_magic"};
+        // Each choice's spell level, looked up once and not for every prefix and level.
+        std::vector<std::optional<int>> choice_levels;
+        for (const auto &choice : options.preparation)
+        {
+            const auto number = original::spell_number(choice.id);
+            choice_levels.push_back(number ? std::optional{original::spell(*number)->level}
+                                           : std::nullopt);
+        }
         for (const auto &[prefix, slots] :
              {std::pair{std::string("cleric:"), numbers.cleric_slots},
               std::pair{std::string("magic_user:"), numbers.magic_user_slots}})
@@ -2052,8 +2060,9 @@ void keep_rest_choices(CampaignParty &party)
             for (int level = 1; level <= 5; ++level)
             {
                 std::vector<std::string> candidates;
-                for (const auto &choice : options.preparation)
+                for (std::size_t at = 0; at < options.preparation.size(); ++at)
                 {
+                    const auto &choice = options.preparation[at];
                     // Early magic-users need their scarce slots for Sleep;
                     // add Shield once a third first-level slot is available.
                     if (party.member(id).character.sheet().level < 4 &&
@@ -2061,9 +2070,7 @@ void keep_rest_choices(CampaignParty &party)
                     {
                         continue;
                     }
-                    const auto number = original::spell_number(choice.id);
-                    if (choice.id.starts_with(prefix) && number &&
-                        original::spell(*number)->level == level)
+                    if (choice.id.starts_with(prefix) && choice_levels[at] == level)
                     {
                         candidates.push_back(choice.id);
                     }
