@@ -68,12 +68,6 @@ constexpr std::array<const char *, 6> career_names{N_("Rocket Jock"), N_("Medic"
                                                    N_("Engineer"),    N_("Rogue"), N_("Scout")};
 constexpr std::array<const char *, 2> gender_names{N_("Male"), N_("Female")};
 
-// The ship types (gdconsts.pas shipTypeNames), by the record's type byte.
-constexpr std::array<const char *, 11> ship_type_names{
-    N_("Fighter"),         N_("Asterover"),      N_("Scout cruiser"),   N_("Light freighter"),
-    N_("Heavy freighter"), N_("Medium cruiser"), N_("Light transport"), N_("Heavy transport"),
-    N_("Heavy cruiser"),   N_("Space liner"),    N_("Battler")};
-
 // A member's status, by original::BuckRogersStatus.
 constexpr std::array<const char *, 15> status_names{N_("No status"),
                                                     N_("Okay"),
@@ -130,6 +124,20 @@ constexpr int scanner_range = 8;
 [[nodiscard]] const char *named(std::span<const char *const> names, std::size_t index)
 {
     return index < names.size() ? names[index] : "?";
+}
+
+// gdconsts.pas shipTypeNames starts at one. Its fighter is a spacecraft.
+[[nodiscard]] String ship_type_name(std::size_t type)
+{
+    if (type == 1)
+    {
+        return i18n::in_context("Fighter", "ship type");
+    }
+    constexpr std::array<const char *, 10> other_types{
+        N_("Asterover"),      N_("Scout cruiser"),   N_("Light freighter"), N_("Heavy freighter"),
+        N_("Medium cruiser"), N_("Light transport"), N_("Heavy transport"), N_("Heavy cruiser"),
+        N_("Space liner"),    N_("Battler")};
+    return type >= 2 ? i18n::text(named(other_types, type - 2)) : String("?");
 }
 
 // The record keeps the career from 1, Rocketjock (buck_rogers_rules.h
@@ -544,9 +552,8 @@ void ShipCombatView::show_scene()
         .set_text(i18n::format(N_("Range: {range}"), {{"range", std::max(combat.range(), 0)}}));
     required_node<Label>(*this, path(lines + "ShipName"))
         .set_text(String::utf8(enemy.name.c_str()));
-    const auto type = enemy.type >= 1 ? static_cast<std::size_t>(enemy.type - 1) : 99;
     required_node<Label>(*this, path(lines + "ShipKind"))
-        .set_text(i18n::text(named(ship_type_names, type)));
+        .set_text(ship_type_name(enemy.type));
     place_picture();
 }
 
@@ -797,7 +804,8 @@ void ShipCombatView::show_crew()
                           i18n::text(named(gender_names, character.gender)),
                       "LabelText13");
         kind->add_theme_color_override("font_color", palette(*this, "score_neutral"));
-        kind->set_clip_text(true);
+        kind->set_name("Details");
+        kind->set("autowrap_mode", 3); // TextServer::AUTOWRAP_WORD_SMART
         presentation::attach_child(*text, std::move(kind));
         const auto status = original::status_of(character);
         String health = i18n::format(

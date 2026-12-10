@@ -50,7 +50,8 @@ String interpolate(const String &message, const Dictionary &values)
 
 String supported(const String &locale)
 {
-    return locale.replace("-", "_").get_slice("_", 0).to_lower() == "es" ? "es" : "en";
+    const auto code = locale.replace("-", "_").get_slice("_", 0).to_lower();
+    return settings::valid_language(code) ? code : String("en");
 }
 
 String substitute(const String &message, std::initializer_list<i18n::Argument> arguments)

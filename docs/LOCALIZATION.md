@@ -1,7 +1,7 @@
 # Translation and language support
 
 OpenGoldBox uses Godot's TranslationServer and UTF-8 gettext PO catalogs.
-English (`en`) and Spanish (`es`, displayed as **Español**) are supported.
+The game supports English (`en`), Español (`es`) and Français (`fr`).
 The implementation belongs to the game in `src/OpenGoldBox`; the demos keep
 their existing entry points and presentation.
 
@@ -14,8 +14,8 @@ win-package\opengoldbox.exe --reset-lang
 ```
 
 `--reset-lang` opens a centered language dialog before the title screens.
-Select **English** or **Español** with the mouse or arrow keys, then press Enter
-or **Continue** (shown as **Continuar** in Spanish). Highlighting a language
+Select **English**, **Español** or **Français** with the mouse or arrow keys,
+then press Enter or the confirmation button (**Continuer** in French). Highlighting a language
 immediately translates the dialog title, instructions, button and any error into
 that language. Language names remain in their native form. Previewing does not
 save a preference; confirmation saves the choice and immediately applies it to
@@ -25,6 +25,9 @@ or `OPENGOLD_LANG` override. A language value is not required after
 the flag. Closing this dialog with X or Ctrl+X exits through the normal graceful
 shutdown path. If the preference cannot be saved, the dialog displays
 an error in the highlighted language and remains open.
+
+You can also select **Français** in **Options → Interface → Language**.
+The game uses this choice the next time it starts.
 
 Both the game path and language live in `settings.cfg` in the player's user data folder.
 See [CONFIGURATION.md](CONFIGURATION.md) for first-run setup, `--reset-game-path`,
@@ -42,8 +45,9 @@ to exit.
 | `src/OpenGoldBox/godot/locale/messages.pot` | Generated source template and code/scene references |
 | `src/OpenGoldBox/godot/locale/en.po` | English source wording |
 | `src/OpenGoldBox/godot/locale/es.po` | Spanish interface and rules messages |
+| `src/OpenGoldBox/godot/locale/fr.po` | French interface and rules messages |
 | `src/OpenGoldBox/godot/locale/dynamic_sources.json` | Source messages supplied dynamically by native APIs |
-| `src/OpenGoldBox/godot/locale/campaign.es.po` | Separate campaign translation overrides; initially empty |
+| `src/OpenGoldBox/godot/locale/campaign.{es,fr}.po` | Separate campaign translation overrides; initially empty |
 | `src/OpenGoldBox/localization.h` | Native presentation helpers |
 | `src/OpenGold.Rules/include/opengold/message.h` | Engine-independent message template and argument values |
 | `tools/localization.py` | Standard-library Python extraction, catalog merge and validation |
@@ -56,11 +60,14 @@ build\_deps\python\python.exe tools\localization.py --check
 build-opengoldbox.cmd
 ```
 
-Edit Spanish `msgstr` values in a text editor or a gettext editor. Preserve
+Edit French or Spanish `msgstr` values in a text editor or a gettext editor. Preserve
 `{named}` placeholders and BBCode tags; reorder the placeholders as needed for
-Spanish grammar. Plural entries have separate singular and plural translations.
+the target language. Plural entries have separate singular and plural
+translations. French uses the singular form for both zero and one.
 The checker rejects missing/fuzzy entries, missing or changed placeholders, and
 changed BBCode tags. The English catalog is regenerated from source wording.
+For French character creation, equipment and spell names, see the
+[French terminology attribution](../data/rules/srd-5.2.1/FRENCH-TERMINOLOGY.txt).
 The campaign catalog is maintained separately and is never overwritten by the
 interface extractor. Regeneration refuses to drop a message that is in
 `messages.pot` but no longer extracted, and lists it: a reformat or a
@@ -105,7 +112,7 @@ they are strings.
 - Language preference is application configuration (`settings.cfg` in the user data folder,
   section `interface`, key `language`), not campaign state. On startup the saved
   supported language takes precedence over the system language; otherwise use
-  Spanish for a Spanish system locale and English as fallback.
+  the supported system language, falling back to English.
 
 ## Campaign text and compatibility
 
@@ -119,10 +126,10 @@ por/area/<area_id>/script/<script_id>/choices
 por/combat/dialogue
 ```
 
-Place campaign-specific Spanish entries in `campaign.es.po`. Choice indices,
+Place campaign-specific entries in `campaign.es.po` or `campaign.fr.po`. Choice indices,
 script variables and source text used by the native scheduler are unchanged;
 only their displayed text is translated. Missing entries retain the original
-text. A full Spanish translation of the original campaign is **not** included.
+text. The French and Spanish interface catalogs cover engine-authored text.
 Do not commit decoded original dialogue or modify/redistribute DAX files as part
 of catalog generation.
 
@@ -134,17 +141,18 @@ item descriptions can likewise fall back to their source wording.
 
 ## Splash artwork
 
-Both screens and languages share **one** unchanged background:
+Both screens in all three languages share **one** unchanged background:
 `art/OpenGoldBoxSplashBackground.png`.
 
 | Language | Engine lettering | Game lettering |
 | --- | --- | --- |
 | English | `art/OpenGoldBoxEngineLettering.png` | `art/OpenGoldBoxGameLettering.png` |
 | Español | `art/OpenGoldBoxEngineLettering.es.png` | `art/OpenGoldBoxGameLettering.es.png` |
+| Français | `art/OpenGoldBoxEngineLettering.fr.png` | `art/OpenGoldBoxGameLettering.fr.png` |
 
 The build copies these files into `res://bin/splashes/`. The chosen locale
-selects only the lettering texture; both Spanish screens retain the same
-background and the existing 0.6-second text fades. Spanish uses the approved
+selects the lettering texture. The French overlays keep the names **OpenGoldBox**
+and **Pool of Radiance** and translate the captions and disclaimer. Spanish uses the approved
 title **Estanque de Resplandor**. These are transparent 1672 × 941 source PNGs,
 displayed proportionally in the 1920 × 1080 viewport, without warping or local
 resampling. Like the existing splash PNGs, they are committed, force-added past the
@@ -160,15 +168,19 @@ in a fresh process; `--language-close` and `--language-ctrl-x` check scene teard
 `--language-capture=<absolute-directory>` captures the selector and Spanish
 splashes and compares the background pixels with lettering hidden.
 
+French checks cover startup, character creation, plurals and the distinction
+between roster, ship and inventory actions. The ship combat test exercises
+the French pilot and crew menus at 1120 × 800 and 1920 × 1080.
+
 Run `tests/localization_tests.gd` against the game project. It checks Spanish
 choices and prerequisites, portrait filtering by stable metadata, complete
 character creation, literal names with braces/BBCode, translated sheets and
 rule explanations, singular/plural forms, English reload and source fallback.
 Its optional `--localization-capture=<absolute-directory>` argument captures
 Spanish screens and an accented pseudo-localized English screen for visual
-review. Pseudo-localization is a development check, not a third player language.
+review. Pseudo-localization is a development check, not a player language.
 
-The current font covers English and Spanish, including accented letters and ñ.
+Check accented letters and ligatures, including ñ, ç, é and œ.
 Check every new translation at the standard 1920 × 1080 viewport and at the
 1120 × 800 minimum window. Prefer natural concise labels; do not clip essential
 instructions to accommodate longer wording.

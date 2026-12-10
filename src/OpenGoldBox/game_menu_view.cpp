@@ -27,9 +27,6 @@ using presentation::required_node;
 
 namespace
 {
-// The Options screen's languages, as settings.cfg names them.
-constexpr std::array<const char *, 2> language_codes{"en", "es"};
-
 // Each volume's slider, by settings::SoundKind.
 constexpr std::array<const char *, 2> volume_sliders{"Options/Interface/Page/Volume/SoundEffects",
                                                      "Options/Interface/Page/Volume/Music"};
@@ -277,14 +274,15 @@ void GameMenuView::open_options()
     show_party_spell_limits();
     show_game_options();
     const auto language = application_settings(*this).language();
-    const auto found = std::find_if(language_codes.begin(), language_codes.end(),
-                                    [&](const char *code)
-                                    {
-                                        return language == code;
-                                    });
-    required_node<OptionButton>(*this, "Options/Interface/Page/Choices/Language")
-        .select(found == language_codes.end() ? 0
-                                              : static_cast<int>(found - language_codes.begin()));
+    auto &picker = required_node<OptionButton>(*this, "Options/Interface/Page/Choices/Language");
+    for (int index = 0; index < picker.get_item_count(); ++index)
+    {
+        if (String(picker.get_item_metadata(index)) == language)
+        {
+            picker.select(index);
+            break;
+        }
+    }
     auto &rows = required_node<Control>(*this, "Options/Gameplay/Scroll/Page/Abilities/Rows");
     for (std::size_t row = 0; row < i18n::monster_ability_options.size(); ++row)
     {
@@ -462,8 +460,11 @@ void GameMenuView::build_options()
     }
     auto &language = required_node<OptionButton>(*this, "Options/Interface/Page/Choices/Language");
     // Each language under its own name, as the first-run language choice shows them.
-    language.add_item("English");
-    language.add_item(String::utf8("Español"));
+    for (const auto &entry : settings::languages)
+    {
+        language.add_item(String::utf8(entry.native_name));
+        language.set_item_metadata(language.get_item_count() - 1, entry.code);
+    }
     language.connect("item_selected",
                      presentation::guarded(this, &GameMenuView::language_selected));
     required_node<Control>(*this, "Options/Interface/Page/Choices/Zoom")
@@ -581,7 +582,8 @@ void GameMenuView::restore_ability_defaults()
 
 void GameMenuView::language_selected(std::int64_t index)
 {
-    application_settings(*this).save_language(language_codes.at(static_cast<std::size_t>(index)));
+    auto &picker = required_node<OptionButton>(*this, "Options/Interface/Page/Choices/Language");
+    application_settings(*this).save_language(picker.get_item_metadata(static_cast<int>(index)));
 }
 
 void GameMenuView::zoom_changed(double value)

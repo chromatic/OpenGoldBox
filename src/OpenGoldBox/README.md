@@ -289,8 +289,8 @@ accepts `-DGRAPHICAL=ON` for the same timeout/error/completion checks used by CT
 
 ## Language selection
 
-English and Spanish are available. Launch `win-package\opengoldbox.exe --reset-lang`
-from CMD to select **English** or **Español**. The selection is saved for later
+English, Spanish and French are available. Launch `win-package\opengoldbox.exe --reset-lang`
+from CMD to select **English**, **Español** or **Français**. The selection is saved for later
 launches. See [translation setup and coverage](../../docs/LOCALIZATION.md).
 
 ## Saving throws and conditions

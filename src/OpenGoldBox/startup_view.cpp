@@ -255,8 +255,9 @@ void StartupView::show_opening_title()
 // Lettering fades in over the shared picture, in the player's language.
 void StartupView::show_lettering(const char *name)
 {
-    const String path =
-        String("res://bin/splashes/") + name + (i18n::language() == "es" ? ".es.png" : ".png");
+    const auto locale = i18n::language();
+    const String suffix = locale == "en" ? String(".png") : "." + locale + ".png";
+    const String path = String("res://bin/splashes/") + name + suffix;
     Ref<Texture2D> lettering = ResourceLoader::get_singleton()->load(path);
     auto *text = &required_node<TextureRect>(*this, "ImageFit/Image/Text"); // scene-owned
     if (lettering.is_null())
@@ -596,11 +597,16 @@ void StartupView::choose_language()
         dialog->connect("close_requested",
                         presentation::guarded(this, &StartupView::close_language));
         auto *choices = &required_node<ItemList>(*dialog, "Choices");
-        choices->add_item("English");
-        choices->set_item_metadata(0, "en");
-        choices->add_item(String::utf8("Español"));
-        choices->set_item_metadata(1, "es");
-        choices->select(i18n::language() == "es" ? 1 : 0);
+        const auto current = i18n::language();
+        for (const auto &language : settings::languages)
+        {
+            const auto index = choices->add_item(String::utf8(language.native_name));
+            choices->set_item_metadata(index, language.code);
+            if (current == language.code)
+            {
+                choices->select(index);
+            }
+        }
         choices->connect("item_selected",
                          presentation::guarded(this, &StartupView::preview_language));
         preview_language(choices->get_selected_items()[0]);

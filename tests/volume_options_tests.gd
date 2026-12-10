@@ -84,6 +84,10 @@ func run_checks() -> void:
 	var menu: Node = await open_options(creation)
 	menu.get_node("Options/InterfaceTab").pressed.emit()
 	await settle()
+	var language: OptionButton = menu.get_node("Options/Interface/Page/Choices/Language")
+	require(language.get_item_text(2) == "Français" and language.get_item_metadata(2) == "fr", "Options offers French by its native name")
+	language.select(2)
+	language.item_selected.emit(2)
 	var text_size: OptionButton = menu.get_node("Options/Interface/Page/Choices/TextSize")
 	root.size = Vector2i(1120, 800)
 	await settle()
@@ -133,6 +137,8 @@ func run_checks() -> void:
 	menu = await open_options(creation)
 	require(slider(menu, "SoundEffects").value == 50 and slider(menu, "Music").value == 0,
 		"Options must show the saved volumes")
+	language = menu.get_node("Options/Interface/Page/Choices/Language")
+	require(language.get_item_metadata(language.selected) == "fr", "Reopened Options selects the saved French preference")
 	await close_options(menu)
 
 	# The exploration screen's sounds open at the saved Sound effects volume.

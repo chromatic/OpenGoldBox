@@ -1,7 +1,7 @@
 extends SceneTree
 
 # Audits the game's screens for broken layout (tests/ui_audit_checks.gd) at
-# three window sizes in English and Spanish, plus Spanish at 200% text in
+# three window sizes in English, Spanish and French, plus Spanish at 200% text in
 # the smallest window. It fails on any finding. Screens covered include the
 # startup screen and the combat screen in the play-test fights; with the
 # original files (OPENGOLD_GAME_DIR), character creation and the party; with
@@ -13,7 +13,7 @@ extends SceneTree
 #   godot --headless --path src/OpenGoldBox/godot --script $PWD/tests/ui_audit.gd -- \
 #       --playtest-fixtures=build/playtest-fixtures [--slums-fixtures=DIR] [--audit-out=DIR]
 const SIZES := [Vector2i(1120, 800), Vector2i(1600, 1000), Vector2i(1920, 1080)]
-const LOCALES := ["en", "es"]
+const LOCALES := ["en", "es", "fr"]
 
 var checks: GDScript
 var locale := "en"
@@ -121,12 +121,13 @@ func campaign() -> void:
     await audit("story", town())
     # The town's script runs on the clock, and a window kept in the background
     # draws frames far faster than a sixtieth, so the wait is timed.
+    var fight_choices := ["FIGHT", "BASH", str(TranslationServer.translate("Fight")).to_upper(), str(TranslationServer.translate("Bash")).to_upper()]
     var give_up := Time.get_ticks_msec() + 30000
     while Time.get_ticks_msec() < give_up:
         if in_combat(): break
         var choices: ItemList = town().get_node("%Choices")
         for i in range(choices.item_count):
-            if choices.get_item_text(i).to_upper() in ["FIGHT", "BASH", "LUCHAR"]:
+            if choices.get_item_text(i).to_upper() in fight_choices:
                 choices.select(i)
         var continue_button: Button = town().get_node("%Continue")
         if continue_button.disabled:
