@@ -487,6 +487,9 @@ inline constexpr int kit_rotting = kit_effect_offset + 172;
 // takes it off the sheet's score (RulesModule::clock_changes). Past the
 // kit's last effect (228), so no record of the kit's names it.
 inline constexpr int charisma_rotted = kit_effect_offset + 251;
+// UA's native weekly paladin allowance, carried separately from its cooldown.
+// The number of cures already spent remains on the cooldown, as in older saves.
+inline constexpr int ua_cure_allowance = kit_effect_offset + 249;
 // A party member's age in years, OpenGoldBox's own marker (its strength): a
 // member's numbers carry it into a fight, where Haste and Youth change it,
 // and the game keeps the change in the member's level history

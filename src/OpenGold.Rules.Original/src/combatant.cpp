@@ -2029,8 +2029,9 @@ bool lasting_condition(const Effect &effect, GoldBoxGame game) noexcept
          code == dark_queen_effect::spore_infection || code == dark_queen_effect::green_fire ||
          code == 269 || code == 113 || code == 250 || code == 254 || code == 343);
     const bool kit_detection = game == GoldBoxGame::unlimited_adventures && code == 5;
-    return kit_detection || effect.saved_native_id != 0 || pool_rot || kit_rot || champions_ailment ||
-           helpless_for_good || breath_scroll || native_venom ||
+    return (game == GoldBoxGame::unlimited_adventures && code == ua_cure_allowance) ||
+           kit_detection || effect.saved_native_id != 0 || pool_rot || kit_rot ||
+           champions_ailment || helpless_for_good || breath_scroll || native_venom ||
            std::ranges::find(lasting, code) != lasting.end();
 }
 

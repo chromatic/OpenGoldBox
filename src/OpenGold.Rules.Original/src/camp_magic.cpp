@@ -410,23 +410,56 @@ void dispel_in_camp(int caster_level, const CharacterSheet &target, VitalState &
                       });
 }
 
+namespace
+{
+int acting_paladin_level(const CharacterSheet &sheet, const VitalState &state)
+{
+    if (game_of(sheet.identity) == GoldBoxGame::unlimited_adventures &&
+        (state.hit_points <= 0 || state.dead || state.description == stoned_description))
+    {
+        return 0;
+    }
+    return level_in(active_class_levels(original_numbers(sheet)), ClassSlot::paladin);
+}
+} // namespace
+
 // What a paladin may still do: lay on hands today, and cure disease this week.
 bool may_lay_on_hands(const CharacterSheet &sheet, const VitalState &state)
 {
-    return level_in(active_class_levels(original_numbers(sheet)), ClassSlot::paladin) > 0 &&
+    return acting_paladin_level(sheet, state) > 0 &&
            !condition(conditions_of(sheet, state), laid_on_hands);
+}
+
+void renew_ua_cure_allowance(std::vector<Effect> &effects, int paladin_level)
+{
+    std::erase_if(effects,
+                  [](const Effect &effect)
+                  {
+                      return effect.code == ua_cure_allowance;
+                  });
+    effects.push_back({ua_cure_allowance, 0, paladin_level / 5 + 1, false});
 }
 
 int cures_left(const CharacterSheet &sheet, const VitalState &state)
 {
-    const int paladin = level_in(active_class_levels(original_numbers(sheet)), ClassSlot::paladin);
+    const int paladin = acting_paladin_level(sheet, state);
     if (paladin == 0)
     {
         return 0;
     }
     const auto conditions = conditions_of(sheet, state);
     const auto *spent = condition(conditions, cured_this_week);
-    return (paladin - 1) / 5 + 1 - (spent ? spent->strength : 0);
+    int allowance = (paladin - 1) / 5 + 1;
+    if (game_of(sheet.identity) == GoldBoxGame::unlimited_adventures)
+    {
+        // Older saves without the native allowance retain their former capacity
+        // until the weekly timer next refreshes it.
+        if (const auto *stored = condition(conditions, ua_cure_allowance))
+        {
+            allowance = stored->strength;
+        }
+    }
+    return allowance - (spent ? spent->strength : 0);
 }
 
 // What casting a camp spell, or a paladin's gift, spends from the member's

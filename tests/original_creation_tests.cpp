@@ -3897,6 +3897,113 @@ void mummy_rot_blocks_ordinary_healing()
     }
 }
 
+void ua_paladins_confirm_healthy_cures()
+{
+    const auto ua = GoldBoxGame::unlimited_adventures;
+    const std::shared_ptr<const rules::CharacterRules> creation =
+        original::design_character_rules(original::Aging::off, {500001, 1000});
+    CampaignParty party(original::rules_module({{}, {}, ua}), creation);
+    const auto paladin = member_with(party, creation, "paladin", "Sir Rowan");
+    const auto ally = member_with(party, creation, "fighter", "Gareth");
+    constexpr std::string_view hands = "paladin:lay_on_hands", cure = "paladin:cure_disease";
+    const auto offered = [&](std::string_view action)
+    {
+        const auto actions = party.camp_actions(paladin);
+        return std::ranges::find(actions, action, &rules::CampAction::id) != actions.end();
+    };
+    const DesignSave design{"CURE.DSN", {}};
+    const auto reload = [&]
+    {
+        const auto saved = encode_campaign(party, nullptr, "ua-paladin", ua, &design);
+        party.restore(
+            decode_campaign(saved, *creation, party.rule_module(), "ua-paladin", nullptr).party);
+    };
+    const int level = party.member(paladin).character.sheet().level;
+    check(level >= 5, "The paladin's renewed allowance exceeds its starting one");
+    auto down = party.checkpoint();
+    auto legacy = down;
+    // Saves from before the DOS counter stored only the uses already spent.
+    legacy.roster.front().vitals.resources.clear();
+    party.restore(legacy);
+    reload();
+    for (int charge = 0; charge < (level - 1) / 5 + 1; ++charge)
+    {
+        party.use_camp_action(paladin, ally, cure, true);
+    }
+    check(!offered(cure), "Legacy allowances migrate with every unspent charge available");
+    legacy.roster.front().vitals.resources =
+        original::rested_state(std::array{original::Effect{341, 5, 1, false}});
+    party.restore(legacy);
+    reload();
+    for (int charge = 0; charge < (level - 1) / 5; ++charge)
+    {
+        party.use_camp_action(paladin, ally, cure, true);
+    }
+    check(!offered(cure), "An old active week preserves its uses and timer");
+    party.advance_time(std::chrono::minutes{5});
+    check(offered(cure), "A migrated cooldown refreshes at its original deadline");
+    down.roster.front().vitals.hit_points = 0;
+    party.restore(down);
+    check(!offered(hands) && !offered(cure) &&
+              throws(
+                  [&]
+                  {
+                      party.use_camp_action(paladin, ally, hands);
+                  }) &&
+              throws(
+                  [&]
+                  {
+                      party.use_camp_action(paladin, ally, cure, true);
+                  }),
+          "An unconscious UA paladin cannot offer or use either ability");
+    down.roster.front().vitals.hit_points = 1;
+    party.restore(down);
+    reload();
+    check(offered(hands) && offered(cure) && party.camp_action_needs_confirmation(ally, cure),
+          "Conscious again, the paladin can inspect a healthy target");
+    check(throws(
+              [&]
+              {
+                  party.use_camp_action(paladin, ally, cure);
+              }) &&
+              offered(cure),
+          "Leaving the healthy cure unconfirmed spends nothing");
+    party.use_camp_action(paladin, ally, cure, true);
+    reload();
+    check(!offered(cure) && offered(hands),
+          "The accepted healthy cure spends the one starting charge");
+    auto rotting = party.checkpoint();
+    auto &patient = rotting.roster.back();
+    auto record = *original::Combatant::decode(
+        party.rule_module().character_profile(patient.character.sheet(), {}).data);
+    record.effects.push_back({50, 14400, 255, true});
+    patient.vitals.resources = record.encode();
+    patient.vitals.hit_points = 1;
+    party.restore(rotting);
+    party.use_camp_action(paladin, ally, hands);
+    check(party.member(ally).vitals.hit_points == 1 && !offered(hands),
+          "Hands spends its daily use even when rot prevents healing");
+    party.advance_time(std::chrono::minutes{1439});
+    check(!offered(hands), "Hands remains spent for its last minute");
+    party.advance_time(std::chrono::minutes{1});
+    check(offered(hands) && !offered(cure), "Only Hands returns after one day");
+    party.advance_time(std::chrono::minutes{6 * 1440 - 1});
+    check(!offered(cure), "The weekly allowance remains spent through the last minute");
+    party.advance_time(std::chrono::minutes{1});
+    reload();
+    check(offered(cure) && !party.camp_action_needs_confirmation(ally, cure),
+          "A diseased target needs no confirmation after the week refreshes");
+    party.use_camp_action(paladin, ally, cure);
+    check(party.camp_action_needs_confirmation(ally, cure), "The cure removes mummy rot");
+    for (int charge = 0; charge < level / 5; ++charge)
+    {
+        party.use_camp_action(paladin, ally, cure, true);
+    }
+    check(!offered(cure), "The renewed week supplies exactly one cure plus one per five levels");
+    party.use_camp_action(paladin, ally, hands);
+    check(party.member(ally).vitals.hit_points > 1, "Hands heals the cured ally");
+}
+
 // Unlimited Adventures' rot as the clock passes (effects.c, fx_rotting):
 // each month takes 2 Charisma, never below 3, which the clock's change takes
 // off the sheet, and the last month leaves the member dead; a cure takes the
@@ -5048,6 +5155,7 @@ int main()
         a_black_pudding_eats_armor();
         time_passes_between_rests();
         mummy_rot_blocks_ordinary_healing();
+        ua_paladins_confirm_healthy_cures();
         the_kits_rot_takes_charisma_month_by_month();
         curse_clerics_heal_and_raise_in_camp();
         secret_clerics_heal_in_camp();
