@@ -6984,6 +6984,154 @@ double native_foe_sickened(int native_effect)
     return outlook_for(*outlook, id_of(session, "Foe")).disabled;
 }
 
+void later_stinking_cloud_exposure(GoldBoxGame game)
+{
+    const bool c_engine =
+        game == GoldBoxGame::dark_queen_of_krynn || game == GoldBoxGame::unlimited_adventures;
+    const auto cloud = [&](original::Combatant target, unsigned seed)
+    {
+        auto mage = caster(original::ClassSlot::magic_user, 12, {34});
+        mage.initiative_bonus = 25;
+        return arrange({{"Mage", rules::Side::party, {1, 3}, mage},
+                        {"Target", rules::Side::opposition, {4, 3}, target},
+                        {"Witness", rules::Side::opposition, {7, 6}, victim(100)}},
+                       seed, {}, 100, game);
+    };
+    const auto expose = [](rules::CombatSession &session)
+    {
+        cast_now(session, "Mage", 34,
+                 [&]
+                 {
+                     return aim_at_cell(session, {4, 3});
+                 });
+    };
+    for (int kind : {0, 1, 2, 3, 4})
+    {
+        auto record = kobold_record();
+        record.game = game;
+        record.max_hit_points = 100;
+        record.target_flags = kind == 1 ? 8 : kind == 2 ? 16 : 0;
+        record.undead_level = kind == 3 ? 1 : 0;
+        auto target = original::combatant_from_record(record, {});
+        target.saving_throws.fill(19);
+        if (kind == 4)
+            target.effects.push_back({original::canonical_effect(0x8F, game), 0, 255, false});
+        const bool eligible = kind == 0 || (kind == 4 && !c_engine);
+        auto fight = cloud(target, 137);
+        auto &session = *fight.session;
+        auto preview = session.area_outlook(id_of(session, "Mage"), 34, {4, 3});
+        check(preview && (outlook_for(*preview, id_of(session, "Target")).disabled > 0) == eligible,
+              "The terrain forecast reads the native undead, immunity and effect gates");
+        std::vector<RolledDie> rolls;
+        {
+            DiceTally tally(rolls);
+            expose(session);
+        }
+        check(std::ranges::count(rolls, 4, &RolledDie::sides) == (eligible ? 1 : 0) &&
+                  std::ranges::count(rolls, 20, &RolledDie::sides) == (eligible ? 1 : 0),
+              "An ineligible creature spends neither a saving throw nor a duration roll");
+    }
+    for (const bool save : {false, true})
+    {
+        std::set<int> durations;
+        for (unsigned seed = 1; seed <= 100 && durations.size() < 4; ++seed)
+        {
+            auto target = victim(100);
+            target.saving_throws.fill(save ? -30 : 50);
+            auto fight = cloud(target, seed);
+            expose(*fight.session);
+            const auto left = left_by_fight(*fight.session, "Target");
+            const auto hit =
+                std::ranges::find(left.effects, save ? 30 : 31, &original::Effect::code);
+            if (hit != left.effects.end())
+                durations.insert(hit->minutes);
+        }
+        check(durations == std::set<int>{2, 3, 4, 5},
+              "Native 1d4+1 duration for game " + std::to_string(static_cast<int>(game)) +
+                  (save ? " on a save" : " on a failed save") + " produced " +
+                  std::to_string(durations.size()) + " distinct durations");
+    }
+    // A resistant creature that stays on the tile would expose an erroneous
+    // round-end application even though no earlier cough or nausea blocks it.
+    auto target = victim(100);
+    target.magic_resistance = 255;
+    target.movement = 10;
+    auto fight = cloud(target, 23);
+    auto &session = *fight.session;
+    expose(session);
+    check(logged(session, "{name} is unaffected.") == 1, "Initial terrain resistance runs once");
+    const auto round = session.snapshot().round;
+    std::vector<RolledDie> idle;
+    {
+        DiceTally tally(idle);
+        play_until(
+            session,
+            [&](const auto &)
+            {
+                return order(session, "end");
+            },
+            [&]
+            {
+                return session.snapshot().round > round;
+            });
+    }
+    check(std::ranges::count(idle, 4, &RolledDie::sides) == 0 &&
+              logged(session, "{name} is unaffected.") == 1,
+          "A stationary round end spends no stench roll");
+    until_turn_of(session, "Target");
+    std::vector<RolledDie> step;
+    {
+        DiceTally tally(step);
+        check(session.submit(order(session, "move", {}, rules::Cell{4, 4})),
+              "Enter the neighboring cloud square");
+    }
+    check(std::ranges::count(step, 4, &RolledDie::sides) == 1,
+          "Taking a step into the cloud checks exposure again");
+}
+
+void coughing_interrupts_only_a_susceptible_caster(GoldBoxGame game)
+{
+    for (const bool resist : {false, true})
+    {
+        bool verified = false;
+        for (unsigned seed = 1; seed <= 128 && !verified; ++seed)
+        {
+            auto priest = caster(original::ClassSlot::cleric, 12, {1});
+            priest.saving_throws.fill(-30);
+            priest.magic_resistance = resist ? 255 : 0;
+            auto mage = caster(original::ClassSlot::magic_user, 8, {34});
+            auto fight = arrange({{"Priest", rules::Side::opposition, {4, 3}, priest},
+                                  {"Mage", rules::Side::party, {1, 3}, mage}},
+                                 seed, {}, 100, game);
+            auto &session = *fight.session;
+            if (actor_name(session) != "Priest")
+                continue;
+            check(session.submit(*cast_command(session, 1)), "The priest begins casting Bless");
+            if (actor_name(session) != "Mage")
+                continue;
+            check(session.submit(*cast_command(session, 34)),
+                  "The intervening mage starts the cloud");
+            const auto aim = aim_at_cell(session, {4, 3});
+            if (!aim || actor_name(session) != "Mage")
+                continue;
+            check(session.submit(*aim), "Place the cloud before the priest finishes");
+            const auto left = left_by_fight(session, "Priest");
+            if (!resist &&
+                std::ranges::find(left.effects, 30, &original::Effect::code) == left.effects.end())
+                continue;
+            check((logged(session, "{name} loses a spell.") == 1) == !resist &&
+                      (std::ranges::find(left.spells, 1) != left.spells.end()) == resist,
+                  "Only an applied cough consumes the pending memorized copy");
+            if (!resist)
+                check(view_of(session.snapshot(), "Priest").initiative == 0 ||
+                          session.snapshot().round > 1,
+                      "Applied coughing ends the disrupted caster's actions");
+            verified = true;
+        }
+        check(verified, "Exercise a cloud during a pending native spell");
+    }
+}
+
 // Dark Queen's saving throw takes its effects' bonuses from trigger group
 // 0Ch (fxcore.c, fx_trigger_group): Barkskin (13) saves 1 better against
 // what is not magic (effects.c, fx_barkskin). A magic stone (78) is not in
@@ -12748,6 +12896,12 @@ int main()
         native_frenzy_burns_only_the_other_side_with_fire();
         native_free_action_counters_its_shipped_spells();
         native_stinking_cloud_uses_its_actual_dispatch_context();
+        for (auto game : {GoldBoxGame::treasures_of_the_savage_frontier,
+                          GoldBoxGame::dark_queen_of_krynn, GoldBoxGame::unlimited_adventures})
+        {
+            later_stinking_cloud_exposure(game);
+            coughing_interrupts_only_a_susceptible_caster(game);
+        }
         treasures_effects_play_their_own();
         treasures_crystal_battle_yields_one_crystal();
         a_stone_guardian_turns_thrown_weapons();

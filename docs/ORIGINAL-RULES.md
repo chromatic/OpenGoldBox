@@ -998,8 +998,14 @@ Journal), chosen by the game as the others' are (2026-11-14):
   passes over it). A cloudkill spares one proof against poison, kills one
   of 0 to 4 Hit Dice, one of 5 failing a save at -4 and one of 6 failing
   one at 0, and harms one of more for 1d10, magical and poisonous, where
-  the earlier games spare it. *Treasures*' reconstruction has the same
-  clouds; they are still to come there.
+  the earlier games spare it.
+- **Stinking Cloud in Treasures, Dark Queen and Unlimited Adventures.**
+  The manuals give two rounds of coughing on a successful save. The DOS
+  programs roll 1d4+1 rounds for either coughing or nausea. Exposure occurs
+  when the cloud appears or a creature steps into it. Undead, nauseated
+  creatures and those with immunity bit 08h or 10h skip the save. The two
+  C games also skip creatures with native effect 8Fh. A cough that takes
+  hold interrupts a spell in progress and ends the caster's actions.
 
 ## Treasures of the Savage Frontier
 

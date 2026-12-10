@@ -309,13 +309,14 @@ class Session::Forecast
     // The chance the target's immunities nullify an effect the spell adds
     // (refuses_effect), at a caster level.
     [[nodiscard]] double refusal(const Fighter &target, int code, int caster_level,
-                                 const Spell &known) const
+                                 const Spell &known, bool check_resistance = true) const
     {
         double chance = 0;
         each_way<bool>(
             [&](auto &&dice)
             {
-                return session_.refuses_effect(target, code, 0, caster_level, &known, dice);
+                return session_.refuses_effect(target, code, 0, caster_level, &known, dice,
+                                               check_resistance);
             },
             [&](double way, bool refused)
             {
@@ -926,21 +927,17 @@ class Session::Forecast
     }
 
     // The chance a stinking cloud laid on a creature leaves it helpless with
-    // nausea (breathe_stinking_cloud, breathe_darkness_stench).
+    // nausea (breathe_stinking_cloud).
     [[nodiscard]] double sickening(const Fighter &f) const
     {
-        const bool spared =
-            session_.darkness()
-                ? f.numbers.undead_level > 0 || f.has(effect::nausea) ||
-                      (f.numbers.traits & (trait::unliving | trait::poison_proof)) != 0
-                : f.has(effect::coughing) || f.has(effect::nausea) || f.has(effect::animated) ||
-                      f.has(111) || f.has(125) || session_.breathes_clouds_freely(f);
-        if (spared)
+        if (session_.spared_stinking_cloud(f))
         {
             return 0;
         }
         const double save = save_chance(f, 0, 0);
-        return (1 - save) * (1 - refusal(f, effect::nausea, 0, *session_.game_spell(34)));
+        const int level = session_.later_spell_clouds() ? level_ : 0;
+        return (1 - save) * (1 - refusal(f, effect::nausea, level, *session_.game_spell(34),
+                                         !session_.treasures() || f.id != caster_.id));
     }
 
     // What a cloudkill laid on a creature does (breathe_cloudkill,
