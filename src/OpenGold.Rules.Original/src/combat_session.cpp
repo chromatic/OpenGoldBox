@@ -6388,7 +6388,7 @@ void Session::stand_up(Fighter &f, int hit_points, std::string_view message)
 // an invisible one unless it sees the invisible, not a blinking one before it
 // has acted this round, and nothing that holds up a mirror or holy symbol to a
 // gazing monster.
-bool Session::can_target(const Fighter &attacker, const Fighter &target) const
+bool can_target(const Fighter &attacker, const Fighter &target)
 {
     if (target.has(effect::invisible) && !attacker.has(effect::see_invisible))
     {
