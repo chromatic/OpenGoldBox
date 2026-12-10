@@ -940,6 +940,18 @@ if(OPENGOLD_BUILD_TESTS)
         "Add character from Death Knights of Krynn" -DNPC=ON)
     opengold_winner_bank_check(matrix_from_countdown buck-rogers-countdown-to-doomsday
         buck-rogers-matrix-cubed "Add from Countdown" "Add character from Countdown to Doomsday")
+    add_test(NAME opengold_inventory_control_fixtures COMMAND opengold_original_inventory_tests
+        --write-control-fixtures "${CMAKE_BINARY_DIR}/original-inventory-fixtures")
+    set_tests_properties(opengold_inventory_control_fixtures PROPERTIES
+        FIXTURES_SETUP original_inventory_controls)
+    foreach(folder IN ITEMS POOLRAD CURSE SECRET GATEWAY DARKNESS TREASURE COK DKK DQK)
+        opengold_settings_check(original_inventory_${folder} original_inventory_controls_tests
+            "Original inventory controls (passed|skipped)"
+            "-DARGS=--game=${folder}\;--rules=original\;--inventory-fixtures=${CMAKE_BINARY_DIR}/original-inventory-fixtures")
+        set_tests_properties(opengold_godot_original_inventory_${folder} PROPERTIES
+            FIXTURES_REQUIRED "godot_project;original_inventory_controls"
+            SKIP_REGULAR_EXPRESSION "Skipped: |Original inventory controls skipped")
+    endforeach()
     # The actual earned Death Knights party on ordinary sheets: its Native
     # import shows recorded orders/deities, while Death Knights is unchanged.
     opengold_settings_check(native_sheet_import native_sheet_view_tests

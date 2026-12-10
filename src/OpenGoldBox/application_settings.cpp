@@ -568,7 +568,8 @@ std::chrono::seconds game_time(const char *setting, opengold::GoldBoxGame game,
         return original;
     }
     const std::string folder(opengold::game_folder(game));
-    const Variant value = config->get_value(setting, folder.c_str(), Variant());
+    const Variant value =
+        config->get_value(setting, folder.c_str(), static_cast<int>(original.count()));
     const auto seconds = static_cast<int>(value);
     const bool number = value.get_type() == Variant::INT;
     if (!number || std::find(choices.begin(), choices.end(), seconds) == choices.end())
