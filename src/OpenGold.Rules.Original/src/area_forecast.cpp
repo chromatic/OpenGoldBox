@@ -948,7 +948,7 @@ class Session::Forecast
     [[nodiscard]] Fate poisoning(const Fighter &f)
     {
         const int level = f.numbers.level;
-        if (session_.darkness())
+        if (session_.later_spell_clouds())
         {
             if ((f.numbers.traits & trait::poison_proof) != 0)
             {

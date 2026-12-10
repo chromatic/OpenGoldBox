@@ -5095,6 +5095,21 @@ void Session::lay_cloud(Fighter &caster, int level, Cell aim, CloudKind kind)
     }
     const auto cloud = cloud_over(caster.id, index, aim, kind);
     const auto squares = cloud.squares();
+    // The later spell handlers save the first occurrence of each icon before
+    // exposing anyone; its footprint can occupy several of the covered cells.
+    std::vector<EntityId> occupants;
+    // patchDirections starts at the center, then walks clockwise from east.
+    // Keep the stored coverage indices compatible with existing checkpoints.
+    constexpr std::array<std::size_t, 9> clockwise{0, 5, 8, 7, 6, 4, 1, 2, 3};
+    for (std::size_t n = 0; n < squares.size(); ++n)
+    {
+        const auto at = later_spell_clouds() && kind == CloudKind::deadly ? clockwise[n] : n;
+        if (!cloud.covers[at])
+            continue;
+        const auto id = standing_at(squares[at]);
+        if (id && (!later_spell_clouds() || std::ranges::find(occupants, id) == occupants.end()))
+            occupants.push_back(id);
+    }
     clouds_.push_back(cloud);
     if (kind == CloudKind::blades)
     {
@@ -5103,13 +5118,8 @@ void Session::lay_cloud(Fighter &caster, int level, Cell aim, CloudKind kind)
         caster.numbers.effects.push_back(
             {effect::blade_barrier, 3 * level, level + index * 16, true});
         log({"{name} raises a barrier of whirling blades.", {{"name", caster.name}}});
-        for (const auto square : squares)
-        {
-            if (const auto id = standing_at(square))
-            {
-                cut_by_blades(*find(id), true);
-            }
-        }
+        for (const auto id : occupants)
+            cut_by_blades(*find(id), true);
         return;
     }
     const bool stinking = kind == CloudKind::stinking;
@@ -5117,13 +5127,8 @@ void Session::lay_cloud(Fighter &caster, int level, Cell aim, CloudKind kind)
         {stinking ? effect::stinking_cloud : effect::cloudkill, level, level + index * 16, true});
     log({stinking ? "{name} creates a noxious cloud." : "{name} creates a poisonous cloud.",
          {{"name", caster.name}}});
-    for (const auto square : squares)
-    {
-        if (const auto id = standing_at(square))
-        {
-            breathe_cloud(*find(id));
-        }
-    }
+    for (const auto id : occupants)
+        breathe_cloud(*find(id));
 }
 
 // A cloud of the kind laid at a square, covering its squares on the field
@@ -5183,13 +5188,15 @@ void Session::breathe_cloud(Fighter &f, bool round_ends)
         {
             breathe_darkness_stench(f);
         }
-        breathe_darkness_cloudkill(f);
     }
     else
     {
         breathe_stinking_cloud(f);
-        breathe_cloudkill(f);
     }
+    if (later_spell_clouds())
+        breathe_darkness_cloudkill(f);
+    else
+        breathe_cloudkill(f);
     cut_by_blades(f, false);
     if (f.able() && in_cloud(f, CloudKind::acid))
     {
