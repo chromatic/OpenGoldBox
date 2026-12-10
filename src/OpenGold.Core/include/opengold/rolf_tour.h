@@ -215,7 +215,7 @@ class RolfTourSession final : private TourHost
     // after a boarding, script 52's fight on the enemy's decks is next, and
     // the repairs follow that fight. False when no fight waits or it is not
     // over.
-    bool finish_ship_combat(std::uint64_t ticket);
+    bool finish_ship_combat(std::uint64_t ticket, std::optional<bool> use_antidote = std::nullopt);
 
     // The training while snapshot().phase is training; null otherwise. The
     // trainee's record is unchanged until its choices are kept.

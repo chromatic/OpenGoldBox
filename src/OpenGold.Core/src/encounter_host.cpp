@@ -1081,6 +1081,10 @@ void EncounterHost::fit_staged_encounter(TourHost &tour)
 
 bool EncounterHost::choose_encounter(TourHost &tour, std::size_t choice)
 {
+    if (buck_aftermath_)
+    {
+        return choose_buck_ground_care(tour, choice);
+    }
     if (!encounter_menu_ || choice > 3)
     {
         return false;
@@ -1764,6 +1768,7 @@ void EncounterHost::end_meeting(TourSnapshot &snapshot)
 
 void EncounterHost::reset()
 {
+    buck_aftermath_.reset();
     staged_enemies_.clear();
     staged_art_.clear();
     staged_records_.clear();
@@ -1780,6 +1785,7 @@ void EncounterHost::reset()
 
 void EncounterHost::forget_for_load()
 {
+    buck_aftermath_.reset();
     combat_request_ = 0;
     staged_enemies_.clear();
     staged_art_.clear();

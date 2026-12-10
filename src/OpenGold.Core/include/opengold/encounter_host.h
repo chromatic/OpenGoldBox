@@ -7,6 +7,7 @@
 // through TourHost (tour_host.h), lent for each call.
 
 #include "opengold/campaign_encounter.h"
+#include "opengold/buck_rogers_upkeep.h"
 #include "opengold/campaign_party.h"
 #include "opengold/ecl_machine.h"
 #include "opengold/encounter_data.h"
@@ -91,7 +92,7 @@ class EncounterHost
 
     [[nodiscard]] bool menu_open() const noexcept
     {
-        return encounter_menu_.has_value();
+        return encounter_menu_.has_value() || buck_aftermath_.has_value();
     }
 
     bool choose_encounter(TourHost &tour, std::size_t choice);
@@ -210,6 +211,24 @@ class EncounterHost
     [[nodiscard]] bool resolve_buck_rogers_combat(TourHost &tour, const rules::Snapshot &result);
     void finish_buck_rogers_fight(TourHost &tour, std::uint64_t request,
                                   std::uint16_t combat_result, unsigned defeated);
+
+    struct BuckGroundAftermath
+    {
+        std::vector<MemberId> members, left_behind;
+        std::vector<original::TeamMember> crew;
+        std::optional<original::InjuryTreatment> care;
+        RandomState random;
+        std::optional<unsigned> experience_share;
+        std::uint16_t result{};
+        unsigned defeated{};
+        bool fled{};
+    };
+
+    std::optional<BuckGroundAftermath> buck_aftermath_;
+    void present_buck_ground_care(TourHost &tour);
+    bool choose_buck_ground_care(TourHost &tour, std::size_t choice);
+    void end_buck_ground_aftermath(TourHost &tour);
+
     // After the fight on a boarded ship's decks (post-combat mode 2): the
     // repairs, the captured ship's fuel and the ship fight's experience.
     void repair_after_boarding(TourHost &tour, std::uint64_t request);

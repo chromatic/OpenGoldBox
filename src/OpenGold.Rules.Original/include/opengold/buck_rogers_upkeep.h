@@ -8,6 +8,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <optional>
 #include <span>
 #include <string_view>
 #include <vector>
@@ -121,6 +122,43 @@ struct TreatmentReport
 // someone carries an antidote: whether to use the carrier's on the patient.
 // It asks about the first carrier in the team's order only.
 using AntidoteChoice = std::function<bool(std::size_t patient, std::size_t carrier)>;
+
+// The first dose found in party and inventory order, after all medics have
+// tried the patient. A pending decision has already consumed those skill rolls.
+struct AntidoteOffer
+{
+    std::size_t patient{}, carrier{}, item{};
+};
+
+class InjuryTreatment
+{
+  public:
+    // Advance to the next decision or the end. Polling a pending offer does
+    // no work. Its answer applies to that patient alone.
+    void advance(std::span<TeamMember> team, RandomState &random,
+                 std::optional<bool> answer = std::nullopt);
+
+    [[nodiscard]] const std::optional<AntidoteOffer> &offer() const noexcept
+    {
+        return offer_;
+    }
+
+    [[nodiscard]] const TreatmentReport &report() const noexcept
+    {
+        return report_;
+    }
+
+    [[nodiscard]] bool complete() const noexcept
+    {
+        return complete_;
+    }
+
+  private:
+    std::size_t patient_{};
+    bool saw_poison_{}, medic_available_{}, treated_any_{}, complete_{};
+    std::optional<AntidoteOffer> offer_;
+    TreatmentReport report_;
+};
 
 // The medics' work after a fight (postcbt.pas TreatInjuries), in two parts.
 // Poison first: each poisoned member is tried by every okay Medic in turn

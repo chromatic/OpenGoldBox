@@ -70,15 +70,27 @@ struct ShipFightAftermath
     original::ShipCombatEnd end;
     bool team_destroyed{};
     std::optional<original::TreatmentReport> treatment;
+    std::optional<original::InjuryTreatment> medical_care;
     std::optional<original::ShipRepairReport> repairs;
 };
 
 // Plays what follows `end` on its crew and ship, with the fight's options and
-// dice. `enemy_ship` is the enemy as the fight left it, whose fuel the
-// repairs take.
+// dice. Treatment pauses for each available antidote. After the final patient,
+// repairs run and can take fuel from the enemy ship.
 [[nodiscard]] ShipFightAftermath follow_ship_fight(GoldBoxGame game, original::ShipCombatEnd end,
                                                    const original::ShipCombatOptions &options,
                                                    RandomState &random);
+
+// Answer the pending, named antidote offer. Repairs and XP follow the last
+// patient; another answer to a finished aftermath cannot run them again.
+bool answer_ship_antidote(GoldBoxGame game, ShipFightAftermath &aftermath,
+                          const original::ShipCombatOptions &options, RandomState &random,
+                          bool use);
+[[nodiscard]] rules::Message antidote_question(const original::AntidoteOffer &offer,
+                                               std::span<const original::TeamMember> team);
+[[nodiscard]] std::vector<rules::Message>
+treatment_messages(const original::TreatmentReport &report,
+                   std::span<const original::TeamMember> team);
 
 // The script memory a ship fight's end writes (ship_combat_memory), as the
 // script machine keeps it: the team's ship's numbers of two bytes and the

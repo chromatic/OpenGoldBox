@@ -91,7 +91,7 @@ class ShipCombatView : public godot::Control
         // Each member's icon, in party order; null where it has none.
         std::vector<godot::Ref<godot::Texture2D>> icons;
         // Gives the fight's end to whoever plays it and returns what followed.
-        std::function<const opengold::por::ShipFightAftermath *()> finish;
+        std::function<const opengold::por::ShipFightAftermath *(std::optional<bool>)> finish;
     };
 
     // The check's own fight, which no session holds.
@@ -116,10 +116,10 @@ class ShipCombatView : public godot::Control
     void show_choice();
     void show_status();
     void take_events();
-    void finish_fight();
+    void finish_fight(std::optional<bool> use_antidote = std::nullopt);
 
     void order_pressed(std::int64_t action);
-    void choice_pressed(std::int64_t index);
+    void choice_pressed(std::int64_t index, std::int64_t revision);
     void submit(const opengold::original::ShipOrder &order);
     void log_line(const godot::String &text, const godot::Color &color);
     [[nodiscard]] godot::String event_text(const opengold::original::ShipEvent &event,
@@ -141,6 +141,7 @@ class ShipCombatView : public godot::Control
     bool picture_shrinks_{true};
     // The enemy's last move took it away (shipcbt.pas isEnemyRetreating).
     bool enemy_retreating_{};
+    std::int64_t choice_revision_{};
     bool finished_{};
     bool done_{};
 };

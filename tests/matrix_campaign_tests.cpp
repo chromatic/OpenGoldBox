@@ -6825,6 +6825,10 @@ void authored_solo_loss_preserves_the_rest_of_the_team(const std::filesystem::pa
         }
         check(campaign.session.snapshot().phase != TourPhase::defeated,
               "A lost solo bout does not destroy the healthy PCs waiting outside it");
+        const auto report = campaign.session.snapshot();
+        check(report.choices == std::vector<std::string>{"Continue"} &&
+                  campaign.session.choose(report.continue_ticket, 0),
+              "The solo bout's medical report precedes the script's defeat branch");
         check(campaign.session.script_variable(opengold::por::EclAddress{0x7EC7}) == 0x80,
               "The script hears the real solo defeat, never a fabricated victory");
         bool dropped = false;

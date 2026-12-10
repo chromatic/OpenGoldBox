@@ -1208,6 +1208,40 @@ Campaign at_ship_fight(const std::filesystem::path &folder, const ShipFightSetup
     return campaign;
 }
 
+void poison_two_crew(opengold::CampaignParty &party)
+{
+    // One dose for two poisoned crew members. Leave the first four
+    // positions at their stations so the pilot can still withdraw.
+    for (std::size_t i = 0; i < 6; ++i)
+    {
+        const auto id = party.state().slots[i];
+        auto record = og::buck_rogers_record_of(party.game_record(id)).value();
+        for (const auto skill :
+             {og::Skill::treat_poisoning, og::Skill::first_aid, og::Skill::treat_light_wounds,
+              og::Skill::treat_serious_wounds, og::Skill::treat_critical_wounds})
+        {
+            record.creature.skills[static_cast<unsigned>(skill) - 1] = 0;
+        }
+        std::erase_if(record.items,
+                      [](const br::Item &item)
+                      {
+                          return item.type == og::antidote_type;
+                      });
+        if (i == 0)
+        {
+            br::Item dose;
+            dose.type = og::antidote_type;
+            dose.quantity = 1;
+            record.items.push_back(dose);
+        }
+        if (i >= 4)
+        {
+            og::poison_kills(record.creature);
+        }
+        party.keep_game_record(id, og::encode_ground_record(record));
+    }
+}
+
 // SHIP COMBAT opens the ship fight through the session (docs/games/countdown.md,
 // "Ship combat"): the enemy of the call's type named as the first of its
 // type, the team's ship from 4D00h and the team as the crew. Its end goes to
@@ -1232,6 +1266,7 @@ void ship_fights_play_through_the_session(const std::filesystem::path &folder)
               "The escape's SHIP COMBAT waits for the Adder type, pilot 80, to-hit 16");
         check(!session.finish_ship_combat(session.snapshot().continue_ticket),
               "A ship fight not yet played has no end to give");
+        poison_two_crew(*campaign.party);
         auto &fight = opengold::por::ship_fight(session, {});
         check(fight.ship(og::ShipSide::enemy).name == "Adder" &&
                   fight.ship(og::ShipSide::party).name == "Maelstrom Rider" && fight.range() == 8 &&
@@ -1265,8 +1300,36 @@ void ship_fights_play_through_the_session(const std::filesystem::path &folder)
         check(fight.over() && fight.end().outcome == 1 && !fight.end().boarded,
               "Withdrawing loses the enemy from the scanners");
         const auto pilot = fight.pilot();
-        check(session.finish_ship_combat(session.snapshot().continue_ticket),
-              "The fight's end goes to the script");
+        const auto fight_ticket = session.snapshot().continue_ticket;
+        check(session.finish_ship_combat(fight_ticket) &&
+                  session.snapshot().phase == TourPhase::ship_combat,
+              "The first dose offer holds the native ship script");
+        const auto *after = opengold::por::ship_fight_aftermath(session);
+        check(after && after->medical_care && after->medical_care->offer()->patient == 4 &&
+                  !after->repairs,
+              "Repairs wait while the first ship patient is offered a dose");
+        const auto first = session.snapshot().continue_ticket;
+        check(!session.finish_ship_combat(fight_ticket, true) &&
+                  session.finish_ship_combat(first) &&
+                  session.snapshot().continue_ticket == first &&
+                  session.finish_ship_combat(first, false),
+              "Polling preserves the offer and a stale answer cannot use the dose");
+        after = opengold::por::ship_fight_aftermath(session);
+        const auto second = session.snapshot().continue_ticket;
+        check(
+            after && after->medical_care && after->medical_care->offer()->patient == 5 &&
+                !session.finish_ship_combat(first, true) &&
+                session.finish_ship_combat(second, true),
+            "The declined dose reaches the next patient exactly once before the fight's end goes to the script");
+        const auto patient_status = [&](std::size_t i)
+        {
+            return og::status_of(og::buck_rogers_record_of(
+                                     campaign.party->game_record(campaign.party->state().slots[i]))
+                                     ->creature);
+        };
+        check(patient_status(4) == og::BuckRogersStatus::comatose &&
+                  patient_status(5) == og::BuckRogersStatus::unconscious,
+              "The ship campaign commits the declined and accepted patients' health");
         check(opengold::por::ship_fight_aftermath(session) &&
                   !opengold::por::ship_fight_aftermath(session)->team_destroyed &&
                   opengold::por::ship_fight_aftermath(session)->repairs,
@@ -1362,6 +1425,11 @@ void write_ship_fixture(const std::filesystem::path &folder)
     std::filesystem::create_directories(directory);
     opengold::write_campaign_file(
         directory / "countdown-team.save",
+        opengold::encode_campaign(*campaign.party, nullptr,
+                                  opengold::campaign_asset_identity(folder), countdown));
+    poison_two_crew(*campaign.party);
+    opengold::write_campaign_file(
+        directory / "countdown-poisoned-team.save",
         opengold::encode_campaign(*campaign.party, nullptr,
                                   opengold::campaign_asset_identity(folder), countdown));
 }

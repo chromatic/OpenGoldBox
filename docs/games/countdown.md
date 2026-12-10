@@ -394,8 +394,9 @@ the team boards a ship, nor once after a script sets cell 4B80h.
   the unconscious back on their feet instead, with at least 1 Hit Point.
 - **Poison** (`TreatInjuries`): each okay Medic in turn tries Treat
   Poisoning on each poisoned member until one succeeds. Failing that, the
-  game offers the antidote of the first member carrying one, and one of the
-  bundle is used. Failing that, the patient slips into a coma. A cured
+  player chooses whether to use one dose from the first member carrying an
+  antidote. Declining preserves it for the next patient. Without treatment
+  the poisoned member slips into a coma. A cured
   patient is left unconscious with 0 Hit Points.
 - **Wounds:** every team member who is okay, bleeding or unconscious and
   short of Hit Points is seen to. First each okay member in turn may give
