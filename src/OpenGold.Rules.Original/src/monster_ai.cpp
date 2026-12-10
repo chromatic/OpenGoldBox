@@ -666,11 +666,20 @@ bool Session::treasures_ai_cast(Fighter &f, bool magic)
                              {
                                  return game_spell(number)->ai_priority;
                              });
-    const auto chosen = std::ranges::find_if(ranked,
-                                             [&](int number)
-                                             {
-                                                 return treasures_spell_has_target(f, number);
-                                             });
+    // An area spell's aim is what says it has a target, and what it is cast at.
+    std::optional<ChosenAreaAim> aimed;
+    const auto chosen = std::ranges::find_if(
+        ranked,
+        [&](int number)
+        {
+            if (!weighs_area_spell(f, number))
+            {
+                return treasures_spell_has_target(f, number);
+            }
+            const auto aim = party_area_aim(f, number);
+            aimed = ChosenAreaAim{f.id, number, aim};
+            return aim.has_value();
+        });
     if (chosen == ranked.end())
     {
         return false;
@@ -686,12 +695,16 @@ bool Session::treasures_ai_cast(Fighter &f, bool magic)
     {
         return false;
     }
+    // Only the chosen spell's aim is the one just found, and only while it is aimed.
+    chosen_area_aim_ = aimed && aimed->spell == *chosen ? aimed : std::nullopt;
     begin_cast(f, *chosen);
     if (f.aiming && !ai_aim(f))
     {
+        chosen_area_aim_.reset();
         lose_spell(f);
         end_actions(f);
     }
+    chosen_area_aim_.reset();
     return true;
 }
 

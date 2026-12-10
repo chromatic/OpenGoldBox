@@ -16715,7 +16715,7 @@ msgstr ""
 msgid "{name} Wisdom save: d20 {roll} + {bonus} vs DC {dc} ({result})."
 msgstr ""
 
-#: src/OpenGold.Rules.Original/src/area_forecast.cpp:1283 src/OpenGold.Rules.Original/src/combat_session.cpp:8174 src/OpenGold.Rules.Original/src/monster_ai.cpp:1157 src/OpenGold.Rules.Original/src/monster_ai.cpp:1401
+#: src/OpenGold.Rules.Original/src/area_forecast.cpp:1296 src/OpenGold.Rules.Original/src/combat_session.cpp:8174 src/OpenGold.Rules.Original/src/monster_ai.cpp:1170 src/OpenGold.Rules.Original/src/monster_ai.cpp:1414
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} aborts the spell."
 msgstr ""

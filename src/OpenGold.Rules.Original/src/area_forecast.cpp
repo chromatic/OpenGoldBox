@@ -1,5 +1,8 @@
 #include "combat_session_impl.h"
 
+#include <cstdio>
+#include <cstdlib>
+
 // The Session's forecast of a party member's area spell, and the aim it
 // chooses by it (combat_session_impl.h).
 
@@ -1277,7 +1280,17 @@ std::optional<Cell> Session::party_area_aim(const Fighter &f, int number) const
 // spell given up, when no aim passes.
 bool Session::aim_party_area_spell(Fighter &f)
 {
-    const auto aim = party_area_aim(f, f.aiming);
+    const bool kept = chosen_area_aim_ && chosen_area_aim_->caster == f.id &&
+                      chosen_area_aim_->spell == f.aiming;
+    const auto aim = kept && !verifying_caches() ? chosen_area_aim_->aim
+                                                 : party_area_aim(f, f.aiming);
+    if (kept && verifying_caches() && aim != chosen_area_aim_->aim)
+    {
+        // Lower case, so the localization extractor does not take a developer's
+        // diagnostic for the player's text.
+        std::fprintf(stderr, "kept area aim no longer matches the fight.\n");
+        std::abort();
+    }
     if (!aim)
     {
         log({"{name} aborts the spell.", {{"name", f.name}}});

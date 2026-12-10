@@ -1448,6 +1448,15 @@ class Session final : public rules::CombatSession
     [[nodiscard]] bool weighs_area_spell(const Fighter &f, int number) const;
     [[nodiscard]] std::optional<Cell> party_area_aim(const Fighter &f, int number) const;
     bool aim_party_area_spell(Fighter &f);
+    // The aim treasures_ai_cast found for the spell it chose, kept for the aiming
+    // that follows at once, in the same turn and with only dice rolled between.
+    struct ChosenAreaAim
+    {
+        EntityId caster{};
+        int spell{};
+        std::optional<Cell> aim;
+    };
+    std::optional<ChosenAreaAim> chosen_area_aim_;
     // Treasures' own (its combatai.pas and cbtacts.pas): the spell of highest
     // AI weight that has a target, its targets rated, and an area spell
     // aimed where it takes the most.
