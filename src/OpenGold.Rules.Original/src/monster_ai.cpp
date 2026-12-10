@@ -52,7 +52,7 @@ void Session::ai_turn(Fighter &f, bool magic)
     // (combatai.pas, TurnUndeadAi).
     const bool fleeing_prevents_turning =
         f.fleeing && (darkness() || game_of(identity_) == GoldBoxGame::dark_queen_of_krynn);
-    if (may_turn(f) && undead_in_sight && !fleeing_prevents_turning)
+    if (may_turn(f, true) && undead_in_sight && !fleeing_prevents_turning)
     {
         turn_undead(f);
         return;
@@ -94,11 +94,13 @@ std::vector<EntityId> enemies_in_range(const rules::Battlefield &board,
     return found;
 }
 
+} // namespace
+
 // plan_steps sorts every visible combatant before combat_targets_near filters the side.
 // Its direction tie rule is not a total ordering, so use the original pairwise swaps.
-std::vector<EntityId> dark_queen_target_order(const rules::Battlefield &board,
-                                              std::span<const Fighter> fighters,
-                                              const Fighter &actor, int range, bool sight)
+std::vector<EntityId> krynn_target_order(const rules::Battlefield &board,
+                                         std::span<const Fighter> fighters, const Fighter &actor,
+                                         int range, bool sight)
 {
     struct Step
     {
@@ -154,7 +156,6 @@ std::vector<EntityId> dark_queen_target_order(const rules::Battlefield &board,
             enemies.push_back(step.id);
     return enemies;
 }
-} // namespace
 
 std::vector<EntityId> Session::enemies_within(const Fighter &f, int range, bool sight) const
 {
@@ -184,9 +185,8 @@ bool acquire_combat_target(const rules::Battlefield &board, std::span<const Figh
     for (int pass = 1; pass <= 2; ++pass)
     {
         const bool through_walls = pass == 2 && !force_new;
-        auto candidates = dark_queen
-                              ? dark_queen_target_order(board, fighters, f, range, !through_walls)
-                              : enemies_in_range(board, fighters, f, range, !through_walls);
+        auto candidates = dark_queen ? krynn_target_order(board, fighters, f, range, !through_walls)
+                                     : enemies_in_range(board, fighters, f, range, !through_walls);
         const auto *taunt = f.find_effect(effect::kender_taunted);
         const auto yeller = taunt ? static_cast<EntityId>(taunt->strength) : EntityId{};
         if (const auto target = std::ranges::find(candidates, yeller); target != candidates.end())

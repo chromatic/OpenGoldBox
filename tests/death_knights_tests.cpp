@@ -1,3 +1,5 @@
+#include "opengold/champions_records.h"
+#include "opengold/creature_art.h"
 #include "opengold/death_knights_records.h"
 #include "opengold/ecl.h"
 #include "opengold/ecl_machine.h"
@@ -1217,6 +1219,76 @@ void visit_gargaths_bank(opengold::por::RolfTourSession &bank)
 // characters into Death Knights (bring_into_sequel), and the new game's vault
 // starts with that steel, as the original's LoadVault starts it when it loads
 // a Champions game.
+void krynn_scripts_count_undead_loads_before_multiplying_creatures()
+{
+    using namespace opengold;
+    constexpr auto champions = GoldBoxGame::champions_of_krynn;
+    Bytes changed(409);
+    changed[215] = 6;
+    changed[257] = 6;
+    changed[251] = 7;
+    const auto earlier = opengold::champions::decode_creature(changed);
+    check(earlier && earlier->level_at_class_change == 6 &&
+              earlier->levels_before_class_change.cleric == 6 && earlier->levels.fighter == 7,
+          "Champions decodes the native previous-class threshold and both levels");
+    for (const auto title : {champions, game})
+    {
+        const auto folder = test::installed_game_folder(title);
+        if (folder.empty())
+            continue;
+        const auto world = load_campaign(folder, title);
+        auto resources = std::make_shared<por::PhlanResources>(*world.resources());
+        auto monster = std::ranges::find_if(resources->encounter_creatures,
+                                            [](const auto &entry)
+                                            {
+                                                return entry.second.stored.undead_level > 0 &&
+                                                       entry.second.stored.hostile;
+                                            });
+        check(monster != resources->encounter_creatures.end(),
+              "The installed Krynn bank includes an opposing undead creature");
+        const auto record = static_cast<std::uint8_t>(monster->first);
+        unsigned icon = 0;
+        while (icon < 128 &&
+               !por::creature_art(resources->combat_archive, icon, nullptr, false, title))
+            ++icon;
+        check(icon < 128, "The installed Krynn bank has a battle icon");
+        std::shared_ptr<const rules::CharacterRules> creation =
+            original::character_rules(original::default_aging, title);
+        auto party = std::make_shared<CampaignParty>(
+            original::rules_module(load_original_content(folder, title)), creation);
+        CharacterCreator creator(creation, 94);
+        creator.select(rules::CreationField::race, "krynn_human");
+        creator.select(rules::CreationField::character_class, "fighter");
+        creator.name("Soldier");
+        test::walk_original_creation(creator);
+        (void)party->add_pc(creator.create_character());
+        Bytes fixture{0, 0};
+        for (int i = 0; i < 5; ++i)
+            fixture.insert(fixture.end(), {1, 1, 0x14, 0x80});
+        const auto art = static_cast<std::uint8_t>(icon);
+        fixture.insert(fixture.end(), {0x09, 0, 3, 1, 0xff, 0x4c});
+        fixture.insert(fixture.end(), {0x0b, 0, record, 0, 3, 0, art, 0x0b, 0, record, 0, 4, 0, art,
+                                       0x24, 0, 0x13});
+        const auto program = std::make_shared<const por::EclProgram>(
+            por::EclProgram::decode(fixture, "Krynn undead loads", title));
+        por::RolfTourSession town(por::GeoMap{}, program, {}, 0, {}, resources);
+        town.campaign_party(party);
+        for (unsigned step = 0; step < 32 && !town.pending_encounter(); ++step)
+        {
+            town.advance(1);
+            check(town.snapshot().diagnostic.empty(),
+                  "Load actual Krynn undead: " + town.snapshot().diagnostic);
+            if (town.snapshot().phase == por::TourPhase::awaiting_continue)
+                check(town.choose(town.snapshot().continue_ticket, 0),
+                      "Continue to the staged battle");
+        }
+        check(
+            town.pending_encounter() && town.pending_encounter()->turning_tries == 2 &&
+                town.pending_encounter()->turning_penalty == (title == game ? 3 : 0),
+            "Two loads of three and four undead grant exactly two attempts, with Death Knights' area byte");
+    }
+}
+
 void a_champions_bank_starts_the_vault()
 {
     using namespace opengold;
@@ -1584,6 +1656,7 @@ int main()
         knight_petitions_use_death_knights_high_level_progression();
         actual_champions_winners_keep_their_earned_state();
         gargaths_bank_opens_the_original_vault();
+        krynn_scripts_count_undead_loads_before_multiplying_creatures();
         a_champions_bank_starts_the_vault();
         installed_records();
         std::cout << "Death Knights record checks passed.\n";

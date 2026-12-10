@@ -8276,15 +8276,16 @@ void darkness_blades_and_the_bulette_strike()
 // highest undead in sight comes first and a failure goes on to the levels
 // below; one turned leaves the field at once; the area's penalty takes off
 // the turning column (rules::Encounter::turning_tries, turning_penalty).
+original::Combatant paladin(int level)
+{
+    auto c = creature(30, level);
+    c.class_levels[static_cast<std::size_t>(original::ClassSlot::paladin)] = level;
+    return c;
+}
+
 void later_games_turn_undead_their_own_way(GoldBoxGame game)
 {
     using original::ClassSlot;
-    const auto paladin = [](int level)
-    {
-        auto c = creature(30, level);
-        c.class_levels[static_cast<std::size_t>(ClassSlot::paladin)] = level;
-        return c;
-    };
     const auto turning =
         [game](const std::vector<Placed> &placed, std::uint64_t seed, int tries, int penalty = 0)
     {
@@ -8379,6 +8380,125 @@ void later_games_turn_undead_their_own_way(GoldBoxGame game)
     quick.session->submit(order(*quick.session, "quick"));
     check(logged(*quick.session, "{name} turns undead.") == 1,
           "A paladin on Quick turns undead in sight");
+}
+
+void ega_krynn_undead_turning_follows_the_native_encounter_and_tables()
+{
+    const auto champions = GoldBoxGame::champions_of_krynn;
+    const auto knights = GoldBoxGame::death_knights_of_krynn;
+    const auto encounter = [](GoldBoxGame title, original::Combatant priest,
+                              por::CharacterRecord record, int tries, int penalty, unsigned seed,
+                              std::vector<Placed> foes)
+    {
+        record.game = title;
+        record.race = 6; // the native human byte, in both EGA games
+        foes.insert(foes.begin(), {"Priest", rules::Side::party, {2, 3}, priest});
+        auto fight = arrange(foes, seed, {}, 100, title, false, false,
+                             [&](rules::Encounter &e)
+                             {
+                                 e.turning_tries = tries;
+                                 e.turning_penalty = penalty;
+                                 e.participants.front().character_record =
+                                     original::encode_fight_record(record);
+                             });
+        until_turn_of(*fight.session, "Priest");
+        return fight;
+    };
+    const std::vector<Placed> foes{{"Lich", rules::Side::opposition, {7, 4}, undead(12)},
+                                   {"Skeleton", rules::Side::opposition, {5, 3}, undead(1)},
+                                   {"Guard", rules::Side::opposition, {5, 4}, victim()}};
+    for (const auto title : {champions, knights})
+    {
+        auto zero = encounter(title, cleric(1), {}, 0, 0, 42, foes);
+        check(!offered(*zero.session, "turn"), "Zero undead loads grant no Turn command");
+        const auto paladin2 = encounter(title, paladin(2), {}, 1, 0, 42, foes);
+        const auto paladin3 = encounter(title, paladin(3), {}, 1, 0, 42, foes);
+        check(!offered(*paladin2.session, "turn") &&
+                  offered(*paladin3.session, "turn").has_value() == (title == knights),
+              "Only Death Knights admits the third-level paladin");
+        auto repeated = encounter(title, cleric(1), {}, 2, 0, 42, foes);
+        for (int attempt = 0; attempt < 2; ++attempt)
+        {
+            check(repeated.session->submit(order(*repeated.session, "turn")),
+                  "The cleric may try once per undead load even after a failed check");
+            repeated.session = repeated.module->restore(repeated.session->save());
+            until_turn_of(*repeated.session, "Priest");
+        }
+        check(!offered(*repeated.session, "turn"),
+              "Restoring each attempt preserves the native limit");
+
+        bool separated = false;
+        for (unsigned seed = 1; seed <= 100 && !separated; ++seed)
+        {
+            std::array<bool, 2> results{};
+            for (int gift = 0; gift < 2; ++gift)
+            {
+                por::CharacterRecord record;
+                record.deity = gift ? 2 : 1;
+                auto fight = encounter(title, cleric(1), record, 1, 0, seed, foes);
+                std::vector<RolledDie> rolls;
+                {
+                    DiceTally tally(rolls);
+                    check(fight.session->submit(order(*fight.session, "turn")), "Cleric turns");
+                }
+                const bool first_budget = title == champions;
+                check(
+                    rolls.size() >= 2 && rolls[0].sides == (first_budget ? 12 : 20) &&
+                        rolls[1].sides == (first_budget ? 20 : 12),
+                    "Champions rolls the headcount before the d20; Death Knights rolls the d20 first");
+                const auto state = fight.session->snapshot();
+                results[gift] = view_of(state, "Skeleton").fled;
+                check(
+                    !view_of(state, "Lich").fled &&
+                        results[gift] == (rolls[first_budget ? 1 : 0].result >= (gift ? 4 : 10)),
+                    "After failing against rank twelve, the same die checks rank one in the patron's column");
+            }
+            separated = !results[0] && results[1];
+        }
+        check(separated, "At a marginal roll only Majere's two-level gift turns the skeleton");
+        const auto high = encounter(title, cleric(8), {}, 1, 0, 71,
+                                    {{"Skeleton", rules::Side::opposition, {5, 3}, undead(1)},
+                                     {"Guard", rules::Side::opposition, {6, 4}, victim()}});
+        std::vector<RolledDie> rolls;
+        {
+            DiceTally tally(rolls);
+            check(high.session->submit(order(*high.session, "turn")), "High priest turns");
+        }
+        check(rolls.size() >= 2 &&
+                  (title == champions ? rolls[0].sides == 12 : rolls[1].sides == 6) &&
+                  logged(*high.session, "{name} is destroyed.") == 1,
+              "A negative first result uses d6+6 only in Death Knights");
+    }
+    por::CharacterRecord prior;
+    prior.levels_before_class_change.cleric = 6;
+    prior.level_at_class_change = 6;
+    auto fighter_level = [](int level)
+    {
+        auto c = victim();
+        c.class_levels[static_cast<std::size_t>(original::ClassSlot::fighter)] = level;
+        return c;
+    };
+    auto inactive = encounter(champions, fighter_level(6), prior, 1, 0, 42, foes);
+    check(!offered(*inactive.session, "turn"),
+          "A previous Champions cleric stays inactive at the old level");
+    auto active = encounter(champions, fighter_level(7), prior, 1, 0, 42, foes);
+    active.session = active.module->restore(active.session->save());
+    check(
+        active.session->submit(order(*active.session, "turn")) &&
+            logged(*active.session, "{name} is destroyed.") == 1,
+        "Surpassing an earlier cleric restores its actual sixth-level column across a checkpoint");
+    auto penalized = encounter(knights, cleric(8), {}, 1, 9, 42, foes);
+    check(penalized.session->submit(order(*penalized.session, "turn")) &&
+              logged(*penalized.session, "Nothing happens.") == 1,
+          "An area penalty can take away all of the Death Knights turning column");
+    for (const auto title : {champions, knights})
+    {
+        auto quick =
+            encounter(title, title == champions ? cleric(4) : paladin(6), {}, 1, 0, 42, foes);
+        check(quick.session->submit(order(*quick.session, "quick")) &&
+                  logged(*quick.session, "{name} turns undead.") == 1,
+              "Quick takes the native cleric or paladin action");
+    }
 }
 
 void native_knights_can_lead_allied_creatures()
@@ -11461,6 +11581,7 @@ int main()
         later_games_turn_undead_their_own_way(darkness_game);
         later_games_turn_undead_their_own_way(GoldBoxGame::dark_queen_of_krynn);
         dark_queen_turning_honors_the_native_deity();
+        ega_krynn_undead_turning_follows_the_native_encounter_and_tables();
         native_knights_can_lead_allied_creatures();
         darkness_ai_shuns_clouds();
         darkness_clouds_spare_the_poison_proof();
