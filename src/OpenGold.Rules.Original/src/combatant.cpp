@@ -2168,6 +2168,23 @@ bool original_scroll_type(GoldBoxGame game, unsigned type, unsigned slot) noexce
     }
 }
 
+void clear_scroll_entry(por::ItemRecord &item, unsigned entry, GoldBoxGame game)
+{
+    if (entry >= item.effect_codes.size() || !item.effect_codes[entry])
+        return;
+    item.effect_codes[entry] = item.raw[60 + entry] = 0;
+    const bool early = game == GoldBoxGame::pool_of_radiance ||
+                       game == GoldBoxGame::curse_of_the_azure_bonds ||
+                       game == GoldBoxGame::gateway_to_the_savage_frontier;
+    const unsigned word = early ? 1 : 0;
+    const unsigned one_spell = early ? 210 : 100;
+    auto &name = item.name_components[word];
+    // Some unnumbered records (including older saved items) contain only
+    // spell bytes. Only a native count word changes when a spell is spent.
+    if (name >= one_spell && name <= one_spell + 2)
+        item.raw[47 + word] = --name;
+}
+
 bool is_spiritual_hammer(const por::ItemRecord &item, GoldBoxGame game) noexcept
 {
     // Campaigns saved before the kit's native item was restored may still

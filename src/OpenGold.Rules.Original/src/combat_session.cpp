@@ -3235,8 +3235,7 @@ std::vector<Held> Session::held_now(const Fighter &f) const
         {
             if (now->spells[at] == 0)
             {
-                raw.effect_codes[at] = 0;
-                raw.raw[60 + at] = 0;
+                clear_scroll_entry(raw, static_cast<unsigned>(at), game_of(identity_));
             }
         }
         if (!now->scroll && usable.charges > 0)
@@ -3772,7 +3771,7 @@ bool Session::reads_scroll(const Fighter &reader)
     const bool caster = levels[static_cast<std::size_t>(ClassSlot::magic_user)] > 0 ||
                         levels[static_cast<std::size_t>(ClassSlot::cleric)] > 0 ||
                         earlier.mage > 0 || earlier.cleric > 0;
-    if (!class_bound_magic() || caster)
+    if (game_of(identity_) == GoldBoxGame::pool_of_radiance || caster)
     {
         return true;
     }
@@ -3796,8 +3795,8 @@ void Session::spend_item(Fighter &user, int ordinal, int number)
     }
     if (item->scroll)
     {
-        if (const auto read = std::find(item->spells.begin(), item->spells.end(), number);
-            read != item->spells.end())
+        if (const auto read = std::find(item->spells.rbegin(), item->spells.rend(), number);
+            read != item->spells.rend())
         {
             *read = 0;
         }

@@ -489,6 +489,8 @@ struct HammerMaking
 // ItemReadable/item_casts: some titles identify scrolls by item number even
 // when their templates use the generic ready slot.
 [[nodiscard]] bool original_scroll_type(GoldBoxGame game, unsigned type, unsigned slot) noexcept;
+// Removes one stored spell and updates the native spell-count name component.
+void clear_scroll_entry(por::ItemRecord &item, unsigned entry, GoldBoxGame game);
 
 [[nodiscard]] bool is_spiritual_hammer(const por::ItemRecord &item, GoldBoxGame game) noexcept;
 // The hammer +1 Spiritual Hammer gives its caster, unreadied, as the game

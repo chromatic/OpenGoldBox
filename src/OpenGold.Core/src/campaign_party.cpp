@@ -86,8 +86,8 @@ void keep_original_scroll_spells(PartyMember &member, std::uint64_t id, unsigned
     {
         if (!(kept & (1U << n)))
         {
-            raw.effect_codes[n] = 0;
-            raw.raw[60 + n] = 0;
+            original::clear_scroll_entry(raw, static_cast<unsigned>(n),
+                                         original::game_of(member.character.sheet().identity));
         }
     }
     auto inventory = member.character.inventory();
@@ -4354,15 +4354,13 @@ bool CampaignParty::read_original_scroll(MemberId user, std::uint64_t item, Memb
             next, reader,
             rules_->camp_spell_outcome(reader.character.sheet(), chosen.id, reader.vitals),
             *rules_);
-    // The action's id begins with the spell's place on the scroll.
+    // RemoveSpellFromScroll consumes the last matching spell in this record.
     const auto &codes = reader.item_sources.at(item).stored.effect_codes;
-    unsigned kept = 0;
-    for (std::size_t at = 0; at < codes.size(); ++at)
-    {
-        kept |=
-            codes[at] != 0 && at != static_cast<std::size_t>(chosen.id[0] - '0') ? 1U << at : 0U;
-    }
-    keep_original_scroll_spells(reader, item, kept);
+    auto spent = static_cast<std::size_t>(chosen.id[0] - '0');
+    for (std::size_t at = spent + 1; at < codes.size(); ++at)
+        if ((codes[at] & 0x7F) == (codes[spent] & 0x7F))
+            spent = at;
+    keep_original_scroll_spells(reader, item, ~(1U << spent));
     state_ = std::move(next);
     return cast;
 }

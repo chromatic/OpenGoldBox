@@ -5615,6 +5615,14 @@ void original_inventory_scrolls_use_each_games_table()
             const auto arcane_type =
                 slot == types.end() ? 39U : static_cast<unsigned>(slot - types.begin());
             auto arcane = original_item(types, static_cast<std::uint8_t>(arcane_type), 5);
+            const bool early = game == GoldBoxGame::curse_of_the_azure_bonds ||
+                               game == GoldBoxGame::gateway_to_the_savage_frontier;
+            arcane.stored.raw[early ? 48 : 47] = static_cast<std::uint8_t>(
+                (early ? 209 : 99) + std::ranges::count_if(spells,
+                                                           [](int n)
+                                                           {
+                                                               return n != 0;
+                                                           }));
             arcane.stored.raw[53] = (krynn_game(game) ? 0x30 : 0) | (identified ? 0 : 1);
             for (std::size_t n = 0; n < spells.size(); ++n)
                 arcane.stored.raw[60 + n] = spells[n] ? original::native_spell(spells[n], game) : 0;
@@ -5641,6 +5649,29 @@ void original_inventory_scrolls_use_each_games_table()
                   party.member(mage).item_sources.at(scroll).stored.hidden_name_words ==
                       (krynn_game(game) ? 0x30 : 0),
               "Reading identifies the remaining scroll and consumes one entry");
+        const auto &spent = party.member(mage).item_sources.at(scroll).stored;
+        check(spent.effect_codes[0] == arcane.stored.effect_codes[0] &&
+                  spent.effect_codes[2] == 0 &&
+                  (spent.name_components[0] == 101 || spent.name_components[1] == 211),
+              "DOS consumes the last duplicate spell and updates its spell-count name word");
+        // Identified clerical scroll, readied by a noncaster: Secret filters the
+        // entry before choice; the other games spend it on a failed reading.
+        const auto extra = carried(party, subject, item);
+        auto worn = party.checkpoint();
+        std::ranges::find(worn.roster, subject, &PartyMember::id)->equipped.push_back(extra);
+        party.restore(std::move(worn));
+        const auto denied = party.scroll_actions(subject, extra);
+        if (game == GoldBoxGame::secret_of_the_silver_blades)
+            check(denied.empty(), "Secret rejects a noncaster while listing entries");
+        else
+        {
+            const int hp = party.member(subject).vitals.hit_points;
+            check(!denied.empty() &&
+                      !party.read_scroll(subject, extra, subject, denied.front().id) &&
+                      party.member(subject).vitals.hit_points == hp &&
+                      party.member(subject).item_sources.at(extra).stored.effect_codes[0] == 0,
+                  "Failed reading spends the attempted spell and leaves hit points alone");
+        }
         if (game == GoldBoxGame::dark_queen_of_krynn)
         {
             const auto flames = carried(party, mage, native_scroll({185, 185, 0}, true));
