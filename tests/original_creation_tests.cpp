@@ -5697,6 +5697,34 @@ void original_inventory_scrolls_use_each_games_table()
                       party.member(mage).item_sources.at(id).bundle_scrolls.size() == 3,
                   "Scribing both spells consumes their separate records after the chain shortens");
             party.restore(before_scribing);
+            const auto first_id =
+                carried(party, mage, native_scroll({learnable[0], learnable[0], 0}, true));
+            party.take_item(mage, bundle, ItemAcquisition::native_import);
+            const auto selected_id = party.member(mage).character.inventory().items().back().id;
+            party.copy_scroll_spell(mage, selected_id, 10);
+            const auto &first = party.member(mage).item_sources.at(first_id).stored;
+            check((first.effect_codes[0] & 128) && !(first.effect_codes[1] & 128) &&
+                      !(party.member(mage)
+                            .item_sources.at(selected_id)
+                            .bundle_scrolls[3]
+                            .stored.effect_codes[1] &
+                        128),
+                  "Selecting a repeated spell marks its first occurrence in the carried scrolls");
+            check(party.rest(), "The scribe rests to copy the duplicate");
+            party.choose_spells(mage, {{}, std::vector<std::string>{"magic_user:read_magic"}});
+            const auto &remaining = party.member(mage).item_sources.at(first_id).stored;
+            check((remaining.effect_codes[0] & 128) && !remaining.effect_codes[1],
+                  "The native spending routine consumes the last matching slot");
+            for (const auto member : {reader, subject})
+                if (party.state().spell_rest &&
+                    std::ranges::find(party.state().spell_rest->members, member) !=
+                        party.state().spell_rest->members.end())
+                    party.choose_spells(member, {});
+            check(party.rest(), "Rest again with a pending copy of an already learned spell");
+            party.choose_spells(mage, {{}, std::vector<std::string>{"magic_user:read_magic"}});
+            check(!party.member(mage).item_sources.contains(first_id),
+                  "The next rest clears the remaining marked duplicate");
+            party.restore(before_scribing);
         }
         const auto arcane = native_scroll({14, 47, 14}, false);
         const auto scroll = carried(party, mage, arcane);
