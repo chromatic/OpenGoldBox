@@ -4066,7 +4066,15 @@ void Session::cast_secret_spell(Fighter &caster, int number, int level,
                      {{"name", target.name}}});
                 continue;
             }
-            if (target.condition != Condition::stoned || !cell_free(target))
+            const bool eyes =
+                game_of(identity_) == GoldBoxGame::dark_queen_of_krynn &&
+                std::ranges::any_of(target.held,
+                                    [](const Held &held)
+                                    {
+                                        return !held.gone && held.carried.item.readied() &&
+                                               dark_queen_petrification_eyes(held.carried.item);
+                                    });
+            if (target.condition != Condition::stoned || eyes || !cell_free(target))
             {
                 log({"{name} is unaffected.", {{"name", target.name}}});
                 continue;

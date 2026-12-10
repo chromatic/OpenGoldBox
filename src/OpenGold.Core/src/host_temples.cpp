@@ -315,6 +315,16 @@ bool TempleService::choose_at_temple(TownServiceHost &host, std::size_t choice)
             show_temple(host, {{"Raise Dead has no effect on {name}.", {{"name", name}}}});
             return true;
         }
+        if (picked.offering.service == opengold::rules::TempleService::stone_to_flesh &&
+            host.campaign()->stone_to_flesh_blocked(picked.member))
+        {
+            host.campaign()->temple_service(picked.member, picked.offering.service,
+                                            picked.offering.price_gp);
+            visit.member = 0;
+            visit.chosen.reset();
+            show_temple(host, {{"The spell has no effect on {name}.", {{"name", name}}}});
+            return true;
+        }
         host.campaign()->temple_service(picked.member, picked.offering.service,
                                         picked.offering.price_gp);
         visit.member = 0;

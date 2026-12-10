@@ -1151,8 +1151,11 @@ VgaHost::FixOutcome VgaHost::fix_party(TourHost &tour, const Dice &dice)
             const bool feebleminded = cures.heal > 0 && tour.campaign()->temple_service_helps(
                                                             id, TempleService::cure_feeblemind);
             cure(cures.heal, TempleService::cure_feeblemind, "{name} is healed");
-            cure(cures.stone_to_flesh, TempleService::stone_to_flesh,
-                 "{name} is changed back to flesh");
+            if (!tour.campaign()->stone_to_flesh_blocked(id))
+            {
+                cure(cures.stone_to_flesh, TempleService::stone_to_flesh,
+                     "{name} is changed back to flesh");
+            }
             cure(cures.neutralize_poison, TempleService::neutralize_poison, "{name} is detoxified");
             if (cures.resurrection > 0)
             {
@@ -1224,7 +1227,10 @@ VgaHost::FixOutcome VgaHost::fix_party(TourHost &tour, const Dice &dice)
             tour.campaign()->temple_service_helps(id, TempleService::cure_feeblemind) ? 1 : 0;
         dead_members +=
             tour.campaign()->temple_service_helps(id, TempleService::raise_dead) ? 1 : 0;
-        stoned += tour.campaign()->temple_service_helps(id, TempleService::stone_to_flesh) ? 1 : 0;
+        stoned += tour.campaign()->temple_service_helps(id, TempleService::stone_to_flesh) &&
+                          !tour.campaign()->stone_to_flesh_blocked(id)
+                      ? 1
+                      : 0;
         poisoned +=
             tour.campaign()->temple_service_helps(id, TempleService::neutralize_poison) ? 1 : 0;
         blind += tour.campaign()->temple_service_helps(id, TempleService::cure_blindness) ? 1 : 0;

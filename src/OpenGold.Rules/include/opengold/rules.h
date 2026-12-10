@@ -1515,6 +1515,10 @@ class EquipmentRules
     [[nodiscard]] virtual CharacterSheet sheet_as_worn(const CharacterSheet &sheet,
                                                        std::span<const std::string> gear) const;
 
+    // Equipment-derived immunities applied when this character receives a spell or temple service.
+    [[nodiscard]] virtual CharacterSheet spell_target_as_worn(const CharacterSheet &sheet,
+                                                              std::span<const std::string>) const;
+
     // A note on what an item does for the member, as the inventory shows it;
     // empty when the rules have none.
     [[nodiscard]] virtual std::string equipment_note(const CharacterSheet &sheet,

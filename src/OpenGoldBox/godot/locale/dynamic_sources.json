@@ -2099,5 +2099,6 @@
   "No medics are available.",
   "No injuries were successfully treated.",
   "Healing completed.",
-  "Confirm curing a healthy target"
+  "Confirm curing a healthy target",
+  "The spell has no effect on {name}."
 ]
