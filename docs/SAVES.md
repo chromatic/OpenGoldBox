@@ -58,7 +58,7 @@ serialized at-win payload exists, so changes made before a successful retry
 cannot be reconstructed. Errors are logged. Pending retries are in memory,
 so quitting or loading another campaign does not preserve them.
 
-The save is an ordinary campaign save of the one save version, named
+The save uses the current campaign format and is named
 by the game's own files' identity, in the game's save folder as
 `winning-party.ogs`. A player's save is named by its name's hexadecimal
 digits (`save_slots.cpp`), so the bank never replaces one; a later win
@@ -94,17 +94,19 @@ and CTest's fixtures hand them on: *Gateway*'s to *Treasures*' earned ending,
 are banked for *Dark Queen*; *Countdown*'s earned ending banks its party at
 its win for `opengold_winner_bank_matrix_from_countdown`.
 
-## One save version
+## Save versions and migration
 
-A campaign save (`.ogs`) starts with its header, `OPENGOLD-CAMPAIGN 59`: the
-save version, then a line with the checksum of what follows. A build reads
-and writes exactly one save version, the same for every game
-(`opengold::save_version`, `opengold/save_version.h`), decided by the owner
-on 2026-11-27 (#477). The loader reads the version first, before anything
-else: a save of any other version, older or newer, is refused with the
-localized message "This save is version {saved}, and this version of
-OpenGoldBox reads only save version {version}.", naming both. Nothing is
-migrated, and no older layout is read.
+A campaign save (`.ogs`) starts with its format version, followed by the
+checksum of the body. The current writer uses version 60. Versions 59 and
+60 load for every game. The version 59 reader preserves the party, world
+and separate vault. It upgrades the two earlier Buck Rogers character record
+layouts with an empty effect list, since those layouts did not store effects.
+For Original AD&D, an active version 59 Friends spell moves to the member
+who cast it with the saved bonus and remaining minutes. An expired spell is
+cleared. The SRD retains its party fields.
+A later save writes the current format. Unknown versions are refused before
+reading their payload. New migrations must verify the checksum of the input
+and operate on the fields owned by the changed format.
 
 Only the save version decides whether a save loads. A save keeps the rules
 it was made under (`rules::Identity`: module, version, content; currently
@@ -122,12 +124,12 @@ save, recording each value's type in order, one element of each collection
 and optional value, and, under its condition, each part only some saves have
 (a town, a design, Dark Queen's native state, the vault of the games whose
 original keeps one with each saved game, Matrix's victory). The records the
-rules modules keep as text (`rules::VitalState::resources`: the SRD's
-`SRD13` with its `FX9` effects, the original rules' `combatant14` and
-`combatant15`, Buck Rogers' `OGBUCKROGERS 2`) and an Unlimited Adventures
-design's state (`UA-STATE 4`) are opaque strings to the codec; the schema
-lists them by the tags that name their layouts (`srd5::saved_record_formats`,
-`original::saved_record_formats`, `ua::UaSession::saved_state_format`).
+rules modules keep as text include the SRD's `SRD13` with `FX9` effects,
+Original AD&D's `combatant14` and `combatant15`, the `combatant16`,
+`combatant17` and `rested2` forms retaining DOS effect IDs, and Buck Rogers'
+`OGBUCKROGERS 3`. An Unlimited Adventures design uses `UA-STATE 4`. The schema
+lists the tags from `srd5::saved_record_formats`, `original::saved_record_formats`
+and `ua::UaSession::saved_state_format`.
 `opengold_save_tests` fails when the layout it generates differs from the
 committed file for the current version, and writes the generated layout
 beside the test.
@@ -135,7 +137,7 @@ beside the test.
 **Any change to what a save holds raises the save version**: a field added,
 removed, reordered or retyped, a new part, or a new tag of a record kept as
 text. Raise `save_version`, commit the new layout as
-`docs/save-schema/v<new version>.txt`, and regenerate any save a test keeps.
+`docs/save-schema/v<new version>.txt`, and retain a fixture from the prior writer when adding a migration.
 A change inside a record kept as text needs a new tag for that record too,
 since the schema sees only its tag; the records without one (the original
 rules' `rested` conditions, the history entries in `rules_data`) are covered
@@ -299,13 +301,13 @@ spending and the next committed die.
 `opengold_save_tests` writes actual files and covers inventory IDs, reserve members,
 HP/resources, levels, money, reward/rest continuity, ECL continuation, deterministic
 subsequent combat and service RNG, incompatible identities, malformed/truncated
-files, backup rotation and failed Windows replacement, the refusal of other
-save versions and the committed layout (`docs/save-schema`). It runs alongside
+files, backup rotation and failed Windows replacement, unknown save versions and the committed layout (`docs/save-schema`). It runs alongside
 the other native suites.
 
-Tests build saves and checkpoints with the current writer, check exact
-round-trips and continuation, and check that other save versions and other
-rules modules are rejected. No frozen prior-writer save files are kept.
+Tests keep campaign and vault fixtures from the version 59 writer in
+`tests/fixtures/`. The migration checks verify their fields and a second
+save/load cycle. Current-writer saves and checkpoints cover exact round-trips
+and continuation. Unknown versions and incompatible rules modules are refused.
 `opengold_godot_town_services` checks the refusal of an older and a newer
 version on the Load screen, in English and in Spanish.
 

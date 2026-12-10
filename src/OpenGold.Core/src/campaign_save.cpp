@@ -1,5 +1,7 @@
 #include "opengold/campaign_save.h"
+#include "opengold/buck_rogers_combat.h"
 #include "opengold/diagnostic_log.h"
+#include "opengold/original_combat.h"
 #include "opengold/path_text.h"
 #include "opengold/save_file.h"
 #include "opengold/ua_design.h"
@@ -19,6 +21,21 @@ namespace
 {
 constexpr std::size_t limit = 16 * 1024 * 1024;
 constexpr std::string_view campaign_magic = "OPENGOLD-CAMPAIGN ";
+
+// v59 and v60 share the outer campaign and vault field layout. v60 adds a
+// Buck Rogers effect list to the opaque draft and vital-state records.
+std::optional<unsigned> readable_version(std::string_view header)
+{
+    if (header == std::to_string(save_version))
+    {
+        return save_version;
+    }
+    if (header == "59")
+    {
+        return 59;
+    }
+    return std::nullopt;
+}
 
 struct BuckWilderness
 {
@@ -178,6 +195,7 @@ template <bool Reading> struct SaveCodec
     bool describing{};
     std::string schema;
     unsigned depth{};
+    unsigned source_version{save_version};
 
     explicit SaveCodec(std::string_view bytes)
         requires reading
@@ -470,11 +488,38 @@ template <bool Reading> struct SaveCodec
         fields(v.replaced, v.replacement);
     }
 
+    // Migrations act on typed fields, so player text that looks like a record stays literal.
+    void migrate_rules_record(Visited<std::string> value)
+    {
+        if constexpr (reading)
+        {
+            if (source_version == 59)
+            {
+                require(!value.starts_with("rested2") && !value.starts_with("combatant16") &&
+                            !value.starts_with("combatant17"),
+                        "Unknown Original effect record in a version 59 save");
+            }
+            if (value.starts_with("OGBUCKROGERS "))
+            {
+                const auto decoded = original::decode_ground_record(value);
+                require(decoded.has_value(), "Invalid Buck Rogers save record");
+                if (source_version == 59)
+                {
+                    require(value.starts_with("OGBUCKROGERS 1 ") ||
+                                value.starts_with("OGBUCKROGERS 2 "),
+                            "Unknown Buck Rogers record in a version 59 save");
+                    value = original::encode_ground_record(*decoded);
+                }
+            }
+        }
+    }
+
     void field(Visited<rules::CharacterDraft> v)
     {
         fields(v.race, v.gender, v.character_class, v.alignment, v.background, v.name,
                v.target_classes, v.rolls, v.assignment, v.adjustment, v.rolled, v.training,
                v.cantrips, v.spells, v.rules_data);
+        migrate_rules_record(v.rules_data);
     }
 
     void field(Visited<rules::SpellChoices> v)
@@ -592,6 +637,7 @@ template <bool Reading> struct SaveCodec
     void field(Visited<rules::VitalState> v)
     {
         fields(v.hit_points, v.dead, v.resources, v.description);
+        migrate_rules_record(v.resources);
     }
 
     void member(Visited<PartyMember> v)
@@ -1377,8 +1423,14 @@ std::optional<std::string> refused_save_version(std::string_view message)
 namespace
 {
 // The save's body, once its header and checksum hold. The version comes first:
-// a save of any version but save_version is refused before anything else is read.
-std::string_view checked_save(std::string_view bytes)
+// supported versions then use the same checksum and the matching field migrations.
+struct CheckedSave
+{
+    std::string_view body;
+    unsigned version{};
+};
+
+CheckedSave checked_save(std::string_view bytes)
 {
     require(bytes.size() <= limit, "Campaign save too large");
     const auto header_end = bytes.find('\n');
@@ -1388,7 +1440,8 @@ std::string_view checked_save(std::string_view bytes)
     require(!version.empty() && version.size() <= 9 &&
                 version.find_first_not_of("0123456789") == std::string_view::npos,
             "Unsupported campaign save version");
-    if (version != std::to_string(save_version))
+    const auto supported = readable_version(version);
+    if (!supported)
     {
         throw std::runtime_error(other_version_refusal(version));
     }
@@ -1397,7 +1450,30 @@ std::string_view checked_save(std::string_view bytes)
     const auto body = bytes.substr(end + 1);
     require(bytes.substr(header_end + 1, end - header_end - 1) == std::to_string(fingerprint(body)),
             "Campaign save checksum mismatch");
-    return body;
+    return {body, *supported};
+}
+
+// Version 59 stored one active Original Friends spell on the entire party.
+void migrate_party(unsigned version, GoldBoxGame game, const rules::Identity &identity,
+                   PartyState &party)
+{
+    if (version != 59 || identity.module != "opengold.original" || is_buck_rogers(game))
+    {
+        return;
+    }
+    if (party.friends_member && party.time_minutes < party.friends_until)
+    {
+        const auto remaining = party.friends_until - party.time_minutes;
+        const auto member = std::ranges::find(party.roster, party.friends_member, &PartyMember::id);
+        require(member != party.roster.end() && party.friends_bonus > 0 &&
+                    remaining <= static_cast<std::uint64_t>(std::numeric_limits<int>::max()),
+                "Invalid saved Friends spell");
+        original::restore_friends(member->character.sheet(), member->vitals, party.friends_bonus,
+                                  static_cast<int>(remaining));
+    }
+    party.friends_member = {};
+    party.friends_bonus = 0;
+    party.friends_until = 0;
 }
 
 void validate_saved_member(const PartyMember &member, const rules::RulesModule &module)
@@ -1450,7 +1526,9 @@ SavedCampaign decode_campaign(std::string_view bytes, const rules::CharacterRule
                               const rules::RulesModule &module, std::string_view assets,
                               const std::function<por::RolfTourSession()> &make_town_template)
 {
-    SaveReader in(checked_save(bytes));
+    const auto checked = checked_save(bytes);
+    SaveReader in(checked.body);
+    in.source_version = checked.version;
     in.creation = &creation;
     in.module = &module;
     rules::Identity identity;
@@ -1478,6 +1556,7 @@ SavedCampaign decode_campaign(std::string_view bytes, const rules::CharacterRule
     }
     in.field(result.party);
     CampaignParty::validate(result.party);
+    migrate_party(checked.version, result.game, identity, result.party);
     for (const auto &m : result.party.roster)
     {
         validate_saved_member(m, module);
@@ -1505,7 +1584,9 @@ SavedCampaign decode_campaign(std::string_view bytes, const rules::CharacterRule
 
 CampaignRules saved_campaign_rules(std::string_view bytes)
 {
-    SaveReader in(checked_save(bytes));
+    const auto checked = checked_save(bytes);
+    SaveReader in(checked.body);
+    in.source_version = checked.version;
     CampaignRules saved;
     std::string asset;
     unsigned game_number{};
@@ -1648,7 +1729,7 @@ por::VaultContents por::decode_vault(std::string_view bytes)
     require(bytes.starts_with(vault_magic) && version_end != bytes.npos,
             "This is not an OpenGoldBox vault.");
     const auto version = bytes.substr(vault_magic.size(), version_end - vault_magic.size());
-    require(version == std::to_string(save_version),
+    require(readable_version(version).has_value(),
             "The vault was written by another version of OpenGoldBox.");
     const auto sum_end = bytes.find('\n', version_end + 1);
     require(sum_end != bytes.npos, "The vault's file is damaged.");
@@ -1659,6 +1740,8 @@ por::VaultContents por::decode_vault(std::string_view bytes)
     SaveReader in(body);
     por::VaultContents vault;
     in.fields(vault.money, vault.items);
+    in.stream >> std::ws;
+    require(in.stream.eof(), "The vault's file is damaged.");
     return vault;
 }
 } // namespace opengold

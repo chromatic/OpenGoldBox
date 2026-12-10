@@ -1,5 +1,6 @@
 #include "opengold/buck_rogers_combat.h"
 #include "opengold/buck_rogers_ship_combat.h"
+#include "opengold/pool_radiance.h"
 
 #include <algorithm>
 #include <stdexcept>
@@ -117,13 +118,42 @@ void remove_incapacitating(std::vector<GroundEffect> &effects)
     }
 }
 
-void age_ground_effects(std::vector<GroundEffect> &effects)
+void age_ground_effects(std::vector<GroundEffect> &effects, int minutes)
 {
     std::erase_if(effects,
-                  [](GroundEffect &effect)
+                  [minutes](GroundEffect &effect)
                   {
-                      return effect.minutes != 0 && --effect.minutes == 0;
+                      if (effect.minutes == 0 || minutes <= 0)
+                      {
+                          return false;
+                      }
+                      effect.minutes -= std::min(minutes, effect.minutes);
+                      return effect.minutes == 0;
                   });
+}
+
+TeamMember ground_team_member(const GroundRecord &record)
+{
+    return {record.creature, record.items,
+            has_ground_effect(record.effects, ground_effect::dizzy) ||
+                has_ground_effect(record.effects, ground_effect::stunned),
+            has_ground_effect(record.effects, ground_effect::unkillable)};
+}
+
+std::optional<std::vector<GroundEffect>> decode_ground_effects(std::span<const std::uint8_t> bytes)
+{
+    const auto decoded = por::decode_effects(bytes);
+    if (!decoded)
+    {
+        return std::nullopt;
+    }
+    std::vector<GroundEffect> result;
+    result.reserve(decoded->size());
+    for (const auto &effect : *decoded)
+    {
+        result.push_back({effect.code, effect.duration_raw, effect.data, effect.table_flag});
+    }
+    return result;
 }
 
 namespace
@@ -245,6 +275,20 @@ std::string encode_ground_record(const GroundRecord &record)
         text += ' ' + std::to_string(type);
         put_hex(text, bytes);
     }
+    std::vector<std::uint8_t> effects;
+    for (const auto &e : record.effects)
+    {
+        if (e.code < 0 || e.code > 255 || e.minutes < 0 || e.minutes > 65535 || e.strength < 0 ||
+            e.strength > 255)
+        {
+            throw std::invalid_argument("Invalid Buck Rogers effect");
+        }
+        effects.insert(effects.end(),
+                       {static_cast<std::uint8_t>(e.code), static_cast<std::uint8_t>(e.minutes),
+                        static_cast<std::uint8_t>(e.minutes >> 8),
+                        static_cast<std::uint8_t>(e.strength), e.on_remove, 0, 0, 0, 0});
+    }
+    put_hex(text, effects);
     return text;
 }
 
@@ -255,12 +299,13 @@ std::optional<GroundRecord> decode_ground_record(std::string_view text)
         return std::nullopt;
     }
     const char version = text[ground_record_prefix.size()];
-    if (version != '1' && version != '2')
+    if ((version != '1' && version != '2' && version != '3') ||
+        !text.substr(ground_record_prefix.size() + 1).starts_with(' '))
     {
         return std::nullopt;
     }
     const auto words = words_of(text.substr(ground_record_prefix.size() + 1));
-    const std::size_t lists = version == '2' ? 2 : 1;
+    const std::size_t lists = version >= '2' ? 2 : 1;
     if (words.size() < 2 + lists)
     {
         return std::nullopt;
@@ -272,7 +317,7 @@ std::optional<GroundRecord> decode_ground_record(std::string_view text)
                    : std::optional<std::vector<std::uint8_t>>{std::vector<std::uint8_t>{}};
     const auto rows = count_of(words[1 + lists]);
     if (!creature_bytes || !item_bytes || !alternate_bytes || !rows ||
-        words.size() != 2 + lists + 2 * *rows)
+        words.size() != 2 + lists + 2 * *rows + (version == '3' ? 1 : 0))
     {
         return std::nullopt;
     }
@@ -303,6 +348,16 @@ std::optional<GroundRecord> decode_ground_record(std::string_view text)
             record.types.resize(*type + 1);
         }
         record.types[*type] = buck_rogers::decode_item_types(*bytes)->front();
+    }
+    if (version == '3')
+    {
+        const auto bytes = hex_bytes(words.back());
+        auto effects = bytes ? decode_ground_effects(*bytes) : std::nullopt;
+        if (!effects)
+        {
+            return std::nullopt;
+        }
+        record.effects = std::move(*effects);
     }
     return record;
 }

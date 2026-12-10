@@ -25,6 +25,13 @@ namespace
 
 constexpr std::string_view profile_format = "combatant14";
 constexpr std::string_view native_profile_format = "combatant15";
+constexpr std::string_view imported_profile_format = "combatant16";
+constexpr std::string_view imported_progression_format = "combatant17";
+
+int effect_flags(const Effect &effect)
+{
+    return static_cast<int>(effect.on_remove) + 2 * effect.saved_native_id;
+}
 
 std::vector<int> numbers_of(const Combatant &c)
 {
@@ -78,7 +85,7 @@ std::vector<int> numbers_of(const Combatant &c)
     for (const auto &effect : c.effects)
     {
         numbers.insert(numbers.end(),
-                       {effect.code, effect.minutes, effect.strength, effect.on_remove ? 1 : 0});
+                       {effect.code, effect.minutes, effect.strength, effect_flags(effect)});
     }
     numbers.push_back(static_cast<int>(c.spells.size()));
     numbers.insert(numbers.end(), c.spells.begin(), c.spells.end());
@@ -114,7 +121,14 @@ std::vector<int> numbers_of(const Combatant &c)
 
 std::string Combatant::encode() const
 {
-    std::string text(native_progression ? native_profile_format : profile_format);
+    const bool imported = std::ranges::any_of(effects,
+                                              [](const Effect &e)
+                                              {
+                                                  return e.saved_native_id != 0;
+                                              });
+    std::string text(native_progression
+                         ? (imported ? imported_progression_format : native_profile_format)
+                         : (imported ? imported_profile_format : profile_format));
     for (const auto number : numbers_of(*this))
     {
         text += ' ' + std::to_string(number);
@@ -124,8 +138,11 @@ std::string Combatant::encode() const
 
 std::optional<Combatant> Combatant::decode(std::string_view data)
 {
-    const bool native = data.starts_with(native_profile_format);
-    if (!native && !data.starts_with(profile_format))
+    const bool imported =
+        data.starts_with(imported_profile_format) || data.starts_with(imported_progression_format);
+    const bool native =
+        data.starts_with(native_profile_format) || data.starts_with(imported_progression_format);
+    if (!imported && !native && !data.starts_with(profile_format))
     {
         return std::nullopt;
     }
@@ -260,7 +277,12 @@ std::optional<Combatant> Combatant::decode(std::string_view data)
         {
             return std::nullopt;
         }
-        c.effects.push_back({next[0], next[1], next[2], next[3] != 0});
+        if (next[3] < 0 || next[3] > (imported ? 511 : 1))
+        {
+            return std::nullopt;
+        }
+        c.effects.push_back({next[0], next[1], next[2], (next[3] & 1) != 0,
+                             static_cast<std::uint8_t>(next[3] / 2)});
     }
     const auto spell_count = *next++;
     for (int n = 0; n < spell_count; ++n)
@@ -1814,6 +1836,113 @@ bool elf_weapon(std::uint8_t type, GoldBoxGame game) noexcept
     return type == 36 || type == 37 || (type > 40 && type < 45);
 }
 
+std::vector<Effect> saved_character_effects(std::span<const por::EffectRecord> rows,
+                                            GoldBoxGame game)
+{
+    std::vector<Effect> effects;
+    for (const auto &row : rows)
+    {
+        if (row.code)
+        {
+            effects.push_back({canonical_effect(row.code, game), row.duration_raw, row.data,
+                               row.table_flag != 0, row.code});
+        }
+    }
+    return effects;
+}
+
+std::vector<Effect> sequel_effects(std::span<const Effect> effects, GoldBoxGame earlier,
+                                   GoldBoxGame sequel)
+{
+    std::vector<Effect> result;
+    for (auto e : effects)
+    {
+        int native = e.saved_native_id;
+        if (!native)
+        {
+            // Character history markers have no DOS effect number.
+            if (e.code == age_in_years || e.code == strength_wasted || e.code == restoring)
+            {
+                continue;
+            }
+            // A spell cast by the rebuilt game holds its canonical handler number.
+            for (int id = 1; id <= 255; ++id)
+            {
+                if (canonical_effect(id, earlier) == e.code)
+                {
+                    native = id;
+                    break;
+                }
+            }
+        }
+        if (sequel == GoldBoxGame::treasures_of_the_savage_frontier)
+        {
+            // DOS RemapLegacyType rejects every other Gateway effect.
+            static constexpr std::pair<int, int> allowed[] = {{97, 97},  {26, 26}, {47, 47},
+                                                              {48, 48},  {18, 7},  {107, 95},
+                                                              {124, 18}, {8, 8},   {134, 105}};
+            const auto found = std::ranges::find(allowed, native, &std::pair<int, int>::first);
+            native = found == std::end(allowed) ? 0 : found->second;
+        }
+        if (native)
+        {
+            e.code = canonical_effect(native, sequel);
+            e.saved_native_id = static_cast<std::uint8_t>(native);
+            result.push_back(e);
+        }
+    }
+    return result;
+}
+
+void remove_finished_imported_effects(std::vector<Effect> &effects, GoldBoxGame game)
+{
+    // The native PostCbt tables, independent of an effect's duration or onRemove callback.
+    static constexpr std::uint8_t champions_secret[]{3, 11, 21, 23, 27, 35, 40, 51, 52, 53, 31};
+    static constexpr std::uint8_t gateway[]{3,  11, 13,  21,  23,  27,  35,  40, 51, 52,
+                                            53, 91, 136, 137, 139, 142, 144, 31, 150};
+    static constexpr std::uint8_t dark_queen[]{3,  11,  21,  23,  27,  35,  31,  51,  52,
+                                               53, 120, 118, 111, 106, 178, 177, 149, 77};
+    static constexpr std::uint8_t death_knights[]{3,  6,  11, 13, 21, 23,  27,  30,  35, 40,
+                                                  52, 53, 57, 31, 77, 107, 108, 111, 118};
+    static constexpr std::uint8_t pools[]{3,  11, 21,  23,  27,  35,  31, 51,
+                                          52, 53, 120, 118, 111, 106, 77};
+    static constexpr std::uint8_t treasures[]{3,  11,  21,  23,  27,  35, 31,  51, 52,
+                                              53, 120, 118, 111, 106, 77, 156, 42};
+    std::span<const std::uint8_t> cleared;
+    switch (game)
+    {
+    case GoldBoxGame::champions_of_krynn:
+    case GoldBoxGame::secret_of_the_silver_blades:
+        cleared = champions_secret;
+        break;
+    case GoldBoxGame::gateway_to_the_savage_frontier:
+        cleared = gateway;
+        break;
+    case GoldBoxGame::dark_queen_of_krynn:
+        cleared = dark_queen;
+        break;
+    case GoldBoxGame::death_knights_of_krynn:
+        cleared = death_knights;
+        break;
+    case GoldBoxGame::pools_of_darkness:
+        cleared = pools;
+        break;
+    case GoldBoxGame::treasures_of_the_savage_frontier:
+        cleared = treasures;
+        break;
+    default:
+        return;
+    }
+    for (const auto id : cleared)
+    {
+        const auto found = std::ranges::find(effects, id, &Effect::saved_native_id);
+        if (found != effects.end())
+        {
+            effects.erase(found);
+        }
+    }
+}
+
 bool lasting_condition(const Effect &effect, GoldBoxGame game) noexcept
 {
     static constexpr std::array<int, 40> lasting{
@@ -1846,8 +1975,9 @@ bool lasting_condition(const Effect &effect, GoldBoxGame game) noexcept
          code == kit_rotting || code == charisma_rotted ||
          code == dark_queen_effect::spore_infection || code == dark_queen_effect::green_fire ||
          code == 269 || code == 113 || code == 250 || code == 254 || code == 343);
-    return pool_rot || kit_rot || champions_ailment || helpless_for_good || breath_scroll ||
-           native_venom || std::ranges::find(lasting, code) != lasting.end();
+    return effect.saved_native_id != 0 || pool_rot || kit_rot || champions_ailment ||
+           helpless_for_good || breath_scroll || native_venom ||
+           std::ranges::find(lasting, code) != lasting.end();
 }
 
 HammerMaking hammer_making(GoldBoxGame game) noexcept
@@ -1893,6 +2023,7 @@ por::ItemRecord spiritual_hammer_record(GoldBoxGame game) noexcept
 namespace
 {
 constexpr std::string_view rested_format = "rested";
+constexpr std::string_view imported_rested_format = "rested2";
 } // namespace
 
 CarriedState carried_state(std::string_view resources, GoldBoxGame game)
@@ -1900,12 +2031,21 @@ CarriedState carried_state(std::string_view resources, GoldBoxGame game)
     CarriedState carried;
     if (resources.starts_with(rested_format))
     {
-        std::istringstream in{std::string(resources.substr(rested_format.size()))};
+        const bool imported = resources.starts_with(imported_rested_format);
+        std::istringstream in{std::string(
+            resources.substr(imported ? imported_rested_format.size() : rested_format.size()))};
         Effect effect;
         int on_remove{};
-        while (in >> effect.code >> effect.minutes >> effect.strength >> on_remove)
+        while (in >> std::ws && !in.eof())
         {
-            effect.on_remove = on_remove != 0;
+            if (!(in >> effect.code >> effect.minutes >> effect.strength >> on_remove) ||
+                effect.code <= 0 || effect.minutes < 0 || effect.strength < 0 || on_remove < 0 ||
+                on_remove > (imported ? 511 : 1))
+            {
+                throw std::invalid_argument("Invalid saved effect record");
+            }
+            effect.on_remove = (on_remove & 1) != 0;
+            effect.saved_native_id = static_cast<std::uint8_t>(on_remove / 2);
             carried.conditions.push_back(effect);
         }
         return carried;
@@ -1928,18 +2068,25 @@ std::string rested_state(std::span<const Effect> conditions)
     {
         return {};
     }
-    std::string text(rested_format);
+    const bool imported = std::ranges::any_of(conditions,
+                                              [](const Effect &e)
+                                              {
+                                                  return e.saved_native_id != 0;
+                                              });
+    std::string text(imported ? imported_rested_format : rested_format);
     for (const auto &e : conditions)
     {
         text += ' ' + std::to_string(e.code) + ' ' + std::to_string(e.minutes) + ' ' +
-                std::to_string(e.strength) + ' ' + (e.on_remove ? '1' : '0');
+                std::to_string(e.strength) + ' ' + std::to_string(effect_flags(e));
     }
     return text;
 }
 
 std::vector<std::string_view> saved_record_formats()
 {
-    return {profile_format, native_profile_format, ground_record_format};
+    return {profile_format,          native_profile_format,
+            imported_profile_format, imported_progression_format,
+            imported_rested_format,  ground_record_format};
 }
 
 namespace

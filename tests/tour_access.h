@@ -23,6 +23,32 @@ struct TourAccess
         town.machine_.bind_variable(address, value);
     }
 
+    // Run the Buck LOAD MONSTER handler with a known installed combat icon.
+    static std::vector<rules::Participant>
+    load_buck_monsters(por::RolfTourSession &town, std::uint16_t creature, unsigned count)
+    {
+        const auto current = town.current_script_;
+        const auto bank = std::ranges::find_if(town.town_->script_banks,
+                                               [](const auto &entry)
+                                               {
+                                                   return entry.second == 1;
+                                               });
+        if (bank == town.town_->script_banks.end())
+        {
+            throw std::logic_error("Missing Buck Rogers script disk one");
+        }
+        town.current_script_ = bank->first;
+        const auto icon = town.town_->buck_rogers_icons.at(1).at(2); // first DAX directory ID
+        por::EclRequest request;
+        request.instruction = por::EclInstruction{
+            0, 0, 0x0b, {{0, creature}, {0, static_cast<std::uint16_t>(count)}, {0, icon}}};
+        town.encounters_.forget_staged();
+        town.encounters_.stage_buck_rogers_creatures(town, request);
+        town.current_script_ = current;
+        return town.encounters_.staged_enemies_.empty() ? town.encounters_.staged_allies_
+                                                        : town.encounters_.staged_enemies_;
+    }
+
     // Takes the running event as the one that freed Secret's soul (cell 4CD9
     // set to 1 by script 99's SAVE, which a test cannot reach): the cell is
     // set while the party is idle, and this forgets it was set before.

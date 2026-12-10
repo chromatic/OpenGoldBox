@@ -377,7 +377,7 @@ func check_other_versions_refused(file: String) -> void:
 	var magic := "OPENGOLD-CAMPAIGN "
 	var header_end := text.find("\n")
 	var version := int(text.substr(magic.length(), header_end - magic.length()))
-	for saved in [version - 1, version + 1]:
+	for saved in [58, version + 1]:
 		for locale in ["en", "es"]:
 			var slot := "version-" + str(saved)
 			# The checksum covers only what follows the header.
@@ -396,7 +396,7 @@ func check_other_versions_refused(file: String) -> void:
 					list.item_selected.emit(i)
 			await press("SaveSlots/Action")
 			await press("SaveSlots/Action")
-			var expected := TranslationServer.translate("This save is version {saved}, and this version of OpenGoldBox reads only save version {version}.").format({"saved": str(saved), "version": str(version)})
+			var expected := TranslationServer.translate("This save is version {saved}. OpenGoldBox cannot load it. The current save version is {version}.").format({"saved": str(saved), "version": str(version)})
 			var shown: String = (node("SaveSlots/Status") as Label).text
 			if shown != expected or (locale == "es" and not shown.begins_with("Esta partida")):
 				bug("a save of version " + str(saved) + " is not refused naming both versions in " + locale, "'" + shown + "'")

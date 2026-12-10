@@ -10,6 +10,7 @@
 #include "history_entries.h"
 #include "opengold/dice.h"
 #include "opengold/original.h"
+#include "opengold/dark_queen_records.h"
 #include "opengold/original_combat.h"
 #include "opengold/original_spells.h"
 #include "camp_magic.h"
@@ -1875,17 +1876,20 @@ std::optional<VitalState> OriginalModule::imported_state(const CharacterSheet &f
     const auto earlier = game_of(from.identity);
     const auto sequel = game_of(to.identity);
     using enum GoldBoxGame;
+    const bool carries_effects =
+        (earlier == secret_of_the_silver_blades && sequel == pools_of_darkness) ||
+        (earlier == gateway_to_the_savage_frontier && sequel == treasures_of_the_savage_frontier);
     if ((earlier == pool_of_radiance && sequel == curse_of_the_azure_bonds) ||
         (earlier == curse_of_the_azure_bonds && sequel == secret_of_the_silver_blades) ||
-        (earlier == secret_of_the_silver_blades && sequel == pools_of_darkness) ||
-        (earlier == gateway_to_the_savage_frontier && sequel == treasures_of_the_savage_frontier))
+        carries_effects)
     {
-        // Each legacy LoadChar copies hpCurrent and status independently of hpMax.
-        return VitalState{std::min(state.hit_points, to.hit_points),
-                          state.dead,
-                          {},
-                          state.description == stoned_description ? state.description
-                                                                  : std::string{}};
+        const auto conditions =
+            carries_effects ? sequel_effects(carried_state(state.resources, earlier).conditions,
+                                             earlier, sequel)
+                            : std::vector<Effect>{};
+        return VitalState{
+            std::min(state.hit_points, to.hit_points), state.dead, rested_state(conditions),
+            state.description == stoned_description ? state.description : std::string{}};
     }
     if (game_of(to.identity) == GoldBoxGame::dark_queen_of_krynn &&
         game_of(from.identity) == GoldBoxGame::death_knights_of_krynn)
@@ -1898,7 +1902,26 @@ std::optional<VitalState> OriginalModule::imported_state(const CharacterSheet &f
             number = dark_queen_import_spell(number);
         }
         std::erase(numbers.spells, 0);
-        const auto carried = carried_state(state.resources, game_of(from.identity)).conditions;
+        auto carried = carried_state(state.resources, earlier).conditions;
+        for (auto &effect : carried)
+        {
+            if (effect.saved_native_id)
+            {
+                const int mapped = dark_queen::import_effect_number(effect.saved_native_id);
+                effect.saved_native_id = static_cast<std::uint8_t>(mapped);
+                effect.code = mapped ? canonical_effect(mapped, sequel) : 0;
+            }
+            std::erase_if(numbers.effects,
+                          [&](const Effect &derived)
+                          {
+                              return derived.code == effect.code;
+                          });
+        }
+        std::erase_if(carried,
+                      [](const Effect &effect)
+                      {
+                          return !effect.code;
+                      });
         numbers.effects.insert(numbers.effects.end(), carried.begin(), carried.end());
         return VitalState{numbers.hit_points, state.dead, numbers.encode(), state.description};
     }
@@ -1907,9 +1930,7 @@ std::optional<VitalState> OriginalModule::imported_state(const CharacterSheet &f
     {
         return std::nullopt;
     }
-    // Native LoadChar copies HP and the spell block, clearing the linked
-    // effects. Rebuild the destination's combat numbers rather than carrying
-    // Champions' derived statistics and temporary spell effects across.
+    // Death Knights discards the old pointers and reconstructs every Champions .SFX record.
     auto numbers = character_combatant(to);
     numbers.hit_points = std::min(state.hit_points, to.hit_points);
     numbers.spells = spells_left(from, state);
@@ -1918,6 +1939,16 @@ std::optional<VitalState> OriginalModule::imported_state(const CharacterSheet &f
                   {
                       return spell(id, GoldBoxGame::death_knights_of_krynn) == nullptr;
                   });
+    auto saved_effects =
+        sequel_effects(carried_state(state.resources, earlier).conditions, earlier, sequel);
+    for (const auto &derived : numbers.effects)
+    {
+        if (std::ranges::find(saved_effects, derived.code, &Effect::code) == saved_effects.end())
+        {
+            saved_effects.push_back(derived);
+        }
+    }
+    numbers.effects = std::move(saved_effects);
     return VitalState{numbers.hit_points, state.dead, numbers.encode(),
                       state.description == stoned_description ? state.description : std::string{}};
 }
@@ -2889,8 +2920,14 @@ void OriginalModule::pass_time(VitalState &state, const CharacterSheet &sheet, s
     // A Buck Rogers member's resources are its game's whole record, which
     // time changes only through its own upkeep (buck_rogers_upkeep.h); read
     // as the AD&D games' conditions it would be lost.
-    if (holds_buck_rogers_record(state.resources))
+    if (auto record = buck_rogers_record_of(state.resources))
     {
+        if (!record->effects.empty())
+        {
+            age_ground_effects(record->effects,
+                               static_cast<int>(std::min<std::uint64_t>(to - from, 65535)));
+            state.resources = encode_ground_record(*record);
+        }
         return;
     }
     constexpr int diseased = 34, wasting_strength = 43, wasting_hit_points = 44;

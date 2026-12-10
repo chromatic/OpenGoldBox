@@ -674,8 +674,11 @@ bool BuckRogersHost::handle_buck_rogers_host(TourHost &tour, EncounterHost &enco
         {
             throw EclError("ADD NPC names no creature " + std::to_string(number));
         }
-        auto record = original::GroundRecord{found->second.creature, found->second.items,
-                                             tour.town_resources().buck_rogers_item_types};
+        auto record = original::GroundRecord{found->second.creature,
+                                             found->second.items,
+                                             tour.town_resources().buck_rogers_item_types,
+                                             {},
+                                             found->second.effects};
         record.creature.npc = static_cast<std::uint8_t>(((value(1) & 0xFF) / 2) | 0x80);
         const auto id = tour.campaign()->recruit("buck-rogers:" + std::to_string(number),
                                                  Character(*tour.campaign()->character_rules(),
@@ -1196,7 +1199,7 @@ constexpr std::size_t creature_limit = 63;
     std::vector<original::TeamMember> members;
     for (const auto &place : team)
     {
-        members.push_back({place.record.creature, place.record.items, false, false});
+        members.push_back(original::ground_team_member(place.record));
     }
     return members;
 }
@@ -1288,8 +1291,12 @@ void EncounterHost::stage_buck_rogers_creatures(TourHost &tour, const EclRequest
     const auto &creature = found->second.creature;
     // C_Side.TEAM: a creature that fights beside the team.
     const bool ally = creature.side == 0;
-    const auto profile = original::encode_ground_record(
-        {creature, found->second.items, tour.town_resources().buck_rogers_item_types});
+    const auto profile =
+        original::encode_ground_record({creature,
+                                        found->second.items,
+                                        tour.town_resources().buck_rogers_item_types,
+                                        {},
+                                        found->second.effects});
     for (unsigned n = 0; n < count && staged_enemies_.size() + staged_allies_.size() +
                                               tour.campaign()->state().roster.size() <
                                           creature_limit;
