@@ -2048,6 +2048,25 @@ void the_town_serves_the_party(const std::filesystem::path &kit)
             party->restore(std::move(saved.party));
         };
         const auto sheet = party->member(first).character.sheet();
+        {
+            auto fighter = sheet;
+            fighter.original->class_levels = {};
+            fighter.original->class_levels[2] = 5;
+            fighter.original->rolled_hit_points = 20;
+            fighter.base[Ability::constitution] = fighter.scores[Ability::constitution] = 16;
+            fighter.hit_points = 30;
+            rules::VitalState vitals{1};
+            auto historical = fighter;
+            rules::AdvancementChoice old_raise;
+            old_raise.rules_data = "raised spell";
+            check(module.advance_character(historical, vitals, old_raise) &&
+                      historical.base[Ability::constitution] == 15 && historical.hit_points == 30,
+                  "A saved earlier raising retains the maximum HP recorded under the old rules");
+            const auto receipt = module.revival_changes(fighter, rules::Revival::temple, vitals);
+            check(receipt.size() == 1 && module.advance_character(fighter, vitals, receipt.front()) &&
+                      fighter.base[Ability::constitution] == 15 && fighter.hit_points == 25,
+                  "A raised fighter loses exactly five maximum HP when the CON bonus drops by one");
+        }
         for (const bool dead : {true, false})
         {
             auto state = healthy;
@@ -2105,7 +2124,7 @@ void the_town_serves_the_party(const std::filesystem::path &kit)
         const auto &raised_again = party->member(first);
         check(!raised_again.vitals.dead && raised_again.vitals.hit_points == 1 &&
                   raised_again.character.sheet().base[Ability::constitution] == 0 &&
-                  raised_again.character.sheet().hit_points == sheet.hit_points &&
+                  raised_again.character.sheet().hit_points == std::max(1, sheet.original->rolled_hit_points) &&
                   party->purse_gold() == 0,
               "Raise Dead takes the last point of Constitution and returns the patient at one HP");
         die(first);

@@ -808,6 +808,7 @@ class OriginalModule final : public RulesModule
                                                            const AdvancementChoice &change,
                                                            unsigned experience) const override;
     void raise_character(CharacterSheet &sheet, VitalState &state, Revival by) const;
+    void apply_native_raise(CharacterSheet &sheet) const;
     void age_character(CharacterSheet &sheet, int years) const;
     static void lose_charisma(CharacterSheet &sheet, VitalState &state, int points);
     static void refuse_romance(CharacterSheet &sheet, VitalState &state);
@@ -2096,6 +2097,14 @@ void OriginalModule::take_advancement(CharacterSheet &sheet, VitalState &state,
         drain_character(sheet, state, *drain);
         return;
     }
+    if (choice.rules_data == native_raise)
+    {
+        if (!cure(sheet, state, std::array{revived_from_poison}))
+        {
+            apply_native_raise(sheet);
+        }
+        return;
+    }
     if (const auto raised = decode_raised(choice.rules_data))
     {
         raise_character(sheet, state, *raised);
@@ -2452,6 +2461,43 @@ void OriginalModule::age_character(CharacterSheet &sheet, int years) const
     sheet = std::move(next);
 }
 
+// The later Krynn and kit Raise Dead handlers decrement base Constitution
+// then recalculate maximum HP from the stored dice (fx_stat_recalc, stat 4;
+// Death Knights' RecalcAbility). A previous-format "raised" entry replays as
+// recorded, so already-created characters keep their historical HP.
+void OriginalModule::apply_native_raise(CharacterSheet &sheet) const
+{
+    const auto game = game_of(sheet.identity);
+    const bool death_knights = game == GoldBoxGame::death_knights_of_krynn;
+    const auto &numbers = original_numbers(sheet);
+    const auto constitution = std::max(0, sheet.base[Ability::constitution] - 1);
+    int classes = 0, bonus = 0;
+    const std::array limits{10, death_knights ? 15 : 10, 10, 10, 11, 12, 11, 10};
+    for (std::size_t at = 0; at < limits.size(); ++at)
+    {
+        const auto slot = static_cast<ClassSlot>(at);
+        const bool knight = slot == ClassSlot::monk && krynn_game(game);
+        // Recalculation gives no penalty below 15 (unlike rolling initial HP).
+        const int per_level = std::max(
+            0, constitution_hit_point_bonus(static_cast<Profession>(slot), constitution, game));
+        const int extra = slot == ClassSlot::ranger || (knight && !death_knights) ? 1 : 0;
+        const auto contribution = [&](int level)
+        {
+            return level > 0 ? (std::min(level, limits[at] - 1) + extra) * per_level : 0;
+        };
+        const auto current = numbers.class_levels[at];
+        classes += current > 0;
+        if (!death_knights)
+        {
+            bonus += contribution(numbers.earlier_class_levels[at]);
+        }
+        const int dual = death_knights ? 0 : numbers.level_at_class_change;
+        bonus += contribution(std::min(current, limits[at]) - dual);
+    }
+    sheet.base[Ability::constitution] = sheet.scores[Ability::constitution] = constitution;
+    sheet.hit_points = std::max(1, numbers.rolled_hit_points + bonus / std::max(1, classes));
+}
+
 // A raised character loses a point of Constitution while it has one
 // (temple.pas, RaiseDead; Curse's cast_raise). A temple's raising also takes
 // Hit Points off its maximum (raised_hit_point_loss); the spell's does not.
@@ -2489,14 +2535,13 @@ std::vector<AdvancementChoice> OriginalModule::revival_changes(const CharacterSh
     {
         return {};
     }
-    // The kit's temple invokes the spell directly (temple.c, raise_dead).
-    // It loses one Constitution and keeps its maximum Hit Points.
-    if (game_of(sheet.identity) == GoldBoxGame::unlimited_adventures)
-    {
-        by = Revival::spell;
-    }
+    // These temples call the same Raise Dead handler as a prepared cast.
+    const auto game = game_of(sheet.identity);
+    const bool native = game == GoldBoxGame::unlimited_adventures ||
+                        game == GoldBoxGame::death_knights_of_krynn ||
+                        game == GoldBoxGame::dark_queen_of_krynn;
     AdvancementChoice change;
-    change.rules_data = encode_raised(by);
+    change.rules_data = native ? std::string(native_raise) : encode_raised(by);
     return {change};
 }
 
