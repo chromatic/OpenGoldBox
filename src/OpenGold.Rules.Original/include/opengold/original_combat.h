@@ -1,6 +1,7 @@
 #ifndef OPENGOLD_ORIGINAL_COMBAT_H
 #define OPENGOLD_ORIGINAL_COMBAT_H
 #include "opengold/original_rules.h"
+#include <functional>
 #include "opengold/pool_radiance.h"
 #include "opengold/rules.h"
 
@@ -128,6 +129,8 @@ inline constexpr int champions_effect_offset = 1400;
 [[nodiscard]] int mirror_image_unit(GoldBoxGame game, int strength) noexcept;
 [[nodiscard]] int dispel_percent(GoldBoxGame game, int caster_level, int strength) noexcept;
 
+inline constexpr int friends_effect = 14;
+
 // Restore the remaining duration and bonus of a legacy campaign Friends spell.
 void restore_friends(const rules::CharacterSheet &caster, rules::VitalState &state, int bonus,
                      int minutes);
@@ -141,6 +144,9 @@ struct Effect
 
     bool operator==(const Effect &) const = default;
 };
+
+void change_conditions(const rules::CharacterSheet &sheet, rules::VitalState &state,
+                       const std::function<void(std::vector<Effect> &)> &change);
 
 // An item a creature can use in a fight (viewchar.pas, UseItem): a scroll
 // with up to three spells, or another item with a spell or power (spell

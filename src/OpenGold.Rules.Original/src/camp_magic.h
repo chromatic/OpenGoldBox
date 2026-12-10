@@ -107,8 +107,6 @@ constexpr int scroll_caster_level = 6;
                            std::span<const int> codes);
 void waste_away(const rules::CharacterSheet &sheet, rules::VitalState &state,
                 std::vector<Effect> &conditions, int hours, int ten_minutes);
-void change_conditions(const rules::CharacterSheet &sheet, rules::VitalState &state,
-                       const std::function<void(std::vector<Effect> &)> &change);
 bool cure(const rules::CharacterSheet &sheet, rules::VitalState &state, std::span<const int> codes);
 void stand_unpoisoned(const rules::CharacterSheet &sheet, rules::VitalState &state);
 [[nodiscard]] int camp_caster_level(const rules::CharacterSheet &caster, const Spell &known);
