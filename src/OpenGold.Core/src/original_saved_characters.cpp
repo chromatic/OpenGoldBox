@@ -540,7 +540,7 @@ MemberId add_original_saved_character(CampaignParty &party, const OriginalSavedC
     }
     for (std::size_t coin = 0; coin < record.wealth.size(); ++coin)
     {
-        party.add_coins(static_cast<Coin>(coin), record.wealth[coin]);
+        party.add_coins(static_cast<Coin>(coin), record.wealth[coin], id);
     }
     return id;
 }

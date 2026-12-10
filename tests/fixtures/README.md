@@ -28,6 +28,11 @@ items of type 15, two alternate items of type 31, and a separate vault with
 57 platinum. `opengold_save_tests` checks the migrated records and second-save
 round trip without installed games.
 
+`v60-champions.ogs` is frozen output of the version 60 writer, with a knight,
+a fighter and seven pooled denominations. The Champions outpost regression
+checks how the version 59 and 60 readers distribute those holdings and how
+the current writer preserves them.
+
 `mt19937-libstdcxx-5489-1000.txt` is the text `std::mt19937` writes from
 libstdc++ (GCC 13) after seed 5489 and 1,000 draws: 624 words and the
 position, the form the project's own script dice save in.

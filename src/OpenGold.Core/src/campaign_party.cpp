@@ -773,6 +773,7 @@ void CampaignParty::join(MemberId id, bool npc)
         {
             match_campaign_calendar(member_in(state_, id), *rules_, state_.time_minutes);
             state_.slots[i] = id;
+            reconcile_wealth(state_);
             if (!selected())
             {
                 state_.selected_slot = PartySlot{static_cast<unsigned>(i)};
@@ -856,19 +857,20 @@ MemberId CampaignParty::bring_across(const PartyMember &from, const ItemConversi
     const auto id = take_in(from, convert_item, converted, {}, roster);
     if (own_money)
     {
-        add_coins(Coin::platinum, own_money->platinum);
-        add_coins(Coin::gems, own_money->gems);
-        add_coins(Coin::jewelry, own_money->jewelry);
-        add_coins(Coin::copper, own_money->copper);
-        add_coins(Coin::silver, own_money->silver);
-        add_coins(Coin::electrum, own_money->electrum);
-        add_coins(Coin::gold, own_money->gold);
+        add_coins(Coin::platinum, own_money->platinum, id);
+        add_coins(Coin::gems, own_money->gems, id);
+        add_coins(Coin::jewelry, own_money->jewelry, id);
+        add_coins(Coin::copper, own_money->copper, id);
+        add_coins(Coin::silver, own_money->silver, id);
+        add_coins(Coin::electrum, own_money->electrum, id);
+        add_coins(Coin::gold, own_money->gold, id);
         return id;
     }
     add_coins(Coin::platinum,
               static_cast<std::uint32_t>(member(id).character.sheet().original
                                              ? member(id).character.sheet().original->platinum
-                                             : 0));
+                                             : 0),
+              id);
     return id;
 }
 
@@ -1179,6 +1181,7 @@ void CampaignParty::reincarnate(const rules::CharacterRules &creation, MemberId 
     rules_->use_camp_action(druid.character.sheet(), druid.vitals, body.character.sheet(),
                             body.vitals, action, next.random_state);
     next.wealth = pay_gold(next.wealth, gold, coin_rates()).purse;
+    reconcile_wealth(next);
     // The old species' traits and choices go; the rest of the character stays.
     auto draft = reincarnation_draft(body.character, species);
     draft.training.merge(choices.training);
@@ -1261,6 +1264,8 @@ void CampaignParty::remove(MemberId id)
         throw std::runtime_error("Member is not in party");
     }
     *it = 0;
+    edit(id).personal_wealth = {};
+    reconcile_wealth(state_);
     if (state_.leader == id)
     {
         state_.leader = 0;
@@ -1799,6 +1804,7 @@ void CampaignParty::purchase(MemberId id, const por::Equipment &item, std::uint3
     }
     take_item(id, item);
     state_.wealth = pay_gold(state_.wealth, price, coin_rates()).purse;
+    reconcile_wealth(state_);
 }
 
 void CampaignParty::take_item(MemberId id, const por::Equipment &item)
@@ -2021,6 +2027,7 @@ bool CampaignParty::identify_at_shop(MemberId id, std::uint64_t item)
     const bool revealed = identify_item(holder, item);
     edit(id) = std::move(holder);
     state_.wealth = pay_gold(state_.wealth, identify_fee, coin_rates()).purse;
+    reconcile_wealth(state_);
     return revealed;
 }
 
@@ -2059,6 +2066,7 @@ void CampaignParty::sell_for(MemberId id, std::uint64_t item, Coin coin, unsigne
     }
     drop(id, item);
     coins(state_.wealth, coin) += offer;
+    reconcile_wealth(state_);
 }
 
 void CampaignParty::drop(MemberId id, std::uint64_t item)
@@ -2230,10 +2238,97 @@ bool CampaignParty::find_named_item(std::uint8_t type, std::array<std::uint8_t, 
     return false;
 }
 
+bool CampaignParty::uses_personal_wealth() const
+{
+    return rules_->plays_original_records() &&
+           original::game_of(rules_->identity()) == GoldBoxGame::champions_of_krynn;
+}
+
+void CampaignParty::distribute_champions_wealth(PartyState &state)
+{
+    std::array<Purse *, 8> active{};
+    unsigned count = 0;
+    for (const auto id : state.slots)
+    {
+        if (id)
+        {
+            active[count++] = &member_in(state, id).personal_wealth;
+        }
+    }
+    if (count == 0)
+    {
+        return;
+    }
+    // Shared income and old saves split evenly, with remainder in party order.
+    // A pooled payment draws proportionally from the coins each member owns.
+    for (std::size_t coin = 0; coin < state.wealth.size(); ++coin)
+    {
+        std::uint64_t assigned = 0;
+        for (unsigned i = 0; i < count; ++i)
+        {
+            assigned += (*active[i])[coin];
+        }
+        const auto total = state.wealth[coin];
+        if (assigned < total)
+        {
+            const auto unassigned = static_cast<std::uint32_t>(total - assigned);
+            for (unsigned i = 0; i < count; ++i)
+            {
+                (*active[i])[coin] += unassigned / count + (i < unassigned % count);
+            }
+        }
+        else if (assigned > total)
+        {
+            std::uint32_t remaining = total;
+            for (unsigned i = 0; i < count && assigned; ++i)
+            {
+                auto &held = (*active[i])[coin];
+                const auto keep =
+                    static_cast<std::uint32_t>(std::uint64_t{held} * remaining / assigned);
+                assigned -= held;
+                remaining -= keep;
+                held = keep;
+            }
+        }
+    }
+}
+
+void CampaignParty::reconcile_wealth(PartyState &state) const
+{
+    if (uses_personal_wealth())
+    {
+        distribute_champions_wealth(state);
+    }
+}
+
+void CampaignParty::set_personal_wealth(MemberId owner, const Purse &amount)
+{
+    editable();
+    if (!owner || !uses_personal_wealth() ||
+        std::ranges::find(state_.slots, owner) == state_.slots.end())
+    {
+        throw std::runtime_error("Personal wealth needs an active Champions character");
+    }
+    auto &held = edit(owner).personal_wealth;
+    auto pooled = state_.wealth;
+    for (std::size_t i = 0; i < pooled.size(); ++i)
+    {
+        const auto others = pooled[i] - held[i];
+        if (amount[i] > purse_limit - others)
+        {
+            throw std::runtime_error("The party purse cannot hold more coins");
+        }
+        pooled[i] = others + amount[i];
+    }
+    held = amount;
+    state_.wealth = pooled;
+}
+
 void CampaignParty::set_wealth(Purse wealth)
 {
     editable();
     state_.wealth = wealth;
+    reconcile_wealth(state_);
 }
 
 void CampaignParty::bank_steel(std::uint32_t steel)
@@ -2248,7 +2343,7 @@ std::uint32_t CampaignParty::take_banked_steel()
     return std::exchange(state_.banked_steel, 0);
 }
 
-void CampaignParty::add_coins(Coin coin, std::uint32_t count)
+void CampaignParty::add_coins(Coin coin, std::uint32_t count, MemberId owner)
 {
     editable();
     auto &held = coins(state_.wealth, coin);
@@ -2256,7 +2351,15 @@ void CampaignParty::add_coins(Coin coin, std::uint32_t count)
     {
         throw std::runtime_error("The party purse cannot hold more coins");
     }
+    if (owner && uses_personal_wealth())
+    {
+        auto own = member(owner).personal_wealth;
+        coins(own, coin) += count;
+        set_personal_wealth(owner, own);
+        return;
+    }
     held += count;
+    reconcile_wealth(state_);
 }
 
 namespace
@@ -2304,6 +2407,7 @@ unsigned CampaignParty::appraise_gem(Coin kind, GoldBoxGame game)
                                                     : "The party has no jewelry");
     }
     --held;
+    reconcile_wealth(state_);
     const auto roll = static_cast<unsigned>(roll_die(state_.random_state, 100));
     const unsigned scale = por::pool_appraisal_table(game) ? 1 : 2;
     if (kind == Coin::gems)
@@ -2370,6 +2474,7 @@ bool CampaignParty::award_loot(const std::array<unsigned, 7> &wealth,
         }
         purse += wealth[coin];
     }
+    reconcile_wealth(next);
     for (const auto &item : items)
     {
         const auto recipient =
@@ -2587,6 +2692,7 @@ void CampaignParty::train_at_hall_level(MemberId id, unsigned class_mask,
             .purse;
     advance(id, choice);
     state_.wealth = purse;
+    reconcile_wealth(state_);
 }
 
 rules::TrainingChoiceGroup CampaignParty::hall_lessons(MemberId id, unsigned class_mask) const
@@ -2639,6 +2745,7 @@ void CampaignParty::train_hall_lesson(MemberId id, unsigned class_mask, const st
     const auto purse = pay_gold(state_.wealth, fee, coin_rates()).purse;
     edit(id) = std::move(changed);
     state_.wealth = purse;
+    reconcile_wealth(state_);
     state_.random_state = random;
 }
 
@@ -2696,6 +2803,7 @@ void CampaignParty::buy_experience(MemberId id, TrainingHall hall)
     m.experience += offer.experience;
     m.hall_experience_level = rules_->advancement_options(m.character.sheet()).level - 1;
     state_.wealth = pay_gold(state_.wealth, offer.fee, coin_rates()).purse;
+    reconcile_wealth(state_);
 }
 
 TrainingDenial CampaignParty::skill_training_denial(MemberId id, TrainingHall hall) const
@@ -2759,6 +2867,7 @@ void CampaignParty::train_skill(MemberId id, TrainingHall hall, const std::strin
     character.train_at_hall(*rules_, grant);
     edit(id).character = std::move(character);
     state_.wealth = pay_gold(state_.wealth, fee, coin_rates()).purse;
+    reconcile_wealth(state_);
 }
 
 bool CampaignParty::can_advance(MemberId id) const
@@ -3463,6 +3572,7 @@ void CampaignParty::temple_service(MemberId target, rules::TempleService service
     auto next = state_;
     auto &patient = member_in(next, target);
     next.wealth = pay_gold(next.wealth, price_gp, coin_rates()).purse;
+    reconcile_wealth(next);
     const auto sheet = spell_target_as_worn(patient);
     if (rules_->temple_service_helps(sheet, patient.vitals, service))
     {
@@ -4294,6 +4404,7 @@ void CampaignParty::use_camp_action(MemberId user, MemberId target, std::string_
         keep_spell_outcome(next, caster,
                            rules_->camp_spell_outcome(caster.character.sheet(), action), *rules_);
         next.wealth = pay_gold(next.wealth, gold, coin_rates()).purse;
+        reconcile_wealth(next);
         if (action.starts_with("remove_curse") || action.ends_with(":remove_curse"))
         {
             put_down_cursed_items(*rules_, patient);
@@ -4349,14 +4460,20 @@ std::optional<CoinExchange> CampaignParty::read_character(PartySlot slot, const 
     // Death Knights reuses the former low-denomination fields for robes and
     // knightly orders. Its SpecialRead/WriteZ1 exposes only steel, gems and
     // jewelry here; the other four denominations remain in the shared purse.
-    auto after_script = script_coins(state_.wealth, coin_rates());
+    const bool personal = uses_personal_wealth();
+    auto after_script =
+        personal ? current.personal_wealth : script_coins(state_.wealth, coin_rates());
     for (unsigned n = game == GoldBoxGame::death_knights_of_krynn ||
                               game == GoldBoxGame::dark_queen_of_krynn
                           ? 4U
                           : 0U;
          n < 7; ++n)
     {
-        after_script[n] = vm.variable(por::game_address(por::ecl_coin_addresses[n], game));
+        const auto word = vm.variable(por::game_address(por::ecl_coin_addresses[n], game));
+        if (!personal || word != std::min(after_script[n], script_coin_limit))
+        {
+            after_script[n] = word;
+        }
     }
     // A script read changes only HP and coins, which pending Long Rest spell or
     // training choices do not depend on; the inn's script continues after its rest.
@@ -4364,7 +4481,8 @@ std::optional<CoinExchange> CampaignParty::read_character(PartySlot slot, const 
     {
         throw std::runtime_error("Finish Short Rest spending before changing the party");
     }
-    auto settled = settle_script_coins(state_.wealth, after_script, coin_rates());
+    auto settled =
+        personal ? SettledPurse{} : settle_script_coins(state_.wealth, after_script, coin_rates());
     auto &m = edit(id);
     auto vitals = m.vitals;
     if (stood_up)
@@ -4380,7 +4498,17 @@ std::optional<CoinExchange> CampaignParty::read_character(PartySlot slot, const 
                                state_.random_state);
     }
     rules_->set_hit_points(vitals, m.character.sheet(), hp);
-    state_.wealth = settled.purse;
+    if (personal)
+    {
+        if (after_script != current.personal_wealth)
+        {
+            set_personal_wealth(id, after_script);
+        }
+    }
+    else
+    {
+        state_.wealth = settled.purse;
+    }
     m.vitals = std::move(vitals);
     return settled.exchange;
 }
@@ -4644,6 +4772,7 @@ void CampaignParty::restore(PartyState state)
 {
     outside_combat();
     validate_rest_choices(state, *rules_, npc_positions_);
+    reconcile_wealth(state);
     for (auto &m : state.roster)
     {
         match_campaign_calendar(m, *rules_, state.time_minutes);
@@ -4892,6 +5021,7 @@ void CampaignParty::apply_combat(const rules::Snapshot &snapshot)
     // Revivify's offering is paid from the party purse as it is made.
     state_.wealth =
         pay_gold(state_.wealth, snapshot.offerings_gold - combat_offerings_, coin_rates()).purse;
+    reconcile_wealth(state_);
     apply(state_, std::move(reserves));
     for (auto &member : state_.roster)
     {
