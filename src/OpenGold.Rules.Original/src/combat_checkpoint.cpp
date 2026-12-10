@@ -6,14 +6,21 @@
 namespace opengold::original::detail
 {
 
+namespace
+{
+constexpr std::string_view buck_terrain_checkpoint_format = "OGORIGINALCOMBAT 34";
+} // namespace
+
 std::string Session::save() const
 {
     Writer out;
     const bool dark_queen = game_of(identity_) == GoldBoxGame::dark_queen_of_krynn;
     const bool native_calendar =
         dark_queen || game_of(identity_) == GoldBoxGame::death_knights_of_krynn;
-    out(std::string(dark_queen ? dark_queen_checkpoint_format : checkpoint_format), board_.width,
-        board_.height);
+    const auto format = !board_.buck_terrain.empty() ? buck_terrain_checkpoint_format
+                        : dark_queen                 ? dark_queen_checkpoint_format
+                                                     : checkpoint_format;
+    out(std::string(format), board_.width, board_.height);
     if (native_calendar)
     {
         out(starting_time_minutes_);
@@ -201,8 +208,10 @@ std::unique_ptr<Session> Session::restored(rules::Identity identity, std::string
 {
     Reader in(checkpoint);
     const auto format = in.text();
+    const bool buck_terrain =
+        format == buck_terrain_checkpoint_format && is_buck_rogers(game_of(identity));
     const bool remembers_allies =
-        format == checkpoint_format || format == dark_queen_checkpoint_format;
+        buck_terrain || format == checkpoint_format || format == dark_queen_checkpoint_format;
     const bool has_costs = remembers_allies || format == allyless_checkpoint_format ||
                            format == allyless_dark_queen_checkpoint_format;
     const bool dark_queen = format == dark_queen_checkpoint_format ||
@@ -481,8 +490,8 @@ std::unique_ptr<Session> Session::restored(rules::Identity identity, std::string
         }
     }
     // Earlier checkpoints kept costs and cover but lacked the underlying
-    // native terrain IDs. The optional tail is written only for native arenas.
-    if (session->buck_rogers() && !in.finished())
+    // native terrain IDs. Format 34 requires its complete terrain data.
+    if (buck_terrain)
     {
         if (in.text() != "BUCKTERRAIN1")
         {

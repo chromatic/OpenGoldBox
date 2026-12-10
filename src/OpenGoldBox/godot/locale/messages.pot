@@ -7028,7 +7028,7 @@ msgstr ""
 msgid "Invalid Buck Rogers battlefield terrain"
 msgstr ""
 
-#: src/OpenGold.Rules.Original/src/combat_checkpoint.cpp:489 src/OpenGold.Rules.Original/src/combat_checkpoint.cpp:496 src/OpenGold.Rules.Original/src/combat_checkpoint.cpp:507
+#: src/OpenGold.Rules.Original/src/combat_checkpoint.cpp:498 src/OpenGold.Rules.Original/src/combat_checkpoint.cpp:505 src/OpenGold.Rules.Original/src/combat_checkpoint.cpp:516
 msgid "Invalid Buck Rogers combat terrain"
 msgstr ""
 
@@ -7056,7 +7056,7 @@ msgstr ""
 msgid "Invalid native scripted drain"
 msgstr ""
 
-#: src/OpenGold.Rules.Original/src/combat_checkpoint.cpp:148 src/OpenGold.Rules.Original/src/combat_checkpoint.cpp:236 src/OpenGold.Rules.Original/src/combat_checkpoint.cpp:246 src/OpenGold.Rules.Original/src/combat_checkpoint.cpp:255 src/OpenGold.Rules.Original/src/combat_checkpoint.cpp:265 src/OpenGold.Rules.Original/src/combat_checkpoint.cpp:272 src/OpenGold.Rules.Original/src/combat_checkpoint.cpp:315 src/OpenGold.Rules.Original/src/combat_checkpoint.cpp:326 src/OpenGold.Rules.Original/src/combat_checkpoint.cpp:338 src/OpenGold.Rules.Original/src/combat_checkpoint.cpp:352 src/OpenGold.Rules.Original/src/combat_checkpoint.cpp:361 src/OpenGold.Rules.Original/src/combat_checkpoint.cpp:366 src/OpenGold.Rules.Original/src/combat_checkpoint.cpp:381 src/OpenGold.Rules.Original/src/combat_checkpoint.cpp:417 src/OpenGold.Rules.Original/src/combat_checkpoint.cpp:424 src/OpenGold.Rules.Original/src/combat_checkpoint.cpp:434 src/OpenGold.Rules.Original/src/combat_checkpoint.cpp:445 src/OpenGold.Rules.Original/src/combat_checkpoint.cpp:475 src/OpenGold.Rules.Original/src/combat_checkpoint.cpp:519 src/OpenGold.Rules.Original/src/ground_combat.cpp:1389
+#: src/OpenGold.Rules.Original/src/combat_checkpoint.cpp:155 src/OpenGold.Rules.Original/src/combat_checkpoint.cpp:245 src/OpenGold.Rules.Original/src/combat_checkpoint.cpp:255 src/OpenGold.Rules.Original/src/combat_checkpoint.cpp:264 src/OpenGold.Rules.Original/src/combat_checkpoint.cpp:274 src/OpenGold.Rules.Original/src/combat_checkpoint.cpp:281 src/OpenGold.Rules.Original/src/combat_checkpoint.cpp:324 src/OpenGold.Rules.Original/src/combat_checkpoint.cpp:335 src/OpenGold.Rules.Original/src/combat_checkpoint.cpp:347 src/OpenGold.Rules.Original/src/combat_checkpoint.cpp:361 src/OpenGold.Rules.Original/src/combat_checkpoint.cpp:370 src/OpenGold.Rules.Original/src/combat_checkpoint.cpp:375 src/OpenGold.Rules.Original/src/combat_checkpoint.cpp:390 src/OpenGold.Rules.Original/src/combat_checkpoint.cpp:426 src/OpenGold.Rules.Original/src/combat_checkpoint.cpp:433 src/OpenGold.Rules.Original/src/combat_checkpoint.cpp:443 src/OpenGold.Rules.Original/src/combat_checkpoint.cpp:454 src/OpenGold.Rules.Original/src/combat_checkpoint.cpp:484 src/OpenGold.Rules.Original/src/combat_checkpoint.cpp:528 src/OpenGold.Rules.Original/src/ground_combat.cpp:1389
 msgid "Invalid original-rules combat checkpoint"
 msgstr ""
 

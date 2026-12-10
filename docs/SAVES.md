@@ -191,7 +191,11 @@ Other save kinds keep their own formats:
   continues the battle; Native also keeps its starting time and underwater
   state. Formats 30 and Native's 31 still read without that ending, and 27,
   Death Knights' 28 and Native's 29 without movement costs either, preserving
-  their original field layouts.
+  their original field layouts. An internal Buck Rogers arena with its native
+  terrain uses format 34. This records each underlying tile and the first
+  artwork slot so a blast and a later reload preserve cover, movement cost
+  and the changed picture. Earlier Buck checkpoints retain their stored
+  costs and cover. Campaign saves contain no combat checkpoint.
 
 A checkpoint of an older format or another rules identity is refused with
 "This save was made by an older pre-release version of OpenGoldBox and
