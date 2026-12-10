@@ -898,6 +898,80 @@ void steel_prices_and_change_conserve_value()
           "The old human record code remains seven");
 }
 
+void choose_at_temple(opengold::por::RolfTourSession &temple, const std::string &label)
+{
+    const auto &screen = temple.snapshot();
+    const auto at = std::ranges::find(screen.choices, label);
+    check(at != screen.choices.end() &&
+              temple.choose(screen.continue_ticket, at - screen.choices.begin()),
+          "Choose " + label + " at the temple: " + screen.diagnostic);
+}
+
+void krynn_temple_heal_conditions(opengold::GoldBoxGame title, opengold::CampaignParty &party,
+                                  opengold::MemberId patient,
+                                  opengold::por::RolfTourSession &temple,
+                                  const opengold::PartyState &healthy)
+{
+    using namespace opengold;
+    const auto &module = party.rule_module();
+    const auto sheet = healthy.roster.front().character.sheet();
+    const unsigned price = title == game ? 2500 : 0;
+    const int feeblemind = title == GoldBoxGame::death_knights_of_krynn ? 61 : 68;
+    for (const int native : {33, feeblemind, 31, 34, 43, 44, 50, 57, 36})
+    {
+        const int effect = original::canonical_effect(native, title);
+        auto profile = *original::Combatant::decode(module.character_profile(sheet, {}).data);
+        profile.effects.push_back({effect, 0, 1, false});
+        if (native == feeblemind)
+        {
+            profile.intelligence = 3;
+            if (profile.native_progression)
+            {
+                profile.native_progression->wisdom = 3;
+            }
+        }
+        auto state = healthy;
+        state.roster.front().vitals.resources = profile.encode();
+        party.restore(std::move(state));
+        party.set_wealth({0, 0, 0, 0, price, 0, 0});
+        choose_at_temple(temple, title == game ? "Heal (2,500 steel)" : "Heal (0 steel)");
+        const bool helped = native == 33 || (title == game && native != 36) ||
+                            (title == GoldBoxGame::dark_queen_of_krynn && native == feeblemind);
+        if (helped)
+        {
+            choose_at_temple(temple, "Patient");
+            choose_at_temple(temple, "Pay");
+        }
+        else
+        {
+            check(temple.snapshot().dialogue == "No one in the party needs Heal.",
+                  "A full-HP patient has only a condition this temple keeps");
+        }
+        const auto bytes = encode_campaign(party, nullptr, "Temple Heal", title);
+        auto saved =
+            decode_campaign(bytes, *party.character_rules(), module, "Temple Heal", nullptr);
+        party.restore(std::move(saved.party));
+        const auto &after = party.member(patient).vitals;
+        const auto remaining = *original::Combatant::decode(after.resources);
+        check((std::ranges::find(remaining.effects, effect, &original::Effect::code) ==
+               remaining.effects.end()) == helped &&
+                  after.hit_points == sheet.hit_points &&
+                  party.purse_gold() == (helped ? 0 : price),
+              "Temple Heal treats and charges for the title's exact conditions after reload");
+        if (native == feeblemind)
+        {
+            const bool recounts = title == GoldBoxGame::dark_queen_of_krynn;
+            check(
+                remaining.intelligence ==
+                        (recounts ? sheet.base[rules::Ability::intelligence] : 3) &&
+                    (!remaining.native_progression ||
+                     remaining.native_progression->wisdom ==
+                         (recounts ? sheet.base[rules::Ability::wisdom] : 3)),
+                "Temple Heal recounts intelligence and wisdom exactly where the native routine writes them");
+        }
+    }
+}
+
 // Exercise the DOS temple entry (set its service cell, then COMBAT without
 // monsters) through its actual list, patient, confirmation and payment menus.
 void krynn_temples_charge_their_native_fees(opengold::GoldBoxGame title)
@@ -934,16 +1008,6 @@ void krynn_temples_charge_their_native_fees(opengold::GoldBoxGame title)
     temple.campaign_party(party);
     temple.advance(1);
 
-    const auto choose = [&](const std::string &label)
-    {
-        const auto &screen = temple.snapshot();
-        const auto at = std::ranges::find(screen.choices, label);
-        check(at != screen.choices.end() &&
-                  temple.choose(screen.continue_ticket,
-                                static_cast<std::size_t>(at - screen.choices.begin())),
-              "Choose " + label + " at the temple: " + screen.diagnostic);
-    };
-
     struct Fee
     {
         Service service;
@@ -976,25 +1040,25 @@ void krynn_temples_charge_their_native_fees(opengold::GoldBoxGame title)
         const std::string display = title == game ? fee.display : "0";
         const std::string spell(temple_service_info(fee.service).name);
         party->set_wealth({0, 0, 0, 0, price, 0, 0});
-        choose(spell + " (" + display + " steel)");
+        choose_at_temple(temple, spell + " (" + display + " steel)");
         if (title == game && fee.service == Service::cure_light_wounds)
         {
             party->set_wealth({0, 0, 0, 0, 49, 0, 0});
-            choose("Patient");
+            choose_at_temple(temple, "Patient");
             check(temple.snapshot().dialogue == "The party's steel cannot pay 50 steel." &&
                       party->purse_gold() == 49 && party->member(patient).vitals.hit_points == 1,
                   "One steel short keeps the patient wounded and preserves all 49 steel");
             party->add_coins(Coin::platinum, 1);
-            choose("Patient");
-            choose("Back");
+            choose_at_temple(temple, "Patient");
+            choose_at_temple(temple, "Back");
             check(party->purse_gold() == 50 && party->member(patient).vitals.hit_points == 1,
                   "Backing out of the confirmation leaves patient and purse untouched");
         }
-        choose("Patient");
+        choose_at_temple(temple, "Patient");
         check(temple.snapshot().dialogue ==
                   "The clerics will cast " + spell + " on Patient for " + display + " steel.",
               "Confirm the displayed price for " + spell);
-        choose("Pay");
+        choose_at_temple(temple, "Pay");
         check(party->purse_gold() == 0 &&
                   temple.snapshot().dialogue == "The clerics cast " + spell + " on Patient.",
               "The temple performs " + spell + " for the quoted steel");
@@ -1026,7 +1090,7 @@ void krynn_temples_charge_their_native_fees(opengold::GoldBoxGame title)
     if (title == GoldBoxGame::death_knights_of_krynn)
     {
         party->restore(healthy);
-        choose("Restoration (0 steel)");
+        choose_at_temple(temple, "Restoration (0 steel)");
         check(temple.snapshot().dialogue == "No one in the party needs Restoration.",
               "An undrained member needs no Restoration");
         const auto &module = party->rule_module();
@@ -1041,9 +1105,9 @@ void krynn_temples_charge_their_native_fees(opengold::GoldBoxGame title)
         party->set_wealth({0, 0, 0, 0, 17, 0, 0});
         for (int remaining : {1, 0})
         {
-            choose("Restoration (0 steel)");
-            choose("Patient");
-            choose("Pay");
+            choose_at_temple(temple, "Restoration (0 steel)");
+            choose_at_temple(temple, "Patient");
+            choose_at_temple(temple, "Pay");
             const auto bytes = encode_campaign(*party, nullptr, "Death Knights temple", title);
             auto saved = decode_campaign(bytes, *creation, module, "Death Knights temple", nullptr);
             party->restore(std::move(saved.party));
@@ -1058,6 +1122,7 @@ void krynn_temples_charge_their_native_fees(opengold::GoldBoxGame title)
                       std::to_string(sheet.original->class_levels[2]));
         }
     }
+    krynn_temple_heal_conditions(title, *party, patient, temple, healthy);
     if (title == game)
     {
         auto wounded = healthy;
@@ -1069,9 +1134,9 @@ void krynn_temples_charge_their_native_fees(opengold::GoldBoxGame title)
         temple.temples(
             {{"GEO3.DAX", 0, {{pose.x, pose.y}}, {{Service::cure_light_wounds, 137}}, {}}});
         temple.advance(1);
-        choose("Cure Light Wounds (137 steel)");
-        choose("Patient");
-        choose("Pay");
+        choose_at_temple(temple, "Cure Light Wounds (137 steel)");
+        choose_at_temple(temple, "Patient");
+        choose_at_temple(temple, "Pay");
         check(party->purse_gold() == 0 && party->member(patient).vitals.hit_points > 1,
               "An explicitly priced temple takes its configured amount");
     }
