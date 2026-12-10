@@ -19,6 +19,8 @@ struct DungeonBattlefield
     // neighbouring square only through a side that is not; hand-built fields
     // leave every side open, as the original's wilderness does.
     std::array<std::array<std::array<bool, 4>, 13>, 5> walled{};
+    // Wilderness terrain variants may share an art frame. Preserve actual open ground.
+    std::vector<bool> summoning_ground;
 };
 
 // PC 1.3 dungeon geometry from the current, potentially script-modified GEO.

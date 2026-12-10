@@ -8951,6 +8951,115 @@ void late_globe_protects_its_caster()
     }
 }
 
+void native_summoning_reserves()
+{
+    using rules::Side;
+    for (const auto game : {GoldBoxGame::pools_of_darkness, GoldBoxGame::dark_queen_of_krynn,
+                            GoldBoxGame::unlimited_adventures})
+    {
+        for (const unsigned count : {0U, 1U, 3U})
+        {
+            for (const bool blocked : {false, true})
+            {
+                const auto caster_side = count == 1 ? Side::opposition : Side::party;
+                const auto other_side = caster_side == Side::party ? Side::opposition : Side::party;
+                std::vector<Placed> placed{
+                    {"Anchor", other_side, {0, 0}, creature(100)},
+                    {"Conjurer",
+                     caster_side,
+                     {7, 7},
+                     caster(original::ClassSlot::magic_user, 18, {326, 326})}};
+                if (blocked)
+                {
+                    placed[1].cell = {1, 1};
+                    placed.push_back({"East", other_side, {1, 0}, creature(100)});
+                    placed.push_back({"South", other_side, {0, 1}, creature(100)});
+                }
+                const auto first_reserve = placed.size();
+                for (unsigned n = 0; n < count; ++n)
+                {
+                    auto monster = creature(30);
+                    monster.hit_points = 2;
+                    placed.push_back({"Reserve" + std::to_string(n), other_side, {0, 0}, monster});
+                }
+                auto fight =
+                    arrange(placed, 12, {}, 100, game, count == 1, false,
+                            [&](rules::Encounter &encounter)
+                            {
+                                if (blocked)
+                                    encounter.battlefield = {
+                                        2, 2, std::vector<rules::Terrain>(4, rules::Terrain::open)};
+                                encounter.summoning_ground.assign(
+                                    encounter.battlefield.terrain.size(), blocked);
+                                // Raw tile eligibility leaves just east, southeast and south of the
+                                // head.
+                                if (!blocked)
+                                    for (const unsigned at : {1U, 9U, 8U})
+                                        encounter.summoning_ground[at] = true;
+                                for (std::size_t at = first_reserve;
+                                     at < encounter.participants.size(); ++at)
+                                    encounter.participants[at].summoning_reserve = true;
+                            });
+                auto &session = *fight.session;
+                for (unsigned n = 0; n < count; ++n)
+                    check(view_of(session.snapshot(), "Reserve" + std::to_string(n)).status ==
+                              "waiting",
+                          "The native reserve starts off the board, outside initiative");
+                until_turn_of(session, "Conjurer");
+                for (unsigned cast = 0; cast < 2; ++cast)
+                {
+                    auto replay = fight.module->restore(session.save());
+                    const unsigned entered = blocked ? 0 : std::min(count, 2U * (cast + 1));
+                    const unsigned before = blocked ? 0 : std::min(count, 2U * cast);
+                    const auto play = [&](rules::CombatSession &battle)
+                    {
+                        until_turn_of(battle, "Conjurer");
+                        const auto spell = cast_command(battle, 326);
+                        check(spell && battle.submit(*spell),
+                              "The prepared caster actually casts Monster Summoning");
+                        const int old_failures = cast > 0 && (blocked || !count) ? 1 : 0;
+                        play_until(
+                            battle,
+                            [&](const std::string &)
+                            {
+                                return order(battle, "end");
+                            },
+                            [&]
+                            {
+                                return entered > before
+                                           ? logged(battle, "{name} gates in.") ==
+                                                 static_cast<int>(entered)
+                                           : logged(battle, "{name}'s summons is not answered.") >
+                                                 old_failures;
+                            });
+                    };
+                    play(session);
+                    play(*replay);
+                    check(session.save() == replay->save(),
+                          "The saved reserve roster and eligible terrain replay identically");
+                    constexpr std::array<rules::Cell, 3> expected{{{1, 0}, {1, 1}, {0, 1}}};
+                    for (unsigned n = 0; n < count; ++n)
+                    {
+                        const auto current = session.snapshot();
+                        const auto &member = view_of(current, "Reserve" + std::to_string(n));
+                        check(
+                            n < entered ? member.side == caster_side && member.hit_points == 30 &&
+                                              member.cell == expected[n] && !member.fled
+                                        : member.status == "waiting",
+                            "Exactly the next reserves enter on the caster's side, healed, in clockwise free terrain");
+                    }
+                }
+                if (!blocked && count)
+                {
+                    until_turn_of(session, "Reserve0");
+                    check(session.submit(order(session, "end")),
+                          "A summoned creature receives its own legal combat turn");
+                }
+            }
+        }
+    }
+}
+
 // Pools of Darkness's new spells in fights (its reconstruction's magic.pas):
 // the power words by Hit Points, Destruction and Energy Drain, Blade Barrier's
 // blades, Otto's Irresistible Dance, Meteor Swarm and a summons no one answers.
@@ -13069,6 +13178,7 @@ int main()
         late_power_words_and_harm();
         power_word_kill_range();
         late_globe_protects_its_caster();
+        native_summoning_reserves();
         darkness_spells_fight();
         darkness_effects_take_their_own_numbers();
         darkness_records_fight_by_their_effects();

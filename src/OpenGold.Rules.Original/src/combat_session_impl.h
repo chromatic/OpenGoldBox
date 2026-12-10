@@ -75,6 +75,8 @@ constexpr std::string_view costless_dark_queen_checkpoint_format = "OGORIGINALCO
 constexpr unsigned rounds_without_attacks = 15;
 // Champions' removed creatures wait for a gating power, never a timed arrival.
 // Reuse the existing off-field arrival state and its saved representation.
+constexpr std::string_view summoning_checkpoint_format = "OGORIGINALCOMBAT 37";
+constexpr std::string_view summoning_dark_queen_checkpoint_format = "OGORIGINALCOMBAT 38";
 constexpr int gated_reserve_round = std::numeric_limits<int>::max();
 
 enum class Condition : unsigned
@@ -676,15 +678,15 @@ class Session final : public rules::CombatSession
             std::uint64_t seed, unsigned morale, bool outdoors, bool escape_ends_fight,
             int party_facing, int party_move_modifier, bool crystals, bool frightening_surprise,
             int turning_tries, int turning_penalty, std::uint64_t time_minutes, bool zero_gravity,
-            bool underwater, bool gateway_underwater)
+            bool underwater, bool gateway_underwater, std::vector<bool> summoning_ground)
         : identity_(std::move(identity)), board_(std::move(board)), fighters_(std::move(fighters)),
-          random_{seed}, morale_threshold_(std::min(morale, 100U)), outdoors_(outdoors),
-          underwater_(underwater), escape_ends_fight_(escape_ends_fight),
-          gateway_underwater_(gateway_underwater), party_facing_(party_facing),
-          party_move_modifier_(party_move_modifier), crystals_(crystals),
-          frightening_surprise_(frightening_surprise), turning_tries_(turning_tries),
-          turning_penalty_(turning_penalty), starting_time_minutes_(time_minutes),
-          zero_gravity_(zero_gravity)
+          summoning_ground_(std::move(summoning_ground)), random_{seed},
+          morale_threshold_(std::min(morale, 100U)), outdoors_(outdoors), underwater_(underwater),
+          escape_ends_fight_(escape_ends_fight), gateway_underwater_(gateway_underwater),
+          party_facing_(party_facing), party_move_modifier_(party_move_modifier),
+          crystals_(crystals), frightening_surprise_(frightening_surprise),
+          turning_tries_(turning_tries), turning_penalty_(turning_penalty),
+          starting_time_minutes_(time_minutes), zero_gravity_(zero_gravity)
     {
         rules::validate_battlefield(board_);
         if (!board_.buck_terrain.empty() &&
@@ -698,6 +700,8 @@ class Session final : public rules::CombatSession
         {
             throw std::invalid_argument("Invalid Buck Rogers battlefield terrain");
         }
+        if (!summoning_ground_.empty() && summoning_ground_.size() != board_.terrain.size())
+            throw std::invalid_argument("Summoning terrain does not match the battlefield");
         // Each creature starts turned along the party's facing, the party's
         // enemies back toward it (combatst.pas, InitCreatureCombatData), or
         // toward the party from the side it was dealt to (PlaceAllCreatures).
@@ -756,6 +760,7 @@ class Session final : public rules::CombatSession
     rules::Identity identity_;
     rules::Battlefield board_;
     std::vector<Fighter> fighters_;
+    std::vector<bool> summoning_ground_;
     RandomState random_;
     unsigned round_{};
     std::uint64_t revision_{1};
@@ -1397,6 +1402,7 @@ class Session final : public rules::CombatSession
     void champions_turn_start(Fighter &f);
     void kender_yell(Fighter &f);
     [[nodiscard]] bool cell_free(const Fighter &f) const;
+    void summon_reserves(Fighter &caster);
     void stand_up(Fighter &f, int hit_points, std::string_view message);
     [[nodiscard]] bool turned_aside(Fighter &defender);
     [[nodiscard]] int weapon_damage_defenses(Fighter &attacker, Fighter &defender, int damage,

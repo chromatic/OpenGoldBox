@@ -705,6 +705,12 @@ bool play_won_script(
                 break;
             }
             const auto &encounter = *session.pending_encounter();
+            constexpr std::array<unsigned, 5> wanderers{59, 6, 2, 8, 59};
+            const auto tileset = session.script_variable(opengold::por::EclAddress{0x39});
+            check(tileset < wanderers.size() && encounter.summoning_reserves.size() == 10 &&
+                      encounter.summoning_reserves.front().definition.ends_with(
+                          ":" + std::to_string(wanderers[tileset])),
+                  "Pools stages ten original monsters from its current tile-set reserve table");
             const auto dead = dead_after(encounter);
             // The fight is set up as the game sets it up, then left: the
             // party is out of it again once `won` is gone.
@@ -718,7 +724,7 @@ bool play_won_script(
             result.outcome = opengold::rules::Outcome::victory;
             for (auto &unit : result.combatants)
             {
-                if (unit.side == opengold::rules::Side::opposition ||
+                if ((unit.side == opengold::rules::Side::opposition && unit.status != "waiting") ||
                     std::ranges::find(dead, unit.id) != dead.end())
                 {
                     unit.dead = true;
@@ -893,7 +899,7 @@ unsigned award_in_valas_cave(const std::filesystem::path &folder, opengold::por:
             result.outcome = opengold::rules::Outcome::victory;
             for (auto &unit : result.combatants)
             {
-                if (unit.side == opengold::rules::Side::opposition)
+                if (unit.side == opengold::rules::Side::opposition && unit.status != "waiting")
                 {
                     unit.dead = true;
                     unit.conscious = false;

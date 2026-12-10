@@ -21,6 +21,9 @@ std::string Session::save() const
         !board_.buck_terrain.empty() ? buck_terrain_checkpoint_format :
         move_origin_ ? (dark_queen ? moving_dark_queen_checkpoint_format : moving_checkpoint_format)
                      : (dark_queen ? dark_queen_checkpoint_format : checkpoint_format);
+    if (!summoning_ground_.empty())
+        out(std::string(dark_queen ? summoning_dark_queen_checkpoint_format
+                                   : summoning_checkpoint_format));
     out(std::string(format), board_.width, board_.height);
     if (native_calendar)
     {
@@ -152,6 +155,13 @@ std::string Session::save() const
     if (move_origin_)
         out(move_origin_->cell.x, move_origin_->cell.y, move_origin_->half_moves,
             move_origin_->direction, move_origin_->facing_left);
+    if (!summoning_ground_.empty())
+    {
+        std::string mask;
+        for (const bool eligible : summoning_ground_)
+            mask.push_back(eligible ? '1' : '0');
+        out(mask);
+    }
     return out.text();
 }
 
@@ -218,7 +228,26 @@ std::unique_ptr<Session> Session::restored(rules::Identity identity, std::string
                                            const Content &content)
 {
     Reader in(checkpoint);
-    const auto format = in.text();
+    auto format = in.text();
+    const bool summoning =
+        format == summoning_checkpoint_format || format == summoning_dark_queen_checkpoint_format;
+    if (summoning)
+    {
+        const auto game = game_of(identity);
+        if ((format == summoning_dark_queen_checkpoint_format) !=
+                (game == GoldBoxGame::dark_queen_of_krynn) ||
+            (game != GoldBoxGame::dark_queen_of_krynn &&
+             game != GoldBoxGame::unlimited_adventures && game != GoldBoxGame::pools_of_darkness))
+            throw std::runtime_error("Invalid summoning checkpoint title");
+        format = in.text();
+        const bool compatible =
+            game == GoldBoxGame::dark_queen_of_krynn
+                ? format == moving_dark_queen_checkpoint_format ||
+                      format == dark_queen_checkpoint_format
+                : format == moving_checkpoint_format || format == checkpoint_format;
+        if (!compatible)
+            throw std::runtime_error("Invalid wrapped summoning checkpoint");
+    }
     const bool buck_terrain =
         format == buck_terrain_checkpoint_format && is_buck_rogers(game_of(identity));
     const bool moving =
@@ -553,6 +582,15 @@ std::unique_ptr<Session> Session::restored(rules::Identity identity, std::string
             origin.direction < 0 || origin.direction > 7)
             throw std::runtime_error("Invalid original-rules combat checkpoint");
         session->move_origin_ = origin;
+    }
+    if (summoning)
+    {
+        const auto mask = in.text();
+        if (mask.size() != board.terrain.size() ||
+            mask.find_first_not_of("01") != std::string::npos)
+            throw std::runtime_error("Invalid summoning terrain in combat checkpoint");
+        for (const char bit : mask)
+            session->summoning_ground_.push_back(bit == '1');
     }
     const bool order_known = std::ranges::all_of(session->turn_order_,
                                                  [&session](EntityId id)

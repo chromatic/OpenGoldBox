@@ -662,6 +662,22 @@ void CombatDemo::encounter(CampaignEncounter encounter, std::uint64_t seed)
         enemy.surprised = encounter.surprise == Surprise::monsters;
         participants.push_back(std::move(enemy));
     }
+    std::vector<bool> summoning_ground;
+    if (!encounter.summoning_reserves.empty())
+    {
+        // DUNGCOM and WILDCOM art use separate zero-based tile banks.
+        // Their local tiles 22 and 37 are native combat cells 23 and 69.
+        const auto floor = encounter.outdoors ? 37U : 22U;
+        summoning_ground = std::move(encounter.field.summoning_ground);
+        if (summoning_ground.empty())
+            for (const auto tile : encounter.field.tiles)
+                summoning_ground.push_back(tile == floor);
+        for (auto &reserve : encounter.summoning_reserves)
+        {
+            reserve.summoning_reserve = true;
+            participants.push_back(std::move(reserve));
+        }
+    }
     // Every fight of a campaign rolls its own dice: the same seed alone would
     // give each one the same rolls. Both numbers are saved, so a reload repeats
     // them unless the difficulty gave it new dice (reseed_after_load).
@@ -696,7 +712,8 @@ void CombatDemo::encounter(CampaignEncounter encounter, std::uint64_t seed)
          encounter.turning_penalty,
          impl_->campaign_->state().time_minutes,
          encounter.zero_gravity,
-         encounter.underwater},
+         encounter.underwater,
+         std::move(summoning_ground)},
         seed);
     install_combat(std::move(next), {});
     impl_->seed_ = seed;

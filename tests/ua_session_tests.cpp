@@ -109,6 +109,11 @@ class AreaBuilder
         bytes_[at + 2] = static_cast<std::uint8_t>(facing);
     }
 
+    void wanderer(std::uint8_t monster)
+    {
+        bytes_[header_at + 0x106] = monster;
+    }
+
     // The area's name, which the header holds at +76h.
     void name(std::string_view text)
     {
@@ -269,6 +274,7 @@ std::filesystem::path build_test_design(const std::filesystem::path &kit,
 
     AreaBuilder hall(*blank);
     hall.name("THE TEST HALL");
+    hall.wanderer(0);
     hall.entry(1, 2, 2, 2);
     // The hall is safe to rest in, and its map is shown.
     hall.rest_encounter(0, 0, 0, 0);
@@ -506,6 +512,7 @@ std::filesystem::path build_test_design(const std::filesystem::path &kit,
     check(wild_template.has_value(), "The kit has its overland template");
     AreaBuilder wilds(*wild_template);
     wilds.name("THE TEST WILDS");
+    wilds.wanderer(2);
     wilds.event(1, {1, 0, 0, 0, 0, 0, 0, 100, 2, 1}, {{9, 9}});
     wilds.entry(1, 5, 5, 2);
     const auto forest = wilds.text("THE FOREST IS DARK.");
@@ -1653,7 +1660,9 @@ void the_kits_fights_look_as_the_kit_draws_them(const std::filesystem::path &kit
     // The party's own square, one of the field's open middle squares.
     check(kobolds.field.geometry.at({23, 12}) == opengold::rules::Terrain::open,
           "The party's square is open floor");
-    check(kobolds.art.size() == 3 && kobolds.enemies.size() == 3, "Each kobold has its icon");
+    check(kobolds.art.size() == 3 && kobolds.enemies.size() == 3 &&
+              kobolds.summoning_reserves.empty(),
+          "Each kobold has its icon");
     for (const auto &art : kobolds.art)
     {
         check(
@@ -1680,6 +1689,14 @@ void the_kits_fights_look_as_the_kit_draws_them(const std::filesystem::path &kit
     check(overland && overland->outdoors && overland->terrain_art.size() == 38,
           "An overland fight uses outdoor rules without the dungeon event's override");
 
+    check(overland->summoning_reserves.size() == 10 &&
+              std::ranges::all_of(overland->summoning_reserves,
+                                  [](const auto &r)
+                                  {
+                                      return r.definition == ua::monster_key(2) &&
+                                             r.footprint.width > 0;
+                                  }),
+          "The area's own +106h goblins supply all ten reserves independently of the encounter");
     // Group 4 fights for the party; the distance is the event's, unless a
     // wall ahead cuts it short.
     const auto allied = hall_fight(files, content, 3, 14, MapDirection::north);

@@ -386,3 +386,10 @@ Class features, advancement choices and grants, training-hall sessions and
 lessons, and the expedition's reward and quest state are saved too, each with
 its round trip in the native tests (`save_tests`, `training_hall_tests`,
 `expedition_tests`).
+
+
+Original combat checkpoint 37 (Pools of Darkness and Unlimited Adventures) and 38
+(Dark Queen of Krynn) wrap the existing fight checkpoint when it carries a native
+Monster Summoning field. They preserve which floor cells accept a reserve.
+Each fighter's existing arrival and side fields track waiting and summoned
+creatures. Older fights retain their original roster through loading.

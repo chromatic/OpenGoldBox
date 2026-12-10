@@ -1316,6 +1316,29 @@ void UaSession::begin_combat(const EventRecord &event, bool pick_one)
             fielded_monsters_.emplace(id, group.number);
         }
     }
+    // CKIT evcmds.c, wander_load. The first reserve always loads when the
+    // area names a monster, then up to nine copies within the 60-NPC limit.
+    const unsigned wanderer = area_.area.header[0x106];
+    if (wanderer)
+    {
+        const auto monster = read_monster(files_, wanderer);
+        const auto icon = icons_.icon(wanderer, field.palette);
+        const unsigned count = std::min(10U, std::max(1U, 60U - fielded));
+        for (unsigned n = 0; n < count; ++n)
+        {
+            const auto id = next_enemy++;
+            rules::Participant reserve{
+                id, monster_key(wanderer), monster.name, rules::Side::party, {}};
+            reserve.npc_byte = monster.raw[0x93] | 0x32;
+            if (icon)
+            {
+                reserve.footprint = icon->footprint;
+                encounter.art.push_back({id, icon->ready, icon->action});
+            }
+            encounter.summoning_reserves.push_back(std::move(reserve));
+            fielded_monsters_.emplace(id, wanderer);
+        }
+    }
     // The quarters the enemies start in (bits 0 to 2 north, east and south
     // from byte 10h's top bits, 3 west from byte 12h's bit 20h), dealt in
     // turn from the east; none, ahead of the party (cmbsetup.c, place_all).
@@ -1400,7 +1423,8 @@ namespace
 // A monster the party killed or brought down; one that fled is not.
 [[nodiscard]] bool brought_down(const rules::CombatantView &unit)
 {
-    return !unit.fled && (unit.dead || !unit.conscious || unit.hit_points <= 0);
+    return unit.side == rules::Side::opposition && !unit.fled &&
+           (unit.dead || !unit.conscious || unit.hit_points <= 0);
 }
 
 // What a magic item is worth in experience: 400 a plus (postcmbt.c, loot_exp).

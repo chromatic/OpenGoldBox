@@ -2378,6 +2378,15 @@ void installed_records_decode()
         check(combat.pending_encounter().has_value(),
               "Native dungeon staging reaches a real encounter");
         const auto &fight = *combat.pending_encounter();
+        constexpr std::array<unsigned, 7> wanderers{20, 20, 42, 17, 61, 21, 7};
+        const auto realm = combat.script_variable(opengold::por::EclAddress{0x3A});
+        check(
+            realm < wanderers.size() && fight.summoning_reserves.size() == 10 &&
+                fight.summoning_reserves.front().definition ==
+                    world.resources()->encounter_creatures.at(wanderers[realm]).id.key() &&
+                fight.summoning_reserves.front().side ==
+                    (realm == 5 ? opengold::rules::Side::opposition : opengold::rules::Side::party),
+            "Dark Queen stages the ten native realm-specific creature records independently of its loaded encounter");
         check(fight.morale == 100,
               "Native COMBAT receives the script's actual morale, including its gnome allies");
         check(fight.field.geometry.width == 50 && fight.field.geometry.height == 25 &&

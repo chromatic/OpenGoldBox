@@ -1575,6 +1575,50 @@ bool EncounterHost::fight(TourHost &tour, const EclRequest &request)
         {
             encounter_->outdoors = tour.script_machine().variable(EclAddress{0x22}) == 0;
         }
+        // Pools' CharFightsAlone and Dark Queen's wander_load append status-9
+        // monsters after ordinary placement. Their realms and roster caps differ.
+        const bool pools = tour.game() == GoldBoxGame::pools_of_darkness;
+        const bool queen = tour.game() == GoldBoxGame::dark_queen_of_krynn;
+        if (tour.plays_original_records() && (pools || queen))
+        {
+            constexpr std::array<unsigned, 5> pools_ids{59, 6, 2, 8, 59};
+            constexpr std::array<unsigned, 7> queen_ids{20, 20, 42, 17, 61, 21, 7};
+            const auto ids =
+                pools ? std::span<const unsigned>(pools_ids) : std::span<const unsigned>(queen_ids);
+            const unsigned realm =
+                tour.script_machine().variable(pools ? EclAddress{0x39} : EclAddress{0x3A});
+            const auto &area = tour.area_resources();
+            if (realm < ids.size() && area.encounter_creatures.contains(ids[realm]))
+            {
+                const auto id = ids[realm];
+                const auto *exported = exported_creature(tour, area, id);
+                const unsigned limit = pools ? 63U : 50U;
+                const auto occupied = encounter_->enemies.size() + encounter_->allies.size();
+                const auto copies =
+                    std::clamp<std::size_t>(limit - std::min<std::size_t>(limit, occupied), 1, 10);
+                const auto side = (queen ? realm != 5 : fights_for_party(area, id))
+                                      ? rules::Side::party
+                                      : rules::Side::opposition;
+                std::optional<std::array<VgaColor, 256>> palette;
+                if (area.dark_queen)
+                    palette =
+                        ua::combat_palette(area.dark_queen->files, tour.dark_queen_combat_set(),
+                                           !encounter_->outdoors);
+                auto template_creature = stage_area_creature(
+                    area, id, id, exported, 1000, creature_name(area, id, exported), side,
+                    tour.played_difficulty(), true, tour.game(), palette);
+                for (std::size_t n = 0; n < copies; ++n)
+                {
+                    auto reserve = template_creature;
+                    reserve.fighter.id = reserve.art.entity =
+                        static_cast<rules::EntityId>(1000 + staged_records_.size());
+                    encounter_->summoning_reserves.push_back(std::move(reserve.fighter));
+                    encounter_->art.push_back(std::move(reserve.art));
+                    staged_records_.push_back(id);
+                    encounter_records_.push_back(id);
+                }
+            }
+        }
         // Gateway's combat mode 1 (cell 4D01h), which its maze through
         // Ascore sets (ECL6:27 0x843A).
         constexpr EclAddress gateway_combat_mode{0x4D01};
