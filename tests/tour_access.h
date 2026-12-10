@@ -334,6 +334,19 @@ struct TourAccess
         town.advance(0);
     }
 
+    // Run a second event on the same map without EclInit clearing its visit flags.
+    static void revisit_instruction(por::RolfTourSession &town, std::uint32_t address)
+    {
+        if (!town.can_leave() || !town.machine_.start_at_for_inspection(address))
+        {
+            throw std::runtime_error("Cannot revisit the installed event");
+        }
+        town.event_stage_ = por::EventStage::search;
+        town.snapshot_.phase = por::TourPhase::running;
+        ++town.snapshot_.revision;
+        town.advance(0);
+    }
+
     // Reseeds the script's dice, so a test can try an event on several rolls.
     static void seed_dice(por::RolfTourSession &town, std::uint32_t seed)
     {

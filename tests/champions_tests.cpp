@@ -1893,6 +1893,191 @@ void knight_order_changes_replay_after_a_lost_and_regained_level()
           "Normal saves replay petitions, the lost level and regained training byte-identically");
 }
 
+void outpost_tithes_use_each_knights_personal_wealth()
+{
+    using namespace opengold;
+    const auto folder = test::installed_game_folder(game);
+    if (!std::filesystem::exists(folder / "KRYNN.CFG"))
+    {
+        return;
+    }
+    const std::shared_ptr<const rules::CharacterRules> creation =
+        original::character_rules(original::Aging::original, game);
+    auto party = std::make_shared<CampaignParty>(
+        original::rules_module(load_original_content(folder, game)), creation);
+    std::array<MemberId, 5> members;
+    for (unsigned n = 0; n < members.size(); ++n)
+    {
+        CharacterCreator creator(creation, 121 + n);
+        creator.select(rules::CreationField::race, "krynn_human");
+        creator.select(rules::CreationField::character_class, n == 4 ? "fighter" : "knight");
+        creator.name("Visitor " + std::to_string(n));
+        test::walk_original_creation(creator);
+        members[n] = party->add_pc(creator.create_character());
+        if (n > 0 && n < 4)
+        {
+            const auto id = members[n];
+            test::modify_to_the_highest(*party, id);
+            for (unsigned amount : {2500U, 5000U, 8500U})
+            {
+                party->award_experience(
+                    amount, "Crown " + std::to_string(n) + " " + std::to_string(amount), id);
+                party->train_at_hall_level(id, 0x10, {});
+            }
+            party->train_hall_lesson(id, 0x10, party->hall_lessons(id, 0x10).options.at(0).id);
+            if (n == 3)
+            {
+                party->award_experience(10000, "Rose", id);
+                party->train_at_hall_level(id, 0x10, {});
+                party->train_hall_lesson(id, 0x10, party->hall_lessons(id, 0x10).options.at(0).id);
+            }
+        }
+    }
+    party->set_wealth({});
+    const std::array<Purse, 5> before = {{{11, 12, 13, 14, 15, 16, 17},
+                                          {2, 0, 0, 0, 19, 9, 1},
+                                          {3, 0, 0, 0, 20, 8, 2},
+                                          {4, 0, 0, 0, 21, 7, 3},
+                                          {5, 0, 0, 0, 80, 6, 4}}};
+    for (unsigned n = 0; n < members.size(); ++n)
+    {
+        for (unsigned c = 0; c < 7; ++c)
+        {
+            party->add_coins(static_cast<Coin>(c), before[n][c], members[n]);
+        }
+    }
+    auto after = before;
+    after[0] = {9, 10, 11, 12, 13, 14, 15};
+    after[2] = after[3] = {0, 0, 0, 0, 20, 0, 0};
+    unsigned visit = 0;
+    const auto verify = [&](const std::array<Purse, 5> &expected)
+    {
+        ++visit;
+        Purse total{};
+        for (unsigned i = 0; i < members.size(); ++i)
+        {
+            for (unsigned c = 0; c < 7; ++c)
+            {
+                const auto actual = party->member(members[i]).personal_wealth[c];
+                check(actual == expected[i][c],
+                      "Outpost visit " + std::to_string(visit) + " visitor " + std::to_string(i) +
+                          " denomination " + std::to_string(c) + " expected " +
+                          std::to_string(expected[i][c]) + " got " + std::to_string(actual));
+                total[c] += expected[i][c];
+            }
+        }
+        check(party->state().wealth == total &&
+                  party->purse_gold() == gold_value(total, party->coin_rates()),
+              "Remaining personal balances are fully spendable in the central purse");
+    };
+    auto session = load_campaign(folder, game);
+    session.campaign_party(party);
+    const auto settle = [&]
+    {
+        for (unsigned n = 0; n < 120; ++n)
+        {
+            session.advance(0);
+            const auto view = session.snapshot();
+            check(view.phase != por::TourPhase::faulted && session.script_diagnostics().empty(),
+                  "The installed outpost tithe completes: " + view.diagnostic);
+            if (view.phase == por::TourPhase::completed)
+            {
+                return;
+            }
+            if (view.phase == por::TourPhase::awaiting_continue)
+            {
+                check(session.choose(view.continue_ticket, 0), "Acknowledge the knight's tithe");
+            }
+        }
+        check(false, "Outpost finishes the visit");
+    };
+    test::TourAccess::inspect_instruction(session, 17, 0x9C6D);
+    settle();
+    verify(before);
+    test::TourAccess::set_variable(session, por::EclAddress{0x4C27}, 1);
+    test::TourAccess::revisit_instruction(session, 0x9C6D);
+    settle();
+    verify(after);
+    test::TourAccess::revisit_instruction(session, 0x9C6D);
+    settle();
+    verify(after);
+    const auto saved = encode_campaign(*party, &session, "outpost", game);
+    auto restored = decode_campaign(saved, *creation, party->rule_module(), "outpost", &session);
+    party->restore(std::move(restored.party));
+    verify(after);
+    // The actual wilderness controller rearms the visit before its random encounter.
+    por::EclMachine trail(session.resources()->programs.at(16));
+    trail.bind_variable(por::EclAddress{0x4C06}, 1);
+    check(trail.start_at_for_inspection(0x8858), "Visit the wilderness encounter gate");
+    (void)trail.run(1);
+    check(trail.variable(por::EclAddress{0x4C06}) == 0,
+          "The original wilderness controller permits the next visit");
+
+    const auto death_knights = GoldBoxGame::death_knights_of_krynn;
+    const auto next_folder = test::installed_game_folder(death_knights);
+    if (!next_folder.empty())
+    {
+        const std::shared_ptr<const rules::CharacterRules> next_creation =
+            original::character_rules(original::Aging::original, death_knights);
+        auto next_party = std::make_shared<CampaignParty>(
+            original::rules_module(load_original_content(next_folder, death_knights)),
+            next_creation);
+        CharacterCreator visitor(next_creation, 37);
+        visitor.select(rules::CreationField::race, "krynn_human");
+        visitor.select(rules::CreationField::character_class, "knight");
+        visitor.name("Gargath knight");
+        test::walk_original_creation(visitor);
+        const auto knight = next_party->add_pc(visitor.create_character());
+        next_party->add_coins(Coin::platinum, 100, knight);
+        auto outpost = load_campaign(next_folder, death_knights);
+        outpost.campaign_party(next_party);
+        // Return from Gargath's actual bank script (35). Without that previous
+        // script byte the controller starts the special opening scene instead.
+        test::TourAccess::inspect_instruction(outpost, 36, 0x8027);
+        test::TourAccess::set_variable(outpost, por::EclAddress{0x4BF2}, 35);
+        test::TourAccess::revisit_instruction(outpost,
+                                              outpost.resources()->programs.at(36)->entries()[4]);
+        for (unsigned screen = 0; screen < 120; ++screen)
+        {
+            outpost.advance(0);
+            const auto current = outpost.snapshot();
+            if (current.phase == por::TourPhase::completed)
+                break;
+            if (current.phase == por::TourPhase::awaiting_continue)
+                check(outpost.choose(current.continue_ticket, 0), "Enter Gargath Outpost");
+        }
+        check(outpost.snapshot().phase == por::TourPhase::completed &&
+                  outpost.script_diagnostics().empty() && !next_party->uses_personal_wealth() &&
+                  coins(next_party->state().wealth, Coin::platinum) == 100,
+              "Death Knights' Gargath Outpost entry: " +
+                  std::to_string(static_cast<int>(outpost.snapshot().phase)) + " " +
+                  outpost.snapshot().diagnostic + " " + outpost.snapshot().dialogue + " steel " +
+                  std::to_string(next_party->state().wealth[4]));
+    }
+
+    const auto bytes = read_campaign_file(std::filesystem::path(__FILE__).parent_path() /
+                                          "fixtures" / "v60-champions.ogs");
+    for (const unsigned version : {59U, 60U})
+    {
+        // v59/v60 share these Champions character and campaign fields.
+        const auto legacy =
+            "OPENGOLD-CAMPAIGN " + std::to_string(version) + bytes.substr(bytes.find('\n'));
+        auto old =
+            decode_campaign(legacy, *creation, party->rule_module(), "outpost migration", nullptr);
+        party->restore(std::move(old.party));
+        check(party->state().roster[0].personal_wealth == Purse{1, 1, 2, 2, 51, 4, 4} &&
+                  party->state().roster[1].personal_wealth == Purse{0, 1, 1, 2, 50, 3, 4},
+              "Version " + std::to_string(version) +
+                  " assigns each indivisible coin in slot order");
+        const auto upgraded = encode_campaign(*party, nullptr, "outpost migration", game);
+        auto again = decode_campaign(upgraded, *creation, party->rule_module(), "outpost migration",
+                                     nullptr);
+        party->restore(std::move(again.party));
+        check(encode_campaign(*party, nullptr, "outpost migration", game) == upgraded,
+              "Migrated personal holdings remain stable across repeated saves");
+    }
+}
+
 void deity_gifts_have_their_own_shared_preparations()
 {
     using namespace opengold;
@@ -3036,6 +3221,7 @@ int main()
         hit_points_and_deity_changes_follow_the_actual_rules();
         knight_petitions_apply_the_next_orders_progression();
         knight_order_changes_replay_after_a_lost_and_regained_level();
+        outpost_tithes_use_each_knights_personal_wealth();
         deity_gifts_have_their_own_shared_preparations();
         native_monster_conditions_use_champions_durations_and_immunities();
         quick_combat_cannot_recover_a_baaz_banked_weapon();

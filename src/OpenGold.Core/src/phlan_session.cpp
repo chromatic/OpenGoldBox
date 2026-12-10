@@ -908,6 +908,8 @@ EclHostReply RolfTourSession::character_reply(PartySlot slot) const
                     const auto &sheet = member.character.sheet();
                     const auto &n = *sheet.original;
                     at(0x19) = static_cast<std::uint16_t>(campaign_->reaction_charisma(id));
+                    at(0x100) = !member.vitals.dead && member.vitals.hit_points > 0 &&
+                                member.vitals.description != original::stoned_description;
                     at(0x61) = static_cast<std::uint16_t>(n.knight_order);
                     at(0x72) = static_cast<std::uint16_t>(
                         original::record_race(static_cast<original::Race>(n.race), game()));
@@ -4072,6 +4074,26 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
                 }
             }
         }
+        if (campaign_->uses_personal_wealth())
+        {
+            // EclRob/RobMoney keeps this fraction of each character's seven
+            // individual counts, rounding each down independently.
+            const auto &slots = campaign_->state().slots;
+            for (unsigned i = 0; i < slots.size(); ++i)
+            {
+                if (slots[i] && (arg(0) != 0 || i == selected_character_.index))
+                {
+                    auto own = campaign_->member(slots[i]).personal_wealth;
+                    for (auto &count : own)
+                    {
+                        count =
+                            static_cast<std::uint32_t>(std::uint64_t{count} * (100 - arg(1)) / 100);
+                    }
+                    campaign_->set_personal_wealth(slots[i], own);
+                }
+            }
+        }
+        else
         {
             const auto &slots = campaign_->state().slots;
             const auto members =

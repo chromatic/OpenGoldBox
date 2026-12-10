@@ -9,7 +9,7 @@ namespace opengold
 // The save version this build writes, for every game
 // (docs/SAVES.md). Any change to what a save holds raises it and commits the
 // new layout as docs/save-schema/v<version>.txt (campaign_save_schema).
-inline constexpr unsigned save_version = 60;
+inline constexpr unsigned save_version = 61;
 // The refusal of a save without a supported reader: {saved} is the
 // save's version and {version} save_version. Hosts translate it.
 inline constexpr std::string_view save_version_message =

@@ -120,8 +120,15 @@ its win for `opengold_winner_bank_matrix_from_countdown`.
 ## Save versions and migration
 
 A campaign save (`.ogs`) starts with its format version, followed by the
-checksum of the body. The current writer uses version 60. Versions 59 and
-60 load for every game. The version 59 reader preserves the party, world
+checksum of the body. The current writer uses version 61. Versions 59, 60 and 61 load for every game.
+Original Champions of Krynn saves retain each active character's seven personal
+balances for scripted payments such as a knight's tithe. Migration from 59
+or 60 divides each pooled denomination evenly among the active party slots,
+giving any remainder one coin at a time in party order. New shared income uses
+the same division and ordinary pooled spending draws proportionally from the
+held balances. Starting and imported money belongs to the character bringing it.
+
+The version 59 reader preserves the party, world
 and separate vault. It upgrades the two earlier Buck Rogers character record
 layouts with an empty effect list, since those layouts did not store effects.
 For Original AD&D, an active version 59 Friends spell moves to the member

@@ -181,6 +181,7 @@ struct PartyMember
     unsigned hall_experience_level{};
     bool quick{}; // The computer plays it in fights (Quick) until the player takes control.
     GearPreference gear_preference{GearPreference::defense};
+    Purse personal_wealth{}; // Champions of Krynn Original character record.
 };
 
 struct HazardHit
@@ -196,7 +197,7 @@ struct PartyState
     MemberId next_id{1};
     PartySlot selected_slot{};
     MemberId leader{};  // Speaks for the party and buys in shops; 0 means the first member.
-    Purse wealth{};     // All the party's money; no member carries coins of their own.
+    Purse wealth{};     // Pooled for player purchases, including in Champions.
     // The steel a Champions saved game's bank held when its characters came
     // into Death Knights, 100 for each lot in its 4C33h, which Death Knights'
     // vault starts with (saveload.pas, LoadVault); 0 once the vault has it.
@@ -499,7 +500,11 @@ class CampaignParty
     void bank_steel(std::uint32_t steel);
     [[nodiscard]] std::uint32_t take_banked_steel();
     // Money a joining character brings; throws if the party purse cannot hold it.
-    void add_coins(Coin coin, std::uint32_t count);
+    void add_coins(Coin coin, std::uint32_t count, MemberId owner = {});
+    [[nodiscard]] bool uses_personal_wealth() const;
+    void set_personal_wealth(MemberId owner, const Purse &amount);
+    // Assign pooled money from older Champions saves in party order.
+    static void distribute_champions_wealth(PartyState &state);
     // Consume one unappraised gem or jewel and roll its value in the game's appraisal currency.
     [[nodiscard]] unsigned appraise_gem(Coin kind, GoldBoxGame game);
     // Each living member gains `amount`, or only `only` when it is given (a
@@ -772,9 +777,9 @@ class CampaignParty
     [[nodiscard]] rules::AbilityCheckModifier ability_check(MemberId id, rules::Ability ability,
                                                             std::string_view skill = {}) const;
     [[nodiscard]] rules::RecoveryInfo recovery_info(MemberId id) const;
-    // Applies the script's HP and coin changes. The script sees the party purse
-    // as the slot's money, and coins are seen and settled as script_coins()
-    // describes; the result reports any change the purse made.
+    // Applies the selected character's HP and coin changes. Original Champions
+    // reads that character's own seven counts. Other titles use script_coins()
+    // to settle a script's denominations against the pooled purse.
     // The cells are Pool of Radiance's, moved to where `game` keeps them.
     [[nodiscard]] std::optional<CoinExchange>
     read_character(PartySlot slot, const por::EclMachine &vm,
@@ -824,6 +829,7 @@ class CampaignParty
     }
 
   private:
+    void reconcile_wealth(PartyState &state) const;
     // After `member`'s readied gear was `gear_before`: the memorized spells it
     // no longer has slots for, forgotten as forget_spells_past_worn_slots
     // has it (a Ring of Wizardry taken off, sold, dropped or taken).

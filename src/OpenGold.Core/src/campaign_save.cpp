@@ -30,6 +30,10 @@ std::optional<unsigned> readable_version(std::string_view header)
     {
         return save_version;
     }
+    if (header == "60")
+    {
+        return 60;
+    }
     if (header == "59")
     {
         return 59;
@@ -196,6 +200,7 @@ template <bool Reading> struct SaveCodec
     std::string schema;
     unsigned depth{};
     unsigned source_version{save_version};
+    bool champions_purses{};
 
     explicit SaveCodec(std::string_view bytes)
         requires reading
@@ -645,6 +650,10 @@ template <bool Reading> struct SaveCodec
         fields(v.id, v.npc_source, v.vitals, v.equipped, v.morale, v.experience,
                v.last_rest_minutes, v.item_sources, v.creation_source, v.quick,
                v.hall_experience_level, v.gear_preference);
+        if (const auto personal = part("Original Champions individual wealth", champions_purses))
+        {
+            field(v.personal_wealth);
+        }
         // Grants are derived by replaying creation and advancement. Storing them
         // lets a load detect rules that would rebuild a different character.
         auto grants = v.character.sheet().grants;
@@ -1344,6 +1353,7 @@ void write_campaign(SaveWriter &out, const CampaignParty &party, const por::Rolf
     {
         out.field(played.folder);
     }
+    out.champions_purses = game == GoldBoxGame::champions_of_krynn && party.uses_personal_wealth();
     out.field(state);
     bool has_town = town != nullptr;
     out.field(has_town);
@@ -1457,6 +1467,11 @@ CheckedSave checked_save(std::string_view bytes)
 void migrate_party(unsigned version, GoldBoxGame game, const rules::Identity &identity,
                    PartyState &party)
 {
+    if (version < 61 && game == GoldBoxGame::champions_of_krynn &&
+        identity.module == "opengold.original")
+    {
+        CampaignParty::distribute_champions_wealth(party);
+    }
     // Earlier kit saves kept ITEM.DAT's decoded fields beside an empty raw
     // item. Its inventory key came from that empty record (sometimes with
     // just the identification or stack byte changed). Rebuild both together.
@@ -1577,9 +1592,32 @@ SavedCampaign decode_campaign(std::string_view bytes, const rules::CharacterRule
         result.design.emplace();
         in.field(result.design->folder);
     }
+    in.champions_purses = checked.version >= 61 && result.game == GoldBoxGame::champions_of_krynn &&
+                          module.plays_original_records();
     in.field(result.party);
     CampaignParty::validate(result.party);
     migrate_party(checked.version, result.game, identity, result.party);
+    if (in.champions_purses)
+    {
+        std::array<std::uint64_t, 7> total{};
+        bool active = false;
+        for (const auto &m : result.party.roster)
+        {
+            if (std::ranges::find(result.party.slots, m.id) == result.party.slots.end())
+            {
+                require(m.personal_wealth == Purse{},
+                        "Inactive Champions member holds party money");
+                continue;
+            }
+            active = true;
+            for (unsigned i = 0; i < total.size(); ++i)
+            {
+                total[i] += m.personal_wealth[i];
+            }
+        }
+        require(!active || std::ranges::equal(total, result.party.wealth),
+                "Champions member balances disagree with the pooled purse");
+    }
     for (const auto &m : result.party.roster)
     {
         validate_saved_member(m, module);
