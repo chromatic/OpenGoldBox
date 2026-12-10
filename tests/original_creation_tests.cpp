@@ -4356,6 +4356,54 @@ void cast_dispel_from_camp()
     }
 }
 
+void friends_in_every_camp()
+{
+    constexpr std::string_view action = "cast:magic_user:friends";
+    for (const auto game : gold_box_games)
+    {
+        if (is_buck_rogers(game))
+        {
+            continue;
+        }
+        original::Content content;
+        content.game = game;
+        const auto module = original::rules_module(content);
+        auto mage = original_character(game, "magic_user", "neutral", 211);
+        mage.original->class_levels[static_cast<std::size_t>(original::ClassSlot::magic_user)] = 5;
+        mage.original->krynn_moon_phases.fill(3);
+        mage.scores[rules::Ability::charisma] = 24;
+        mage.prepared_spells = {"magic_user:friends"};
+        for (const int bonus : {2, 8})
+        {
+            RandomState random;
+            for (std::uint64_t seed = 1;; ++seed)
+            {
+                random.value = seed;
+                auto probe = random;
+                if (roll_die(probe, 4) + roll_die(probe, 4) == bonus)
+                {
+                    break;
+                }
+            }
+            rules::VitalState own{mage.hit_points, false, {}, {}};
+            auto other = own;
+            const auto actions = module->camp_actions(mage, own);
+            check(std::ranges::count(actions, action, &rules::CampAction::id) == 1 &&
+                      original::spell(14, game)->when == 0,
+                  "Friends is a prepared noncombat spell");
+            module->use_camp_action(mage, own, mage, other, action, random);
+            const int expected = game == GoldBoxGame::pool_of_radiance ? 1 : bonus;
+            check(module->friends_bonus(mage, own) == expected &&
+                      module->friends_bonus(mage, other) == 0,
+                  "Only the caster receives the title's native Charisma increase");
+            module->pass_time(own, mage, 0, 4);
+            check(module->friends_bonus(mage, own) == expected, "Friends lasts through minute four");
+            module->pass_time(own, mage, 4, 5);
+            check(module->friends_bonus(mage, own) == 0, "Friends expires at the caster's level");
+        }
+    }
+}
+
 // A cleric's and a magic-user's scrolls of the four magic-user and cleric
 // spell types (equip slots 11 and 12).
 std::vector<por::ItemTemplate> scroll_types()
@@ -4408,12 +4456,16 @@ void pool_scrolls_are_read_in_camp()
 
     const auto charisma = party.member(mage).character.sheet().scores[rules::Ability::charisma];
     const auto now = party.state().time_minutes;
-    check(party.read_scroll(mage, arcane, mage, "0:cast:magic_user:friends") &&
-              party.state().friends_member == mage && party.state().friends_until == now + 6 &&
-              party.reaction_charisma(mage) ==
-                  std::min(25, charisma + party.state().friends_bonus) &&
-              party.state().friends_bonus >= 2,
-          "Friends from a scroll raises the reader's Charisma 2d4 for six minutes");
+    check(party.read_scroll(mage, arcane, priest, "0:cast:magic_user:friends"),
+          "Friends can be read from the first scroll slot");
+    const auto effects = original::carried_state(party.member(mage).vitals.resources,
+                                                  GoldBoxGame::pool_of_radiance).conditions;
+    const auto active = std::ranges::find(effects, friends, &original::Effect::code);
+    check(active != effects.end() && active->minutes == 6 && active->strength >= 2 &&
+              active->strength <= 8 &&
+              party.reaction_charisma(mage) == std::min(25, charisma + active->strength) &&
+              !carries(party.member(priest).character.sheet(), party.member(priest).vitals, friends),
+          "Friends from a scroll affects only the reader for six minutes");
     check(party.read_scroll(mage, arcane, mage, "1:cast:magic_user:blink") &&
               carries(party.member(mage).character.sheet(), party.member(mage).vitals, 37),
           "Blink from a scroll lasts into the next fight");
@@ -4448,6 +4500,38 @@ void pool_scrolls_are_read_in_camp()
     check(hammers == 1 && inventory.size() == items_before &&
               carries(holder.character.sheet(), holder.vitals, 23),
           "The reader gains the hammer, and the scroll is gone");
+
+    party.advance_time(std::chrono::minutes{2});
+    const auto second = member_with(party, creation, "magic_user", "Sera");
+    const auto second_scroll = carried(party, second, magic_user_scroll(types, {friends, 0, 0}, true));
+    party.equip(second, second_scroll, rules::EquipmentOperation::equip);
+    check(party.read_scroll(second, second_scroll, mage, "0:cast:magic_user:friends"),
+          "A second mage reads Friends before the first expires");
+    const int first_score = party.reaction_charisma(mage);
+    const int second_score = party.reaction_charisma(second);
+    const int second_base = party.member(second).character.sheet().scores[rules::Ability::charisma];
+    check(first_score > charisma && second_score > second_base,
+          "Two casters keep independent Friends bonuses");
+    for (const auto speaker : {mage, second})
+    {
+        auto talkers = std::make_shared<CampaignParty>(original::rules_module(content), creation);
+        talkers->restore(party.state());
+        talkers->make_leader(speaker);
+        auto town = before_the_lock(talkers);
+        check(town->explore(por::ExplorationCommand::forward), "The spokesman enters an event");
+        check(town->script_variable(por::EclAddress{0x6DCF}) ==
+                  por::reaction_score(speaker == mage ? first_score : second_score),
+              "The actual ECL reaction cell follows the selected spokesman's Friends effect");
+    }
+    const auto bytes = encode_campaign(party, nullptr, "friends", GoldBoxGame::pool_of_radiance);
+    party.restore(decode_campaign(bytes, *creation, party.rule_module(), "friends", nullptr).party);
+    check(party.reaction_charisma(mage) == first_score && party.reaction_charisma(second) == second_score,
+          "Saving and reloading retains both casters' bonuses");
+    party.advance_time(std::chrono::minutes{4});
+    check(party.reaction_charisma(mage) == charisma && party.reaction_charisma(second) == second_score,
+          "The first caster returns to the exact pre-cast score while the second keeps Friends");
+    party.advance_time(std::chrono::minutes{2});
+    check(party.reaction_charisma(second) == second_base, "The second caster returns to its own score");
 }
 
 // Pool of Radiance's Restoration, read from one of the city's scrolls in
@@ -4528,6 +4612,7 @@ int main()
         darkness_restoration_gives_levels_back();
         cast_dispel_from_camp();
         pool_camp_casts_its_own_spells();
+        friends_in_every_camp();
         pool_scrolls_are_read_in_camp();
         pool_restoration_scroll_gives_a_level_back();
         ages_change_after_creation();

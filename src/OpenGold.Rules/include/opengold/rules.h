@@ -1992,6 +1992,10 @@ class CampMagicRules
 {
   public:
     virtual ~CampMagicRules() = default;
+    [[nodiscard]] virtual int friends_bonus(const CharacterSheet &, const VitalState &) const
+    {
+        return 0;
+    }
     [[nodiscard]] virtual std::vector<CampAction> camp_actions(const CharacterSheet &,
                                                                const VitalState &) const = 0;
     // Uses one of camp_actions() on the target. A character acting on itself

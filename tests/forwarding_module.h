@@ -678,6 +678,10 @@ class ForwardingModule : public rules::RulesModule, public rules::RestResourceRu
         rules_->use_original_party_scroll(user, user_state, party, scroll, action, random_state);
     }
 
+    int friends_bonus(const rules::CharacterSheet &sheet, const rules::VitalState &state) const override
+    {
+        return rules_->friends_bonus(sheet, state);
+    }
     rules::CampSpellOutcome camp_spell_outcome(const rules::CharacterSheet &caster,
                                                std::string_view action) const override
     {
