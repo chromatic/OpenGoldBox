@@ -70,8 +70,8 @@ MemberId bring_into_sequel(CampaignParty &party, const PartyMember &member,
                           std::optional<CampaignParty::BroughtMoney> money,
                           ConvertedItems converted)
     {
-        return npc ? party.bring_npc_across(member, from_game, convert, converted)
-                   : party.bring_across(member, convert, money, converted);
+        return npc ? party.bring_npc_across(member, from_game, convert, converted, arrival.roster)
+                   : party.bring_across(member, convert, money, converted, arrival.roster);
     };
     // The Krynn games let each player character bring a share of every coin.
     const auto all_money = [&]() -> std::optional<CampaignParty::BroughtMoney>

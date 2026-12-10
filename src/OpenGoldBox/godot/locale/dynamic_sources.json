@@ -2088,5 +2088,6 @@
   "The jewelry is valued at {value} gp.",
   "Sell for {platinum} pp",
   "Sold for {platinum} pp.",
-  "{name} keeps it."
+  "{name} keeps it.",
+  "Too many rangers in party."
 ]

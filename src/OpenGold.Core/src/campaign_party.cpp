@@ -773,7 +773,27 @@ void CampaignParty::join(MemberId id, bool npc)
                                     : "All six PC positions are occupied");
 }
 
+void CampaignParty::require_party_admission(const rules::CharacterSheet &candidate) const
+{
+    std::array<const rules::CharacterSheet *, 8> occupied{};
+    std::ranges::transform(state_.slots, occupied.begin(),
+                           [&](MemberId id)
+                           {
+                               return id ? &member(id).character.sheet() : nullptr;
+                           });
+    if (original::ranger_party_full(candidate, occupied))
+    {
+        throw std::runtime_error("Too many rangers in party.");
+    }
+}
+
 MemberId CampaignParty::add_pc(Character character, std::optional<rules::VitalState> saved)
+{
+    require_party_admission(character.sheet());
+    return insert_pc(std::move(character), std::move(saved));
+}
+
+MemberId CampaignParty::insert_pc(Character character, std::optional<rules::VitalState> saved)
 {
     editable();
     if (state_.roster.size() >= 128)
@@ -815,9 +835,9 @@ MemberId CampaignParty::add_pc(Character character, std::optional<rules::VitalSt
 
 MemberId CampaignParty::bring_across(const PartyMember &from, const ItemConversion &convert_item,
                                      std::optional<BroughtMoney> own_money,
-                                     ConvertedItems converted)
+                                     ConvertedItems converted, TransferRoster roster)
 {
-    const auto id = take_in(from, convert_item, converted, {});
+    const auto id = take_in(from, convert_item, converted, {}, roster);
     if (own_money)
     {
         add_coins(Coin::platinum, own_money->platinum);
@@ -838,7 +858,7 @@ MemberId CampaignParty::bring_across(const PartyMember &from, const ItemConversi
 
 MemberId CampaignParty::bring_npc_across(const PartyMember &from, std::string_view from_game,
                                          const ItemConversion &convert_item,
-                                         ConvertedItems converted)
+                                         ConvertedItems converted, TransferRoster roster)
 {
     if (from.npc_source.empty())
     {
@@ -849,11 +869,12 @@ MemberId CampaignParty::bring_npc_across(const PartyMember &from, std::string_vi
     {
         throw std::runtime_error("This NPC is already with the party");
     }
-    return take_in(from, convert_item, converted, std::move(source));
+    return take_in(from, convert_item, converted, std::move(source), roster);
 }
 
 MemberId CampaignParty::take_in(const PartyMember &from, const ItemConversion &convert_item,
-                                ConvertedItems converted, std::string npc_source)
+                                ConvertedItems converted, std::string npc_source,
+                                TransferRoster roster)
 {
     const auto draft = character_rules()->imported_draft(from.character.sheet(), from.experience);
     if (!draft)
@@ -871,7 +892,11 @@ MemberId CampaignParty::take_in(const PartyMember &from, const ItemConversion &c
         converted_character.sheet().original
             ? static_cast<unsigned>(converted_character.sheet().original->experience)
             : 0U;
-    const auto id = npc_source.empty() ? add_pc(std::move(converted_character))
+    if (roster == TransferRoster::individual)
+    {
+        require_party_admission(converted_character.sheet());
+    }
+    const auto id = npc_source.empty() ? insert_pc(std::move(converted_character), {})
                                        : recruit(std::move(npc_source),
                                                  std::move(converted_character), from.morale);
     // An NPC joins with its own experience, which recruiting leaves out.
@@ -965,7 +990,7 @@ MemberId CampaignParty::recruit(std::string source, Character converted, unsigne
         const auto id = found->id;
         if (std::ranges::find(state_.slots, id) == state_.slots.end())
         {
-            rejoin(id);
+            join(id, true); // Scripted recruitment bypasses the Add Character menu.
         }
         return id;
     }
@@ -1199,7 +1224,9 @@ void CampaignParty::end_combat() noexcept
 void CampaignParty::rejoin(MemberId id)
 {
     editable();
-    join(id, !member(id).npc_source.empty());
+    const auto &joining = member(id);
+    require_party_admission(joining.character.sheet());
+    join(id, !joining.npc_source.empty());
 }
 
 void CampaignParty::rename(MemberId id, std::string name)

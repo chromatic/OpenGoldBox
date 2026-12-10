@@ -2480,12 +2480,12 @@ msgstr "Lancer un sort ou utiliser une capacité en dehors du combat."
 msgid "Cast spell"
 msgstr "Lancer le sort"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:3998 src/OpenGold.Rules.Original/src/rules_module.cpp:4022 src/OpenGold.Rules.Original/src/rules_module.cpp:4034 src/OpenGold.Rules.Original/src/rules_module.cpp:4333 src/OpenGoldBox/combat_view.cpp:107
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4021 src/OpenGold.Rules.Original/src/rules_module.cpp:4045 src/OpenGold.Rules.Original/src/rules_module.cpp:4057 src/OpenGold.Rules.Original/src/rules_module.cpp:4355 src/OpenGoldBox/combat_view.cpp:107
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Cast {spell}"
 msgstr "Lancer {spell}"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4011
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4034
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Cast {spell} ({choice})"
 msgstr "Lancer {spell} ({choice})"
@@ -3277,7 +3277,7 @@ msgstr "Gourdin"
 msgid "Cold"
 msgstr "Froid"
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:2118 src/OpenGold.Rules.Original/src/rules_module.cpp:4008
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:2118 src/OpenGold.Rules.Original/src/rules_module.cpp:4031
 msgid "Cold flames"
 msgstr "Flammes froides"
 
@@ -3738,7 +3738,7 @@ msgstr "Soins (Initié à la magie)"
 msgid "Cure Wounds (level 2 slot)"
 msgstr "Soins (emplacement de niveau 2)"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:3990
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4013
 msgid "Cure disease"
 msgstr "Guérir une maladie"
 
@@ -5389,7 +5389,7 @@ msgstr "Trait de feu"
 msgid "Fire Knife Hideout"
 msgstr "Repaire des Couteaux de feu"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4012 src/OpenGold.Rules.Original/src/spells.cpp:142 src/OpenGold.Rules.Srd5/src/effect_labels.h:287 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4035 src/OpenGold.Rules.Original/src/spells.cpp:142 src/OpenGold.Rules.Srd5/src/effect_labels.h:287 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Fire Shield"
 msgstr "Bouclier de feu"
 
@@ -6646,7 +6646,7 @@ msgstr "Destructeur de hordes"
 msgid "Hosttower of the Arcane"
 msgstr "Tour des Arcanes"
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:2118 src/OpenGold.Rules.Original/src/rules_module.cpp:4008
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:2118 src/OpenGold.Rules.Original/src/rules_module.cpp:4031
 msgid "Hot flames"
 msgstr "Flammes chaudes"
 
@@ -7420,7 +7420,7 @@ msgstr "Imposition des mains : guérir l’empoisonnement"
 msgid "Lay On Hands: cure Poisoned (5)"
 msgstr "Imposition des mains : guérir l’empoisonnement (5)"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:3986
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4009
 msgid "Lay on hands"
 msgstr "Imposition des mains"
 
@@ -10494,7 +10494,7 @@ msgstr "Le sort Rappel à la vie peut le ramener dans les dix jours suivant sa m
 msgid "Raise Dead cannot bring back {name}, who has been dead too long or is dust."
 msgstr "Rappel à la vie ne peut pas ramener {name} : la mort remonte à trop longtemps ou le corps est réduit en poussière."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:3791
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:3814
 msgid "Raise Dead cannot bring this member back"
 msgstr "Le sort Rappel à la vie ne peut pas ramener ce membre"
 
@@ -11047,7 +11047,7 @@ msgstr "Remplacer un sort mineur"
 msgid "Replace party"
 msgstr "Remplacer le groupe"
 
-#: src/OpenGoldBox/earlier_game_dialog.cpp:672
+#: src/OpenGoldBox/earlier_game_dialog.cpp:674
 msgid "Replace the assembled party with this DOS party?"
 msgstr "Remplacer le groupe actuel par ce groupe DOS ?"
 
@@ -12829,7 +12829,7 @@ msgstr "Esprits gardiens"
 msgid "Spirit guardians flit around {name}."
 msgstr "Les esprits gardiens voltigent autour de {name}."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:3331 src/OpenGold.Rules.Original/src/rules_module.cpp:4443 src/OpenGold.Rules.Original/src/spells.cpp:47
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:3331 src/OpenGold.Rules.Original/src/rules_module.cpp:4465 src/OpenGold.Rules.Original/src/spells.cpp:47
 msgid "Spiritual Hammer"
 msgstr "Marteau spirituel"
 
@@ -13360,11 +13360,11 @@ msgstr "Merci pour votre généreuse offrande."
 msgid "That attempt did not succeed."
 msgstr "Cet essai n’a pas abouti."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4079
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4102
 msgid "That cannot be done now"
 msgstr "Cela ne peut pas être fait maintenant"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4192
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4214
 msgid "That cannot be used now"
 msgstr "Cela ne peut pas être utilisé maintenant"
 
@@ -13384,7 +13384,7 @@ msgstr "Cet objet n’est pas un Manuel de santé physique"
 msgid "That potion works only in combat"
 msgstr "Cette potion ne fonctionne qu’en combat"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:3773 src/OpenGold.Rules.Original/src/rules_module.cpp:4052 src/OpenGold.Rules.Original/src/rules_module.cpp:4119 src/OpenGold.Rules.Original/src/rules_module.cpp:4289 src/OpenGold.Rules.Original/src/rules_module.cpp:4635
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:3796 src/OpenGold.Rules.Original/src/rules_module.cpp:4075 src/OpenGold.Rules.Original/src/rules_module.cpp:4141 src/OpenGold.Rules.Original/src/rules_module.cpp:4311 src/OpenGold.Rules.Original/src/rules_module.cpp:4657
 msgid "That spell cannot be cast now"
 msgstr "Ce sort ne peut pas être lancé maintenant"
 
@@ -13400,7 +13400,7 @@ msgstr "Ce sort ne peut pas être appris"
 msgid "That spell cannot be memorized"
 msgstr "Ce sort ne peut pas être mémorisé"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4350 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4372 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "That spell cannot be read from the scroll now"
 msgstr "Ce sort ne peut pas être lu sur le parchemin maintenant"
 
@@ -13416,11 +13416,11 @@ msgstr "Ce sort ne peut pas être écrit sur un parchemin"
 msgid "That spell is not on a scroll"
 msgstr "Ce sort n’est pas sur un parchemin"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4380
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4402
 msgid "That spell is read on one member"
 msgstr "Ce sort s’applique à un seul membre du groupe"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4365
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4387
 msgid "That spell is read on the party"
 msgstr "Ce sort s’applique au groupe."
 
@@ -13610,7 +13610,7 @@ msgstr "Le nuage s’élargit."
 msgid "The creature that hit it this turn attacks it with Disadvantage."
 msgstr "La créature qui l’a touché ce tour-ci a le désavantage lorsqu’elle l’attaque de nouveau."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:3797
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:3820
 msgid "The dead cannot be healed"
 msgstr "Les morts ne peuvent pas être guéris"
 
@@ -13963,7 +13963,7 @@ msgstr "L’équipe se repose une journée."
 msgid "The team's ship: its systems as they are now and whole."
 msgstr "Vaisseau de l’équipe : état actuel et capacité maximale de chaque système."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:3484
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:3506
 msgid "The temple cannot help with that"
 msgstr "Le temple ne peut rien faire dans ce cas"
 
@@ -14335,6 +14335,10 @@ msgstr "Pour choisir une classe, vos caractéristiques doivent atteindre les val
 #: src/OpenGoldBox/rolf_tour_view.cpp:2476
 msgid "Too heavy to carry"
 msgstr "Trop lourd à porter"
+
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+msgid "Too many rangers in party."
+msgstr "Le groupe compte déjà trois rôdeurs."
 
 #: src/OpenGold.Rules.Original/src/rules_module.cpp:1448
 msgid "Too many spells of that level"

@@ -108,6 +108,11 @@ The user decided these on 2026-11-11 and 2026-11-12:
 `coab`), chosen by the game: the rules' identity names it, so a sheet, a fight
 and a save each know which tables they use.
 
+- **Party admission:** Curse, Secret, Pools of Darkness, Gateway, Treasures,
+  the three Krynn titles and Unlimited Adventures allow three active rangers.
+  Add Character counts positive ranger levels on PCs, multiclass characters
+  and companions. Removing a ranger frees a place. The DOS party loader and
+  scripted companion recruitment bypass this menu check.
 - **Classes:** humans may be paladins and rangers, half-elves rangers and
   cleric/rangers; a ranger is good, a paladin lawful good.
 - **Creation:** each ability is the best of six 3d6+1; each class's first Hit

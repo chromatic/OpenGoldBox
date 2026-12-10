@@ -803,6 +803,30 @@ bool prime_scores_reach(Profession profession, const rules::CharacterSheet &shee
 }
 } // namespace
 
+bool ranger_party_full(const rules::CharacterSheet &candidate,
+                       std::span<const rules::CharacterSheet *const> active)
+{
+    const auto ranger = [](const rules::CharacterSheet &sheet)
+    {
+        return sheet.original &&
+               sheet.original->class_levels[static_cast<std::size_t>(ClassSlot::ranger)] > 0;
+    };
+    if (!ranger(candidate))
+    {
+        return false;
+    }
+    const auto game = game_of(candidate.identity);
+    if (game == GoldBoxGame::pool_of_radiance || is_buck_rogers(game))
+    {
+        return false;
+    }
+    return std::ranges::count_if(active,
+                                 [&](const auto *sheet)
+                                 {
+                                     return sheet && ranger(*sheet);
+                                 }) >= 3;
+}
+
 bool changes_class(const rules::CharacterSheet &sheet)
 {
     const auto game = game_of(sheet.identity);
