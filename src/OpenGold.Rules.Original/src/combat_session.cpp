@@ -3762,22 +3762,19 @@ bool Session::scroll_in_use(const Fighter &reader) const
     return item != items.end() && item->scroll;
 }
 
-// Whether a scroll's spell goes off for its reader (viewchar.pas, UseItem):
-// always for a magic-user or cleric, now or before a change of class; for a
-// thief above level 9 three times in four; never for anyone else.
+// A checkpoint or hand-authored encounter can have only a combat profile.
 bool Session::reads_scroll(const Fighter &reader)
 {
-    const auto &levels = reader.numbers.class_levels;
-    const auto earlier =
-        reader.record ? reader.record->levels_before_class_change : por::ClassLevels{};
-    const bool caster = levels[static_cast<std::size_t>(ClassSlot::magic_user)] > 0 ||
-                        levels[static_cast<std::size_t>(ClassSlot::cleric)] > 0 ||
-                        earlier.mage > 0 || earlier.cleric > 0;
-    if (game_of(identity_) == GoldBoxGame::pool_of_radiance || caster)
+    const auto chance = [&]
     {
-        return true;
-    }
-    return levels[static_cast<std::size_t>(ClassSlot::thief)] > 9 && roll(100) <= 75;
+        if (reader.record)
+            return scroll_read_chance(*reader.record);
+        por::CharacterRecord profile;
+        profile.game = game_of(identity_);
+        profile.levels = record_levels(reader.numbers.class_levels);
+        return scroll_read_chance(profile);
+    }();
+    return chance == 100 || (chance && roll(100) <= static_cast<int>(chance));
 }
 
 // What using an item spends (viewchar.pas, UseItem): a scroll the spell read,

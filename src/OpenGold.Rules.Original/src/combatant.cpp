@@ -2600,6 +2600,118 @@ std::optional<por::CharacterRecord> decode_fight_record(std::string_view data)
     return r;
 }
 
+por::ClassLevels record_levels(const ClassLevels &levels) noexcept
+{
+    const auto level = [&levels](ClassSlot slot)
+    {
+        return static_cast<std::uint8_t>(level_in(levels, slot));
+    };
+    return {level(ClassSlot::cleric),  level(ClassSlot::druid),  level(ClassSlot::fighter),
+            level(ClassSlot::paladin), level(ClassSlot::ranger), level(ClassSlot::magic_user),
+            level(ClassSlot::thief),   level(ClassSlot::monk)};
+}
+
+namespace
+{
+auto native_first_class(const por::ClassLevels &levels, GoldBoxGame game)
+{
+    // CKIT stores its knight in slot 1 (the normalized monk column).
+    const std::array slots{
+        levels.cleric,  game == GoldBoxGame::unlimited_adventures ? levels.monk : levels.druid,
+        levels.fighter, levels.paladin,
+        levels.ranger,  levels.mage,
+        levels.thief};
+    const auto first = std::ranges::find_if(slots,
+                                            [](auto value)
+                                            {
+                                                return value != 0;
+                                            });
+    return std::pair{first - slots.begin(), first == slots.end() ? 0 : int(*first)};
+}
+
+por::ClassLevels scroll_menu_levels(const por::CharacterRecord &reader) noexcept
+{
+    const auto &now = reader.levels;
+    const auto game = reader.game;
+    if ((game != GoldBoxGame::gateway_to_the_savage_frontier &&
+         game != GoldBoxGame::unlimited_adventures &&
+         game != GoldBoxGame::secret_of_the_silver_blades &&
+         game != GoldBoxGame::treasures_of_the_savage_frontier &&
+         game != GoldBoxGame::pools_of_darkness) ||
+        combat_race(reader) != human_race ||
+        native_first_class(now, game).second <= reader.level_at_class_change)
+        return now;
+    const auto &old = reader.levels_before_class_change;
+    return {std::max(now.cleric, old.cleric),   std::max(now.druid, old.druid),
+            std::max(now.fighter, old.fighter), std::max(now.paladin, old.paladin),
+            std::max(now.ranger, old.ranger),   std::max(now.mage, old.mage),
+            std::max(now.thief, old.thief),     std::max(now.monk, old.monk)};
+}
+
+} // namespace
+
+bool scroll_cleric(const por::CharacterRecord &reader) noexcept
+{
+    // These three AddScrollSpells procedures compare the old clerical level itself
+    // with the threshold. Gateway and later engines ask their effective class level.
+    if (reader.game == GoldBoxGame::curse_of_the_azure_bonds ||
+        reader.game == GoldBoxGame::secret_of_the_silver_blades ||
+        reader.game == GoldBoxGame::champions_of_krynn)
+        return reader.levels.cleric ||
+               reader.levels_before_class_change.cleric > reader.level_at_class_change;
+    return scroll_menu_levels(reader).cleric > 0;
+}
+
+bool scroll_entry_usable(const por::CharacterRecord &reader, const Spell &known,
+                         bool armored_in_combat) noexcept
+{
+    const auto game = reader.game;
+    const bool secret = game == GoldBoxGame::secret_of_the_silver_blades;
+    const bool queen = game == GoldBoxGame::dark_queen_of_krynn;
+    if (!secret && !queen && game != GoldBoxGame::unlimited_adventures)
+        return true;
+    const auto levels = scroll_menu_levels(reader);
+    const auto &scores = reader.current_abilities;
+    switch (known.caster_class)
+    {
+    case SpellClass::cleric:
+        return scores.wisdom > 8 &&
+               (levels.cleric || levels.paladin > 8 || (queen && levels.monk > 5));
+    case SpellClass::druid:
+        return scores.wisdom > 8 && levels.ranger > (secret ? 6 : queen ? 7 : 0);
+    case SpellClass::magic_user:
+        return scores.intelligence > 8 &&
+               ((levels.mage && !(armored_in_combat && combat_race(reader) == human_race)) ||
+                levels.ranger > 8 || levels.thief > 10);
+    default:
+        return false;
+    }
+}
+
+unsigned scroll_read_chance(const por::CharacterRecord &reader) noexcept
+{
+    const auto game = reader.game;
+    if (game == GoldBoxGame::pool_of_radiance)
+        return 100;
+    auto levels = reader.levels;
+    if (game == GoldBoxGame::curse_of_the_azure_bonds ||
+        game == GoldBoxGame::secret_of_the_silver_blades ||
+        game == GoldBoxGame::gateway_to_the_savage_frontier ||
+        game == GoldBoxGame::champions_of_krynn)
+    {
+        // FirstEarlierClass looks only at humans, even before requalification.
+        if (combat_race(reader) == human_race)
+        {
+            const auto earlier = native_first_class(reader.levels_before_class_change, game).first;
+            if (earlier == 0 || earlier == 5)
+                return 100;
+        }
+    }
+    else
+        levels = scroll_menu_levels(reader);
+    return levels.cleric || levels.mage ? 100U : levels.thief > 9 ? 75U : 0U;
+}
+
 por::ClassLevels active_earlier_levels(const por::CharacterRecord &record)
 {
     return earlier_class_active(record) ? record.levels_before_class_change : por::ClassLevels{};

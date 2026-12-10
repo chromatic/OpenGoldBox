@@ -1449,6 +1449,53 @@ void curse_scrolls_need_a_caster()
     }
 }
 
+void native_scrolls_after_class_changes()
+{
+    for (const auto game :
+         {GoldBoxGame::curse_of_the_azure_bonds, GoldBoxGame::secret_of_the_silver_blades,
+          GoldBoxGame::gateway_to_the_savage_frontier, GoldBoxGame::champions_of_krynn,
+          GoldBoxGame::pools_of_darkness, GoldBoxGame::treasures_of_the_savage_frontier,
+          GoldBoxGame::unlimited_adventures, GoldBoxGame::death_knights_of_krynn,
+          GoldBoxGame::dark_queen_of_krynn})
+    {
+        for (const bool past_threshold : {false, true})
+        {
+            por::CharacterRecord native;
+            native.game = game;
+            native.race = static_cast<std::uint8_t>(krynn_game(game) ? 6 : 7);
+            native.level_at_class_change = 8;
+            native.levels.fighter = past_threshold ? 9 : 8;
+            native.levels_before_class_change.mage = 8;
+            auto reader = creature(50);
+            reader.items = {{0, true, true, 11, true, {15, 0, 0}, 0, 1}};
+            auto fight = arrange({{"Reader", rules::Side::party, {3, 3}, reader},
+                                  {"Kobold", rules::Side::opposition, {6, 3}, creature(50)}},
+                                 67, {}, 100, game, false, false,
+                                 [&](rules::Encounter &encounter)
+                                 {
+                                     encounter.participants.front().character_record =
+                                         original::encode_fight_record(native);
+                                 });
+            until_turn_of(*fight.session, "Reader");
+            auto replay = fight.module->restore(fight.session->save());
+            const auto use = use_command(*fight.session, 0, 15);
+            check(
+                use && fight.session->submit(*use) && replay->submit(*use) &&
+                    fight.session->save() == replay->save(),
+                "A real original combat scroll reads the same class history before and after reloading");
+            const bool krynn_current = game == GoldBoxGame::dark_queen_of_krynn ||
+                                       game == GoldBoxGame::death_knights_of_krynn;
+            const bool effective = game == GoldBoxGame::pools_of_darkness ||
+                                   game == GoldBoxGame::unlimited_adventures ||
+                                   game == GoldBoxGame::treasures_of_the_savage_frontier;
+            const bool expected = !krynn_current && (!effective || past_threshold);
+            check(
+                (logged(*fight.session, "{name} oops!") == 0) == expected,
+                "The native combat class-change rule accepts exactly the eligible former casters");
+        }
+    }
+}
+
 // A member of the party's side may strike its own side, which the original
 // asks first ("Attack Ally", cbtacts.pas CheckAttackAlly). Yes tells the
 // scripts the party attacked its own (Snapshot::allies_attacked, the cell
@@ -13095,6 +13142,7 @@ int main()
         curse_defender_turns_only_for_its_first_attacker();
         curse_armor_keeps_magic_user_spells_back();
         curse_scrolls_need_a_caster();
+        native_scrolls_after_class_changes();
         the_party_may_continue_the_battle();
         a_member_may_attack_an_ally();
         a_fighter_sweeps_level_0_enemies();
