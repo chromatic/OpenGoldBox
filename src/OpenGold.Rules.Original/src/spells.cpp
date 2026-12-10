@@ -683,7 +683,9 @@ const Spell *spell(int number) noexcept
     return nullptr;
 }
 
-const Spell *spell(int number, GoldBoxGame game) noexcept
+namespace
+{
+const Spell *title_spell(int number, GoldBoxGame game) noexcept
 {
     if (number == 290 && (game == GoldBoxGame::pools_of_darkness ||
                           game == GoldBoxGame::treasures_of_the_savage_frontier ||
@@ -935,6 +937,72 @@ const Spell *spell(int number, GoldBoxGame game) noexcept
         return &party_prayer;
     }
     return spell(number);
+}
+
+// AI priorities in native spell-ID order (each campaign's gdconsts.pas).
+// Curse and Gateway have the same 100 priority bytes.
+constexpr std::array<unsigned char, 100> curse_priorities{
+    1, 3, 1, 2, 0, 1, 1, 0, 2, 4, 0, 0, 0, 0, 4, 1, 1, 0, 2, 2, 2, 0, 6, 1, 4,
+    0, 0, 1, 1, 2, 0, 3, 2, 5, 0, 2, 0, 3, 0, 4, 3, 5, 0, 5, 2, 2, 7, 3, 6, 1,
+    6, 1, 2, 3, 4, 0, 3, 1, 1, 7, 7, 1, 2, 7, 6, 5, 0, 6, 2, 4, 2, 6, 3, 6, 1,
+    7, 1, 3, 4, 1, 6, 7, 0, 6, 8, 4, 7, 5, 0, 0, 5, 6, 6, 7, 1, 1, 1, 1, 1, 4,
+};
+constexpr std::array<unsigned char, 117> secret_priorities{
+    1, 1, 0, 1, 0, 1, 1, 0, 2, 5, 0, 0, 0, 0, 5, 1, 1, 0, 2, 2, 4, 0, 7, 0, 2, 0, 0, 1, 1, 2,
+    0, 3, 1, 4, 0, 2, 0, 3, 0, 4, 1, 5, 0, 2, 4, 1, 7, 5, 6, 1, 7, 1, 2, 3, 4, 0, 3, 0, 2, 7,
+    6, 0, 0, 7, 5, 3, 0, 6, 1, 4, 2, 4, 5, 6, 0, 7, 1, 1, 1, 1, 6, 7, 0, 6, 7, 4, 7, 6, 0, 0,
+    5, 6, 5, 7, 1, 5, 1, 2, 1, 4, 1, 2, 1, 0, 1, 4, 3, 0, 3, 3, 8, 3, 2, 7, 9, 3, 3,
+};
+constexpr std::array<unsigned char, 107> champions_priorities{
+    1, 1, 0, 1, 0, 1, 1, 0, 2, 5, 0, 0, 0, 0, 5, 1, 1, 0, 2, 2, 4, 0, 7, 0, 2, 0, 0,
+    1, 1, 2, 0, 3, 1, 4, 0, 2, 0, 3, 0, 4, 1, 5, 0, 2, 4, 1, 7, 5, 6, 1, 7, 1, 2, 3,
+    4, 0, 3, 0, 2, 7, 6, 0, 0, 7, 5, 3, 0, 6, 1, 4, 2, 4, 0, 6, 0, 7, 1, 1, 1, 1, 6,
+    7, 0, 6, 7, 4, 7, 6, 0, 0, 5, 6, 5, 7, 1, 1, 1, 1, 1, 4, 1, 2, 1, 0, 1, 4, 3,
+};
+
+template <GoldBoxGame Game, const auto &Priorities> const Spell *weighted_spell(int number) noexcept
+{
+    static const auto rows = []
+    {
+        std::array<Spell, Priorities.size()> weighted{};
+        for (std::size_t index = 0; index < weighted.size(); ++index)
+        {
+            const int canonical = canonical_spell(static_cast<int>(index + 1), Game);
+            if (const auto *base = title_spell(canonical, Game))
+            {
+                weighted[index] = *base;
+                weighted[index].ai_priority = Priorities[index];
+            }
+        }
+        return weighted;
+    }();
+    const int native = native_spell(number, Game);
+    if (native > 0 && native <= static_cast<int>(rows.size()) &&
+        canonical_spell(native, Game) == number)
+    {
+        const auto &row = rows[static_cast<std::size_t>(native - 1)];
+        return row.name.empty() ? nullptr : &row;
+    }
+    return title_spell(number, Game);
+}
+} // namespace
+
+const Spell *spell(int number, GoldBoxGame game) noexcept
+{
+    using G = GoldBoxGame;
+    switch (game)
+    {
+    case G::curse_of_the_azure_bonds:
+        return weighted_spell<G::curse_of_the_azure_bonds, curse_priorities>(number);
+    case G::gateway_to_the_savage_frontier:
+        return weighted_spell<G::gateway_to_the_savage_frontier, curse_priorities>(number);
+    case G::secret_of_the_silver_blades:
+        return weighted_spell<G::secret_of_the_silver_blades, secret_priorities>(number);
+    case G::champions_of_krynn:
+        return weighted_spell<G::champions_of_krynn, champions_priorities>(number);
+    default:
+        return title_spell(number, game);
+    }
 }
 
 } // namespace opengold::original
