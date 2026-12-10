@@ -3403,6 +3403,89 @@ void sleep_takes_the_weak()
     check(view_of(state, "Ogre").status.empty(), "A level-6 ogre does not");
 }
 
+// SpellSleep / spell_sleep process the ordered list once, before resistance.
+void sleep_follows_the_native_budget_and_target_order()
+{
+    for (const auto game : gold_box_games)
+    {
+        if (is_buck_rogers(game))
+            continue;
+        for (const bool two_fours : {false, true})
+        {
+            std::set<int> covered;
+            for (unsigned seed = 1; seed <= 100 && covered.size() < 4; ++seed)
+            {
+                auto first = creature(50, two_fours ? 4 : 5);
+                first.race = 0;
+                auto nonmonster = creature(50, 5);
+                nonmonster.race = 7;
+                auto animated = creature(50, 4);
+                animated.effects.push_back({32, 255, 1, false});
+                auto asleep = creature(50, 4);
+                asleep.effects.push_back({53, 255, 1, false});
+                auto fight =
+                    arrange({{"Mage",
+                              rules::Side::party,
+                              {0, 3},
+                              caster(original::ClassSlot::magic_user, 5, {21})},
+                             {"West", rules::Side::opposition, {3, 3}, creature(50, 1)},
+                             {"North", rules::Side::party, {4, 2}, creature(50, two_fours ? 4 : 1)},
+                             {"Center", rules::Side::opposition, {4, 3}, first},
+                             {"Humanoid", rules::Side::opposition, {4, 4}, nonmonster},
+                             {"Animated", rules::Side::opposition, {5, 2}, animated},
+                             {"Already asleep", rules::Side::opposition, {5, 4}, asleep},
+                             {"Outside", rules::Side::opposition, {6, 3}, creature(50, 1)}},
+                            seed, {}, 100, game);
+                auto &session = *fight.session;
+                until_turn_of(session, "Mage");
+                check(session.submit(*cast_command(session, 21)), "The mage starts Sleep");
+                const auto aim = aim_at_cell(session, {4, 3});
+                check(aim.has_value(), "Sleep can be aimed at a square");
+                auto restored = fight.module->restore(session.save());
+                std::vector<RolledDie> rolls;
+                {
+                    DiceTally tally(rolls);
+                    check(session.submit(*aim), "The aimed Sleep resolves");
+                }
+                check(restored->submit(*aim) && restored->save() == session.save(),
+                      "A restored Sleep spends the same budget and resumes with the same dice");
+                check(rolls.size() >= 4, "Sleep rolls four dice");
+                int pool = 0;
+                for (unsigned i = 0; i < 4; ++i)
+                {
+                    check(rolls[i].sides == 4, "The Sleep budget is 4d4");
+                    pool += rolls[i].result;
+                }
+                if (pool >= 9 && pool <= 12)
+                    covered.insert(pool);
+                const auto state = session.snapshot();
+                const auto slept = [&](std::string_view name)
+                {
+                    return view_of(state, name).status == "helpless";
+                };
+                int left = pool;
+                const auto takes = [&](int cost)
+                {
+                    if (left < cost)
+                        return false;
+                    left -= cost;
+                    return true;
+                };
+                check(slept("Center") == takes(two_fours ? 6 : 10),
+                      "Nearest 4-HD or monster 5-HD takes its native cost");
+                check(slept("North") == takes(two_fours ? 6 : 1), "North ally wins the facing tie");
+                check(slept("West") == takes(1),
+                      "West follows north even when earlier in the roster");
+                check(!slept("Humanoid") && !slept("Outside") && slept("Already asleep") &&
+                          !slept("Animated"),
+                      "5-HD nonmonsters, out-of-range and animated targets stay unaffected");
+            }
+            check(covered.size() == 4,
+                  "Sleep exercises budgets nine through twelve in every title");
+        }
+    }
+}
+
 // Charm Person takes a creature over unless it saves (magic.pas, the charm).
 void charm_person_turns_a_foe()
 {
@@ -12529,6 +12612,7 @@ int main()
         a_blast_waits();
         write_view_fixture();
         sleep_takes_the_weak();
+        sleep_follows_the_native_budget_and_target_order();
         charm_person_turns_a_foe();
         friends_stays_prepared_in_combat();
         treasures_charm_person_frees_the_charmed();
