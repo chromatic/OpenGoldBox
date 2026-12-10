@@ -2837,7 +2837,7 @@ msgstr ""
 msgid "Choose a class. Classes in gray are not open to your race."
 msgstr ""
 
-#: src/OpenGoldBox/application_settings.cpp:1006
+#: src/OpenGoldBox/application_settings.cpp:1007
 msgid "Choose a design's folder: its name ends in .DSN."
 msgstr ""
 
@@ -2949,7 +2949,7 @@ msgstr ""
 msgid "Choose the folder of the design to play, which the construction kit names NAME.DSN."
 msgstr ""
 
-#: src/OpenGoldBox/application_settings.cpp:978
+#: src/OpenGoldBox/application_settings.cpp:979
 msgid "Choose the folder that holds this game's files."
 msgstr ""
 

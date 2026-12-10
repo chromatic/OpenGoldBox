@@ -2837,7 +2837,7 @@ msgstr "Choose a character to bring into the party."
 msgid "Choose a class. Classes in gray are not open to your race."
 msgstr "Choose a class. Classes in gray are not open to your race."
 
-#: src/OpenGoldBox/application_settings.cpp:1006
+#: src/OpenGoldBox/application_settings.cpp:1007
 msgid "Choose a design's folder: its name ends in .DSN."
 msgstr "Choose a design's folder: its name ends in .DSN."
 
@@ -2949,7 +2949,7 @@ msgstr "Choose the folder containing START.EXE and the original DAX game files."
 msgid "Choose the folder of the design to play, which the construction kit names NAME.DSN."
 msgstr "Choose the folder of the design to play, which the construction kit names NAME.DSN."
 
-#: src/OpenGoldBox/application_settings.cpp:978
+#: src/OpenGoldBox/application_settings.cpp:979
 msgid "Choose the folder that holds this game's files."
 msgstr "Choose the folder that holds this game's files."
 

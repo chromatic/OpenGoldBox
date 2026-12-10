@@ -12,6 +12,7 @@
 #include <godot_cpp/classes/texture2d.hpp>
 #include <algorithm>
 #include <cstdint>
+#include <map>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -27,6 +28,25 @@ namespace presentation
 namespace decoded_cache
 {
 constexpr std::uint64_t header_bytes = 20;
+
+// A file's SHA-256, worked out once in a process: the engine reads it 1 KB at a
+// time, and the same picture is loaded again by every screen that shows it. Not
+// kept for a file that cannot be read, so it is tried again next time.
+[[nodiscard]] inline godot::String file_sha256(const godot::String &path)
+{
+    static std::map<std::string, godot::String> hashes;
+    const std::string key = path.utf8().get_data();
+    if (const auto found = hashes.find(key); found != hashes.end())
+    {
+        return found->second;
+    }
+    const auto hash = godot::FileAccess::get_sha256(path);
+    if (!hash.is_empty())
+    {
+        hashes.emplace(key, hash);
+    }
+    return hash;
+}
 
 [[nodiscard]] inline godot::Ref<godot::Image> read(const godot::String &cache_file)
 {
@@ -79,7 +99,7 @@ inline void write(const godot::String &cache_file, const godot::Ref<godot::Image
     {
         return godot::Image::load_from_file(path);
     }
-    const auto hash = godot::FileAccess::get_sha256(path);
+    const auto hash = decoded_cache::file_sha256(path);
     if (hash.is_empty())
     {
         return godot::Image::load_from_file(path);
@@ -153,7 +173,7 @@ read_additional_portrait_head(const opengold::por::AdditionalPortraitHead &head)
         godot::String::utf8(("res://bin/portraits/" + std::string(head.filename)).c_str());
     const auto folder =
         godot::OS::get_singleton()->get_environment("OPENGOLD_DECODED_IMAGE_CACHE").strip_edges();
-    const auto hash = folder.is_empty() ? godot::String() : godot::FileAccess::get_sha256(path);
+    const auto hash = folder.is_empty() ? godot::String() : decoded_cache::file_sha256(path);
     if (hash.is_empty())
     {
         return decode_additional_portrait_head(head, path);
