@@ -512,7 +512,7 @@ std::filesystem::path build_test_design(const std::filesystem::path &kit,
     check(wild_template.has_value(), "The kit has its overland template");
     AreaBuilder wilds(*wild_template);
     wilds.name("THE TEST WILDS");
-    wilds.wanderer(2);
+    wilds.wanderer(84);
     wilds.event(1, {1, 0, 0, 0, 0, 0, 0, 100, 2, 1}, {{9, 9}});
     wilds.entry(1, 5, 5, 2);
     const auto forest = wilds.text("THE FOREST IS DARK.");
@@ -1693,10 +1693,10 @@ void the_kits_fights_look_as_the_kit_draws_them(const std::filesystem::path &kit
               std::ranges::all_of(overland->summoning_reserves,
                                   [](const auto &r)
                                   {
-                                      return r.definition == ua::monster_key(2) &&
+                                      return r.definition == ua::monster_key(84) &&
                                              r.footprint.width > 0;
                                   }),
-          "The area's own +106h goblins supply all ten reserves independently of the encounter");
+          "The area's own +106h thugs supply all ten reserves independently of the encounter");
     // Group 4 fights for the party; the distance is the event's, unless a
     // wall ahead cuts it short.
     const auto allied = hall_fight(files, content, 3, 14, MapDirection::north);
@@ -2064,6 +2064,52 @@ void the_kits_fights_end_as_the_kit_ends_them(const std::filesystem::path &kit)
                                                            return number != 0;
                                                        }));
     check(his_items > 0, "The kit's thug carries items");
+    // Keep the actual won encounter and vary a single reserve in the result passed to
+    // postcmbt. The combat-session fixtures exercise the preceding gate and its turn.
+    const auto reserve_spoils = [&](std::optional<opengold::rules::Side> entered)
+    {
+        auto excursion = ua::UaSession::start(files);
+        auto travellers = new_party(content);
+        excursion.campaign_party(travellers);
+        Player{excursion, travellers, content}.play();
+        excursion.place(1, 9, 9, MapDirection::east);
+        excursion.look();
+        const auto encounter = excursion.pending_encounter().value();
+        const auto reserve_id = encounter.summoning_reserves.front().id;
+        const auto members = travellers->state().roster.size();
+        auto result = fight(encounter, travellers, content);
+        check(result.outcome == opengold::rules::Outcome::victory,
+              "The party earns the overland encounter's victory with its reserves still waiting");
+        auto reserve =
+            std::ranges::find(result.combatants, reserve_id, &opengold::rules::CombatantView::id);
+        check(reserve != result.combatants.end() && reserve->status == "waiting",
+              "The reserve is a battle-local native MONST record");
+        if (entered)
+        {
+            reserve->side = *entered;
+            reserve->status = "dead";
+            reserve->hit_points = 0;
+            reserve->fled = false;
+            reserve->conscious = false;
+            reserve->dead = true;
+        }
+        const auto first = travellers->state().slots[0];
+        const auto before_xp = travellers->member(first).experience;
+        const auto before_gear = items_carried(*travellers);
+        check(excursion.resolve_combat(result),
+              "The campaign adjudicates the supplied reserve state");
+        Player{excursion, travellers, content}.play();
+        check(travellers->state().roster.size() == members,
+              "The original roster survives the end of the summoner's fight");
+        return std::pair{travellers->member(first).experience - before_xp,
+                         items_carried(*travellers) - before_gear};
+    };
+    const auto waiting = reserve_spoils(std::nullopt);
+    const auto ally = reserve_spoils(opengold::rules::Side::party);
+    const auto opposing = reserve_spoils(opengold::rules::Side::opposition);
+    check(ally == waiting && opposing.first > waiting.first &&
+              opposing.second == waiting.second + his_items,
+          "Only a defeated enemy reserve pays the native XP and the complete thug inventory");
     const auto collect_after_battle = [&](unsigned y)
     {
         session.place(5, 11, y, MapDirection::east);
