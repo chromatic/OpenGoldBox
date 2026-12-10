@@ -522,7 +522,7 @@ MemberId add_original_saved_character(CampaignParty &party, const OriginalSavedC
     for (const auto &item : saved.creature.equipment)
     {
         const auto before = party.member(id).character.inventory().items().size();
-        party.take_item(id, item);
+        party.take_item(id, item, ItemAcquisition::native_import);
         const auto &now = party.member(id).character.inventory().items();
         if (!item.stored.readied() || now.size() == before)
         {

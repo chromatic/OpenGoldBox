@@ -133,6 +133,79 @@ void a_readied_bag_holds_pools_packed_gear()
           "The bag discounts at most 5,000 units of packed gear");
 }
 
+void acquisitions_respect_the_native_record_cap(GoldBoxGame game, por::RolfTourSession &world,
+                                                const std::shared_ptr<CampaignParty> &owner,
+                                                MemberId id)
+{
+    auto &party = *owner;
+    const auto snapshot = party.checkpoint();
+    por::Equipment item;
+    item.stored.type = 36;
+    item.stored.name_components[2] = 36;
+    item.stored.value = 1;
+    item.stored.weight = 1;
+    item.base = world.resources()->item_templates.at(36);
+    item.stored.write_item_fields();
+    auto arrows = item;
+    arrows.stored.name_components[2] = 22;
+    arrows.stored.stack_size = 10;
+    arrows.stored.write_item_fields();
+    world.campaign_party(owner);
+    party.set_wealth({0, 0, 0, 100, 100, 0, 0});
+    for (unsigned i = 0; i < 14; ++i)
+        party.take_item(id, item);
+    party.take_item(id, arrows);
+    test::TourAccess::offer_shop_stock(world, {item});
+    check(world.buy(world.snapshot().continue_ticket, 0), "The shop supplies the sixteenth record");
+    const auto full = party.checkpoint();
+    const auto items = [&]
+    {
+        return party.member(id).character.inventory().items();
+    };
+    check(items().size() == 16 && !world.buy(world.snapshot().continue_ticket, 0) &&
+              party.state().wealth == full.wealth && items().size() == 16,
+          std::string(game_title(game)) +
+              " rejects a seventeenth separate shop record without charging");
+    test::TourAccess::offer_loot(world, {.items = {item}, .reward_id = "pack:ordinary"});
+    check(!world.take_treasure(world.snapshot().continue_ticket, 0) &&
+              world.treasure_pile().size() == 1,
+          "Full-pack rejection leaves the original item in the treasure pile");
+    party.drop(id, items().front().id);
+    check(world.take_treasure(world.snapshot().continue_ticket, 0) && world.treasure_pile().empty(),
+          "After releasing a slot the same treasure can be collected");
+    party.restore(full);
+    const bool joins = game == GoldBoxGame::pools_of_darkness ||
+                       game == GoldBoxGame::treasures_of_the_savage_frontier ||
+                       game == GoldBoxGame::death_knights_of_krynn ||
+                       game == GoldBoxGame::dark_queen_of_krynn;
+    test::TourAccess::offer_shop_stock(world, {arrows});
+    check(world.buy(world.snapshot().continue_ticket, 0) == joins && items().size() == 16,
+          "Only the later games join an incoming compatible shop stack in a full pack");
+    if (joins)
+    {
+        check(items().back().quantity == 20 &&
+                  party.member(id).item_sources.at(items().back().id).stored.stack_size == 20,
+              "Native and campaign quantities both contain the merged shop record");
+        arrows.stored.stack_size = 250;
+        arrows.stored.write_item_fields();
+        test::TourAccess::offer_loot(world, {.items = {arrows}, .reward_id = "pack:overflow"});
+        check(world.take_treasure(world.snapshot().continue_ticket, 0) && items().size() == 17 &&
+                  items()[15].quantity + items()[16].quantity == 270 &&
+                  (items()[15].quantity == 255 || items()[16].quantity == 255),
+              "The native duplicate exception at sixteen keeps both records of a 255 overflow");
+        const auto saved = encode_campaign(party, nullptr, "full pack", game);
+        party.restore(decode_campaign(saved, *party.character_rules(), party.rule_module(),
+                                      "full pack", nullptr)
+                          .party);
+        check(items().size() == 17, "A legitimately oversized pack survives loading");
+    }
+    else
+    {
+        check(party.state().wealth == full.wealth, "Earlier shop retains the full pack's money");
+    }
+    party.restore(snapshot);
+}
+
 void appraisal(GoldBoxGame game)
 {
     const auto folder = test::installed_game_folder(game);
@@ -149,6 +222,7 @@ void appraisal(GoldBoxGame game)
     creator.name("Appraiser");
     test::walk_original_creation(creator);
     const auto buyer = party->add_pc(creator.create_character());
+    acquisitions_respect_the_native_record_cap(game, world, party, buyer);
     const auto original = party->checkpoint();
     const bool early = game == GoldBoxGame::pool_of_radiance ||
                        game == GoldBoxGame::curse_of_the_azure_bonds ||

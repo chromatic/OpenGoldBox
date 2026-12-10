@@ -137,6 +137,13 @@ struct ItemPreview
     unsigned weight_hundredths{};
 };
 
+enum class ItemAcquisition
+{
+    separate, // A new record, including a trade between characters.
+    shop_or_loot,
+    native_import // Keep the full inventory already present in an imported game.
+};
+
 enum class GearPreference : std::uint8_t
 {
     defense, // the higher Armor Class first, then the higher damage
@@ -414,7 +421,8 @@ class CampaignParty
     void purchase(MemberId id, const por::Equipment &item, std::uint32_t price);
     // The member picks up `item` for nothing, from a treasure. Throws when
     // it would take the member past its carrying capacity.
-    void take_item(MemberId id, const por::Equipment &item);
+    void take_item(MemberId id, const por::Equipment &item,
+                   ItemAcquisition acquisition = ItemAcquisition::separate);
     // What the member carries weighs, in hundredths of a pound: each item at
     // the rules' weight, or at its original record's (ten coins to the pound)
     // when the rules give none. Coins weigh nothing.

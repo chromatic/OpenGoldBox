@@ -736,7 +736,7 @@ void UaSession::shop_buy(const EventRecord &event, ServiceEnd end)
                 }
                 try
                 {
-                    party_->take_item(buyer, item);
+                    party_->take_item(buyer, item, ItemAcquisition::shop_or_loot);
                 }
                 catch (const std::runtime_error &)
                 {

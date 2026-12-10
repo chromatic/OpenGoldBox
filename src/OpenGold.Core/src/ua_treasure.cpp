@@ -200,7 +200,7 @@ void UaSession::take_treasure_items()
                 const auto taker = party_->selected();
                 try
                 {
-                    party_->take_item(taker, pile_items_[choice]);
+                    party_->take_item(taker, pile_items_[choice], ItemAcquisition::shop_or_loot);
                 }
                 catch (const std::runtime_error &)
                 {

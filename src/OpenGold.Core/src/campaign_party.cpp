@@ -1790,6 +1790,79 @@ std::optional<GearChange> CampaignParty::auto_equip(MemberId id, std::uint64_t i
     return change;
 }
 
+namespace
+{
+constexpr unsigned pack_records = 16, stack_limit = 255;
+
+bool shop_joins_stacks(GoldBoxGame game)
+{
+    return game == GoldBoxGame::pools_of_darkness ||
+           game == GoldBoxGame::treasures_of_the_savage_frontier ||
+           game == GoldBoxGame::death_knights_of_krynn ||
+           game == GoldBoxGame::dark_queen_of_krynn || game == GoldBoxGame::unlimited_adventures;
+}
+
+// The native CannotCarryItem compares the magic bytes on admission. JoinItem
+// tests the candidate's charge count, and preserves the selected item's other bytes.
+bool same_stack(const por::ItemRecord &a, const por::ItemRecord &b)
+{
+    return a.name_components == b.name_components && a.type == b.type &&
+           a.magic_bonus == b.magic_bonus && a.save_bonus == b.save_bonus &&
+           a.cursed_raw == b.cursed_raw && a.weight == b.weight;
+}
+
+void set_stack_size(PartyMember &holder, Inventory &inventory, std::uint64_t id, unsigned count)
+{
+    auto &stored = holder.item_sources.at(id).stored;
+    stored.stack_size = static_cast<std::uint8_t>(count);
+    stored.raw[57] = stored.stack_size;
+    inventory.set_quantity(id, count);
+}
+
+void join_native_stacks(PartyMember &holder, Inventory &inventory, std::uint64_t selected,
+                        GoldBoxGame game)
+{
+    const bool match_identification = game == GoldBoxGame::pools_of_darkness ||
+                                      game == GoldBoxGame::treasures_of_the_savage_frontier ||
+                                      game == GoldBoxGame::dark_queen_of_krynn ||
+                                      game == GoldBoxGame::unlimited_adventures;
+    auto kept = selected;
+    unsigned count = inventory.find(kept)->get().quantity;
+    // Removal compacts the pack. Only advance past surviving candidates.
+    for (std::size_t i = 0; i < inventory.items().size();)
+    {
+        const auto entry = inventory.items()[i];
+        const auto candidate = holder.item_sources.find(entry.id);
+        const auto &dest = holder.item_sources.at(kept).stored;
+        if (entry.id == kept || candidate == holder.item_sources.end() ||
+            candidate->second.stored.stack_size == 0 ||
+            candidate->second.stored.effect_codes[0] >= 2 ||
+            !same_stack(candidate->second.stored, dest) ||
+            (match_identification &&
+             candidate->second.stored.hidden_name_words != dest.hidden_name_words))
+        {
+            ++i;
+            continue;
+        }
+        if (count + entry.quantity <= stack_limit)
+        {
+            count += entry.quantity;
+            inventory.remove(entry.id, entry.quantity);
+            holder.item_sources.erase(candidate);
+            std::erase(holder.equipped, entry.id);
+        }
+        else
+        {
+            set_stack_size(holder, inventory, kept, stack_limit);
+            count = entry.quantity - (stack_limit - count);
+            kept = entry.id;
+            ++i;
+        }
+    }
+    set_stack_size(holder, inventory, kept, count);
+}
+} // namespace
+
 void CampaignParty::purchase(MemberId id, const por::Equipment &item)
 {
     purchase(id, item, item.stored.value);
@@ -1802,30 +1875,71 @@ void CampaignParty::purchase(MemberId id, const por::Equipment &item, std::uint3
     {
         throw std::runtime_error("Not enough gold");
     }
-    take_item(id, item);
+    take_item(id, item, ItemAcquisition::shop_or_loot);
     state_.wealth = pay_gold(state_.wealth, price, coin_rates()).purse;
     reconcile_wealth(state_);
 }
 
-void CampaignParty::take_item(MemberId id, const por::Equipment &item)
+void CampaignParty::take_item(MemberId id, const por::Equipment &item, ItemAcquisition acquisition)
 {
     editable();
+    const auto game = original::game_of(rules_->identity());
+    const bool original_pack = rules_->plays_original_records() && !is_buck_rogers(game);
+    const bool auto_join = original_pack && acquisition == ItemAcquisition::shop_or_loot &&
+                           item.stored.stack_size && shop_joins_stacks(game);
+    auto &member = edit(id);
+    if (original_pack && acquisition != ItemAcquisition::native_import &&
+        member.character.inventory().items().size() >= pack_records)
+    {
+        const bool duplicate =
+            auto_join &&
+            std::ranges::any_of(member.item_sources,
+                                [&](const auto &source)
+                                {
+                                    const auto &record = source.second.stored;
+                                    return record.effect_codes[0] < 2 &&
+                                           record.effect_codes == item.stored.effect_codes &&
+                                           same_stack(record, item.stored);
+                                });
+        if (!duplicate)
+        {
+            throw std::runtime_error("Inventory is full");
+        }
+    }
+    if (auto_join && item.stored.type == 0x49 &&
+        (game == GoldBoxGame::dark_queen_of_krynn || game == GoldBoxGame::unlimited_adventures))
+    {
+        unsigned scrolls = item.stored.stack_size;
+        for (const auto owner : state_.slots)
+        {
+            if (owner)
+                for (const auto &[key, source] : this->member(owner).item_sources)
+                    if (source.stored.type == 0x49)
+                        scrolls += source.stored.stack_size;
+        }
+        if (scrolls > (game == GoldBoxGame::dark_queen_of_krynn ? 0U : 120U))
+            throw std::runtime_error("Too many bundles");
+    }
     const auto weight = entry_weight(*rules_, item_definition(*rules_, item),
                                      carried_quantity(*rules_, item), &item);
-    if (std::uint64_t{carried_weight(id)} + weight > carrying_capacity(id) * 100u)
+    if (acquisition != ItemAcquisition::native_import &&
+        std::uint64_t{carried_weight(id)} + weight > carrying_capacity(id) * 100u)
     {
         throw std::runtime_error("Too heavy to carry");
     }
-    auto &m = edit(id);
-    auto inventory = m.character.inventory();
-    auto sources = m.item_sources;
+    auto holder = member;
+    auto inventory = holder.character.inventory();
     const auto key = inventory.add({.definition_id = item_definition(*rules_, item),
                                     .name = item.label(),
                                     .quantity = carried_quantity(*rules_, item),
                                     .original_type = item.stored.type});
-    sources.emplace(key, item);
-    m.character.replace_inventory(std::move(inventory));
-    m.item_sources = std::move(sources);
+    holder.item_sources.emplace(key, item);
+    if (auto_join)
+    {
+        join_native_stacks(holder, inventory, key, game);
+    }
+    holder.character.replace_inventory(std::move(inventory));
+    member = std::move(holder);
 }
 
 unsigned CampaignParty::carried_weight(MemberId id) const
@@ -2095,6 +2209,14 @@ void CampaignParty::join_like_items(MemberId id, std::uint64_t item)
     if (!selected || !joinable(item))
     {
         throw std::runtime_error("That cannot be joined");
+    }
+    if (rules_->plays_original_records())
+    {
+        auto inventory = holder.character.inventory();
+        join_native_stacks(holder, inventory, item, original::game_of(rules_->identity()));
+        holder.character.replace_inventory(std::move(inventory));
+        edit(id) = std::move(holder);
+        return;
     }
     const auto like = selected->get();
     auto inventory = holder.character.inventory();

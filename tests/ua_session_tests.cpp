@@ -2176,6 +2176,40 @@ void the_town_serves_the_party(const std::filesystem::path &kit)
     visit(3, 1, {"Buy"});
     check(pieces() > carried && player.heard("FIGHTER 1 buys"), "The shop sells an item");
     {
+        // An independent lightweight record fills each slot, so the kit's
+        // actual shop cannot merge its selected stock with the filler.
+        const auto before = party->checkpoint();
+        opengold::por::Equipment filler = party->member(first).item_sources.begin()->second;
+        filler.stored.weight = 0;
+        filler.stored.stack_size = 0;
+        filler.stored.name_components[0] = 241;
+        filler.stored.write_item_fields();
+        const auto clear_pack = [&]
+        {
+            auto state = party->checkpoint();
+            auto &buyer = *std::ranges::find(state.roster, first, &opengold::PartyMember::id);
+            buyer.character.replace_inventory({});
+            buyer.equipped.clear();
+            buyer.item_sources.clear();
+            party->restore(std::move(state));
+        };
+        clear_pack();
+        while (party->member(first).character.inventory().items().size() < 15)
+            party->take_item(first, filler);
+        visit(3, 1, {"Buy"});
+        check(party->member(first).character.inventory().items().size() == 16,
+              "The kit's actual shop fills its sixteenth inventory record");
+        clear_pack();
+        for (unsigned i = 0; i < 16; ++i)
+            party->take_item(first, filler);
+        const auto held = party->state().wealth;
+        visit(3, 1, {"Buy"});
+        check(player.heard("overloaded") && party->state().wealth == held &&
+                  party->member(first).character.inventory().items().size() == 16,
+              "Refused UA stock leaves the full pack and platinum untouched");
+        party->restore(before);
+    }
+    {
         const auto entering = party->checkpoint();
         party->set_wealth({0, 0, 0, 0, 3391, 0, 0});
         session.place(7, 5, 3, MapDirection::north);
