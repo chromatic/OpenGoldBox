@@ -188,6 +188,7 @@ void UaSession::after_kind()
 void UaSession::end_events()
 {
     running_ = false;
+    looking_ = false;
     event_stack_.clear();
     if (adventure_won_)
     {
@@ -566,6 +567,7 @@ void UaSession::treasure_event(const EventRecord &event, bool now)
     }
     if (now)
     {
+        looking_ = false;
         offer_treasure();
     }
 }
