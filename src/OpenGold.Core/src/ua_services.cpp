@@ -11,6 +11,7 @@
 #include <cctype>
 #include <stdexcept>
 #include <string>
+#include <utility>
 
 namespace opengold::ua
 {
@@ -761,6 +762,7 @@ void UaSession::shop_sell(const EventRecord &event, ServiceEnd end, bool identif
 // donations that may run event 0Ch (evcmds.c, event_temple; temple.c).
 void UaSession::temple_event(const EventRecord &event, bool in_town, ServiceEnd end)
 {
+    temple_child_on_leave_ = 0;
     const auto welcome = in_town ? 0 : word_at(event, 0xD);
     if (welcome != 0)
     {
@@ -821,7 +823,7 @@ void UaSession::temple_menu(const EventRecord &event, bool in_town, ServiceEnd e
                 }
                 else
                 {
-                    end(0);
+                    end(std::exchange(temple_child_on_leave_, 0));
                 }
             });
 }
@@ -917,18 +919,16 @@ void UaSession::donate(const EventRecord &event, bool in_town, ServiceEnd end)
                     if (amount != 0 && pay_platinum(amount))
                     {
                         donated_ += amount;
+                        if (!in_town && event[0xC] != 0 && donated_ >= long_at(event, 8))
+                        {
+                            donated_ = 0;
+                            temple_child_on_leave_ = event[0xC];
+                        }
                         say_kit({"Thank you for your generous donation.", {}});
                     }
                     else if (amount != 0)
                     {
                         say_kit({"Not enough money.", {}});
-                    }
-                    // A tithe reaching the goal (bytes 8 to 11) runs event 0Ch.
-                    if (!in_town && event[0xC] != 0 && donated_ >= long_at(event, 8))
-                    {
-                        donated_ = 0;
-                        end(event[0xC]);
-                        return;
                     }
                     wait_for_return(
                         [this, event, in_town, end]
