@@ -3,6 +3,7 @@
 #include "archive_io.h"
 #include "area_loading.h"
 #include "opengold/coin_purse.h"
+#include "opengold/original_combat.h"
 #include "opengold/path_text.h"
 
 #include <algorithm>
@@ -211,7 +212,23 @@ MemberId add_original_saved_character(CampaignParty &party, const OriginalSavedC
     {
         throw std::runtime_error("These rules take in no character an original game saved");
     }
-    const auto id = party.add_pc(Character(rules, *draft, saved.appearance));
+    // Pool and Curse use C_Status values 4..8 for disabled characters. In
+    // those states DOS can store a negative current HP in the single HP byte.
+    constexpr unsigned unconscious = 4, dying = 5, dead = 6, petrified = 7, gone = 8;
+    rules::VitalState vitals;
+    vitals.hit_points = std::min(record.current.hit_points_raw, record.max_hit_points);
+    if (record.status == unconscious || record.status == dying || record.status == dead ||
+        record.status == gone)
+    {
+        vitals.hit_points = 0;
+    }
+    vitals.dead = record.status == dead || record.status == gone;
+    if (record.status == petrified)
+    {
+        vitals.description = original::stoned_description;
+        vitals.hit_points = 0;
+    }
+    const auto id = party.add_pc(Character(rules, *draft, saved.appearance), std::move(vitals));
     for (const auto &item : saved.creature.equipment)
     {
         const auto before = party.member(id).character.inventory().items().size();

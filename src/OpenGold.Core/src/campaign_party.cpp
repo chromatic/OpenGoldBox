@@ -739,7 +739,7 @@ void CampaignParty::join(MemberId id, bool npc)
                                     : "All six PC positions are occupied");
 }
 
-MemberId CampaignParty::add_pc(Character character)
+MemberId CampaignParty::add_pc(Character character, std::optional<rules::VitalState> saved)
 {
     editable();
     if (state_.roster.size() >= 128)
@@ -767,7 +767,12 @@ MemberId CampaignParty::add_pc(Character character)
     {
         hp = kept->creature.hit_points;
     }
-    state_.roster.push_back({id, std::move(character), {}, {hp, false, std::move(record)}});
+    if (saved)
+    {
+        rules_->validate_character_state(character.sheet(), *saved);
+    }
+    auto vitals = saved ? std::move(*saved) : rules::VitalState{hp, false, std::move(record)};
+    state_.roster.push_back({id, std::move(character), {}, std::move(vitals)});
     state_.roster.back().experience = experience;
     ++state_.next_id;
     join(id, false);

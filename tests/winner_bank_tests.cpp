@@ -12,6 +12,7 @@
 #include "opengold/default_party.h"
 #include "opengold/original.h"
 #include "opengold/original_content.h"
+#include "opengold/original_combat.h"
 #include "opengold/pool_radiance.h"
 #include "opengold/winner_bank.h"
 #include "installed_games.h"
@@ -555,6 +556,48 @@ void a_link_carries_its_winners(GoldBoxGame earlier_game, GoldBoxGame sequel_gam
     (void)bring_winners(*earlier, *sequel, bank.party);
 }
 
+void realms_winners_keep_their_health()
+{
+    using enum GoldBoxGame;
+    for (const auto [from, to] :
+         {std::pair{pool_of_radiance, curse_of_the_azure_bonds},
+          std::pair{curse_of_the_azure_bonds, secret_of_the_silver_blades},
+          std::pair{secret_of_the_silver_blades, pools_of_darkness},
+          std::pair{gateway_to_the_savage_frontier, treasures_of_the_savage_frontier}})
+    {
+        const auto earlier = installed(from), sequel = installed(to);
+        if (!earlier || !sequel)
+        {
+            continue;
+        }
+        auto party = earlier->party();
+        make_player_characters(*party, *earlier, 5);
+        auto before = party->state();
+        before.roster[0].vitals.hit_points = 4;
+        before.roster[2].vitals.hit_points = 0;
+        before.roster[3].vitals = {0, true, {}, {}};
+        before.roster[4].vitals = {0, false, {}, std::string(og::stoned_description)};
+        party->restore(before);
+        const auto bytes = opengold::encode_campaign(*party, nullptr, earlier->assets(), from);
+        const auto saved = reloaded_bank(*earlier, bytes);
+        const auto arrived = bring_winners(*earlier, *sequel, saved.party);
+        const auto after = reloaded_bank(
+            *sequel, opengold::encode_campaign(*arrived, nullptr, sequel->assets(), to));
+        for (const auto &source : before.roster)
+        {
+            const auto &member = named(after.party, source.character.sheet().name);
+            check(
+                member.vitals.hit_points == source.vitals.hit_points &&
+                    member.vitals.dead == source.vitals.dead &&
+                    member.vitals.description == source.vitals.description &&
+                    member.character.sheet().hit_points == source.character.sheet().hit_points,
+                "Wounded, healthy, unconscious, dead and petrified winners arrive in the same state");
+        }
+        check(bytes == opengold::encode_campaign(*party, nullptr, earlier->assets(), from),
+              "The earlier save remains unchanged after transfer");
+    }
+}
+
 // LoadChar in legacy mode skips the Curse item file and purse.
 void secret_leaves_curse_equipment_and_money()
 {
@@ -966,6 +1009,7 @@ int main()
         a_link_carries_its_winners(GoldBoxGame::death_knights_of_krynn,
                                    GoldBoxGame::dark_queen_of_krynn, 1, 74);
         secret_leaves_curse_equipment_and_money();
+        realms_winners_keep_their_health();
         countdown_characters_come_to_matrix();
         real_winners_come_across("OPENGOLD_CHAMPIONS_WINNERS", GoldBoxGame::champions_of_krynn,
                                  GoldBoxGame::death_knights_of_krynn);
