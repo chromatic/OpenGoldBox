@@ -667,6 +667,9 @@ class CampaignParty
     // Keeps a Buck Rogers member's record as the game changed it; its Hit
     // Points and death follow the record's.
     void keep_game_record(MemberId id, std::string record);
+    // Publish the two prepared records of a native crew trade together.
+    void keep_game_record_pair(MemberId first, std::string first_record, MemberId second,
+                               std::string second_record);
     // Every living member's Hit Points to its maximum (Gateway's PROGRAM 12h);
     // true when any member was below it.
     [[nodiscard]] bool heal_living_members();

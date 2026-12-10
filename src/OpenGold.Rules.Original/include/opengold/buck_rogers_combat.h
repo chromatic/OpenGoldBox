@@ -196,6 +196,7 @@ struct GroundNumbers
                                            std::span<const buck_rogers::Item> items,
                                            std::span<const buck_rogers::ItemType> types,
                                            bool side_tactics);
+void apply_ground_numbers(buck_rogers::Creature &creature, const GroundNumbers &numbers) noexcept;
 // The armor class dodging adds (RecalcStats): 2 below level 4, half the
 // level from there.
 [[nodiscard]] int dodge_armor_bonus(int level) noexcept;

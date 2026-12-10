@@ -1544,6 +1544,31 @@ struct BuckGearVisit
               "Choose " + std::string(label) + " from " + s.dialogue + " " + s.diagnostic);
     }
 
+    bool open(unsigned slot, bool credits = false)
+    {
+        return session->open_buck_rogers_gear(party->state().slots[slot], credits);
+    }
+
+    void item(std::size_t index)
+    {
+        const auto s = session->snapshot();
+        check(index < s.choices.size() && session->choose(s.continue_ticket, index),
+              "Select a native inventory row");
+    }
+
+    bool offers(std::string_view label) const
+    {
+        const auto &choices = session->snapshot().choices;
+        return std::ranges::find(choices, label) != choices.end();
+    }
+
+    void amount(std::string_view value)
+    {
+        const auto ticket = session->snapshot().continue_ticket;
+        check(session->snapshot().taking_credits && session->input(ticket, value) &&
+                  !session->input(ticket, value),
+              "A credit trade answers one amount prompt");
+    }
     og::GroundRecord record(unsigned slot) const
     {
         return og::buck_rogers_record_of(party->game_record(party->state().slots[slot])).value();
@@ -1555,6 +1580,7 @@ void buck_shop_offers(GoldBoxGame game)
     BuckGearVisit visit(game);
     auto rifle = ground_item(9, 41);
     rifle.name_parts[0] = 1;
+    rifle.value = 200;
     auto grenades = ground_item(35, 3, false);
     grenades.name_parts[0] = 2;
     grenades.value = 101;
@@ -1603,17 +1629,239 @@ void buck_shop_offers(GoldBoxGame game)
               visit.record(1).creature.credits == 7,
           "A disabled NPC sells its own gear");
     visit.choose("Back");
+    check(visit.open(0), "The PC opens Gear in this shop");
+    visit.item(0);
+    check(!visit.offers("Sell"), "Gear requires the rifle to be unreadied before offering it");
+    visit.choose("Unready");
+    visit.item(0);
+    visit.choose("Sell");
+    check(visit.session->snapshot().dialogue.find("100 credits") != std::string::npos,
+          "Gear offers the same native price as the shop");
+    visit.choose("Yes");
+    visit.choose("Exit");
     visit.choose("Exit");
     const auto saved = opengold::encode_campaign(*visit.party, nullptr, "shop sales", game);
     const auto loaded =
         opengold::decode_campaign(saved, *visit.creation, visit.party->rule_module(), "shop sales",
                                   static_cast<const opengold::por::RolfTourSession *>(nullptr));
     visit.party->restore(loaded.party);
-    check(visit.record(0).items == std::vector<br::Item>{rifle} &&
-              visit.record(0).creature.credits == 157,
-          "Sale and readied state survive save and reload");
+    check(visit.record(0).items.empty() && visit.record(0).creature.credits == 257,
+          "Unreadying and selling the rifle survives save and reload");
 }
 
+void buck_personal_gear(GoldBoxGame game)
+{
+    BuckGearVisit visit(game);
+    auto heavy = ground_item(17, 2, false);
+    heavy.name_parts[0] = 1;
+    heavy.weight = 1100;
+    auto grenades = ground_item(35, 7, false);
+    grenades.name_parts[0] = 2;
+    auto antidote = ground_item(og::antidote_type, 2, false);
+    antidote.flags = 0;
+    antidote.name_parts[0] = 3;
+    auto larger = grenades;
+    larger.quantity = 97;
+    visit.add("One", 0, 1, {heavy, grenades, antidote});
+    visit.add("Two", 0x80, 1, {larger, antidote});
+    auto full_pack = std::vector<br::Item>(14, antidote);
+    full_pack.push_back(grenades);
+    visit.add("Three", 0x80, 0, std::move(full_pack));
+    visit.start();
+
+    check(visit.open(0), "Gear opens from a shop");
+    visit.item(2);
+    visit.choose("Halve");
+    visit.item(3);
+    visit.choose("Halve");
+    check(visit.session->snapshot().dialogue.find("Cannot halve") != std::string::npos,
+          "A single poison antidote cannot be halved");
+    visit.choose("Back");
+    visit.item(2);
+    visit.choose("Join");
+    visit.item(0);
+    visit.choose("Ready");
+    visit.item(0);
+    check(!visit.offers("Trade") && !visit.offers("Drop") && !visit.offers("Sell"),
+          "Readied gear cannot be given up");
+    visit.choose("Back");
+    visit.item(1);
+    visit.choose("Ready");
+    check(visit.session->snapshot().dialogue.find("already in use") != std::string::npos &&
+              !og::readied(visit.record(0).items[1]),
+          "Weapon and grenade share one ready slot");
+    visit.choose("Back");
+    visit.choose("Exit");
+    check(visit.offers("Buy"), "Gear returns to the shop");
+    visit.choose("Exit");
+    const auto armed = visit.record(0);
+    check(visit.session->can_leave() && og::readied_weapon(armed.items, armed.types) == 0 &&
+              og::readying_ends_turn(armed.types[heavy.type]),
+          "The heavy weapon starts readied for the next fight without spending a combat turn");
+
+    check(visit.open(2), "The disabled NPC can rearrange its gear in exploration");
+    visit.item(0);
+    visit.choose("Halve");
+    check(visit.record(2).items.size() == 16 && visit.record(2).items[0].quantity == 1 &&
+              visit.record(2).items[1].quantity == 1,
+          "Halve permits the sixteenth slot for the two antidotes");
+    visit.item(0);
+    check(!visit.offers("Halve") && visit.offers("Trade"),
+          "A full pack hides Halve; disabled NPCs can trade");
+    visit.choose("Back");
+    visit.choose("Exit");
+    check(visit.open(0), "Crew Gear opens while exploring");
+    visit.item(1);
+    visit.choose("Ready");
+    visit.choose("Back"); // Occupied by the heavy weapon.
+    visit.item(0);
+    visit.choose("Unready");
+    visit.item(1);
+    visit.choose("Ready");
+    visit.item(1);
+    visit.choose("Halve");
+    auto split = visit.record(0);
+    check(split.items.size() == 4 && split.items[1].quantity == 4 && og::readied(split.items[1]) &&
+              split.items[2].quantity == 3 && !og::readied(split.items[2]),
+          "Halve keeps the larger readied half and inserts the unreadied half");
+    visit.item(2);
+    visit.choose("Trade");
+    visit.choose("Three");
+    check(visit.session->snapshot().dialogue.find("cannot carry") != std::string::npos &&
+              visit.record(0).items == split.items && visit.record(2).items.size() == 16,
+          "A full recipient refuses even a compatible stack before joining");
+    visit.choose("Two");
+    check(std::ranges::any_of(visit.record(1).items,
+                              [](const auto &i)
+                              {
+                                  return i.type == 35 && i.quantity == 100;
+                              }) &&
+              visit.record(0).items.size() == 3,
+          "Trade to an active NPC joins a compatible bundle");
+    visit.item(1);
+    visit.choose("Unready");
+    visit.item(1);
+    visit.choose("Trade");
+    visit.choose("Two");
+    auto target = visit.record(1);
+    check(std::ranges::any_of(target.items,
+                              [](const auto &i)
+                              {
+                                  return i.type == 35 && i.quantity == 100;
+                              }) &&
+              std::ranges::any_of(target.items,
+                                  [](const auto &i)
+                                  {
+                                      return i.type == 35 && i.quantity == 4;
+                                  }),
+          "A bundle crossing 100 keeps its overflow");
+    visit.item(0);
+    visit.choose("Halve");
+    check(visit.session->snapshot().dialogue.find("Cannot halve") != std::string::npos,
+          "An unjoinable heavy weapon refuses Halve");
+    visit.choose("Trade");
+    visit.choose("Two");
+    check(visit.record(1).items.back().type == heavy.type &&
+              visit.record(1).creature.encumbrance >= 1100,
+          "DOS accepts heavy gear when a slot is free and recalculates encumbrance");
+    visit.item(0);
+    visit.choose("Drop");
+    check(visit.session->snapshot().choices == std::vector<std::string>{"No", "Yes"},
+          "Permanent Drop defaults to No");
+    visit.choose("No");
+    check(visit.record(0).items.size() == 1, "Declining Drop retains the item");
+    visit.choose("Drop");
+    visit.choose("Yes");
+    visit.choose("Exit");
+    check(visit.session->can_leave() && visit.record(0).items.empty(),
+          "Confirmed Drop leaves a persisted empty inventory");
+    check(visit.open(1), "Active NPC gear remains accessible");
+    visit.item(0);
+    check(!visit.offers("Trade"), "An active NPC cannot give away its items");
+    visit.choose("Join");
+    visit.choose("Exit");
+    check(visit.open(2), "Open disabled NPC's antidote bundles");
+    visit.item(0);
+    visit.choose("Join");
+    check(visit.record(2).items.size() == 2 && visit.record(2).items[0].quantity == 28,
+          "Manual Join recombines all compatible antidotes");
+    visit.choose("Exit");
+    const auto preserved = visit.record(1).items;
+    const auto saved = opengold::encode_campaign(*visit.party, nullptr, "gear", game);
+    const auto loaded =
+        opengold::decode_campaign(saved, *visit.creation, visit.party->rule_module(), "gear",
+                                  static_cast<const opengold::por::RolfTourSession *>(nullptr));
+    visit.party->restore(loaded.party);
+    check(visit.record(0).items.empty() && visit.record(1).items == preserved &&
+              visit.record(2).items[0].quantity == 28,
+          "All three inventories survive save and reload");
+}
+
+void buck_personal_credits(GoldBoxGame game)
+{
+    BuckGearVisit visit(game);
+    visit.add("One", 0, 1, {});
+    visit.add("Two", 0, 1, {});
+    visit.add("NPC", 0x80, 1, {});
+    visit.start();
+    const auto balances = [&](unsigned a, unsigned b)
+    {
+        for (const auto [slot, amount] : {std::pair{0u, a}, std::pair{1u, b}})
+        {
+            auto person = visit.record(slot);
+            person.creature.credits = amount;
+            visit.party->keep_game_record(visit.party->state().slots[slot],
+                                          og::encode_ground_record(person));
+        }
+    };
+    visit.choose("Pool");
+    balances(100, 10);
+    check(!visit.open(2, true) && visit.open(0, true),
+          "TRADE is available to the PC, unavailable to an active NPC");
+    visit.choose("Two");
+    visit.amount("30");
+    check(visit.record(0).creature.credits == 70 && visit.record(1).creature.credits == 40 &&
+              visit.session->snapshot().taking_credits,
+          "The personal transfer keeps this recipient for another amount");
+    visit.amount("");
+    visit.choose("One");
+    check(visit.session->snapshot().dialogue.find("pool holds 14") != std::string::npos,
+          "Self-selection exits and never touches the communal pool");
+    for (const auto [entered, moved] :
+         {std::pair{"65535", 65535u}, std::pair{"65536", 0u}, std::pair{"70000", 4464u}})
+    {
+        balances(70000, 10);
+        check(visit.open(0, true), "Start another personal transfer");
+        visit.choose("Two");
+        visit.amount(entered);
+        check(visit.record(0).creature.credits == 70000 - moved &&
+                  visit.record(1).creature.credits == 10 + moved,
+              "TradeMoney receives the DOS Word after the input is capped by the giver's balance");
+        visit.amount("0");
+        visit.choose("Back");
+    }
+    balances(30, 40);
+    check(visit.open(0, true), "Start a final trade");
+    visit.choose("Two");
+    visit.amount("9999999999");
+    check(visit.offers("Buy") && visit.record(0).creature.credits == 0 &&
+              visit.record(1).creature.credits == 70,
+          "An over-budget input transfers the available credits and closes Trade");
+    visit.party->select(opengold::PartySlot{1});
+    visit.choose("Buy");
+    visit.item(0);
+    visit.choose("Back");
+    check(visit.record(1).creature.credits == 69 && visit.record(1).items.size() == 1 &&
+              visit.session->snapshot().dialogue.find("pool holds 14") != std::string::npos,
+          "The recipient can spend the transferred credits on a shop purchase");
+    const auto saved = opengold::encode_campaign(*visit.party, nullptr, "personal trade", game);
+    visit.party->restore(opengold::decode_campaign(
+                             saved, *visit.creation, visit.party->rule_module(), "personal trade",
+                             static_cast<const opengold::por::RolfTourSession *>(nullptr))
+                             .party);
+    check(visit.record(0).creature.credits == 0 && visit.record(1).creature.credits == 69,
+          "Both sides of the transfer survive reload exactly once");
+}
 void buck_booty_and_shop_transactions(GoldBoxGame game)
 {
     using namespace opengold::por;
@@ -2851,6 +3099,11 @@ int main()
         injuries_follow_the_damage();
         the_new_commands_are_offered();
         every_difficulty_level();
+        for (const auto game : {countdown, GoldBoxGame::matrix_cubed})
+        {
+            buck_personal_gear(game);
+            buck_personal_credits(game);
+        }
         buck_shop_offers(countdown);
         buck_shop_offers(GoldBoxGame::matrix_cubed);
         buck_booty_and_shop_transactions(countdown);

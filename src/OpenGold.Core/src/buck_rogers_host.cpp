@@ -1776,19 +1776,7 @@ void BuckRogersMenuService::show_buck_rogers_menu(TownServiceHost &host, BuckRog
         break;
     case BuckRogersMenu::Kind::shop_offer:
     {
-        const auto &item = menu.offer.value().item;
-        const auto price = original::sale_price(item);
-        const auto name = buck_rogers_item_name(host.town_resources(), item);
-        if (price == 0)
-        {
-            dialogue.push_back(
-                {"I can pay nothing for {item}. Shall I dispose of it?", {{"item", name}}});
-        }
-        else
-        {
-            dialogue.push_back({"I offer {price} credits for {item}. Will you sell?",
-                                {{"price", std::to_string(price)}, {"item", name}}});
-        }
+        dialogue.push_back(sale_prompt(host.town_resources(), menu.offer.value().item));
         add({"Yes", {}}, Action::accept_sale);
         add({"No", {}}, Action::decline_sale);
         break;
@@ -1852,26 +1840,41 @@ void BuckRogersMenuService::show_buck_rogers_menu(TownServiceHost &host, BuckRog
 
 bool BuckRogersMenuService::input_credits(TownServiceHost &host, std::string_view value)
 {
-    if (!buck_rogers_menu_ || buck_rogers_menu_->kind != Kind::take_amount)
+    const bool personal = gear_ && gear_->page == GearMenu::Page::credit_amount;
+    if (!personal && (!buck_rogers_menu_ || buck_rogers_menu_->kind != Kind::take_amount))
     {
         return false;
     }
-    const auto &menu = *buck_rogers_menu_;
+    std::uint32_t amount{};
     if (!value.empty())
     {
-        std::uint32_t amount{};
         const auto [end, error] =
             std::from_chars(value.data(), value.data() + value.size(), amount);
         if (end != value.data() + value.size() || error == std::errc::invalid_argument)
         {
-            show_buck_rogers_menu(host, Kind::take_amount,
-                                  {{"Enter a whole number of credits.", {}}});
+            std::vector<rules::Message> notice{{"Enter a whole number of credits.", {}}};
+            if (personal)
+            {
+                show_gear(host, std::move(notice));
+            }
+            else
+            {
+                show_buck_rogers_menu(host, Kind::take_amount, std::move(notice));
+            }
             return false;
         }
         if (error == std::errc::result_out_of_range)
         {
             amount = std::numeric_limits<std::uint32_t>::max();
         }
+    }
+    if (personal)
+    {
+        return give_personal_credits(host, amount);
+    }
+    const auto &menu = *buck_rogers_menu_;
+    if (amount > 0)
+    {
         auto record = original::buck_rogers_record_of(host.campaign()->game_record(menu.recipient));
         if (!record)
         {
@@ -1888,6 +1891,10 @@ bool BuckRogersMenuService::input_credits(TownServiceHost &host, std::string_vie
 
 bool BuckRogersMenuService::choose_in_buck_rogers_menu(TownServiceHost &host, std::size_t choice)
 {
+    if (gear_)
+    {
+        return choose_gear(host, choice);
+    }
     auto &menu = *buck_rogers_menu_;
     if (choice >= menu.choices.size())
     {

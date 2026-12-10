@@ -431,6 +431,19 @@ int projectile_kind(const Item &item) noexcept
     return item.special[2] != 0 && kind >= 5 && kind <= 12 ? kind : 0;
 }
 
+void apply_ground_numbers(Creature &creature, const GroundNumbers &numbers) noexcept
+{
+    const auto byte = [](int value)
+    {
+        return static_cast<std::uint8_t>(std::clamp(value, 0, 255));
+    };
+    creature.attack_bonus = byte(numbers.attack_bonus);
+    creature.armor_class = {byte(numbers.armor_class[0]), byte(numbers.armor_class[1])};
+    creature.armor_flags = numbers.armor_flags;
+    creature.current_movement = byte(numbers.movement);
+    creature.encumbrance = static_cast<std::uint16_t>(numbers.encumbrance);
+}
+
 GroundNumbers ground_numbers(const Creature &creature, std::span<const Item> items,
                              std::span<const ItemType> types, bool side_tactics)
 {

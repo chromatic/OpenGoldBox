@@ -21,8 +21,16 @@ class TownSheetDialog : public godot::Window
     // The host's campaign, read at each use because loading a save replaces
     // it; what follows a change of leader or portrait; and where a failed
     // handler is shown. All three are required.
+    enum class CrewAction
+    {
+        gear_available,
+        trade_available,
+        gear,
+        trade
+    };
+    using CrewMenu = std::function<bool(opengold::MemberId, CrewAction)>;
     void connect_host(CampaignAccess campaign, std::function<void()> party_changed,
-                      FailureReport report);
+                      FailureReport report, CrewMenu crew_menu);
     // Shows the member in a party slot; an empty or invalid slot is ignored.
     void show_member(std::int64_t slot);
     // Sizes the window and its controls to the campaign view.
@@ -40,6 +48,8 @@ class TownSheetDialog : public godot::Window
   private:
     void connect_controls();
     CampaignAccess campaign_;
+    CrewMenu crew_menu_;
+    void open_crew_menu(bool trade_credits);
     std::function<void()> party_changed_;
     FailureReport report_;
     opengold::MemberId member_{};

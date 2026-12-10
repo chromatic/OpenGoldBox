@@ -138,6 +138,18 @@ void CharacterCreationView::setup_party()
             [this](const std::exception &failure)
             {
                 report_failure(failure);
+            },
+            [this](opengold::MemberId member, TownSheetDialog::CrewAction action)
+            {
+                auto *town = Object::cast_to<RolfTourView>(get_node_or_null("CampaignTown"));
+                using Action = TownSheetDialog::CrewAction;
+                const bool trade = action == Action::trade || action == Action::trade_available;
+                if (!town || !town->can_open_crew_menu(trade))
+                {
+                    return false;
+                }
+                return action == Action::gear_available || action == Action::trade_available ||
+                       town->open_crew_menu(member, trade, true);
             });
     required_node<Button>(*this, "PartyPanel/Pool")
         .connect("pressed", presentation::guarded(this, &CharacterCreationView::show_pool));

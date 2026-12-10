@@ -45,6 +45,8 @@ class RolfTourView : public godot::Control
         return !session_ || session_->can_leave();
     }
 
+    [[nodiscard]] bool can_open_crew_menu(bool trade_credits) const;
+    bool open_crew_menu(opengold::MemberId owner, bool trade_credits, bool from_sheet);
     void resume_party()
     {
         shown_revision_ = 0;
@@ -169,6 +171,7 @@ class RolfTourView : public godot::Control
     // The adventure played: a DAX game's campaign or an Unlimited Adventures
     // design (docs/games/ua.md, The seam).
     std::unique_ptr<opengold::ExplorationSession> session_;
+    opengold::MemberId return_to_crew_sheet_{};
 
     // The DAX campaign played; null without one or while a design plays,
     // whose screen leaves out what only a DAX campaign has.

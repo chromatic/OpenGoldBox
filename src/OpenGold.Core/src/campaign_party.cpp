@@ -603,6 +603,20 @@ std::string CampaignParty::game_record(MemberId id) const
     return original ? original->game_record : std::string{};
 }
 
+namespace
+{
+void apply_record(PartyMember &member, std::string bytes,
+                  const original::GroundRecord &record) noexcept
+{
+    const auto status = static_cast<original::BuckRogersStatus>(record.creature.status);
+    member.vitals.hit_points = record.creature.hit_points;
+    member.vitals.dead =
+        status == original::BuckRogersStatus::dead || status == original::BuckRogersStatus::gone;
+    member.vitals.resources = std::move(bytes);
+    member.experience = record.creature.experience;
+}
+} // namespace
+
 void CampaignParty::keep_game_record(MemberId id, std::string record)
 {
     const auto kept = original::buck_rogers_record_of(record);
@@ -610,13 +624,22 @@ void CampaignParty::keep_game_record(MemberId id, std::string record)
     {
         throw std::invalid_argument("Not a Buck Rogers record");
     }
-    auto &m = edit(id);
-    const auto status = static_cast<original::BuckRogersStatus>(kept->creature.status);
-    m.vitals.hit_points = kept->creature.hit_points;
-    m.vitals.dead =
-        status == original::BuckRogersStatus::dead || status == original::BuckRogersStatus::gone;
-    m.vitals.resources = std::move(record);
-    m.experience = kept->creature.experience;
+    apply_record(edit(id), std::move(record), *kept);
+}
+
+void CampaignParty::keep_game_record_pair(MemberId first, std::string first_record, MemberId second,
+                                          std::string second_record)
+{
+    auto &source = edit(first);
+    auto &target = edit(second);
+    const auto from = original::buck_rogers_record_of(first_record);
+    const auto to = original::buck_rogers_record_of(second_record);
+    if (first == second || !from || !to)
+    {
+        throw std::invalid_argument("A crew trade needs two distinct native records");
+    }
+    apply_record(source, std::move(first_record), *from);
+    apply_record(target, std::move(second_record), *to);
 }
 
 PartyMember &CampaignParty::edit(MemberId id)
