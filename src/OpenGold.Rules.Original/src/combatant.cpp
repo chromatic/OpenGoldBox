@@ -1584,14 +1584,14 @@ ItemScores item_scores(GoldBoxGame game) noexcept
     {
     case GoldBoxGame::curse_of_the_azure_bonds:
     case GoldBoxGame::gateway_to_the_savage_frontier:
+    case GoldBoxGame::champions_of_krynn:
+    case GoldBoxGame::death_knights_of_krynn:
         return ItemScores::every_score;
     case GoldBoxGame::treasures_of_the_savage_frontier:
         return ItemScores::strength_and_dexterity;
     case GoldBoxGame::secret_of_the_silver_blades:
     case GoldBoxGame::pools_of_darkness:
     case GoldBoxGame::unlimited_adventures:
-    case GoldBoxGame::champions_of_krynn:
-    case GoldBoxGame::death_knights_of_krynn:
     case GoldBoxGame::dark_queen_of_krynn:
         return ItemScores::strength;
     default:
@@ -1668,7 +1668,8 @@ std::pair<int, int> strength_with_items(const por::AbilityScores &own,
         {
             offer(std::min(18 + effect, 25), effect == 0 ? 100 : 0);
         }
-        if (code == power::strength_18_00 && scores != ItemScores::every_score)
+        if (code == power::strength_18_00 && game != GoldBoxGame::curse_of_the_azure_bonds &&
+            game != GoldBoxGame::gateway_to_the_savage_frontier)
         {
             offer(18, 100);
         }

@@ -278,6 +278,8 @@ void recalculate_death_knights_numbers(rules::CharacterSheet::Original &numbers,
     numbers.thac0 = death_knights_thac0(numbers.class_levels);
     favor_thac0_by_deity(numbers);
     numbers.saving_throws = death_knights_saving_throws(numbers.class_levels);
+    numbers.saving_throws[0] += krynn_constitution_save_raise(static_cast<Race>(numbers.race),
+                                                              scores[rules::Ability::constitution]);
 }
 
 std::vector<int> death_knights_learning_spells(int robe, int highest)

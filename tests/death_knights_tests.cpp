@@ -25,6 +25,9 @@
 #include "tour_access.h"
 #include "death_knights_rules.h"
 #include "death_knights_effects.h"
+#include "champions_rules.h"
+#include "rules_module.h"
+#include "combat_session.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -443,6 +446,84 @@ void native_creation_profiles_and_training_use_the_right_game()
     knight[7] = 14;
     check(thac0(knight, game) == 7 && saving_throws(knight, game)[0] == 5,
           "High-level knights use their own attack and save tables");
+}
+
+void ega_constitution_saves_follow_the_class_tables()
+{
+    using namespace opengold;
+    using namespace original;
+    for (const auto title : {GoldBoxGame::champions_of_krynn, game})
+    {
+        const std::shared_ptr<const rules::CharacterRules> creation =
+            character_rules(Aging::original, title);
+        CharacterCreator creator(creation, 604);
+        creator.select(rules::CreationField::race, "hill_dwarf");
+        creator.select(rules::CreationField::character_class, "fighter");
+        creator.name("Saver");
+        test::walk_original_creation(creator);
+        auto hero = creator.create_character().sheet();
+        auto &n = *hero.original;
+        auto &con = hero.scores[rules::Ability::constitution];
+        const auto roll = std::clamp(con * 2 / 7, 0, 5);
+        check(n.saving_throws[0] ==
+                  saving_throws(n.class_levels, title)[0] + (con >= 19 ? 1 : roll),
+              "A newly created dwarf records the native poison save");
+        n.class_levels[0] = 5;
+        const auto base = saving_throws(n.class_levels, title);
+        CarriedItem girdle;
+        girdle.item.effect_codes[2] = 0x86;
+        for (const auto race :
+             {Race::hill_dwarf, Race::mountain_dwarf, Race::kender, Race::krynn_human})
+        {
+            n.race = static_cast<int>(race);
+            for (const auto [score, short_folk, anyone] :
+                 std::array{std::array{3, 0, 0}, std::array{4, 1, 0}, std::array{6, 1, 0},
+                            std::array{7, 2, 0}, std::array{10, 2, 0}, std::array{11, 3, 0},
+                            std::array{13, 3, 0}, std::array{14, 4, 0}, std::array{16, 4, 0},
+                            std::array{17, 4, 0}, std::array{18, 5, 0}, std::array{19, 0, 1},
+                            std::array{20, 0, 1}, std::array{21, 0, 2}, std::array{23, 0, 3},
+                            std::array{25, 0, 4}})
+            {
+                con = score;
+                if (title == game)
+                    recalculate_death_knights_numbers(n, hero.scores);
+                else
+                    recalculate_champions_numbers(n, hero.scores);
+                auto expected = base;
+                expected[0] += anyone + (race == Race::krynn_human ? 0 : short_folk);
+                check(
+                    n.saving_throws == expected &&
+                        character_combatant(hero, {}).saving_throws == expected,
+                    "Both EGA games add Constitution once after choosing each best multiclass save");
+                if (score == 16 && race == Race::hill_dwarf)
+                {
+                    const auto fighter = character_combatant(hero, {});
+                    const int boundary = expected[0] - 4;
+                    check(
+                        !detail::makes_saving_throw(fighter, title, boundary - 1, 0, 0, {}) &&
+                            detail::makes_saving_throw(fighter, title, boundary, 0, 0, {}) &&
+                            detail::saving_throw_modifier(fighter, 4, 0, 0, title) == 4 &&
+                            detail::saving_throw_modifier(fighter, 1, 0, 0, title) == 0,
+                        "The earned racial roll bonus is independent of the recorded poison target");
+                }
+                if (race == Race::krynn_human && score == 17)
+                {
+                    for (bool readied : {false, true})
+                    {
+                        girdle.item.readied_raw = static_cast<std::uint8_t>(readied);
+                        const std::array gear{girdle};
+                        auto dressed = worn_sheet(hero, gear);
+                        auto combat = character_combatant(hero, gear);
+                        check(
+                            dressed.scores[rules::Ability::constitution] == (readied ? 18 : 17) &&
+                                dressed.original->saving_throws[0] == base[0] + (readied ? 5 : 0) &&
+                                combat.saving_throws == dressed.original->saving_throws,
+                            "A readied dwarven girdle grants the adjusted target using its effective CON");
+                    }
+                }
+            }
+        }
+    }
 }
 
 void moon_allowances_follow_the_native_calendar()
@@ -1259,6 +1340,7 @@ int main()
         native_creation_and_progression_tables();
         native_spell_numbers_reuse_existing_mechanics();
         native_creation_profiles_and_training_use_the_right_game();
+        ega_constitution_saves_follow_the_class_tables();
         moon_allowances_follow_the_native_calendar();
         native_monster_effects_and_casting_survive_combat();
         a_saved_fight_advances_the_native_campaign_calendar();
