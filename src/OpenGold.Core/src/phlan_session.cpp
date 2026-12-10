@@ -734,7 +734,8 @@ void RolfTourSession::add_secret_record(PartySlot slot, EclHostReply &reply) con
 
 PartySlot RolfTourSession::script_member_slot(unsigned index) const
 {
-    if (game() != GoldBoxGame::gateway_to_the_savage_frontier || !campaign_)
+    if (!campaign_ || (game() != GoldBoxGame::gateway_to_the_savage_frontier &&
+                       !is_buck_rogers(game())))
     {
         return PartySlot{index};
     }
@@ -757,7 +758,8 @@ PartySlot RolfTourSession::script_member_slot(unsigned index) const
 
 unsigned RolfTourSession::script_member_index(PartySlot slot) const
 {
-    if (game() != GoldBoxGame::gateway_to_the_savage_frontier || !campaign_)
+    if (!campaign_ || (game() != GoldBoxGame::gateway_to_the_savage_frontier &&
+                       !is_buck_rogers(game())))
     {
         return slot.index;
     }
@@ -814,7 +816,10 @@ EclHostReply RolfTourSession::character_reply(PartySlot slot) const
     if (campaign_ && is_buck_rogers(game()))
     {
         EclHostReply reply;
-        buck_rogers_.add_buck_rogers_record(*this, slot, reply);
+        const bool failed = selected_character_.index == ecl_scanned_slots &&
+                            (slot.index == ecl_scanned_slots || slot == selected_character());
+        buck_rogers_.add_buck_rogers_record(*this, failed ? selected_character() : slot, reply,
+                                             failed);
         const auto &slots = campaign_->state().slots;
         reply.writes.push_back(
             {game_cell(ecl_party_size),
@@ -2550,13 +2555,14 @@ bool RolfTourSession::choose(std::uint64_t ticket, std::size_t choice)
     else if (who_request_)
     {
         const auto slot = who_slots_.at(choice);
+        const auto previous = std::exchange(selected_character_, slot);
         auto reply = character_reply(slot);
         if (!machine_.resume_host(who_request_, reply))
         {
+            selected_character_ = previous;
             return false;
         }
         campaign_->select(slot);
-        selected_character_ = slot;
         member_chosen_ = true;
         who_request_ = 0;
         who_slots_.clear();
@@ -2766,6 +2772,16 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
     switch (op)
     {
     case 10:
+        if (is_buck_rogers(game()) && campaign_)
+        {
+            // EclLoadCharacter masks its refresh bit before walking the links.
+            // On a failed search, only status reads as zero. The machine's
+            // character window retains the last actual member's ordinal.
+            read_character();
+            selected_character_ = script_member_slot(arg(0) & 127);
+            reply = character_reply(selected_character_);
+            break;
+        }
         if (const auto monster = staged_monster_index(arg(0) & 127))
         {
             // Pool of Radiance's creature list runs on from the party's

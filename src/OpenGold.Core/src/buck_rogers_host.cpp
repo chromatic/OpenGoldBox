@@ -41,7 +41,7 @@ constexpr std::uint16_t first_specialization = 0xC4;
 constexpr std::size_t specialization_offset = 186; // In the record.
 constexpr std::uint16_t status = 0x100, side_flags = 0x10C, attack_bonus = 0x10E,
                         armor_class = 0x10F, hit_points = 0x119, current_movement = 0x11B,
-                        party_place = 0x2B1;
+                        party_place = BuckRogersHost::character_place.location - record_cell;
 // The record's own offsets of the fields the original serves elsewhere.
 constexpr std::size_t record_status = 212, record_side = 214, record_quickfight = 215,
                       record_attack_bonus = 216, record_armor_class = 217, record_hit_points = 227,
@@ -89,7 +89,7 @@ void BuckRogersHost::enable_buck_rogers_party_commands(TourHost &tour)
 }
 
 void BuckRogersHost::add_buck_rogers_record(const TourHost &tour, PartySlot slot,
-                                            EclHostReply &reply) const
+                                            EclHostReply &reply, bool selection_failed) const
 {
     const auto id =
         tour.campaign() && slot.index < 8 ? tour.campaign()->state().slots[slot.index] : MemberId{};
@@ -149,7 +149,7 @@ void BuckRogersHost::add_buck_rogers_record(const TourHost &tour, PartySlot slot
     {
         put(static_cast<std::uint16_t>(first_specialization + n), bytes[specialization_offset + n]);
     }
-    put(status, bytes[record_status]);
+    put(status, selection_failed ? 0 : bytes[record_status]);
     put(side_flags, (bytes[record_side] & 1U) | (bytes[companion] != 0 ? 0x40U : 0U) |
                         (bytes[record_quickfight] != 0 ? 0x80U : 0U));
     put(attack_bonus, bytes[record_attack_bonus]);
@@ -157,7 +157,7 @@ void BuckRogersHost::add_buck_rogers_record(const TourHost &tour, PartySlot slot
     put(static_cast<std::uint16_t>(armor_class + 1), bytes[record_armor_class + 1]);
     put(hit_points, low_word(record_hit_points));
     put(current_movement, bytes[record_current_movement]);
-    put(party_place, slot.index);
+    put(party_place, tour.script_member_index(slot));
     // A reply names a cell once: these replace the other games' fields.
     std::erase_if(reply.writes,
                   [&writes](const EclMemoryWrite &write)
@@ -521,7 +521,7 @@ bool BuckRogersHost::handle_buck_rogers_host(TourHost &tour, EncounterHost &enco
         }
         (void)current;
         reply = tour.character_reply(tour.selected_character());
-        write_to(operands.at(1), roller.slot);
+        write_to(operands.at(1), tour.script_member_index(PartySlot{roller.slot}));
         write_to(operands.at(2), static_cast<std::int64_t>(check.grade));
         break;
     }

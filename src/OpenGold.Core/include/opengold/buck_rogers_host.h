@@ -63,7 +63,9 @@ class BuckRogersHost
     void enable_buck_rogers_party_commands(TourHost &tour);
     // The current character's record as their scripts read it from 7C00h
     // (eclmenu.pas SpecialReadZ1), and as they change it (SpecialWriteZ1).
-    void add_buck_rogers_record(const TourHost &tour, PartySlot slot, EclHostReply &reply) const;
+    static constexpr EclAddress character_place{0x7EB1};
+    void add_buck_rogers_record(const TourHost &tour, PartySlot slot, EclHostReply &reply,
+                                bool selection_failed) const;
     void read_buck_rogers_character(TourHost &tour);
     // The commands their table changed or added; false for the commands the
     // other games' host answers. `encounters` stages and fights their
