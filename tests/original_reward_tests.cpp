@@ -218,20 +218,38 @@ void web_dimension_reward(const std::shared_ptr<CampaignParty> &party, const Par
                   item.stored.name_components == expected.stored.name_components &&
                   item.stored.magic_bonus == expected.stored.magic_bonus &&
                   item.stored.value == expected.stored.value,
-              "The Web Dimension pile preserves the order of its two axes, banded mail and mace");
+              "The Web Dimension pile preserves the order of two arrow stacks, a cloak and javelins");
     }
-    const auto count = party->member(party->selected()).character.inventory().items().size();
+    // postcbt.pas takes each item through Shop.GiveItemCopyToCreature,
+    // which joins the two bundles of ten arrows into one carried stack.
+    const auto quantities = [&]
+    {
+        std::array<unsigned, 3> result{};
+        const std::array<unsigned, 3> definitions{110, 130, 149};
+        for (const auto &[id, carried] : party->member(party->selected()).item_sources)
+            for (std::size_t n = 0; n < definitions.size(); ++n)
+            {
+                const auto &expected = world.resources()->item_definitions.at(definitions[n]).stored;
+                if (carried.stored.type == expected.type &&
+                    carried.stored.name_components == expected.name_components &&
+                    carried.stored.magic_bonus == expected.magic_bonus)
+                    result[n] += std::max<unsigned>(1, carried.stored.stack_size);
+            }
+        return result;
+    };
+    auto expected = quantities();
+    expected[0] += 20;
+    expected[1] += 1;
+    expected[2] += 2;
     for (unsigned n = 0; n < 4; ++n)
         check(site.take_treasure(site.snapshot().continue_ticket, site.treasure_pile().size() - 1),
               "The selected member can collect the Web Dimension item");
-    check(party->member(party->selected()).character.inventory().items().size() == count + 4,
-          "All four items actually enter the party's pack");
+    check(quantities() == expected, "The party holds all twenty arrows, the cloak and two javelins");
     const auto saved = encode_campaign(*party, nullptr, "web", game);
     party->restore(
         decode_campaign(saved, *party->character_rules(), party->rule_module(), "web", nullptr)
             .party);
-    check(party->member(party->selected()).character.inventory().items().size() == count + 4,
-          "The recovered Web Dimension equipment survives reload");
+    check(quantities() == expected, "The recovered Web Dimension equipment survives reload");
 }
 
 // Successive VGA TREASURE commands add their money and push each item
