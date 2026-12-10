@@ -6300,8 +6300,8 @@ void scrolls_are_read()
           "Only the known scroll is offered");
     session.submit(*use_command(session, 1, 15));
     session.submit(*aim_at(session, "Target"));
-    check(left_by_fight(session, "Reader").items[1].spells == std::array<int, 3>{0, 15, 0},
-          "One of its two Magic Missiles is read");
+    check(left_by_fight(session, "Reader").items[1].spells == std::array<int, 3>{15, 0, 0},
+          "Reading Magic Missile consumes the last matching native scroll entry");
 }
 
 // Everyone plays by the original's AI (Quick) until the condition holds or
