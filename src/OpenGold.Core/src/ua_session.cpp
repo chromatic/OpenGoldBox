@@ -1395,7 +1395,49 @@ bool UaSession::resolve_combat(const rules::Snapshot &outcome)
         award_fight_experience(outcome);
         offer_treasure();
     }
-    if (!party_can_lose_)
+    if (outcome.outcome == rules::Outcome::fled)
+    {
+        // combat_results returns escapees and drops the other deployed
+        // characters. A reserve who never entered the fight is untouched.
+        auto next = party_->state();
+        for (auto &id : next.slots)
+        {
+            if (!id)
+            {
+                continue;
+            }
+            const auto unit = std::ranges::find(outcome.combatants, id, &rules::CombatantView::id);
+            if (unit == outcome.combatants.end() || unit->fled)
+            {
+                continue;
+            }
+            std::erase_if(next.roster, [id](const PartyMember &member) { return member.id == id; });
+            if (next.leader == id)
+            {
+                next.leader = 0;
+            }
+            if (next.friends_member == id)
+            {
+                next.friends_member = 0;
+                next.friends_bonus = 0;
+                next.friends_until = 0;
+            }
+            id = 0;
+        }
+        if (!next.slots[next.selected_slot.index])
+        {
+            const auto first = std::ranges::find_if(next.slots, [](MemberId id) { return id != 0; });
+            if (first != next.slots.end())
+            {
+                next.selected_slot = PartySlot{static_cast<unsigned>(first - next.slots.begin())};
+            }
+        }
+        party_->restore(std::move(next));
+        treasure_wealth_ = {};
+        treasure_items_.clear();
+        loot_.clear();
+    }
+    else if (!party_can_lose_)
     {
         // Where the party cannot die, a member down but not dead gets up with
         // 1 Hit Point (postcmbt.c, combat_results).
@@ -1470,6 +1512,29 @@ void UaSession::award_fight_experience(const rules::Snapshot &outcome)
             total += word_at(read_monster(files_, fielded->second).raw, 0x54);
         }
     }
+    auto standing = active_members();
+    std::erase_if(standing, [&](MemberId id)
+                  {
+                      const auto unit = std::ranges::find(outcome.combatants, id, &rules::CombatantView::id);
+                      if (unit == outcome.combatants.end() || unit->fled || unit->dead ||
+                          !unit->conscious || unit->hit_points <= 0)
+                      {
+                          return true;
+                      }
+                      const auto numbers = original::Combatant::decode(unit->persistent.resources);
+                      constexpr int animated = 32;
+                      return numbers && std::ranges::find(numbers->effects, animated, &original::Effect::code)
+                                           != numbers->effects.end();
+                  });
+    award_treasure_experience(total, standing);
+}
+
+void UaSession::award_treasure_experience(unsigned total, std::span<const MemberId> standing)
+{
+    if (standing.empty())
+    {
+        return;
+    }
     total += treasure_wealth_[static_cast<std::size_t>(Coin::platinum)] * 2 +
              treasure_wealth_[static_cast<std::size_t>(Coin::gems)] * 250 +
              treasure_wealth_[static_cast<std::size_t>(Coin::jewelry)] * 2200;
@@ -1484,16 +1549,7 @@ void UaSession::award_fight_experience(const rules::Snapshot &outcome)
     {
         total += plus_experience(item);
     }
-    const auto standing = active_members();
-    if (standing.empty())
-    {
-        return;
-    }
-    const auto share = total / static_cast<unsigned>(standing.size());
-    for (const auto id : standing)
-    {
-        party_->grant_experience_share(share, id);
-    }
+    party_->grant_experience_shares(total / static_cast<unsigned>(standing.size()), standing);
 }
 
 unsigned UaSession::party_zone() const

@@ -434,6 +434,7 @@ class UaSession final : public ExplorationSession
     [[nodiscard]] std::optional<std::string> detect_magic_spell() const;
     void take_loot(const rules::Snapshot &outcome);
     void award_fight_experience(const rules::Snapshot &outcome);
+    void award_treasure_experience(unsigned monster_xp, std::span<const MemberId> standing);
     [[nodiscard]] std::optional<por::Equipment> random_scroll();
     void damage_event(const EventRecord &event);
     void damage_round(const EventRecord &event);
