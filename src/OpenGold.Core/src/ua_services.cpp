@@ -667,7 +667,8 @@ void UaSession::shop_buy(const EventRecord &event, ServiceEnd end)
                 }
                 const auto &item = wares[choice];
                 const auto buyer = party_->selected();
-                const auto price = shop_price(item, event[5]);
+                // DOS shop_buy stores the quoted long in an unsigned 16-bit price.
+                const auto price = static_cast<std::uint16_t>(shop_price(item, event[5]));
                 if (gold_value(party_->state().wealth, party_->coin_rates()) <
                     platinum_in_gold(price))
                 {
