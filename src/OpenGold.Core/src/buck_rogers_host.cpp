@@ -964,12 +964,13 @@ std::vector<CombatArt> BuckRogersHost::buck_rogers_team_art(const TourHost &tour
     return drawn;
 }
 
-bool RolfTourSession::finish_ship_combat(std::uint64_t ticket)
+bool RolfTourSession::finish_ship_combat(std::uint64_t ticket, std::optional<bool> use_antidote)
 {
-    return ship_service_.finish_ship_combat(*this, ticket);
+    return ship_service_.finish_ship_combat(*this, ticket, use_antidote);
 }
 
-bool ShipService::finish_ship_combat(TownServiceHost &host, std::uint64_t ticket)
+bool ShipService::finish_ship_combat(TownServiceHost &host, std::uint64_t ticket,
+                                     std::optional<bool> use_antidote)
 {
     auto &snapshot = host.screen();
     auto *campaign = host.campaign();
@@ -980,7 +981,31 @@ bool ShipService::finish_ship_combat(TownServiceHost &host, std::uint64_t ticket
         return false;
     }
     auto &fight = *ship_fight_->open;
-    auto aftermath = follow_ship_fight(host.game(), fight.combat.end(), fight.options, *fight.dice);
+    const bool advanced = !ship_fight_->aftermath || use_antidote.has_value();
+    if (!ship_fight_->aftermath)
+    {
+        if (use_antidote)
+        {
+            return false;
+        }
+        ship_fight_->aftermath =
+            follow_ship_fight(host.game(), fight.combat.end(), fight.options, *fight.dice);
+    }
+    else if (use_antidote && !answer_ship_antidote(host.game(), *ship_fight_->aftermath,
+                                                   fight.options, *fight.dice, *use_antidote))
+    {
+        return false;
+    }
+    auto &aftermath = *ship_fight_->aftermath;
+    if (aftermath.medical_care && aftermath.medical_care->offer())
+    {
+        if (advanced)
+        {
+            snapshot.continue_ticket = host.new_ticket();
+            ++snapshot.revision;
+        }
+        return true;
+    }
     // The team's records as the fight and what followed it left them.
     const auto team = team_of(*campaign);
     for (std::size_t n = 0; n < team.size() && n < aftermath.end.crew.size(); ++n)
@@ -996,7 +1021,6 @@ bool ShipService::finish_ship_combat(TownServiceHost &host, std::uint64_t ticket
                                                        aftermath.end.experience};
     }
     const bool destroyed = aftermath.team_destroyed;
-    ship_fight_->aftermath = std::move(aftermath);
     snapshot.ship_combat.reset();
     if (destroyed)
     {
@@ -1473,6 +1497,7 @@ bool EncounterHost::resolve_buck_rogers_combat(TourHost &tour, const rules::Snap
         ++tour.screen().revision;
         return true;
     }
+    auto &after = buck_aftermath_.emplace();
     if (won && loot_experience > 0)
     {
         // Shared by the members who can still act (AwardExperience), all of
@@ -1492,62 +1517,115 @@ bool EncounterHost::resolve_buck_rogers_combat(TourHost &tour, const rules::Snap
                 member.record.creature.experience += share;
             }
         }
+        after.experience_share = share;
         tour.screen().dialogue = join_script_text(std::move(tour.screen().dialogue),
                                                   "EACH MEMBER RECEIVES " + std::to_string(share) +
                                                       " EXPERIENCE POINTS.");
     }
-    // The wounded (DetermineCombatResults), then the medics (TreatInjuries).
-    auto members = team_members(team);
+    after.crew = team_members(team);
+    for (const auto &member : team)
+    {
+        after.members.push_back(member.id);
+    }
+    after.defeated = defeated;
+    after.result = combat_result;
+    after.fled = fled;
     if (!fled)
     {
-        original::recover_after_fight(members,
+        original::recover_after_fight(after.crew,
                                       (tour.script_machine().variable(revives_team) & 0xFF) != 0);
     }
-    if ((tour.script_machine().variable(skips_treatment) & 0xFF) == 0)
+    else
     {
-        auto random = RandomState{
-            (static_cast<std::uint64_t>(tour.script_machine().host_random(combat_request_, 65536))
-             << 16) |
-            tour.script_machine().host_random(combat_request_, 65536)};
-        // The antidote is used whenever one is carried, as the player is
-        // asked first; the walk's and the game's screens ask in B3's next part.
-        const auto report = original::treat_injuries(
-            members,
-            [](std::size_t, std::size_t)
-            {
-                return true;
-            },
-            random);
-        (void)report;
-    }
-    for (std::size_t n = 0; n < team.size(); ++n)
-    {
-        team[n].record.creature = members[n].character;
-        team[n].record.items = members[n].items;
-        tour.campaign()->keep_game_record(team[n].id,
-                                          original::encode_ground_record(team[n].record));
-    }
-    if (fled)
-    {
-        // Members left on the field are left behind (DetermineCombatResults,
-        // CharGen.RemoveCreature).
         for (const auto &unit : result.combatants)
         {
             if (unit.side == rules::Side::party && unit.id < 1000 && !unit.fled &&
-                std::ranges::find(tour.campaign()->state().slots, unit.id) !=
-                    tour.campaign()->state().slots.end())
+                std::ranges::find(after.members, unit.id) != after.members.end())
             {
-                tour.campaign()->remove(unit.id);
+                after.left_behind.push_back(unit.id);
             }
+        }
+    }
+    if ((tour.script_machine().variable(skips_treatment) & 0xFF) == 0)
+    {
+        after.random = RandomState{
+            (static_cast<std::uint64_t>(tour.script_machine().host_random(combat_request_, 65536))
+             << 16) |
+            tour.script_machine().host_random(combat_request_, 65536)};
+        after.care.emplace().advance(after.crew, after.random);
+    }
+    present_buck_ground_care(tour);
+    return true;
+}
+
+void EncounterHost::present_buck_ground_care(TourHost &tour)
+{
+    const auto &after = *buck_aftermath_;
+    for (std::size_t n = 0; n < after.members.size(); ++n)
+    {
+        const auto id = after.members[n];
+        auto record = original::buck_rogers_record_of(tour.campaign()->game_record(id)).value();
+        record.creature = after.crew[n].character;
+        record.items = after.crew[n].items;
+        tour.campaign()->keep_game_record(id, original::encode_ground_record(record));
+    }
+    if (!after.care)
+    {
+        end_buck_ground_aftermath(tour);
+    }
+    else if (const auto &offer = after.care->offer())
+    {
+        tour.show_host_menu({antidote_question(*offer, after.crew)}, {{"Yes", {}}, {"No", {}}});
+    }
+    else
+    {
+        auto report = treatment_messages(after.care->report(), after.crew);
+        if (after.experience_share)
+        {
+            report.insert(report.begin(), {"Each member gains {points} experience points.",
+                                           {{"points", std::to_string(*after.experience_share)}}});
+        }
+        tour.show_host_menu(std::move(report), {{"Continue", {}}});
+    }
+}
+
+bool EncounterHost::choose_buck_ground_care(TourHost &tour, std::size_t choice)
+{
+    auto &after = *buck_aftermath_;
+    if (after.care->offer() && choice < 2)
+    {
+        after.care->advance(after.crew, after.random, choice == 0);
+        present_buck_ground_care(tour);
+        return true;
+    }
+    if (after.care->complete() && choice == 0)
+    {
+        end_buck_ground_aftermath(tour);
+        return true;
+    }
+    return false;
+}
+
+void EncounterHost::end_buck_ground_aftermath(TourHost &tour)
+{
+    auto after = std::move(*buck_aftermath_);
+    buck_aftermath_.reset();
+    if (after.fled)
+    {
+        for (const auto id : after.left_behind)
+        {
+            tour.campaign()->remove(id);
         }
         tour.buck_rogers_menus().clear_booty();
     }
+    tour.screen().choices.clear();
+    tour.screen().host_choices.clear();
+    tour.screen().host_dialogue.clear();
     repair_after_boarding(tour, combat_request_);
     const auto request = std::exchange(combat_request_, 0);
     encounter_.reset();
     tour.screen().phase = TourPhase::running;
-    finish_buck_rogers_fight(tour, request, combat_result, defeated);
-    return true;
+    finish_buck_rogers_fight(tour, request, after.result, after.defeated);
 }
 
 void EncounterHost::repair_after_boarding(TourHost &tour, std::uint64_t request)

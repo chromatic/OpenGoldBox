@@ -305,9 +305,9 @@ void ShipCombatView::play(por::RolfTourSession &session)
         fight.icons.push_back(texture_of(art.image));
     }
     auto *played = &session;
-    fight.finish = [played]() -> const por::ShipFightAftermath *
+    fight.finish = [played](std::optional<bool> use) -> const por::ShipFightAftermath *
     {
-        if (!played->finish_ship_combat(played->snapshot().continue_ticket))
+        if (!played->finish_ship_combat(played->snapshot().continue_ticket, use))
         {
             throw std::runtime_error("The script did not take the ship fight's end");
         }
@@ -392,10 +392,18 @@ bool ShipCombatView::stage_check(const String &folder, const String &save_path,
                                    });
             fight.combat = &*check_->combat;
             auto *check = check_.get();
-            fight.finish = [check, game]() -> const por::ShipFightAftermath *
+            fight.finish = [check, game](std::optional<bool> use) -> const por::ShipFightAftermath *
             {
-                check->aftermath = por::follow_ship_fight(game, check->combat->end(),
-                                                          check->options, *check->dice);
+                if (!check->aftermath)
+                {
+                    check->aftermath = por::follow_ship_fight(game, check->combat->end(),
+                                                              check->options, *check->dice);
+                }
+                else if (use)
+                {
+                    por::answer_ship_antidote(game, *check->aftermath, check->options, *check->dice,
+                                              *use);
+                }
                 return &*check->aftermath;
             };
             begin(std::move(fight), picture_shrinks);
@@ -897,6 +905,7 @@ void ShipCombatView::show_choice()
     const auto &combat = *fight_->combat;
     auto &question = required_node<Label>(*this, "Margin/Columns/Main/Choice/Question");
     auto &answers = required_node<HBoxContainer>(*this, "Margin/Columns/Main/Choice/Answers");
+    ++choice_revision_;
     clear_children(answers);
     offered_.clear();
     std::vector<String> labels;
@@ -914,7 +923,13 @@ void ShipCombatView::show_choice()
     };
     if (finished_)
     {
-        if (!done_)
+        if (aftermath_ && aftermath_->medical_care && aftermath_->medical_care->offer())
+        {
+            asked = i18n::render(
+                por::antidote_question(*aftermath_->medical_care->offer(), aftermath_->end.crew));
+            labels = {i18n::text(N_("Yes")), i18n::text(N_("No"))};
+        }
+        else if (!done_)
         {
             labels.push_back(i18n::text(N_("Continue")));
         }
@@ -988,9 +1003,13 @@ void ShipCombatView::show_choice()
         // Deferred: answering builds the answers again, this button with them.
         button->connect("pressed",
                         presentation::guarded(this, &ShipCombatView::choice_pressed)
-                            .bind(static_cast<std::int64_t>(index)),
+                            .bind(static_cast<std::int64_t>(index), choice_revision_),
                         Object::CONNECT_DEFERRED);
-        presentation::attach_child(answers, std::move(button));
+        auto *attached = presentation::attach_child(answers, std::move(button));
+        if (index == 0 && finished_ && aftermath_ && aftermath_->medical_care)
+        {
+            attached->grab_focus();
+        }
     }
 }
 
@@ -1041,9 +1060,9 @@ void ShipCombatView::order_pressed(std::int64_t action_number)
     refresh();
 }
 
-void ShipCombatView::choice_pressed(std::int64_t index)
+void ShipCombatView::choice_pressed(std::int64_t index, std::int64_t revision)
 {
-    if (!fight_)
+    if (!fight_ || revision != choice_revision_)
     {
         return;
     }
@@ -1051,7 +1070,17 @@ void ShipCombatView::choice_pressed(std::int64_t index)
     const auto chosen = static_cast<std::size_t>(index);
     if (finished_)
     {
-        done_ = true;
+        if (aftermath_ && aftermath_->medical_care && aftermath_->medical_care->offer())
+        {
+            if (chosen < 2)
+            {
+                finish_fight(chosen == 0);
+            }
+        }
+        else
+        {
+            done_ = true;
+        }
         refresh();
         return;
     }
@@ -1140,12 +1169,16 @@ void ShipCombatView::take_events()
     }
 }
 
-void ShipCombatView::finish_fight()
+void ShipCombatView::finish_fight(std::optional<bool> use_antidote)
 {
     finished_ = true;
     choice_ = Choice::none;
     const auto end = fight_->combat->end();
-    aftermath_ = fight_->finish();
+    aftermath_ = fight_->finish(use_antidote);
+    if (aftermath_ && aftermath_->medical_care)
+    {
+        return;
+    }
     if (end.boarded)
     {
         log_line(
@@ -1163,37 +1196,15 @@ void ShipCombatView::finish_fight()
     }
     if (const auto &treatment = aftermath_->treatment)
     {
-        const auto crew = aftermath_->end.crew;
-        const auto name = [&crew](std::size_t member)
+        const auto messages = por::treatment_messages(*treatment, aftermath_->end.crew);
+        for (std::size_t index = 0; index < messages.size(); ++index)
         {
-            return member < crew.size() ? String::utf8(crew[member].character.name.c_str())
-                                        : String("?");
-        };
-        for (const auto &line : treatment->lines)
-        {
-            using Kind = original::TreatmentLine::Kind;
-            switch (line.kind)
-            {
-            case Kind::wounds_healed:
-                log_line(i18n::format(N_("{helper} heals {patient} for {points}."),
-                                      {{"helper", name(line.helper)},
-                                       {"patient", name(line.patient)},
-                                       {"points", line.hit_points}}),
-                         palette(*this, "party"));
-                break;
-            case Kind::poison_cured:
-            case Kind::antidote_used:
-                log_line(
-                    i18n::format(N_("{helper} cures {patient}'s poison."),
-                                 {{"helper", name(line.helper)}, {"patient", name(line.patient)}}),
-                    palette(*this, "party"));
-                break;
-            case Kind::coma:
-                log_line(i18n::format(N_("{patient} falls into a coma."),
-                                      {{"patient", name(line.patient)}}),
-                         palette(*this, "score_negative"));
-                break;
-            }
+            const bool summary = index == treatment->lines.size();
+            const bool coma =
+                !summary && treatment->lines[index].kind == original::TreatmentLine::Kind::coma;
+            log_line(i18n::render(messages[index]), palette(*this, summary ? "gold"
+                                                                   : coma  ? "score_negative"
+                                                                           : "party"));
         }
     }
     if (const auto &repairs = aftermath_->repairs)

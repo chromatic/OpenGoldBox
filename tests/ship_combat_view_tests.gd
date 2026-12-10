@@ -133,11 +133,11 @@ func shoot(name: String) -> void:
 	DirAccess.make_dir_recursive_absolute(screenshots)
 	image.save_png(screenshots.path_join(name + "-" + str(root.size.x) + "x" + str(root.size.y) + ".png"))
 
-func stage(seed: int, shrinks: bool, enemy_type := 1) -> void:
+func stage(seed: int, shrinks: bool, enemy_type := 1, team := "countdown-team.save") -> void:
 	change_scene_to_file("res://scenes/ship_combat.tscn")
 	await settle()
 	view = current_scene
-	require(view.stage_check(folder, fixtures.path_join("countdown-team.save"), enemy_type, 50, 18, seed, shrinks),
+	require(view.stage_check(folder, fixtures.path_join(team), enemy_type, 50, 18, seed, shrinks),
 		"A seeded fight of the walk's team opens")
 	await settle()
 
@@ -296,7 +296,7 @@ func check_fight(size: Vector2i) -> void:
 func check_withdraw() -> void:
 	root.size = Vector2i(1120, 800)
 	# The Adder is slower than the Maelstrom Rider: withdrawing gains on it.
-	await stage(5, true, 2)
+	await stage(5, true, 2, "countdown-poisoned-team.save")
 	await press("Second/Command")
 	for turn in range(200):
 		if over(): break
@@ -312,6 +312,19 @@ func check_withdraw() -> void:
 	require(over() and view.check_outcome() == 1 and not view.check_boarded(),
 		"Withdrawing loses the enemy from the scanners: outcome 1")
 	require(log_text().contains("is lost from the scanners"), "The log says the enemy is lost")
+	require(question().contains("antidote") and answers().size() == 2 and
+		(answers()[0] as Button).text == "Yes" and (answers()[0] as Button).has_focus(),
+		"The first poisoned patient is named and Yes has keyboard focus")
+	var first_question := question()
+	# Two deferred activations before the next frame must answer only the first patient.
+	(answers()[1] as Button).pressed.emit()
+	(answers()[1] as Button).pressed.emit()
+	await settle()
+	require(question().contains("antidote") and question() != first_question,
+		"A duplicate No leaves the second patient's offer open")
+	require(await answer("Yes"), "Use the single dose on the second patient")
+	require(log_text().contains("falls into a coma.") and log_text().contains("antidote cures") and
+		await answer("Continue") and view.done(), "The report records both decisions before closing")
 
 func check_shrinking() -> void:
 	root.size = Vector2i(1920, 1080)

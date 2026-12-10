@@ -2089,5 +2089,14 @@
   "Sell for {platinum} pp",
   "Sold for {platinum} pp.",
   "{name} keeps it.",
-  "Too many rangers in party."
+  "Too many rangers in party.",
+  "Use {carrier}'s antidote on {patient}?",
+  "{helper} heals {patient} for {points}.",
+  "{helper} cures {patient}'s poison.",
+  "{helper}'s antidote cures {patient}.",
+  "{patient} falls into a coma.",
+  "No injuries were sustained.",
+  "No medics are available.",
+  "No injuries were successfully treated.",
+  "Healing completed."
 ]

@@ -9,6 +9,8 @@
 #include "opengold/buck_rogers_characters.h"
 #include "opengold/buck_rogers_records.h"
 #include "opengold/buck_rogers_rules.h"
+#include "opengold/buck_rogers_ship_fight.h"
+#include "opengold/campaign_session.h"
 #include "opengold/buck_rogers_upkeep.h"
 #include "opengold/buck_rogers_scripts.h"
 #include "opengold/campaign_encounter.h"
@@ -2916,6 +2918,194 @@ Bytes record_of(const std::filesystem::path &path, unsigned id)
     return found->bytes;
 }
 
+void buck_aftermath_asks_before_consuming_a_patients_antidote(GoldBoxGame game)
+{
+    using namespace opengold;
+    using namespace opengold::por;
+    using Status = og::BuckRogersStatus;
+    const auto folder = files_of(game);
+    if (!folder)
+    {
+        return;
+    }
+    const auto retail = load_campaign(*folder, game).resources();
+    enum class Case
+    {
+        decline_then_accept,
+        accept_first,
+        no_dose,
+        skilled_medic,
+        ordinary_wounds,
+        healthy,
+        skip
+    };
+    for (const auto setup : {Case::decline_then_accept, Case::accept_first, Case::no_dose,
+                             Case::skilled_medic, Case::ordinary_wounds, Case::healthy, Case::skip})
+    {
+        BuckGearVisit visit(game);
+        *visit.town = *retail;
+        const bool poison = setup != Case::ordinary_wounds && setup != Case::healthy;
+        const bool offers_dose = setup == Case::decline_then_accept || setup == Case::accept_first;
+        visit.add("Patient A", 0, 1, {});
+        visit.add("Doc", 0, 1,
+                  setup == Case::no_dose ? std::vector<br::Item>{}
+                                         : std::vector{ground_item(og::antidote_type, 1, false)});
+        visit.add("Patient B", 0, 1, {});
+        std::vector<og::TeamMember> native;
+        for (unsigned n = 0; n < 3; ++n)
+        {
+            auto record = visit.record(n);
+            auto &c = record.creature;
+            c.skills.fill(0);
+            c.hit_points = c.hit_point_maximum = 40;
+            if (n == 1)
+            {
+                if (setup != Case::no_dose)
+                {
+                    c.career = og::record_career(Profession::medic);
+                }
+                if (setup == Case::skilled_medic)
+                {
+                    c.skills[static_cast<unsigned>(og::Skill::treat_poisoning) - 1] = 100;
+                }
+                if (setup == Case::ordinary_wounds || setup == Case::skilled_medic)
+                {
+                    c.skills[static_cast<unsigned>(og::Skill::treat_light_wounds) - 1] = 100;
+                }
+            }
+            else if (poison)
+            {
+                og::poison_kills(c);
+            }
+            else if (setup == Case::ordinary_wounds && n == 0)
+            {
+                c.hit_points = 3;
+            }
+            visit.party->keep_game_record(visit.party->state().slots[n],
+                                          og::encode_ground_record(record));
+            native.push_back(og::ground_team_member(record));
+        }
+
+        const unsigned icon = retail->buck_rogers_icons.at(1).at(2);
+        // LOAD MONSTER and COMBAT are the real campaign entry points. The
+        // public resolution receives a finished battle with one downed enemy.
+        Bytes body{0x09,
+                   0,
+                   static_cast<std::uint8_t>(setup == Case::skip),
+                   1,
+                   0x80,
+                   0x4B,
+                   0x0B,
+                   0,
+                   35,
+                   0,
+                   1,
+                   0,
+                   static_cast<std::uint8_t>(icon),
+                   0x24,
+                   0};
+        if (game == GoldBoxGame::matrix_cubed)
+        {
+            body[8] = 42;
+        }
+        visit.start(body);
+        check(visit.session->snapshot().phase == TourPhase::combat,
+              "The installed script starts a native battle: " +
+                  visit.session->snapshot().diagnostic);
+        rules::Snapshot won;
+        won.identity = visit.party->identity();
+        won.outcome = rules::Outcome::victory;
+        rules::CombatantView defeated;
+        defeated.id = 1000;
+        defeated.side = rules::Side::opposition;
+        defeated.dead = true;
+        won.combatants.push_back(defeated);
+        check(visit.session->resolve_combat(won), "The host resolves the ground battle");
+        auto shown = visit.session->snapshot();
+        if (setup == Case::skip)
+        {
+            check(shown.dialogue.find("antidote") == std::string::npos &&
+                      og::status_of(visit.record(0).creature) == Status::poisoned &&
+                      visit.record(1).items.size() == 1,
+                  "The script's skip-treatment bit bypasses both treatment and reporting");
+            continue;
+        }
+
+        og::ShipCombatEnd end;
+        end.crew = native;
+        end.treatment_pending = true;
+        RandomState ship_dice{55};
+        auto ship = follow_ship_fight(game, end, {}, ship_dice);
+        if (offers_dose)
+        {
+            check(shown.choices == std::vector<std::string>{"Yes", "No"} &&
+                      shown.dialogue.find("Patient A") != std::string::npos &&
+                      shown.dialogue.find("Doc") != std::string::npos && ship.medical_care &&
+                      ship.medical_care->offer()->patient == 0 &&
+                      ship.medical_care->offer()->carrier == 1,
+                  "Ground and ship both offer the first patient's named carrier with Yes first");
+            const auto first_ticket = shown.continue_ticket;
+            const bool accept = setup == Case::accept_first;
+            visit.choose(accept ? "Yes" : "No");
+            check(answer_ship_antidote(game, ship, {}, ship_dice, accept),
+                  "Ship care accepts one decision");
+            check(!visit.session->choose(first_ticket, 0),
+                  "A repeated answer to the first patient is stale");
+            if (!accept)
+            {
+                check(visit.session->snapshot().dialogue.find("Patient B") != std::string::npos &&
+                          ship.medical_care && ship.medical_care->offer()->patient == 2,
+                      "Declining preserves the single dose for the second patient");
+                visit.choose("Yes");
+                check(answer_ship_antidote(game, ship, {}, ship_dice, true),
+                      "The second patient's decision is applied");
+            }
+            const unsigned treated = accept ? 0 : 2, lost = accept ? 2 : 0;
+            check(og::status_of(visit.record(treated).creature) == Status::unconscious &&
+                      og::status_of(visit.record(lost).creature) == Status::comatose &&
+                      og::status_of(ship.end.crew[treated].character) == Status::unconscious &&
+                      og::status_of(ship.end.crew[lost].character) == Status::comatose &&
+                      visit.record(1).items.empty() && ship.end.crew[1].items.empty(),
+                  "The same single dose cures the chosen patient in ground and ship outcomes");
+        }
+        shown = visit.session->snapshot();
+        check(shown.choices == std::vector<std::string>{"Continue"} && ship.treatment &&
+                  !ship.medical_care,
+              "The calculated ground report precedes booty and ship treatment is complete");
+        if (setup == Case::healthy || setup == Case::no_dose)
+        {
+            check(shown.dialogue.find(setup == Case::healthy
+                                          ? "No injuries were sustained."
+                                          : "No medics are available.") != std::string::npos,
+                  "The report distinguishes an uninjured team and no available medic");
+        }
+        if (setup == Case::ordinary_wounds)
+        {
+            const auto gained = visit.record(0).creature.hit_points - 3;
+            check(
+                gained > 0 &&
+                    shown.dialogue.find("Doc heals Patient A for " + std::to_string(gained) +
+                                        ".") != std::string::npos,
+                "The ordinary medical report gives the named medic, patient and actual restored HP");
+        }
+        if (setup == Case::skilled_medic)
+        {
+            check(visit.record(1).items.size() == 1 && ship.end.crew[1].items.size() == 1 &&
+                      shown.dialogue.find("Doc cures Patient A's poison.") != std::string::npos &&
+                      shown.dialogue.find("Doc heals Patient A for ") != std::string::npos,
+                  "Successful medical checks treat poison and wounds without using a dose");
+        }
+        const auto previous = ship_dice;
+        check(!answer_ship_antidote(game, ship, {}, ship_dice, true) && ship_dice == previous,
+              "A completed treatment report neither rerolls nor spends a dose");
+        const auto report_ticket = shown.continue_ticket;
+        visit.choose("Continue");
+        check(!visit.session->choose(report_ticket, 0) &&
+                  visit.session->snapshot().choices != shown.choices,
+              "Acknowledging the ground report advances once to the postbattle menu or script");
+    }
+}
+
 // Run the shipped LOAD/SAVE, LOAD/PRINT and SKILL CHECK/LOAD/XP sequences.
 // The fixture supplies their already-chosen branch and captures native cells
 // between instructions so two incorrect slot translations cannot cancel out.
@@ -3301,6 +3491,8 @@ int main()
         }
         buck_shop_offers(countdown);
         buck_shop_offers(GoldBoxGame::matrix_cubed);
+        buck_aftermath_asks_before_consuming_a_patients_antidote(countdown);
+        buck_aftermath_asks_before_consuming_a_patients_antidote(GoldBoxGame::matrix_cubed);
         buck_scripts_walk_the_occupied_party(countdown);
         buck_scripts_walk_the_occupied_party(GoldBoxGame::matrix_cubed);
         buck_booty_and_shop_transactions(countdown);
