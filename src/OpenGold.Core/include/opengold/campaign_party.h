@@ -730,10 +730,7 @@ class CampaignParty
     [[nodiscard]] int reaction_charisma(MemberId id) const;
 
     // Whether Find Traps is in effect (MAGIC-6).
-    [[nodiscard]] bool finding_traps() const noexcept
-    {
-        return state_.time_minutes < state_.find_traps_until;
-    }
+    [[nodiscard]] bool finding_traps() const;
 
     // Eligible active members, in party order, try once each until one meets
     // the difficulty. Returns every attempt; the door opens if the last succeeded.

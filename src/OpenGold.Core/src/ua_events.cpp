@@ -262,6 +262,12 @@ bool UaSession::event_passes(unsigned n, const EventRecord &event)
         case 11:
             ok = flag(value) != 0 && flag(value) != 0x80 && flag(value) != 0xFF;
             break;
+        case 12:
+            ok = party_ && party_->finding_traps();
+            break;
+        case 13:
+            ok = !party_ || !party_->finding_traps();
+            break;
         case 16:
             ok = party_has_class_group(value);
             break;
@@ -269,9 +275,8 @@ bool UaSession::event_passes(unsigned n, const EventRecord &event)
             ok = party_has_race(value);
             break;
         default:
-            // Kinds 12 to 15 ask about two magical effects on the party
-            // (effects 13h and 18h), which the party never has yet.
-            ok = (event[1] >> 3) == 13 || (event[1] >> 3) == 15;
+            // The other native effect checked here is 18h (conditions 14 and 15).
+            ok = (event[1] >> 3) == 15;
             break;
         }
     }

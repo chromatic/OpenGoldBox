@@ -350,6 +350,11 @@ std::filesystem::path build_test_design(const std::filesystem::path &kit,
     hall.event(24, {2, 6 << 3, 0, 25, 0, 0, 0, 0, low(found), high(found)}, {{11, 14}});
     hall.event(25, {2, 7 << 3, 0, 0, 0, 0, 0, 0, low(missed), high(missed)});
     hall.event(26, {9, 0, 0, 24, 7, 0, 0, 0}, {{13, 14}});
+
+    const auto trap_seen = hall.text("THE GLYPH IS VISIBLE.");
+    const auto trap_hidden = hall.text("THE GLYPH IS HIDDEN.");
+    hall.event(34, {2, 12 << 3, 0, 35, 0, 0, 0, 0, low(trap_seen), high(trap_seen)}, {{14, 9}});
+    hall.event(35, {2, 13 << 3, 0, 0, 0, 0, 0, 0, low(trap_hidden), high(trap_hidden)});
     write(folder / "GEO005.DAT", hall.finish());
 
     AreaBuilder cellar(*blank);
@@ -1541,6 +1546,28 @@ void the_kits_fights_look_as_the_kit_draws_them(const std::filesystem::path &kit
         check((search.snapshot().dialogue.find("NO SEARCH.") != std::string::npos) == !standing_search,
               "Leaving the temple clears only the temporary LOOK bit");
     }
+
+    auto detectives = new_party(content, {"cleric", "fighter"});
+    auto trap = ua::UaSession::start(files);
+    trap.campaign_party(detectives);
+    Player{trap, detectives, content}.play();
+    trap.place(5, 14, 9, MapDirection::north);
+    trap.look();
+    check(trap.snapshot().dialogue.find("THE GLYPH IS HIDDEN.") != std::string::npos,
+          "A design's negative Find Traps condition runs with no active spell");
+    auto state = detectives->state();
+    auto &priest = state.roster.front();
+    opengold::original::change_conditions(priest.character.sheet(), priest.vitals,
+        [](std::vector<opengold::original::Effect> &effects) { effects.push_back({19, 30, 3, false}); });
+    detectives->restore(std::move(state));
+    trap.look();
+    check(trap.snapshot().dialogue.find("THE GLYPH IS VISIBLE.") != std::string::npos &&
+              trap.snapshot().dialogue.find("THE GLYPH IS HIDDEN.") == std::string::npos,
+          "An active cleric's effect enables the positive Find Traps design condition");
+    detectives->advance_time(std::chrono::minutes{20});
+    trap.look();
+    check(trap.snapshot().dialogue.find("THE GLYPH IS HIDDEN.") != std::string::npos,
+          "The design cannot detect a trap with an expired spell");
 
     // The kobolds in the hall: its walls as DUNGCOM's tiles, their CPIC icons.
     const auto kobolds = hall_fight(files, content, 8, 2, MapDirection::east);

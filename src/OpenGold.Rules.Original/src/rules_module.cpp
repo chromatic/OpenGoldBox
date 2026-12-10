@@ -4253,7 +4253,7 @@ CampSpellOutcome OriginalModule::camp_spell_outcome(const CharacterSheet &caster
                              std::isdigit(static_cast<unsigned char>(action.front()));
     const auto number = cast_number(from_scroll ? action.substr(separator + 1) : action, game);
     if (!number || !caster.original ||
-        (game != GoldBoxGame::pool_of_radiance && *number != friends_spell))
+        (game != GoldBoxGame::pool_of_radiance && *number != friends_spell && *number != find_traps_spell))
     {
         return {};
     }
@@ -4428,7 +4428,8 @@ std::optional<bool> OriginalModule::script_has_effect(const CharacterProfile &pr
                                                       unsigned native_effect) const
 {
     if (content_.game != GoldBoxGame::dark_queen_of_krynn &&
-        content_.game != GoldBoxGame::curse_of_the_azure_bonds)
+        content_.game != GoldBoxGame::curse_of_the_azure_bonds &&
+        (native_effect != 19 || is_buck_rogers(content_.game)))
     {
         return std::nullopt;
     }
