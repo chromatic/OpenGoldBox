@@ -5590,8 +5590,10 @@ void the_dead_rise()
         {
             return logged(session, "{name} is animated.") > 0 || session.snapshot().round > 4;
         });
-    const auto &risen = view_of(session.snapshot(), "Bandit");
-    check(risen.side == rules::Side::party && !risen.dead && risen.hit_points == 10,
+    const auto snapshot = session.snapshot();
+    const auto &risen = view_of(snapshot, "Bandit");
+    check(risen.side == rules::Side::party && !risen.dead && risen.hit_points == 10 &&
+              risen.computer_plays && risen.status == "animated",
           "The slain bandit rises whole for the cleric");
 }
 

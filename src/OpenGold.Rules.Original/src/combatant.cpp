@@ -2014,6 +2014,27 @@ int barkskin_spell_effect(GoldBoxGame game) noexcept
     }
 }
 
+// Pool's magic.pas::SpellAnimateDead and effhndlr.pas::EffAnimateDead.
+void apply_pool_animation(Combatant &target, bool npc)
+{
+    target.undead_level = 2;
+    target.movement = 6;
+    target.attack_level = 0;
+    target.spells.clear();
+    target.creature_type = 4;
+    target.morale = npc ? pool_animated_npc : pool_animated_member;
+}
+
+void end_pool_animation(Combatant &target)
+{
+    target.creature_type = 0;
+    target.undead_level = 0;
+    target.movement = 12;
+    target.attack_level = target.class_levels[static_cast<std::size_t>(ClassSlot::fighter)];
+    if (target.morale == pool_animated_member)
+        target.morale = 0;
+}
+
 bool lasting_condition(const Effect &effect, GoldBoxGame game) noexcept
 {
     static constexpr std::array<int, 40> lasting{
@@ -2054,8 +2075,9 @@ bool lasting_condition(const Effect &effect, GoldBoxGame game) noexcept
     const bool kit_detection = game == GoldBoxGame::unlimited_adventures && code == 5;
     return (game == GoldBoxGame::unlimited_adventures && code == ua_cure_allowance) ||
            (code != 0 && code == barkskin_spell_effect(game)) || fire_shield || animal_spell ||
-           kit_detection || effect.saved_native_id != 0 || pool_rot || kit_rot ||
-           champions_ailment || helpless_for_good || breath_scroll || native_venom ||
+           (game == GoldBoxGame::pool_of_radiance && code == pool_animation) || kit_detection ||
+           effect.saved_native_id != 0 || pool_rot || kit_rot || champions_ailment ||
+           helpless_for_good || breath_scroll || native_venom ||
            std::ranges::find(lasting, code) != lasting.end();
 }
 

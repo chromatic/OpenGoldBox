@@ -1,6 +1,8 @@
 // The 256-color engine's script commands the session answers where its numbers
 // mean other commands in the other games (docs/games/darkness.md, Scripts).
 #include "opengold/rolf_tour.h"
+#include "opengold/ecl_party_host.h"
+#include "opengold/original_combat.h"
 #include "area_loading.h"
 #include "dark_queen_campaign.h"
 #include "opengold/original_game.h"
@@ -711,15 +713,29 @@ bool RolfTourSession::cast_outside_combat(MemberId caster, MemberId patient,
                               ? campaign_->state().slots[selected_character_.index]
                               : MemberId{};
     const auto before_hp = selected ? campaign_->member(selected).vitals.hit_points : 0;
+    const bool was_animated =
+        selected && game() == GoldBoxGame::pool_of_radiance &&
+        campaign_->member(selected).vitals.description == original::animated_description;
     campaign_->use_camp_action(caster, patient, action);
     // A journey/camp menu can retain a loaded character record. Keep its HP
     // current after the player's spell, so the next LOAD cannot undo healing.
     if (selected && machine_.pending_request() &&
         campaign_->member(selected).vitals.hit_points != before_hp)
     {
-        const std::array updates{EclMemoryWrite{
-            game_cell(ecl_character_hit_points),
-            static_cast<std::uint16_t>(campaign_->member(selected).vitals.hit_points)}};
+        std::vector<EclMemoryWrite> updates{
+            {game_cell(ecl_character_hit_points),
+             static_cast<std::uint16_t>(campaign_->member(selected).vitals.hit_points)}};
+        if (game() == GoldBoxGame::pool_of_radiance &&
+            was_animated !=
+                (campaign_->member(selected).vitals.description == original::animated_description))
+        {
+            const auto reply = party_character_reply(*campaign_, selected_character_);
+            for (const auto &write : reply.writes)
+                if (write.address == ecl_character_npc || write.address == ecl_character_status ||
+                    write.address == ecl_character_allegiance ||
+                    write.address == EclAddress{0x6C1B})
+                    updates.push_back(write);
+        }
         if (!machine_.refresh_host_variables(machine_.pending_request()->id, updates))
         {
             throw EclError("Cannot refresh the selected character after casting");

@@ -3924,7 +3924,7 @@ bool CampaignParty::read_scroll(MemberId user, std::uint64_t item, MemberId targ
             if (id)
             {
                 auto &m = member_in(next, id);
-                party.push_back({m.character.sheet(), m.vitals});
+                party.push_back({m.character.sheet(), m.vitals, !m.npc_source.empty()});
             }
         }
         cast = resources->use_party_scroll(reader.character.sheet(), reader.vitals, party, key,
@@ -3964,7 +3964,7 @@ void CampaignParty::read_original_scroll(MemberId user, std::uint64_t item, Memb
             if (id)
             {
                 auto &m = member_in(next, id);
-                party.push_back({m.character.sheet(), m.vitals});
+                party.push_back({m.character.sheet(), m.vitals, !m.npc_source.empty()});
             }
         }
         rules_->use_original_party_scroll(reader.character.sheet(), reader.vitals, party, key,
@@ -4256,7 +4256,7 @@ void CampaignParty::use_camp_action(MemberId user, MemberId target, std::string_
             if (id)
             {
                 auto &m = find(id);
-                party.push_back({m.character.sheet(), m.vitals});
+                party.push_back({m.character.sheet(), m.vitals, !m.npc_source.empty()});
             }
         }
         rules_->use_party_camp_action(caster.character.sheet(), caster.vitals, party, action,

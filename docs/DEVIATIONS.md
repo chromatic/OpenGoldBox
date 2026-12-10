@@ -533,11 +533,6 @@ Departures from the original game's own rules, when OpenGoldBox plays by them
   other way round); the files are unchanged. Under the SRD rules the glance
   is a Constitution save against DC 13, a failure Petrified
   ([CASTLE-1](SRD-DECISIONS.md#castle-1-2026-10-25-valjevo-castle)).
-- **Animate Dead only in fights** (the user, 2026-11-30). *Pool of
-  Radiance*'s camp lets a cleric cast Animate Dead, which would raise the
-  party's own human dead as undead members, its result uncertain out of a
-  fight. OpenGoldBox keeps the spell for fights: the camp does not offer it,
-  nor is it read from a scroll outside a fight.
 
 ## Party and parley
 

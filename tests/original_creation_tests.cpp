@@ -4989,8 +4989,8 @@ void party_strength_rates_as_the_original()
 
 // Pool of Radiance's camp casts every memorized spell with a camp target
 // (magic.pas, CastSpell): Blink and Spiritual Hammer for the next fight,
-// Dispel Magic on a member, Friends and Find Traps on the caster, but no
-// Animate Dead (the user's decision, 2026-11-30).
+// Dispel Magic on a member, Friends and Find Traps on the caster, and
+// Animate Dead across the party.
 void pool_camp_casts_its_own_spells()
 {
     const auto module = original::rules_module();
@@ -5017,8 +5017,8 @@ void pool_camp_casts_its_own_spells()
               offers(priest, priest_state, "cast:cleric:spiritual_hammer") &&
               offers(priest, priest_state, "cast:cleric:dispel_magic"),
           "Pool's camp casts Blink, Friends, Find Traps, Spiritual Hammer and Dispel Magic");
-    check(!offers(priest, priest_state, "cast:cleric:animate_dead"),
-          "Animate Dead stays a spell for fights");
+    check(offers(priest, priest_state, "cast:cleric:animate_dead"),
+          "Pool offers prepared Animate Dead outside combat");
 
     RandomState random{217};
     module->use_camp_action(mage, mage_state, mage, mage_state, "cast:magic_user:blink", random);
@@ -5056,6 +5056,110 @@ void pool_camp_casts_its_own_spells()
                             random);
     check(!carries(fighter, guard, bless) && carries(fighter, guard, laid_on_hands),
           "Dispel Magic in camp takes the member's effects, not OpenGoldBox's markers");
+}
+
+// Pool scans roster order by native creature type and spends the spell even
+// when no dead human-type creature can be raised.
+void pool_animates_dead_in_camp()
+{
+    const auto pool = GoldBoxGame::pool_of_radiance;
+    const auto module = original::rules_module({{}, {}, pool});
+    auto priest = original_character(pool, "cleric", "lawful_good", 73);
+    priest.original->class_levels[0] = 1;
+    priest.prepared_spells = {"cleric:animate_dead", "cleric:animate_dead", "cleric:animate_dead"};
+    auto fighter = original_character(pool, "fighter", "lawful_good", 74);
+    auto base = *original::Combatant::decode(module->character_profile(fighter, {}).data);
+    base.spells = {7};
+    rules::VitalState first{0, true, base.encode(), {}}, second = first;
+    base.creature_type = 19;
+    rules::VitalState monster{0, true, base.encode(), {}};
+    rules::VitalState own{priest.hit_points, false, {}, {}};
+    std::array<rules::CampTarget, 4> party{
+        {{fighter, monster}, {fighter, first}, {fighter, second, true}, {priest, own}}};
+    RandomState random{19};
+    const auto cast = [&]
+    {
+        module->use_party_camp_action(priest, own, party, "cast:cleric:animate_dead", random);
+    };
+    cast();
+    auto risen = *original::Combatant::decode(first.resources);
+    check(monster.dead && second.dead && !first.dead && first.description == "Animated" &&
+              first.hit_points == fighter.hit_points && risen.creature_type == 4 &&
+              risen.movement == 6 && risen.undead_level == 2 && risen.attack_level == 0 &&
+              risen.spells.empty() && risen.morale == 0xB3 &&
+              module->memorized_spells(priest, own).size() == 2,
+          "One caster level raises the first dead type-0 PC to full HP and spends one spell");
+    module->end_rest(first, fighter);
+    const auto in_combat = fought_from(*module, fighter, first, pool);
+    check(in_combat.creature_type == 4 && in_combat.morale == 0xB3 && in_combat.undead_level == 2 &&
+              in_combat.movement == 6 && in_combat.spells.empty() &&
+              std::ranges::find(in_combat.effects, 32, &original::Effect::code) !=
+                  in_combat.effects.end(),
+          "The animated member keeps its native profile and forgotten spells into the next fight");
+    cast();
+    check(!second.dead && original::Combatant::decode(second.resources)->morale == 0xB2,
+          "A native NPC rises with the animated creature flag");
+    cast();
+    check(monster.dead && module->memorized_spells(priest, own).empty() &&
+              first.resources == risen.encode(),
+          "No eligible dead still spends the spell");
+    priest.original->class_levels[0] = 20;
+    priest.prepared_spells = {"cleric:dispel_magic"};
+    own.resources.clear();
+    module->use_camp_action(priest, own, fighter, first, "cast:cleric:dispel_magic", random);
+    const auto fallen = *original::Combatant::decode(first.resources);
+    check(
+        first.dead && first.hit_points == 0 && fallen.undead_level == 0 &&
+            fallen.creature_type == 0 && fallen.morale == 0 && fallen.movement == 12 &&
+            fallen.attack_level == fighter.original->class_levels[2] && fallen.spells.empty(),
+        "Dispelling a Pool animated PC collapses it and restores native fighter movement and type");
+}
+
+void pool_adventure_and_camp_animate_the_same_roster()
+{
+    const auto pool = GoldBoxGame::pool_of_radiance;
+    const std::shared_ptr<const rules::CharacterRules> creation =
+        original::character_rules(original::default_aging, pool);
+    auto party = std::make_shared<CampaignParty>(original::rules_module({{}, {}, pool}), creation);
+    const auto priest = member_with(*party, creation, "cleric", "Tobin");
+    const auto guard = member_with(*party, creation, "fighter", "Gareth");
+    auto start = party->checkpoint();
+    auto &caster = *std::ranges::find(start.roster, priest, &PartyMember::id);
+    auto &dead = *std::ranges::find(start.roster, guard, &PartyMember::id);
+    auto prepared = *original::Combatant::decode(
+        party->rule_module().character_profile(caster.character.sheet(), {}).data);
+    prepared.spells = {36};
+    caster.vitals.resources = prepared.encode();
+    dead.vitals = {0, true, {}, {}};
+    auto town = camp_of({party, priest}, 0, 0);
+    for (const bool adventure : {false, true})
+    {
+        party->restore(start);
+        const auto choices = party->camp_actions(priest);
+        const auto action =
+            std::ranges::find(choices, "cast:cleric:animate_dead", &rules::CampAction::id);
+        check(action != choices.end() && action->whole_party, "Cast offers the roster-wide spell");
+        if (adventure)
+            town->cast_outside_combat(priest, priest, action->id);
+        else
+            party->use_camp_action(priest, priest, action->id);
+        auto saved = encode_campaign(*party, nullptr, "pool-animation", pool);
+        party->restore(
+            decode_campaign(saved, *creation, party->rule_module(), "pool-animation", nullptr)
+                .party);
+        const auto &member = party->member(guard);
+        check(record_field(*party, 1, 0xB8) == 0xB3 && record_field(*party, 1, 0x10C) == 0x80 &&
+                  record_field(*party, 1, 0x100) == 1 && record_field(*party, 1, 0x11B) == 6 &&
+                  !member.vitals.dead &&
+                  member.vitals.hit_points == member.character.sheet().hit_points &&
+                  member.vitals.description == "Animated" &&
+                  original::Combatant::decode(member.vitals.resources)->morale == 0xB3 &&
+                  party->rule_module()
+                      .memorized_spells(party->member(priest).character.sheet(),
+                                        party->member(priest).vitals)
+                      .empty(),
+              "Both campaign casting entries persist native animation and spell expenditure");
+    }
 }
 
 // The native Dispel Magic reads four or five level bits and rolls d100
@@ -5461,6 +5565,8 @@ int main()
         darkness_restoration_gives_levels_back();
         cast_dispel_from_camp();
         pool_camp_casts_its_own_spells();
+        pool_animates_dead_in_camp();
+        pool_adventure_and_camp_animate_the_same_roster();
         friends_in_every_camp();
         find_traps_follows_its_caster();
         prayer_targets_and_secret_memory();

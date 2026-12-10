@@ -1070,8 +1070,9 @@ Its differences (2026-11-14):
   - Dispel Magic, on a member: each of its effects goes as in a fight
     (Dispel Magic, plan step 8b-2); OpenGoldBox's own markers stay.
   - Blink, on the caster, into the next fight.
-  - Never Animate Dead, which stays a fight's spell (the user, 2026-11-30;
-    [DEVIATIONS.md](DEVIATIONS.md)).
+  - Animate Dead raises up to the cleric's level of dead type-0 members in
+    roster order. They rise at full health as computer-controlled undead,
+    forget their spells, and collapse if the animation is dispelled.
 
   A readied scroll the member can read (known, or by Read Magic, or a
   cleric's scroll for a cleric) is read outside a fight from the
