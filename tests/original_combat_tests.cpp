@@ -1088,6 +1088,92 @@ void a_thief_backstabs_from_behind()
     }
 }
 
+void the_native_elf_weapon_bonus_changes_accuracy_only()
+{
+    for (auto game : gold_box_games)
+    {
+        if (is_buck_rogers(game))
+            continue;
+        const bool early = game == GoldBoxGame::pool_of_radiance ||
+                           game == GoldBoxGame::curse_of_the_azure_bonds ||
+                           game == GoldBoxGame::gateway_to_the_savage_frontier;
+        const bool broad =
+            game == GoldBoxGame::unlimited_adventures || game == GoldBoxGame::dark_queen_of_krynn;
+        auto record = kobold_record();
+        record.game = game;
+        record.max_hit_points = 60;
+        auto profile = [&](original::Race race, unsigned type)
+        {
+            record.race = static_cast<std::uint8_t>(original::record_race(race, game));
+            original::CarriedItem weapon{};
+            weapon.item.type = static_cast<std::uint8_t>(type);
+            weapon.item.readied_raw = 1;
+            weapon.item.magic_bonus = 2;
+            weapon.type.worn_location = 0;
+            weapon.type.range = type >= 21 && type <= 27 ? 6 : 1;
+            weapon.type.small_medium_damage = {1, 4, 1};
+            return original::combatant_from_record(record, {&weapon, 1});
+        };
+        const auto human = krynn_game(game) ? original::Race::krynn_human : original::Race::human;
+        const auto half =
+            krynn_game(game) ? original::Race::krynn_half_elf : original::Race::half_elf;
+        for (unsigned type = 0; type <= 100; ++type)
+        {
+            const bool eligible =
+                early ? (type == 36 || type == 37 || (type >= 41 && type <= 44))
+                      : (type == 18 || type == 19 ||
+                         (type >= (broad ? 21U : 22U) && type <= (broad ? 27U : 26U)));
+            const auto ordinary = profile(human, type);
+            const auto mixed = profile(half, type);
+            check(ordinary.thac0 == mixed.thac0, "A half-elf receives no elf weapon adjustment");
+            for (auto elf :
+                 {krynn_game(game) ? original::Race::silvanesti_elf : original::Race::elf,
+                  krynn_game(game) ? original::Race::qualinesti_elf : original::Race::elf})
+            {
+                const auto equipped = profile(elf, type);
+                check(
+                    equipped.thac0 == ordinary.thac0 - static_cast<int>(eligible) &&
+                        equipped.attacks == ordinary.attacks &&
+                        equipped.large_attack == ordinary.large_attack &&
+                        original::Combatant::decode(equipped.encode()) == equipped,
+                    "The campaign profile's native elf weapon changes only accuracy and survives a reload");
+            }
+        }
+        // The same d20 at the accuracy boundary connects only for the elf.
+        // A hit by either wielder rolls the ordinary weapon damage.
+        const auto sword = early ? 36U : 18U;
+        const auto elf = krynn_game(game) ? original::Race::silvanesti_elf : original::Race::elf;
+        auto strike = [&](original::Race race, unsigned seed)
+        {
+            auto fighter = profile(race, sword);
+            fighter.initiative_bonus = 12;
+            auto battle = arrange({{"Fighter", rules::Side::party, {2, 2}, fighter},
+                                   {"Guard", rules::Side::opposition, {3, 2}, creature(60)}},
+                                  seed, {}, 100, game);
+            until_turn_of(*battle.session, "Fighter");
+            const auto command = order(*battle.session, "melee", "Guard");
+            auto reloaded = battle.module->restore(battle.session->save());
+            battle.session->submit(command);
+            reloaded->submit(command);
+            check(reloaded->save() == battle.session->save(),
+                  "A saved weapon attack replays exactly");
+            return 60 - view_of(battle.session->snapshot(), "Guard").hit_points;
+        };
+        bool hits_at_boundary = false, shared_hit = false;
+        for (unsigned seed = 1; seed < 180 && !(hits_at_boundary && shared_hit); ++seed)
+        {
+            const int elven = strike(elf, seed), ordinary = strike(human, seed);
+            hits_at_boundary |= elven > 0 && ordinary == 0;
+            if (ordinary > 0)
+            {
+                check(ordinary == elven, "A hit for both races rolls identical sword damage");
+                shared_hit = true;
+            }
+        }
+        check(hits_at_boundary && shared_hit, "A native elf's +1 makes the same d20 hit");
+    }
+}
+
 // Curse's thief backstabs in any armor with a weapon of type 97 too, as a
 // dual-class human with thief levels does once its new class passes the
 // level it had at the change, those levels then counting (cbtacts.pas,
@@ -11859,6 +11945,7 @@ int main()
         delay_acts_later_in_the_round();
         delayed_turns_keep_their_order();
         a_thief_backstabs_from_behind();
+        the_native_elf_weapon_bonus_changes_accuracy_only();
         curse_backstabs_in_armor_and_from_an_earlier_class();
         curse_defender_turns_only_for_its_first_attacker();
         curse_armor_keeps_magic_user_spells_back();
