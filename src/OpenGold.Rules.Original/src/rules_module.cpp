@@ -578,12 +578,14 @@ Combatant character_combatant(const CharacterSheet &sheet, std::span<const Carri
     memorizing.prepared_spells = worn.prepared_spells;
     memorizing.original->saving_throws = worn.original->saving_throws;
     auto c = combatant_from_record(character_record(memorizing), carried);
+    if (game_of(sheet.identity) == GoldBoxGame::unlimited_adventures)
+        c.traits |= trait::mammal | trait::mind_spell_target; // create.c:1641
     if (game_of(sheet.identity) == GoldBoxGame::dark_queen_of_krynn)
     {
         c.native_progression = native_progression_of(sheet);
         // Creation gives every hero immunity bit 2 (create.c, 1394), which a
         // charm or hold may take; the sheet keeps no immunities of its own.
-        c.traits |= dark_queen_effect::mind_spell_trait;
+        c.traits |= trait::mind_spell_target;
     }
     // The Constitution saves against poison (90) and against spells and wands
     // (97), and the elf's and half-elf's resistance to sleep and charm (107,

@@ -344,6 +344,9 @@ inline constexpr int beheading_proof = 128;
 inline constexpr int poison_proof = 256;
 // Native creature-type byte bits 0, 2 or 6, used by the later animal-invisibility handlers.
 inline constexpr int animal_invisibility_mask = 0x10000;
+// Late AD&D native type bit 40h for Hold Animal; immunity bit 08h for death magic.
+inline constexpr int hold_animal = 0x20000, immune_to_death_magic = 0x40000;
+inline constexpr int mind_spell_target = 0x2000; // Native immunity byte bit 2.
 // Gateway to the Savage Frontier's ghoul and stone golem, by their records'
 // names, which its two options change (Content::ghouls_spare_elves and
 // Content::stone_golem_needs_plus_two): the ghoul's paralyzing hit is its

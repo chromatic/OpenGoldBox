@@ -779,7 +779,7 @@ int dark_queen_traits(const por::CharacterRecord &record)
     traits |= flags & 0x02 ? trait::person | trait::mammal : 0;
     traits |= flags & 0x10 ? trait::snake : 0;
     traits |= flags & 0x20 ? dark_queen_effect::disruption_double_trait : 0;
-    traits |= targets & 0x02 ? dark_queen_effect::mind_spell_trait : 0;
+    traits |= targets & 0x02 ? trait::mind_spell_target : 0;
     traits |= targets & 0x08 ? trait::unliving : 0;
     traits |= targets & 0x10 ? trait::poison_proof : 0;
     traits |= targets & 0x80 ? champions_dragon_trait : 0;
@@ -1497,6 +1497,18 @@ Combatant combatant_from_record(const por::CharacterRecord &record,
                    ? treasures_traits(record)
                : record.game == GoldBoxGame::gateway_to_the_savage_frontier ? gateway_traits(record)
                                                                             : 0;
+    const bool late = record.game == GoldBoxGame::pools_of_darkness ||
+                      record.game == GoldBoxGame::treasures_of_the_savage_frontier ||
+                      record.game == GoldBoxGame::dark_queen_of_krynn || kit;
+    if (late && (record.creature_type_flags & 0x40) != 0)
+        c.traits |= trait::hold_animal;
+    if ((late || record.game == GoldBoxGame::death_knights_of_krynn) &&
+        (record.target_flags & 0x08) != 0)
+        c.traits |= trait::immune_to_death_magic;
+    if (kit && (record.creature_type_flags & 2) != 0)
+        c.traits |= trait::mammal;
+    if (kit && (record.target_flags & 2) != 0)
+        c.traits |= trait::mind_spell_target;
     if ((record.creature_type_flags & 0x45) != 0)
     {
         c.traits |= trait::animal_invisibility_mask;

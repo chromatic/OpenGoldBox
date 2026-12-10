@@ -1067,7 +1067,7 @@ int Session::native_rank_target(const Fighter &caster, const Fighter &target, in
     const bool saved_record = target.record && target.record->game == game;
     const bool hero = target.numbers.native_progression.has_value() ||
                       (saved_record && !target.weighs_unreadied && character);
-    const bool mind = (target.numbers.traits & dark_queen_effect::mind_spell_trait) != 0 || hero ||
+    const bool mind = (target.numbers.traits & trait::mind_spell_target) != 0 || hero ||
                       (saved_record && (target.record->target_flags & 0x02) != 0);
     const bool wounded = target.hit_points < target.numbers.max_hit_points;
     const auto fighting_beside = [&]

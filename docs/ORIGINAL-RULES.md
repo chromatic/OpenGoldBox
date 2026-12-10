@@ -259,6 +259,16 @@ and a save each know which tables they use.
   both targeting and the penalty. *Pools*, *Treasures*, *Dark Queen* and
   *Unlimited Adventures* use those same member flags and sight for the roll
   penalty alone (DOS spell and effect dispatch tables, native entry 69).
+- **Death magic.** In Pools, Treasures, Death Knights, Dark Queen and UA,
+  immunity bit 08h turns a failed Slay Living save into 2d8+1 damage. Death
+  Spell skips the creature without charging its budget. Secret refuses
+  either spell on a nonliving target.
+- **Charm and Hold Animal.** UA and Dark Queen use creature-type bit 02h
+  for a monster targeted by Charm Person or Charm Person or Mammal. Only
+  Charm Person requires a one-square target. Mass Charm checks the separate
+  immunity byte's 02h bit on enemies of any size. Hold Animal checks type
+  bit 40h in these games, Pools and Treasures. Treasures also checks immunity
+  bit 02h. The original selected-target count determines the save modifier.
 - **Fire Shield**'s caster chooses hot or cold flames as it goes off (the
   `flames` command); the AI, and Quick, pick at random.
 - **On the combat screen** the Items list offers the original rules' own

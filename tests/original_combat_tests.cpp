@@ -5128,6 +5128,149 @@ void curse_touches_and_engulfs()
           "Engulfed, the victim suffocates");
 }
 
+void native_death_and_animal_target_flags()
+{
+    using enum GoldBoxGame;
+    using original::ClassSlot;
+    const auto native_traits = [](GoldBoxGame game, unsigned type, unsigned immunity)
+    {
+        auto record = kobold_record();
+        record.game = game;
+        record.creature_type_flags = static_cast<std::uint8_t>(type);
+        record.target_flags = static_cast<std::uint8_t>(immunity);
+        return original::combatant_from_record(record).traits;
+    };
+    for (auto game : {pools_of_darkness, treasures_of_the_savage_frontier, death_knights_of_krynn,
+                      dark_queen_of_krynn, unlimited_adventures})
+    {
+        const int slay = original::canonical_spell(76, game);
+        for (bool immune : {false, true})
+        {
+            for (bool saves : {false, true})
+            {
+                auto subject = victim(100);
+                subject.traits = native_traits(game, 0, immune ? 8 : 0);
+                if (saves)
+                    subject.saving_throws.fill(-20);
+                auto fight = arrange(
+                    {{"Priest", rules::Side::party, {1, 3}, caster(ClassSlot::cleric, 12, {slay})},
+                     {"Target", rules::Side::opposition, {2, 3}, subject},
+                     {"Witness", rules::Side::opposition, {7, 7}, victim(100)}},
+                    143, {}, 100, game);
+                cast_now(*fight.session, "Priest", slay,
+                         [&]
+                         {
+                             return aim_at(*fight.session, "Target");
+                         });
+                const auto state = fight.session->snapshot();
+                const auto &target = view_of(state, "Target");
+                check((immune || saves)
+                          ? !target.dead && target.hit_points >= 83 && target.hit_points <= 97
+                          : target.dead,
+                      "Slay Living uses the target's separate native immunity byte and save in " +
+                          std::to_string(static_cast<int>(game)));
+            }
+        }
+        auto immune = victim(100);
+        immune.traits = native_traits(game, 0, 8);
+        const int death =
+            original::canonical_spell(game == death_knights_of_krynn ? 56 : 110, game);
+        auto fight = arrange({{"Mage",
+                               rules::Side::party,
+                               {1, 3},
+                               caster(ClassSlot::magic_user, 12, {death, death})},
+                              {"Immune", rules::Side::opposition, {4, 3}, immune},
+                              {"Living", rules::Side::opposition, {4, 4}, victim(100)}},
+                             273, {}, 100, game);
+        cast_now(*fight.session, "Mage", death,
+                 [&]
+                 {
+                     return aim_at_cell(*fight.session, {4, 3});
+                 });
+        if (game == death_knights_of_krynn)
+            cast_now(*fight.session, "Mage", death,
+                     [&]
+                     {
+                         return aim_at(*fight.session, "Living");
+                     });
+        const auto state = fight.session->snapshot();
+        check(!view_of(state, "Immune").dead && view_of(state, "Living").dead,
+              "Death Spell passes over the immune creature in " +
+                  std::to_string(static_cast<int>(game)));
+        if (game == unlimited_adventures || game == dark_queen_of_krynn)
+        {
+            for (int number : {10, 296, 320})
+            {
+                for (const auto [type, immunity, large, race] : {std::tuple{2, 0, false, 0},
+                                                                 {0, 2, true, 0},
+                                                                 {2, 2, true, 0},
+                                                                 {0, 0, false, 0},
+                                                                 {0, 2, false, 7}})
+                {
+                    auto subject = victim(100);
+                    subject.race = race;
+                    subject.large = large;
+                    subject.creature_type = type == 2 ? 19 : 0;
+                    subject.traits = native_traits(game, type, immunity);
+                    const auto slot = number == 296 ? ClassSlot::ranger : ClassSlot::magic_user;
+                    auto charm =
+                        arrange({{"Caster", rules::Side::party, {1, 3}, caster(slot, 17, {number})},
+                                 {"Target", rules::Side::opposition, {3, 3}, subject},
+                                 {"Witness", rules::Side::opposition, {7, 7}, victim(100)}},
+                                273, {}, 100, game);
+                    cast_now(*charm.session, "Caster", number,
+                             [&]
+                             {
+                                 return number == 320 ? aim_at_cell(*charm.session, {3, 3})
+                                                      : aim_at(*charm.session, "Target");
+                             });
+                    if (const auto done = offered(*charm.session, "aim_done"))
+                        charm.session->submit(*done);
+                    const auto result = charm.session->snapshot();
+                    const bool expected =
+                        number == 320 ? immunity == 2
+                                      : (race != 0 || type == 2) && (number != 10 || !large);
+                    check((view_of(result, "Target").side == rules::Side::party) == expected,
+                          "Charm number " + std::to_string(number) + " in game " +
+                              std::to_string(static_cast<int>(game)) + " resolves type " +
+                              std::to_string(type) + " immunity " + std::to_string(immunity) +
+                              " large " + std::to_string(large) + " race " + std::to_string(race));
+                }
+            }
+        }
+        if (game == death_knights_of_krynn)
+            continue;
+        const int hold = original::canonical_spell(108, game);
+        for (const auto [type, immunity] :
+             {std::pair{0, 2}, std::pair{0x40, 2}, std::pair{0x40, 0}})
+        {
+            auto subject = victim(100);
+            subject.traits = native_traits(game, type, immunity);
+            auto hold_fight = arrange(
+                {{"Ranger", rules::Side::party, {1, 3}, caster(ClassSlot::ranger, 17, {hold})},
+                 {"Target", rules::Side::opposition, {2, 3}, subject}},
+                143, {}, 100, game);
+            cast_now(*hold_fight.session, "Ranger", hold,
+                     [&]
+                     {
+                         return aim_at(*hold_fight.session, "Target");
+                     });
+            if (const auto done = offered(*hold_fight.session, "aim_done"))
+                hold_fight.session->submit(*done);
+            const auto held = hold_fight.session->snapshot();
+            const auto target =
+                *original::Combatant::decode(view_of(held, "Target").persistent.resources);
+            const bool expected =
+                type == 0x40 && (game != treasures_of_the_savage_frontier || immunity == 2);
+            const auto effect = original::spell(hold, game)->effect;
+            check((std::ranges::find(target.effects, effect, &original::Effect::code) !=
+                   target.effects.end()) == expected,
+                  "Hold Animal tests type bit 40h and the native secondary mask in " +
+                      std::to_string(static_cast<int>(game)));
+        }
+    }
+}
+
 // Curse's spells: Cone of Cold takes those on its path to half the caster's
 // level, two wide (ovr023, SpellConeOfCold); Cause Critical Wounds is 3d8+3;
 // Slay Living kills on a failed save and wounds on a saved one.
@@ -12291,6 +12434,7 @@ int main()
         a_fallen_lover_frenzies_the_other();
         love_moves_attack_rolls();
         curse_spells_strike();
+        native_death_and_animal_target_flags();
         curse_effects_take_their_own_numbers();
         curse_defenses_hold();
         curse_touches_and_engulfs();
