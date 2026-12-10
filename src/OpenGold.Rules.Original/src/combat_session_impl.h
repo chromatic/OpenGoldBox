@@ -1454,6 +1454,7 @@ class Session final : public rules::CombatSession
     void ground_attack(Fighter &attacker, Fighter &defender);
     void ground_launch(Fighter &attacker, Cell aim);
     void ground_inflict(Fighter &target, int damage);
+    void ground_monster_specials(Fighter &attacker);
     void ground_down(Fighter &f);
     void ground_end_round();
     [[nodiscard]] bool ground_cloud_at(Cell cell, CloudMatter matter) const;

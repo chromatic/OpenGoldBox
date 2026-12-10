@@ -706,10 +706,15 @@ Easy's). `novice` is a value of the difficulty setting (`DifficultySetting`,
 others play it as Easy. The six names for the Options screen are
 `buck_rogers_difficulty_names`.
 
+An Acid Frog on computer control spits at its selected, enabled enemy within
+12 squares before moving or attacking (`combatai.pas` `AiMoveAttack`,
+`effhndlr.pas` `EffSpitAcid`). On a 30% hit it rolls 2d8 once and applies
+that damage twice, first directly and then through `ProcessAttackResult`.
+It can still move or attack afterward.
+
 ### Not yet played
 
-For step B3, when these games' fights load: the monsters' own powers at
-their turn's start (acid spitting and an adjacent strike), an unkillable
+For step B3, when these games' fights load: the monsters' adjacent-strike power, an unkillable
 companion's leap for cover from a blast, explosions breaking the arena's
 tiles, and the computer's own Buck Rogers choices (grenades and readying
 weapons again); the frame's computer plays these fights for now.

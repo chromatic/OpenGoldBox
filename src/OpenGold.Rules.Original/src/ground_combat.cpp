@@ -10,6 +10,36 @@ namespace opengold::original::detail
 // GroundFighter's rolls, damage, injuries, area weapons, clouds and commands
 // are its game's.
 
+// Both games dispatch MONSTER_SPECIAL after the computer has selected its
+// target and before moving or striking (combatai.pas AiMoveAttack).
+void Session::ground_monster_specials(Fighter &attacker)
+{
+    auto *target = find(attacker.lock);
+    if (!attacker.ground->has(ground_effect::spits_acid) || !target || !target->ground ||
+        !target->ground->creature().enabled || target->side == attacker.side ||
+        distance(attacker, *target) > 12)
+    {
+        return;
+    }
+    attacker.direction = direction_toward(attacker.cell, target->cell);
+    attacker.facing_left = target->cell.x < attacker.cell.x;
+    const int damage = acid_spit_damage(random_);
+    if (damage == 0)
+    {
+        log({"{name} spits acid and misses.", {{"name", attacker.name}}});
+        return;
+    }
+    log({"{name} spits acid.", {{"name", attacker.name}}});
+    // EffSpitAcid calls InflictDamage, then ProcessAttackResult inflicts the
+    // same amount again, even when the first application put the target down.
+    inflict_ground_damage(target->ground->creature(), damage, target->ground->dying_count);
+    log({"{attacker} hits {name} for {damage}.",
+         {{"attacker", attacker.name},
+          {"name", target->name},
+          {"damage", std::to_string(damage)}}});
+    ground_inflict(*target, damage);
+}
+
 // A participant of a Buck Rogers fight: its record and gear from its
 // profile, a party member's Hit Points as the game kept them, and the
 // difficulty (rules::OriginalStrength): a hostile creature's Hit Points as

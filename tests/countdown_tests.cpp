@@ -2382,6 +2382,27 @@ void a_fight_runs_by_the_buck_rogers_rules()
     check(restored->save() == session.save(), "A Buck Rogers fight saves and restores");
 }
 
+void acid_spit_uses_one_percentile_and_only_rolls_damage_on_a_hit()
+{
+    bool tested_30 = false, tested_31 = false;
+    for (unsigned seed = 1; seed < 1000 && !(tested_30 && tested_31); ++seed)
+    {
+        opengold::RandomState rng{seed}, expected{seed};
+        const int chance = opengold::roll_die(expected, 100);
+        int damage = 0;
+        if (chance <= 30)
+        {
+            damage = opengold::roll_die(expected, 8);
+            damage += opengold::roll_die(expected, 8);
+        }
+        check(og::acid_spit_damage(rng) == damage && rng == expected,
+              "Acid spits hit on 1–30 and draw exactly one 2d8 damage roll on a hit");
+        tested_30 |= chance == 30;
+        tested_31 |= chance == 31;
+    }
+    check(tested_30 && tested_31, "Both sides of the native acid hit boundary were tested");
+}
+
 void area_weapons_and_clouds_in_a_fight()
 {
     using opengold::rules::Side;
@@ -2437,6 +2458,58 @@ void area_weapons_and_clouds_in_a_fight()
     const auto restored = chaffed.module->restore(chaffed.session->save());
     check(restored->save() == chaffed.session->save() && restored->save() != before,
           "The cloud saves and restores with the fight");
+}
+
+void a_direct_gas_hit_stays_helpless_across_rounds_and_a_checkpoint()
+{
+    using namespace opengold::rules;
+    auto gunner = made_fighter(Profession::rocket_jock);
+    gunner.base_combat = 90;
+    auto target = made_fighter(Profession::warrior);
+    target.saves[og::ground_save::gas] = 20;
+    for (const auto game : {countdown, GoldBoxGame::matrix_cubed})
+    {
+        auto battle = ground_fight(
+            {ground_participant(1, Side::party, {1, 3}, gunner, {ground_item(34, 1, true, 7)}),
+             ground_participant(2, Side::opposition, {4, 3}, target, {}),
+             ground_participant(3, Side::opposition, {10, 6}, target, {})},
+            77, false, false, game);
+        auto &session = *battle.session;
+        check(to_turn_of(session, 1), "The gas grenade thrower gets a turn");
+        const auto commands = session.legal_commands();
+        const auto launch = std::ranges::find_if(commands,
+                                                 [](const Command &command)
+                                                 {
+                                                     return command.verb == "launch" &&
+                                                            command.destination == Cell{4, 3};
+                                                 });
+        auto replay = battle.module->restore(session.save());
+        check(launch != commands.end() && session.submit(*launch) && replay->submit(*launch) &&
+                  replay->save() == session.save(),
+              "The gas grenade launch replays exactly");
+        auto verify = [](const CombatSession &fight)
+        {
+            const auto record =
+                og::decode_ground_record(view_of(fight.snapshot(), 2).persistent.resources);
+            check(record.has_value(), "The direct gas victim keeps its native creature record");
+            const auto effect = std::ranges::find(record->effects, og::ground_effect::helpless,
+                                                  &og::GroundEffect::code);
+            check(effect != record->effects.end() && effect->minutes == 0,
+                  "The grenade's direct victim keeps the DOS zero-minute helplessness");
+        };
+        verify(session);
+        replay = battle.module->restore(session.save());
+        const unsigned last = session.snapshot().round + 8;
+        for (int turns = 0; turns < 50 && session.snapshot().round < last; ++turns)
+        {
+            const auto end = offered(session, "end");
+            check(end && session.submit(*end) && replay->submit(*end),
+                  "The rest of the team and opposition hold their positions");
+        }
+        check(session.snapshot().round >= last && session.save() == replay->save(),
+              "Both checkpoint paths play past the longest later cloud-entry duration");
+        verify(*replay);
+    }
 }
 
 // What the combat screen shows of a ground fight: the chaff a grenade lays,
@@ -2992,13 +3065,14 @@ void a_new_character_uses_the_games_items(const std::filesystem::path &folder)
 void the_hail_is_corrected_where_it_is(const std::filesystem::path &folder)
 {
     const auto listing = opengold::list_buck_rogers_scripts(folder, countdown);
+
     struct Hail
     {
         std::uint16_t address{};
         unsigned shipped{};
     };
-    const std::array<Hail, 3> hails{
-        {{0x8DE8, 74}, {0x8E67, 70}, {0x8ED1, 69}}};
+
+    const std::array<Hail, 3> hails{{{0x8DE8, 74}, {0x8E67, 70}, {0x8ED1, 69}}};
     for (const auto &[address, shipped] : hails)
     {
         const auto use = std::ranges::find_if(listing.skill_checks,
@@ -3128,7 +3202,9 @@ int main()
         campaign_rest_uses_the_native_record_and_status();
         a_fight_runs_by_the_buck_rogers_rules();
         simultaneous_ground_guards_follow_the_movers_target_list();
+        acid_spit_uses_one_percentile_and_only_rolls_damage_on_a_hit();
         area_weapons_and_clouds_in_a_fight();
+        a_direct_gas_hit_stays_helpless_across_rounds_and_a_checkpoint();
         the_view_shows_chaff_and_led_companions();
         medics_and_jetpacks_in_a_fight();
         zero_gravity_and_difficulty_in_a_fight();

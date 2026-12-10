@@ -1002,6 +1002,121 @@ void original_effects_on_sequel_winners()
     }
 }
 
+void shipped_frog_spits_at_range(const opengold::rules::RulesModule &module,
+                                 opengold::rules::Participant frog,
+                                 opengold::rules::Participant target, int range, int hp)
+{
+    using namespace opengold;
+    rules::Encounter battle;
+    battle.battlefield = {20, 5, std::vector<rules::Terrain>(100, rules::Terrain::impassable)};
+    frog.cell = {2, 2};
+    target.cell = {2 + range, 2};
+    target.side = frog.side == rules::Side::party ? rules::Side::opposition : rules::Side::party;
+    // The intervening terrain admits sight and fire but neither creature can cross it.
+    for (int row = 1; row <= 3; ++row)
+    {
+        for (int x : {1, 2, 3, 2 + range})
+        {
+            battle.battlefield.terrain[static_cast<std::size_t>(20 * row + x)] =
+                rules::Terrain::open;
+        }
+    }
+    auto record = og::decode_ground_record(target.character_profile).value();
+    record.creature.hit_points = record.creature.hit_point_maximum = static_cast<std::uint16_t>(hp);
+    target.character_profile = og::encode_ground_record(record);
+    target.state = rules::VitalState{hp, false, target.character_profile, {}};
+    auto ally = target;
+    ally.id = 90101;
+    ally.side = frog.side;
+    ally.cell = {1, 1};
+    auto fallen = target;
+    fallen.id = 90102;
+    fallen.cell = {1, 3};
+    auto down = record;
+    down.creature.hit_points = down.creature.enabled = 0;
+    og::set_status(down.creature, og::BuckRogersStatus::unconscious);
+    fallen.character_profile = og::encode_ground_record(down);
+    fallen.state = rules::VitalState{0, false, fallen.character_profile, {}};
+    battle.participants = {frog, target, ally, fallen};
+    bool hit = false, miss = false;
+    for (unsigned seed = 1; seed <= 35 && !(hit && miss); ++seed)
+    {
+        auto fight = module.create(battle, seed);
+        for (int turn = 0; turn < 4 && fight->snapshot().actor != frog.id; ++turn)
+        {
+            const auto commands = fight->legal_commands();
+            const auto end = std::ranges::find(commands, "end", &rules::Command::verb);
+            check(end != commands.end() && fight->submit(*end), "The acid target holds its ground");
+        }
+        check(fight->snapshot().actor == frog.id, "The shipped frog gets its action");
+        const auto before = fight->save();
+        const auto commands = fight->legal_commands();
+        const auto quick = std::ranges::find(commands, "quick", &rules::Command::verb);
+        check(quick != commands.end() && fight->submit(*quick), "The frog plays its DOS AI action");
+        const auto after = fight->snapshot();
+        const auto replay = module.restore(before);
+        check(replay->submit(*quick) && replay->save() == fight->save(),
+              "Replaying the frog's complete turn preserves damage, remaining actions and dice");
+        const auto victim =
+            std::ranges::find(after.combatants, target.id, &rules::CombatantView::id);
+        check(victim != after.combatants.end(), "The victim's native result is available");
+        const auto acid =
+            std::ranges::find_if(after.log_entries,
+                                 [](const rules::LogEntry &e)
+                                 {
+                                     return e.english.find("spits acid") != std::string::npos;
+                                 });
+        const auto friendly =
+            std::ranges::find(after.combatants, ally.id, &rules::CombatantView::id);
+        const auto disabled =
+            std::ranges::find(after.combatants, fallen.id, &rules::CombatantView::id);
+        check(friendly->hit_points == hp && disabled->status == "unconscious",
+              "The frog ignores the closer ally and disabled enemy");
+        if (range > 12)
+        {
+            check(acid == after.log_entries.end() && victim->hit_points == hp,
+                  "The native frog cannot spit at distance 13");
+            return;
+        }
+        check(acid != after.log_entries.end(), "The frog spits from distance 12");
+        if (acid->message.source == "{name} spits acid and misses.")
+        {
+            check(victim->hit_points == hp, "A missed spit leaves the target unharmed");
+            miss = true;
+            continue;
+        }
+        const auto damage_line = std::next(acid);
+        check(damage_line != after.log_entries.end() &&
+                  damage_line->message.source == "{attacker} hits {name} for {damage}.",
+              "The reported amount follows the frog's spit");
+        const int rolled = std::stoi(damage_line->message.arguments.back().value);
+        auto native_victim = record.creature;
+        int bleeding = 0;
+        og::inflict_ground_damage(native_victim, rolled, bleeding);
+        og::inflict_ground_damage(native_victim, rolled, bleeding);
+        const auto played = og::decode_ground_record(victim->persistent.resources).value();
+        if (og::status_of(native_victim) == og::BuckRogersStatus::dying &&
+            std::ranges::any_of(std::next(damage_line), after.log_entries.end(),
+                                [](const rules::LogEntry &entry)
+                                {
+                                    return entry.message.source == "{name} slips into a coma.";
+                                }))
+        {
+            og::set_status(native_victim, og::BuckRogersStatus::comatose);
+        }
+        check(rolled >= 2 && rolled <= 16 && victim->hit_points == native_victim.hit_points &&
+                  og::status_of(played.creature) == og::status_of(native_victim),
+              "Acid applies its same roll twice (frog " + frog.name + ", hp " + std::to_string(hp) +
+                  ", rolled " + std::to_string(rolled) + ", actual hp/status " +
+                  std::to_string(victim->hit_points) + "/" +
+                  std::to_string(played.creature.status) + ", expected " +
+                  std::to_string(native_victim.hit_points) + "/" +
+                  std::to_string(native_victim.status) + ")");
+        hit = true;
+    }
+    check(hit && miss, "The installed Acid Frog both hit and missed");
+}
+
 void buck_native_effects_reach_ground_combat_and_transfer()
 {
     using namespace opengold;
@@ -1036,6 +1151,13 @@ void buck_native_effects_reach_ground_combat_and_transfer()
                 enemy.cell = {8, 2};
                 battle.participants.push_back(enemy);
             }
+            for (const auto hp : {1, 120})
+            {
+                shipped_frog_spits_at_range(team->rule_module(), staged[0],
+                                            team->participants().front(), 12, hp);
+            }
+            shipped_frog_spits_at_range(team->rule_module(), staged[0],
+                                        team->participants().front(), 13, 120);
             // A temporary change to one instance must not alter its sibling.
             auto injured = og::decode_ground_record(staged[0].character_profile).value();
             injured.effects.push_back({og::ground_effect::blind, 7, 2});

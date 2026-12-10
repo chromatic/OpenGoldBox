@@ -728,6 +728,11 @@ Injury injury_from(int hit_points, int damage) noexcept
     return {status, 0, below};
 }
 
+int acid_spit_damage(RandomState &random) noexcept
+{
+    return percent(random, 30) ? dice(random, 2, 8) : 0;
+}
+
 void inflict_ground_damage(Creature &creature, int damage, int &dying_count)
 {
     const auto injury = injury_from(creature.hit_points, damage);
