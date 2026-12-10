@@ -198,8 +198,14 @@ int spell_range(const Spell &spell, int level)
     {
         return 1;
     }
-    const int range = spell.range_fixed + spell.range_per_level * level;
+    const int range = (spell.range_fixed + spell.range_per_level * level) / spell.range_divisor;
     return range == 0 && spell.area != 0 ? 1 : range;
+}
+
+bool can_aim_at_ground(const rules::Battlefield &board, Cell caster, Cell aim, int range)
+{
+    return board.contains(aim) && !rules::blocks_movement(board.at(aim)) &&
+           doubled_distance(caster, aim) / 2 <= range && clear_line(board, caster, aim);
 }
 
 // The original's doubled distance between two squares along a line: 2 a
@@ -2122,9 +2128,7 @@ std::vector<rules::Command> Session::aiming_commands(const Fighter &caster) cons
             for (int x = 0; x < board_.width; ++x)
             {
                 const Cell cell{x, y};
-                if (rules::blocks_movement(board_.at(cell)) ||
-                    doubled_distance(caster.cell, cell) / 2 > range ||
-                    !clear_line(board_, caster.cell, cell))
+                if (!can_aim_at_ground(board_, caster.cell, cell, range))
                 {
                     continue;
                 }
@@ -5999,6 +6003,13 @@ void Session::expire(Fighter &f, const Effect &ended)
         if (treasures() || darkness())
         {
             f.turned = false;
+        }
+        break;
+    case effect::charm:
+        // The kit calls the charm removal handler when its timer expires (fx_charm).
+        if (kit())
+        {
+            f.side = f.own_side;
         }
         break;
     case 337:

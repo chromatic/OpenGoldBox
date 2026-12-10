@@ -42,8 +42,16 @@ class Session::Forecast
         return std::ranges::find(area_spells, number) != area_spells.end();
     }
 
-    [[nodiscard]] rules::AreaOutlook outlook(Cell aim)
+    [[nodiscard]] std::optional<rules::AreaOutlook> outlook(Cell aim)
     {
+        const int area = spell_.area & 15;
+        // A pending cast previews only destinations the player could confirm.
+        // Other callers can evaluate a hypothetical burst before choosing a spell.
+        if (caster_.aiming == number_ && area >= 8 && area <= 14 &&
+            !can_aim_at_ground(session_.board_, caster_.cell, aim, spell_range(spell_, level_)))
+        {
+            return std::nullopt;
+        }
         const auto reach = reach_at(aim);
         return summed(reach, scenarios(reach));
     }
@@ -387,9 +395,7 @@ class Session::Forecast
             for (int x = 0; x < board.width; ++x)
             {
                 const Cell cell{x, y};
-                if (!rules::blocks_movement(board.at(cell)) &&
-                    doubled_distance(caster_.cell, cell) / 2 <= range &&
-                    clear_line(board, caster_.cell, cell))
+                if (can_aim_at_ground(board, caster_.cell, cell, range))
                 {
                     aims.push_back(cell);
                 }

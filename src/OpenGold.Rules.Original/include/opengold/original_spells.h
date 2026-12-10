@@ -54,6 +54,8 @@ struct Spell
     int ai_priority{};
     bool offensive{};
     int ai_radius{};
+    // DOS divides Power Word Kill's computed range before applying the minimum.
+    int range_divisor{1};
 };
 
 // Curse's spells beyond Pool of Radiance's are numbered this much higher than

@@ -569,6 +569,7 @@ int paced(const Fighter &f, int rate);
 int caster_level(const Fighter &caster, const Spell &spell, GoldBoxGame game);
 int spell_range(const Spell &spell, int level);
 int doubled_distance(Cell a, Cell b);
+bool can_aim_at_ground(const rules::Battlefield &board, Cell caster, Cell aim, int range);
 bool underwater_spell(int number);
 bool spell_built(int number);
 bool magic_resists(const Fighter &target, int caster_level, int roll_100);
