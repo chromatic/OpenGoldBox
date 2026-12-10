@@ -467,6 +467,66 @@ void training()
     check(training_hit_points(Profession::fighter, 3, 18, darkness_game, fourteenth, trained) == 3,
           "A Pools of Darkness fighter's level 14 adds 3 and no bonus");
 
+    const auto kit = opengold::GoldBoxGame::unlimited_adventures;
+
+    struct KitHitDice
+    {
+        ClassSlot slot;
+        int first_fixed_level, fixed_gain, constitution_bonus_at_18;
+    };
+
+    for (const auto row :
+         {KitHitDice{ClassSlot::cleric, 10, 2, 2}, KitHitDice{ClassSlot::fighter, 10, 3, 4},
+          KitHitDice{ClassSlot::paladin, 10, 3, 4}, KitHitDice{ClassSlot::ranger, 11, 2, 4},
+          KitHitDice{ClassSlot::magic_user, 12, 1, 2}, KitHitDice{ClassSlot::thief, 11, 2, 2}})
+    {
+        const auto profession = static_cast<Profession>(row.slot);
+        const std::array rising{row.slot};
+        ClassLevels levels{};
+        level_in(levels, row.slot) = row.first_fixed_level - 1;
+        check(training_hit_points(profession, 4, 18, kit, levels, rising) ==
+                  4 + row.constitution_bonus_at_18,
+              "The kit counts Constitution for the final rolled Hit Die");
+        for (const int level : {row.first_fixed_level, row.first_fixed_level + 1})
+        {
+            level_in(levels, row.slot) = level;
+            for (const int constitution : {10, 15, 18})
+            {
+                const auto seed = random.value;
+                const int fixed = roll_training_hit_dice(levels, rising, kit, random);
+                check(random.value == seed && fixed == row.fixed_gain &&
+                          training_hit_points(profession, fixed, constitution, kit, levels,
+                                              rising) == fixed,
+                      "The kit grants a fixed level without rolling or adding Constitution");
+            }
+        }
+    }
+
+    // DOS processes fighter before thief. A fixed fighter gain may be
+    // increased by a thief roll; a fixed thief gain replaces the fighter roll.
+    ClassLevels mixed{};
+    level_in(mixed, ClassSlot::fighter) = 10;
+    level_in(mixed, ClassSlot::thief) = 10;
+    RandomState expected_dice{47}, mixed_dice = expected_dice;
+    const auto thief_roll =
+        roll_training_hit_dice(mixed, std::array{ClassSlot::thief}, kit, expected_dice);
+    const auto fixed_then_roll = roll_training_hit_dice(mixed, fighter_thief, kit, mixed_dice);
+    check(fixed_then_roll == 3 + thief_roll &&
+              training_hit_points(Profession::fighter_thief, fixed_then_roll, 18, kit, mixed,
+                                  fighter_thief) == fixed_then_roll / 2 + 1,
+          "A fixed fighter and rolled thief share the sum and only the thief's Constitution bonus");
+    level_in(mixed, ClassSlot::fighter) = 9;
+    level_in(mixed, ClassSlot::thief) = 11;
+    const auto roll_then_fixed = roll_training_hit_dice(mixed, fighter_thief, kit, mixed_dice);
+    check(
+        roll_then_fixed == 2 && training_hit_points(Profession::fighter_thief, roll_then_fixed, 18,
+                                                    kit, mixed, fighter_thief) == 3,
+        "A later fixed thief replaces the fighter die but retains the fighter's Constitution bonus");
+    level_in(mixed, ClassSlot::fighter) = 10;
+    check(roll_training_hit_dice(mixed, fighter_thief, kit, mixed_dice) == 2 &&
+              training_hit_points(Profession::fighter_thief, 2, 18, kit, mixed, fighter_thief) == 1,
+          "Two fixed classes use the last fixed gain divided by both classes");
+
     opengold::rules::AbilityArray<int> scores{16, 10, 10, 10, 10, 10};
     check(experience_share(Profession::fighter, scores, 100) == 110,
           "A fighter of 16 Strength earns a tenth more");
