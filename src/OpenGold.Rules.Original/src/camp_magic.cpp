@@ -9,7 +9,10 @@
 
 #include <algorithm>
 #include <iterator>
+#include <map>
 #include <ranges>
+#include <string>
+#include <utility>
 
 namespace opengold::original
 {
@@ -81,9 +84,28 @@ std::vector<int> spells_left(const CharacterSheet &sheet, const VitalState &stat
 }
 
 // The conditions a member carries out of its fights (lasting_condition).
+//
+// The clock asks after every member on every command of a fight, and a member's
+// resources only change when it fights or rests, so what a string decodes to is
+// kept (it depends on nothing but the string and the game).
 std::vector<Effect> conditions_of(const CharacterSheet &sheet, const VitalState &state)
 {
-    return carried_state(state.resources, game_of(sheet.identity)).conditions;
+    constexpr std::size_t kept_limit = 1024;
+    thread_local std::map<std::pair<GoldBoxGame, std::string>, std::vector<Effect>, std::less<>>
+        decoded;
+    const auto game = game_of(sheet.identity);
+    auto key = std::pair{game, state.resources};
+    if (const auto found = decoded.find(key); found != decoded.end())
+    {
+        return found->second;
+    }
+    if (decoded.size() >= kept_limit)
+    {
+        decoded.clear();
+    }
+    auto conditions = carried_state(state.resources, game).conditions;
+    decoded.emplace(std::move(key), conditions);
+    return conditions;
 }
 
 const Effect *condition(const std::vector<Effect> &conditions, int code)
