@@ -374,6 +374,7 @@ class RolfTourSession final : private TourHost
     template <class Codec, class Tour> static void save(Codec &codec, Tour &tour);
 
   private:
+    void bind_campaign_party(std::shared_ptr<opengold::CampaignParty> party);
     RolfTourSession(const RolfTourSession &) = default;
     RolfTourSession &operator=(const RolfTourSession &) = default;
     // Tests set a flag the route cannot reach through the game (tests/tour_access.h).

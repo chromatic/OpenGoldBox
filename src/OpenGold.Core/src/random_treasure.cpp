@@ -54,8 +54,7 @@ unsigned rolled(const DieRoller &roll, unsigned sides)
     return value;
 }
 
-// The original's item kind, with its odds; the arrows and quarrels it can
-// roll are left to the caller, which has no ammunition to give.
+// The original's item kind, with its odds.
 unsigned random_item_type(const DieRoller &roll)
 {
     const auto kind = rolled(roll, 100);
@@ -198,7 +197,8 @@ unsigned item_weight(unsigned type, unsigned &count)
 
 unsigned enchanted_value(unsigned type, int plus)
 {
-    const auto per_plus = type == shield                              ? 2500
+    const auto per_plus = (type == original_item::arrows || type == original_item::quarrels) ? 150
+                          : type == shield                              ? 2500
                           : type == ring_mail || type == scale_mail   ? 3000
                           : type == chain_mail || type == splint_mail ? 3500
                           : type == banded_mail                       ? 4000
@@ -245,7 +245,7 @@ std::optional<unsigned> enchant(GeneratedItem &item, const DieRoller &roll)
     }
     else
     {
-        item.name3 = item.type;
+        item.name3 = item.type == original_item::arrows ? 61 : item.type;
         item.name2 = plus_name;
     }
     item.weight = item_weight(item.type, item.count);
@@ -316,7 +316,7 @@ ItemRecord generate_item(unsigned type, const DieRoller &roll, GoldBoxGame game)
     GeneratedItem item;
     item.type = type;
     std::optional<unsigned> preset;
-    if ((type >= 1 && type <= shield) || type == bracers || type == ring_of_protection)
+    if ((type >= 1 && type <= shield) || type == original_item::arrows || type == bracers || type == ring_of_protection)
     {
         preset = enchant(item, roll);
     }
@@ -718,7 +718,7 @@ ItemRecord generate_item(unsigned type, const DieRoller &roll)
 } // namespace
 
 std::vector<ItemRecord> random_treasure_items(unsigned count, const DieRoller &roll,
-                                              GoldBoxGame game)
+                                              GoldBoxGame game, bool include_ammunition)
 {
     if (count > 127)
     {
@@ -735,10 +735,8 @@ std::vector<ItemRecord> random_treasure_items(unsigned count, const DieRoller &r
     std::vector<ItemRecord> items;
     for (unsigned n = 0; n < count; ++n)
     {
-        // OpenGoldBox has no ammunition: an arrows or quarrels roll is rolled
-        // again, so every other item keeps its share of the original's odds.
         auto type = roll_type();
-        while (original_item::is_ammunition(table_game, static_cast<std::uint8_t>(type)))
+        while (!include_ammunition && original_item::is_ammunition(table_game, static_cast<std::uint8_t>(type)))
         {
             type = roll_type();
         }
@@ -750,10 +748,10 @@ std::vector<ItemRecord> random_treasure_items(unsigned count, const DieRoller &r
 
 std::vector<Equipment> random_treasure(GoldBoxGame game, unsigned count, const DieRoller &roll,
                                        std::span<const ItemTemplate> templates,
-                                       std::span<const std::string> words)
+                                       std::span<const std::string> words, bool include_ammunition)
 {
     std::vector<Equipment> treasure;
-    for (auto &record : random_treasure_items(count, roll, game))
+    for (auto &record : random_treasure_items(count, roll, game, include_ammunition))
     {
         Equipment item;
         if (!templates.empty())

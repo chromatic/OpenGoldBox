@@ -1009,6 +1009,14 @@ void random_treasure_tables()
     // Weapon table: d100 10 then d100 36 is a long sword; d20 15 makes it +2.
     constexpr auto pool = GoldBoxGame::pool_of_radiance;
     constexpr auto curse = GoldBoxGame::curse_of_the_azure_bonds;
+    for (unsigned type_roll : {28U, 92U})
+    {
+        const auto missile = por::random_treasure_items(1, scripted({10, type_roll, 15}), pool, true).at(0);
+        check(missile.type == (type_roll == 28 ? 28 : 73) && missile.stack_size == 10 &&
+                  missile.value == 300 && missile.weight == 40 && missile.magic_bonus == 2 &&
+                  missile.name_components[2] == (type_roll == 28 ? 28 : 61),
+              "Pool's original random treasure can roll ten matching +2 missiles");
+    }
     const auto sword = por::random_treasure_items(1, scripted({10, 36, 15}), pool).at(0);
     check(sword.type == 36 && sword.magic_bonus == 2 && sword.name_components[1] == 0xA3 &&
               sword.name_components[2] == 36 && sword.weight == 60 && sword.value == 4000 &&
