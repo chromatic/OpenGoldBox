@@ -2113,6 +2113,160 @@ void the_kits_fights_end_as_the_kit_ends_them(const std::filesystem::path &kit)
     check(refused, "A defeated adventure cannot be saved as a victory");
 }
 
+void the_kits_wight_drains_and_two_restorations_recover_live_progress(
+    const std::filesystem::path &kit)
+{
+    using namespace opengold;
+    using rules::TempleService;
+    const ua::DesignFiles files(kit,
+                                build_test_design(kit, temporary_design("opengold_ua_wight.dsn")));
+    const auto content = ua::load_design_content(files);
+    unsigned number = 1;
+    for (; number <= 127; ++number)
+    {
+        const auto monster = ua::decode_monster(*files.data("MONST", number));
+        if (monster && monster->name == "WIGHT")
+            break;
+    }
+    check(number <= 127, "Find the installed kit's wight");
+    auto wight = content.bestiary.at(ua::monster_key(number));
+    check(std::ranges::find(wight.effects, 85, &original::Effect::code) != wight.effects.end(),
+          "The installed wight carries a native one-level drain");
+    // Keep the actual touch and restrict ordinary damage for both strikes.
+    wight.attacks[0] = {2, 1, 1, 0};
+    wight.attacks[1] = {};
+    wight.thac0 = -40;
+    wight.movement = 0;
+    const std::shared_ptr<const rules::CharacterRules> creation =
+        original::design_character_rules(original::default_aging, {10000, 3000});
+    auto party = new_party(content, {"fighter"}, creation);
+    party->set_wealth({0, 0, 0, 0, 3000, 0, 0});
+    const auto pc = party->state().slots[0];
+    const auto before = party->member(pc).character.sheet();
+    check(before.original->class_levels[2] == 4 && party->member(pc).experience == 10000,
+          "Start the actual design fighter at level four with ten thousand XP");
+    const auto touch = [&](const std::shared_ptr<CampaignParty> &heroes, MemberId id)
+    {
+        CombatDemo combat(original::rules_module(content));
+        combat.campaign_party(heroes);
+        CampaignEncounter encounter;
+        encounter.field.geometry.width = encounter.field.geometry.height = 8;
+        encounter.field.geometry.terrain.assign(64, rules::Terrain::open);
+        encounter.positions = {{3, 3}, {4, 3}};
+        encounter.enemies.push_back({1000,
+                                     "test:kit-wight",
+                                     "WIGHT",
+                                     rules::Side::opposition,
+                                     {4, 3},
+                                     wight.encode(),
+                                     std::nullopt});
+        const auto old = heroes->member(id).character.sheet().level;
+        combat.encounter(std::move(encounter), 47);
+        for (int action = 0; action < 120 && heroes->member(id).character.sheet().level == old;
+             ++action)
+        {
+            const auto state = combat.combat().snapshot();
+            const auto legal = combat.combat().legal_commands();
+            const auto next =
+                std::ranges::find_if(legal,
+                                     [&](const rules::Command &c)
+                                     {
+                                         return state.actor == 1000
+                                                    ? c.verb == "melee" && c.target == id
+                                                    : c.verb == "end";
+                                     });
+            check(next != legal.end() && combat.submit(*next),
+                  "Apply the installed wight's touch through ordinary combat");
+        }
+        check(heroes->member(id).character.sheet().level == old - 1,
+              "The touch drains exactly one level");
+        const auto checkpoint = combat.combat().save();
+        check(original::rules_module(content)->restore(checkpoint)->save() == checkpoint,
+              "The kit combat checkpoint preserves the native drain receipt");
+    };
+    const auto reload = [&]
+    {
+        const std::string assets = "Kit drain";
+        const DesignSave design{files.design().string(), ua::UaSession::start(files).saved_state()};
+        const auto bytes =
+            encode_campaign(*party, nullptr, assets, GoldBoxGame::unlimited_adventures, &design);
+        auto saved = decode_campaign(bytes, *creation, party->rule_module(), assets, nullptr);
+        party->restore(std::move(saved.party));
+        check(encode_campaign(*party, nullptr, assets, GoldBoxGame::unlimited_adventures,
+                              &design) == bytes,
+              "The saved kit party replays exact drain and restoration history");
+    };
+    touch(party, pc);
+    reload();
+    check(party->member(pc).experience == 6001 &&
+              party->hall_training(pc, TrainingHall::fighters).denial == TrainingDenial::experience,
+          "The fighter falls to the midpoint of 4001 and 8001 XP, below hall eligibility: " +
+              std::to_string(party->member(pc).experience) + " XP; hall denial " +
+              std::to_string(
+                  static_cast<int>(party->hall_training(pc, TrainingHall::fighters).denial)));
+    touch(party, pc);
+    check(party->member(pc).experience == 3001,
+          "The second drain takes the midpoint of levels two and three");
+    reload();
+    const auto paid = party->purse_gold();
+    party->temple_service(pc, TempleService::restoration, 15000);
+    check(party->member(pc).experience == 4001 && party->purse_gold() == paid - 15000 &&
+              party->member(pc).character.sheet().original->class_levels[2] == 3,
+          "The first 1500-platinum Restoration reaches the third-level threshold");
+    party->award_experience(300, "test:UA-XP-between-restorations", pc);
+    reload();
+    party->temple_service(pc, TempleService::restoration, 15000);
+    check(
+        party->member(pc).experience == 10000 && party->purse_gold() == paid - 30000 &&
+            party->member(pc).character.sheet().hit_points == before.hit_points &&
+            party->member(pc).character.sheet().original->class_levels ==
+                before.original->class_levels &&
+            !party->temple_service_helps(pc, TempleService::restoration),
+        "The second payment restores the saved XP, level and HP and leaves no further eligible loss");
+    reload();
+    const std::shared_ptr<const rules::CharacterRules> dual_creation =
+        original::design_character_rules(original::default_aging, {17500, 0});
+    auto multiclass = new_party(content, {"fighter_thief"}, dual_creation, {"half_elf"});
+    const auto dual = multiclass->state().slots[0];
+    const auto levels = multiclass->member(dual).character.sheet().original->class_levels;
+    check(levels[2] == 4 && levels[6] == 4, "Both classes start level four on the split award");
+    touch(multiclass, dual);
+    const auto after = multiclass->member(dual).character.sheet().original->class_levels;
+    check(after[2] == 4 && after[6] == 3 && multiclass->member(dual).experience == 3751,
+          "With a level tie the kit drains the lower-threshold thief first");
+    const std::shared_ptr<const rules::CharacterRules> priest_creation =
+        original::design_character_rules(original::default_aging, {5000, 0});
+    auto priests = new_party(content, {"cleric"}, priest_creation);
+    const auto priest = priests->state().slots[0];
+    const auto &priest_before = *priests->member(priest).character.sheet().original;
+    check(priest_before.class_levels[0] == 3, "The caster begins at cleric level three");
+    const auto level_two = std::ranges::find_if(
+        priest_before.known_spells,
+        [](int number)
+        {
+            const auto *spell = original::spell(number, GoldBoxGame::unlimited_adventures);
+            return spell && spell->caster_class == original::SpellClass::cleric &&
+                   spell->level == 2;
+        });
+    check(level_two != priest_before.known_spells.end(), "The priest knows a second-level prayer");
+    const int number_two = *level_two;
+    const auto prayer = original::spell_id(number_two);
+    check(priests->rest() && priests->state().spell_rest.has_value(),
+          "Rest before choosing the prayer");
+    priests->choose_spells(priest, {{}, std::vector<std::string>{prayer}});
+    check(std::ranges::find(priests->member(priest).character.sheet().prepared_spells, prayer) !=
+              priests->member(priest).character.sheet().prepared_spells.end(),
+          "The priest memorizes it");
+    touch(priests, priest);
+    const auto &after_priest = priests->member(priest);
+    const auto body = original::Combatant::decode(after_priest.vitals.resources);
+    check(body && after_priest.character.sheet().original->cleric_slots[1] == 0 &&
+              std::ranges::find(after_priest.character.sheet().prepared_spells, prayer) ==
+                  after_priest.character.sheet().prepared_spells.end() &&
+              std::ranges::find(body->spells, number_two) == body->spells.end(),
+          "The lost spell slot clears the prepared prayer in combat and on the sheet");
+}
+
 // Drains a fighter's level, as a fight's level drain leaves it: the lasting
 // change the campaign keeps, which a Restoration gives back.
 void drain_a_fighter_level(opengold::CampaignParty &party, opengold::MemberId id)
@@ -3725,6 +3879,7 @@ int main(int argc, char **argv)
         the_kits_fights_look_as_the_kit_draws_them(*kit);
         the_kits_fights_end_as_the_kit_ends_them(*kit);
         a_design_plays_the_difficulty(*kit);
+        the_kits_wight_drains_and_two_restorations_recover_live_progress(*kit);
         the_town_serves_the_party(*kit);
         the_view_plays_it_through_the_seam(*kit);
         a_game_saves_and_loads(*kit);

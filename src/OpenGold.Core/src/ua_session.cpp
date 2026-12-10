@@ -372,7 +372,34 @@ original::Combatant monster_combatant(const Monster &monster, const DesignItems 
             effects.push_back(effect);
         }
     }
-    return original::combatant_from_record(monster_record(monster, icon), carried, effects);
+    const auto record = monster_record(monster, icon);
+    auto numbers = original::combatant_from_record(record, carried, effects);
+    // The kit keeps the character's progression in the same MONST record as
+    // its attacks. A drain on a leveled NPC follows the hero's HP/XP rules.
+    if (std::ranges::any_of(monster.levels,
+                            [](auto level)
+                            {
+                                return level > 0;
+                            }))
+    {
+        const auto &raw = monster.raw;
+        auto &progress = numbers.native_progression.emplace();
+        progress.profession = raw[0x59];
+        progress.race = numbers.race;
+        progress.wisdom = record.current_abilities.wisdom;
+        progress.rolled_hit_points = raw[0xB8];
+        progress.previous_max_hit_points = raw[0xB6];
+        const auto xp = [&](std::size_t at)
+        {
+            return word_at(raw, at) | (static_cast<unsigned>(word_at(raw, at + 2)) << 16);
+        };
+        progress.experience = xp(0x44);
+        progress.previous_experience = xp(0x48);
+        progress.peak_class_levels = {raw[0x96], 0,         std::max(raw[0x97], raw[0x98]),
+                                      raw[0x99], raw[0x9A], raw[0x9B],
+                                      raw[0x9C], 0};
+    }
+    return numbers;
 }
 
 original::Content load_design_content(const DesignFiles &files)

@@ -31,13 +31,6 @@ sound drivers (`*.ADV`), `INSTR.AD` (the AdLib driver's timbres), `CKIT.CFG`
 (the player's settings) and `UAHELP.TXT`, the designer's printed supplement,
 which `README.BAT` only shows.
 
-A cleric or a paladin above second level may turn undead once per undead
-group loaded into a combat event. The stronger of cleric level and paladin
-level minus two sets the column. The area header at 107h and the top two bits
-of event byte 12h reduce it by the area penalty plus 0, 2, 10 or 41. The kit
-tries the strongest undead first and uses the same d20 on weaker foes after
-a failed check.
-
 ## Resource libraries
 
 Every `.TLB` and `.GLB` file is a resource library. Its 16-byte header holds
@@ -515,6 +508,20 @@ Infernal as the fight fields the kobolds and the party's side;
 kobolds on the kit's field in their icons.
 
 ### A party under the kit's rules
+
+A cleric of any level or a paladin above second level may turn undead once per undead
+group loaded into a combat event. The stronger of cleric level and paladin
+level minus two sets the column. The area header at 107h and the top two bits
+of event byte 12h reduce it by the area penalty plus 0, 2, 10 or 41. The kit
+tries the strongest undead first and uses the same d20 on weaker foes after
+a failed check.
+
+A wight drains one level and a vampire drains two. Each loss selects the
+highest current class level, breaking ties at the lower XP threshold.
+A fighter going from level four to three retains 6,001 XP, halfway between
+4,001 and 8,001. Restoration recovers one level and its share of the missing
+maximum hit points. The final restoration recovers saved pre-drain XP when
+that exceeds the current total (effects.c, chartab.c and spellfx.c).
 
 The kit's creation (create.c and its tables) is *Curse*'s in its classes by
 race and its rolls (3d6 + 1, best of six); OpenGoldBox makes a party for a

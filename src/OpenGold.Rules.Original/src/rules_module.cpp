@@ -232,7 +232,7 @@ std::optional<Restoration> restoration_of(const CharacterSheet &sheet)
         return std::nullopt;
     }
     const int missing_hit_points =
-        game == GoldBoxGame::dark_queen_of_krynn && numbers.native_previous_max_hit_points > 0
+        uses_native_drain(game) && numbers.native_previous_max_hit_points > 0
             ? std::max(0, numbers.native_previous_max_hit_points - sheet.hit_points)
             : numbers.drained_hit_points;
     const int hit_points = missing_hit_points / levels_lost;
@@ -242,7 +242,7 @@ std::optional<Restoration> restoration_of(const CharacterSheet &sheet)
                                                   sheet.scores[Ability::constitution],
                                                   drained_classes, game),
                        std::nullopt};
-    if (game == GoldBoxGame::dark_queen_of_krynn && numbers.native_previous_max_hit_points > 0)
+    if (uses_native_drain(game) && numbers.native_previous_max_hit_points > 0)
     {
         const auto current = static_cast<unsigned>(std::max(0, numbers.experience));
         result.native_experience = levels_lost == 1 && current < numbers.native_previous_experience
@@ -580,9 +580,10 @@ Combatant character_combatant(const CharacterSheet &sheet, std::span<const Carri
     auto c = combatant_from_record(character_record(memorizing), carried);
     if (game_of(sheet.identity) == GoldBoxGame::unlimited_adventures)
         c.traits |= trait::mammal | trait::mind_spell_target; // create.c:1641
+    if (uses_native_drain(game_of(sheet.identity)))
+        c.native_progression = native_progression_of(sheet);
     if (game_of(sheet.identity) == GoldBoxGame::dark_queen_of_krynn)
     {
-        c.native_progression = native_progression_of(sheet);
         // Creation gives every hero immunity bit 2 (create.c, 1394), which a
         // charm or hold may take; the sheet keeps no immunities of its own.
         c.traits |= trait::mind_spell_target;
@@ -2038,11 +2039,11 @@ std::optional<VitalState> OriginalModule::imported_state(const CharacterSheet &f
 // interpret the previous class levels as a newly suffered drain.
 void synchronize_native_progression(const CharacterSheet &sheet, VitalState &state)
 {
-    if (game_of(sheet.identity) != GoldBoxGame::dark_queen_of_krynn)
+    if (!uses_native_drain(game_of(sheet.identity)))
     {
         return;
     }
-    auto carried = carried_state(state.resources, GoldBoxGame::dark_queen_of_krynn);
+    auto carried = carried_state(state.resources, game_of(sheet.identity));
     if (carried.last_fight)
     {
         carried.last_fight->class_levels = sheet.original->class_levels;
@@ -2078,7 +2079,10 @@ bool OriginalModule::advance_character(CharacterSheet &sheet, VitalState &state,
     take_advancement(sheet, state, choice);
     // Native advancement owns its full continuation, including combat drain
     // receipts that must retain the incoming snapshot without rewriting it.
-    if (game_of(sheet.identity) != GoldBoxGame::dark_queen_of_krynn)
+    const auto game = game_of(sheet.identity);
+    if (game != GoldBoxGame::dark_queen_of_krynn &&
+        !(game == GoldBoxGame::unlimited_adventures &&
+          choice.rules_data.starts_with(exact_native_drain_word)))
     {
         follow_class_levels(sheet, state);
     }
@@ -2159,14 +2163,15 @@ void OriginalModule::take_advancement(CharacterSheet &sheet, VitalState &state,
     }
     if (const auto loss = decode_native_drain(choice.rules_data))
     {
-        if (game_of(sheet.identity) != GoldBoxGame::dark_queen_of_krynn ||
-            loss->hit_points > sheet.hit_points || numbers.class_levels[loss->slot] < 1 ||
+        const auto game = game_of(sheet.identity);
+        if (!uses_native_drain(game) || loss->hit_points > sheet.hit_points ||
+            numbers.class_levels[loss->slot] < 1 ||
             (loss->before_level > 0 && numbers.class_levels[loss->slot] != loss->before_level))
         {
             throw std::invalid_argument("Invalid native scripted drain");
         }
         const auto incoming = state;
-        const auto continued = carried_state(state.resources, GoldBoxGame::dark_queen_of_krynn);
+        const auto continued = carried_state(state.resources, game);
         const bool combat_receipt =
             loss->before_level > 0 && continued.last_fight &&
             continued.last_fight->native_progression &&
@@ -2191,12 +2196,11 @@ void OriginalModule::take_advancement(CharacterSheet &sheet, VitalState &state,
         {
             std::map<std::pair<SpellClass, int>, int> taken;
             int extra = 0;
-            const int moon = krynn_moon_allowance(*sheet.original);
+            const int moon = krynn_game(game) ? krynn_moon_allowance(*sheet.original) : 0;
             std::erase_if(spells,
                           [&](const auto &entry)
                           {
-                              const auto *known =
-                                  spell(number_of(entry), GoldBoxGame::dark_queen_of_krynn);
+                              const auto *known = spell(number_of(entry), game);
                               if (!known)
                               {
                                   return true;
@@ -2211,11 +2215,11 @@ void OriginalModule::take_advancement(CharacterSheet &sheet, VitalState &state,
                           });
         };
         trim(sheet.prepared_spells,
-             [](const std::string &id)
+             [game](const std::string &id)
              {
-                 return spell_number(id, GoldBoxGame::dark_queen_of_krynn).value_or(0);
+                 return spell_number(id, game).value_or(0);
              });
-        auto carried = carried_state(state.resources, GoldBoxGame::dark_queen_of_krynn);
+        auto carried = carried_state(state.resources, game);
         if (carried.last_fight)
         {
             trim(carried.last_fight->spells,
@@ -2755,8 +2759,8 @@ std::vector<AdvancementChoice> OriginalModule::lasting_changes(const CharacterSh
                 std::max(0, sheet.original->class_levels[at] - last->class_levels[at]);
             drained = drained || drain.levels[at] > 0;
         }
-        if (drained && game_of(sheet.identity) == GoldBoxGame::dark_queen_of_krynn &&
-            last->native_progression && !last->native_progression->drains.empty())
+        if (drained && uses_native_drain(game_of(sheet.identity)) && last->native_progression &&
+            !last->native_progression->drains.empty())
         {
             auto levels = sheet.original->class_levels;
             for (const auto &loss : last->native_progression->drains)
