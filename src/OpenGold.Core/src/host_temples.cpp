@@ -36,6 +36,16 @@ void TempleService::open_temple(TownServiceHost &host, std::uint64_t request)
 {
     // The temple data/shops places on this square, else the original's list.
     auto offerings = opengold::original_temple_offerings(host.game());
+    const auto &rules = host.campaign()->rule_module();
+    if (host.game() == GoldBoxGame::champions_of_krynn && rules.plays_original_records())
+    {
+        // Champions' ten ConfirmCureCost calls (temple.pas) ask half the
+        // catalogue amount in steel. A configured site's fees already use steel.
+        for (auto &offering : offerings)
+        {
+            offering.price_gp /= 2;
+        }
+    }
     for (const auto &site : temples_)
     {
         if (host.standing_at(site.archive, site.record, site.markers))
@@ -45,7 +55,6 @@ void TempleService::open_temple(TownServiceHost &host, std::uint64_t request)
     }
     // Resurrection is for Easy and Normal only, and none under rules that
     // have no such service (the original's).
-    const auto &rules = host.campaign()->rule_module();
     std::erase_if(offerings,
                   [&](const auto &offering)
                   {

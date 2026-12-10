@@ -898,6 +898,126 @@ void steel_prices_and_change_conserve_value()
           "The old human record code remains seven");
 }
 
+// Exercise the DOS temple entry (set its service cell, then COMBAT without
+// monsters) through its actual list, patient, confirmation and payment menus.
+void krynn_temples_charge_their_native_fees(opengold::GoldBoxGame title)
+{
+    using namespace opengold;
+    using Service = rules::TempleService;
+    const std::shared_ptr<const rules::CharacterRules> creation =
+        original::character_rules(original::Aging::original, title);
+    original::Content content;
+    content.game = title;
+    auto party =
+        std::make_shared<CampaignParty>(original::rules_module(std::move(content)), creation);
+    CharacterCreator creator(creation, 79);
+    creator.select(rules::CreationField::race, "krynn_human");
+    creator.select(rules::CreationField::character_class, "fighter");
+    creator.name("Patient");
+    test::walk_original_creation(creator);
+    const auto patient = party->add_pc(creator.create_character());
+    const auto healthy = party->checkpoint();
+
+    std::vector<std::uint8_t> bytes(vga_engine(title) ? 0 : 2);
+    for (unsigned entry = 0; entry < 5; ++entry)
+    {
+        bytes.insert(bytes.end(), {1, 1, 0x14, 0x80});
+    }
+    const auto cell = por::game_address(por::ecl_temple_service, title).location;
+    bytes.insert(bytes.end(), {9, 0, 1, 1, static_cast<std::uint8_t>(cell),
+                               static_cast<std::uint8_t>(cell >> 8), 36, 0});
+    auto program = std::make_shared<const por::EclProgram>(
+        por::EclProgram::decode(bytes, "Krynn temple", title));
+    auto resources = std::make_shared<por::PhlanResources>();
+    resources->opening_script = 1;
+    por::RolfTourSession temple({}, program, {}, 0x8014, {}, resources);
+    temple.campaign_party(party);
+    temple.advance(1);
+
+    const auto choose = [&](const std::string &label)
+    {
+        const auto &screen = temple.snapshot();
+        const auto at = std::ranges::find(screen.choices, label);
+        check(at != screen.choices.end() &&
+                  temple.choose(screen.continue_ticket,
+                                static_cast<std::size_t>(at - screen.choices.begin())),
+              "Choose " + label + " at the temple: " + screen.diagnostic);
+    };
+
+    struct Fee
+    {
+        Service service;
+        unsigned steel;
+        const char *display;
+    };
+
+    // Champions temple.pas, ConfirmCureCost. Both sequels waive these fees.
+    const Fee fees[]{
+        {Service::cure_blindness, 500, "500"},       {Service::cure_disease, 500, "500"},
+        {Service::cure_light_wounds, 50, "50"},      {Service::cure_serious_wounds, 175, "175"},
+        {Service::cure_critical_wounds, 300, "300"}, {Service::heal, 2500, "2,500"},
+        {Service::neutralize_poison, 500, "500"},    {Service::raise_dead, 2750, "2,750"},
+        {Service::remove_curse, 1750, "1,750"},      {Service::stone_to_flesh, 1000, "1,000"}};
+    for (const auto &fee : fees)
+    {
+        auto state = healthy;
+        auto &vitals = state.roster.front().vitals;
+        vitals.dead = fee.service == Service::raise_dead;
+        vitals.hit_points = vitals.dead ? 0 : 1;
+        if (fee.service == Service::stone_to_flesh)
+        {
+            vitals.description = original::stoned_description;
+        }
+        // Native blindness, disease, poison and curse conditions.
+        const std::array<original::Effect, 4> effects{{{33}, {34}, {55}, {36}}};
+        vitals.resources = original::rested_state(effects);
+        party->restore(std::move(state));
+        const unsigned price = title == game ? fee.steel : 0;
+        const std::string display = title == game ? fee.display : "0";
+        const std::string spell(temple_service_info(fee.service).name);
+        party->set_wealth({0, 0, 0, 0, price, 0, 0});
+        choose(spell + " (" + display + " steel)");
+        if (title == game && fee.service == Service::cure_light_wounds)
+        {
+            party->set_wealth({0, 0, 0, 0, 49, 0, 0});
+            choose("Patient");
+            check(temple.snapshot().dialogue == "The party's steel cannot pay 50 steel." &&
+                      party->purse_gold() == 49 && party->member(patient).vitals.hit_points == 1,
+                  "One steel short keeps the patient wounded and preserves all 49 steel");
+            party->add_coins(Coin::platinum, 1);
+            choose("Patient");
+            choose("Back");
+            check(party->purse_gold() == 50 && party->member(patient).vitals.hit_points == 1,
+                  "Backing out of the confirmation leaves patient and purse untouched");
+        }
+        choose("Patient");
+        check(temple.snapshot().dialogue ==
+                  "The clerics will cast " + spell + " on Patient for " + display + " steel.",
+              "Confirm the displayed price for " + spell);
+        choose("Pay");
+        check(party->purse_gold() == 0 &&
+                  temple.snapshot().dialogue == "The clerics cast " + spell + " on Patient.",
+              "The temple performs " + spell + " for the quoted steel");
+    }
+    if (title == game)
+    {
+        auto wounded = healthy;
+        wounded.roster.front().vitals.hit_points = 1;
+        party->restore(std::move(wounded));
+        party->set_wealth({0, 0, 0, 0, 137, 0, 0});
+        temple.restart();
+        const auto pose = temple.snapshot().pose;
+        temple.temples(
+            {{"GEO3.DAX", 0, {{pose.x, pose.y}}, {{Service::cure_light_wounds, 137}}, {}}});
+        temple.advance(1);
+        choose("Cure Light Wounds (137 steel)");
+        choose("Patient");
+        choose("Pay");
+        check(party->purse_gold() == 0 && party->member(patient).vitals.hit_points > 1,
+              "An explicitly priced temple takes its configured amount");
+    }
+}
+
 void hit_points_and_deity_changes_follow_the_actual_rules()
 {
     using namespace opengold;
@@ -2172,6 +2292,9 @@ int main()
         native_strength_can_force_the_required_wizard_locked_door();
         native_creation_keeps_krynns_choices_and_progression();
         steel_prices_and_change_conserve_value();
+        krynn_temples_charge_their_native_fees(game);
+        krynn_temples_charge_their_native_fees(opengold::GoldBoxGame::death_knights_of_krynn);
+        krynn_temples_charge_their_native_fees(opengold::GoldBoxGame::dark_queen_of_krynn);
         hit_points_and_deity_changes_follow_the_actual_rules();
         knight_petitions_apply_the_next_orders_progression();
         knight_order_changes_replay_after_a_lost_and_regained_level();
