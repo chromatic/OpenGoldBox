@@ -1,5 +1,6 @@
 // Fights under the original rules (docs/ORIGINAL-RULES.md, plan step 4).
 #include "opengold/creature_catalog.h"
+#include "opengold/dice.h"
 #include "opengold/original.h"
 #include "opengold/original_combat.h"
 #include "opengold/original_content.h"
@@ -2918,6 +2919,145 @@ void friends_stays_prepared_in_combat()
         direct.item = 14;
         check(!cast_command(session, 14) && !session.submit(direct) && before == session.save(),
               "Friends is refused without spending the prepared spell or changing the encounter");
+    }
+}
+
+void mishakals_priests_roll_another_healing_die()
+{
+    using original::ClassSlot;
+    for (const auto game : {GoldBoxGame::champions_of_krynn, GoldBoxGame::death_knights_of_krynn,
+                            GoldBoxGame::dark_queen_of_krynn})
+    {
+        original::Content content;
+        content.game = game;
+        const auto module = original::rules_module(content);
+        const auto creation = original::character_rules(original::default_aging, game);
+        RandomState random{498};
+        rules::CharacterDraft draft;
+        draft.name = "Priest";
+        draft.race = "krynn_human";
+        draft.gender = "male";
+        draft.character_class = "cleric";
+        draft.background = "mishakal";
+        draft.alignment = "lawful_good";
+        creation->roll_in_place(draft, random);
+        const auto baseline = creation->evaluate(draft, rules::NameRequirement::required);
+        for (const int deity : {1, 4})
+        {
+            for (const int number : {3, 158, 171})
+            {
+                auto priest = baseline;
+                priest.original->deity = deity;
+                priest.hit_points = 100;
+                priest.prepared_spells = {original::spell_id(number)};
+                auto patient = priest;
+                patient.original->deity = deity == 1 ? 4 : 1;
+                const bool inert = number == 171 && game == GoldBoxGame::champions_of_krynn;
+                const int dice = inert ? 0
+                                       : (number == 3     ? 1
+                                          : number == 158 ? 2
+                                                          : 3) +
+                                             (deity == 4);
+                const int bonus = inert || number == 3 ? 0 : number == 158 ? 1 : 3;
+                const auto verify = [&](std::vector<RolledDie> rolls, int hp, int initial)
+                {
+                    std::erase_if(rolls,
+                                  [](const RolledDie &r)
+                                  {
+                                      return r.sides != 8;
+                                  });
+                    int healed = bonus;
+                    for (const auto &roll : rolls)
+                    {
+                        healed += roll.result;
+                    }
+                    check(rolls.size() == static_cast<std::size_t>(dice) &&
+                              hp == std::min(100, initial + healed),
+                          "Cure rolls the native dice for the caster's deity and caps actual HP");
+                };
+                for (const bool self : {false, true})
+                {
+                    rules::VitalState own{self ? 99 : 100}, other{2};
+                    std::vector<RolledDie> rolls;
+                    {
+                        DiceTally tally(rolls);
+                        module->use_camp_action(priest, own, self ? priest : patient,
+                                                self ? own : other,
+                                                "cast:" + original::spell_id(number), random);
+                    }
+                    verify(rolls, self ? own.hit_points : other.hit_points, self ? 99 : 2);
+                }
+
+                auto caster_numbers = caster(ClassSlot::cleric, 12, {number});
+                const auto injured = creature(100);
+                auto fight = arrange({{"Priest", rules::Side::party, {1, 3}, caster_numbers},
+                                      {"Wounded", rules::Side::party, {2, 3}, injured},
+                                      {"Foe", rules::Side::opposition, {7, 7}, creature(90)}},
+                                     498, {}, 100, game, false, false,
+                                     [&](rules::Encounter &encounter)
+                                     {
+                                         encounter.participants[0].character_record =
+                                             module->character_profile(priest, {}).record;
+                                         auto wounded = injured;
+                                         wounded.hit_points = 2;
+                                         encounter.participants[1].character_profile =
+                                             wounded.encode();
+                                         encounter.participants[1].character_record =
+                                             module->character_profile(patient, {}).record;
+                                     });
+                auto &session = *fight.session;
+                until_turn_of(session, "Priest");
+                const auto command = cast_command(session, number);
+                check(command && session.submit(*command),
+                      "A prepared cleric selects the cure in battle");
+                play_until(
+                    session,
+                    [&](const std::string &)
+                    {
+                        return order(session, "end");
+                    },
+                    [&]
+                    {
+                        return actor_name(session) == "Priest";
+                    });
+                auto restored = fight.module->restore(session.save());
+                auto target = aim_at(*restored, "Wounded");
+                check(target.has_value(), "The fight keeps the intended cure across a save");
+                std::vector<RolledDie> rolls;
+                {
+                    DiceTally tally(rolls);
+                    check(restored->submit(*target), "The adjacent patient receives the spell");
+                }
+                verify(rolls, view_of(restored->snapshot(), "Wounded").hit_points, 2);
+            }
+        }
+        if (game != GoldBoxGame::dark_queen_of_krynn)
+        {
+            por::CharacterRecord changed;
+            changed.game = game;
+            changed.deity = 4;
+            changed.levels_before_class_change.fighter = 2;
+            const auto recovered =
+                original::decode_fight_record(original::encode_fight_record(changed));
+            check(recovered && recovered->deity == 4 &&
+                      recovered->levels_before_class_change.fighter == 2,
+                  "The caster's god and earlier levels both survive the combat record");
+        }
+        auto recipient = baseline;
+        recipient.hit_points = 100;
+        rules::VitalState treated{1};
+        std::vector<RolledDie> rolls;
+        {
+            DiceTally tally(rolls);
+            module->temple_service(treated, recipient, rules::TempleService::cure_critical_wounds,
+                                   random);
+        }
+        check(rolls.size() == 3 && std::ranges::all_of(rolls,
+                                                       [](const RolledDie &r)
+                                                       {
+                                                           return r.sides == 8;
+                                                       }),
+              "A temple still sells its ordinary critical cure to a priest of Mishakal");
     }
 }
 
@@ -11115,6 +11255,7 @@ int main()
         friends_stays_prepared_in_combat();
         treasures_charm_person_frees_the_charmed();
         cure_light_wounds_stops_bleeding();
+        mishakals_priests_roll_another_healing_die();
         races_know_their_foes();
         hold_person_holds();
         treasures_hold_person_holds_characters_only();
