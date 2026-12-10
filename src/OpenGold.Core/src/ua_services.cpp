@@ -855,15 +855,31 @@ void UaSession::temple_heal(const EventRecord &event, bool in_town, ServiceEnd e
                 pick_member(
                     [this, event, in_town, end, offer](MemberId id)
                     {
-                        if (id)
+                        const auto price = rated_price(offer.price, event[5]);
+                        const auto finish = [this, event, in_town, end, offer, price, id](bool accepted)
                         {
-                            cure(offer.service, rated_price(offer.price, event[5]), id);
-                        }
-                        wait_for_return(
-                            [this, event, in_town, end]
+                            if (id && accepted)
                             {
-                                temple_menu(event, in_town, end);
-                            });
+                                cure(offer.service, price, id);
+                            }
+                            wait_for_return(
+                                [this, event, in_town, end]
+                                {
+                                    temple_menu(event, in_town, end);
+                                });
+                        };
+                        // temple.c, temple_pay: free treatment needs no payment confirmation.
+                        if (id && price && party_->temple_service_helps(id, offer.service))
+                        {
+                            say_kit({"{service} costs {price} platinum. Pay for the cure?",
+                                     {{"service", std::string(offer.name), true},
+                                      {"price", std::to_string(price)}}});
+                            ask_yes_no(finish);
+                        }
+                        else
+                        {
+                            finish(true);
+                        }
                     });
             });
 }
