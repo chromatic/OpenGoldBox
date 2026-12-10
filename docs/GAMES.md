@@ -419,9 +419,8 @@ The steps of *Curse*'s phase 3, with *Secret*'s differences
    level limits and 117 spells; bringing a *Curse* party across. *Done
    (2026-11-24):* the party screen's *Add from Curse* lists *Curse*'s
    winning party and its saves made under the original rules, and brings a
-   character in as *Curse* brings a *Pool of Radiance* one, with *Secret*'s
-   tables, its items renumbered by their names and its share of all the
-   save's money ([secret.md](games/secret.md#bringing-a-curse-party-across);
+   character in under *Secret*'s rules. Its equipment and money stay in
+   *Curse* ([secret.md](games/secret.md#bringing-a-curse-party-across);
    `opengold_winner_bank_tests`, `opengold_godot_secret_from_curse`).
 4. Walking every map and playing every event and fight (the walk), then
    the cluebook's route to the end. *The walk passes (2026-11-13):*

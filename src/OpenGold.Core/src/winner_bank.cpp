@@ -5,7 +5,6 @@
 #include "opengold/death_knights_import.h"
 #include "opengold/matrix_import.h"
 #include "opengold/original_content.h"
-#include "opengold/secret_import.h"
 #include "opengold/treasures_import.h"
 
 #include <algorithm>
@@ -74,8 +73,7 @@ MemberId bring_into_sequel(CampaignParty &party, const PartyMember &member,
         return npc ? party.bring_npc_across(member, from_game, convert, converted)
                    : party.bring_across(member, convert, money, converted);
     };
-    // A share of every coin of the save, as the Krynn games and Secret's
-    // Curse take it in.
+    // The Krynn games let each player character bring a share of every coin.
     const auto all_money = [&]() -> std::optional<CampaignParty::BroughtMoney>
     {
         if (npc)
@@ -90,8 +88,8 @@ MemberId bring_into_sequel(CampaignParty &party, const PartyMember &member,
     case GoldBoxGame::pool_of_radiance:
         return take({}, std::nullopt, ConvertedItems::unreadied);
     case GoldBoxGame::curse_of_the_azure_bonds:
-        return take(curse_items_for_secret(arrival.earlier_folder, arrival.sequel_folder),
-                    all_money(), ConvertedItems::readied_as_they_were);
+        // Secret's legacy LoadChar copies no coins and opens no item file.
+        return take({}, CampaignParty::BroughtMoney{}, ConvertedItems::left_behind);
     case GoldBoxGame::secret_of_the_silver_blades:
         // Pools of Darkness's LoadChar keeps a Secret character's own
         // platinum, gems and jewelry, and its spells.

@@ -296,7 +296,6 @@ Campaign imported_campaign(const std::filesystem::path &folder,
             *std::ranges::find(saved.party.roster, winners[index], &opengold::PartyMember::id);
         const auto id = opengold::bring_into_sequel(*party, from,
                                                     {.earlier = countdown,
-                                                     .earlier_folder = countdown_folder,
                                                      .sequel_folder = folder,
                                                      .source_wealth = saved.party.wealth,
                                                      .player_character = index,

@@ -2092,8 +2092,8 @@ msgid "Brings its levels, experience and the items Treasures knows, and its shar
 msgstr "El personaje conserva sus niveles, experiencia y los objetos compatibles con Treasures, además de su parte del platino, las gemas y las joyas del grupo."
 
 #: src/OpenGoldBox/earlier_game_dialog.cpp:163
-msgid "Brings its levels, experience, spells and items, and its share of all the party's money."
-msgstr "El personaje conserva sus niveles, experiencia, conjuros y objetos, además de su parte del dinero del grupo."
+msgid "Brings its levels, experience and spells. Equipment and money stay in Curse."
+msgstr "Conserva sus niveles, experiencia y conjuros. El equipo y el dinero se quedan en Curse."
 
 #: src/OpenGoldBox/earlier_game_dialog.cpp:169
 msgid "Brings its levels, experience, spells and items, and its share of the party's platinum, gems and jewelry."
@@ -7174,8 +7174,8 @@ msgid "Joins as it was saved: its levels, experience, spells, items and money."
 msgstr "Se une tal como se guardó: sus niveles, experiencia, conjuros, objetos y dinero."
 
 #: src/OpenGoldBox/earlier_game_dialog.cpp:506
-msgid "Joins in an NPC position with its levels, experience and items; it brings no money."
-msgstr "Se une en una plaza de PNJ con sus niveles, su experiencia y sus objetos; no trae dinero."
+msgid "Joins in an NPC position with its levels and experience. Its money stays behind."
+msgstr "Ocupa una plaza de PNJ con sus niveles y experiencia. Su dinero se queda atrás."
 
 #: src/OpenGoldBox/rolf_tour_solar_map.cpp:40
 msgid "Juno"

@@ -265,7 +265,6 @@ add_library(opengold_core STATIC
     src/OpenGold.Core/src/treasures_import.cpp
     src/OpenGold.Core/src/darkness_import.cpp
     src/OpenGold.Core/src/death_knights_import.cpp
-    src/OpenGold.Core/src/secret_import.cpp
     src/OpenGold.Core/src/matrix_import.cpp
     src/OpenGold.Core/src/winner_bank.cpp
     src/OpenGold.Core/src/original_saved_characters.cpp

@@ -931,7 +931,6 @@ void a_champions_bank_starts_the_vault()
         original::rules_module(load_original_content(folder, game)), creation);
     (void)bring_into_sequel(*party, champions_party.member(banker),
                             {.earlier = champions,
-                             .earlier_folder = champions_folder,
                              .sequel_folder = folder,
                              .player_characters = 1,
                              .champions_bank_lots = 7});
