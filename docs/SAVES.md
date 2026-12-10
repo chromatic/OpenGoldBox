@@ -218,11 +218,19 @@ Other save kinds keep their own formats:
   (36 in Dark Queen) adds its starting position, facing and movement allowance
   so Escape works after a reload. Older checkpoints resume at their recorded
   position and begin a new undoable move with the next step.
+  Formats 37 (Pools of Darkness and Unlimited Adventures) and 38 (Dark Queen)
+  preserve the eligible floor squares for Monster Summoning. The roster keeps
+  each reserve's arrival state and side. An older fight resumes with the
+  roster recorded in its checkpoint.
   When Disintegrate destroys equipment, format 39 retains the preceding
   checkpoint and the IDs of the combatants whose possessions were destroyed.
   Loading earlier formats retains their recorded equipment.
+  Format 40 wraps the entire checkpoint when a combatant carries linked scrolls.
+  It stores each child in order, its identification and ready state, and the spells
+  spent during the fight. It can wrap an encounter that also uses formats 37–39.
+  The campaign separately stores the physical scrolls in save format 63.
 
-A checkpoint of an older format or another rules identity is refused with
+A checkpoint using an unsupported format or another rules identity is refused with
 "This save was made by an older pre-release version of OpenGoldBox and
 can't be loaded."
 
@@ -389,12 +397,3 @@ Class features, advancement choices and grants, training-hall sessions and
 lessons, and the expedition's reward and quest state are saved too, each with
 its round trip in the native tests (`save_tests`, `training_hall_tests`,
 `expedition_tests`).
-
-
-Original combat checkpoint 37 (Pools of Darkness and Unlimited Adventures) and 38
-(Dark Queen of Krynn) wrap the existing fight checkpoint when it carries a native
-Monster Summoning field. They preserve which floor cells accept a reserve.
-Each fighter's existing arrival and side fields track waiting and summoned
-creatures. Older fights retain their original roster through loading.
-
-Original combat checkpoint 40 retains the ordered scroll children, their identification and ready states, and the native spells already spent during a battle. It wraps the complete underlying checkpoint only for battles with linked scrolls. Earlier fights keep their original format and load directly. Campaign version 63 already retains the physical scroll children.
