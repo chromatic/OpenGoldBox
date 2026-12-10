@@ -702,7 +702,7 @@ void RolfTourSession::add_secret_record(PartySlot slot, EclHostReply &reply) con
     // Derf heals to after the staff (ECL2:52 8B3Bh) and the ranger's level the
     // crevasses' trail asks for (ECL3:80 9A8Dh).
     const auto &sheet = campaign_->member(id).character.sheet();
-    at(0x19) = static_cast<std::uint16_t>(sheet.scores[rules::Ability::charisma]);
+    at(0x19) = static_cast<std::uint16_t>(campaign_->reaction_charisma(id));
     at(0x76) = static_cast<std::uint16_t>(campaign_->hit_point_maximum(id));
     at(0xD0) = static_cast<std::uint16_t>(
         sheet.original->class_levels.at(static_cast<std::size_t>(original::ClassSlot::ranger)));
@@ -865,7 +865,7 @@ EclHostReply RolfTourSession::character_reply(PartySlot slot) const
                 {
                     const auto &sheet = member.character.sheet();
                     const auto &n = *sheet.original;
-                    at(0x19) = static_cast<std::uint16_t>(sheet.scores[rules::Ability::charisma]);
+                    at(0x19) = static_cast<std::uint16_t>(campaign_->reaction_charisma(id));
                     at(0x61) = static_cast<std::uint16_t>(n.knight_order);
                     at(0x72) = static_cast<std::uint16_t>(
                         original::record_race(static_cast<original::Race>(n.race), game()));
@@ -897,6 +897,7 @@ EclHostReply RolfTourSession::character_reply(PartySlot slot) const
                         at(static_cast<std::uint16_t>(0x65 + ability)) =
                             static_cast<std::uint16_t>(sheet.base[abilities[ability]]);
                     }
+                    at(0x19) = static_cast<std::uint16_t>(campaign_->reaction_charisma(id));
                     at(0x1A) = at(0x6B) = static_cast<std::uint16_t>(n.exceptional_strength);
                     at(0x71) = static_cast<std::uint16_t>(60 - n.thac0);
                     at(0x72) = static_cast<std::uint16_t>(

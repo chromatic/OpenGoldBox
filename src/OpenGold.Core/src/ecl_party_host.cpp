@@ -441,7 +441,7 @@ std::optional<std::array<unsigned, 4>> secret_check_party(const CampaignParty &p
         }
         const unsigned value =
             field == charisma_field
-                ? static_cast<unsigned>(sheet.scores[rules::Ability::charisma])
+                ? static_cast<unsigned>(party.reaction_charisma(id))
                 : static_cast<unsigned>(sheet.original ? sheet.original->class_levels.at(
                                                              static_cast<std::size_t>(*level_class))
                                                        : 0);

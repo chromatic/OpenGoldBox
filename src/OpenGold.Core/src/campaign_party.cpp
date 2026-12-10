@@ -3671,13 +3671,6 @@ void keep_spell_outcome(PartyState &state, PartyMember &caster,
     {
         state.find_traps_until = std::max(state.find_traps_until, until(outcome.find_traps));
     }
-    if (outcome.friends.count() > 0)
-    {
-        const RollPurpose purpose("Friends' Charisma");
-        state.friends_member = caster.id;
-        state.friends_bonus = roll_die(state.random_state, 4) + roll_die(state.random_state, 4);
-        state.friends_until = until(outcome.friends);
-    }
     if (!outcome.gained)
     {
         return;
@@ -3985,9 +3978,12 @@ void CampaignParty::write_scroll(MemberId id, std::string_view spell)
 
 int CampaignParty::reaction_charisma(MemberId id) const
 {
-    const int charisma = member(id).character.sheet().scores[rules::Ability::charisma];
+    const auto &speaker = member(id);
+    const auto &sheet = speaker.character.sheet();
+    const int charisma = sheet.scores[rules::Ability::charisma];
     const bool friends = state_.friends_member == id && state_.time_minutes < state_.friends_until;
-    return friends ? std::min(25, charisma + state_.friends_bonus) : charisma;
+    return friends ? std::min(25, charisma + state_.friends_bonus)
+                   : charisma + rules_->friends_bonus(sheet, speaker.vitals);
 }
 
 void CampaignParty::use_camp_action(MemberId user, MemberId target, std::string_view action)

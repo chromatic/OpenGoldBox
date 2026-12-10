@@ -78,7 +78,7 @@ constexpr int revived_from_poison = 600;
 constexpr int protection_from_fire = 309, mind_blank = 322;
 constexpr std::string_view hot_fire_shield = "cast:magic_user:fire_shield:hot",
                            cold_fire_shield = "cast:magic_user:fire_shield:cold";
-constexpr std::array<int, 31> camp_effect_spells{1,   6,   7,   8,   16,  17,  18,  19,  24, 29,
+constexpr std::array<int, 32> camp_effect_spells{1,   6,   7,   8,   14,  16,  17,  18,  19,  24, 29,
                                                  30,  32,  41,  42,  45,  46,  48,  50,  52, 53,
                                                  54,  169,
                                                  188, 309, 312, 316, 318, 319, 322, 501, 505};
@@ -86,12 +86,12 @@ constexpr int party_target = 4;
 
 // Pool of Radiance's camp casts spells the later games' lists leave out
 // (magic.pas, CastSpell, which refuses only a spell of no camp target):
-// Friends and Find Traps, whose effects the campaign keeps
+// Find Traps, whose effect the campaign keeps
 // (camp_spell_outcome), Spiritual Hammer, whose hammer the caster gains,
 // and Restoration read from a scroll.
 constexpr int friends_spell = 14, find_traps_spell = 22, spiritual_hammer_spell = 28,
               cleric_dispel_magic = 41, magic_user_dispel_magic = 46, pool_restoration = 56;
-constexpr std::array<int, 3> pool_camp_spells{friends_spell, find_traps_spell, spiritual_hammer_spell};
+constexpr std::array<int, 2> pool_camp_spells{find_traps_spell, spiritual_hammer_spell};
 // A spell read from a scroll is cast at the sixth level (charhlp.pas,
 // GetCasterLevel, for an item in use).
 constexpr int scroll_caster_level = 6;

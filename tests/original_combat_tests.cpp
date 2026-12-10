@@ -2833,6 +2833,28 @@ void cast_now(rules::CombatSession &session, std::string_view caster_name, int s
     session.submit(*chosen);
 }
 
+void friends_stays_prepared_in_combat()
+{
+    for (const auto game : gold_box_games)
+    {
+        if (is_buck_rogers(game))
+        {
+            continue;
+        }
+        auto fight = arrange({{"Mage", rules::Side::party, {0, 3},
+                               caster(original::ClassSlot::magic_user, 5, {14, 15})},
+                              {"Foe", rules::Side::opposition, {5, 3}, victim(100)}},
+                             347, {}, 100, game);
+        auto &session = *fight.session;
+        until_turn_of(session, "Mage");
+        const auto before = session.save();
+        auto direct = cast_command(session, 15).value();
+        direct.item = 14;
+        check(!cast_command(session, 14) && !session.submit(direct) && before == session.save(),
+              "Friends is refused without spending the prepared spell or changing the encounter");
+    }
+}
+
 // Treasures' Charm Person frees a creature charmed already, with no save
 // (its SpellCharmPerson). It takes a monster its flags call a person, of
 // whatever type; a guard keeps the fight going.
@@ -11023,6 +11045,7 @@ int main()
         write_view_fixture();
         sleep_takes_the_weak();
         charm_person_turns_a_foe();
+        friends_stays_prepared_in_combat();
         treasures_charm_person_frees_the_charmed();
         cure_light_wounds_stops_bleeding();
         races_know_their_foes();

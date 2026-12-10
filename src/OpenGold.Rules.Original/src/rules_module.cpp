@@ -917,6 +917,7 @@ class OriginalModule final : public RulesModule
                                    std::span<CampTarget> party, std::string_view scroll,
                                    std::string_view action,
                                    RandomState &random_state) const override;
+    [[nodiscard]] int friends_bonus(const CharacterSheet &, const VitalState &) const override;
     [[nodiscard]] CampSpellOutcome camp_spell_outcome(const CharacterSheet &caster,
                                                       std::string_view action) const override;
     [[nodiscard]] std::optional<unsigned>
@@ -3706,7 +3707,7 @@ void cure_in_camp(const CharacterSheet &target, VitalState &target_state, int nu
 
 // A spell cast on one member out of a fight, by a caster of `level`, its
 // memorized copy or its scroll's spell already spent: a spell on the caster
-// goes on the caster, whomever it was aimed at. Detect Magic, Friends and
+// goes on the caster, whomever it was aimed at. Detect Magic and
 // Find Traps lay nothing here; the campaign keeps their effects
 // (camp_spell_outcome).
 void cast_on_one(const CharacterSheet &user, VitalState &user_state, const CharacterSheet &target,
@@ -3716,6 +3717,12 @@ void cast_on_one(const CharacterSheet &user, VitalState &user_state, const Chara
     if (number == cleric_dispel_magic || number == magic_user_dispel_magic)
     {
         dispel_in_camp(level, target, target_state, random_state);
+        return;
+    }
+    if (number == friends_spell)
+    {
+        const int bonus = roll_die(random_state, 4) + roll_die(random_state, 4);
+        restore_friends(user, user_state, bonus, level);
         return;
     }
     if (effect_spell(number, game))
@@ -4200,6 +4207,25 @@ void OriginalModule::use_original_party_scroll(const CharacterSheet &user, Vital
     cast_on_party(user, party, number, scroll_caster_level, random_state);
 }
 
+int OriginalModule::friends_bonus(const CharacterSheet &sheet, const VitalState &state) const
+{
+    if (!sheet.original || is_buck_rogers(game_of(sheet.identity)))
+    {
+        return 0;
+    }
+    const auto effects = conditions_of(sheet, state);
+    const auto *active = condition(effects, friends_effect);
+    if (!active)
+    {
+        return 0;
+    }
+    // Pool changes chaCur directly up to 25. Later titles add the effect's
+    // strength when recalculating the current ability (RecalcAbility).
+    return game_of(sheet.identity) == GoldBoxGame::pool_of_radiance
+               ? std::min(active->strength, 25 - sheet.scores[Ability::charisma])
+               : active->strength;
+}
+
 // What Pool of Radiance's spells cast or read in camp leave the campaign
 // (magic.pas, their spells; charhlp.pas, the item label): magic items marked
 // while Detect Magic lasts, a cleric's 10 minutes or a magic-user's 2 a
@@ -4214,7 +4240,8 @@ CampSpellOutcome OriginalModule::camp_spell_outcome(const CharacterSheet &caster
     const bool from_scroll = separator != std::string_view::npos && separator > 0 &&
                              std::isdigit(static_cast<unsigned char>(action.front()));
     const auto number = cast_number(from_scroll ? action.substr(separator + 1) : action, game);
-    if (game != GoldBoxGame::pool_of_radiance || !number || !caster.original)
+    if (!number || !caster.original ||
+        (game != GoldBoxGame::pool_of_radiance && *number != friends_spell))
     {
         return {};
     }

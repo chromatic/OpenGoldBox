@@ -1008,6 +1008,13 @@ Its differences (2026-11-14):
 - **Detect Magic** may be cast outside combat, as in the originals, spent
   with nothing more to lay: *Treasures*' scripts may wait for a spell
   (Cortarra, [treasure.md](games/treasure.md), What the route needed).
+- All ten AD&D games allow a prepared **Friends** outside combat. *Pool*,
+  *Secret*, *Pools of Darkness*, *Death Knights*, *Dark Queen* and
+  *Unlimited Adventures* print combat in their manuals. The DOS spell tables
+  and cast handlers allow it in camp. The nine games after *Pool* add the
+  active effect's strength when recalculating Charisma, without Pool's cap
+  (Pascal `SpellFriends` and `RecalcAbility`, C `spell_friends` and
+  `fx_stat_recalc`).
 - ***Pool of Radiance*'s camp magic** (2026-11-30; `magic.pas`, CastSpell,
   which refuses in camp only a spell of no camp target, and the spells;
   `viewchar.pas`, UseItem). Besides the cures and the spells for a fight,
@@ -1017,8 +1024,9 @@ Its differences (2026-11-14):
     (`charhlp.pas`, the item label), and the treasure list offers Detect
     while the member choosing has the spell memorized (`postcbt.pas`,
     LootMenu).
-  - Friends: the caster's Charisma rises 2d4, to 25 at most, for a minute a
-    level, for the scripts' reactions.
+  - Friends raises each caster's Charisma independently by 2d4, up to 25,
+    for one minute per caster level. A scroll lasts six minutes. The selected
+    spokesman's bonus counts for scripted reactions.
   - Find Traps: 30 minutes, which the scripts' traps ask about (Kovel
     Mansion, the kobold caves).
   - Spiritual Hammer: the caster gains its hammer, unreadied, unless it has
