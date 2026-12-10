@@ -4747,11 +4747,12 @@ bool Session::turns_aside_slaying(Fighter &target, bool bypass_images)
 // target's immunities may nullify it, a save that negates refuses it, and an
 // effect it has already is replaced by a longer or lasting one.
 bool Session::add_with_message(Fighter &target, Effect added, bool negates, bool saved, int element,
-                               int caster_level, const Spell *known)
+                               int caster_level, const Spell *known, bool check_resistance)
 {
     const int code = added.code;
     auto dice = fight_dice();
-    if (refuses_effect(target, code, element, caster_level, known, dice) || (negates && saved))
+    if (refuses_effect(target, code, element, caster_level, known, dice, check_resistance) ||
+        (negates && saved))
     {
         log({"{name} is unaffected.", {{"name", target.name}}});
         return false;
@@ -5178,21 +5179,11 @@ bool Session::breathes_clouds_freely(const Fighter &f) const
 }
 
 // What the clouds do to one in them (fxengine.pas, ConsiderTerrainEffects).
-// Pools of Darkness's has its own stench and cloudkill, and passes over the
-// stench as the round ends (combat.pas, EndOfRound, skipCloud).
+// The later engines skip Stinking Cloud at round end (EndOfRound, skipCloud).
 void Session::breathe_cloud(Fighter &f, bool round_ends)
 {
-    if (darkness())
-    {
-        if (!round_ends)
-        {
-            breathe_darkness_stench(f);
-        }
-    }
-    else
-    {
+    if (!round_ends || !later_spell_clouds())
         breathe_stinking_cloud(f);
-    }
     if (later_spell_clouds())
         breathe_darkness_cloudkill(f);
     else
@@ -5296,57 +5287,47 @@ void Session::breathe_darkness_cloudkill(Fighter &f)
     kill(f);
 }
 
-// Pools of Darkness's stinking cloud (fxengine.pas, ConsiderTerrainEffects):
-// the undead, the nauseous and one its record calls unliving or proof against
-// poison breathe it unharmed; the rest save against paralysis, one that saves
-// coughing for 1d4+1 rounds and losing the spell it was casting, one that
-// fails helpless with nausea for 1d4+1.
-void Session::breathe_darkness_stench(Fighter &f)
+bool Session::spared_stinking_cloud(const Fighter &f) const
 {
-    constexpr int spared = trait::unliving | trait::poison_proof;
-    if (!f.able() || !in_cloud(f, CloudKind::stinking) || f.numbers.undead_level > 0 ||
-        f.has(effect::nausea) || (f.numbers.traits & spared) != 0)
+    if (later_spell_clouds())
     {
-        return;
+        const auto game = game_of(identity_);
+        constexpr auto immunity =
+            trait::unliving | trait::immune_to_death_magic | trait::poison_proof;
+        // Older checkpoints can retain the native record even when the
+        // derived combatant does not yet carry its immunity flags.
+        return f.numbers.undead_level > 0 || f.has(effect::nausea) ||
+               (f.numbers.traits & immunity) != 0 ||
+               (f.record && (f.record->target_flags & 0x18) != 0) ||
+               ((kit() || game == GoldBoxGame::dark_queen_of_krynn) &&
+                f.has(canonical_effect(0x8F, game)));
     }
+    return f.has(effect::coughing) || f.has(effect::nausea) || f.has(effect::animated) ||
+           f.has(111) || f.has(125) || breathes_clouds_freely(f);
+}
+
+// fx_terrain_apply and ConsiderTerrainEffects: entering a cloud or receiving
+// one in place rolls the save before the duration, then tries to add the
+// effect. The later engines interrupt a pending spell when coughing takes hold.
+void Session::breathe_stinking_cloud(Fighter &f)
+{
+    if (!f.able() || !in_cloud(f, CloudKind::stinking) || spared_stinking_cloud(f))
+        return;
     const auto &known = *game_spell(34);
-    if (!saving_throw(f, 0, 0))
-    {
-        add_with_message(f, {effect::nausea, roll(4) + 1, 255, false}, false, false, 0, 0, &known);
-        return;
-    }
-    add_with_message(f, {effect::coughing, roll(4) + 1, 255, false}, false, true, 0, 0, &known);
-    if (f.pending_spell || f.aiming)
+    const bool late = later_spell_clouds();
+    const bool saved = saving_throw(f, 0, 0);
+    const int duration = !saved || late ? roll(4) + 1 : 1;
+    const auto *acting = find(actor_);
+    const int level = late ? caster_level(acting ? *acting : f, known, game_of(identity_)) : 0;
+    const bool check_resistance = !treasures() || acting != &f;
+    const bool applied =
+        add_with_message(f, {saved ? effect::coughing : effect::nausea, duration, 255, false},
+                         false, saved, 0, level, &known, check_resistance);
+    if (late && saved && applied && (f.pending_spell || f.aiming))
     {
         lose_spell(f);
         end_actions(f);
     }
-}
-
-// One in a stinking cloud saves against paralysis: saved, it coughs for the
-// round; failed, nausea leaves it helpless for 1d4+1 rounds. One coughing,
-// nauseous, animated or immune to poison breathes it unharmed.
-void Session::breathe_stinking_cloud(Fighter &f)
-{
-    if (!f.able() || !in_cloud(f, CloudKind::stinking) || f.has(effect::coughing) ||
-        f.has(effect::nausea) || f.has(effect::animated) || f.has(111) || f.has(125) ||
-        breathes_clouds_freely(f))
-    {
-        return;
-    }
-    const auto &known = *game_spell(34);
-    const bool native = game_of(identity_) == GoldBoxGame::dark_queen_of_krynn;
-    // Native terrain dispatch uses the current actor's casting level:
-    // the caster on initial placement, the creature on its later turn.
-    const auto *acting = find(actor_);
-    const int level = native ? caster_level(acting ? *acting : f, known, game_of(identity_)) : 0;
-    if (saving_throw(f, 0, 0))
-    {
-        add_with_message(f, {effect::coughing, native ? roll(4) + 1 : 1, 255, false}, false, true,
-                         0, level, &known);
-        return;
-    }
-    add_with_message(f, {effect::nausea, roll(4) + 1, 255, false}, false, false, 0, level, &known);
 }
 
 // An effect ends before its time, its handler running as it goes: a charm

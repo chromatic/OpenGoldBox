@@ -1217,10 +1217,11 @@ class Session final : public rules::CombatSession
 
     [[nodiscard]] bool aura_protects(const Fighter &attacker, const Fighter &defender) const;
     bool add_with_message(Fighter &target, Effect added, bool negates, bool saved, int element,
-                          int caster_level, const Spell *known);
+                          int caster_level, const Spell *known, bool check_resistance = true);
     template <typename Dice>
     [[nodiscard]] bool refuses_effect(const Fighter &target, int code, int element,
-                                      int caster_level, const Spell *known, Dice &dice) const;
+                                      int caster_level, const Spell *known, Dice &dice,
+                                      bool check_resistance = true) const;
     void nonweapon_damage(Fighter &target, int damage, int save_result, bool saved, int element,
                           int caster_level, int spell_number, bool single_target);
 
@@ -1291,7 +1292,7 @@ class Session final : public rules::CombatSession
     [[nodiscard]] bool in_cloud(const Fighter &f, CloudKind kind) const;
     void breathe_cloud(Fighter &f, bool round_ends = false);
     void breathe_stinking_cloud(Fighter &f);
-    void breathe_darkness_stench(Fighter &f);
+    [[nodiscard]] bool spared_stinking_cloud(const Fighter &f) const;
     void breathe_cloudkill(Fighter &f);
     void breathe_darkness_cloudkill(Fighter &f);
     [[nodiscard]] int cloud_caster_level(CloudKind kind, int spell_number) const;
@@ -1623,14 +1624,15 @@ std::vector<EntityId> Session::slain_by_word(const std::vector<EntityId> &target
 // nothing, so an outlook may weigh each way it can go (each_way).
 template <typename Dice>
 bool Session::refuses_effect(const Fighter &target, int code, int element, int caster_level,
-                             const Spell *known, Dice &dice) const
+                             const Spell *known, Dice &dice, bool check_resistance) const
 {
     const auto is = [code](std::initializer_list<int> codes)
     {
         return std::find(codes.begin(), codes.end(), code) != codes.end();
     };
     bool immune = target.has(effect::aurak_invulnerable) ||
-                  (resists_magic_at_all(target) && magic_resists(target, caster_level, dice(100)));
+                  (check_resistance && resists_magic_at_all(target) &&
+                   magic_resists(target, caster_level, dice(100)));
     immune = immune || (target.has(107) && is({effect::sleep, effect::charm}) && dice(100) <= 90);
     immune = immune || (target.has(124) && is({effect::sleep, effect::charm}) && dice(100) <= 30);
     immune = immune || (target.has(108) && is({effect::charm, effect::sleep}));
