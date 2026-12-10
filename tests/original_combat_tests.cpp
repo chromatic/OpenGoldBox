@@ -6401,24 +6401,35 @@ void a_monster_casts()
 // The original early-game AI samples a prepared spell three times at each decreasing
 // minimum. Exercise the comparison at the first enemy turn, then replay from that exact turn.
 bool first_enemy_spell(GoldBoxGame game, std::uint64_t seed, std::vector<int> spells,
-                       const std::function<void(original::Combatant &)> &adjust = {})
+                       const std::function<void(original::Combatant &)> &adjust = {},
+                       const std::function<void(original::Combatant &)> &adjust_target = {},
+                       std::string_view expected = {}, unsigned encounter_morale = 100)
 {
     auto shaman = caster(original::ClassSlot::magic_user, 5, spells);
     shaman.morale = 0x80 + 50;
     shaman.hit_points = 2; // Cure Light Wounds has a qualifying wounded patient.
     if (adjust)
         adjust(shaman);
-    auto battle = arrange({{"Fighter", rules::Side::party, {0, 3}, creature(60)},
+    auto target = creature(60);
+    if (adjust_target)
+        adjust_target(target);
+    auto battle = arrange({{"Fighter", rules::Side::party, {0, 3}, target},
                            {"Shaman", rules::Side::opposition, {5, 3}, shaman}},
-                          seed, {}, 100, game);
+                          seed, {}, encounter_morale, game);
     auto &session = *battle.session;
     until_turn_of(session, "Shaman");
     const auto replay = battle.module->restore(session.save());
     const auto quick = order(session, "quick");
     check(session.submit(quick) && replay->submit(quick) && session.save() == replay->save(),
           "A reloaded enemy turn makes the same spell decision and consumes the same dice");
-    return logged(session, "{name} casts {spell}.") ||
-           logged(session, "{name} begins casting {spell}.");
+    for (const auto &entry : session.snapshot().log_entries)
+    {
+        if ((entry.english.starts_with("Shaman casts ") ||
+             entry.english.starts_with("Shaman begins casting ")) &&
+            entry.english.find(expected) != std::string::npos)
+            return true;
+    }
+    return false;
 }
 
 void early_spell_priorities()
@@ -6455,6 +6466,66 @@ void early_spell_priorities()
                   first_enemy_spell(game, seed, {3, 25}),
               "A zero-weight cure cannot be selected; the legal Silence can follow it");
     }
+}
+
+void ua_spell_choice()
+{
+    constexpr auto kit = GoldBoxGame::unlimited_adventures;
+    const auto four_levels = [](int levels)
+    {
+        return [levels](original::Combatant &c)
+        {
+            c.class_levels[static_cast<unsigned>(original::ClassSlot::monk)] = 1;
+            c.class_levels[static_cast<unsigned>(original::ClassSlot::ranger)] = 1;
+            c.class_levels[static_cast<unsigned>(original::ClassSlot::paladin)] = 1;
+            c.class_levels[static_cast<unsigned>(original::ClassSlot::fighter)] = levels - 3;
+        };
+    };
+    bool rolled_four = false;
+    bool rolled_five = false;
+    for (unsigned seed = 1; seed <= 12 && (!rolled_four || !rolled_five); ++seed)
+    {
+        const bool mirror = first_enemy_spell(kit, seed, {32});
+        const bool sleep = first_enemy_spell(kit, seed, {21});
+        const bool missile = first_enemy_spell(kit, seed, {15});
+        check(missile && (!mirror || sleep), "The d5 gate preserves native priority order");
+        rolled_four |= !mirror && sleep;
+        rolled_five |= !sleep && missile;
+    }
+    check(rolled_four && rolled_five,
+          "Sleep passes exactly at d5=4 and fails at 5, between Mirror Image and Magic Missile");
+    check(first_enemy_spell(kit, 1, {21}) && !first_enemy_spell(kit, 2, {21}),
+          "At zero martial levels Sleep still requires a successful d5");
+    check(first_enemy_spell(kit, 9, {21}, four_levels(9)) &&
+              !first_enemy_spell(kit, 9, {21}, four_levels(14)) &&
+              !first_enemy_spell(kit, 1, {21}, four_levels(25)) &&
+              first_enemy_spell(kit, 1, {21}, four_levels(64)),
+          "The kit counts all four native classes and wraps their fourfold sum as a byte");
+    check(
+        first_enemy_spell(kit, 1, {21, 15}, {}, {}, "Magic Missile") &&
+            first_enemy_spell(
+                kit, 1, {15, 21}, {},
+                [](original::Combatant &c)
+                {
+                    c.effects.push_back(
+                        {original::canonical_effect(17, GoldBoxGame::unlimited_adventures), 0, 255,
+                         false});
+                },
+                "Sleep"),
+        "The highest eligible spell wins; shielding its sole target exposes the lower-priority Sleep");
+    check(first_enemy_spell(kit, 1, {15, 42}, {}, {}, "Prayer") &&
+              first_enemy_spell(kit, 1, {42, 15}, {}, {}, "Magic Missile"),
+          "A tie favors the later prepared spell in native slot order");
+    check(!first_enemy_spell(kit, 1, {}), "An empty native spell list has no cast");
+    check(!first_enemy_spell(
+              kit, 1, {15},
+              [](original::Combatant &c)
+              {
+                  c.morale = 0x80;
+                  c.movement = 24;
+              },
+              {}, {}, 0),
+          "The kit's fleeing enemy skips its cast");
 }
 
 // The 256-color engine's computer (Treasures' and Pools of Darkness's) casts
@@ -12666,6 +12737,7 @@ int main()
         scrolls_are_read();
         the_ai_fights_to_the_end();
         a_lone_mage_stays();
+        ua_spell_choice();
         early_spell_priorities();
         a_monster_casts();
         a_fireball_outlook_weighs_each_save();
@@ -12679,6 +12751,7 @@ int main()
         treasures_ai_casts_its_weightiest_spell(GoldBoxGame::treasures_of_the_savage_frontier);
         treasures_ai_casts_its_weightiest_spell(GoldBoxGame::pools_of_darkness);
         treasures_ai_casts_its_weightiest_spell(GoldBoxGame::dark_queen_of_krynn);
+        treasures_ai_casts_its_weightiest_spell(GoldBoxGame::unlimited_adventures);
         native_ai_weighs_its_spells();
         native_area_aim_takes_bursts_as_they_go_off();
         native_legacy_mind_targets_preserve_checkpoint_bytes();

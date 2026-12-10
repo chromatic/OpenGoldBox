@@ -447,16 +447,11 @@ does it (`ua_combat`, `ua_session`; the reconstruction's `cmbsetup.c`,
   fight for the party when byte 0Ah's
   bits 20h, 40h and 80h say so; a group picked at random (kind 33) is never
   an ally.
-- **Spells.** A MONST record's memorized spells (+C6h, up to 141, the kit's
-  numbers; aiturn.c, `spells_sort`) are the creature's, and the original
-  rules' fight AI casts them as it casts any monster's; a no-magic fight
-  bars them. The kit's spell table is *Pools of Darkness*'s (its
-  `spelltab.c`, the *Dark Queen of Krynn*'s with the Realms' spells), so a
-  design's spells, its monsters', its NPCs' and its items', are numbered
-  as *Pools of Darkness*'s, and its characters learn and cast that
-  table's spells, 1 to 126 (Heal, Harm, Blade Barrier and the rest; before
-  2026-11-15 they had *Curse*'s list, and a monster's 36 would have been
-  Animate Dead).
+- **Spells.** The kit sorts unflagged memorized slots (+C6h) by descending
+  native priority, preferring the later slot on a tie. The first spell with
+  a qualifying target must pass both the four-class percentile check and its
+  d5 priority check. Fleeing creatures skip casting, and no-magic encounters
+  suppress it (CKIT `aiturn.c`, `spelltab.c`, and `cbaction.c`).
 - **Where they stand.** The event's distance (byte 0Eh's bits 60h), cut
   short by a wall ahead in a dungeon. With a quarter set (byte 10h's top
   bits north, east and south, byte 12h's bit 20h west) the enemies are dealt

@@ -457,6 +457,15 @@ int current_dual_class_level(const por::CharacterRecord &record)
 // EarlierClassActive).
 bool earlier_class_active(const por::CharacterRecord &record)
 {
+    if (record.game == GoldBoxGame::unlimited_adventures)
+    {
+        const auto &l = record.levels;
+        // Native order in class_level starts with cleric, knight, fighter.
+        for (const auto level : {l.cleric, l.monk, l.fighter, l.paladin, l.ranger, l.mage, l.thief})
+            if (level)
+                return record.race == 7 && level > record.level_at_class_change;
+        return false;
+    }
     return keeps_earlier_class(record.game) &&
            current_dual_class_level(record) > record.level_at_class_change;
 }
@@ -466,9 +475,9 @@ por::ClassLevels levels_that_count(const por::CharacterRecord &record)
 {
     const auto &now = record.levels;
     const auto before = active_earlier_levels(record);
-    const auto sum = [](std::uint8_t a, std::uint8_t b)
+    const auto sum = [&record](std::uint8_t a, std::uint8_t b)
     {
-        return static_cast<std::uint8_t>(a + b);
+        return record.game == GoldBoxGame::unlimited_adventures ? std::max(a,b) : static_cast<std::uint8_t>(a + b);
     };
     return {sum(now.cleric, before.cleric),   sum(now.druid, before.druid),
             sum(now.fighter, before.fighter), sum(now.paladin, before.paladin),

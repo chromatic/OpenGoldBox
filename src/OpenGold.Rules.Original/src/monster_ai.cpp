@@ -1,4 +1,5 @@
 #include "combat_session_impl.h"
+#include "kit_spell_ai.h"
 
 // The Session's computer play (combat_session_impl.h; combatai.pas): the
 // original's AI, and Treasures' and Dark Queen's spell ratings and area aims.
@@ -650,7 +651,7 @@ bool Session::ai_use_item(Fighter &f)
 {
     // The 256-color engine's computer never uses an item (its SelectItemToUse),
     // nor Dark Queen's (aiturn.c, the computer's turn).
-    if (weighs_spells() || native_weighs_spells())
+    if (weighs_spells() || native_weighs_spells() || kit())
     {
         return false;
     }
@@ -705,7 +706,7 @@ bool Session::ai_use_item(Fighter &f)
 // spells, the first it decides on cast as anyone casts it.
 bool Session::ai_cast(Fighter &f, bool magic)
 {
-    if (weighs_spells() || native_weighs_spells())
+    if (weighs_spells() || native_weighs_spells() || kit())
     {
         return treasures_ai_cast(f, magic);
     }
@@ -788,11 +789,13 @@ bool Session::treasures_ai_cast(Fighter &f, bool magic)
     const auto &levels = f.numbers.class_levels;
     // Dark Queen keeps a knight's levels in the monk's slot.
     const int knight =
-        native_weighs_spells() ? levels[static_cast<std::size_t>(ClassSlot::monk)] : 0;
+        (native_weighs_spells() || kit()) ? levels[static_cast<std::size_t>(ClassSlot::monk)] : 0;
     const int fighting = 4 * (knight + levels[static_cast<std::size_t>(ClassSlot::fighter)] +
                               levels[static_cast<std::size_t>(ClassSlot::paladin)] +
                               levels[static_cast<std::size_t>(ClassSlot::ranger)]);
-    if (roll(100) <= fighting || game_spell(*chosen)->ai_priority < roll(5))
+    // The kit multiplies into an unsigned byte (aiturn.c, try_spell).
+    const int threshold = kit() ? static_cast<unsigned char>(fighting) : fighting;
+    if (roll(100) <= threshold || game_spell(*chosen)->ai_priority < roll(5))
     {
         return false;
     }
@@ -811,7 +814,7 @@ bool Session::treasures_ai_cast(Fighter &f, bool magic)
 // the spells it stops, and magic resistance above 50 every spell.
 int Session::treasures_spell_rating(const Fighter &caster, const Fighter &target, int number) const
 {
-    if (native_weighs_spells())
+    if (native_weighs_spells() || kit())
     {
         return native_rank_target(caster, target, number);
     }
@@ -1036,20 +1039,23 @@ std::optional<Cell> Session::treasures_area_aim(const Fighter &f, int number)
 // order.
 int Session::native_rank_target(const Fighter &caster, const Fighter &target, int number) const
 {
-    constexpr auto game = GoldBoxGame::dark_queen_of_krynn;
+    const auto game = game_of(identity_);
     const int native = native_spell(number, game);
-    if (native == 0)
+    if (native <= 0 || (kit() && native > static_cast<int>(kit_ai::blockers.size())))
     {
         return 0;
     }
-    const auto &row = dark_queen_data::spells[static_cast<std::size_t>(native - 1)];
+    const auto index = static_cast<std::size_t>(native - 1);
+    const auto &known = *game_spell(number);
+    const int blocker = kit() ? kit_ai::blockers[index] : dark_queen_data::spells[index].effect_id;
+    const int level = kit() ? known.level : dark_queen_data::spells[index].level;
     const Side enemies = caster.side == Side::party ? Side::opposition : Side::party;
-    if (target.side != (row.hostile != 0 ? enemies : caster.side))
+    if (target.side != (known.offensive ? enemies : caster.side))
     {
         return -40;
     }
     // Its own effect numbers (canonical_effect).
-    const auto has = [](const Fighter &one, int code)
+    const auto has = [game](const Fighter &one, int code)
     {
         return one.has(canonical_effect(code, game));
     };
@@ -1091,7 +1097,7 @@ int Session::native_rank_target(const Fighter &caster, const Fighter &target, in
         takes = !has(caster, prayer);
         break;
     case 236: // Heal [24h]
-        takes = wounded || bears(spore_infection);
+        takes = wounded || (!kit() && bears(spore_infection));
         break;
     case 3:   // Cure Light Wounds [3]
     case 158: // Cure Serious Wounds [3Ah]
@@ -1113,7 +1119,7 @@ int Session::native_rank_target(const Fighter &caster, const Fighter &target, in
         break;
     case 23: // Hold Person [17h]
     case 49: // [31h]
-        takes = character && !bears(free_of_holds) && mind && !bears(held);
+        takes = character && (kit() || !bears(free_of_holds)) && mind && !bears(held);
         break;
     case 37: // Cure Blindness [25h]
         takes = bears(blind);
@@ -1132,23 +1138,26 @@ int Session::native_rank_target(const Fighter &caster, const Fighter &target, in
         break;
     case 176: // Slay Living [4Ch]
     case 310: // Death Spell [6Eh]
-        takes = (target.numbers.traits & trait::unliving) == 0;
+        takes = kit() && saved_record ? !(target.record->target_flags & 0x08)
+                                      : (target.numbers.traits & trait::unliving) == 0;
         break;
     case 168: // [44h]
-        takes = (target.numbers.traits & trait::poison_proof) == 0 && !bears(poison_ward);
+        takes = (kit() && saved_record ? !(target.record->target_flags & 0x10)
+                                       : (target.numbers.traits & trait::poison_proof) == 0) &&
+                !bears(poison_ward);
         break;
     case 194: // Hold Monster [5Eh]
-        takes = mind && !bears(free_of_holds);
+        takes = mind && (kit() || !bears(free_of_holds));
         break;
     case 61: // the wand of paralyzation [82h]
-        takes = !bears(free_of_holds);
+        takes = kit() || !bears(free_of_holds);
         break;
     case 181: // Charm Monsters [51h]
     case 320: // Mass Charm [78h]
         takes = mind;
         break;
     case 182: // Confusion [52h]
-        takes = !bears(confused);
+        takes = kit() ? !blocker || !bears(blocker) : !bears(confused);
         break;
     case 184: // Fear [54h]
         takes = !bears(immune_fear);
@@ -1157,7 +1166,7 @@ int Session::native_rank_target(const Fighter &caster, const Fighter &target, in
         takes = target.numbers.level < 6;
         break;
     default:
-        takes = row.effect_id == 0 || !bears(row.effect_id);
+        takes = blocker == 0 || !bears(blocker);
         break;
     }
     if (!takes)
@@ -1165,7 +1174,7 @@ int Session::native_rank_target(const Fighter &caster, const Fighter &target, in
         return 0;
     }
     int rank = 4;
-    if ((row.level < 5 && bears(globe)) || (row.level < 4 && bears(minor_globe)))
+    if ((level < 5 && bears(globe)) || (level < 4 && bears(minor_globe)))
     {
         rank = 0;
     }
@@ -1194,7 +1203,9 @@ std::optional<Cell> Session::native_area_aim(const Fighter &f, int number)
     const int range = spell_range(known, caster_level(f, known, game_of(identity_)));
     // The bursts as the spells go off: Ice Storm's 3 under water, and a
     // fireball's 1 less out of doors (cbaction.c, 2075-2082).
-    int radius = number == ice_storm && underwater_ ? 3 : known.area & 7;
+    int radius = number == ice_storm && underwater_     ? 3
+                 : kit() && number == 51 && underwater_ ? 2
+                                                        : known.area & 7;
     if ((number == fireball || number == delayed_blast_fireball) && outdoors_)
     {
         --radius;
@@ -1274,8 +1285,8 @@ bool Session::treasures_ai_aim(Fighter &f)
     }
     if (area >= 9 && area <= 14)
     {
-        const auto aim =
-            native_weighs_spells() ? native_area_aim(f, number) : treasures_area_aim(f, number);
+        const auto aim = (native_weighs_spells() || kit()) ? native_area_aim(f, number)
+                                                           : treasures_area_aim(f, number);
         if (!aim)
         {
             return abort();
@@ -1451,7 +1462,7 @@ bool Session::ai_aim(Fighter &f)
     {
         return aim_party_area_spell(f);
     }
-    if (weighs_spells() || native_weighs_spells())
+    if (weighs_spells() || native_weighs_spells() || kit())
     {
         return treasures_ai_aim(f);
     }
