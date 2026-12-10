@@ -999,6 +999,44 @@ void krynn_temples_charge_their_native_fees(opengold::GoldBoxGame title)
                   temple.snapshot().dialogue == "The clerics cast " + spell + " on Patient.",
               "The temple performs " + spell + " for the quoted steel");
     }
+    const auto &choices = temple.snapshot().choices;
+    check((std::ranges::find(choices, "Restoration (0 steel)") != choices.end()) == (title != game),
+          "Death Knights and Dark Queen offer free Restoration at an ordinary temple");
+    if (title == GoldBoxGame::death_knights_of_krynn)
+    {
+        party->restore(healthy);
+        choose("Restoration (0 steel)");
+        check(temple.snapshot().dialogue == "No one in the party needs Restoration.",
+              "An undrained member needs no Restoration");
+        const auto &module = party->rule_module();
+        const auto sheet = party->member(patient).character.sheet();
+        auto drained = *original::Combatant::decode(module.character_profile(sheet, {}).data);
+        drained.class_levels[2] -= 2;
+        drained.max_hit_points -= 4;
+        rules::VitalState after{drained.max_hit_points, false, drained.encode(), {}};
+        const auto changes = module.lasting_changes(sheet, after);
+        check(changes.size() == 1, "The fighter lost two levels in combat");
+        party->keep_lasting_change(patient, changes.front());
+        party->set_wealth({0, 0, 0, 0, 17, 0, 0});
+        for (int remaining : {1, 0})
+        {
+            choose("Restoration (0 steel)");
+            choose("Patient");
+            choose("Pay");
+            const auto bytes = encode_campaign(*party, nullptr, "Death Knights temple", title);
+            auto saved = decode_campaign(bytes, *creation, module, "Death Knights temple", nullptr);
+            party->restore(std::move(saved.party));
+            const auto &restored = *party->member(patient).character.sheet().original;
+            check(restored.class_levels[2] == sheet.original->class_levels[2] - remaining &&
+                      restored.peak_class_levels[2] == sheet.original->class_levels[2] &&
+                      party->purse_gold() == 17,
+                  "Each free Restoration gives back one level and survives a campaign reload: " +
+                      std::to_string(restored.class_levels[2]) + "/" +
+                      std::to_string(restored.peak_class_levels[2]) + " expected " +
+                      std::to_string(sheet.original->class_levels[2] - remaining) + "/" +
+                      std::to_string(sheet.original->class_levels[2]));
+        }
+    }
     if (title == game)
     {
         auto wounded = healthy;
