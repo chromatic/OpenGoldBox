@@ -2196,6 +2196,19 @@ class CampMagicRules
         return true;
     }
 
+    // Repair treats the active party for free. Each returned Restoration is
+    // recorded by the campaign before asking the rules to finish the patient.
+    [[nodiscard]] virtual bool offers_temple_repair() const
+    {
+        return false;
+    }
+
+    [[nodiscard]] virtual std::optional<AdvancementChoice>
+    repair_temple_member(const CharacterSheet &, VitalState &) const
+    {
+        return std::nullopt;
+    }
+
     // Casts the service on the member, as a temple's cleric with Wisdom +3;
     // throws when it would not help.
     virtual void temple_service(VitalState &state, const CharacterSheet &sheet,

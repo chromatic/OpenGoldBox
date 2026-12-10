@@ -46,6 +46,9 @@ inline constexpr std::string_view exact_native_drain_word = "native_drain2 ";
 // as a level history entry: "raised" and how, "temple" or "spell".
 inline constexpr std::string_view raised_word = "raised";
 inline constexpr std::string_view native_raise = "native raise";
+// Repair recalculates maximum HP with the equipment worn at that visit.
+inline constexpr std::string_view temple_hp_word = "temple hp ";
+[[nodiscard]] std::optional<int> decode_temple_hp(std::string_view data);
 
 inline constexpr std::string_view krynn_calendar_word = "krynn_days ";
 

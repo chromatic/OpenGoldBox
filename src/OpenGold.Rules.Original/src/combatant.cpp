@@ -20,6 +20,49 @@
 
 namespace opengold::original
 {
+// A creature's Strength again (fxengine.pas, RecalcAbility): its own, less
+// what a disease has wasted, or the best its Enlarge and Strength effects
+// give; a change moves its blows' to-hit and damage when they take Strength.
+void recalculate_combat_strength(Combatant &n, GoldBoxGame game)
+{
+    constexpr int enlarged = 12, strengthened = 38;
+    int base = n.natural_strength, exceptional = n.natural_exceptional_strength;
+    if (const auto wasted = std::ranges::find(n.effects, strength_wasted, &Effect::code);
+        wasted != n.effects.end() && wasted->strength > 0)
+    {
+        base = std::max(3, base - wasted->strength);
+        exceptional = 0;
+    }
+    for (const auto &e : n.effects)
+    {
+        if (e.code != enlarged && e.code != strengthened &&
+            !(game == GoldBoxGame::dark_queen_of_krynn && e.code == 113))
+        {
+            continue;
+        }
+        const auto [given, given_exceptional] = strength_of_code(e.strength);
+        if (stronger_than(given, given_exceptional, base, exceptional))
+        {
+            base = given;
+            exceptional = given_exceptional;
+        }
+    }
+    if (n.strength_counts)
+    {
+        n.thac0 += strength_to_hit_bonus(n.strength, n.exceptional_strength) -
+                   strength_to_hit_bonus(base, exceptional);
+        const int more_damage = strength_damage_bonus(base, exceptional) -
+                                strength_damage_bonus(n.strength, n.exceptional_strength);
+        n.attacks[0].modifier += more_damage;
+        if (n.large_attack)
+        {
+            n.large_attack->modifier += more_damage;
+        }
+    }
+    n.strength = base;
+    n.exceptional_strength = exceptional;
+}
+
 namespace
 {
 

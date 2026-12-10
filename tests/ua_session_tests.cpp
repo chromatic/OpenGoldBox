@@ -482,6 +482,7 @@ std::filesystem::path build_test_design(const std::filesystem::path &kit,
     // Item 70 costs 2,000 platinum before the highest shop multiplier.
     town.event(23, {8, 0, 0, 0, 0, 19, 0, 0, 0x80, 0, 1}, {{5, 3}});
     town.event(22, {9, 0, 0, 0, 4, 12}, {{4, 3}}); // Fourth level, double the usual fee.
+    town.event(23, {9, 0, 0, 0, 7, 0}, {{6, 3}});  // Standalone, level seven and free: Repair.
     town.event(20, {9, 0, 0, 0, 5, 0}, {{2, 3}});  // Free cures through fifth level.
     town.event(21, {9, 0, 0, 0, 5, 10}, {{3, 3}}); // Standard price, fifth level.
     town.wall(5, 5, MapDirection::east, 0x43);
@@ -2380,6 +2381,39 @@ void the_town_serves_the_party(const std::filesystem::path &kit)
         check(!party->member(first).vitals.dead && party->state().wealth == healthy.wealth &&
                   !player.heard("Pay for the cure?"),
               "A free service cures immediately and returns to the temple menu");
+        party->restore(healthy);
+    }
+    {
+        const auto healthy = party->checkpoint();
+        auto patients = healthy;
+        patients.roster[0].vitals = {1,
+                                     false,
+                                     opengold::original::rested_state(
+                                         std::array{opengold::original::Effect{33, 0, 1, false}}),
+                                     {}};
+        patients.roster[1].vitals = {0, true,
+                                     opengold::original::rested_state(
+                                         std::array{opengold::original::Effect{55, 0, 1, false}}),
+                                     "Poisoned"};
+        party->restore(std::move(patients));
+        visit(6, 3, {"Repair", "Repair", "Leave"});
+        check(party->member(first).vitals.hit_points ==
+                      party->member(first).character.sheet().hit_points &&
+                  !party->member(party->state().slots[1]).vitals.dead &&
+                  party->member(party->state().slots[1]).vitals.hit_points ==
+                      party->member(party->state().slots[1]).character.sheet().hit_points &&
+                  party->state().wealth == healthy.wealth,
+              "A free level-seven kit temple Repairs the whole party, including a poisoned elf");
+        for (const auto where : {std::pair{2U, 3U}, std::pair{4U, 1U}})
+        {
+            session.place(7, where.first, where.second, MapDirection::north);
+            session.look();
+            const auto choices = session.snapshot().choices;
+            check(!choices.empty() && std::ranges::find(choices, "Repair") == choices.end(),
+                  "A lower-level or charging kit temple does not offer Repair");
+            player.answers = {"Leave"};
+            player.play();
+        }
         party->restore(healthy);
     }
     const auto purse = party->state().wealth;

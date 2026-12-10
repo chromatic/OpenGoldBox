@@ -172,6 +172,10 @@ void TempleService::show_temple(TownServiceHost &host, std::vector<Message> noti
                  {spell(offering), {"fee", amount(offering.price_gp)}}},
                 {TempleChoice::Kind::service, 0, offering});
         }
+        if (host.campaign()->rule_module().offers_temple_repair())
+        {
+            add({"Repair", {}}, {TempleChoice::Kind::repair});
+        }
         // Gateway's temples appraise as its shops do (temple.pas, TempleMainMenu).
         if (host.game() == GoldBoxGame::gateway_to_the_savage_frontier)
         {
@@ -254,6 +258,10 @@ bool TempleService::choose_at_temple(TownServiceHost &host, std::size_t choice)
         show_temple(host, {});
         return true;
     }
+    case TempleChoice::Kind::repair:
+        host.campaign()->repair_at_temple();
+        show_temple(host, {});
+        return true;
     case TempleChoice::Kind::beyond_raising:
         show_temple(host,
                     {{"Raise Dead cannot bring back {name}, who has been dead too long or is dust.",

@@ -182,6 +182,14 @@ struct UsableItem
 // original's status PETRIFIED) until Stone to Flesh: its state outside fights
 // says so in its description.
 inline constexpr std::string_view stoned_description = "Turned to stone.";
+inline constexpr std::string_view gone_description = "Gone.";
+
+[[nodiscard]] constexpr bool party_repair_game(GoldBoxGame game) noexcept
+{
+    return game == GoldBoxGame::pools_of_darkness ||
+           game == GoldBoxGame::treasures_of_the_savage_frontier ||
+           game == GoldBoxGame::dark_queen_of_krynn || game == GoldBoxGame::unlimited_adventures;
+}
 
 // Native level drain keeps its exact rolls and XP transition in the fight's
 // continuation. These values are progression receipts, never timed effects.
@@ -346,6 +354,9 @@ struct CarriedItem
     por::ItemRecord item;
     por::ItemTemplate type;
 };
+
+// Recalculate current Strength and the attacks it affects after an effect changes.
+void recalculate_combat_strength(Combatant &numbers, GoldBoxGame game);
 
 // A creature as its record and items make it fight. As the original does at
 // the start of every fight and turn (charhlp.pas, RecalcStats): its own
