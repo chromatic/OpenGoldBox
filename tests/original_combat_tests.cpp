@@ -1,6 +1,7 @@
 #include "opengold/dark_queen_records.h"
 // Fights under the original rules (docs/ORIGINAL-RULES.md, plan step 4).
 #include "opengold/creature_catalog.h"
+#include "opengold/formats.h"
 #include "opengold/dice.h"
 #include "opengold/original.h"
 #include "opengold/original_combat.h"
@@ -1942,6 +1943,127 @@ void missiles_shoot_what_they_see()
     until_turn_of(*fight.session, "Archer");
     check(!offered(*fight.session, "ranged") && !offered(*fight.session, "melee"),
           "With a kobold next to it the archer neither shoots nor strikes");
+}
+
+void installed_launchers_use_their_titles_ammunition(GoldBoxGame game)
+{
+    namespace bit = por::item_property;
+    const auto folder = test::installed_game_folder(game);
+    if (folder.empty())
+        return;
+    const auto content = load_original_content(folder, game);
+    // Use actual shop, treasure and monster item records, with each game's
+    // native item templates and its independently numbered ammunition slots.
+    std::map<unsigned, por::ItemRecord> items;
+    for (const auto &file : std::filesystem::directory_iterator(folder))
+    {
+        const auto name = file.path().filename().string();
+        if (!name.ends_with(".DAX") || !(name.starts_with("ITEM") || name.ends_with("ITM.DAX")))
+            continue;
+        std::ifstream stream(file.path(), std::ios::binary);
+        const std::vector<std::uint8_t> bytes{std::istreambuf_iterator<char>(stream), {}};
+        for (const auto &record : decode_dax_archive(bytes).records)
+        {
+            if (const auto decoded = por::decode_items(record.bytes, game))
+                for (const auto &item : *decoded)
+                    items.try_emplace(item.type, item);
+        }
+    }
+    if (game == GoldBoxGame::death_knights_of_krynn)
+    {
+        for (const auto &[id, equipment] : load_item_definitions(folder, game))
+            items.try_emplace(equipment.stored.type, equipment.stored);
+    }
+    if (game == GoldBoxGame::champions_of_krynn || game == GoldBoxGame::death_knights_of_krynn)
+    {
+        // Both games' treasure and monster lists carry bows and arrows.
+        // Where a crossbow or quarrel has no reward record, build its plain
+        // inventory record against that game's installed ITEMS definition.
+        for (const std::uint8_t type : {12, 27})
+        {
+            por::ItemRecord item;
+            item.type = item.raw[46] = type;
+            items.try_emplace(type, item);
+        }
+    }
+    const bool early = game == GoldBoxGame::pool_of_radiance ||
+                       game == GoldBoxGame::gateway_to_the_savage_frontier;
+    const unsigned arrows = early ? 73 : 30, bolts = early ? 28 : 12;
+    std::vector<unsigned> missiles{arrows, bolts};
+    if (game == GoldBoxGame::treasures_of_the_savage_frontier)
+        missiles.push_back(74);
+    for (const auto kind : missiles)
+    {
+        const auto matches = [&](const auto &entry)
+        {
+            const auto &type = content.item_types.at(entry.first);
+            return type.range > 1 && type.has(bit::fires_ammunition) &&
+                   type.has(kind == arrows ? bit::fires_arrows : bit::fires_quarrels);
+        };
+        const auto launcher = std::ranges::find_if(items, matches);
+        check(launcher != items.end() && items.contains(kind) &&
+                  items.contains(kind == arrows ? bolts : arrows),
+              std::string(game_title(game)) + " native launcher and ammunition type " +
+                  std::to_string(kind));
+        auto weapon = launcher->second, ammo = items.at(kind),
+             wrong = items.at(kind == arrows ? bolts : arrows);
+        weapon.readied_raw = ammo.readied_raw = wrong.readied_raw = 1;
+        ammo.stack_size = 1;
+        auto record = kobold_record();
+        record.game = game;
+        record.max_hit_points = 40;
+        const original::CarriedItem held{weapon, content.item_types.at(weapon.type)};
+        const auto profile = [&](const por::ItemRecord &shot)
+        {
+            const std::array<original::CarriedItem, 2> gear{
+                held, original::CarriedItem{shot, content.item_types.at(shot.type)}};
+            return original::combatant_from_record(record, gear);
+        };
+        const auto loaded = profile(ammo);
+        check(loaded.missile && loaded.missile->loaded && loaded.missile->quantity == 1 &&
+                  !profile(wrong).missile->loaded,
+              "Only the matching readied missile supplies a shot");
+        ammo.readied_raw = 0;
+        check(!profile(ammo).missile->loaded, "An unreadied stack cannot load a launcher");
+        auto supply = [&](rules::Encounter &encounter)
+        {
+            encounter.participants.front().inventory = {
+                {101, por::original_item_key(weapon), 1, 0, "Launcher"},
+                {102, por::original_item_key(ammo), 1, 1, "Missile"}};
+        };
+        auto fight = arrange({{"Archer", rules::Side::party, {0, 3}, loaded},
+                              {"Ogre", rules::Side::opposition, {2, 3}, creature(999, 0)}},
+                             23, {}, 100, game, false, false, supply, content.item_types);
+        auto &session = *fight.session;
+        bool fired = false, exhausted = false;
+        play_until(
+            session,
+            [&](const std::string &actor)
+            {
+                if (actor == "Archer")
+                {
+                    if (!fired)
+                    {
+                        const auto shot = offered(session, "ranged", "Ogre");
+                        check(shot.has_value(), "The native launcher offers its matching shot");
+                        fired = true;
+                        return *shot;
+                    }
+                    exhausted = !offered(session, "ranged", "Ogre").has_value();
+                }
+                return order(session, "end");
+            },
+            [&]
+            {
+                return exhausted;
+            },
+            50);
+        const auto &remaining = view_of(session.snapshot(), "Archer").item_uses_left;
+        check(fired && exhausted &&
+                  std::ranges::find(remaining, std::pair<std::uint64_t, unsigned>{102, 0}) !=
+                      remaining.end(),
+              "Combat returns the exhausted matching stack to the campaign inventory");
+    }
 }
 
 // Each shot spends an arrow: 2 a round from 3 arrows, then 1, then none
@@ -12028,6 +12150,11 @@ int main()
         guards_and_sweeps_use_the_native_target_order();
         bandage_needs_a_neighbor();
         readied_missiles_count();
+        for (auto title :
+             {GoldBoxGame::champions_of_krynn, GoldBoxGame::death_knights_of_krynn,
+              GoldBoxGame::treasures_of_the_savage_frontier, GoldBoxGame::pool_of_radiance,
+              GoldBoxGame::gateway_to_the_savage_frontier})
+            installed_launchers_use_their_titles_ammunition(title);
         missiles_shoot_what_they_see();
         shots_spend_ammunition();
         a_thrown_weapon_leaves_the_hand();

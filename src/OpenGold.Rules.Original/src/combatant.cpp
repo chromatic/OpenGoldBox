@@ -1871,18 +1871,20 @@ std::array<int, 9> magic_user_slots_with_items(std::array<int, 9> slots,
 
 AmmunitionTypes ammunition_types(GoldBoxGame game) noexcept
 {
-    if (game == GoldBoxGame::pools_of_darkness)
+    // The native ready routines assign these item types to the arrow and
+    // quarrel slots; only the later titles accept the special quarrel too.
+    if (game == GoldBoxGame::pools_of_darkness ||
+        game == GoldBoxGame::treasures_of_the_savage_frontier ||
+        game == GoldBoxGame::unlimited_adventures || game == GoldBoxGame::dark_queen_of_krynn)
     {
-        return AmmunitionTypes{30, 12, 74};
+        return {30, 12, 74};
     }
-    // Unlimited Adventures' are Secret's, and its quarrels of slaying (its
-    // charview.c, ready_check; hero.c, recalc_stats).
-    if (game == GoldBoxGame::unlimited_adventures || game == GoldBoxGame::dark_queen_of_krynn)
+    if (game == GoldBoxGame::secret_of_the_silver_blades ||
+        game == GoldBoxGame::champions_of_krynn || game == GoldBoxGame::death_knights_of_krynn)
     {
-        return AmmunitionTypes{30, 12, 0x4A};
+        return {30, 12};
     }
-    return game == GoldBoxGame::secret_of_the_silver_blades ? AmmunitionTypes{30, 12}
-                                                            : AmmunitionTypes{73, 28};
+    return {73, 28};
 }
 
 bool elf_weapon(std::uint8_t type, GoldBoxGame game) noexcept
