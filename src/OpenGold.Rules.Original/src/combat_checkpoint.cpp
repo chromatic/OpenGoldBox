@@ -527,6 +527,19 @@ std::unique_ptr<Session> Session::restored(rules::Identity identity, std::string
     {
         throw std::runtime_error("Invalid original-rules combat checkpoint");
     }
+    // Older Treasures and Dark Queen checkpoints retained initiative but never
+    // recorded a queue. Recover the unacted turns, keeping roster order for ties.
+    if ((session->treasures() || game_of(session->identity_) == GoldBoxGame::dark_queen_of_krynn) &&
+        session->outcome_ == rules::Outcome::ongoing && session->turn_order_.empty())
+    {
+        for (const auto &fighter : session->fighters_)
+        {
+            if (fighter.id != session->actor_ && fighter.able() && fighter.initiative > 0)
+                session->turn_order_.push_back(fighter.id);
+        }
+        std::ranges::stable_sort(session->turn_order_, std::greater{}, [&](EntityId id)
+                                 { return session->find(id)->initiative; });
+    }
     return session;
 }
 

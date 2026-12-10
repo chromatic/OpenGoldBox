@@ -1020,12 +1020,12 @@ class Session final : public rules::CombatSession
         return secret() || darkness();
     }
 
-    // Secret, Pools of Darkness and Unlimited Adventures order each round
-    // once as it begins, ties broken by a d2 (Secret's and Darkness's
-    // combat.pas, OrderCreatures; the kit's combat.c and cbaction.c).
+    // These engines order the whole round before giving anyone a turn
+    // (combat.pas, OrderCreatures; Dark Queen and the kit's combat.c).
     [[nodiscard]] bool ordered_rounds() const
     {
-        return secret_engine() || kit() ||
+        return secret_engine() || treasures() || kit() ||
+               game_of(identity_) == GoldBoxGame::dark_queen_of_krynn ||
                game_of(identity_) == GoldBoxGame::death_knights_of_krynn || buck_rogers();
     }
 
