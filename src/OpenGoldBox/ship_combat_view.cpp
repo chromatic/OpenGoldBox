@@ -701,10 +701,11 @@ void ShipCombatView::show_ship(bool enemy_side)
     // sensors have read it (charhlp.pas VALUE_SENSED).
     auto &weapons = required_node<GridContainer>(*this, path(rows + "Weapons"));
     clear_children(weapons);
-    for (const char *heading :
-         {N_("Weapons"), N_("By"), N_("Up"), N_("Rounds"), N_("Reloads"), N_("Range")})
+    for (const auto &heading :
+         {i18n::text(N_("Weapons")), i18n::text(N_("By")), i18n::in_context("Up", "ship weapons"),
+          i18n::text(N_("Rounds")), i18n::text(N_("Reloads")), i18n::in_context("Range", "ship weapons")})
     {
-        presentation::attach_child(weapons, new_label(i18n::text(heading), "LabelMutedText14"));
+        presentation::attach_child(weapons, new_label(heading, "LabelMutedText14"));
     }
     const bool figures = !enemy_side || enemy_figures_shown();
     for (const auto &mount : ship.weapons)

@@ -149,8 +149,32 @@ func run_checks() -> void:
 		await check_fight(size)
 	await check_withdraw()
 	await check_shrinking()
+	await check_spanish_orders()
 	print("Ship combat view checks passed")
 	quit(0)
+
+func check_spanish_orders() -> void:
+	TranslationServer.set_locale("es")
+	for size in [Vector2i(1920, 1080), Vector2i(1120, 800)]:
+		root.size = size
+		await stage(3, true)
+		require(button("Second/Command").text == "Tomar el timón" and button("Second/Aid").text == "Atender heridos"
+			and button("First/Load").text == "Recargar", "Spanish crew orders describe what each member can do")
+		var headings := enemy_weapon_cells().slice(0, 6)
+		require(headings[2] == "Listas" and headings[5] == "Alcance", "Spanish weapon headings identify working weapons and their reach")
+		var help: Label = view.get_node(MAIN + "Help")
+		var font := help.get_theme_font("font")
+		require(font.get_string_size(help.text, HORIZONTAL_ALIGNMENT_LEFT, -1, help.get_theme_font_size("font_size")).x <= help.size.x,
+			"Spanish crew shortcuts fit in the window")
+		await check_fit("Spanish crew orders")
+		await shoot("spanish-crew")
+		await press("Second/Command")
+		require(lit("Second/Close") and button("Second/Close").text == "Acercarse"
+			and button("First/Fire").text == "Disparar", "Spanish pilot orders describe maneuvers and weapons")
+		await check_fit("Spanish pilot orders")
+		await shoot("spanish-pilot")
+		require(TranslationServer.translate("Close") == "Cerrar" and TranslationServer.translate("Command") == "Orden imperiosa"
+			and TranslationServer.translate("Fire") == "Fuego", "Dialog, spell and damage labels keep their own meanings")
 
 func check_fight(size: Vector2i) -> void:
 	await stage(3, true)

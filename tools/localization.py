@@ -49,12 +49,21 @@ def extract():
     paths += [ROOT / "src/OpenGold.Rules.Srd5/src" / name for name in SRD_SOURCES]
     for path in paths:
         content = path.read_text(encoding="utf-8-sig")
-        patterns = [rf'\b(?:N_|i18n::(?:text|utf8|format|formatted))\(\s*({LITERAL})']
         if path.suffix == ".tscn":
-            patterns = [rf'^(?:text|title|tooltip_text|placeholder_text) = ({LITERAL})']
-        for pattern in patterns:
-            for match in re.finditer(pattern, content, re.M):
-                add(ast.literal_eval(match[1]), path, content.count("\n", 0, match.start()) + 1)
+            # Each scene node can specify one context for its translatable properties.
+            line = 1
+            for section in re.split(r"(?m)(?=^\[node )", content):
+                metadata = re.search(rf'^metadata/i18n_context = ({LITERAL})', section, re.M)
+                context = ast.literal_eval(metadata[1]) if metadata else ""
+                for match in re.finditer(rf'^(?:text|title|tooltip_text|placeholder_text) = ({LITERAL})', section, re.M):
+                    add(ast.literal_eval(match[1]), path, line + section.count("\n", 0, match.start()), context=context)
+                line += section.count("\n")
+            continue
+        for match in re.finditer(rf'\b(?:N_|i18n::(?:text|utf8|format|formatted))\(\s*({LITERAL})', content):
+            add(ast.literal_eval(match[1]), path, content.count("\n", 0, match.start()) + 1)
+        for match in re.finditer(rf'i18n::in_context\(\s*({LITERAL})\s*,\s*({LITERAL})', content):
+            add(ast.literal_eval(match[1]), path, content.count("\n", 0, match.start()) + 1,
+                context=ast.literal_eval(match[2]))
         for match in re.finditer(rf'i18n::plural\(\s*({LITERAL})\s*,\s*({LITERAL})', content):
             add(ast.literal_eval(match[1]), path, content.count("\n", 0, match.start()) + 1, ast.literal_eval(match[2]))
         if path.name in SRD_SOURCES:

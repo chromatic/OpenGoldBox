@@ -50,7 +50,7 @@ func run_checks() -> void:
         await settle()
         await load_fixture("compulsion")
         var label := "Compulsion: name a direction" if locale == "en" else "Compulsión: indicar una dirección"
-        var aim := "Aim the spell." if locale == "en" else "Apunta el conjuro."
+        var aim := "Aim the spell." if locale == "en" else "Elige dónde apuntar el conjuro."
         require(await cycle_to(combat, label), "The A cycle offers Compulsion's direction: " + locale)
         await key(KEY_SPACE)
         require(combat.get_node("Prompt").text.contains(aim), "Space starts aiming: " + locale)

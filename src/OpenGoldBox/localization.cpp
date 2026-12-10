@@ -69,9 +69,10 @@ namespace i18n
 void prepare_ui(Node &root)
 {
     root.set_auto_translate_mode(Node::AUTO_TRANSLATE_MODE_DISABLED);
-    const auto translate_string = [](const String &value)
+    const String context = root.get_meta("i18n_context", String());
+    const auto translate_string = [&context](const String &value)
     {
-        return text(value.utf8().get_data());
+        return in_context(value.utf8().get_data(), context.utf8().get_data());
     };
     if (auto *label = Object::cast_to<Label>(&root))
     {
