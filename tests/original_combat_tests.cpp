@@ -2147,11 +2147,14 @@ original::Combatant shaken(int movement, int intelligence)
 }
 
 // What happens at the shaken monster's first turn, the fighter ending its own.
-std::string monster_turn(const original::Combatant &monster, unsigned morale = 50)
+std::string monster_turn(const original::Combatant &monster, unsigned morale = 50,
+                         GoldBoxGame game = GoldBoxGame::pool_of_radiance, int enemy_speed = 12)
 {
-    auto fight = arrange({{"Fighter", rules::Side::party, {0, 3}, creature(50)},
+    auto fighter = creature(50);
+    fighter.movement = enemy_speed;
+    auto fight = arrange({{"Fighter", rules::Side::party, {0, 3}, fighter},
                           {"Monster", rules::Side::opposition, {5, 3}, monster}},
-                         31, {}, morale);
+                         31, {}, morale, game);
     auto &session = *fight.session;
     play_until(
         session,
@@ -2164,7 +2167,8 @@ std::string monster_turn(const original::Combatant &monster, unsigned morale = 5
             return actor_name(session) == "Monster" ||
                    session.snapshot().outcome != rules::Outcome::ongoing;
         });
-    const auto &view = view_of(session.snapshot(), "Monster");
+    const auto state = session.snapshot();
+    const auto &view = view_of(state, "Monster");
     if (view.panicked)
     {
         return "flees";
@@ -2186,6 +2190,12 @@ std::string monster_turn(const original::Combatant &monster, unsigned morale = 5
               "As the round ends, its side has lost");
         return "surrenders";
     }
+    const auto copy = fight.module->restore(session.save());
+    const auto commands = session.legal_commands();
+    check(!commands.empty() &&
+              session.submit(commands.front()) && copy->submit(commands.front()) &&
+              session.save() == copy->save(),
+          "A fighter that held morale has the same next action and random state after reloading");
     return "fights";
 }
 
@@ -2199,6 +2209,35 @@ void morale_breaks()
     check(monster_turn(shaken(6, 10)) == "surrenders", "Slower and clever: it surrenders");
     check(monster_turn(shaken(6, 3)) == "fights", "Slower and dull: it fights on");
     check(monster_turn(shaken(6, 10), 100) == "fights", "An encounter of morale 100 never breaks");
+    constexpr auto gateway = GoldBoxGame::gateway_to_the_savage_frontier;
+    for (const int intelligence : {1, 2, 3})
+    {
+        check(monster_turn(shaken(12, intelligence), 50, gateway) ==
+                  (intelligence >= 3 ? "flees" : "fights"),
+              "Gateway requires Intelligence 3 for ordinary panic even at sufficient speed");
+        check(monster_turn(shaken(6, intelligence), 50, gateway) == "fights",
+              "A slower Gateway creature with Intelligence 1–3 keeps fighting");
+    }
+    check(monster_turn(shaken(12, 2)) == "flees", "Pool permits ordinary flight at Intelligence 2");
+    check(monster_turn(shaken(6, 6), 50, gateway) == "surrenders",
+          "A slower, intelligent Gateway opponent can still surrender");
+    const auto folder = opengold::test::installed_game_folder(gateway);
+    if (!folder.empty())
+    {
+        const auto content = load_original_content(folder, gateway);
+        for (const auto [key, intelligence] :
+             {std::pair{"MON3CHA.DAX:12", 2}, {"MON3CHA.DAX:18", 1}})
+        {
+            auto native = content.bestiary.at(key);
+            check(
+                native.intelligence == intelligence && native.movement > 0,
+                "The installed skeletal fighter and zombie have their native Intelligence and movement");
+            native.morale = 0x80;
+            native.hit_points = 1;
+            check(monster_turn(native, 0, gateway, native.movement) == "fights",
+                  "Gateway's low-Intelligence undead hold their ground after an ordinary failure");
+        }
+    }
     auto steady = shaken(6, 10);
     steady.morale = 0x80 + 40;
     check(monster_turn(steady) == "fights", "Morale 80 holds with 75 lost");
@@ -3033,9 +3072,11 @@ void clerics_turn_undead()
     check(logged(*vampire.session, "Nothing happens.") == 1,
           "A level-1 cleric cannot turn a vampire");
 
+    auto skeleton = undead(1);
+    skeleton.intelligence = 1;
     auto turned = arrange({{"Cleric", rules::Side::party, {1, 3}, cleric(4)},
-                           {"Skeleton", rules::Side::opposition, {5, 3}, undead(1)}},
-                          67);
+                           {"Skeleton", rules::Side::opposition, {5, 3}, skeleton}},
+                          67, {}, 100, GoldBoxGame::gateway_to_the_savage_frontier);
     auto &rout = *turned.session;
     until_turn_of(rout, "Cleric");
     rout.submit(order(rout, "turn"));
