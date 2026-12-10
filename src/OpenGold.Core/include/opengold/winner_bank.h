@@ -42,7 +42,8 @@ struct SequelArrival
     Purse source_wealth{};
     std::size_t player_character{}, player_characters{};
     bool gateway_money_kept{};
-    std::uint32_t champions_bank_lots{};
+    // Only a party save contains the vault. Adding a removed individual preserves it.
+    std::optional<std::uint32_t> champions_bank_lots{};
 };
 
 MemberId bring_into_sequel(CampaignParty &party, const PartyMember &member,
