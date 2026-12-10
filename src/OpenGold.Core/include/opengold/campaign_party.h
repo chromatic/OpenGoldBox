@@ -695,10 +695,7 @@ class CampaignParty
     bool cast_identify(MemberId caster, MemberId holder, std::uint64_t item);
 
     // Whether Detect Magic is in effect: item lists mark magic items.
-    [[nodiscard]] bool detecting_magic() const noexcept
-    {
-        return state_.time_minutes < state_.detect_magic_until;
-    }
+    [[nodiscard]] bool detecting_magic() const;
 
     // Whether Detect Magic would sense the member's item: an enchantment, a
     // curse, charges or a spell.

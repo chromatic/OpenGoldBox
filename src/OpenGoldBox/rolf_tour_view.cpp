@@ -1834,6 +1834,7 @@ void RolfTourView::party_selected(std::int64_t index)
     if (session_->can_select_member())
     {
         campaign_->select(opengold::PartySlot{slot});
+        session_->party_selection_changed();
     }
     if (required_node<Control>(*this, "CastPanel").is_visible())
     {
@@ -1884,6 +1885,7 @@ void RolfTourView::select_buyer(unsigned slot)
         return;
     }
     campaign_->select(opengold::PartySlot{slot});
+    session_->party_selection_changed();
     refresh();
 }
 

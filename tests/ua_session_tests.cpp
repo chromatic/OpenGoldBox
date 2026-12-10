@@ -1325,7 +1325,7 @@ void the_kits_doors_open_as_the_kit_opens_them(const std::filesystem::path &kit)
                                 build_test_design(kit, temporary_design("opengold_ua_doors.dsn")));
     const auto content = ua::load_design_content(files);
     auto session = ua::UaSession::start(files);
-    auto party = new_party(content, {"fighter", "thief", "magic_user"});
+    auto party = new_party(content, {"fighter", "thief", "magic_user", "magic_user"});
     session.campaign_party(party);
     Player player{session, party, content};
     player.play();
@@ -1456,13 +1456,14 @@ void the_kits_doors_open_as_the_kit_opens_them(const std::filesystem::path &kit)
 
     // The treasure menu's Detect: a member with Detect Magic memorized casts
     // it, and the magic items show a star.
+    const auto detector = party->state().slots[3];
     check(party->rest(), "The party rests a day");
     while (party->state().spell_rest)
     {
         const auto id = party->state().spell_rest->members.front();
-        if (id == mage)
+        if (id == mage || id == detector)
         {
-            party->choose_spells(mage,
+            party->choose_spells(id,
                                  {{}, std::vector<std::string>{opengold::original::spell_id(11)}});
         }
         else
@@ -1470,18 +1471,52 @@ void the_kits_doors_open_as_the_kit_opens_them(const std::filesystem::path &kit)
             party->keep_rest_spells(id);
         }
     }
+    party->select(opengold::PartySlot{0});
     session.place(5, 5, 2, MapDirection::east);
     session.look();
     choose_choice(session, "Yes");
-    check(session.snapshot().choices == std::vector<std::string>{"Take", "Detect", "Exit"},
-          "Detect is offered while a member has Detect Magic memorized");
-    choose_choice(session, "Detect");
     check(session.snapshot().choices == std::vector<std::string>{"Take", "Exit"},
-          "Detect Magic is spent");
+          "A selected fighter cannot spend the mage's prepared Detect Magic");
+    party->select(opengold::PartySlot{3});
+    session.party_selection_changed();
+    check(session.snapshot().choices == std::vector<std::string>{"Take", "Detect", "Exit"},
+          "Selecting the mage refreshes the same treasure menu");
+    choose_choice(session, "Detect");
+    check(session.snapshot().choices == std::vector<std::string>{"Take", "Exit"} &&
+              party->detecting_magic() && party->memorized_spells(mage) ==
+                  std::vector<std::string>{opengold::original::spell_id(11)},
+          "Only the selected mage spends the spell and gains timed detection");
     choose_choice(session, "Take");
     choose_choice(session, "Items");
-    check(session.snapshot().choices[1] == "* Mage Scroll (unidentified magic)",
-          "The magic scroll shows its star: " + session.snapshot().choices[1]);
+    const auto marked = [&session]
+    {
+        return session.snapshot().choices[1] == "* Mage Scroll (unidentified magic)" &&
+               !session.snapshot().choices[0].starts_with("* ");
+    };
+    check(marked(), "Only the magic scroll shows a star");
+    choose_choice(session, "Exit");
+    choose_choice(session, "Exit");
+    choose_choice(session, "No");
+    auto resumed = ua::UaSession::resume(files, session.saved_state());
+    auto loaded_party = new_party(content, {"fighter", "thief", "magic_user", "magic_user"});
+    loaded_party->restore(party->checkpoint());
+    resumed.campaign_party(loaded_party);
+    const auto inspect_next_pile = [&]
+    {
+        resumed.place(5, 5, 2, MapDirection::east);
+        resumed.look();
+        choose_choice(resumed, "Yes");
+        choose_choice(resumed, "Take");
+        choose_choice(resumed, "Items");
+        return resumed.snapshot().choices[1].starts_with("* ");
+    };
+    check(inspect_next_pile(), "Another treasure pile reflects the saved caster effect");
+    choose_choice(resumed, "Exit");
+    choose_choice(resumed, "Exit");
+    choose_choice(resumed, "No");
+    loaded_party->advance_time(std::chrono::minutes{2 * loaded_party->member(detector).character.sheet().level});
+    check(!loaded_party->detecting_magic() && !inspect_next_pile(),
+          "When the mage's two minutes per level expire, a new pile loses its marks");
 }
 
 // The town's services and tests, each played as the test design sets them.

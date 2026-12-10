@@ -80,6 +80,7 @@ class ExplorationSession
     [[nodiscard]] virtual bool can_leave() const = 0;
     // The player may change the selected member now.
     [[nodiscard]] virtual bool can_select_member() const = 0;
+    virtual void party_selection_changed() {}
     // The member will fight for the monsters in the next fight.
     [[nodiscard]] virtual bool turns_on_party(MemberId id) const = 0;
 

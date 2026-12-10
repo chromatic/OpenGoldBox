@@ -3756,6 +3756,11 @@ void cast_on_one(const CharacterSheet &user, VitalState &user_state, const Chara
         dispel_in_camp(level, target, target_state, random_state);
         return;
     }
+    if (game == GoldBoxGame::unlimited_adventures && sight_spell(number))
+    {
+        lay_camp_effect(user, level, user, user_state, number, random_state);
+        return;
+    }
     if (number == friends_spell)
     {
         const int bonus = roll_die(random_state, 4) + roll_die(random_state, 4);
@@ -4454,7 +4459,8 @@ std::optional<bool> OriginalModule::script_has_effect(const CharacterProfile &pr
 {
     if (content_.game != GoldBoxGame::dark_queen_of_krynn &&
         content_.game != GoldBoxGame::curse_of_the_azure_bonds &&
-        (native_effect != 19 || is_buck_rogers(content_.game)))
+        (native_effect != 19 || is_buck_rogers(content_.game)) &&
+        !(content_.game == GoldBoxGame::unlimited_adventures && native_effect == 5))
     {
         return std::nullopt;
     }

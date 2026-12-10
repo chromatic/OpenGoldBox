@@ -19,9 +19,8 @@ namespace
 
 using rules::Message;
 
-// The Detect Magic the menu casts: the cleric's and the magic-user's (the
-// kit's spells 5 and 0Bh; its 4Dh is no spell the original rules have).
-constexpr std::array<int, 2> detect_magic_spells{5, 11};
+// postcmbt.c accepts the cleric, magic-user and druid versions in the kit table.
+constexpr std::array<int, 3> native_detect_magic_spells{5, 11, 0x4d};
 
 [[nodiscard]] bool magical(const por::Equipment &item) noexcept
 {
@@ -43,27 +42,25 @@ bool UaSession::treasure_left() const
 // Detect Magic has shown it (hero.c, item_name).
 std::string UaSession::treasure_label(const por::Equipment &item) const
 {
-    return pile_magic_shown_ && magical(item) ? "* " + item.label() : item.label();
+    return party_->detecting_magic() && magical(item) ? "* " + item.label() : item.label();
 }
 
 // The Detect Magic a member who can act has memorized, the first found.
 std::optional<std::string> UaSession::detect_magic_spell() const
 {
-    if (pile_items_.empty())
+    const auto caster = party_->selected();
+    if (pile_items_.empty() || !caster || !member_active(caster))
     {
         return std::nullopt;
     }
-    const auto &rules = party_->rule_module();
-    for (const auto id : active_members())
+    const auto actions = party_->camp_actions(caster);
+    for (const auto native : native_detect_magic_spells)
     {
-        const auto &m = party_->member(id);
-        for (const auto number : detect_magic_spells)
+        const auto number = original::canonical_spell(native, GoldBoxGame::unlimited_adventures);
+        const auto action = "cast:" + original::spell_id(number);
+        if (std::ranges::find(actions, action, &rules::CampAction::id) != actions.end())
         {
-            const auto spell = original::spell_id(number);
-            if (rules.can_cast_exploration_spell(m.character.sheet(), m.vitals, spell))
-            {
-                return spell;
-            }
+            return action;
         }
     }
     return std::nullopt;
@@ -108,6 +105,15 @@ void UaSession::treasure_menu()
                     return;
                 }
             });
+    treasure_menu_ticket_ = snapshot_.continue_ticket;
+}
+
+void UaSession::party_selection_changed()
+{
+    if (treasure_open_ && snapshot_.continue_ticket == treasure_menu_ticket_)
+    {
+        treasure_menu();
+    }
 }
 
 // Take asks which, Money or Items, while the treasure holds both.
@@ -217,8 +223,8 @@ void UaSession::detect_treasure_magic()
 {
     if (const auto spell = detect_magic_spell())
     {
-        (void)party_->cast_exploration_spell(*spell);
-        pile_magic_shown_ = true;
+        const auto caster = party_->selected();
+        party_->use_camp_action(caster, caster, *spell);
     }
     treasure_menu();
 }

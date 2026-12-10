@@ -4009,6 +4009,22 @@ void CampaignParty::write_scroll(MemberId id, std::string_view spell)
     state_ = std::move(next);
 }
 
+bool CampaignParty::detecting_magic() const
+{
+    if (state_.time_minutes < state_.detect_magic_until)
+    {
+        return true;
+    }
+    if (original::game_of(rules_->identity()) != GoldBoxGame::unlimited_adventures)
+    {
+        return false;
+    }
+    return std::ranges::any_of(state_.slots, [this](MemberId id)
+    {
+        return id && rules_->script_has_effect(profile(id), member(id).vitals, 5).value_or(false);
+    });
+}
+
 bool CampaignParty::finding_traps() const
 {
     // Earlier saves and the shared scroll action can carry a party timer.
