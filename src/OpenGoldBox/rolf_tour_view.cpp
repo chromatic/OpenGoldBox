@@ -1704,7 +1704,8 @@ void RolfTourView::read_or_copy_scroll(const std::string &id, opengold::MemberId
     String result;
     if (id.starts_with("copy:"))
     {
-        campaign_->copy_scroll_spell(caster, *scroll_item_, static_cast<unsigned>(id[5] - '0'));
+        campaign_->copy_scroll_spell(caster, *scroll_item_,
+                                     static_cast<unsigned>(std::stoul(id.substr(5))));
         result =
             campaign_->rule_module().plays_original_records()
                 ? i18n::format(N_("{name} will scribe the spell at the next rest."),

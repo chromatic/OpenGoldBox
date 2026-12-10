@@ -2116,7 +2116,8 @@ class CampMagicRules
     // records: each by the record's spell byte it is on. Empty for rules that
     // read the campaign's scroll keys (copyable_spell_level).
     [[nodiscard]] virtual std::vector<ScrollCopy>
-    scroll_copies(const CharacterSheet &, const VitalState &, std::string_view /*scroll*/) const
+    scroll_copies(const CharacterSheet &, const VitalState &, std::string_view /*scroll*/,
+                  std::optional<unsigned> /*bundle name flags*/ = {}) const
     {
         return {};
     }

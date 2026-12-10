@@ -5629,6 +5629,75 @@ void original_inventory_scrolls_use_each_games_table()
             arcane.stored = por::decode_items(arcane.stored.raw)->front();
             return arcane;
         };
+        if (game == GoldBoxGame::secret_of_the_silver_blades ||
+            game == GoldBoxGame::dark_queen_of_krynn || game == GoldBoxGame::unlimited_adventures)
+        {
+            const auto before_scribing = party.checkpoint();
+            std::vector<int> learnable;
+            for (const int number : original::castable_spells(game))
+            {
+                const auto *known = original::spell(number, game);
+                if (known->caster_class == original::SpellClass::magic_user &&
+                    original::native_spell(number, game) < 128 &&
+                    party.rule_module().copyable_spell_level(party.member(mage).character.sheet(),
+                                                             original::spell_id(number)))
+                    learnable.push_back(number);
+                if (learnable.size() == 2)
+                    break;
+            }
+            check(learnable.size() == 2, "The scribe has two spells to learn");
+            auto bundle = original_item(types, 73, 0);
+            for (unsigned child = 0; child < 5; ++child)
+            {
+                const int entry = child < 3 ? 16 : learnable[child - 3];
+                const auto scroll = native_scroll({0, entry, 0}, true);
+                bundle.bundle_scrolls.push_back(
+                    {scroll.stored, scroll.base, scroll.decoded_name, scroll.unidentified_name});
+            }
+            if (game == GoldBoxGame::dark_queen_of_krynn)
+                bundle.stored.hidden_name_words = 0x30;
+            bundle.stored.stack_size = 5;
+            bundle.stored.write_item_fields();
+            party.take_item(mage, bundle, ItemAcquisition::native_import);
+            const auto id = party.member(mage).character.inventory().items().back().id;
+            if (game == GoldBoxGame::dark_queen_of_krynn)
+            {
+                auto wrong_robe = bundle;
+                wrong_robe.stored.hidden_name_words = 0;
+                wrong_robe.stored.write_item_fields();
+                party.take_item(mage, wrong_robe, ItemAcquisition::native_import);
+                const auto denied = party.member(mage).character.inventory().items().back().id;
+                check(party.copyable_spells(mage, denied).empty(),
+                      "Dark Queen tests the bundle head's robe marks before listing its children");
+            }
+            const auto copies = party.copyable_spells(mage, id);
+            for (const unsigned entry : {10U, 13U})
+            {
+                check(std::ranges::find(copies, entry, &rules::ScrollCopy::entry) != copies.end(),
+                      "A later linked scroll offers the correct physical slot for scribing");
+                party.copy_scroll_spell(mage, id, entry);
+            }
+            const DesignSave design{"SCROLL.DSN", {}};
+            auto saved =
+                encode_campaign(party, nullptr, "scribe-bundle", game,
+                                game == GoldBoxGame::unlimited_adventures ? &design : nullptr);
+            party.restore(
+                decode_campaign(saved, *creation, party.rule_module(), "scribe-bundle", nullptr)
+                    .party);
+            const auto &marked = party.member(mage).item_sources.at(id).bundle_scrolls;
+            check((marked[3].stored.effect_codes[1] & 128) &&
+                      (marked[4].stored.effect_codes[1] & 128) &&
+                      party.copyable_spells(mage, id).empty(),
+                  "Pending marks survive reload and cannot be queued again");
+            check(party.rest(), "The scribe rests");
+            party.choose_spells(mage, {{}, std::vector<std::string>{"magic_user:read_magic"}});
+            const auto &book = party.member(mage).character.sheet().original->known_spells;
+            check(std::ranges::find(book, learnable[0]) != book.end() &&
+                      std::ranges::find(book, learnable[1]) != book.end() &&
+                      party.member(mage).item_sources.at(id).bundle_scrolls.size() == 3,
+                  "Scribing both spells consumes their separate records after the chain shortens");
+            party.restore(before_scribing);
+        }
         const auto arcane = native_scroll({14, 47, 14}, false);
         const auto scroll = carried(party, mage, arcane);
         party.equip(mage, scroll, rules::EquipmentOperation::equip);

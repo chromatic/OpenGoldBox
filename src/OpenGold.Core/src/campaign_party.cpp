@@ -2,6 +2,7 @@
 #include "opengold/appraisal_service.h"
 #include "opengold/buck_rogers_characters.h"
 #include "opengold/original_game.h"
+#include "opengold/original_spells.h"
 #include "opengold/diagnostic_log.h"
 #include "opengold/campaign_encounter.h"
 #include "opengold/dice.h"
@@ -167,9 +168,14 @@ void spend_bundle_spell(PartyMember &member, std::uint64_t id, unsigned spell,
 void mark_original_scroll_spell(PartyMember &member, std::uint64_t id, unsigned entry)
 {
     constexpr std::uint8_t pending = 0x80;
-    auto &raw = member.item_sources.at(id).stored;
-    raw.effect_codes[entry] |= pending;
-    raw.raw[60 + entry] = raw.effect_codes[entry];
+    auto &source = member.item_sources.at(id);
+    auto &raw =
+        source.bundle_scrolls.empty() ? source.stored : source.bundle_scrolls.at(entry / 3).stored;
+    const auto slot = entry % 3;
+    raw.effect_codes[slot] |= pending;
+    raw.raw[60 + slot] = raw.effect_codes[slot];
+    if (!source.bundle_scrolls.empty())
+        return;
     auto inventory = member.character.inventory();
     inventory.redefine(id, por::original_item_key(raw));
     member.character.replace_inventory(std::move(inventory));
@@ -4579,6 +4585,41 @@ bool CampaignParty::read_original_scroll(MemberId user, std::uint64_t item, Memb
     return cast;
 }
 
+namespace
+{
+// Scribe and rest walk the linked scroll records in inventory order. Each native
+// record holds three slots. The entry number identifies a slot in that walk.
+std::vector<rules::ScrollCopy> original_scribing_entries(const rules::RulesModule &rules,
+                                                         const PartyMember &member,
+                                                         const InventoryItem &item, bool marked)
+{
+    const auto entries = [&](const std::string &key, std::optional<unsigned> bundle_flags = {})
+    {
+        return marked ? rules.pending_scribing(member.character.sheet(), key)
+                      : rules.scroll_copies(member.character.sheet(), member.vitals, key,
+                                            bundle_flags);
+    };
+    const auto source = member.item_sources.find(item.id);
+    if (source == member.item_sources.end() || source->second.bundle_scrolls.empty())
+        return entries(rules_definition(member, item));
+
+    std::vector<rules::ScrollCopy> result;
+    const auto &children = source->second.bundle_scrolls;
+    const auto flags = source->second.stored.hidden_name_words;
+    for (unsigned child = 0; child < children.size(); ++child)
+    {
+        for (auto copy : entries(por::original_item_key(children[child].stored), flags))
+        {
+            copy.entry += 3 * child;
+            if (marked ||
+                std::ranges::find(result, copy.spell, &rules::ScrollCopy::spell) == result.end())
+                result.push_back(std::move(copy));
+        }
+    }
+    return result;
+}
+} // namespace
+
 std::vector<CampaignParty::ScrollCopy> CampaignParty::copyable_spells(MemberId id,
                                                                       std::uint64_t item) const
 {
@@ -4591,7 +4632,9 @@ std::vector<CampaignParty::ScrollCopy> CampaignParty::copyable_spells(MemberId i
     {
         // A spell marked on any scroll is being scribed already.
         const auto pending = pending_scribing(wizard);
-        copies = rules_->scroll_copies(wizard.character.sheet(), wizard.vitals, key);
+        if (!carried)
+            return {};
+        copies = original_scribing_entries(*rules_, wizard, carried->get(), false);
         std::erase_if(copies,
                       [&pending](const ScrollCopy &copy)
                       {
@@ -4670,8 +4713,7 @@ CampaignParty::pending_scribing(const PartyMember &member) const
     std::vector<std::pair<std::uint64_t, rules::ScrollCopy>> pending;
     for (const auto &carried : member.character.inventory().items())
     {
-        for (auto &marked :
-             rules_->pending_scribing(member.character.sheet(), rules_definition(member, carried)))
+        for (auto &marked : original_scribing_entries(*rules_, member, carried, true))
         {
             pending.emplace_back(carried.id, std::move(marked));
         }
@@ -4693,7 +4735,19 @@ void CampaignParty::scribe_pending(PartyMember &member, std::size_t count) const
             continue;
         }
         member.character.train_at_hall(*rules_, "boon:scroll:" + marked.spell);
-        keep_original_scroll_spells(member, item, ~(1U << marked.entry));
+        const auto &source = member.item_sources.at(item);
+        if (source.bundle_scrolls.empty())
+        {
+            // An earlier spell in this rest may have promoted the last child
+            // to an ordinary scroll at the same inventory ID.
+            keep_original_scroll_spells(member, item, ~(1U << (marked.entry % 3)));
+        }
+        else
+        {
+            const auto game = original::game_of(member.character.sheet().identity);
+            const auto number = original::spell_number(marked.spell, game).value();
+            spend_bundle_spell(member, item, original::native_spell(number, game), *rules_);
+        }
     }
 }
 

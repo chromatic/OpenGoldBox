@@ -963,8 +963,9 @@ class OriginalModule final : public RulesModule
                                                       const VitalState &state) const override;
     [[nodiscard]] std::optional<unsigned>
     copyable_spell_level(const CharacterSheet &, std::string_view spell) const override;
-    [[nodiscard]] std::vector<ScrollCopy> scroll_copies(const CharacterSheet &, const VitalState &,
-                                                        std::string_view scroll) const override;
+    [[nodiscard]] std::vector<ScrollCopy>
+    scroll_copies(const CharacterSheet &, const VitalState &, std::string_view scroll,
+                  std::optional<unsigned> bundle_flags) const override;
     [[nodiscard]] std::vector<ScrollCopy> pending_scribing(const CharacterSheet &,
                                                            std::string_view scroll) const override;
     [[nodiscard]] std::vector<std::chrono::minutes>
@@ -4760,7 +4761,8 @@ constexpr std::uint8_t pending_scribe = 0x80;
 // for.
 std::vector<ScrollCopy> OriginalModule::scroll_copies(const CharacterSheet &sheet,
                                                       const VitalState &state,
-                                                      std::string_view scroll) const
+                                                      std::string_view scroll,
+                                                      std::optional<unsigned> bundle_flags) const
 {
     const auto record = por::item_of_original_key(scroll);
     if (!sheet.original || !record || record->type >= content_.item_types.size() || state.dead ||
@@ -4775,11 +4777,25 @@ std::vector<ScrollCopy> OriginalModule::scroll_copies(const CharacterSheet &shee
     const bool readable = (record->hidden_name_words & 7) == 0 ||
                           condition(conditions_of(sheet, state), read_magic) ||
                           (cleric && slot == cleric_scroll);
-    if (slot < 11 || slot > 13 || !readable)
+    const auto game = game_of(sheet.identity);
+    // spellcst.c items_add checks the Dark Queen bundle head before walking
+    // its children. Both C games exclude slot-12 scrolls from Scribe.
+    if (game == GoldBoxGame::dark_queen_of_krynn)
+    {
+        const auto flags = bundle_flags.value_or(record->hidden_name_words);
+        const unsigned order = numbers.robe_order == 1   ? 0x20U
+                               : numbers.robe_order == 2 ? 0x10U
+                                                         : 0U;
+        if (!(flags & order))
+            return {};
+    }
+    if ((game == GoldBoxGame::dark_queen_of_krynn || game == GoldBoxGame::unlimited_adventures) &&
+        slot == cleric_scroll)
+        return {};
+    if (!original_scroll_type(game, record->type, slot) || !readable)
     {
         return {};
     }
-    const auto game = game_of(sheet.identity);
     std::vector<ScrollCopy> copies;
     for (std::size_t at = 0; at < record->effect_codes.size(); ++at)
     {
@@ -4816,11 +4832,11 @@ std::vector<ScrollCopy> OriginalModule::pending_scribing(const CharacterSheet &s
         return {};
     }
     const int slot = content_.item_types[record->type].worn_location;
-    if (slot < 11 || slot > 13)
+    const auto game = game_of(sheet.identity);
+    if (!original_scroll_type(game, record->type, slot))
     {
         return {};
     }
-    const auto game = game_of(sheet.identity);
     std::vector<ScrollCopy> pending;
     for (std::size_t at = 0; at < record->effect_codes.size(); ++at)
     {
