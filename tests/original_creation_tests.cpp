@@ -5967,6 +5967,56 @@ void combat_reads_linked_scrolls(CampaignParty &party, MemberId reader, std::uin
     foe.cell = {6, 3};
     foe.character_profile = numbers.encode();
     encounter.participants.push_back(foe);
+    // Before v63 a persisted bundle head carried no child records. Its historical fight
+    // remains readable and cannot invent spells from the head's bytes.
+    auto historical = encounter;
+    for (auto &p : historical.participants)
+        for (auto &item : p.inventory)
+            item.linked_scrolls.clear();
+    const auto old = party.rule_module().create(historical, 7)->save();
+    check(old.find("OGORIGINALCOMBAT 40") == std::string::npos &&
+              party.rule_module().restore(old)->save() == old,
+          "Old-format fights without a scroll chain round-trip");
+    auto mixed = encounter;
+    const auto game = original::game_of(party.member(reader).character.sheet().identity);
+    auto &pack = std::ranges::find(mixed.participants, reader, &rules::Participant::id)->inventory;
+    auto &children =
+        std::ranges::find(pack, bundle, &rules::CarriedEquipment::inventory_id)->linked_scrolls;
+    for (std::size_t n = 0; n < children.size(); ++n)
+    {
+        auto raw = *por::item_of_original_key(children[n].definition);
+        raw.effect_codes = {
+            static_cast<std::uint8_t>(original::native_spell(n == 0 ? 15 : 1, game)),
+            static_cast<std::uint8_t>(n == 0 ? original::native_spell(3, game) : 0), 0};
+        raw.write_item_fields();
+        children[n].definition = por::original_item_key(raw);
+    }
+    auto class_check = party.rule_module().create(mixed, 7);
+    for (unsigned turn = 0; turn < 50; ++turn)
+    {
+        const auto options = class_check->legal_commands();
+        if (!options.empty() && options.front().actor == reader)
+        {
+            const auto offers = [&](int number)
+            {
+                return std::ranges::any_of(options,
+                                           [number](const auto &action)
+                                           {
+                                               return action.verb == "use" &&
+                                                      action.item % 256 ==
+                                                          static_cast<unsigned>(number);
+                                           });
+            };
+            check(
+                !offers(15) && offers(1) &&
+                    offers(3) == (game != GoldBoxGame::secret_of_the_silver_blades),
+                "Secret stops at the first wrong-class entry on each child; the C engines continue");
+            break;
+        }
+        const auto end = std::ranges::find(options, "end", &rules::Command::verb);
+        check(end != options.end() && class_check->submit(*end) && turn < 49,
+              "Reach the reader's class-gated menu");
+    }
     party.begin_combat();
     auto fight = party.rule_module().create(encounter, 7);
     for (unsigned count = 1; count <= 2; ++count)
@@ -5996,6 +6046,12 @@ void combat_reads_linked_scrolls(CampaignParty &party, MemberId reader, std::uin
         const auto saved = fight->save();
         check(saved.find("OGORIGINALCOMBAT 40") < 8,
               "Aiming with a linked bundle uses the migrated checkpoint");
+        check(throws(
+                  [&]
+                  {
+                      (void)party.rule_module().restore(saved + "trailing-data");
+                  }),
+              "A corrupt linked-scroll checkpoint is rejected without changing the running fight");
         fight = party.rule_module().restore(saved);
         const auto offered = fight->legal_commands();
         const auto aim = std::ranges::find_if(offered,

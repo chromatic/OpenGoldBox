@@ -3762,14 +3762,22 @@ bool Session::scroll_in_use(const Fighter &reader) const
     return item != items.end() && item->scroll;
 }
 
-// A checkpoint or hand-authored encounter can have only a combat profile.
-bool Session::reads_scroll(const Fighter &reader)
+namespace
+{
+// Ongoing fights retain the starting record and the levels currently left after drain.
+por::CharacterRecord scroll_reader_profile(const Fighter &reader, GoldBoxGame game)
 {
     auto profile = reader.record.value_or(por::CharacterRecord{});
-    profile.game = game_of(identity_);
+    profile.game = game;
     profile.levels = reader.record ? live_scroll_levels(profile, reader.numbers.class_levels)
                                    : record_levels(reader.numbers.class_levels);
-    const auto chance = scroll_read_chance(profile);
+    return profile;
+}
+} // namespace
+
+bool Session::reads_scroll(const Fighter &reader)
+{
+    const auto chance = scroll_read_chance(scroll_reader_profile(reader, game_of(identity_)));
     return chance == 100 || (chance && roll(100) <= static_cast<int>(chance));
 }
 
@@ -3786,8 +3794,7 @@ void Session::spend_item(Fighter &user, int ordinal, int number)
         const auto game = game_of(identity_);
         const auto code = static_cast<unsigned>(native_spell(number, game));
         held.reveals_all |= user.has(effect::read_magic);
-        held.reveals_cleric |=
-            user.numbers.class_levels[static_cast<std::size_t>(ClassSlot::cleric)] > 0;
+        held.reveals_cleric |= scroll_cleric(scroll_reader_profile(user, game));
         for (auto &child : held.linked_scrolls)
             if (held.reveals_all || (held.reveals_cleric && child.carried.type.worn_location == 12))
                 child.carried.item.raw[53] = child.carried.item.hidden_name_words &= 0xf8;
@@ -8179,8 +8186,29 @@ std::vector<rules::Command> Session::legal_commands() const
         actor->has(effect::no_magic);
     if (actor->item_use_allowed && !silenced(*actor) && !magic_blocks_item_use)
     {
-        const bool cleric =
-            actor->numbers.class_levels[static_cast<std::size_t>(ClassSlot::cleric)] > 0;
+        const auto game = game_of(identity_);
+        bool cleric = actor->numbers.class_levels[static_cast<std::size_t>(ClassSlot::cleric)] > 0;
+        std::optional<por::CharacterRecord> reader;
+        bool armored = false;
+        if (actor->record && (std::ranges::any_of(actor->numbers.items, &UsableItem::scroll) ||
+                              std::ranges::any_of(actor->held, &Held::was_bundle)))
+        {
+            reader = scroll_reader_profile(*actor, game);
+            cleric = scroll_cleric(*reader);
+        }
+        if (reader &&
+            (game == GoldBoxGame::secret_of_the_silver_blades ||
+             game == GoldBoxGame::dark_queen_of_krynn || game == GoldBoxGame::unlimited_adventures))
+        {
+            std::vector<CarriedItem> worn;
+            for (const auto &h : actor->held)
+                if (!h.gone && h.carried.item.readied())
+                {
+                    worn.push_back(h.carried);
+                    armored |= h.carried.type.worn_location == 2;
+                }
+            reader->current_abilities = abilities_with_items(*actor->record, worn);
+        }
         const auto offer = [&](const UsableItem &item)
         {
             const bool readable = !item.scroll || item.identified ||
@@ -8192,6 +8220,13 @@ std::vector<rules::Command> Session::legal_commands() const
             for (const int number : item.spells)
             {
                 const auto *known = game_spell(number);
+                if (known && reader && item.scroll &&
+                    !scroll_entry_usable(*reader, *known, armored))
+                {
+                    if (game == GoldBoxGame::secret_of_the_silver_blades)
+                        break;
+                    continue;
+                }
                 if (!known || known->when == 0 || !spell_built(number))
                 {
                     continue;
