@@ -836,6 +836,10 @@ MemberId CampaignParty::insert_pc(Character character, std::optional<rules::Vita
     {
         rules_->validate_character_state(character.sheet(), *saved);
     }
+    if (original && record.empty())
+    {
+        record = original->starting_resources;
+    }
     auto vitals = saved ? std::move(*saved) : rules::VitalState{hp, false, std::move(record)};
     state_.roster.push_back({id, std::move(character), {}, std::move(vitals)});
     state_.roster.back().experience = experience;
