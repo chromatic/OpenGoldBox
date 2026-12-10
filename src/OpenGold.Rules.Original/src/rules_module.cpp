@@ -788,6 +788,11 @@ class OriginalModule final : public RulesModule
         return true;
     }
 
+    [[nodiscard]] bool original_scroll_item(unsigned type, unsigned slot) const override
+    {
+        return original_scroll_type(content_.game, type, slot);
+    }
+
     [[nodiscard]] bool trains_at_halls() const override
     {
         return true;
@@ -944,17 +949,18 @@ class OriginalModule final : public RulesModule
                                RandomState &random_state) const override;
     [[nodiscard]] std::vector<CampAction> scroll_actions(const CharacterSheet &, const VitalState &,
                                                          std::string_view scroll) const override;
-    void use_original_scroll(const CharacterSheet &user, VitalState &user_state,
+    bool use_original_scroll(const CharacterSheet &user, VitalState &user_state,
                              const CharacterSheet &target, VitalState &target_state,
                              std::string_view scroll, std::string_view action,
-                             RandomState &random_state) const override;
-    void use_original_party_scroll(const CharacterSheet &user, VitalState &user_state,
+                             RandomState &random_state, bool underwater) const override;
+    bool use_original_party_scroll(const CharacterSheet &user, VitalState &user_state,
                                    std::span<CampTarget> party, std::string_view scroll,
                                    std::string_view action,
                                    RandomState &random_state) const override;
     [[nodiscard]] int friends_bonus(const CharacterSheet &, const VitalState &) const override;
     [[nodiscard]] CampSpellOutcome camp_spell_outcome(const CharacterSheet &caster,
-                                                      std::string_view action) const override;
+                                                      std::string_view action,
+                                                      const VitalState &state) const override;
     [[nodiscard]] std::optional<unsigned>
     copyable_spell_level(const CharacterSheet &, std::string_view spell) const override;
     [[nodiscard]] std::vector<ScrollCopy> scroll_copies(const CharacterSheet &, const VitalState &,
@@ -3896,14 +3902,16 @@ bool cast_on_one_in_camp(int number, GoldBoxGame game)
 // Radiance one its camp casts, and its Restoration.
 bool read_in_camp(int number, GoldBoxGame game)
 {
-    if (game != GoldBoxGame::pool_of_radiance)
-    {
-        return false;
-    }
     const auto *known = spell(number, game);
+    if (is_buck_rogers(game) || !known || known->camp_target == 0 ||
+        (game != GoldBoxGame::pool_of_radiance && known->when == 1))
+        return false;
     const bool for_party = known && known->camp_target == party_target &&
                            listed(camp_effect_spells, number) && casts_effect_in_camp(*known, game);
-    return for_party || number == pool_restoration || cast_on_one_in_camp(number, game);
+    return for_party || (number == 185 && game != GoldBoxGame::pool_of_radiance) ||
+           (game == GoldBoxGame::pool_of_radiance && number == pool_restoration) ||
+           (number == barkskin && barkskin_spell_effect(game) != 0) ||
+           cast_on_one_in_camp(number, game);
 }
 
 // Whether the member a camp spell is aimed at may take it: a raising spell
@@ -4122,9 +4130,50 @@ void cast_on_party(const CharacterSheet &user, std::span<CampTarget> party, int 
     }
 }
 
+void add_fire_shield_choices(std::vector<CampAction> &actions, const std::string &prefix)
+{
+    for (const auto &[id, flames] :
+         {std::pair{hot_fire_shield, "Hot flames"}, std::pair{cold_fire_shield, "Cold flames"}})
+    {
+        actions.push_back({prefix + std::string(id),
+                           {"Cast {spell} ({choice})",
+                            {{"spell", "Fire Shield", true}, {"choice", flames, true}}},
+                           false});
+    }
+}
+
+void apply_fire_shield(const CharacterSheet &user, VitalState &user_state, const Spell &known,
+                       int level, bool cold)
+{
+    const int duration = known.minutes_fixed + known.minutes_per_level * level;
+    const int flame = cold ? 254 : 250;
+    change_conditions(user, user_state,
+                      [&](std::vector<Effect> &effects)
+                      {
+                          std::erase_if(effects,
+                                        [flame](const Effect &effect)
+                                        {
+                                            return effect.minutes != 0 &&
+                                                   (effect.code == flame || effect.code == 343);
+                                        });
+                          effects.push_back({flame, duration, level, false});
+                          effects.push_back({343, duration, level, false});
+                      });
+}
+
+int camp_scroll_level(const CharacterSheet &reader, const VitalState &state)
+{
+    const auto game = game_of(reader.identity);
+    const bool empowered = game == GoldBoxGame::treasures_of_the_savage_frontier &&
+                           condition(conditions_of(reader, state), canonical_effect(159, game));
+    return scroll_caster_level + (empowered ? 3 : 0);
+}
+
 // A spell's number from an action's "cast:" and the spell's id.
 std::optional<int> cast_number(std::string_view action, GoldBoxGame game)
 {
+    if (action == hot_fire_shield || action == cold_fire_shield)
+        return 185;
     return action.starts_with(cast_prefix) ? spell_number(action.substr(cast_prefix.size()), game)
                                            : std::nullopt;
 }
@@ -4180,14 +4229,7 @@ std::vector<CampAction> OriginalModule::camp_actions(const CharacterSheet &sheet
     if (game != GoldBoxGame::pool_of_radiance && !is_buck_rogers(game) &&
         std::ranges::find(left, 185) != left.end())
     {
-        for (const auto &[id, flames] :
-             {std::pair{hot_fire_shield, "Hot flames"}, std::pair{cold_fire_shield, "Cold flames"}})
-        {
-            actions.push_back({std::string(id),
-                               {"Cast {spell} ({choice})",
-                                {{"spell", "Fire Shield", true}, {"choice", flames, true}}},
-                               false});
-        }
+        add_fire_shield_choices(actions, {});
     }
     for (const int number : camp_effect_spells)
     {
@@ -4238,21 +4280,8 @@ void OriginalModule::use_camp_action(const CharacterSheet &user, VitalState &use
         }
         const auto &known = *spell(185, game);
         const int level = camp_caster_level(user, known);
-        const int duration = known.minutes_fixed + known.minutes_per_level * level;
-        const int flame = action == cold_fire_shield ? 254 : 250;
         spend_spell(user, user_state, 185);
-        change_conditions(user, user_state,
-                          [&](std::vector<Effect> &effects)
-                          {
-                              std::erase_if(effects,
-                                            [flame](const Effect &effect)
-                                            {
-                                                return effect.minutes != 0 &&
-                                                       (effect.code == flame || effect.code == 343);
-                                            });
-                              effects.push_back({flame, duration, level, false});
-                              effects.push_back({343, duration, level, false});
-                          });
+        apply_fire_shield(user, user_state, known, level, action == cold_fire_shield);
         return;
     }
     if (action == lay_on_hands || action == cure_disease_action)
@@ -4476,6 +4505,52 @@ void OriginalModule::use_party_camp_action(const CharacterSheet &user, VitalStat
                   random_state);
 }
 
+namespace
+{
+// Secret's AddScrollSpells stops at the first entry ClassCanCastSpell refuses.
+bool secret_scroll_entry(const CharacterSheet &reader, const Spell &known)
+{
+    const auto levels = active_class_levels(original_numbers(reader));
+    const auto level = [&](ClassSlot slot)
+    {
+        return level_in(levels, slot);
+    };
+    switch (known.caster_class)
+    {
+    case SpellClass::cleric:
+        return reader.scores[Ability::wisdom] > 8 &&
+               (level(ClassSlot::cleric) > 0 || level(ClassSlot::paladin) > 8);
+    case SpellClass::druid:
+        return reader.scores[Ability::wisdom] > 8 && level(ClassSlot::ranger) > 6;
+    case SpellClass::magic_user:
+        return reader.scores[Ability::intelligence] > 8 &&
+               (level(ClassSlot::magic_user) > 0 || level(ClassSlot::ranger) > 8 ||
+                level(ClassSlot::thief) > 10);
+    default:
+        return false;
+    }
+}
+
+bool reads_camp_scroll(const CharacterSheet &reader, RandomState &random)
+{
+    const auto game = game_of(reader.identity);
+    if (game == GoldBoxGame::pool_of_radiance)
+        return true;
+    const auto &numbers = original_numbers(reader);
+    const auto levels = active_class_levels(numbers);
+    if (level_in(levels, ClassSlot::magic_user) || level_in(levels, ClassSlot::cleric))
+        return true;
+    if ((game == GoldBoxGame::curse_of_the_azure_bonds ||
+         game == GoldBoxGame::secret_of_the_silver_blades ||
+         game == GoldBoxGame::gateway_to_the_savage_frontier ||
+         game == GoldBoxGame::champions_of_krynn) &&
+        (level_in(numbers.earlier_class_levels, ClassSlot::magic_user) ||
+         level_in(numbers.earlier_class_levels, ClassSlot::cleric)))
+        return true;
+    return level_in(levels, ClassSlot::thief) > 9 && roll_die(random, 100) <= 75;
+}
+} // namespace
+
 // The spells a member may read from a scroll it carries outside a fight
 // (viewchar.pas, UseItemMenu and UseItem; magic.pas, AddScrollSpells): in
 // Pool of Radiance, one awake and alive, a scroll readable (known, or by
@@ -4495,11 +4570,11 @@ std::vector<CampAction> OriginalModule::scroll_actions(const CharacterSheet &she
     }
     constexpr int read_magic = 16, cleric_scroll = 12;
     const int slot = content_.item_types[record->type].worn_location;
-    const bool cleric = level_in(sheet.original->class_levels, ClassSlot::cleric) > 0;
-    const bool readable = record->hidden_name_words == 0 ||
+    const bool cleric = level_in(active_class_levels(*sheet.original), ClassSlot::cleric) > 0;
+    const bool readable = (record->hidden_name_words & 7) == 0 ||
                           condition(conditions_of(sheet, state), read_magic) ||
                           (cleric && slot == cleric_scroll);
-    if (slot < 11 || slot > 13 || !readable)
+    if (!original_scroll_type(game_of(sheet.identity), record->type, slot) || !readable)
     {
         return {};
     }
@@ -4509,8 +4584,16 @@ std::vector<CampAction> OriginalModule::scroll_actions(const CharacterSheet &she
     {
         const int number = canonical_spell(record->effect_codes[at] & 0x7F, game);
         const auto *known = spell(number, game);
+        if (known && record->effect_codes[at] != 0 &&
+            game == GoldBoxGame::secret_of_the_silver_blades && !secret_scroll_entry(sheet, *known))
+            break;
         if (record->effect_codes[at] == 0 || !known || !read_in_camp(number, game))
         {
+            continue;
+        }
+        if (number == 185)
+        {
+            add_fire_shield_choices(actions, std::to_string(at) + ":");
             continue;
         }
         actions.push_back({scroll_action_id(at, number),
@@ -4537,10 +4620,10 @@ int scroll_spell(std::span<const CampAction> offered, std::string_view action, G
 }
 } // namespace
 
-void OriginalModule::use_original_scroll(const CharacterSheet &user, VitalState &user_state,
+bool OriginalModule::use_original_scroll(const CharacterSheet &user, VitalState &user_state,
                                          const CharacterSheet &target, VitalState &target_state,
                                          std::string_view scroll, std::string_view action,
-                                         RandomState &random_state) const
+                                         RandomState &random_state, bool underwater) const
 {
     const auto game = game_of(user.identity);
     const int number = scroll_spell(scroll_actions(user, user_state, scroll), action, game);
@@ -4549,10 +4632,22 @@ void OriginalModule::use_original_scroll(const CharacterSheet &user, VitalState 
         throw std::runtime_error("That spell is read on the party");
     }
     check_camp_target(target, target_state, number, game);
-    cast_on_one(user, user_state, target, target_state, number, scroll_caster_level, random_state);
+    if (!reads_camp_scroll(user, random_state))
+        return false;
+    const int level = camp_scroll_level(user, user_state);
+    if (number == 185)
+    {
+        const bool cold = action.ends_with(cold_fire_shield);
+        if (!cold && underwater && game == GoldBoxGame::dark_queen_of_krynn)
+            return false;
+        apply_fire_shield(user, user_state, *spell(number, game), level, cold);
+    }
+    else
+        cast_on_one(user, user_state, target, target_state, number, level, random_state);
+    return true;
 }
 
-void OriginalModule::use_original_party_scroll(const CharacterSheet &user, VitalState &user_state,
+bool OriginalModule::use_original_party_scroll(const CharacterSheet &user, VitalState &user_state,
                                                std::span<CampTarget> party, std::string_view scroll,
                                                std::string_view action,
                                                RandomState &random_state) const
@@ -4563,7 +4658,10 @@ void OriginalModule::use_original_party_scroll(const CharacterSheet &user, Vital
     {
         throw std::runtime_error("That spell is read on one member");
     }
-    cast_on_party(user, party, number, scroll_caster_level, random_state);
+    if (!reads_camp_scroll(user, random_state))
+        return false;
+    cast_on_party(user, party, number, camp_scroll_level(user, user_state), random_state);
+    return true;
 }
 
 int OriginalModule::friends_bonus(const CharacterSheet &sheet, const VitalState &state) const
@@ -4592,7 +4690,8 @@ int OriginalModule::friends_bonus(const CharacterSheet &sheet, const VitalState 
 // and Spiritual Hammer's hammer, unreadied. A scroll's spell is cast at the
 // sixth level.
 CampSpellOutcome OriginalModule::camp_spell_outcome(const CharacterSheet &caster,
-                                                    std::string_view action) const
+                                                    std::string_view action,
+                                                    const VitalState &state) const
 {
     const auto game = game_of(caster.identity);
     const auto separator = action.find(':');
@@ -4606,7 +4705,8 @@ CampSpellOutcome OriginalModule::camp_spell_outcome(const CharacterSheet &caster
         return {};
     }
     const auto &known = *spell(*number, game);
-    const int level = from_scroll ? scroll_caster_level : camp_caster_level(caster, known);
+    const int level =
+        from_scroll ? camp_scroll_level(caster, state) : camp_caster_level(caster, known);
     const std::chrono::minutes lasting{known.minutes_fixed + known.minutes_per_level * level};
     CampSpellOutcome outcome;
     if (sight_spell(*number))
@@ -4668,7 +4768,7 @@ std::vector<ScrollCopy> OriginalModule::scroll_copies(const CharacterSheet &shee
     const int slot = content_.item_types[record->type].worn_location;
     const auto &numbers = *sheet.original;
     const bool cleric = level_in(numbers.class_levels, ClassSlot::cleric) > 0;
-    const bool readable = record->hidden_name_words == 0 ||
+    const bool readable = (record->hidden_name_words & 7) == 0 ||
                           condition(conditions_of(sheet, state), read_magic) ||
                           (cleric && slot == cleric_scroll);
     if (slot < 11 || slot > 13 || !readable)

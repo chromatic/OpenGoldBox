@@ -1700,11 +1700,14 @@ void RolfTourView::read_or_copy_scroll(const std::string &id, opengold::MemberId
     }
     else
     {
-        result = campaign_->read_scroll(caster, *scroll_item_, patient, id)
-                     ? i18n::format(N_("{name} reads {spell} from the scroll."),
-                                    {{"name", name}, {"spell", label}})
-                     : i18n::format(N_("{name} fails to read {spell}, and it is lost."),
-                                    {{"name", name}, {"spell", label}});
+        const bool cast =
+            dax() && campaign_->rule_module().plays_original_records()
+                ? dax_session().read_scroll_outside_combat(caster, *scroll_item_, patient, id)
+                : campaign_->read_scroll(caster, *scroll_item_, patient, id);
+        result = cast ? i18n::format(N_("{name} reads {spell} from the scroll."),
+                                     {{"name", name}, {"spell", label}})
+                      : i18n::format(N_("{name} fails to read {spell}, and it is lost."),
+                                     {{"name", name}, {"spell", label}});
     }
     refresh_cast();
     refresh();

@@ -1552,6 +1552,12 @@ class EquipmentRules
         return false;
     }
 
+    // Whether a native inventory record stores spell entries in its charge bytes.
+    [[nodiscard]] virtual bool original_scroll_item(unsigned, unsigned) const
+    {
+        return false;
+    }
+
     // What each coin, copper to platinum, is worth in 200ths of a gold piece:
     // the SRD's rates by default (10 sp, 2 ep or 1/10 pp to the gold piece).
     [[nodiscard]] virtual std::size_t price_coin() const
@@ -2055,11 +2061,12 @@ class CampMagicRules
     // use_camp_action() and use_party_camp_action() use a camp action; the
     // campaign erases the spell from the scroll. Rules that read the
     // campaign's scroll keys read them through rest_resources().
-    virtual void use_original_scroll(const CharacterSheet &user, VitalState &user_state,
+    virtual bool use_original_scroll(const CharacterSheet &user, VitalState &user_state,
                                      const CharacterSheet &target, VitalState &target_state,
                                      std::string_view scroll, std::string_view action,
-                                     RandomState &random_state) const
+                                     RandomState &random_state, bool underwater = false) const
     {
+        (void)underwater;
         (void)user;
         (void)user_state;
         (void)target;
@@ -2070,7 +2077,7 @@ class CampMagicRules
         throw std::runtime_error("These rules read no original scrolls");
     }
 
-    virtual void use_original_party_scroll(const CharacterSheet &user, VitalState &user_state,
+    virtual bool use_original_party_scroll(const CharacterSheet &user, VitalState &user_state,
                                            std::span<CampTarget> party, std::string_view scroll,
                                            std::string_view action, RandomState &random_state) const
     {
@@ -2087,7 +2094,8 @@ class CampMagicRules
     // campaign to keep once used by `caster` (CampSpellOutcome); nothing by
     // default.
     [[nodiscard]] virtual CampSpellOutcome camp_spell_outcome(const CharacterSheet &caster,
-                                                              std::string_view action) const
+                                                              std::string_view action,
+                                                              const VitalState & = {}) const
     {
         (void)caster;
         (void)action;

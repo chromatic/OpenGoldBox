@@ -486,6 +486,10 @@ struct HammerMaking
 
 // Whether an item is Spiritual Hammer's hammer, which the original knows by
 // its type and name word (EffSpiritualHammer).
+// ItemReadable/item_casts: some titles identify scrolls by item number even
+// when their templates use the generic ready slot.
+[[nodiscard]] bool original_scroll_type(GoldBoxGame game, unsigned type, unsigned slot) noexcept;
+
 [[nodiscard]] bool is_spiritual_hammer(const por::ItemRecord &item, GoldBoxGame game) noexcept;
 // The hammer +1 Spiritual Hammer gives its caster, unreadied, as the game
 // makes it (EffSpiritualHammer).
