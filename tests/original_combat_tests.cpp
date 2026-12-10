@@ -1449,6 +1449,39 @@ void curse_scrolls_need_a_caster()
     }
 }
 
+// An old fight checkpoint can retain the starting ranger class on the native
+// equipment record while its live combat profile has lost the ninth level.
+void a_drained_ranger_loses_the_arcane_scroll_menu()
+{
+    for (const auto game : {GoldBoxGame::secret_of_the_silver_blades,
+                            GoldBoxGame::dark_queen_of_krynn, GoldBoxGame::unlimited_adventures})
+        for (const int live : {8, 9})
+        {
+            por::CharacterRecord record;
+            record.game = game;
+            record.race = static_cast<std::uint8_t>(krynn_game(game) ? 6 : 7);
+            record.levels.ranger = 9;
+            record.current_abilities.intelligence = record.abilities.intelligence = 16;
+            auto ranger = creature(50);
+            ranger.class_levels[static_cast<std::size_t>(original::ClassSlot::ranger)] = live;
+            ranger.items = {{0, true, true, 11, true, {15, 0, 0}, 0, 1}};
+            auto fight = arrange({{"Ranger", rules::Side::party, {2, 3}, ranger},
+                                  {"Target", rules::Side::opposition, {5, 3}, creature(50)}},
+                                 67, {}, 100, game, false, false,
+                                 [&](rules::Encounter &encounter)
+                                 {
+                                     encounter.participants.front().character_record =
+                                         original::encode_fight_record(record);
+                                 });
+            until_turn_of(*fight.session, "Ranger");
+            auto restored = fight.module->restore(fight.session->save());
+            check(
+                use_command(*fight.session, 0, 15).has_value() == (live == 9) &&
+                    use_command(*restored, 0, 15).has_value() == (live == 9),
+                "The live ranger level determines combat scroll admission before and after reload");
+        }
+}
+
 void native_scrolls_after_class_changes()
 {
     for (const auto game :
@@ -13151,6 +13184,7 @@ int main()
         curse_armor_keeps_magic_user_spells_back();
         curse_scrolls_need_a_caster();
         native_scrolls_after_class_changes();
+        a_drained_ranger_loses_the_arcane_scroll_menu();
         the_party_may_continue_the_battle();
         a_member_may_attack_an_ally();
         a_fighter_sweeps_level_0_enemies();
