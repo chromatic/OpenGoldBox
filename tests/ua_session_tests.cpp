@@ -2782,8 +2782,9 @@ void the_kits_monsters_and_events_play_as_the_kit_has_them(const std::filesystem
     check(goblin.kin == (kin::dwarf_foe | kin::gnome_foe) && goblin.traits == ranger_foe,
           "The kit's goblin is a dwarf's foe, a gnome's and a ranger's");
     check(ogre.kin == (kin::giant | kin::bugbear) &&
-              ogre.traits == (ranger_foe | opengold::original::trait::giant_bane),
-          "The kit's ogre is a giant, a gnome's foe, a ranger's and a giant-slayer's");
+              ogre.traits == (ranger_foe | opengold::original::trait::giant_bane |
+                             opengold::original::trait::animal_invisibility_mask),
+          "The kit's ogre retains its combat traits and the native type mask tested by Invisibility to Animals");
     // The black pudding and the gorgon against the party, in the game's fight.
     const auto content = ua::load_design_content(files);
     const auto against = [&](unsigned number, const std::string &name, int commands)
