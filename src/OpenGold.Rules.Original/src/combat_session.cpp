@@ -6986,11 +6986,12 @@ int saving_throw_modifier(const Combatant &saver, int save, int modifier, int el
     {
         modifier += 2;
     }
-    // Dark Queen's mage of a robe saves 1 worse in its moon's phase 0 and 1
-    // better in phase 2 (fxcore.c, fx_saving_throw), the phases that also
-    // move its caster level.
+    // Death Knights (RollSavingThrow) and Dark Queen (fx_saving_throw)
+    // use the mage's robe moon; Champions reads a different DOS byte.
     const auto moon = std::ranges::find(saver.effects, dkk_effect::casting_moon, &Effect::code);
-    if (native && moon != saver.effects.end())
+    if ((native || game == GoldBoxGame::death_knights_of_krynn) &&
+        saver.class_levels[static_cast<std::size_t>(ClassSlot::magic_user)] > 0 &&
+        moon != saver.effects.end() && moon->strength / 4 >= 1 && moon->strength / 4 <= 3)
     {
         const int phase = moon->strength % 4;
         modifier += phase == 0 ? -1 : phase == 2 ? 1 : 0;
