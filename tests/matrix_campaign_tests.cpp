@@ -1355,6 +1355,11 @@ bool settle_route(Campaign &campaign, const std::filesystem::path &folder, unsig
                     }
                 }
             }
+            else if (sale_buyer && sale_sent &&
+                     s.dialogue.find("Will you sell?") != std::string::npos)
+            {
+                wanted = "Yes";
+            }
             else if (std::ranges::find(s.choices, "Back") != s.choices.end() && sale_buyer)
             {
                 if (sale_sent)

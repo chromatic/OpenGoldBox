@@ -6746,6 +6746,16 @@ msgstr "Hypnosis"
 msgid "Hypnotic Pattern"
 msgstr "Hypnotic Pattern"
 
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
+msgid "I can pay nothing for {item}. Shall I dispose of it?"
+msgstr "I can pay nothing for {item}. Shall I dispose of it?"
+
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
+msgid "I offer {price} credits for {item}. Will you sell?"
+msgstr "I offer {price} credits for {item}. Will you sell?"
+
 #: src/OpenGoldBox/godot/scenes/tour_inventory_panel.tscn:60
 msgid "ID (200 gp)"
 msgstr "ID (200 gp)"

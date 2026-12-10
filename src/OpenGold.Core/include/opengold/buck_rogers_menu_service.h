@@ -40,6 +40,7 @@ class BuckRogersMenuService
         shop,
         shop_buy,
         shop_sell,
+        shop_offer,
         shop_ammunition,
         take_amount,
         confirm_exit,
@@ -120,6 +121,8 @@ class BuckRogersMenuService
             pool_credits,
             buy,
             sell,
+            accept_sale,
+            decline_sale,
             ammunition_clip,
             ammunition_fill,
             open_buy,
@@ -139,6 +142,14 @@ class BuckRogersMenuService
             std::size_t index{};
         };
 
+        struct Sale
+        {
+            MemberId seller{};
+            std::size_t index{};
+            buck_rogers::Item item;
+        };
+
+        std::optional<Sale> offer;
         Kind kind{}, origin{};
         MemberId recipient{};
         std::uint64_t request{};

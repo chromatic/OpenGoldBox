@@ -263,7 +263,8 @@ enum class PurchaseResult
 // away for nothing.
 [[nodiscard]] std::uint32_t sale_price(const buck_rogers::Item &item) noexcept;
 // SELL: the item leaves the seller's gear for its sale price.
-void sell_item(TeamMember &seller, std::size_t item);
+[[nodiscard]] bool may_trade_gear(const buck_rogers::Creature &owner) noexcept;
+bool sell_item(TeamMember &seller, std::size_t item);
 
 // Whether AMMO lists an item (shop.pas ShopAmmoMenu): a weapon, readied or
 // not, that is neither a melee weapon nor a grenade, and is never joined.
