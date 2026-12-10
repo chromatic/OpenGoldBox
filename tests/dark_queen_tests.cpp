@@ -859,7 +859,7 @@ void native_potions_can_be_prepared_before_combat()
     }
 }
 
-void native_fire_shield_can_be_prepared_before_combat()
+void native_fire_shield_can_be_prepared_before_combat(opengold::GoldBoxGame game)
 {
     using namespace opengold;
     using namespace original;
@@ -877,10 +877,10 @@ void native_fire_shield_can_be_prepared_before_combat()
         mage.base[ability] = mage.scores[ability] = 18;
     }
     mage.original = rules::CharacterSheet::Original{};
-    mage.original->race = static_cast<int>(Race::krynn_human);
+    mage.original->race = static_cast<int>(krynn_game(game) ? Race::krynn_human : Race::human);
     mage.original->profession = static_cast<int>(Profession::magic_user);
     mage.original->class_levels[5] = 17;
-    mage.original->robe_order = 1;
+    mage.original->robe_order = krynn_game(game) ? 1 : 0;
     mage.original->known_spells = {185};
     mage.prepared_spells = {"magic_user:fire_shield"};
     for (const bool cold : {false, true})
@@ -914,6 +914,59 @@ void native_fire_shield_can_be_prepared_before_combat()
                                    }),
               "Both native Fire Shield effects expire with the actual campaign clock");
     }
+}
+
+void native_camp_fire_shield_observes_the_underwater_script_flag()
+{
+    using namespace opengold;
+    using namespace original;
+    using namespace por;
+    const std::shared_ptr<const rules::CharacterRules> creation =
+        character_rules(default_aging, game);
+    Content content;
+    content.game = game;
+    auto party = std::make_shared<CampaignParty>(rules_module(content), creation);
+    CharacterCreator creator(creation, 45);
+    creator.select(rules::CreationField::race, "krynn_human");
+    creator.select(rules::CreationField::character_class, "magic_user");
+    creator.name("Shield mage");
+    test::walk_original_creation(creator);
+    const auto id = party->add_pc(creator.create_character());
+    auto checkpoint = party->checkpoint();
+    auto mage = *Combatant::decode(party->profile(id).data);
+    mage.spells = {185, 185};
+    mage.effects.push_back({8, 45, 5, false});
+    checkpoint.roster.front().vitals.resources = mage.encode();
+    party->restore(checkpoint);
+
+    Bytes bytes;
+    for (int entry = 0; entry < 5; ++entry)
+        bytes.insert(bytes.end(), {1, 1, 0x14, 0x80});
+    bytes.insert(bytes.end(), {9, 0, 1, 1, 0x3C, 0, 0});
+    const auto program =
+        std::make_shared<const EclProgram>(EclProgram::decode(bytes, "Underwater camp", game));
+    auto resources = std::make_shared<PhlanResources>();
+    resources->opening_script = 4;
+    resources->programs.emplace(4, program);
+    resources->script_banks.emplace(4, 1);
+    resources->bank = 1;
+    resources->map = GeoMap{};
+    RolfTourSession world(*resources->map, program, {}, program->entries()[4], {}, resources);
+    world.campaign_party(party);
+    world.advance(1);
+    check(!world.cast_outside_combat(id, id, "cast:magic_user:fire_shield:hot") &&
+              party->memorized_spells(id).size() == 1,
+          "Choosing hot flames at an underwater camp spends one copy");
+    const auto after_hot = carried_state(party->member(id).vitals.resources, game).conditions;
+    check(std::ranges::find(after_hot, 8, &Effect::code) != after_hot.end() &&
+              std::ranges::find(after_hot, 343, &Effect::code) == after_hot.end(),
+          "A failed flame preserves the earlier protection without applying a shield");
+    check(world.cast_outside_combat(id, id, "cast:magic_user:fire_shield:cold") &&
+              party->memorized_spells(id).empty(),
+          "Cold flames take effect in the same camp");
+    const auto after_cold = carried_state(party->member(id).vitals.resources, game).conditions;
+    check(std::ranges::find(after_cold, 254, &Effect::code) != after_cold.end(),
+          "The caster carries the cold shield into the next encounter");
 }
 
 void native_drain_rolls_keep_separate_hp_and_xp()
@@ -3100,10 +3153,22 @@ int main()
         every_native_creation_choice_produces_a_live_profile();
         native_knight_petitions_apply_every_required_level_loss();
         native_training_does_not_become_a_later_level_drain();
+        native_camp_fire_shield_observes_the_underwater_script_flag();
         native_drain_rolls_keep_separate_hp_and_xp();
         native_combat_drain_updates_campaign_and_restores_live_xp();
-        native_fire_shield_can_be_prepared_before_combat();
         native_readied_eyes_resist_stone_to_flesh();
+        for (const auto title : {opengold::GoldBoxGame::curse_of_the_azure_bonds,
+                                 opengold::GoldBoxGame::secret_of_the_silver_blades,
+                                 opengold::GoldBoxGame::pools_of_darkness,
+                                 opengold::GoldBoxGame::gateway_to_the_savage_frontier,
+                                 opengold::GoldBoxGame::treasures_of_the_savage_frontier,
+                                 opengold::GoldBoxGame::champions_of_krynn,
+                                 opengold::GoldBoxGame::death_knights_of_krynn,
+                                 opengold::GoldBoxGame::dark_queen_of_krynn,
+                                 opengold::GoldBoxGame::unlimited_adventures})
+        {
+            native_fire_shield_can_be_prepared_before_combat(title);
+        }
         native_potions_can_be_prepared_before_combat();
         native_calendar_history_survives_long_campaign_saves();
         native_camps_respect_disabled_encounter_checks();

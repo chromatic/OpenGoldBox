@@ -11276,6 +11276,39 @@ void dark_queen_underwater_context_changes_combat()
     {
         return original::Effect{original::canonical_effect(code, game), 0, 255, false};
     };
+    for (const bool hot : {false, true})
+    {
+        auto fight = arrange({{"Mage",
+                               rules::Side::party,
+                               {0, 3},
+                               caster(original::ClassSlot::magic_user, 12, {185})},
+                              {"Target", rules::Side::opposition, {7, 7}, victim(150)}},
+                             319, {}, 100, game, false, false,
+                             [](rules::Encounter &encounter)
+                             {
+                                 encounter.underwater = true;
+                             });
+        auto &session = *fight.session;
+        cast_now(session, "Mage", 185,
+                 [&]() -> std::optional<rules::Command>
+                 {
+                     for (const auto &choice : session.legal_commands())
+                         if (choice.verb == "flames" &&
+                             choice.label == (hot ? "Hot flames" : "Cold flames"))
+                             return choice;
+                     return std::nullopt;
+                 });
+        const auto mage =
+            original::Combatant::decode(view_of(session.snapshot(), "Mage").persistent.resources);
+        check(mage && mage->spells.empty() &&
+                  logged(session, "That has no effect underwater!") == (hot ? 1 : 0) &&
+                  std::ranges::any_of(mage->effects,
+                                      [](const auto &effect)
+                                      {
+                                          return effect.code == 343;
+                                      }) == !hot,
+              "The underwater flame choice spends the spell; only cold flames take effect");
+    }
     auto swimmer = victim(1000);
     swimmer.movement = 12;
     const auto movement = [&](bool wet, bool unrestricted)

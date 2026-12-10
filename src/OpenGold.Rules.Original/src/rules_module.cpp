@@ -4141,7 +4141,8 @@ std::vector<CampAction> OriginalModule::camp_actions(const CharacterSheet &sheet
     // The spells whose effects carry into the next fight, those the game's
     // table lets be cast out of one, on the party for a party's spell.
     const auto game = game_of(sheet.identity);
-    if (game == GoldBoxGame::dark_queen_of_krynn && std::ranges::find(left, 185) != left.end())
+    if (game != GoldBoxGame::pool_of_radiance && !is_buck_rogers(game) &&
+        std::ranges::find(left, 185) != left.end())
     {
         for (const auto &[id, flames] :
              {std::pair{hot_fire_shield, "Hot flames"}, std::pair{cold_fire_shield, "Cold flames"}})
@@ -4191,7 +4192,7 @@ void OriginalModule::use_camp_action(const CharacterSheet &user, VitalState &use
                                      std::string_view action, RandomState &random_state) const
 {
     const auto game = game_of(user.identity);
-    if (game == GoldBoxGame::dark_queen_of_krynn &&
+    if (game != GoldBoxGame::pool_of_radiance && !is_buck_rogers(game) &&
         (action == hot_fire_shield || action == cold_fire_shield))
     {
         const auto left = castable_from_memory(user, user_state);
@@ -4202,18 +4203,18 @@ void OriginalModule::use_camp_action(const CharacterSheet &user, VitalState &use
         const auto &known = *spell(185, game);
         const int level = camp_caster_level(user, known);
         const int duration = known.minutes_fixed + known.minutes_per_level * level;
+        const int flame = action == cold_fire_shield ? 254 : 250;
         spend_spell(user, user_state, 185);
         change_conditions(user, user_state,
                           [&](std::vector<Effect> &effects)
                           {
                               std::erase_if(effects,
-                                            [](const Effect &effect)
+                                            [flame](const Effect &effect)
                                             {
-                                                return effect.code == 250 || effect.code == 254 ||
-                                                       effect.code == 343;
+                                                return effect.minutes != 0 &&
+                                                       (effect.code == flame || effect.code == 343);
                                             });
-                              effects.push_back(
-                                  {action == cold_fire_shield ? 254 : 250, duration, level, false});
+                              effects.push_back({flame, duration, level, false});
                               effects.push_back({343, duration, level, false});
                           });
         return;
@@ -4781,11 +4782,7 @@ void OriginalModule::cast_exploration_spell(const CharacterSheet &caster, VitalS
     {
         throw std::runtime_error("That spell cannot be cast now");
     }
-    auto left = spells_left(caster, state);
-    left.erase(std::ranges::find(left, *exploration_spell(spell)));
-    auto numbers = Combatant::decode(state.resources).value_or(character_combatant(caster));
-    numbers.spells = std::move(left);
-    state.resources = numbers.encode();
+    spend_spell(caster, state, *exploration_spell(spell));
 }
 
 std::unique_ptr<RulesModule> rules_module(Content content)

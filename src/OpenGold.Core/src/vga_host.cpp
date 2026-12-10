@@ -664,7 +664,7 @@ Image VgaHost::treasures_overland_view(const TourHost &tour) const
     return view;
 }
 
-void RolfTourSession::cast_outside_combat(MemberId caster, MemberId patient,
+bool RolfTourSession::cast_outside_combat(MemberId caster, MemberId patient,
                                           const std::string &action)
 {
     log_player("member " + std::to_string(caster) + " casts " + action);
@@ -675,6 +675,19 @@ void RolfTourSession::cast_outside_combat(MemberId caster, MemberId patient,
     if (magic_barred())
     {
         throw std::runtime_error("No one can cast spells in this area");
+    }
+    constexpr std::string_view hot = "cast:magic_user:fire_shield:hot";
+    constexpr std::string_view cold = "cast:magic_user:fire_shield:cold";
+    if (game() == GoldBoxGame::dark_queen_of_krynn && action == hot &&
+        machine_.variable(EclAddress{0x003C}) != 0)
+    {
+        const auto actions = campaign_->camp_actions(caster);
+        if (std::ranges::find(actions, hot, &rules::CampAction::id) == actions.end() ||
+            !campaign_->cast_exploration_spell("magic_user:fire_shield", caster))
+        {
+            throw std::runtime_error("That spell cannot be cast now");
+        }
+        return false;
     }
     const auto selected = selected_character_.index < campaign_->state().slots.size()
                               ? campaign_->state().slots[selected_character_.index]
@@ -697,12 +710,15 @@ void RolfTourSession::cast_outside_combat(MemberId caster, MemberId patient,
     constexpr EclAddress last_spell{0x4B};
     constexpr std::uint16_t awaiting_spell = 0xFF;
     constexpr std::string_view cast_prefix = "cast:";
+    const auto name = std::string_view(action);
     const auto canonical = opengold::original::spell_number(
-        action.starts_with(cast_prefix) ? action.substr(cast_prefix.size()) : action);
+        name == hot || name == cold     ? "magic_user:fire_shield"
+        : name.starts_with(cast_prefix) ? name.substr(cast_prefix.size())
+                                        : name);
     if (game() != GoldBoxGame::treasures_of_the_savage_frontier || !canonical || !can_leave() ||
         machine_.variable(last_spell) != awaiting_spell)
     {
-        return;
+        return true;
     }
     // The script reads the spell by the game's own number.
     for (int number = 1; number <= 0xFF; ++number)
@@ -716,6 +732,7 @@ void RolfTourSession::cast_outside_combat(MemberId caster, MemberId patient,
     pending_movement_.reset();
     begin_event(EventTrigger::step);
     advance(0);
+    return true;
 }
 
 void VgaHost::treasures_program(TourHost &tour, const EclRequest &request, unsigned number)

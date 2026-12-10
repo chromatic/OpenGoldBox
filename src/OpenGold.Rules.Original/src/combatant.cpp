@@ -2035,15 +2035,17 @@ bool lasting_condition(const Effect &effect, GoldBoxGame game) noexcept
         (code == dark_queen_effect::venomed || code == dark_queen_effect::rot_recovery ||
          code == kit_rotting || code == charisma_rotted ||
          code == dark_queen_effect::spore_infection || code == dark_queen_effect::green_fire ||
-         code == 269 || code == 113 || code == 250 || code == 254 || code == 343);
+         code == 113);
+    const bool fire_shield = game != GoldBoxGame::pool_of_radiance && !is_buck_rogers(game) &&
+                             (code == 250 || code == 254 || code == 343);
     const bool animal_spell =
         (code == 269 && game != GoldBoxGame::pool_of_radiance) ||
         (game == GoldBoxGame::death_knights_of_krynn && code == canonical_effect(69, game));
     const bool kit_detection = game == GoldBoxGame::unlimited_adventures && code == 5;
     return (game == GoldBoxGame::unlimited_adventures && code == ua_cure_allowance) ||
-           animal_spell || kit_detection || effect.saved_native_id != 0 || pool_rot || kit_rot ||
-           champions_ailment || helpless_for_good || breath_scroll || native_venom ||
-           std::ranges::find(lasting, code) != lasting.end();
+           fire_shield || animal_spell || kit_detection || effect.saved_native_id != 0 ||
+           pool_rot || kit_rot || champions_ailment || helpless_for_good || breath_scroll ||
+           native_venom || std::ranges::find(lasting, code) != lasting.end();
 }
 
 HammerMaking hammer_making(GoldBoxGame game) noexcept
