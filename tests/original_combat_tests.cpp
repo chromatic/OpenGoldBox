@@ -1287,6 +1287,63 @@ void a_fighter_sweeps_level_0_enemies()
     }
 }
 
+// The two 256-color Pascal games attack one defender even when several
+// level-zero creatures surround a warrior (combat.pas, MeleeAttack).
+void pools_and_treasures_keep_ordinary_melee_targets()
+{
+    for (const auto game :
+         {GoldBoxGame::pools_of_darkness, GoldBoxGame::treasures_of_the_savage_frontier,
+          GoldBoxGame::pool_of_radiance})
+    {
+        for (const bool quick : {false, true})
+        {
+            for (const int swings : {1, 2})
+            {
+                auto hero = creature(100, 5);
+                hero.attack_level = 5;
+                hero.attacks[0].rate_per_two_rounds = 2 * swings;
+                auto fight = arrange({{"Fighter", rules::Side::party, {3, 3}, hero},
+                                      {"First", rules::Side::opposition, {2, 3}, creature(100, 0)},
+                                      {"Second", rules::Side::opposition, {4, 3}, creature(100, 0)},
+                                      {"Third", rules::Side::opposition, {3, 2}, creature(100, 0)}},
+                                     17, {}, 100, game);
+                auto &session = *fight.session;
+                until_turn_of(session, "Fighter");
+                check(session.submit(quick ? order(session, "quick")
+                                           : order(session, "melee", "First")),
+                      "The fighter attacks through the selected control");
+                const bool swept = game == GoldBoxGame::pool_of_radiance;
+                check(logged(session, "{attacker} sweeps.", "Fighter") == (swept ? 1 : 0),
+                      "Only Pool of the three combat engines dispatches SweepAttack");
+                std::vector<std::string> targets;
+                for (const auto &entry : session.snapshot().log_entries)
+                {
+                    if (entry.message.source != "{attacker} hits {name} for {damage}." &&
+                        entry.message.source != "{attacker} misses {name}.")
+                        continue;
+                    const auto &args = entry.message.arguments;
+                    const auto by =
+                        std::ranges::find(args, "attacker", &rules::MessageArgument::name);
+                    const auto target =
+                        std::ranges::find(args, "name", &rules::MessageArgument::name);
+                    if (by != args.end() && by->value == "Fighter" && target != args.end())
+                        targets.push_back(target->value);
+                }
+                check(targets.size() == static_cast<std::size_t>(swept ? 3 : swings),
+                      "The fighter keeps the native sweep or ordinary multiattack count");
+                if (!swept)
+                    check(std::ranges::all_of(targets,
+                                              [&](const auto &name)
+                                              {
+                                                  return name ==
+                                                         (quick ? targets.front() : "First");
+                                              }),
+                          "Ordinary melee keeps its defender for every attack");
+            }
+        }
+    }
+}
+
 void champions_sweeps_use_native_warrior_levels()
 {
     constexpr auto title = GoldBoxGame::champions_of_krynn;
@@ -11388,6 +11445,7 @@ int main()
         the_party_may_continue_the_battle();
         a_member_may_attack_an_ally();
         a_fighter_sweeps_level_0_enemies();
+        pools_and_treasures_keep_ordinary_melee_targets();
         champions_sweeps_use_native_warrior_levels();
         bandage_needs_a_neighbor();
         readied_missiles_count();
