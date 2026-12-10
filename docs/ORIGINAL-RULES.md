@@ -687,7 +687,7 @@ Journal), chosen by the game as the others' are (2026-11-14):
     1d4+1 rounds. Mind Blank lasts a day and turns charm, confusion,
     holding, feeblemind and fear away. Power Word Blind blinds those within
     2 squares of its aim, the nearest first, up to 100 Hit Points of them,
-    for 1d4+1 rounds, or ten times as long under 51 (Bugs). Meteor Swarm's
+    until the blindness is removed (the DOS duration roll is discarded). Meteor Swarm's
     four meteors land on the squares diagonal to its aim (on it where the
     caster cannot see them), each striking all on its way for 10d4 and
     bursting on all within a square for 10d4, halved by a save. Power Word
@@ -2620,7 +2620,7 @@ scales Hit Points takes only the table's to-hit and Armor Class.
 | *Curse:* the dracolich's shield against fear, enfeeblement and feeblemind is looked at only once those have landed, so it does almost nothing (`ovr013`, `AffectDracolichA`) | It is immune to them |
 | *Pools of Darkness* and *Treasures:* a new character's count of items is set to three whatever its starting equipment gave, so a fighter's five items and a cleric's six count as three (`chargen.pas`, `CreateStartingItems`) | Counts what it carries |
 | *Pools of Darkness:* the clerics in Manshoon's tower ask how many times the party has entered Zhentil Keep and add 2 to the answer's place (0 for "1") before comparing it with the count, so no true answer passes and the party fights their elementals (ECL1:49, 816Ah) | The script adds 1: "1", "2" and "MANY" mean 1, 2 and 3 |
-| *Pools of Darkness:* Power Word Blind works out its blindness's time (1d4+1 rounds, ten times as long under 51 Hit Points) and then blinds for the spell's table time, 0, which never ends (`magic.pas`, `SpellPowerWordBlind`) | The time it works out |
+| *Pools of Darkness:* Power Word Blind works out its blindness's time (1d4+1 rounds, ten times as long under 51 Hit Points) and then blinds for the spell's table time, 0, which never ends (`magic.pas`, `SpellPowerWordBlind`) | The DOS spell attaches lasting blindness in Pools, Treasures, Dark Queen and Unlimited Adventures. |
 | *Pools of Darkness:* its saving-throw table gives a cleric and a thief at level 19 the row of levels 16 to 18 and 13 to 16, though the rows on either side follow the classes' steps of three and four levels (`saveTbl` in its reconstruction) | Level 20's row from 19 |
 | *Pools of Darkness:* a giant-slaying sword (effect 75) adds its 1 to hit to the attack roll after the roll is judged, so it never helps, as the kit's does (`effhndlr.pas`, EffGiantSlayingSword) | Its quarry is struck 1 better |
 | *Pools of Darkness:* a giant-slaying sword's blow sets the damage after Ray of Enfeeblement, the ranger's bonus and dragon fear have changed it, so none of them touches it (`fxengine.pas`, the attacker's weapon damage) | They change its 6d6 too, as for the kit's sword |
