@@ -43,6 +43,96 @@ std::vector<std::uint8_t> read(const std::filesystem::path &path)
     return {std::istreambuf_iterator<char>(in), {}};
 }
 
+// Run the shipped pre-step script and terrain tables. A quiet after-move and
+// entry point isolate the transaction from random wilderness encounters.
+void shipped_krynn_wilderness_refuses_impassable_ground(opengold::GoldBoxGame title)
+{
+    using namespace opengold;
+    using namespace por;
+    const bool champions = title == GoldBoxGame::champions_of_krynn;
+    const auto folder = test::installed_game_folder(title);
+    if (folder.empty())
+        return;
+    const int number = champions ? 16 : 17;
+    auto bytes = *decode_dax_record(read(folder / "ECL1.DAX"), number);
+    const auto prefix = ecl_memory(title).record_header_size;
+    const unsigned exit = champions ? 0x8272 : 0x8266;
+    for (unsigned i = 1; i < 5; ++i)
+    {
+        bytes[prefix + i * 4 + 2] = static_cast<std::uint8_t>(exit);
+        bytes[prefix + i * 4 + 3] = static_cast<std::uint8_t>(exit >> 8);
+    }
+    const auto program =
+        std::make_shared<const EclProgram>(EclProgram::decode(bytes, "Wilderness", title));
+    const auto resources = std::make_shared<PhlanResources>();
+    resources->opening_script = number;
+    resources->programs.emplace(number, program);
+    resources->map = GeoMap{};
+    resources->script_banks.emplace(number, 1);
+    resources->bank = 1;
+    const std::shared_ptr<const rules::CharacterRules> creation =
+        original::character_rules(original::default_aging, title);
+    original::Content content;
+    content.game = title;
+    auto party = std::make_shared<CampaignParty>(original::rules_module(content), creation);
+    RolfTourSession world(*resources->map, program, {}, program->entries()[4], {}, resources);
+    world.campaign_party(party);
+    world.advance(1);
+    const auto set = [&](unsigned address, unsigned value)
+    {
+        test::TourAccess::set_variable(world, EclAddress{static_cast<std::uint16_t>(address)},
+                                       value);
+    };
+    set(0x4be6, 0);
+    const auto probe = [&](unsigned x, unsigned y, unsigned destination_x, unsigned destination_y,
+                           bool boat, ExplorationCommand direction, bool blocked,
+                           std::string_view refusal)
+    {
+        set(0x4bc3, x);
+        set(0x4bc4, y);
+        set(0x4bf0, 24);
+        set(0x4bf1, 13);
+        set(0x4cd0, boat);
+        const auto before = party->state().time_minutes;
+        check(world.explore(direction), "A direction enters the native wilderness step");
+        bool message = false;
+        for (unsigned i = 0; i < 100; ++i)
+        {
+            const auto &view = world.snapshot();
+            message |= view.dialogue.find(refusal) != std::string::npos;
+            if (view.phase == TourPhase::completed)
+                break;
+            if (view.phase == TourPhase::awaiting_continue)
+                world.choose(view.continue_ticket, 0);
+            else
+                world.advance(1);
+        }
+        const auto get = [&](unsigned a)
+        {
+            return world.script_variable(EclAddress{static_cast<std::uint16_t>(a)});
+        };
+        check(world.snapshot().phase == TourPhase::completed && (!blocked || message) &&
+                  get(0x4bc3) == destination_x && get(0x4bc4) == destination_y &&
+                  get(0x4bf0) == (blocked ? 24 : x) && get(0x4bf1) == (blocked ? 13 : y) &&
+                  party->state().time_minutes - before == (blocked ? 0 : 720),
+              "The shipped terrain veto preserves position and clock, and open land moves once: " +
+                  std::string(refusal) + " at " + std::to_string(get(0x4bc3)) + "," +
+                  std::to_string(get(0x4bc4)) + " minutes " +
+                  std::to_string(party->state().time_minutes - before));
+    };
+    if (champions)
+    {
+        probe(37, 5, 37, 5, false, ExplorationCommand::north, true, "SWIMMING");
+        probe(37, 5, 37, 6, false, ExplorationCommand::south, false, "");
+    }
+    else
+    {
+        probe(1, 1, 1, 1, false, ExplorationCommand::north, true, "MOUNTAINS");
+        probe(2, 1, 2, 1, false, ExplorationCommand::north, true, "BOAT");
+        probe(2, 1, 2, 0, true, ExplorationCommand::north, false, "");
+    }
+}
+
 void a_knights_independent_fields_survive_decoding()
 {
     check(static_cast<unsigned>(opengold::GoldBoxGame::unlimited_adventures) == 6 &&
@@ -2774,6 +2864,9 @@ int main()
     try
     {
         a_knights_independent_fields_survive_decoding();
+        shipped_krynn_wilderness_refuses_impassable_ground(game);
+        shipped_krynn_wilderness_refuses_impassable_ground(
+            opengold::GoldBoxGame::death_knights_of_krynn);
         check(opengold::original::modify_allowed(2001, game) &&
                   opengold::original::modify_allowed(5000, game) &&
                   !opengold::original::modify_allowed(2002, game),
