@@ -218,6 +218,9 @@ Other save kinds keep their own formats:
   (36 in Dark Queen) adds its starting position, facing and movement allowance
   so Escape works after a reload. Older checkpoints resume at their recorded
   position and begin a new undoable move with the next step.
+  When Disintegrate destroys equipment, format 39 retains the preceding
+  checkpoint and the IDs of the combatants whose possessions were destroyed.
+  Loading earlier formats retains their recorded equipment.
 
 A checkpoint of an older format or another rules identity is refused with
 "This save was made by an older pre-release version of OpenGoldBox and

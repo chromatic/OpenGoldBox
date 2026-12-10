@@ -1543,6 +1543,8 @@ void UaSession::take_loot(const rules::Snapshot &outcome)
             treasure_wealth_[static_cast<std::size_t>(Coin::platinum) + coin] +=
                 word_at(monster.raw, 0x4C + 2 * coin);
         }
+        if (unit.equipment_destroyed)
+            continue;
         auto gear = monster_items(monster, items_);
         if (!gear.empty() && gear.front().stored.type == keeps_its_items)
         {

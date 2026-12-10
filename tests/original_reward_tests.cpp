@@ -435,6 +435,63 @@ void play_rewards(GoldBoxGame game)
         else
             root->districts[indoor_map] = enemies;
     }
+    if (vga_engine(game))
+    {
+        // Each title's installed enemy table, with one visible packing difference
+        // for the losing monster. Its purse remains available in either outcome.
+        auto drops = std::make_shared<por::PhlanResources>(*enemies);
+        auto &enemy = drops->encounter_creatures.at(found->first);
+        enemy.stored.wealth[3] = 3;
+        por::Equipment sword;
+        sword.stored.type = 8;
+        sword.stored.stored_name = "Packed weapon";
+        sword.stored.write_item_fields();
+        sword.base = world.resources()->item_templates.at(8);
+        enemy.equipment = {sword};
+        por::RolfTourSession battlefield({}, reward_script(game, found->first, icon, false), {},
+                                         por::ecl_memory(game).origin + 20, {}, drops);
+        const auto survives = test::TourAccess::encounter_loot(battlefield, 0, found->first, false);
+        const auto destroyed = test::TourAccess::encounter_loot(battlefield, 0, found->first, true);
+        check(survives.items.size() == 1 && destroyed.items.empty() &&
+                  survives.wealth == destroyed.wealth && destroyed.wealth[3] == 3,
+              "A disintegrated monster keeps its native purse in loot but leaves no equipment");
+
+        const auto owner = party->selected();
+        party->take_item(owner, sword);
+        sword.stored.stored_name = "Readied weapon";
+        party->take_item(owner, sword);
+        const auto worn = party->member(owner).character.inventory().items().back().id;
+        (void)party->equip(owner, worn);
+        const auto purse = party->state().wealth;
+        party->begin_combat();
+        rules::Snapshot outcome;
+        outcome.identity = party->identity();
+        outcome.outcome = rules::Outcome::victory;
+        // The member has already been raised in the fight after losing the gear.
+        const auto &hero = party->member(owner);
+        rules::CombatantView revived;
+        revived.id = owner;
+        revived.side = rules::Side::party;
+        revived.hit_points = hero.vitals.hit_points;
+        revived.max_hit_points = hero.character.sheet().hit_points;
+        revived.persistent = hero.vitals;
+        revived.equipment_destroyed = true;
+        outcome.combatants.push_back(revived);
+        party->apply_combat(outcome);
+        party->apply_combat(outcome);
+        party->end_combat();
+        const auto save = encode_campaign(*party, nullptr, "disintegrate", game);
+        party->restore(decode_campaign(save, *party->character_rules(), party->rule_module(),
+                                       "disintegrate", nullptr)
+                           .party);
+        const auto &restored = party->member(owner);
+        check(
+            restored.character.inventory().empty() && restored.item_sources.empty() &&
+                restored.equipped.empty() && restored.vitals.hit_points > 0 &&
+                party->state().wealth == purse,
+            "Repeated settlement and loading a raised member preserve the purse and empty inventory");
+        party->restore(initial);
+    }
     for (const auto &[with_monster, with_jewel, flight] :
          {std::tuple{true, true, false}, std::tuple{true, false, false},
           std::tuple{false, true, false}, std::tuple{true, true, true}})

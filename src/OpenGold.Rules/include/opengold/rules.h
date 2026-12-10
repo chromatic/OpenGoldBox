@@ -972,6 +972,8 @@ struct CombatantView
     // Charged items (MAGIC-3) by inventory ID: the charges, missiles or potions
     // left; the campaign trims its inventory to these counts.
     std::vector<std::pair<std::uint64_t, unsigned>> item_uses_left;
+    // Disintegrate removed this unit's carried equipment, including its unready gear.
+    bool equipment_destroyed{};
     // The inventory IDs of the items it has readied, when the fight changed
     // which (the original rules' readying mid-fight); the campaign equips them.
     std::optional<std::vector<std::uint64_t>> readied_items;

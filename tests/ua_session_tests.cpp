@@ -2159,7 +2159,7 @@ void the_kits_fights_end_as_the_kit_ends_them(const std::filesystem::path &kit)
     check(ally == waiting && opposing.first > waiting.first &&
               opposing.second == waiting.second + his_items,
           "Only a defeated enemy reserve pays the native XP and the complete thug inventory");
-    const auto collect_after_battle = [&](unsigned y)
+    const auto collect_after_battle = [&](unsigned y, bool disintegrated = false)
     {
         session.place(5, 11, y, MapDirection::east);
         session.look();
@@ -2167,7 +2167,13 @@ void the_kits_fights_end_as_the_kit_ends_them(const std::filesystem::path &kit)
         {
             check(session.continue_dialogue(session.snapshot().continue_ticket), "Read the combat event");
         }
-        const auto result = fight(*session.pending_encounter(), party, content);
+        auto result = fight(*session.pending_encounter(), party, content);
+        if (disintegrated)
+        {
+            for (auto &unit : result.combatants)
+                if (unit.side == opengold::rules::Side::opposition)
+                    unit.equipment_destroyed = true;
+        }
         check(result.outcome == opengold::rules::Outcome::victory && session.resolve_combat(result),
               "The party defeats the thug");
         // Thrown gear can be spent in the fight. Count only the subsequent loot.
@@ -2176,6 +2182,8 @@ void the_kits_fights_end_as_the_kit_ends_them(const std::filesystem::path &kit)
         return items_carried(*party) - carried;
     };
     check(collect_after_battle(5) == his_items, "The party takes every item dropped by the thug");
+    check(collect_after_battle(5, true) == 0,
+          "A disintegrated thug leaves no design items or scrolls");
     check(collect_after_battle(7) == 0, "A monster that keeps its treasure leaves none");
 
     // Where the party cannot die, a lost fight leaves the fallen with 1 Hit

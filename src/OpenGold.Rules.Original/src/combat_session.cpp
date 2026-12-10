@@ -4162,6 +4162,21 @@ void Session::cast_secret_spell(Fighter &caster, int number, int level,
             if (number == disintegrate)
             {
                 kill(target, "{name} disintegrates.");
+                const auto game = game_of(identity_);
+                if (vga_engine(game) || game == GoldBoxGame::unlimited_adventures)
+                {
+                    target.equipment_destroyed = true;
+                    if (target.record)
+                    {
+                        const auto before = held_now(target);
+                        auto after = before;
+                        for (auto &held : after)
+                            held.gone = true;
+                        rework_gear(target, before, std::move(after));
+                    }
+                    target.numbers.items.clear();
+                    target.readied_changed = true;
+                }
             }
             else
             {
@@ -7834,6 +7849,7 @@ rules::Snapshot Session::snapshot() const
     {
         rules::CombatantView view;
         view.id = f->id;
+        view.equipment_destroyed = f->equipment_destroyed;
         view.name = f->name;
         view.definition = f->definition;
         view.side = f->side;

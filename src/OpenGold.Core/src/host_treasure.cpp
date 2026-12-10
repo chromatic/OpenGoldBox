@@ -273,6 +273,11 @@ PendingLoot RolfTourSession::encounter_loot(unsigned area, std::vector<unsigned>
                                            });
             used != spent.end())
         {
+            if (used->equipment_destroyed)
+            {
+                spent.erase(used);
+                continue; // Its coins were included above; none of its equipment survived.
+            }
             for (const auto &[index, left] : used->uses_left)
             {
                 if (index >= gear.size() || !gear[index])
