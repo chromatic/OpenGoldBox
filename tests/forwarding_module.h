@@ -112,6 +112,13 @@ class ForwardingModule : public rules::RulesModule, public rules::RestResourceRu
         return rules_->spell_choice_options(sheet, context);
     }
 
+    void validate_rest_preparations(const rules::CharacterSheet &sheet,
+                                    const rules::SpellChoices &choices,
+                                    rules::SpellChoiceContext context) const override
+    {
+        rules_->validate_rest_preparations(sheet, choices, context);
+    }
+
     void apply_spell_choices(rules::CharacterSheet &sheet, const rules::SpellChoices &choices,
                              rules::SpellChoiceContext context,
                              rules::ChoiceCompleteness completeness) const override
@@ -323,6 +330,13 @@ class ForwardingModule : public rules::RulesModule, public rules::RestResourceRu
         return rules_->status_effects(sheet, state);
     }
 
+    bool camp_action_needs_confirmation(const rules::CharacterSheet &sheet,
+                                        const rules::VitalState &state,
+                                        std::string_view action) const override
+    {
+        return rules_->camp_action_needs_confirmation(sheet, state, action);
+    }
+
     std::vector<rules::CampAction> camp_actions(const rules::CharacterSheet &sheet,
                                                 const rules::VitalState &state) const override
     {
@@ -477,6 +491,12 @@ class ForwardingModule : public rules::RulesModule, public rules::RestResourceRu
         return rules_->sheet_as_worn(sheet, gear);
     }
 
+    rules::CharacterSheet spell_target_as_worn(const rules::CharacterSheet &sheet,
+                                               std::span<const std::string> gear) const override
+    {
+        return rules_->spell_target_as_worn(sheet, gear);
+    }
+
     std::string equipment_note(const rules::CharacterSheet &sheet,
                                std::string_view item) const override
     {
@@ -496,6 +516,11 @@ class ForwardingModule : public rules::RulesModule, public rules::RestResourceRu
     bool plays_original_records() const override
     {
         return rules_->plays_original_records();
+    }
+
+    bool original_scroll_item(unsigned type, unsigned slot) const override
+    {
+        return rules_->original_scroll_item(type, slot);
     }
 
     std::size_t price_coin() const override
@@ -637,6 +662,12 @@ class ForwardingModule : public rules::RulesModule, public rules::RestResourceRu
         return rules_->memorizing_anew(sheet, state, choices);
     }
 
+    std::optional<rules::AdvancementChoice> join_calendar(const rules::CharacterSheet &sheet,
+                                                          std::uint64_t minute) const override
+    {
+        return rules_->join_calendar(sheet, minute);
+    }
+
     void pass_time(rules::VitalState &state, const rules::CharacterSheet &sheet, std::uint64_t from,
                    std::uint64_t to) const override
     {
@@ -712,6 +743,17 @@ class ForwardingModule : public rules::RulesModule, public rules::RestResourceRu
     preparation_finishes(std::span<const unsigned> levels) const override
     {
         return rules_->preparation_finishes(levels);
+    }
+
+    bool offers_temple_repair() const override
+    {
+        return rules_->offers_temple_repair();
+    }
+
+    std::optional<rules::AdvancementChoice> repair_temple_member(const rules::CharacterSheet &sheet,
+                                                                 rules::VitalState &state) const override
+    {
+        return rules_->repair_temple_member(sheet, state);
     }
 
     bool offers_temple_service(rules::TempleService service) const override
