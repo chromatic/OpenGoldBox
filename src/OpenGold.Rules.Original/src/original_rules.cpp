@@ -2363,7 +2363,8 @@ SpellSlots realms_spell_slots(ClassSlot slot, int level, int wisdom, int intelli
     {
         return {};
     }
-    const bool darkness = vga_engine(game);
+    // UA chartab.c has the same cleric and mage rows through level 29.
+    const bool darkness = darkness_tables(game);
     const bool secret = game == GoldBoxGame::secret_of_the_silver_blades || darkness;
     const auto &table = slot == C::cleric ? cleric_slots : magic_user_slots;
     const auto &darkness_table =
@@ -2474,7 +2475,7 @@ CasterSlots realms_caster_slots(const ClassLevels &levels, int wisdom, int intel
         spell_slots(C::magic_user, level_in(levels, C::magic_user), wisdom, intelligence, game);
     // Their tables end with the game's levels: Curse's at 12, Secret's at 15,
     // Pools of Darkness's where the gains end.
-    const int top = vga_engine(game)                                   ? paladin_last_gain
+    const int top = darkness_tables(game)                              ? paladin_last_gain
                     : game == GoldBoxGame::secret_of_the_silver_blades ? 15
                                                                        : 12;
     for (int level = 9; level <= std::min({level_in(levels, C::paladin), top, paladin_last_gain});

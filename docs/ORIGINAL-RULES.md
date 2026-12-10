@@ -1357,7 +1357,13 @@ lines in all:
      with a spell above the second level, shared by everything it memorizes
      and scribes, and a quarter hour a spell level, the spells finishing one
      at a time once the base hours are over. Only a spell memorized into an
-     empty slot takes the time: a spell memorized and not cast stays. (*Secret*
+     empty slot takes the time: a spell memorized and not cast stays.
+     The *Curse* manual gives a fifth-level spell an eight-hour base. The
+     *Unlimited Adventures* manual lists eight hours for levels 5–6, ten
+     for 7–8 and twelve for 9. In DOS, one fifth-level spell finishes at
+     7 hours 15 minutes in both games. A ninth-level kit spell finishes at
+     8 hours 15 minutes. The kit grants its first ninth-level mage slot at
+     class level 18 with Intelligence 18 (`chartab.c` and `herostat.c`). (*Secret*
      counts a spell of level 0 memorized as one of level 1, and *Treasures*
      counts only members in play.) Under the original rules
      OpenGoldBox's camp shows the rest time in days, hours and minutes

@@ -2299,6 +2299,77 @@ rules::CharacterSheet original_character(GoldBoxGame game, std::string professio
     return creation->evaluate(draft, rules::NameRequirement::required);
 }
 
+// Curse camp.pas and UA camp.c charge a single four/six-hour base.
+void high_level_preparation_finishes_on_the_dos_clock()
+{
+    using namespace std::chrono;
+    for (const auto game : {GoldBoxGame::curse_of_the_azure_bonds, GoldBoxGame::unlimited_adventures})
+    {
+        std::shared_ptr<const rules::CharacterRules> creation =
+            original::character_rules(original::default_aging, game);
+        const original::Content content{{}, {}, game};
+        const auto module = original::rules_module(content);
+        auto source = original_character(game, "magic_user", "neutral_good", 27);
+        source.original->class_levels[static_cast<unsigned>(original::ClassSlot::magic_user)] = 18;
+        source.base[rules::Ability::intelligence] = source.scores[rules::Ability::intelligence] = 18;
+        source.original->known_spells.clear();
+        for (const auto number : original::castable_spells(game))
+        {
+            if (original::spell(number, game)->caster_class == original::SpellClass::magic_user)
+            {
+                source.original->known_spells.push_back(number);
+            }
+        }
+        const auto draft = creation->imported_draft(source, 4000000);
+        check(draft.has_value(), "A veteran mage can prepare the timing fixture");
+        for (const unsigned level : {2U, 3U, 5U, 9U})
+        {
+            if (level == 9 && game != GoldBoxGame::unlimited_adventures)
+            {
+                continue;
+            }
+            const auto finish = minutes{(level > 2 ? 360 : 240) + 15 * level};
+            for (const auto waited : {finish - minutes{5}, finish})
+            {
+                CampaignParty party(original::rules_module(content), creation);
+                const auto mage = party.add_pc(Character(*creation, *draft, {}));
+                const auto start = party.state().time_minutes;
+                check(party.rest(waited).has_value(), "The mage starts a timed rest");
+                party.interrupt_rest_at(waited);
+                auto saved = encode_campaign(party, nullptr, "prep-clock");
+                party.restore(decode_campaign(saved, *creation, *module, "prep-clock", nullptr).party);
+                const auto offered = party.spell_choice_options(mage).preparation;
+                const auto chosen = std::ranges::find_if(offered, [&](const rules::CreationChoice &option)
+                {
+                    const auto n = original::spell_number(option.id, game);
+                    return n && original::spell(*n, game)->level == static_cast<int>(level);
+                });
+                check(chosen != offered.end(), "Mage has a level " + std::to_string(level) +
+                      " spell to prepare in game " + std::to_string(static_cast<int>(game)));
+                const auto id = chosen->id;
+                party.choose_spells(mage, {{}, std::vector<std::string>{id}});
+                const auto prepared = party.memorized_spells(mage);
+                check(party.state().time_minutes == start + waited.count() &&
+                          (waited == finish ? prepared == std::vector<std::string>{id} : prepared.empty()),
+                      "Only the chosen spell becomes usable on its exact DOS completion minute");
+            }
+        }
+        if (game == GoldBoxGame::unlimited_adventures)
+        {
+            using original::ClassSlot;
+            check(original::spell_slots(ClassSlot::magic_user, 17, 10, 18, game)[8] == 0 &&
+                      original::spell_slots(ClassSlot::magic_user, 18, 10, 17, game)[8] == 0 &&
+                      original::spell_slots(ClassSlot::magic_user, 18, 10, 18, game)[8] == 1 &&
+                      original::spell_slots(ClassSlot::cleric, 16, 18, 10, game)[6] == 1,
+                  "UA chartab.c high-level slots retain their class level and ability gates");
+        }
+        const std::array<unsigned, 2> scribe_and_memorize{1, 5};
+        check(module->preparation_finishes(scribe_and_memorize) ==
+                  std::vector<minutes>{minutes{375}, minutes{450}},
+              "One scribed and one memorized spell share the six-hour base");
+    }
+}
+
 // The permanent stats and rolled hit dice in each native sequel's LoadChar.
 void realms_sequels_keep_permanent_scores_and_rolled_hit_points()
 {
@@ -4679,6 +4750,7 @@ int main()
         arrows_spent_leave_the_inventory();
         a_magic_user_memorizes_and_learns();
         a_magic_user_scribes_a_scroll();
+        high_level_preparation_finishes_on_the_dos_clock();
         a_rest_lasts_any_length_and_memorizing_takes_time();
         an_interrupted_rest_keeps_what_its_time_gave();
         a_camp_is_interrupted_while_it_rests_and_memorizes();
