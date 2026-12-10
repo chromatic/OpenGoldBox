@@ -1780,9 +1780,12 @@ TrainingChoices training_choices(std::span<const FeatureGrant> grants,
 }
 } // namespace
 
-TrainingProfile training_profile(std::span<const FeatureGrant> grants,
-                                 const ClassHistory &history, std::string_view race,
-                                 std::string_view background, const AbilityArray<int> &scores)
+namespace
+{
+TrainingProfile worked_out_training_profile(std::span<const FeatureGrant> grants,
+                                            const ClassHistory &history, std::string_view race,
+                                            std::string_view background,
+                                            const AbilityArray<int> &scores)
 {
     const auto klass = history.starting();
     const auto level = history.level();
@@ -1913,6 +1916,62 @@ TrainingProfile training_profile(std::span<const FeatureGrant> grants,
                                  std::move(bonus.sources)});
     }
     return result;
+}
+
+// A character's grants, class history, race, background and scores settle the
+// profile, and sessions and campaigns ask again for the same few characters at
+// every fight, rest and level. The latest answers are kept, found by value.
+struct KeptTrainingProfile
+{
+    std::vector<FeatureGrant> grants;
+    std::vector<CharacterClass> classes;
+    std::string race, background;
+    AbilityArray<int> scores;
+    TrainingProfile profile;
+};
+} // namespace
+
+TrainingProfile training_profile(std::span<const FeatureGrant> grants,
+                                 const ClassHistory &history, std::string_view race,
+                                 std::string_view background, const AbilityArray<int> &scores)
+{
+    constexpr std::size_t kept_limit = 64;
+    thread_local std::vector<KeptTrainingProfile> kept;
+    thread_local std::size_t replace_next = 0;
+    std::vector<CharacterClass> classes;
+    for (unsigned level = 1; level <= history.level(); ++level)
+    {
+        classes.push_back(history.taken_at(level));
+    }
+    const auto found = std::ranges::find_if(
+        kept,
+        [&](const KeptTrainingProfile &entry)
+        {
+            return entry.race == race && entry.background == background &&
+                   entry.scores == scores && entry.classes == classes &&
+                   std::ranges::equal(entry.grants, grants);
+        });
+    if (found != kept.end())
+    {
+        return found->profile;
+    }
+    auto profile = worked_out_training_profile(grants, history, race, background, scores);
+    KeptTrainingProfile entry{{grants.begin(), grants.end()},
+                              std::move(classes),
+                              std::string(race),
+                              std::string(background),
+                              scores,
+                              profile};
+    if (kept.size() < kept_limit)
+    {
+        kept.push_back(std::move(entry));
+    }
+    else
+    {
+        kept[replace_next] = std::move(entry);
+        replace_next = (replace_next + 1) % kept_limit;
+    }
+    return profile;
 }
 
 AbilityCheckModifier ability_check(std::span<const FeatureGrant> grants,
