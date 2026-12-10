@@ -660,7 +660,7 @@ class RolfTourSession final : private TourHost
     void show_mines_safety();
     [[nodiscard]] std::uint16_t native_cell_flags(unsigned x, unsigned y) const;
     void bind_pose(PartyPose pose);
-    bool move_party(ExplorationCommand command) override;
+    bool move_party(ExplorationCommand command, bool pass_lock = false) override;
     void notice(std::string message);
     // Waits for Continue on what the snapshot shows, then answers the script's
     // `request` (a DAMAGE or a program's report).

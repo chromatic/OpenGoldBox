@@ -101,7 +101,7 @@ class TourHost : public TownServiceHost
     // Whether a data/shops location's map is the one the party is on.
     [[nodiscard]] virtual bool on_map(const std::string &archive, unsigned record) const = 0;
     // The party steps, turns or looks; false when the way is blocked.
-    virtual bool move_party(ExplorationCommand command) = 0;
+    virtual bool move_party(ExplorationCommand command, bool pass_lock = false) = 0;
     virtual void announce_camp_attack() = 0;
     // Treasures' romance scene is told: the camp goes on without telling it
     // again.

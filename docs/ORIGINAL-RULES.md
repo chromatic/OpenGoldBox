@@ -1926,12 +1926,14 @@ gear.
      surrendered, is beaten.
    - **Checks outside fights** take the original's chances: picking a lock by
      Open Locks, climbing by Climb Walls and forcing a door by Strength's
-     open-doors table (`BashDoor`). In *Pool of Radiance* a wizard lock, the
-     original's barred door, is forced on that table's barred column
-     (Strength 18/91 and up, from 1 in 6 to always, the column *Champions*
-     rolls too); a weaker member who tries takes Bash away there until the
-     party moves, and no Pick opens one. The
-     original's own door menu comes with step 6.
+     open-doors table (`BashDoor`). Pool, Curse, Secret, Gateway and Champions use the
+     barred column for a wizard lock. Strength 18/91–99 opens it on 1 in 6,
+     18/00 on 2 in 6, 24 on 7 in 8, and 25 automatically. A member too weak
+     to roll suppresses another Bash until the party moves. The members after
+     that character still try. In Curse, Secret, Gateway and Champions, Pick
+     at a wizard lock spends the choice, and Knock spends a memorized spell
+     to pass the barrier for one step (`explore.pas`, `BashDoor`,
+     `ResolveMovement` and `PartyCastsKnock`).
    - **Rest:** the camp's long rest is a day, which heals each member 1 Hit
      Point (`CheckRestingHeal`); the short rest heals nothing. The original's
      rest of any length, and memorizing, come with magic (plan step 5).

@@ -1532,7 +1532,7 @@ exact_door_die(const CharacterSheet &sheet, Ability ability, std::string_view sk
     const bool wizard_lock = difficulty == wizard_lock_difficulty;
     const auto game = game_of(sheet.identity);
     if (game == GoldBoxGame::champions_of_krynn ||
-        (game == GoldBoxGame::pool_of_radiance && wizard_lock))
+        ((game == GoldBoxGame::pool_of_radiance || uses_curse_door_rules(game)) && wizard_lock))
     {
         return bash_door_die(sheet, wizard_lock);
     }
@@ -1562,7 +1562,7 @@ AbilityCheckRoll OriginalModule::roll_ability_check_against(
         return roll_ability_check(sheet, state, gear, ability, skill, random_state);
     }
     const auto [faces, sides] = *door_die;
-    const int die = faces ? roll_die(random_state, static_cast<int>(sides)) : 0;
+    const int die = faces && sides > 1 ? roll_die(random_state, static_cast<int>(sides)) : 0;
     const bool opened = faces && die <= static_cast<int>(faces);
     return {die, opened ? difficulty : difficulty - 1};
 }

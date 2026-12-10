@@ -1388,7 +1388,7 @@ void RolfTourSession::load_overland_symbols(const std::array<unsigned, 3> &banks
     ++snapshot_.revision;
 }
 
-bool RolfTourSession::move_party(ExplorationCommand command)
+bool RolfTourSession::move_party(ExplorationCommand command, bool pass_lock)
 {
     auto pose = snapshot_.pose;
     if (command == ExplorationCommand::turn_left)
@@ -1432,13 +1432,13 @@ bool RolfTourSession::move_party(ExplorationCommand command)
         // before ResolveMovement): its overland's script, finding the party
         // still there, moves it by the square's terrain itself.
         const bool keeps_every_step = game() == GoldBoxGame::treasures_of_the_savage_frontier;
-        if (stopped && !keeps_every_step)
+        if (stopped && !keeps_every_step && !pass_lock)
         {
             return false;
         }
         machine_.bind_variable(game_cell(EclAddress{0x49F0}), static_cast<std::uint16_t>(pose.x));
         machine_.bind_variable(game_cell(EclAddress{0x49F1}), static_cast<std::uint16_t>(pose.y));
-        if (stopped)
+        if (stopped && !pass_lock)
         {
             return false;
         }
@@ -2380,25 +2380,6 @@ bool DoorHost::wizard_locked_ahead(const TourHost &tour) const
                wizard_locked_door;
 }
 
-// Under Pool of Radiance's original rules a member with no chance to force a
-// wizard lock, its barred door, takes Bash away there until the party moves,
-// though the members after it still try (explore.pas, BashDoor).
-bool DoorHost::closes_bash(const TourHost &tour, std::span<const DoorAttempt> attempts,
-                           int difficulty) const
-{
-    const auto &party = *tour.campaign();
-    return wizard_locked_ahead(tour) &&
-           std::ranges::any_of(
-               attempts,
-               [&](const DoorAttempt &attempt)
-               {
-                   const auto &sheet = party.member(attempt.member).character.sheet();
-                   return sheet.original &&
-                          original::game_of(sheet.identity) == GoldBoxGame::pool_of_radiance &&
-                          party.bash_chance(attempt.member, difficulty) == 0;
-               });
-}
-
 void DoorHost::show_locked_door(TourHost &tour)
 {
     door_menu_ = true;
@@ -2435,6 +2416,10 @@ void DoorHost::try_locked_door(TourHost &tour, DoorMethod method)
     }
     const int difficulty =
         wizard_locked_ahead(tour) ? wizard_locked_difficulty : locked_door_difficulty;
+    const bool single_step =
+        tour.plays_original_records() && original::uses_curse_door_rules(tour.game());
+    if (single_step && method == DoorMethod::pick && difficulty == wizard_locked_difficulty)
+        return;
     const auto attempts = tour.campaign()->try_door(method, difficulty);
     for (const auto &attempt : attempts)
     {
@@ -2445,8 +2430,16 @@ void DoorHost::try_locked_door(TourHost &tour, DoorMethod method)
     }
     if (attempts.empty() || attempts.back().roll.total < attempts.back().difficulty)
     {
-        bash_closed_ =
-            bash_closed_ || (method == DoorMethod::bash && closes_bash(tour, attempts, difficulty));
+        // BashDoor clears the choice when a member has insufficient Strength,
+        // after allowing later members to try. A failed die alone permits a retry.
+        if (method == DoorMethod::bash && difficulty == wizard_locked_difficulty &&
+            tour.plays_original_records() &&
+            std::ranges::any_of(attempts,
+                                [](const DoorAttempt &attempt)
+                                {
+                                    return attempt.roll.die == 0;
+                                }))
+            bash_closed_ = true;
         return;
     }
     tour.screen().door_opened = true;
@@ -2454,6 +2447,12 @@ void DoorHost::try_locked_door(TourHost &tour, DoorMethod method)
     if (const auto *shop = entrance_ahead(tour))
     {
         entrances_[shop->id] = EntranceState::open;
+    }
+    if (method == DoorMethod::knock && single_step && !entrance_ahead(tour))
+    {
+        if (!tour.move_party(*tour.pending_movement(), true))
+            throw EclError("The party could not pass the lock");
+        return;
     }
     // The original unlocks both faces in its loaded map; reloading the district relocks them.
     const auto edge = edge_ahead(tour.loaded_map(), tour.screen().pose);

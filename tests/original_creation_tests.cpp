@@ -4655,32 +4655,44 @@ std::uint16_t record_field(const CampaignParty &party, unsigned slot, unsigned o
 // Pool of Radiance's BashDoor forces a barred door, a wizard lock, on its own
 // column: Strength 18/91 and up only, from 1 in 6 to always; an ordinary
 // door keeps the open-doors table's chance.
-void pool_wizard_locks_bash_on_the_barred_column()
+void wizard_locks_bash_on_the_barred_column()
 {
-    const auto module = original::rules_module();
-    auto sheet = original_character(GoldBoxGame::pool_of_radiance, "fighter", "neutral", 41);
-    for (const auto &[strength, exceptional, faces, sides] :
-         {std::tuple{17, 0, 0U, 6U}, std::tuple{18, 90, 0U, 6U}, std::tuple{18, 91, 1U, 6U},
-          std::tuple{18, 100, 2U, 6U}, std::tuple{19, 0, 3U, 6U}, std::tuple{22, 0, 4U, 6U},
-          std::tuple{23, 0, 5U, 6U}, std::tuple{24, 0, 7U, 8U}, std::tuple{25, 0, 1U, 1U}})
+    for (const auto game :
+         {GoldBoxGame::pool_of_radiance, GoldBoxGame::curse_of_the_azure_bonds,
+          GoldBoxGame::secret_of_the_silver_blades, GoldBoxGame::gateway_to_the_savage_frontier,
+          GoldBoxGame::champions_of_krynn})
     {
-        sheet.scores[rules::Ability::strength] = strength;
-        sheet.original->exceptional_strength = exceptional;
-        check(module->check_chance(sheet, {}, {}, rules::Ability::strength, "athletics", 35) ==
-                  faces * 100 / sides,
-              "A wizard lock's chance follows the barred column");
-        RandomState random{47};
-        for (unsigned attempt = 0; attempt < 64; ++attempt)
+        original::Content content;
+        content.game = game;
+        const auto module = original::rules_module(std::move(content));
+        auto sheet = original_character(game, "fighter", "neutral", 41);
+        for (const auto &[strength, exceptional, faces, sides] :
+             {std::tuple{17, 0, 0U, 6U}, std::tuple{18, 90, 0U, 6U}, std::tuple{18, 91, 1U, 6U},
+              std::tuple{18, 99, 1U, 6U}, std::tuple{18, 100, 2U, 6U}, std::tuple{19, 0, 3U, 6U},
+              std::tuple{22, 0, 4U, 6U}, std::tuple{23, 0, 5U, 6U}, std::tuple{24, 0, 7U, 8U},
+              std::tuple{25, 0, 1U, 1U}})
         {
-            const auto roll = module->roll_ability_check_against(
-                sheet, {}, {}, rules::Ability::strength, "athletics", 35, random);
-            check((roll.total >= 35) == (faces && roll.die <= static_cast<int>(faces)),
-                  "A wizard lock is forced on the barred column's die");
+            sheet.scores[rules::Ability::strength] = strength;
+            sheet.original->exceptional_strength = exceptional;
+            check(module->check_chance(sheet, {}, {}, rules::Ability::strength, "athletics", 35) ==
+                      faces * 100 / sides,
+                  "A wizard lock's chance follows the barred column");
+            RandomState random{47};
+            for (unsigned attempt = 0; attempt < 64; ++attempt)
+            {
+                const auto before = random.value;
+                const auto roll = module->roll_ability_check_against(
+                    sheet, {}, {}, rules::Ability::strength, "athletics", 35, random);
+                check((faces && sides > 1) || random.value == before,
+                      "Automatic and impossible Bash spend no die");
+                check((roll.total >= 35) == (faces && roll.die <= static_cast<int>(faces)),
+                      "A wizard lock is forced on the barred column's die");
+            }
         }
+        sheet.scores[rules::Ability::strength] = 17;
+        check(module->check_chance(sheet, {}, {}, rules::Ability::strength, "athletics", 15) == 50,
+              "An ordinary door keeps the open-doors table's 3 in 6");
     }
-    sheet.scores[rules::Ability::strength] = 17;
-    check(module->check_chance(sheet, {}, {}, rules::Ability::strength, "athletics", 15) == 50,
-          "An ordinary door keeps the open-doors table's 3 in 6");
 }
 
 // A map of one wizard-locked door: (0,0) east is door code 3.
@@ -4800,6 +4812,138 @@ void pool_wizard_locks_open_to_great_strength()
     {
         auto town = before_the_lock(thieves);
         check(!try_the_lock(*town, "Pick").second, "No Pick opens a wizard lock");
+    }
+}
+
+void shipped_wizard_locks_follow_the_native_party_order()
+{
+    using G = GoldBoxGame;
+    using D = por::MapDirection;
+    for (const auto &[game, district, pose] :
+         {std::tuple{G::curse_of_the_azure_bonds, 1U, por::PartyPose{12, 5, D::east}},
+          std::tuple{G::secret_of_the_silver_blades, 68U, por::PartyPose{1, 13, D::east}},
+          std::tuple{G::gateway_to_the_savage_frontier, 2U, por::PartyPose{8, 4, D::east}},
+          std::tuple{G::champions_of_krynn, 68U, por::PartyPose{5, 8, D::west}}})
+    {
+        const auto folder = test::installed_game_folder(game);
+        if (folder.empty())
+            continue;
+        auto world = load_campaign(folder, game);
+        auto data = std::make_shared<por::PhlanResources>(*world.resources());
+        data->opening_script.reset();
+        const auto &map = *data->districts.at(district)->map;
+        check(map.at(pose.x, pose.y).doors[por::index(pose.facing)] == 3,
+              "The shipped face is wizard-held");
+        const auto memory = por::ecl_memory(game);
+        const auto address = memory.origin + 20;
+        std::vector<std::uint8_t> bytes(memory.record_header_size, 0);
+        for (int n = 0; n < 5; ++n)
+            bytes.insert(bytes.end(), {1, 1, static_cast<std::uint8_t>(address),
+                                       static_cast<std::uint8_t>(address >> 8)});
+        bytes.push_back(0);
+        auto event =
+            std::make_shared<por::EclProgram>(por::EclProgram::decode(bytes, "door", game));
+        std::shared_ptr<const rules::CharacterRules> creation =
+            original::character_rules(original::default_aging, game);
+        auto party = std::make_shared<CampaignParty>(
+            original::rules_module(load_original_content(folder, game)), creation);
+        auto veteran = [&](std::string name, int strength)
+        {
+            auto sheet = original_character(game, "fighter", "neutral", 71);
+            sheet.name = std::move(name);
+            sheet.scores[rules::Ability::strength] = sheet.base[rules::Ability::strength] =
+                strength;
+            // Use a saved veteran's actual first ability field. Transferring a
+            // newly imported PC through the creation screen caps it at 18.
+            auto draft = *creation->imported_draft(sheet, 10000);
+            auto &record = draft.rules_data;
+            const auto first = record.find(' ') + 1;
+            record.replace(first, record.find(' ', first) - first, std::to_string(strength));
+            return party->add_pc(Character(*creation, draft, {}));
+        };
+        veteran("First", 12);
+        por::RolfTourSession site(map, event, {}, address, {}, data);
+        site.campaign_party(party);
+        settle_event(site);
+        test::TourAccess::enter_indoor_map(site, district);
+        test::TourAccess::place(site, pose);
+        auto *current = &site;
+        const auto prompt = [&]
+        {
+            check(current->explore(por::ExplorationCommand::forward),
+                  "The party tries the shipped door in " + std::string(game_title(game)));
+            settle_event(*current);
+            return current->snapshot().choices;
+        };
+        const auto choose = [&](std::string_view label)
+        {
+            const auto &choices = current->snapshot().choices;
+            const auto found = std::ranges::find(choices, label);
+            check(found != choices.end(), std::string(game_title(game)) + " door offers " +
+                                              std::string(label) + " " +
+                                              current->snapshot().dialogue);
+            current->choose(current->snapshot().continue_ticket, found - choices.begin());
+            settle_event(*current);
+        };
+        prompt();
+        choose("Bash");
+        const auto after_failure = prompt();
+        check(std::ranges::find(after_failure, "Bash") == after_failure.end(),
+              "Weak member closes Bash until movement");
+        choose("Exit");
+        const por::PartyPose nearby{0, 0, D::east};
+        // A successful step anywhere resets the native door options.
+        bool moved = false;
+        for (unsigned y = 0; y < map.height && !moved; ++y)
+            for (unsigned x = 0; x < map.width && !moved; ++x)
+                if (map.at(x, y).doors[por::index(nearby.facing)] == 1)
+                {
+                    test::TourAccess::place(site, {x, y, nearby.facing});
+                    site.explore(por::ExplorationCommand::forward);
+                    settle_event(site);
+                    moved = site.snapshot().pose.x != x;
+                }
+        check(moved, "A step resets Bash");
+        test::TourAccess::place(site, pose);
+        veteran("Second", 25);
+        prompt();
+        choose("Bash");
+        check(site.snapshot().door_opened && site.snapshot().pose != pose &&
+                  site.snapshot().door_checks.size() >= 2,
+              "The later strong member opens both faces in " + std::string(game_title(game)));
+        const auto race = krynn_game(game) ? "krynn_human" : "human";
+        member_with(*party, creation, "thief", "Locksmith", race);
+        CharacterCreator creator(creation, 29);
+        creator.select(CreationField::race, race);
+        creator.select(CreationField::character_class, "magic_user");
+        creator.name("Opener");
+        test::walk_original_creation(creator);
+        const auto mage = party->add_pc(creator.create_character());
+        auto checkpoint = party->checkpoint();
+        auto &reader = *std::ranges::find(checkpoint.roster, mage, &PartyMember::id);
+        auto previous = *original::Combatant::decode(
+            party->rule_module().character_profile(reader.character.sheet(), {}).data);
+        previous.spells = {31};
+        reader.vitals.resources = previous.encode();
+        party->restore(std::move(checkpoint));
+        por::RolfTourSession locked(map, event, {}, address, {}, data);
+        locked.campaign_party(party);
+        settle_event(locked);
+        current = &locked;
+        test::TourAccess::enter_indoor_map(locked, district);
+        test::TourAccess::place(locked, pose);
+        prompt();
+        choose("Pick");
+        const auto options = prompt();
+        check(std::ranges::find(options, "Pick") == options.end(),
+              "Wizard lock suppresses Pick after one try");
+        choose("Knock");
+        check(locked.snapshot().pose != pose && !party->can_try_door(DoorMethod::knock),
+              "One Knock spends one memorized spell and passes the door");
+        test::TourAccess::place(locked, pose);
+        prompt();
+        choose("Exit");
+        check(locked.snapshot().pose == pose, "Knock leaves the wizard lock in place");
     }
 }
 
@@ -5595,7 +5739,8 @@ int main()
         treasures_characters_start_equipped();
         treasures_characters_start_with_their_experience();
         treasures_magic_users_choose_their_spells();
-        pool_wizard_locks_bash_on_the_barred_column();
+        wizard_locks_bash_on_the_barred_column();
+        shipped_wizard_locks_follow_the_native_party_order();
         pool_wizard_locks_open_to_great_strength();
         scripts_read_each_thief_skill();
         scripts_read_the_save_and_movement_and_stone();
