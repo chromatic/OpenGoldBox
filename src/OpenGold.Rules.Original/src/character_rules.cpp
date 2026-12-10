@@ -616,9 +616,8 @@ std::string title_case(std::string_view name)
     return Profession::fighter;
 }
 
-[[nodiscard]] rules::AbilityArray<int> record_scores(const por::CharacterRecord &record)
+[[nodiscard]] rules::AbilityArray<int> record_scores(const por::AbilityScores &a)
 {
-    const auto &a = record.current_abilities;
     return {a.strength, a.dexterity, a.constitution, a.intelligence, a.wisdom, a.charisma};
 }
 
@@ -718,13 +717,7 @@ class OriginalCharacterRules final : public rules::CharacterRules
         return draft;
     }
 
-    // A character brought from the game before (Curse's ConvertPoolRadPlayer):
-    // its scores kept within this game's limits for its race and gender, its
-    // levels, Hit Points, age, experience and drained levels, and the
-    // magic-user spells it learned but Animate Dead; it starts with this
-    // game's platinum (Curse's 300). Pools of Darkness's LoadChar takes a
-    // Secret character's record nearly whole, its rolled Hit Points too, but
-    // not the levels a drain took, which its record has no place for.
+    // Rebuild a transferred sheet from the fields its destination's DOS LoadChar copied.
     [[nodiscard]] std::optional<CharacterDraft> imported_draft(const CharacterSheet &from,
                                                                unsigned experience) const override
     {
@@ -736,19 +729,42 @@ class OriginalCharacterRules final : public rules::CharacterRules
         const auto race = static_cast<Race>(o.race);
         const auto gender = from.gender == "Female" ? Gender::female : Gender::male;
         const auto limits = ability_limits(race, gender, game_);
+        const auto earlier = game_of(from.identity);
+        const bool from_pool = earlier == GoldBoxGame::pool_of_radiance &&
+                               game_ == GoldBoxGame::curse_of_the_azure_bonds;
+        const bool from_curse = earlier == GoldBoxGame::curse_of_the_azure_bonds &&
+                                game_ == GoldBoxGame::secret_of_the_silver_blades;
+        const bool copies_scores = from_curse ||
+                                   (earlier == GoldBoxGame::secret_of_the_silver_blades &&
+                                    game_ == GoldBoxGame::pools_of_darkness) ||
+                                   (earlier == GoldBoxGame::gateway_to_the_savage_frontier &&
+                                    game_ == GoldBoxGame::treasures_of_the_savage_frontier);
         Imported in;
-        for (const auto ability : rules::all_abilities)
+        if (copies_scores)
         {
-            in.scores[ability] = (game_ == GoldBoxGame::death_knights_of_krynn ||
-                                  game_ == GoldBoxGame::dark_queen_of_krynn)
-                                     ? from.scores[ability]
-                                     : std::clamp(from.scores[ability], limits.minimum[ability],
-                                                  limits.maximum[ability]);
+            in.scores = from.base;
+            if (from_curse)
+            {
+                in.scores[Ability::strength] =
+                    std::min(in.scores[Ability::strength], limits.maximum[Ability::strength]);
+            }
+            in.exceptional_strength = o.exceptional_strength;
         }
-        in.exceptional_strength =
-            in.scores[Ability::strength] == 18
-                ? std::min(o.exceptional_strength, limits.exceptional_strength_maximum)
-                : 0;
+        else
+        {
+            for (const auto ability : rules::all_abilities)
+            {
+                in.scores[ability] = (game_ == GoldBoxGame::death_knights_of_krynn ||
+                                      game_ == GoldBoxGame::dark_queen_of_krynn)
+                                         ? from.scores[ability]
+                                         : std::clamp(from.scores[ability], limits.minimum[ability],
+                                                      limits.maximum[ability]);
+            }
+            in.exceptional_strength =
+                in.scores[Ability::strength] == 18
+                    ? std::min(o.exceptional_strength, limits.exceptional_strength_maximum)
+                    : 0;
+        }
         in.levels = o.class_levels;
         in.earlier_levels = o.earlier_class_levels;
         in.level_at_class_change = o.level_at_class_change;
@@ -789,11 +805,8 @@ class OriginalCharacterRules final : public rules::CharacterRules
         in.deity = o.deity;
         in.robe = o.robe_order;
         in.knight = o.knight_order;
-        if (in.deity || in.robe || in.knight)
-        {
-            in.rolled_hit_points = o.rolled_hit_points;
-        }
-        if (darkness || game_ == GoldBoxGame::death_knights_of_krynn ||
+        if (from_pool || copies_scores || in.deity || in.robe || in.knight || darkness ||
+            game_ == GoldBoxGame::death_knights_of_krynn ||
             game_ == GoldBoxGame::dark_queen_of_krynn)
         {
             in.rolled_hit_points = o.rolled_hit_points;
@@ -835,6 +848,16 @@ class OriginalCharacterRules final : public rules::CharacterRules
         constexpr int animate_dead = 36;
         for (const int previous_number : o.known_spells)
         {
+            if (from_curse)
+            {
+                // Secret copies these native Curse spellbook entries in ConvertPoolRecord.
+                const int n = native_spell(previous_number, earlier);
+                if (!((n >= 1 && n <= 35) || (n >= 37 && n <= 55) || (n >= 57 && n <= 62) ||
+                      (n >= 64 && n <= 89) || (n >= 91 && n <= 95) || n == 97 || n == 99))
+                {
+                    continue;
+                }
+            }
             const int number = game_ == GoldBoxGame::dark_queen_of_krynn
                                    ? dark_queen_import_spell(previous_number)
                                    : previous_number;
@@ -1143,7 +1166,7 @@ class OriginalCharacterRules final : public rules::CharacterRules
         }
         if (const auto record = record_of(draft, game_))
         {
-            return record_scores(*record)[ability];
+            return record_scores(record->current_abilities)[ability];
         }
         if (const auto imported = imported_of(draft))
         {
@@ -1483,9 +1506,7 @@ class OriginalCharacterRules final : public rules::CharacterRules
                                : platinum();
         numbers.drained_levels = from.drained_levels;
         numbers.drained_hit_points = from.drained_hit_points;
-        // Its Hit Points less a level's Constitution bonus, as Curse's
-        // ConvertPoolRadPlayer reckons them, or those it rolled where the
-        // game kept them.
+        // Version 1 imported drafts lack the original rolled HP. Keep their historical fallback.
         numbers.rolled_hit_points =
             from.rolled_hit_points
                 ? *from.rolled_hit_points
@@ -1534,7 +1555,7 @@ class OriginalCharacterRules final : public rules::CharacterRules
     [[nodiscard]] CharacterSheet record_sheet(const CharacterDraft &draft,
                                               const por::CharacterRecord &record) const
     {
-        const auto ability = record_scores(record);
+        const auto ability = record_scores(record.current_abilities);
         const auto levels = record_levels(record);
         const auto race = find_id(races, draft.race).value_or(Race::human);
         const auto profession = record_profession(record);
@@ -1547,7 +1568,7 @@ class OriginalCharacterRules final : public rules::CharacterRules
         sheet.gender = draft.gender == "female" ? "Female" : "Male";
         sheet.character_class = std::string(named(professions, profession).label);
         sheet.alignment = std::string(named(alignments, alignment).label);
-        sheet.base = ability;
+        sheet.base = record_scores(record.abilities);
         sheet.scores = ability;
         sheet.level = std::max(1, *std::max_element(levels.begin(), levels.end()));
         sheet.hit_points = std::max<int>(record.max_hit_points, 1);

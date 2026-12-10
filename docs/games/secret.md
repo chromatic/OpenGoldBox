@@ -219,7 +219,10 @@ Bonds*"; the Quick Reference Card has the player remove them from their
 
 Secret's DOS `saveload.pas`, `LoadChar` and `ConvertPoolRecord`, determine
 what arrives. The converter copies the character's identity, levels, age,
-experience and selected spells into a cleared record. It leaves the money
+experience, rolled Hit Points and selected spells into a cleared record. It copies the
+permanent ability scores and caps base Strength at the destination race and gender maximum.
+The mage’s Bestow Curse (Curse spell 100) leaves the spellbook on transfer.
+The cleric’s Bestow Curse (44) remains available. It leaves the money
 fields empty. The item file is read only when adding a character saved by
 Secret itself. OpenGoldBox's *Add from Curse* therefore leaves the earlier
 character's pack, readied equipment and money in Curse.
