@@ -24,6 +24,10 @@ constexpr int cure_light_wounds = 3, cure_serious_wounds = 158, cure_critical_wo
               magic_user_remove_curse = 189, neutralize_poison = 167, enlarge = 12, reduce = 13,
               strength_spell = 35, slow_poison = 26, resurrection = 305, druid_cure_disease = 306,
               druid_neutralize_poison = 307, restoration = 302, stone_to_flesh = 313;
+// The native cure shared by prepared spells cast in camp or battle.
+[[nodiscard]] int roll_wound_cure(int number, GoldBoxGame game, int caster_deity,
+                                  RandomState &random);
+
 // The spells a member may cast in camp: the cures, Curse's Raise Dead and
 // Neutralize Poison, Secret's Heal and Barkskin, which its table casts as
 // Heal, Slow Poison, the Strength spells, whose effects last into the next

@@ -3654,19 +3654,10 @@ void check_camp_target(const CharacterSheet &target, const VitalState &target_st
 
 // A cure cast in camp on its target (magic.pas, its spells): see
 // OriginalModule::camp_actions.
-void cure_in_camp(const CharacterSheet &target, VitalState &target_state, int number, int level,
-                  RandomState &random_state)
+void cure_in_camp(const CharacterSheet &caster, const CharacterSheet &target,
+                  VitalState &target_state, int number, int level, RandomState &random_state)
 {
     const auto game = game_of(target.identity);
-    const auto roll_8s = [&](int dice)
-    {
-        int total = 0;
-        for (int die = 0; die < dice; ++die)
-        {
-            total += roll_die(random_state, 8);
-        }
-        return total;
-    };
     switch (number)
     {
     case raise_dead:
@@ -3747,10 +3738,7 @@ void cure_in_camp(const CharacterSheet &target, VitalState &target_state, int nu
     default:
         break;
     }
-    const bool one_die = number == cure_light_wounds || number == druid_cure_light_wounds;
-    const int healed = one_die                         ? roll_8s(1)
-                       : number == cure_serious_wounds ? roll_8s(2) + 1
-                                                       : roll_8s(3) + 3;
+    const int healed = roll_wound_cure(number, game, original_numbers(caster).deity, random_state);
     target_state.hit_points = std::min(target_state.hit_points + healed, target.hit_points);
 }
 
@@ -3788,7 +3776,7 @@ void cast_on_one(const CharacterSheet &user, VitalState &user_state, const Chara
     }
     if (listed(camp_spells, number) || number == pool_restoration)
     {
-        cure_in_camp(target, target_state, number, level, random_state);
+        cure_in_camp(user, target, target_state, number, level, random_state);
     }
 }
 

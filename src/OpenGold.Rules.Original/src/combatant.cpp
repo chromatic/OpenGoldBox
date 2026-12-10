@@ -2236,6 +2236,7 @@ constexpr std::string_view native_fight_record_format = "FIGHTRECORD2";
 // A record that changed class also keeps its earlier levels and its level
 // at the change.
 constexpr std::string_view dual_class_fight_record_format = "FIGHTRECORD3";
+constexpr std::string_view krynn_dual_fight_record_format = "FIGHTRECORD4";
 
 bool changed_class(const por::CharacterRecord &r)
 {
@@ -2273,12 +2274,13 @@ std::string encode_fight_record(const por::CharacterRecord &r)
     {
         add(coins);
     }
-    const bool native = r.game == GoldBoxGame::dark_queen_of_krynn;
+    // Earlier Krynn profiles also carry the caster's patron into and across a fight.
+    const bool native = krynn_game(r.game);
     if (native)
     {
         add(r.deity, r.knight_order, r.robe_order);
     }
-    const bool dual = !native && changed_class(r);
+    const bool dual = r.game != GoldBoxGame::dark_queen_of_krynn && changed_class(r);
     if (dual)
     {
         const auto &e = r.levels_before_class_change;
@@ -2290,9 +2292,10 @@ std::string encode_fight_record(const por::CharacterRecord &r)
     {
         add(static_cast<unsigned char>(c));
     }
-    std::string text(native ? native_fight_record_format
-                     : dual ? dual_class_fight_record_format
-                            : fight_record_format);
+    std::string text(native && dual ? krynn_dual_fight_record_format
+                     : native       ? native_fight_record_format
+                     : dual         ? dual_class_fight_record_format
+                                    : fight_record_format);
     for (const int number : numbers)
     {
         text += ' ' + std::to_string(number);
@@ -2302,8 +2305,9 @@ std::string encode_fight_record(const por::CharacterRecord &r)
 
 std::optional<por::CharacterRecord> decode_fight_record(std::string_view data)
 {
-    const bool native = data.starts_with(native_fight_record_format);
-    const bool dual = data.starts_with(dual_class_fight_record_format);
+    const bool krynn_dual = data.starts_with(krynn_dual_fight_record_format);
+    const bool native = krynn_dual || data.starts_with(native_fight_record_format);
+    const bool dual = krynn_dual || data.starts_with(dual_class_fight_record_format);
     if (!native && !dual && !data.starts_with(fight_record_format))
     {
         return std::nullopt;
@@ -2374,8 +2378,7 @@ std::optional<por::CharacterRecord> decode_fight_record(std::string_view data)
         {
             take(*order);
         }
-        if (r.game != GoldBoxGame::dark_queen_of_krynn || r.deity > 7 || r.knight_order > 3 ||
-            r.robe_order > 3)
+        if (!krynn_game(r.game) || r.deity > 7 || r.knight_order > 3 || r.robe_order > 3)
         {
             return std::nullopt;
         }

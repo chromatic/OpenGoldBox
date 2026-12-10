@@ -1,4 +1,5 @@
 #include "combat_session_impl.h"
+#include "camp_magic.h"
 
 // A fight under the original rules, as Pool of Radiance's combat units play it
 // (docs/ORIGINAL-RULES.md, "Combat"): melee and missiles.
@@ -2360,7 +2361,9 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
             {
                 continue;
             }
-            f.hit_points = std::min(f.hit_points + roll(8), f.numbers.max_hit_points);
+            const auto healed = roll_wound_cure(number, game_of(identity_),
+                                                caster.record ? caster.record->deity : 0, random_);
+            f.hit_points = std::min(f.hit_points + healed, f.numbers.max_hit_points);
             if (f.condition == Condition::dying)
             {
                 f.condition = Condition::unconscious;
@@ -2831,9 +2834,14 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
     {
         // Curse's cures (ovr023): Cure Serious Wounds 2d8+1, Cure Critical
         // Wounds 3d8+3, a healing power 2d4+2.
-        const int healed = number == 158   ? roll_dice(2, 8) + 1
-                           : number == 171 ? roll_dice(3, 8) + 3
-                                           : roll_dice(2, 4) + 2;
+        const int healed = number == 199
+                               ? roll_dice(2, 4) + 2
+                               : roll_wound_cure(number, game_of(identity_),
+                                                 caster.record ? caster.record->deity : 0, random_);
+        if (!healed)
+        {
+            break;
+        }
         for (const auto id : targets)
         {
             auto &f = *find(id);

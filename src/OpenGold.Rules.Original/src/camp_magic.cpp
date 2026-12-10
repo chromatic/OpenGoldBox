@@ -16,6 +16,29 @@ namespace opengold::original
 
 using namespace rules;
 
+int roll_wound_cure(int number, GoldBoxGame game, int caster_deity, RandomState &random)
+{
+    if (number == cure_critical_wounds && game == GoldBoxGame::champions_of_krynn)
+    {
+        return 0; // Champions' SpellCureCriticalWounds has an empty body.
+    }
+    const bool serious = number == cure_serious_wounds;
+    const bool critical = number == cure_critical_wounds;
+    const int dice = critical ? 3 : serious ? 2 : 1;
+    int healed = critical ? 3 : serious ? 1 : 0;
+    // Both Pascal games' magic.pas and Dark Queen's spellfx.c roll Mishakal's
+    // d8 before the normal dice. The cleric's god belongs to the caster.
+    if (krynn_game(game) && caster_deity == 4 && number != druid_cure_light_wounds)
+    {
+        healed += roll_die(random, 8);
+    }
+    for (int die = 0; die < dice; ++die)
+    {
+        healed += roll_die(random, 8);
+    }
+    return healed;
+}
+
 // Disease as its cures take it away (temple.pas, cureDiseaseEffects): the
 // helplessness it brings, disease and its losses of Strength and Hit Points,
 // and in Pool of Radiance rot and mummy rot.
