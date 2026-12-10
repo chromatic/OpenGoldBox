@@ -569,7 +569,7 @@ int paced(const Fighter &f, int rate);
 int caster_level(const Fighter &caster, const Spell &spell, GoldBoxGame game);
 int spell_range(const Spell &spell, int level);
 int doubled_distance(Cell a, Cell b);
-[[nodiscard]] bool can_target(const Fighter &attacker, const Fighter &target);
+[[nodiscard]] bool can_target(const Fighter &attacker, const Fighter &target, GoldBoxGame game);
 [[nodiscard]] std::vector<EntityId> krynn_target_order(const rules::Battlefield &board,
                                                        std::span<const Fighter> fighters,
                                                        const Fighter &actor, int range, bool sight);
@@ -1098,6 +1098,10 @@ class Session final : public rules::CombatSession
     void end_actions(Fighter &fighter);
     void note_attack(const Fighter &attacker, Fighter &defender);
     void make_attack(Fighter &attacker, Fighter &defender, bool from_behind);
+    [[nodiscard]] bool can_target(const Fighter &attacker, const Fighter &target) const
+    {
+        return detail::can_target(attacker, target, game_of(identity_));
+    }
     [[nodiscard]] std::optional<std::string> attack_verb(const Fighter &attacker,
                                                          const Fighter &target) const;
     [[nodiscard]] bool enemy_next_to(const Fighter &f) const;

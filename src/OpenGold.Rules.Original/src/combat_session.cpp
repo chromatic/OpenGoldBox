@@ -6508,7 +6508,7 @@ void Session::stand_up(Fighter &f, int hit_points, std::string_view message)
 // an invisible one unless it sees the invisible, not a blinking one before it
 // has acted this round, and nothing that holds up a mirror or holy symbol to a
 // gazing monster.
-bool can_target(const Fighter &attacker, const Fighter &target)
+bool can_target(const Fighter &attacker, const Fighter &target, GoldBoxGame game)
 {
     if (target.has(effect::invisible) && !attacker.has(effect::see_invisible))
     {
@@ -6525,7 +6525,6 @@ bool can_target(const Fighter &attacker, const Fighter &target)
     }
     // Invisibility to animals: an animal that cannot see the invisible
     // cannot single it out (Curse, AffectInvisToAnimals).
-    const auto game = game_of(identity_);
     if (animal_invisibility_penalty(attacker, target, game) &&
         (game == GoldBoxGame::secret_of_the_silver_blades ||
          ((game == GoldBoxGame::curse_of_the_azure_bonds ||
