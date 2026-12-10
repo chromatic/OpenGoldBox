@@ -585,9 +585,9 @@ Missile missile_of(const por::CharacterRecord &record, std::span<const CarriedIt
             shot = readied_quarrels(carried, ammunition);
         }
     }
-    m.needs_no_ammunition =
-        (record.game == GoldBoxGame::dark_queen_of_krynn && !m.thrown) ||
-        (!shot && type.properties == (bit::dexterity_missile | bit::fires_ammunition));
+    m.needs_no_ammunition = type.properties == (bit::dexterity_missile | bit::fires_ammunition) ||
+                            (record.game == GoldBoxGame::dark_queen_of_krynn &&
+                             type.properties == (bit::strength_bonus | bit::fires_ammunition));
     m.loaded = shot || m.needs_no_ammunition;
     m.quantity = shot ? shot->item.stack_size : 0;
     if (m.thrown)

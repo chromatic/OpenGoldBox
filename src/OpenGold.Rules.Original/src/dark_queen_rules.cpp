@@ -117,15 +117,14 @@ std::vector<StartingItem> dark_queen_starting_items(Race race, Profession profes
     for (std::size_t slot = 0; slot < 5; ++slot)
     {
         const auto number = static_cast<unsigned>(data::start_items.at(first + slot));
-        // Native arrows/quarrels are omitted; the forty darts remain physical
-        // thrown weapons. These are item definition IDs, not item types.
-        if (!number || number == 80 || number == 91)
+        if (!number)
         {
             continue;
         }
         const bool readied =
             number != 82 && number != 83 && number != 84 && number != 86 && number != 93;
-        items.push_back({number, number == 86 ? std::optional<int>{40} : std::nullopt, readied});
+        const bool forty = number == 80 || number == 86 || number == 91;
+        items.push_back({number, forty ? std::optional<int>{40} : std::nullopt, readied});
     }
     return items;
 }

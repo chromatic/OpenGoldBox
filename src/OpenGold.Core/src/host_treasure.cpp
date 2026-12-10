@@ -280,7 +280,9 @@ PendingLoot RolfTourSession::encounter_loot(unsigned area, std::vector<unsigned>
         {
             // There is no ammunition: a monster's arrows are not left behind,
             // nor a Gateway giant's boulders.
-            if (item && !opengold::original_item::is_ammunition(game(), item->stored.type) &&
+            if (item &&
+                (game() == GoldBoxGame::dark_queen_of_krynn ||
+                 !opengold::original_item::is_ammunition(game(), item->stored.type)) &&
                 !opengold::original_item::never_left_as_loot(game(), item->stored.type))
             {
                 loot.items.push_back(std::move(*item));
@@ -342,8 +344,8 @@ void RolfTourSession::stage_treasure(const EclRequest &request)
         }
         for (auto item : found->second)
         {
-            // There is no ammunition, so a list's arrows and quarrels are not found.
-            if (opengold::original_item::is_ammunition(game(), item.stored.type))
+            if (game() != GoldBoxGame::dark_queen_of_krynn &&
+                opengold::original_item::is_ammunition(game(), item.stored.type))
             {
                 continue;
             }

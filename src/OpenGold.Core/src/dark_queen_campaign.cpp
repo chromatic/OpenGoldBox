@@ -241,8 +241,7 @@ RolfTourSession load_dark_queen_campaign(const std::filesystem::path &folder)
                 continue;
             }
             const auto item = root->item_definitions.find(number);
-            if (item != root->item_definitions.end() && item->second.stored.type != 30 &&
-                item->second.stored.type != 12 && item->second.stored.type != 74)
+            if (item != root->item_definitions.end())
             {
                 goods.push_back(static_cast<std::uint8_t>(number));
             }
