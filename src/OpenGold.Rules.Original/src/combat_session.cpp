@@ -715,7 +715,8 @@ void Session::make_attack(Fighter &attacker, Fighter &defender, bool from_behind
         ground_attack(attacker, defender);
         return;
     }
-    const int turns_while_below = curse_engine() ? 2 : 3;
+    const bool later_backstab = treasures() || kit() || native_weighs_spells();
+    const int turns_while_below = curse_engine() || later_backstab ? 2 : 3;
     if (defender.flank_count < turns_while_below && !from_behind)
     {
         defender.direction = direction_toward(defender.cell, attacker.cell);
@@ -734,7 +735,7 @@ void Session::make_attack(Fighter &attacker, Fighter &defender, bool from_behind
     {
         stabbable = one_square;
     }
-    else if (secret_engine())
+    else if (secret_engine() || later_backstab)
     {
         stabbable = one_square && adjacent(attacker, defender);
     }
@@ -760,7 +761,8 @@ void Session::make_attack(Fighter &attacker, Fighter &defender, bool from_behind
                             : defender.numbers.rear_armor_class;
     // Secret, Curse and Gateway take 4 from the Armor Class from behind for a
     // backstab (RollAttacks).
-    const int backstab_armor_class = rear + (secret_engine() || curse_engine() ? 4 : 2);
+    const int backstab_armor_class =
+        rear + (secret_engine() || curse_engine() || later_backstab ? 4 : 2);
     const int armor_class = (backstab ? backstab_armor_class
                              : behind ? rear
                              : coughs ? rear
@@ -841,16 +843,20 @@ void Session::make_attack(Fighter &attacker, Fighter &defender, bool from_behind
             // BACKSTAB-1). Secret multiplies after the effects on the blow, so
             // the multiple covers a ranger's bonus too; Pools of Darkness by 5
             // at most.
-            const int backstab_multiple = (attacker.numbers.thief_level - 1) / 4 + 2;
-            if (backstab && !secret_engine())
+            const int backstab_multiple =
+                native_weighs_spells() && attacker.numbers.thief_level == 0
+                    ? 5
+                    : (attacker.numbers.thief_level - 1) / 4 + 2;
+            if (backstab && !secret_engine() && !later_backstab)
             {
                 damage *= backstab_multiple;
             }
             damage = weapon_damage_defenses(attacker, defender, damage, phase, primary_attacks,
                                             primary_hits);
-            if (backstab && secret_engine())
+            if (backstab && (secret_engine() || later_backstab))
             {
-                damage *= darkness() ? std::min(backstab_multiple, 5) : backstab_multiple;
+                damage *= darkness() || later_backstab ? std::min(backstab_multiple, 5)
+                                                       : backstab_multiple;
             }
             log({"{attacker} hits {name} for {damage}.",
                  {{"attacker", attacker.name},

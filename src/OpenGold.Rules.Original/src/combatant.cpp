@@ -879,14 +879,16 @@ std::optional<Effect> granted_effect(const CarriedItem &carried, GoldBoxGame gam
 // A thief backstabs with no weapon, a club or a dagger (item types 3 and 4)
 // or a broad, long or short sword (17 to 19) in any armor (cbtacts.pas,
 // IsBackstab, in Secret's reconstruction); in Pools of Darkness also with an
-// item of type 63 or 67 (its IsBackstab).
+// item of type 63 or 67, as in Treasures, Dark Queen and UA. UA also allows 13.
 bool secret_backstab_weapon(const CarriedItem *weapon, GoldBoxGame game)
 {
     const int type = weapon ? weapon->item.type : 0;
-    const bool darkness_type = game == GoldBoxGame::pools_of_darkness && (type == 63 || type == 67);
+    const bool late_type = (vga_engine(game) || game == GoldBoxGame::unlimited_adventures) &&
+                           (type == 63 || type == 67);
+    const bool kit_type = game == GoldBoxGame::unlimited_adventures && type == 13;
     const bool hoopak = krynn_game(game) && type == 67;
-    return !weapon || hoopak || type == 3 || type == 4 || (type >= 17 && type <= 19) ||
-           darkness_type;
+    return !weapon || hoopak || type == 3 || type == 4 || (type >= 17 && type <= 19) || late_type ||
+           kit_type;
 }
 
 } // namespace
@@ -1464,7 +1466,7 @@ Combatant combatant_from_record(const por::CharacterRecord &record,
     // Secret does (its reconstruction's cbtacts.pas, effhndlr.pas and magic.pas).
     const bool secret = record.game == GoldBoxGame::secret_of_the_silver_blades ||
                         record.game == GoldBoxGame::pools_of_darkness || krynn_game(record.game);
-    if (secret)
+    if (secret || kit || record.game == GoldBoxGame::treasures_of_the_savage_frontier)
     {
         c.backstabs = l.thief > 0 && secret_backstab_weapon(weapon, record.game);
     }
@@ -1560,6 +1562,11 @@ Combatant combatant_from_record(const por::CharacterRecord &record,
             c.effects.push_back(*granted);
         }
     }
+    // Dark Queen's behind_target also admits its raw effect 190 without thief levels.
+    if (record.game == GoldBoxGame::dark_queen_of_krynn && !c.thief_level &&
+        std::ranges::find(c.effects, canonical_effect(190, record.game), &Effect::code) !=
+            c.effects.end())
+        c.backstabs = secret_backstab_weapon(weapon, record.game);
     return c;
 }
 
