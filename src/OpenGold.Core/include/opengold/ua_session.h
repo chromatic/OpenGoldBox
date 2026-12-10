@@ -650,6 +650,9 @@ class UaSession final : public ExplorationSession
     std::vector<unsigned> shop_stock_;
     // Platinum given to temples toward a tithe's goal, kept for the game.
     std::uint32_t donated_{};
+    // A successful tithe's child is dispatched when the current visit ends.
+    unsigned temple_child_on_leave_{};
+
     // The vault's platinum, gems and jewelry, and the items left in it (50
     // at most), kept for the game.
     std::array<std::uint32_t, 3> vault_{};

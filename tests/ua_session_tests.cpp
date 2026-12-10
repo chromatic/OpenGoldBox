@@ -416,7 +416,7 @@ std::filesystem::path build_test_design(const std::filesystem::path &kit,
     // 5: a temple of level 7 at rate 10 taking donations (08h); a tithe of
     // 100 platinum runs 6.
     town.event(5, {9, 0, 0, 0, 7, 10, 0, 8, 100, 0, 0, 0, 6}, {{4, 1}});
-    town.event(6, {2, 0, 0, 0, 0, 0, 0, 0, low(blessing), high(blessing)});
+    town.event(6, {34, 0, 0, 0, 0, 0, 0, 0x08, 13, 7, low(blessing), high(blessing)});
     // 7: a vault; 8: an inn.
     town.event(7, {24}, {{5, 1}});
     town.event(8, {29}, {{6, 1}});
@@ -1948,10 +1948,37 @@ void the_town_serves_the_party(const std::filesystem::path &kit)
     const auto carried = pieces();
     visit(3, 1, {"Buy"});
     check(pieces() > carried && player.heard("FIGHTER 1 buys"), "The shop sells an item");
-    visit(4, 1, {"Donate"}, {"100"});
-    check(player.heard("Thank you for your generous donation.") &&
-              player.heard("THE PRIESTS BLESS YOU."),
-          "A tithe of 100 platinum runs the temple's event");
+    {
+        const auto healthy = party->checkpoint();
+        auto wounded = healthy;
+        const auto maximum = party->member(first).character.sheet().hit_points;
+        wounded.roster.front().vitals.hit_points = maximum - 1;
+        party->restore(std::move(wounded));
+        party->set_wealth({0, 0, 0, 0, 150, 0, 0});
+        visit(4, 1, {"Donate", "Heal", "Cure Light Wounds / 20 platinum", "FIGHTER 1", "Yes", "Leave"},
+              {"100"});
+        check(player.heard("Thank you for your generous donation.") &&
+                  player.heard("FIGHTER 1 is cured.") && player.heard("THE PRIESTS BLESS YOU.") &&
+                  party->purse_gold() == 300 && party->member(first).vitals.hit_points == maximum &&
+                  session.snapshot().pose.x == 7 && session.snapshot().pose.y == 13,
+              "A qualifying tithe leaves time to buy healing before the authored teleport");
+        visit(4, 1, {"Donate", "Leave"}, {"0"});
+        check(!player.heard("THE PRIESTS BLESS YOU.") && party->purse_gold() == 300,
+              "A canceled donation cannot retrigger the teleport");
+        visit(4, 1, {"Donate", "Leave"}, {"100"});
+        check(player.heard("Not enough money.") && !player.heard("THE PRIESTS BLESS YOU.") &&
+                  party->purse_gold() == 300, "An unaffordable donation earns no threshold credit");
+        party->set_wealth({0, 0, 0, 0, 100, 0, 0});
+        visit(4, 1, {"Donate", "Leave"}, {"99"});
+        check(!player.heard("THE PRIESTS BLESS YOU.") && party->purse_gold() == 10 &&
+                  session.snapshot().pose.x == 4 && session.snapshot().pose.y == 1,
+              "Leaving one platinum below the threshold retains the counter without teleporting");
+        visit(4, 1, {"Donate", "Donate", "Leave"}, {"1", "0"});
+        check(player.heard("THE PRIESTS BLESS YOU.") && party->purse_gold() == 0 &&
+                  session.snapshot().pose.x == 7 && session.snapshot().pose.y == 13,
+              "The next real donation completes the threshold; a later zero does not clear it");
+        party->restore(healthy);
+    }
     // The temple's Restoration (temple.c, restore_levels): its level 7
     // offers it, for 1,500 platinum at rate 10, and it gives the drained
     // level back.
