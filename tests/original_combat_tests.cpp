@@ -1827,6 +1827,36 @@ original::Combatant victim(int hit_points = 500)
     return c;
 }
 
+void dark_queen_yell_leaves_quick_a_choice_of_two_targets()
+{
+    bool hit_yeller = false, hit_companion = false;
+    for (unsigned seed = 1; seed <= 100 && !(hit_yeller && hit_companion); ++seed)
+    {
+        auto kender = victim(100);
+        kender.race = 5;
+        auto monster = victim(100);
+        monster.intelligence = 12;
+        monster.thac0 = 0;
+        auto fight = arrange({{"Kender", rules::Side::party, {2, 3}, kender},
+                              {"Companion", rules::Side::party, {4, 3}, victim(100)},
+                              {"Monster", rules::Side::opposition, {3, 3}, monster}},
+                             seed, {}, 100, GoldBoxGame::dark_queen_of_krynn);
+        auto &session = *fight.session;
+        until_turn_of(session, "Kender");
+        check(session.submit(order(session, "yell")), "The Dark Queen kender can Yell in combat");
+        const auto log = session.snapshot().log();
+        if (std::ranges::find(log, "Monster wants to kill Kender.") == log.end())
+            continue;
+        until_turn_of(session, "Monster");
+        check(session.submit(order(session, "quick")), "The taunted enemy can acquire a target on Quick");
+        const auto state = session.snapshot();
+        hit_yeller |= view_of(state, "Kender").hit_points < 100;
+        hit_companion |= view_of(state, "Companion").hit_points < 100;
+    }
+    check(hit_yeller && hit_companion,
+          "After it fails its save a Dark Queen monster can attack either adjacent opponent");
+}
+
 // The monster attacks the victim at each of its turns, the victim ending its
 // own, until the condition holds or 20 rounds pass.
 Fight attack_until(const original::Combatant &attacker, const original::Combatant &target,
@@ -11219,6 +11249,7 @@ int main()
 {
     try
     {
+        dark_queen_yell_leaves_quick_a_choice_of_two_targets();
         a_combatant_survives_its_encoding();
         a_melee_fight_resolves();
         a_saved_fight_goes_on_unchanged();

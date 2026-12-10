@@ -568,6 +568,11 @@ int paced(const Fighter &f, int rate);
 int caster_level(const Fighter &caster, const Spell &spell, GoldBoxGame game);
 int spell_range(const Spell &spell, int level);
 int doubled_distance(Cell a, Cell b);
+[[nodiscard]] bool can_target(const Fighter &attacker, const Fighter &target);
+[[nodiscard]] bool acquire_combat_target(const rules::Battlefield &board,
+                                         std::span<const Fighter> fighters, Fighter &actor,
+                                         int range, bool relaxed, bool force_new, GoldBoxGame game,
+                                         RandomState &random);
 bool can_aim_at_ground(const rules::Battlefield &board, Cell caster, Cell aim, int range);
 bool underwater_spell(int number);
 bool spell_built(int number);
@@ -1349,7 +1354,6 @@ class Session final : public rules::CombatSession
     void kender_yell(Fighter &f);
     [[nodiscard]] bool cell_free(const Fighter &f) const;
     void stand_up(Fighter &f, int hit_points, std::string_view message);
-    [[nodiscard]] bool can_target(const Fighter &attacker, const Fighter &target) const;
     [[nodiscard]] bool turned_aside(Fighter &defender);
     [[nodiscard]] int weapon_damage_defenses(Fighter &attacker, Fighter &defender, int damage,
                                              int phase, int primary_attacks, int &primary_hits);

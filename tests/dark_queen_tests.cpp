@@ -1,3 +1,4 @@
+#include "combat_session_impl.h"
 #include "dark_queen_progression.h"
 #include "dark_queen_rules.h"
 #include "opengold/dice.h"
@@ -56,6 +57,95 @@ Bytes packed(std::span<const std::uint8_t> raw)
         bytes.insert(bytes.end(), raw.begin() + at, raw.begin() + at + size);
     }
     return bytes;
+}
+
+// cbaction.c combat_target_pick, including the discarded index and both retry passes.
+void native_quick_target_picks_use_the_candidate_count()
+{
+    using namespace opengold;
+    using namespace original::detail;
+    const rules::Battlefield board{32, 8, std::vector<rules::Terrain>(256, rules::Terrain::open)};
+    const auto make = [](int count, int yeller)
+    {
+        std::vector<Fighter> fighters(static_cast<std::size_t>(count + 1));
+        fighters.front().id = 1;
+        fighters.front().side = rules::Side::opposition;
+        fighters.front().cell = {0, 0};
+        if (yeller)
+            fighters.front().numbers.effects.push_back({effect::kender_taunted, 0, yeller, false});
+        for (int i = 1; i <= count; ++i)
+        {
+            fighters[i].id = i + 1;
+            fighters[i].side = rules::Side::party;
+            fighters[i].cell = {i, 0};
+        }
+        return fighters;
+    };
+    // Last in the roster is the yeller. Swap with the first after sorting by distance.
+    for (const int count : {2, 19, 20, 21})
+    {
+        bool saw_first = false, saw_other = false;
+        for (unsigned seed = 1; seed <= 64; ++seed)
+        {
+            auto fighters = make(count, count + 1);
+            RandomState actual{seed}, expected{seed};
+            (void)roll_die(expected, count);
+            const int pick = count == 20 ? 1 : roll_die(expected, count);
+            const rules::EntityId id = pick == 1 ? count + 1 : pick == count ? 2 : 1 + pick;
+            check(acquire_combat_target(board, fighters, fighters.front(), 255, true, false, game,
+                                        actual) &&
+                      fighters.front().lock == id && actual.value == expected.value,
+                  "Dark Queen sorts and swaps its yeller, with its native count and random stream");
+            saw_first |= pick == 1;
+            saw_other |= pick != 1;
+            const auto held = actual;
+            check(acquire_combat_target(board, fighters, fighters.front(), 255, false, false, game,
+                                        actual) &&
+                      fighters.front().lock == id && actual.value == held.value,
+                  "An eligible existing lock consumes no rolls, even after a taunt");
+            if (count == 21 && pick != 1)
+            {
+                actual = {seed};
+                fighters.front().lock = 0;
+                fighters[id - 1].numbers.effects.push_back({effect::invisible});
+                check(
+                    acquire_combat_target(board, fighters, fighters.front(), 255, false, true, game,
+                                          actual) &&
+                        fighters.front().lock == static_cast<rules::EntityId>(count + 1) && actual.value == expected.value,
+                    "With 21 candidates, a failed first pick forces the yeller on the second attempt");
+            }
+        }
+        check(saw_first && (count == 20 ? !saw_other : saw_other),
+              "Only exactly twenty candidates force the first pick");
+    }
+    for (unsigned seed = 1; seed <= 16; ++seed)
+    {
+        auto fighters = make(2, 19);         // yeller is no longer present
+        std::swap(fighters[1], fighters[2]); // roster order differs from native distance order
+        RandomState actual{seed}, expected{seed};
+        (void)roll_die(expected, 2);
+        const auto id = static_cast<rules::EntityId>(roll_die(expected, 2) + 1);
+        check(acquire_combat_target(board, fighters, fighters.front(), 255, true, false, game,
+                                    actual) &&
+                  fighters.front().lock == id && actual.value == expected.value,
+              "An absent yeller leaves the native candidate ordering and random draws intact");
+        fighters = make(2, 3);
+        actual = {seed};
+        check(
+            acquire_combat_target(board, fighters, fighters.front(), 255, true, false,
+                                  GoldBoxGame::champions_of_krynn, actual) &&
+                fighters.front().lock == 3 && actual.value == seed,
+            "Champions starts with twenty tries and forces its first pick without a preliminary draw");
+    }
+    auto fighters = make(1, 2);
+    fighters[1].numbers.effects.push_back({effect::invisible});
+    RandomState actual{91}, expected{91};
+    for (int i = 0; i < 4; ++i)
+        (void)roll_die(expected, 1);
+    check(
+        acquire_combat_target(board, fighters, fighters.front(), 255, true, false, game, actual) &&
+            fighters.front().lock == 2 && actual.value == expected.value,
+        "A rejected candidate starts the second pass with a fresh count and preliminary draw");
 }
 
 // The save against paralysis, poison and death (herostat.c, recalc_saves):
@@ -2855,6 +2945,7 @@ int main()
         native_progression_and_spells_use_dark_queen_rules();
         cleric_creation_uses_one_die_per_roll();
         native_creation_limits_alignments_and_patrons();
+        native_quick_target_picks_use_the_candidate_count();
         native_constitution_raises_the_death_save();
         every_native_creation_choice_produces_a_live_profile();
         native_knight_petitions_apply_every_required_level_loss();

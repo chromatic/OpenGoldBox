@@ -76,14 +76,17 @@ void Session::ai_turn(Fighter &f, bool magic)
     }
 }
 
-// The enemies standing within a range, in sight or through walls.
-std::vector<EntityId> Session::enemies_within(const Fighter &f, int range, bool sight) const
+namespace
+{
+std::vector<EntityId> enemies_in_range(const rules::Battlefield &board,
+                                       std::span<const Fighter> fighters, const Fighter &f,
+                                       int range, bool sight)
 {
     std::vector<EntityId> found;
-    for (const auto &o : fighters_)
+    for (const auto &o : fighters)
     {
         if (o.side != f.side && o.able() && distance(f, o) <= range &&
-            (!sight || sees(board_, f, o)))
+            (!sight || sees(board, f, o)))
         {
             found.push_back(o.id);
         }
@@ -91,15 +94,89 @@ std::vector<EntityId> Session::enemies_within(const Fighter &f, int range, bool 
     return found;
 }
 
-// Locking onto an enemy (cbtacts.pas, AcquireTarget): a lock still on an
-// enemy that may be singled out stays; else up to 20 random picks among the
-// enemies in range and sight that may be singled out; else, unless a new
-// lock was forced, among those in range through walls, any of them when
-// relaxed.
+// plan_steps sorts every visible combatant before combat_targets_near filters the side.
+// Its direction tie rule is not a total ordering, so use the original pairwise swaps.
+std::vector<EntityId> dark_queen_target_order(const rules::Battlefield &board,
+                                              std::span<const Fighter> fighters,
+                                              const Fighter &actor, int range, bool sight)
+{
+    struct Step
+    {
+        EntityId id;
+        Side side;
+        int cost;
+        int direction;
+    };
+
+    std::vector<Step> steps;
+    const auto footprint = [](const Fighter &f)
+    {
+        auto cells = squares_of(f);
+        // combtab.c visits the 2x2 part of a large icon before its last column.
+        if (f.footprint.width == 3 && f.footprint.height == 2)
+            std::rotate(cells.begin() + 2, cells.begin() + 3, cells.begin() + 5);
+        return cells;
+    };
+    const auto origin = footprint(actor);
+    for (const auto &other : fighters)
+    {
+        if (!other.able())
+            continue;
+        int best = 256;
+        int direction{};
+        for (const auto to : footprint(other))
+        {
+            for (const auto from : origin)
+            {
+                const int cost = doubled_distance(from, to);
+                if (cost < best && cost / 2 <= range && (!sight || clear_line(board, from, to)))
+                {
+                    best = cost;
+                    direction = direction_toward(from, to);
+                }
+            }
+        }
+        if (best < 256)
+            steps.push_back({other.id, other.side, best, direction});
+    }
+    for (std::size_t i = 0; i < steps.size(); ++i)
+        for (auto j = i + 1; j < steps.size(); ++j)
+        {
+            const auto &a = steps[i];
+            const auto &b = steps[j];
+            if (b.cost < a.cost || (b.cost == a.cost && b.direction < a.direction &&
+                                    b.direction % 2 <= a.direction % 2))
+                std::swap(steps[i], steps[j]);
+        }
+    std::vector<EntityId> enemies;
+    for (const auto &step : steps)
+        if (step.side != actor.side)
+            enemies.push_back(step.id);
+    return enemies;
+}
+} // namespace
+
+std::vector<EntityId> Session::enemies_within(const Fighter &f, int range, bool sight) const
+{
+    return enemies_in_range(board_, fighters_, f, range, sight);
+}
+
 bool Session::acquire_target(Fighter &f, int range, bool relaxed, bool force_new)
 {
-    if (const auto *locked = find(f.lock);
-        locked && !force_new && locked->side != f.side && locked->able() && can_target(f, *locked))
+    return acquire_combat_target(board_, fighters_, f, range, relaxed, force_new,
+                                 game_of(identity_), random_);
+}
+
+// The EGA games allow twenty attempts per pass. Dark Queen's combat_target_pick
+// uses the actual candidate count, and only forces the yeller with 19 attempts left.
+bool acquire_combat_target(const rules::Battlefield &board, std::span<const Fighter> fighters,
+                           Fighter &f, int range, bool relaxed, bool force_new, GoldBoxGame game,
+                           RandomState &random)
+{
+    const bool dark_queen = game == GoldBoxGame::dark_queen_of_krynn;
+    if (const auto locked = std::ranges::find(fighters, f.lock, &Fighter::id);
+        locked != fighters.end() && !force_new && locked->side != f.side && locked->able() &&
+        can_target(f, *locked))
     {
         return true;
     }
@@ -107,24 +184,31 @@ bool Session::acquire_target(Fighter &f, int range, bool relaxed, bool force_new
     for (int pass = 1; pass <= 2; ++pass)
     {
         const bool through_walls = pass == 2 && !force_new;
-        auto candidates = enemies_within(f, range, !through_walls);
+        auto candidates = dark_queen
+                              ? dark_queen_target_order(board, fighters, f, range, !through_walls)
+                              : enemies_in_range(board, fighters, f, range, !through_walls);
         const auto *taunt = f.find_effect(effect::kender_taunted);
         const auto yeller = taunt ? static_cast<EntityId>(taunt->strength) : EntityId{};
         if (const auto target = std::ranges::find(candidates, yeller); target != candidates.end())
         {
             std::iter_swap(candidates.begin(), target);
         }
-        for (int tries = 0; tries < 20 && !candidates.empty(); ++tries)
+        if (candidates.empty())
+            continue;
+        const int count = static_cast<int>(candidates.size());
+        if (dark_queen)
+            (void)roll_die(random, count); // cbaction.c rolls once before entering the loop.
+        for (int tries = dark_queen ? count : 20; tries > 0; --tries)
         {
-            auto &pick = candidates[tries == 0 && yeller != 0 && candidates.front() == yeller
+            auto &pick = candidates[tries - 1 == 19 && yeller != 0 && candidates.front() == yeller
                                         ? 0
-                                        : static_cast<std::size_t>(
-                                              roll(static_cast<int>(candidates.size())) - 1)];
+                                        : static_cast<std::size_t>(roll_die(random, count) - 1)];
             if (pick == 0)
             {
                 continue;
             }
-            if (can_target(f, *find(pick)) || (through_walls && relaxed))
+            if (can_target(f, *std::ranges::find(fighters, pick, &Fighter::id)) ||
+                (through_walls && relaxed))
             {
                 f.lock = pick;
                 return true;
