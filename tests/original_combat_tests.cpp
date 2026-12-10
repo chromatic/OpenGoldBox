@@ -1174,6 +1174,73 @@ void the_native_elf_weapon_bonus_changes_accuracy_only()
     }
 }
 
+void later_thieves_backstab_with_native_weapons()
+{
+    for (auto game :
+         {GoldBoxGame::treasures_of_the_savage_frontier, GoldBoxGame::unlimited_adventures,
+          GoldBoxGame::dark_queen_of_krynn, GoldBoxGame::champions_of_krynn,
+          GoldBoxGame::death_knights_of_krynn, GoldBoxGame::pool_of_radiance})
+    {
+        for (int type : {-1, 3, 4, 7, 8, 13, 17, 18, 19, 20, 63, 66, 67, 68})
+        {
+            auto thief = kobold_record();
+            thief.game = game;
+            thief.levels.thief = 17;
+            original::CarriedItem mail{};
+            mail.item.type = 54;
+            mail.item.readied_raw = 1;
+            mail.type.worn_location = 2;
+            std::vector<original::CarriedItem> items{mail};
+            if (type >= 0)
+            {
+                original::CarriedItem blade{};
+                blade.item.type = static_cast<std::uint8_t>(type);
+                blade.item.readied_raw = 1;
+                blade.type.worn_location = 0;
+                blade.type.small_medium_damage = {1, 1, 0};
+                items.push_back(blade);
+            }
+            const bool allowed =
+                game != GoldBoxGame::pool_of_radiance &&
+                (type < 0 || type == 3 || type == 4 || (type >= 17 && type <= 19) || type == 67 ||
+                 (type == 13 && game == GoldBoxGame::unlimited_adventures) ||
+                 (type == 63 && (game == GoldBoxGame::unlimited_adventures || vga_engine(game))));
+            auto profile = original::combatant_from_record(thief, items);
+            check(profile.backstabs == allowed &&
+                      original::Combatant::decode(profile.encode())->backstabs == allowed,
+                  "A thief in mail retains the DOS empty-hand and weapon eligibility on a reload");
+            if (!allowed || (type != 4 && type != 63) ||
+                (!vga_engine(game) && game != GoldBoxGame::unlimited_adventures))
+                continue;
+            profile.thac0 = -20;
+            profile.initiative_bonus = -4;
+            auto ally = creature(100);
+            ally.initiative_bonus = 12;
+            auto target = creature(400);
+            target.initiative_bonus = -8;
+            auto fight = arrange({{"Ally", rules::Side::party, {4, 3}, ally},
+                                  {"Thief", rules::Side::party, {2, 3}, profile},
+                                  {"Target", rules::Side::opposition, {3, 3}, target}},
+                                 13, {}, 100, game);
+            auto &session = *fight.session;
+            session.submit(order(session, "melee", "Target"));
+            until_turn_of(session, "Thief");
+            const int before = view_of(session.snapshot(), "Target").hit_points;
+            session.submit(order(session, "melee", "Target"));
+            check(logged(session, "{attacker} backstabs {name}.", "Thief") == 1 &&
+                      before - view_of(session.snapshot(), "Target").hit_points == 5,
+                  "The level-17 thief's one-point blow backstabs behind an engaged enemy for five");
+            auto front = arrange({{"Thief", rules::Side::party, {2, 3}, profile},
+                                  {"Target", rules::Side::opposition, {3, 3}, target}},
+                                 13, {}, 100, game);
+            until_turn_of(*front.session, "Thief");
+            front.session->submit(order(*front.session, "melee", "Target"));
+            check(logged(*front.session, "{attacker} backstabs {name}.", "Thief") == 0,
+                  "The same eligible weapon does not backstab a target facing its attacker");
+        }
+    }
+}
+
 // Curse's thief backstabs in any armor with a weapon of type 97 too, as a
 // dual-class human with thief levels does once its new class passes the
 // level it had at the change, those levels then counting (cbtacts.pas,
@@ -11948,6 +12015,7 @@ int main()
         delayed_turns_keep_their_order();
         a_thief_backstabs_from_behind();
         the_native_elf_weapon_bonus_changes_accuracy_only();
+        later_thieves_backstab_with_native_weapons();
         curse_backstabs_in_armor_and_from_an_earlier_class();
         curse_defender_turns_only_for_its_first_attacker();
         curse_armor_keeps_magic_user_spells_back();
