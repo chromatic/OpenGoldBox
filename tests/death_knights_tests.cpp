@@ -526,6 +526,32 @@ void ega_constitution_saves_follow_the_class_tables()
     }
 }
 
+void robe_moon_changes_saving_throw_boundaries()
+{
+    using namespace opengold;
+    using namespace original;
+    for (const auto robe : {0, 1, 2})
+    {
+        for (int phase = 0; phase < 4; ++phase)
+        {
+            Combatant mage;
+            mage.class_levels[static_cast<std::size_t>(ClassSlot::magic_user)] = 6;
+            mage.saving_throws.fill(10);
+            mage.effects.push_back({death_knights_effect::casting_moon, 0, 4 * robe + phase, false});
+            const int threshold = 10 + (robe && phase == 0 ? 1 : robe && phase == 2 ? -1 : 0);
+            check(detail::makes_saving_throw(mage, game, threshold, 4, 0, {}) &&
+                      !detail::makes_saving_throw(mage, game, threshold - 1, 4, 0, {}) &&
+                      detail::makes_saving_throw(mage, game, 20, 4, -20, {}) &&
+                      !detail::makes_saving_throw(mage, game, 1, 4, 20, {}),
+                  "Only the mage's robe moon moves a marginal save; natural 1 and 20 stand");
+            mage.class_levels[static_cast<std::size_t>(ClassSlot::magic_user)] = 0;
+            check(detail::makes_saving_throw(mage, game, 10, 4, 0, {}) &&
+                      !detail::makes_saving_throw(mage, game, 9, 4, 0, {}),
+                  "The moon does not affect a nonmage's save");
+        }
+    }
+}
+
 void moon_allowances_follow_the_native_calendar()
 {
     using namespace opengold;
@@ -1341,6 +1367,7 @@ int main()
         native_spell_numbers_reuse_existing_mechanics();
         native_creation_profiles_and_training_use_the_right_game();
         ega_constitution_saves_follow_the_class_tables();
+        robe_moon_changes_saving_throw_boundaries();
         moon_allowances_follow_the_native_calendar();
         native_monster_effects_and_casting_survive_combat();
         a_saved_fight_advances_the_native_campaign_calendar();

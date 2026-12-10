@@ -5929,37 +5929,56 @@ rules::EntityId id_of(const rules::CombatSession &session, std::string_view name
     return view_of(session.snapshot(), name).id;
 }
 
-// How much a party mage's Fireball is expected to take from a Dark Queen
-// White Robe foe (save 10) whose moon is in a given phase.
-double native_robed_foe_loss(int phase)
+// Fireball against a white or red robe, from the battle's actual clock.
+double native_robed_foe_loss(GoldBoxGame game, int robe_order, int phase, bool cast = false,
+                             unsigned seed = 103)
 {
     using original::ClassSlot;
-    constexpr int casting_moon = 1700 + 250, white_robe = 1;
+    constexpr int casting_moon = 1700 + 250;
     auto robe = victim(100);
     robe.level = 10;
     robe.class_levels[static_cast<std::size_t>(ClassSlot::magic_user)] = 10;
-    robe.saving_throws = {10, 10, 10, 10, 10};
-    robe.effects.push_back({casting_moon, 0, 4 * white_robe + phase, false});
-    auto fight =
-        arrange({{"Mage", rules::Side::party, {0, 0}, caster(ClassSlot::magic_user, 5, {47})},
-                 {"Robe", rules::Side::opposition, {6, 5}, robe}},
-                103, {}, 100, GoldBoxGame::dark_queen_of_krynn);
-    const auto &session = *fight.session;
+    robe.saving_throws.fill(10);
+    robe.effects.push_back({casting_moon, 0, 4 * robe_order + phase, false});
+    const auto days = (phase + 2) % 4 * (robe_order == 1 ? 9 : 2);
+    auto fight = arrange({{"Mage", rules::Side::party, {0, 0}, caster(ClassSlot::magic_user, 5, {47})},
+                          {"Robe", rules::Side::opposition, {6, 5}, robe}},
+                         seed, {}, 100, game, false, false,
+                         [days](rules::Encounter &battle) { battle.time_minutes = days * 1440; });
+    fight.session = fight.module->restore(fight.session->save());
+    auto &session = *fight.session;
+    if (cast)
+    {
+        cast_now(session, "Mage", 47, [&] { return aim_at_cell(session, {6, 5}); });
+        return 100 - view_of(session.snapshot(), "Robe").hit_points;
+    }
     const auto outlook = session.area_outlook(id_of(session, "Mage"), 47, {6, 5});
     check(outlook.has_value(), "The Fireball's outlook reaches the robe");
     return expected_loss(outlook_for(*outlook, id_of(session, "Robe")));
 }
 
-// A Dark Queen mage of a robe saves 1 worse in its moon's phase 0 and 1
-// better in phase 2 (fxcore.c, fx_saving_throw), as its caster level
-// follows the same phases.
 void native_robed_mages_save_by_their_moon()
 {
-    const double phase_0 = native_robed_foe_loss(0), phase_1 = native_robed_foe_loss(1),
-                 phase_2 = native_robed_foe_loss(2), phase_3 = native_robed_foe_loss(3);
-    check(near(phase_1, phase_3), "Phases 1 and 3 leave the save alone");
-    check(phase_0 > phase_1, "Phase 0 makes the robe's save worse");
-    check(phase_2 < phase_1, "Phase 2 makes it better");
+    for (const auto title : {GoldBoxGame::dark_queen_of_krynn, GoldBoxGame::death_knights_of_krynn})
+    {
+        for (const int robe : {1, 2})
+        {
+            const double neutral = native_robed_foe_loss(title, robe, 1);
+            check(near(neutral, native_robed_foe_loss(title, robe, 3)) &&
+                      native_robed_foe_loss(title, robe, 0) > neutral &&
+                      native_robed_foe_loss(title, robe, 2) < neutral,
+                  "The battle forecast applies the white or red robe's native save adjustment");
+        }
+    }
+    bool saved_at_full_moon = false;
+    for (unsigned seed = 1; seed <= 64 && !saved_at_full_moon; ++seed)
+    {
+        constexpr auto title = GoldBoxGame::death_knights_of_krynn;
+        const auto low = native_robed_foe_loss(title, 2, 0, true, seed);
+        const auto full = native_robed_foe_loss(title, 2, 2, true, seed);
+        saved_at_full_moon = full < low;
+    }
+    check(saved_at_full_moon, "A red robe saves against the real Fireball on the marginal roll");
 }
 
 // The chance a party mage's Stinking Cloud sickens a Dark Queen foe (save
