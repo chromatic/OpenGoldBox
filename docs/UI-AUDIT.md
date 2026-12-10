@@ -19,8 +19,11 @@ campaign fight) is audited alone, since the one beneath stays in the scene
 tree but out of sight.
 
 Each screen is audited at 1120×800 (the game's minimum window), 1600×1000 and
-1920×1080, in English and Spanish. On success the audit prints the screens it
-covered, so a run that silently skipped one cannot pass unnoticed.
+1920×1080, in English and Spanish. An additional Spanish pass at 1120×800
+uses 200% text. It tabs through every game in the startup picker, checks
+that each focused button is visible as the list scrolls, and presses Enter
+on Back to return to the main menu. On success the audit lists the screens
+it covered.
 
 ## Screens
 
