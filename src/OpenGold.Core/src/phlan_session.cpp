@@ -659,7 +659,7 @@ EclHostReply RolfTourSession::clock_reply() const
         {game_cell(ecl_clock_day), static_cast<std::uint16_t>(clock.day)},
         {game_cell(ecl_clock_month), static_cast<std::uint16_t>(clock.month)},
         {game_cell(ecl_clock_year), static_cast<std::uint16_t>(clock.year)}};
-    if (game() == GoldBoxGame::death_knights_of_krynn)
+    if (game() == GoldBoxGame::champions_of_krynn || game() == GoldBoxGame::death_knights_of_krynn)
     {
         for (const auto id : campaign_->state().slots)
         {

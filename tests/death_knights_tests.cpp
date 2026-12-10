@@ -28,6 +28,7 @@
 #include "champions_rules.h"
 #include "rules_module.h"
 #include "combat_session.h"
+#include "camp_magic.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -559,6 +560,113 @@ void robe_moon_changes_saving_throw_boundaries()
     }
 }
 
+void champions_moon_calendar_and_prepared_spells()
+{
+    using namespace opengold;
+    using namespace original;
+    constexpr auto title = GoldBoxGame::champions_of_krynn;
+    const std::shared_ptr<const rules::CharacterRules> creation =
+        character_rules(Aging::original, title);
+    Content content;
+    content.game = title;
+    auto party = std::make_shared<CampaignParty>(rules_module(content), creation);
+    const auto &module = party->rule_module();
+    CharacterCreator creator(creation, 627);
+    creator.select(rules::CreationField::race, "krynn_human");
+    creator.select(rules::CreationField::character_class, "magic_user");
+    creator.name("Mage");
+    test::walk_original_creation(creator);
+    const auto id = party->add_pc(creator.create_character());
+    auto hero = party->member(id).character.sheet();
+    auto &n = *hero.original;
+    const auto number = [](std::string_view spell)
+    {
+        return *spell_number(spell, title);
+    };
+    n.class_levels[5] = 6;
+    n.magic_user_slots = {1, 1};
+    n.known_spells = {number("magic_user:magic_missile"), number("magic_user:stinking_cloud"),
+                      number("magic_user:fireball")};
+    const auto context = rules::SpellChoiceContext::long_rest;
+    for (const int robe : {1, 2})
+    {
+        n.robe_order = robe;
+        for (const int phase : {0, 1, 2, 3})
+        {
+            n.krynn_moon_phases[robe - 1] = phase;
+            const int bonus = phase == 1 || phase == 2 ? phase : 0;
+            check(module.spell_choice_options(hero, context).prepared_count ==
+                      static_cast<unsigned>(2 + bonus),
+                  "Each robe receives one shared preparation allowance at its current moon");
+            rules::SpellChoices selected;
+            selected.prepared =
+                std::vector<std::string>{"magic_user:magic_missile", "magic_user:stinking_cloud"};
+            if (bonus >= 1)
+                selected.prepared->push_back("magic_user:magic_missile#2");
+            if (bonus >= 2)
+                selected.prepared->push_back("magic_user:stinking_cloud#2");
+            module.validate_rest_preparations(hero, selected, context);
+            auto overspent = selected;
+            overspent.prepared->push_back("magic_user:fireball");
+            bool refused = false;
+            try
+            {
+                module.validate_rest_preparations(hero, overspent, context);
+            }
+            catch (const std::runtime_error &)
+            {
+                refused = true;
+            }
+            check(refused, "Bonus slots spent at one level leave fewer at every other level");
+            for (int intelligence : {14, 15})
+                for (int mage_level : {5, 6})
+                {
+                    n.class_levels[5] = mage_level;
+                    hero.scores[rules::Ability::intelligence] = intelligence;
+                    check(camp_caster_level(hero, *spell(12, title)) ==
+                              mage_level + (phase == 0                     ? -1
+                                            : phase == 2 && mage_level > 5 ? 1
+                                                                           : 0),
+                          "The same moon determines spell strength at either Intelligence score");
+                }
+        }
+    }
+    n.robe_order = 1;
+    krynn_calendar(n, 0);
+    rules::SpellChoices chosen;
+    chosen.prepared = std::vector<std::string>{"magic_user:fireball"};
+    module.validate_rest_preparations(hero, chosen, context);
+    module.apply_spell_choices(hero, chosen, context, rules::ChoiceCompleteness::complete);
+    check(character_combatant(hero).spells == std::vector<int>{number("magic_user:fireball")},
+          "A full moon lets the mage use a known spell even above the highest ordinary slot");
+    rules::VitalState held{hero.hit_points};
+    const auto waning = module.clock_changes(hero, held, 0, 9 * 1440);
+    check(waning.size() == 1 && module.advance_character(hero, held, waning.front()) &&
+              n.krynn_moon_phases == std::array<int, 3>{3, 2, 3} &&
+              n.krynn_moon_counters == std::array<int, 3>{0, 1, 2} &&
+              spells_left(hero, held) == std::vector<int>{number("magic_user:fireball")} &&
+              hero.prepared_spells.empty(),
+          "Waning stops new bonus preparations but keeps the mage's memorized spell");
+    auto historical = party->checkpoint();
+    historical.time_minutes = 9 * 1440 - 721;
+    party->restore(historical);
+    check(party->member(id).character.sheet().original->krynn_moon_counters[0] == 8,
+          "A campaign from before moon tracking recovers its calendar from the elapsed minutes");
+    const auto before = encode_campaign(*party, nullptr, "Champions moons", title);
+    auto loaded = decode_campaign(before, *creation, module, "Champions moons", nullptr);
+    party->restore(std::move(loaded.party));
+    party->advance_time(std::chrono::minutes{1});
+    const auto &after = *party->member(id).character.sheet().original;
+    check(after.krynn_moon_phases == std::array<int, 3>{3, 2, 3} &&
+              after.krynn_moon_counters[0] == 0,
+          "A one-minute walk across midnight advances the white moon after loading");
+    const auto saved = encode_campaign(*party, nullptr, "Champions moons", title);
+    auto restored = decode_campaign(saved, *creation, module, "Champions moons", nullptr);
+    party->restore(std::move(restored.party));
+    check(encode_campaign(*party, nullptr, "Champions moons", title) == saved,
+          "The new moon state survives a second save and reload without duplicate records");
+}
+
 void moon_allowances_follow_the_native_calendar()
 {
     using namespace opengold;
@@ -577,8 +685,7 @@ void moon_allowances_follow_the_native_calendar()
     creation->roll_in_place(draft, random);
     auto sheet = creation->evaluate(draft, rules::NameRequirement::required);
     auto &n = *sheet.original;
-    check(n.krynn_moon_phases == std::array<int, 3>{2, 2, 2} &&
-              death_knights_moon_allowance(n) == 2,
+    check(n.krynn_moon_phases == std::array<int, 3>{2, 2, 2} && krynn_moon_allowance(n) == 2,
           "A new game starts at full moons with two shared bonus preparations");
     const auto options = module->spell_choice_options(sheet, rules::SpellChoiceContext::long_rest);
     unsigned base = 0;
@@ -626,8 +733,7 @@ void moon_allowances_follow_the_native_calendar()
           "The calendar change is an ordinary replayable rules outcome at midnight");
     const auto after = module->clock_changes(sheet, state, 720, 9 * 1440);
     check(after.size() == 1 && module->advance_character(sheet, state, after.front()) &&
-              n.krynn_moon_phases == std::array<int, 3>{3, 2, 3} &&
-              death_knights_moon_allowance(n) == 0 &&
+              n.krynn_moon_phases == std::array<int, 3>{3, 2, 3} && krynn_moon_allowance(n) == 0 &&
               sheet.prepared_spells.size() == static_cast<std::size_t>(n.magic_user_slots[0]),
           "The 9/2/7-day moon periods advance independently and unavailable extras are forgotten");
     auto replay = creation->evaluate(draft, rules::NameRequirement::required);
@@ -636,10 +742,10 @@ void moon_allowances_follow_the_native_calendar()
               replay.original->krynn_moon_phases == n.krynn_moon_phases &&
               replay.prepared_spells == sheet.prepared_spells,
           "A combined calendar outcome replays to the same phase and prepared spells");
-    death_knights_calendar(n, 27);
-    check(death_knights_moon_allowance(n) == 1, "The waxing white moon allows one shared extra");
+    krynn_calendar(n, 27);
+    check(krynn_moon_allowance(n) == 1, "The waxing white moon allows one shared extra");
     n.class_levels[5] = 0;
-    check(death_knights_moon_allowance(n) == 0, "A ranger or non-mage gets no robe-moon allowance");
+    check(krynn_moon_allowance(n) == 0, "A ranger or non-mage gets no robe-moon allowance");
 }
 
 void native_monster_effects_and_casting_survive_combat()
@@ -654,16 +760,16 @@ void native_monster_effects_and_casting_survive_combat()
           "A Death Knights drain never becomes Champions' Baaz weapon seizure");
     ClassLevels mage{};
     mage[5] = 8;
-    check(death_knights_caster_level(mage, SpellClass::magic_user, 1, 0) == 7 &&
-              death_knights_caster_level(mage, SpellClass::magic_user, 1, 1) == 8 &&
-              death_knights_caster_level(mage, SpellClass::magic_user, 1, 2) == 9,
+    check(ega_krynn_caster_level(mage, SpellClass::magic_user, 1, 0, game) == 7 &&
+              ega_krynn_caster_level(mage, SpellClass::magic_user, 1, 1, game) == 8 &&
+              ega_krynn_caster_level(mage, SpellClass::magic_user, 1, 2, game) == 9,
           "Low, waxing and full moons change casting level independently from preparation slots");
     mage[5] = 5;
-    check(death_knights_caster_level(mage, SpellClass::magic_user, 1, 2) == 5,
+    check(ega_krynn_caster_level(mage, SpellClass::magic_user, 1, 2, game) == 5,
           "A mage below six receives no full-moon casting-level increase");
-    const auto moon_duration = [](std::uint64_t days)
+    const auto moon_duration = [](std::uint64_t days, GoldBoxGame title)
     {
-        const auto creation = character_rules(Aging::original, game);
+        const auto creation = character_rules(Aging::original, title);
         rules::CharacterDraft draft;
         draft.name = "Caster";
         draft.race = "krynn_human";
@@ -673,11 +779,23 @@ void native_monster_effects_and_casting_survive_combat()
         RandomState random{721};
         creation->roll_in_place(draft, random);
         auto sheet = creation->evaluate(draft, rules::NameRequirement::required);
-        death_knights_calendar(*sheet.original, days);
+        sheet.original->class_levels[5] = 8;
+        krynn_calendar(*sheet.original, days);
         sheet.prepared_spells = {"magic_user:enlarge"};
         Content content;
-        content.game = game;
+        content.game = title;
         const auto module = rules_module(std::move(content));
+        rules::VitalState own{sheet.hit_points}, target_state{sheet.hit_points};
+        auto companion = sheet;
+        module->use_camp_action(sheet, own, companion, target_state, "cast:magic_user:enlarge",
+                                random);
+        const auto affects = conditions_of(companion, target_state);
+        const auto enlarged = std::ranges::find(affects, 12, &Effect::code);
+        const auto *spell_info = spell(12, title);
+        check(enlarged != affects.end() &&
+                  enlarged->minutes == spell_info->minutes_fixed +
+                                           (days == 0 ? 9 : 7) * spell_info->minutes_per_level,
+              "A prepared camp Enlarge also uses the native high or low moon");
         rules::Encounter encounter;
         encounter.battlefield = {8, 8, std::vector<rules::Terrain>(64, rules::Terrain::open)};
         rules::Participant caster;
@@ -739,16 +857,16 @@ void native_monster_effects_and_casting_survive_combat()
         }
         throw std::runtime_error("Native Enlarge did not resolve");
     };
-    const auto full = moon_duration(0), low = moon_duration(18);
-    const auto *enlarge = spell(12, game);
-    check(
-        full.first + static_cast<int>(full.second) ==
-                enlarge->minutes_fixed + 9 * enlarge->minutes_per_level &&
-            low.first + static_cast<int>(low.second) ==
-                enlarge->minutes_fixed + 7 * enlarge->minutes_per_level,
-        "Actual combat spell duration uses the moon-adjusted level, while class level stays eight: full=" +
-            std::to_string(full.first) + ", low=" + std::to_string(low.first) +
-            ", per-level=" + std::to_string(enlarge->minutes_per_level));
+    for (const auto title : {game, GoldBoxGame::champions_of_krynn})
+    {
+        const auto full = moon_duration(0, title), low = moon_duration(18, title);
+        const auto *enlarge = spell(12, title);
+        check(full.first + static_cast<int>(full.second) ==
+                      enlarge->minutes_fixed + 9 * enlarge->minutes_per_level &&
+                  low.first + static_cast<int>(low.second) ==
+                      enlarge->minutes_fixed + 7 * enlarge->minutes_per_level,
+              "A real battle Enlarge uses the robe's high or low moon caster level");
+    }
 
     Content content;
     content.game = game;
@@ -1458,6 +1576,7 @@ int main()
         native_creation_profiles_and_training_use_the_right_game();
         ega_constitution_saves_follow_the_class_tables();
         robe_moon_changes_saving_throw_boundaries();
+        champions_moon_calendar_and_prepared_spells();
         moon_allowances_follow_the_native_calendar();
         native_monster_effects_and_casting_survive_combat();
         a_saved_fight_advances_the_native_campaign_calendar();

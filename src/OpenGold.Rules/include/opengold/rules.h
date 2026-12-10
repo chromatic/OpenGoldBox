@@ -1639,8 +1639,15 @@ class AdvancementRules
     [[nodiscard]] virtual SpellAccess spell_access(const CharacterSheet &) const = 0;
     [[nodiscard]] virtual SpellChoiceOptions spell_choice_options(const CharacterSheet &,
                                                                   SpellChoiceContext) const = 0;
+
     // No default for the completeness: an override cannot redefine one
     // (Effective C++ Item 37), and every caller says which it means.
+    // Check choices against current equipment before resting. Historical
+    // replay only knows the character's own sheet and uses apply_spell_choices.
+    virtual void validate_rest_preparations(const CharacterSheet &, const SpellChoices &,
+                                            SpellChoiceContext) const
+    {
+    }
     virtual void apply_spell_choices(CharacterSheet &, const SpellChoices &, SpellChoiceContext,
                                      ChoiceCompleteness) const = 0;
 
@@ -1734,6 +1741,13 @@ class AdvancementRules
         (void)after;
         (void)change;
         return experience;
+    }
+
+    // Synchronize a newly joined or loaded member with the campaign calendar.
+    [[nodiscard]] virtual std::optional<AdvancementChoice> join_calendar(const CharacterSheet &,
+                                                                         std::uint64_t) const
+    {
+        return std::nullopt;
     }
 
     // What the campaign's clock going from minute `from` to `to` changes on a

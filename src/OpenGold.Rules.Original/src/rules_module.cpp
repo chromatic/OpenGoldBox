@@ -478,13 +478,16 @@ std::vector<std::string> spells_with_slots(const CharacterSheet &sheet)
         return sheet.prepared_spells;
     }
     std::map<int, int> memorized;
+    const int moon =
+        game == GoldBoxGame::champions_of_krynn ? krynn_moon_allowance(*sheet.original) : 0;
+    int bonus_used = 0;
     std::vector<std::string> kept;
     for (const auto &id : sheet.prepared_spells)
     {
         const auto number = spell_number(id, game);
         const auto *known = number ? spell(*number, game) : nullptr;
         if (known && known->caster_class == SpellClass::magic_user &&
-            ++memorized[known->level] > slots_for(*sheet.original, *known))
+            ++memorized[known->level] > slots_for(*sheet.original, *known) && ++bonus_used > moon)
         {
             continue;
         }
@@ -596,8 +599,7 @@ Combatant character_combatant(const CharacterSheet &sheet, std::span<const Carri
     {
         c.effects.push_back({code, 0, 255, false});
     };
-    if (game_of(sheet.identity) == GoldBoxGame::death_knights_of_krynn ||
-        game_of(sheet.identity) == GoldBoxGame::dark_queen_of_krynn)
+    if (krynn_game(game_of(sheet.identity)))
     {
         const auto &n = *sheet.original;
         const auto marker =
@@ -722,6 +724,9 @@ class OriginalModule final : public RulesModule
     [[nodiscard]] SpellAccess spell_access(const CharacterSheet &) const override;
     [[nodiscard]] SpellChoiceOptions spell_choice_options(const CharacterSheet &,
                                                           SpellChoiceContext) const override;
+    void validate_rest_preparations(const CharacterSheet &, const SpellChoices &,
+                                    SpellChoiceContext) const override;
+    void check_preparations(const CharacterSheet &, const SpellChoices &, SpellChoiceContext) const;
     void apply_spell_choices(CharacterSheet &, const SpellChoices &, SpellChoiceContext,
                              ChoiceCompleteness) const override;
     [[nodiscard]] AbilityCheckModifier ability_check(const CharacterSheet &,
@@ -850,6 +855,8 @@ class OriginalModule final : public RulesModule
                    std::uint64_t to) const override;
     [[nodiscard]] bool item_lasts(const VitalState &state, const CharacterSheet &sheet,
                                   std::string_view definition) const override;
+    [[nodiscard]] std::optional<AdvancementChoice> join_calendar(const CharacterSheet &,
+                                                                 std::uint64_t) const override;
     [[nodiscard]] std::vector<AdvancementChoice> clock_changes(const CharacterSheet &sheet,
                                                                const VitalState &state,
                                                                std::uint64_t from,
@@ -1365,10 +1372,7 @@ SpellChoiceOptions OriginalModule::spell_choice_options(const CharacterSheet &sh
     }
     const auto &numbers = *sheet.original;
     const auto game = game_of(sheet.identity);
-    const int moon =
-        (game == GoldBoxGame::death_knights_of_krynn || game == GoldBoxGame::dark_queen_of_krynn)
-            ? death_knights_moon_allowance(numbers)
-            : 0;
+    const int moon = krynn_game(game) ? krynn_moon_allowance(numbers) : 0;
     for (const int number : numbers.known_spells)
     {
         const auto *known = spell(number, game);
@@ -1377,8 +1381,10 @@ SpellChoiceOptions OriginalModule::spell_choice_options(const CharacterSheet &sh
             continue;
         }
         const int base = slots_for(numbers, *known);
-        const int slots =
-            base + (base > 0 && known->caster_class == SpellClass::magic_user ? moon : 0);
+        const int slots = base + ((base > 0 || game == GoldBoxGame::champions_of_krynn) &&
+                                          known->caster_class == SpellClass::magic_user
+                                      ? moon
+                                      : 0);
         for (int copy = 1; copy <= slots; ++copy)
         {
             options.preparation.push_back(
@@ -1420,13 +1426,27 @@ void OriginalModule::apply_spell_choices(CharacterSheet &sheet, const SpellChoic
         ringed.original->magic_user_slots = magic_user_slots_with_items(
             ringed.original->magic_user_slots, two_rings, game_of(sheet.identity));
     }
-    const auto offered = spell_choice_options(ringed, context).preparation;
+    check_preparations(ringed, choices, context);
+    sheet.prepared_spells = *choices.prepared;
+}
+
+void OriginalModule::validate_rest_preparations(const CharacterSheet &worn,
+                                                const SpellChoices &choices,
+                                                SpellChoiceContext context) const
+{
+    if (choices.prepared && game_of(worn.identity) == GoldBoxGame::champions_of_krynn)
+    {
+        check_preparations(worn, choices, context);
+    }
+}
+
+void OriginalModule::check_preparations(const CharacterSheet &sheet, const SpellChoices &choices,
+                                        SpellChoiceContext context) const
+{
+    const auto offered = spell_choice_options(sheet, context).preparation;
     std::map<std::pair<SpellClass, int>, int> taken;
     const auto game = game_of(sheet.identity);
-    const int moon =
-        (game == GoldBoxGame::death_knights_of_krynn || game == GoldBoxGame::dark_queen_of_krynn)
-            ? death_knights_moon_allowance(*sheet.original)
-            : 0;
+    const int moon = krynn_game(game) ? krynn_moon_allowance(*sheet.original) : 0;
     int extra = 0;
     for (const auto &id : *choices.prepared)
     {
@@ -1440,16 +1460,16 @@ void OriginalModule::apply_spell_choices(CharacterSheet &sheet, const SpellChoic
             throw std::runtime_error("That spell cannot be memorized");
         }
         const auto *chosen = spell(*spell_number(id, game), game);
-        const int base = slots_for(*ringed.original, *chosen);
+        const int base = slots_for(*sheet.original, *chosen);
         if (++taken[{chosen->caster_class, chosen->level}] > base)
         {
-            if (chosen->caster_class != SpellClass::magic_user || base == 0 || ++extra > moon)
+            if (chosen->caster_class != SpellClass::magic_user ||
+                (base == 0 && game != GoldBoxGame::champions_of_krynn) || ++extra > moon)
             {
                 throw std::runtime_error("Too many spells of that level");
             }
         }
     }
-    sheet.prepared_spells = *choices.prepared;
 }
 
 // The original has no ability checks: its scripts and doors read thief
@@ -2063,16 +2083,28 @@ void OriginalModule::take_advancement(CharacterSheet &sheet, VitalState &state,
     const auto &numbers = original_numbers(sheet);
     if (const auto days = decode_krynn_calendar(choice.rules_data))
     {
-        if ((game_of(sheet.identity) != GoldBoxGame::death_knights_of_krynn &&
-             game_of(sheet.identity) != GoldBoxGame::dark_queen_of_krynn) ||
-            *days < numbers.krynn_calendar_days)
+        const auto game = game_of(sheet.identity);
+        if (!krynn_game(game) ||
+            (*days < numbers.krynn_calendar_days && game != GoldBoxGame::champions_of_krynn))
         {
             throw std::invalid_argument("Invalid Krynn calendar change");
         }
-        death_knights_calendar(*sheet.original, *days);
+        const int old_moon = krynn_moon_allowance(numbers);
+        krynn_calendar(*sheet.original, *days);
+        const int moon = krynn_moon_allowance(*sheet.original);
+        if (game == GoldBoxGame::champions_of_krynn && moon >= old_moon)
+        {
+            return;
+        }
+        // ClockDisplay changes the moon bytes, never the entries already
+        // memorized. Preserve them separately if the next rest's plan shrinks.
+        const auto held =
+            game == GoldBoxGame::champions_of_krynn && !Combatant::decode(state.resources)
+                ? spells_left(sheet, state)
+                : std::vector<int>{};
+        const auto planned = sheet.prepared_spells.size();
         std::map<std::pair<SpellClass, int>, int> taken;
         int extra = 0;
-        const int moon = death_knights_moon_allowance(*sheet.original);
         std::erase_if(
             sheet.prepared_spells,
             [&](const std::string &id)
@@ -2088,8 +2120,18 @@ void OriginalModule::take_advancement(CharacterSheet &sheet, VitalState &state,
                 {
                     return false;
                 }
-                return known->caster_class != SpellClass::magic_user || base == 0 || ++extra > moon;
+                return known->caster_class != SpellClass::magic_user ||
+                       (base == 0 && game != GoldBoxGame::champions_of_krynn) || ++extra > moon;
             });
+        if (!held.empty() && sheet.prepared_spells.size() < planned)
+        {
+            auto live = character_combatant(sheet);
+            const auto effects = conditions_of(sheet, state);
+            live.effects.insert(live.effects.end(), effects.begin(), effects.end());
+            live.spells = held;
+            live.hit_points = state.hit_points;
+            state.resources = live.encode();
+        }
         return;
     }
     if (const auto loss = decode_native_drain(choice.rules_data))
@@ -2126,7 +2168,7 @@ void OriginalModule::take_advancement(CharacterSheet &sheet, VitalState &state,
         {
             std::map<std::pair<SpellClass, int>, int> taken;
             int extra = 0;
-            const int moon = death_knights_moon_allowance(*sheet.original);
+            const int moon = krynn_moon_allowance(*sheet.original);
             std::erase_if(spells,
                           [&](const auto &entry)
                           {
@@ -3234,6 +3276,20 @@ void OriginalModule::elapse(std::span<Participant> participants, std::chrono::mi
     }
 }
 
+std::optional<AdvancementChoice> OriginalModule::join_calendar(const CharacterSheet &sheet,
+                                                               std::uint64_t minutes) const
+{
+    if (game_of(sheet.identity) != GoldBoxGame::champions_of_krynn || !sheet.original ||
+        sheet.original->krynn_calendar_days == krynn_calendar_day(minutes))
+    {
+        return std::nullopt;
+    }
+    AdvancementChoice choice;
+    choice.rules_data =
+        std::string(krynn_calendar_word) + std::to_string(krynn_calendar_day(minutes));
+    return choice;
+}
+
 // The Charisma the kit's rot took as the clock passed (pass_time) comes off
 // the sheet for good.
 std::vector<AdvancementChoice> OriginalModule::clock_changes(const CharacterSheet &sheet,
@@ -3248,14 +3304,12 @@ std::vector<AdvancementChoice> OriginalModule::clock_changes(const CharacterShee
         change.rules_data = encode_age(years);
         changes.push_back(std::move(change));
     }
-    if (sheet.original &&
-        (game_of(sheet.identity) == GoldBoxGame::death_knights_of_krynn ||
-         game_of(sheet.identity) == GoldBoxGame::dark_queen_of_krynn) &&
-        death_knights_calendar_day(to) != sheet.original->krynn_calendar_days)
+    if (sheet.original && krynn_game(game_of(sheet.identity)) &&
+        krynn_calendar_day(to) != sheet.original->krynn_calendar_days)
     {
         AdvancementChoice change;
         change.rules_data =
-            std::string(krynn_calendar_word) + std::to_string(death_knights_calendar_day(to));
+            std::string(krynn_calendar_word) + std::to_string(krynn_calendar_day(to));
         changes.push_back(std::move(change));
     }
     if (!sheet.original || state.resources.empty())

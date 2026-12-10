@@ -166,13 +166,13 @@ KrynnSpellRows death_knights_base_slots(const ClassLevels &levels, int wisdom, K
     return slots;
 }
 
-std::uint64_t death_knights_calendar_day(std::uint64_t minutes) noexcept
+std::uint64_t krynn_calendar_day(std::uint64_t minutes) noexcept
 {
     // Campaign time begins at noon; the first calendar day changes at minute 720.
     return minutes / 1440 + (minutes % 1440 + 720) / 1440;
 }
 
-void death_knights_calendar(rules::CharacterSheet::Original &numbers, std::uint64_t days)
+void krynn_calendar(rules::CharacterSheet::Original &numbers, std::uint64_t days)
 {
     static constexpr std::array<unsigned, 3> periods{9, 2, 7};
     numbers.krynn_calendar_days = days;
@@ -183,7 +183,7 @@ void death_knights_calendar(rules::CharacterSheet::Original &numbers, std::uint6
     }
 }
 
-int death_knights_moon_allowance(const rules::CharacterSheet::Original &numbers)
+int krynn_moon_allowance(const rules::CharacterSheet::Original &numbers)
 {
     if (level_in(numbers.class_levels, C::magic_user) == 0 || numbers.robe_order < 1 ||
         numbers.robe_order > 3)
@@ -194,7 +194,8 @@ int death_knights_moon_allowance(const rules::CharacterSheet::Original &numbers)
     return phase == 1 || phase == 2 ? phase : 0;
 }
 
-int death_knights_caster_level(const ClassLevels &levels, SpellClass caster, int robe, int phase)
+int ega_krynn_caster_level(const ClassLevels &levels, SpellClass caster, int robe, int phase,
+                           GoldBoxGame game)
 {
     if (caster == SpellClass::item)
     {
@@ -208,7 +209,7 @@ int death_knights_caster_level(const ClassLevels &levels, SpellClass caster, int
     }
     if (caster == SpellClass::cleric)
     {
-        return std::max(cleric, knight);
+        return std::max(cleric, game == GoldBoxGame::champions_of_krynn ? knight - 8 : knight);
     }
     if (caster == SpellClass::druid)
     {
@@ -219,7 +220,7 @@ int death_knights_caster_level(const ClassLevels &levels, SpellClass caster, int
     {
         effective += phase == 0 ? -1 : phase == 2 && mage > 5 ? 1 : 0;
     }
-    return std::max(effective, ranger);
+    return std::max(effective, game == GoldBoxGame::champions_of_krynn ? ranger - 8 : ranger);
 }
 
 int death_knights_thac0(const ClassLevels &levels)
@@ -255,7 +256,7 @@ void recalculate_death_knights_numbers(rules::CharacterSheet::Original &numbers,
                                        const rules::AbilityArray<int> &scores)
 {
     constexpr auto game = GoldBoxGame::death_knights_of_krynn;
-    death_knights_calendar(numbers, numbers.krynn_calendar_days);
+    krynn_calendar(numbers, numbers.krynn_calendar_days);
     const auto slots =
         death_knights_base_slots(numbers.class_levels, scores[rules::Ability::wisdom],
                                  {numbers.deity, numbers.robe_order, numbers.knight_order});

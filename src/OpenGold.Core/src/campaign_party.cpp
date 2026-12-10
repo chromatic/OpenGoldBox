@@ -256,6 +256,16 @@ rules::CharacterSheet sheet_with_current_experience(const PartyMember &member)
     return sheet;
 }
 
+void match_campaign_calendar(PartyMember &member, const rules::AdvancementRules &rules,
+                             std::uint64_t minutes)
+{
+    if (const auto change = rules.join_calendar(member.character.sheet(), minutes))
+    {
+        if (!member.character.advance(rules, member.vitals, *change))
+            throw std::runtime_error("The character could not join the campaign calendar");
+    }
+}
+
 // What a spell or service changed on a member for good goes into its level
 // history (the original rules' Restoration: the drained level it gives back),
 // with the experience the change sets.
@@ -760,6 +770,7 @@ void CampaignParty::join(MemberId id, bool npc)
     {
         if (!state_.slots[i])
         {
+            match_campaign_calendar(member_in(state_, id), *rules_, state_.time_minutes);
             state_.slots[i] = id;
             if (!selected())
             {
@@ -2908,6 +2919,7 @@ PartyMember CampaignParty::preview_spell_choices(MemberId id,
         throw std::runtime_error("No completed Long Rest spell choices");
     }
     auto candidate = member(id);
+    rules_->validate_rest_preparations(sheet_as_worn(candidate), choices, rest_spell_context());
     candidate.character.choose_spells(*rules_, choices, state_.spell_rest->ticket.session,
                                       rest_spell_context());
     rules_->validate_character_state(candidate.character.sheet(), candidate.vitals);
@@ -4569,8 +4581,9 @@ void CampaignParty::restore(PartyState state)
 {
     outside_combat();
     validate_rest_choices(state, *rules_, npc_positions_);
-    for (const auto &m : state.roster)
+    for (auto &m : state.roster)
     {
+        match_campaign_calendar(m, *rules_, state.time_minutes);
         (void)rules_->character_profile(m.character.sheet(), equipped_definitions(m));
     }
     state_ = std::move(state);

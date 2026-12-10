@@ -1497,9 +1497,7 @@ Combatant combatant_from_record(const por::CharacterRecord &record,
                    ? treasures_traits(record)
                : record.game == GoldBoxGame::gateway_to_the_savage_frontier ? gateway_traits(record)
                                                                             : 0;
-    if ((record.game == GoldBoxGame::death_knights_of_krynn ||
-         record.game == GoldBoxGame::dark_queen_of_krynn) &&
-        l.mage > 0 && record.robe_order >= 1 && record.robe_order <= 3)
+    if (krynn_game(record.game) && l.mage > 0 && record.robe_order >= 1 && record.robe_order <= 3)
     {
         c.effects.push_back(
             {death_knights_effect::casting_moon, 0, 4 * record.robe_order + 2, false});
