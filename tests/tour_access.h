@@ -266,6 +266,14 @@ struct TourAccess
         return town.town_->programs;
     }
 
+    // Start an isolated service script indoors using the installed 3D district
+    // and the same area-kind value its native LOAD FILES entry publishes.
+    static void enter_indoor_map(por::RolfTourSession &town, unsigned map)
+    {
+        town.change_area(map);
+        town.machine_.bind_variable(town.game_cell(por::ecl_in_3d_area), 1);
+    }
+
     // The maps of the session's areas, by the script that loads each first.
     static std::map<unsigned, unsigned> area_scripts(const por::RolfTourSession &town)
     {

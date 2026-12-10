@@ -163,6 +163,15 @@ void appraisal(GoldBoxGame game)
                                   por::ecl_memory(game).origin + 20, {}, resources);
         site.campaign_party(party);
         settle(site);
+        if (krynn_game(game))
+        {
+            // Retained dungeon map for Champions, Gargath for Death Knights,
+            // or the first installed Dark Queen 3D district.
+            const auto map = game == GoldBoxGame::champions_of_krynn ? 49U
+                             : game == GoldBoxGame::death_knights_of_krynn ? 36U
+                             : resources->districts.upper_bound(0)->first;
+            test::TourAccess::enter_indoor_map(site, map);
+        }
         check(site.explore(por::ExplorationCommand::look), "The native service event starts");
         settle(site);
         if (temple)
