@@ -2211,6 +2211,10 @@ gear.
      (`CombatantView::items_gained`), and goes as the spell runs out with the
      campaign's clock (`RulesModule::item_lasts`) or in a later fight. The
      original knows the hammer by its type and name word (`is_spiritual_hammer`).
+     All ten DOS games also allow the prepared spell in camp. The kit creates
+     type 6, name word 121, with special byte 0x89. Its caster readies it
+     when the weapon hand is free. Treasures removes the existing hammer
+     before granting a new one on recast.
      *Secret* and the later games mean to ready it to an empty weapon hand but
      never do (Bugs).
    - 8c. *Done 2026-11-12:* turning undead, once a fight for one with cleric
