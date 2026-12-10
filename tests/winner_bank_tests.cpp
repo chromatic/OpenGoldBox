@@ -227,7 +227,6 @@ std::shared_ptr<opengold::CampaignParty> bring_winners(const Game &earlier, cons
         const bool npc = !from.npc_source.empty();
         const auto arrived = opengold::bring_into_sequel(*party, from,
                                                          {.earlier = earlier.game,
-                                                          .earlier_folder = earlier.folder,
                                                           .sequel_folder = sequel.folder,
                                                           .source_wealth = bank.wealth,
                                                           .player_character = place,
@@ -556,10 +555,8 @@ void a_link_carries_its_winners(GoldBoxGame earlier_game, GoldBoxGame sequel_gam
     (void)bring_winners(*earlier, *sequel, bank.party);
 }
 
-// Secret takes in a Curse character's items by their names: its arms and
-// armor by their words, a wand by the Secret item of the same name; what
-// Secret has no words for stays behind.
-void secret_renames_curse_items()
+// LoadChar in legacy mode skips the Curse item file and purse.
+void secret_leaves_curse_equipment_and_money()
 {
     const auto curse = installed(GoldBoxGame::curse_of_the_azure_bonds);
     const auto secret = installed(GoldBoxGame::secret_of_the_silver_blades);
@@ -587,31 +584,28 @@ void secret_renames_curse_items()
     (void)party->equip(id, party->member(id).character.inventory().items().back().id);
     party->take_item(id, item(58, {0, 48, 58}, 0));
     party->take_item(id, item(79, {242, 167, 69}, 0));
-    const auto bank = reloaded_bank(
-        *curse, opengold::encode_campaign(*party, nullptr, curse->assets(), curse->game));
+    party->set_wealth({101, 102, 103, 104, 105, 106, 107});
+    const auto source = opengold::encode_campaign(*party, nullptr, curse->assets(), curse->game);
+    const auto bank = reloaded_bank(*curse, source);
     const auto sequel = bring_winners(*curse, *secret, bank.party);
-    const auto &veteran = named(sequel->state(), party->member(id).character.sheet().name);
-    std::vector<std::pair<unsigned, std::string>> arrived;
-    for (const auto &carried : veteran.character.inventory().items())
+    check(sequel->state().wealth == opengold::Purse{},
+          "Secret imports no Curse coins, gems or jewelry");
+    for (const auto &member : sequel->state().roster)
     {
-        const auto &stored = veteran.item_sources.at(carried.id);
-        arrived.emplace_back(stored.stored.type, stored.decoded_name);
-        std::cout << "  arrived: type " << unsigned(stored.stored.type) << " "
-                  << stored.decoded_name << "\n";
+        check(member.character.inventory().items().empty() && member.item_sources.empty() &&
+                  member.equipped.empty(),
+              "Both loaded packs arrive empty in Secret");
     }
-    const auto has = [&](unsigned type, std::string_view word)
-    {
-        return std::ranges::any_of(arrived,
-                                   [&](const auto &entry)
-                                   {
-                                       return entry.first == type &&
-                                              entry.second.find(word) != std::string::npos;
-                                   });
-    };
-    check(has(18, "Long Sword") && has(36, "Plate") && has(52, "Fireballs"),
-          "The long sword, plate mail and wand arrive as Secret's own types");
-    check(veteran.equipped.size() == 1, "The readied sword stays readied");
-    std::cout << "Secret renames Curse's items.\n";
+    check(opengold::encode_campaign(*party, nullptr, curse->assets(), curse->game) == source,
+          "The earlier character keeps its readied sword, wand and money");
+    const auto native_id = sequel->state().slots[0];
+    sequel->take_item(native_id, item(36, {0, 0, 36}, 0));
+    sequel->add_coins(opengold::Coin::platinum, 17);
+    const auto saved = reloaded_bank(
+        *secret, opengold::encode_campaign(*sequel, nullptr, secret->assets(), secret->game));
+    check(member_of(saved.party, native_id).character.inventory().items().size() == 1 &&
+              saved.party.wealth == sequel->state().wealth,
+          "Gear and money acquired in Secret survive its own save and reload");
 }
 
 // A real winning party banked by an earned ending (OPENGOLD_*_WINNERS),
@@ -971,7 +965,7 @@ int main()
                                    GoldBoxGame::death_knights_of_krynn, 1, 34);
         a_link_carries_its_winners(GoldBoxGame::death_knights_of_krynn,
                                    GoldBoxGame::dark_queen_of_krynn, 1, 74);
-        secret_renames_curse_items();
+        secret_leaves_curse_equipment_and_money();
         countdown_characters_come_to_matrix();
         real_winners_come_across("OPENGOLD_CHAMPIONS_WINNERS", GoldBoxGame::champions_of_krynn,
                                  GoldBoxGame::death_knights_of_krynn);

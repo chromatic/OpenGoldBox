@@ -841,6 +841,10 @@ MemberId CampaignParty::take_in(const PartyMember &from, const ItemConversion &c
     {
         edit(id).vitals = *converted_state;
     }
+    if (converted == ConvertedItems::left_behind)
+    {
+        return id;
+    }
     for (const auto &item : from.character.inventory().items())
     {
         const auto source = from.item_sources.find(item.id);

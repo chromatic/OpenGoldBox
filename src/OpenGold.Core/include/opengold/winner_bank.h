@@ -27,9 +27,8 @@ namespace opengold
 // `party` as that game takes it in (the party screen's Add from <earlier
 // game>; docs/GAMES.md): Curse's Pool of Radiance, Secret's Curse, Pools of
 // Darkness's Secret, Treasures' Gateway, Death Knights' Champions, Dark
-// Queen's Death Knights and Matrix Cubed's Countdown, each with its item
-// conversion read from `sequel_folder` (and Secret's from `earlier_folder`
-// too). A player character brings the money
+// Queen's Death Knights and Matrix Cubed's Countdown. Games that convert
+// carried items read their tables from `sequel_folder`. A player character brings the money
 // its game lets it keep: its share of `source_wealth` as the save's
 // `player_character` of `player_characters` (Treasures' only when
 // `gateway_money_kept`); a permanent NPC joins in an NPC position with none.
@@ -39,7 +38,7 @@ namespace opengold
 struct SequelArrival
 {
     GoldBoxGame earlier{};
-    std::filesystem::path earlier_folder, sequel_folder;
+    std::filesystem::path sequel_folder;
     Purse source_wealth{};
     std::size_t player_character{}, player_characters{};
     bool gateway_money_kept{};

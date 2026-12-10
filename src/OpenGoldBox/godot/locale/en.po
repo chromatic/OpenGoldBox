@@ -2092,8 +2092,8 @@ msgid "Brings its levels, experience and the items Treasures knows, and its shar
 msgstr "Brings its levels, experience and the items Treasures knows, and its share of the party's platinum, gems and jewelry."
 
 #: src/OpenGoldBox/earlier_game_dialog.cpp:163
-msgid "Brings its levels, experience, spells and items, and its share of all the party's money."
-msgstr "Brings its levels, experience, spells and items, and its share of all the party's money."
+msgid "Brings its levels, experience and spells. Equipment and money stay in Curse."
+msgstr "Brings its levels, experience and spells. Equipment and money stay in Curse."
 
 #: src/OpenGoldBox/earlier_game_dialog.cpp:169
 msgid "Brings its levels, experience, spells and items, and its share of the party's platinum, gems and jewelry."
@@ -7174,8 +7174,8 @@ msgid "Joins as it was saved: its levels, experience, spells, items and money."
 msgstr "Joins as it was saved: its levels, experience, spells, items and money."
 
 #: src/OpenGoldBox/earlier_game_dialog.cpp:506
-msgid "Joins in an NPC position with its levels, experience and items; it brings no money."
-msgstr "Joins in an NPC position with its levels, experience and items; it brings no money."
+msgid "Joins in an NPC position with its levels and experience. Its money stays behind."
+msgstr "Joins in an NPC position with its levels and experience. Its money stays behind."
 
 #: src/OpenGoldBox/rolf_tour_solar_map.cpp:40
 msgid "Juno"

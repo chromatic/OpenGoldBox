@@ -160,7 +160,7 @@ EarlierGameTexts texts_of(GoldBoxGame earlier)
             N_("Add character from Curse of the Azure Bonds"),
             N_("Choose a Curse of the Azure Bonds save, then a character to bring into the party."),
             N_("No Curse of the Azure Bonds game saved under the original rules was found."),
-            N_("Brings its levels, experience, spells and items, and its share of all the party's money.")};
+            N_("Brings its levels, experience and spells. Equipment and money stay in Curse.")};
     case GoldBoxGame::secret_of_the_silver_blades:
         return {
             N_("Add character from Secret of the Silver Blades"),
@@ -503,7 +503,7 @@ void EarlierGameDialog::show_member_state()
     required_node<Button>(*this, "Margin/Rows/Buttons/Add").set_disabled(brought || full);
     const bool own_game = chosen_original_ == original::game_of(campaign_().identity());
     const auto *const arrival =
-        npc ? N_("Joins in an NPC position with its levels, experience and items; it brings no money.")
+        npc ? N_("Joins in an NPC position with its levels and experience. Its money stays behind.")
         : own_game ? N_("Joins as it was saved: its levels, experience, spells, items and money.")
                    : texts_of(earlier_game()).arrival;
     required_node<Label>(*this, "Margin/Rows/Status")
@@ -538,7 +538,6 @@ void EarlierGameDialog::bring_in(const PartyMember &member)
     (void)bring_into_sequel(
         campaign_(), member,
         {.earlier = earlier,
-         .earlier_folder = game_folder_of(application_settings(*this), earlier),
          .sequel_folder =
              game_folder_of(application_settings(*this), original::game_of(campaign_().identity())),
          .source_wealth = source_wealth_,

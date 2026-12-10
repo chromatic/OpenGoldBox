@@ -215,34 +215,15 @@ level. OpenGoldBox's party screen offers it so
 the Azure Bonds*" (Manual, Transferring Characters; its From Where menu's
 CURSE "adds a character that last adventured in *Curse of the Azure
 Bonds*"; the Quick Reference Card has the player remove them from their
-*Curse* party and copy the save files over). When this was built
-(2026-11-24) no reconstructed source of *Secret* was at hand, so what the
-import does is OpenGoldBox's, built from the other games'. A reconstruction is
-now in `~/GoldBox/original_src/secret-of-the-silver-blades`, and the import has
-not yet been checked against it:
+*Curse* party and copy the save files over).
 
-- **The character** comes as *Curse* brings in a *Pool of Radiance* one
-  (`CampaignParty::bring_across`, `imported_draft`): its scores within
-  *Secret*'s limits (*Curse*'s), its levels, Hit Points, age, experience and
-  drained levels, and its magic-user spells but Animate Dead, under
-  *Secret*'s own tables.
-- **Its items** come readied as they were. Both games keep an item in the same
-  63-byte record (`decode_items`), but *Secret* numbers its item types and
-  name words as *Pool of Radiance* does, not as *Curse* (its long sword is
-  type 18, *Curse*'s 36). The manual gives no table between them, and none
-  like the one *Treasures*' `GAME.EXE` keeps for *Gateway*'s types was found
-  in *Secret*'s `START.EXE` or `GAME.OVR`, so `curse_items_for_secret` renumbers an item by its name:
-  each word becomes *Secret*'s word of the same letters, and its type the
-  type of a *Secret* item of those words in *Secret*'s own item lists
-  (`ITEM1` to `ITEM3`, `MON1ITM`), or else, for arms and armor, which both
-  games name by the word of their type's number, *Secret*'s type of that word.
-  A *Curse* long sword +1, plate mail and wand of fireballs arrive as
-  *Secret*'s types 18, 36 and 52. An item left without a word or a type stays
-  behind.
-- **Its money**: each character brings its share of all the save's coins,
-  the party's purse divided evenly among its player characters, as the Krynn
-  games' imports do; a *Secret* character's record keeps all seven coins,
-  and a new one brings none (Manual, Viewing Characters).
+Secret's DOS `saveload.pas`, `LoadChar` and `ConvertPoolRecord`, determine
+what arrives. The converter copies the character's identity, levels, age,
+experience and selected spells into a cleared record. It leaves the money
+fields empty. The item file is read only when adding a character saved by
+Secret itself. OpenGoldBox's *Add from Curse* therefore leaves the earlier
+character's pack, readied equipment and money in Curse.
+
 - A winning party's permanent NPC comes in an NPC position
   ([SAVES.md](../SAVES.md#the-winning-party)).
 

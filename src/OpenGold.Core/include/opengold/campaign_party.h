@@ -310,7 +310,8 @@ class CampaignParty
     enum class ConvertedItems
     {
         unreadied,
-        readied_as_they_were
+        readied_as_they_were,
+        left_behind
     };
 
     MemberId bring_across(const PartyMember &from, const ItemConversion &convert_item = {},
