@@ -3765,15 +3765,11 @@ bool Session::scroll_in_use(const Fighter &reader) const
 // A checkpoint or hand-authored encounter can have only a combat profile.
 bool Session::reads_scroll(const Fighter &reader)
 {
-    const auto chance = [&]
-    {
-        if (reader.record)
-            return scroll_read_chance(*reader.record);
-        por::CharacterRecord profile;
-        profile.game = game_of(identity_);
-        profile.levels = record_levels(reader.numbers.class_levels);
-        return scroll_read_chance(profile);
-    }();
+    auto profile = reader.record.value_or(por::CharacterRecord{});
+    profile.game = game_of(identity_);
+    profile.levels = reader.record ? live_scroll_levels(profile, reader.numbers.class_levels)
+                                   : record_levels(reader.numbers.class_levels);
+    const auto chance = scroll_read_chance(profile);
     return chance == 100 || (chance && roll(100) <= static_cast<int>(chance));
 }
 

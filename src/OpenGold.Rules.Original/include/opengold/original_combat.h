@@ -416,6 +416,9 @@ void recalculate_combat_strength(Combatant &numbers, GoldBoxGame game);
 
 // Native record columns corresponding to the rules' eight internal class slots.
 [[nodiscard]] por::ClassLevels record_levels(const ClassLevels &levels) noexcept;
+// Recover the current native class columns after an in-fight level drain.
+[[nodiscard]] por::ClassLevels live_scroll_levels(const por::CharacterRecord &reader,
+                                                  const ClassLevels &live) noexcept;
 // The DOS UseItem scroll roll. Only a 75% result consumes a percentile roll.
 [[nodiscard]] unsigned scroll_read_chance(const por::CharacterRecord &reader) noexcept;
 
