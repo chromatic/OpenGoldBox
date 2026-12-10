@@ -1697,16 +1697,21 @@ bool EclMachine::resume_host(std::uint64_t id, const EclHostReply &reply)
         return false;
     }
     // Validate the entire reply, including required output arguments, before applying writes.
-    std::set<EclAddress> addresses;
+    // Sorted, because a reply can write the whole character's cells and a node
+    // for each is dear. Every way out of this check is a plain false.
+    std::vector<EclAddress> addresses;
+    addresses.reserve(reply.writes.size());
     try
     {
         for (const auto &w : reply.writes)
         {
             (void)variable(w.address);
-            if (!addresses.insert(w.address).second)
-            {
-                return false;
-            }
+            addresses.push_back(w.address);
+        }
+        std::ranges::sort(addresses);
+        if (std::ranges::adjacent_find(addresses) != addresses.end())
+        {
+            return false;
         }
         for (const auto &[address, text] : reply.strings)
         {
@@ -1721,7 +1726,7 @@ bool EclMachine::resume_host(std::uint64_t id, const EclHostReply &reply)
         {
             if (((opcode == 29 && n == 0) || (opcode == 30 && n >= 2) || opcode == 34 ||
                  (opcode == 41 && n == 3) || (opcode == 59 && n >= 1)) &&
-                !addresses.contains(pending_->arguments[n].address()))
+                !std::ranges::binary_search(addresses, pending_->arguments[n].address()))
             {
                 return false;
             }
