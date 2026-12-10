@@ -61,6 +61,11 @@ void keep_scroll_spells(PartyMember &member, std::uint64_t id, unsigned kept)
     member.character.replace_inventory(std::move(inventory));
 }
 
+bool supports_scroll_bundles(GoldBoxGame game)
+{
+    return original::original_scroll_type(game, 73, 0);
+}
+
 // Whether the member's item is an original scroll under the original rules:
 // a native record in the slots or item types accepted by that title.
 bool original_scroll(const PartyMember &member, std::uint64_t id)
@@ -226,6 +231,32 @@ void mark_original_scroll_spell(PartyMember &member, std::uint64_t id, unsigned 
     auto inventory = member.character.inventory();
     inventory.redefine(id, por::original_item_key(raw));
     member.character.replace_inventory(std::move(inventory));
+}
+
+// CampScribeMenu and scribe_menu identify the spell by number and mark its
+// first unmarked occurrence in the carried scrolls, regardless of the row
+// selected from the list. Each child is scanned from its first slot.
+void mark_first_scribing_copy(PartyMember &member, unsigned spell)
+{
+    for (const auto &item : member.character.inventory().items())
+    {
+        if (!original_scroll(member, item.id))
+            continue;
+        const auto &source = member.item_sources.at(item.id);
+        const auto &children = source.bundle_scrolls;
+        for (unsigned child = 0; child < std::max<std::size_t>(1, children.size()); ++child)
+        {
+            const auto &raw = children.empty() ? source.stored : children[child].stored;
+            const auto match = std::ranges::find(raw.effect_codes, spell);
+            if (match != raw.effect_codes.end())
+            {
+                const auto slot = static_cast<unsigned>(match - raw.effect_codes.begin());
+                mark_original_scroll_spell(member, item.id, 3 * child + slot);
+                return;
+            }
+        }
+    }
+    throw std::runtime_error("That spell cannot be copied into the spellbook");
 }
 
 // Spends the member's lowest bottle of Magic Ink that writes a spell of
@@ -4345,8 +4376,7 @@ std::vector<rules::CampAction> CampaignParty::scroll_actions(MemberId id, std::u
     }
     const auto game = original::game_of(reader.character.sheet().identity);
     if (readied_original && reader.item_sources.at(item).stored.type == 73 &&
-        (game == GoldBoxGame::secret_of_the_silver_blades ||
-         game == GoldBoxGame::dark_queen_of_krynn || game == GoldBoxGame::unlimited_adventures))
+        supports_scroll_bundles(game))
     {
         // Bundle selection appends each child's entries, including duplicates, in link order.
         // Old saves with a head only never supplied any child spells.
@@ -4647,7 +4677,8 @@ std::vector<rules::ScrollCopy> original_scribing_entries(const rules::RulesModul
                                             bundle_flags);
     };
     const auto source = member.item_sources.find(item.id);
-    if (source == member.item_sources.end() || source->second.bundle_scrolls.empty())
+    if (source == member.item_sources.end() || source->second.stored.type != 73 ||
+        !supports_scroll_bundles(original::game_of(member.character.sheet().identity)))
         return entries(rules_definition(member, item));
 
     std::vector<rules::ScrollCopy> result;
@@ -4739,7 +4770,14 @@ void CampaignParty::copy_scroll_spell(MemberId id, std::uint64_t item, unsigned 
     // scribed at the next rest (camp.pas, CampScribeMenu).
     if (rules_->plays_original_records())
     {
-        mark_original_scroll_spell(wizard, item, entry);
+        const auto game = original::game_of(wizard.character.sheet().identity);
+        if (supports_scroll_bundles(game))
+        {
+            const auto number = original::spell_number(copy->spell, game).value();
+            mark_first_scribing_copy(wizard, original::native_spell(number, game));
+        }
+        else
+            mark_original_scroll_spell(wizard, item, entry);
         state_ = std::move(next);
         return;
     }
@@ -4775,26 +4813,37 @@ void CampaignParty::scribe_pending(PartyMember &member, std::size_t count) const
 {
     auto pending = pending_scribing(member);
     pending.resize(std::min(count, pending.size()));
+    const auto game = original::game_of(member.character.sheet().identity);
     for (const auto &[item, marked] : pending)
     {
-        if (!rules_->copyable_spell_level(member.character.sheet(), marked.spell))
-        {
+        const auto &sheet = member.character.sheet();
+        const auto number = original::spell_number(marked.spell, game).value();
+        const auto &book = sheet.original->known_spells;
+        const bool already_known = std::ranges::find(book, number) != book.end();
+        if (already_known && !supports_scroll_bundles(game))
             continue;
+        if (!already_known)
+        {
+            if (!rules_->copyable_spell_level(sheet, marked.spell))
+                continue;
+            member.character.train_at_hall(*rules_, "boon:scroll:" + marked.spell);
         }
-        member.character.train_at_hall(*rules_, "boon:scroll:" + marked.spell);
         const auto &source = member.item_sources.at(item);
         if (source.bundle_scrolls.empty())
         {
-            // An earlier spell in this rest may have promoted the last child
-            // to an ordinary scroll at the same inventory ID.
-            keep_original_scroll_spells(member, item, ~(1U << (marked.entry % 3)));
+            // An earlier spell in this rest may have promoted the last child.
+            auto spent = marked.entry % 3;
+            if (supports_scroll_bundles(game))
+            {
+                const auto native = original::native_spell(number, game);
+                for (unsigned i = 0; i < source.stored.effect_codes.size(); ++i)
+                    if ((source.stored.effect_codes[i] & 0x7F) == native)
+                        spent = i;
+            }
+            keep_original_scroll_spells(member, item, ~(1U << spent));
         }
         else
-        {
-            const auto game = original::game_of(member.character.sheet().identity);
-            const auto number = original::spell_number(marked.spell, game).value();
             spend_bundle_spell(member, item, original::native_spell(number, game), *rules_);
-        }
     }
 }
 
