@@ -1980,9 +1980,14 @@ bool RolfTourSession::start_camp(RestKind kind, std::optional<std::chrono::minut
     return true;
 }
 
+bool RolfTourSession::can_look() const
+{
+    return !snapshot_.solar_map && !(krynn_game(game()) && (overland() || vga_area_map()));
+}
+
 bool RolfTourSession::explore(ExplorationCommand command)
 {
-    if (matrix_ending_completed())
+    if (matrix_ending_completed() || (command == ExplorationCommand::look && !can_look()))
     {
         return false;
     }
@@ -2009,7 +2014,7 @@ bool RolfTourSession::explore(ExplorationCommand command)
         // So does Pools of Darkness's party on its area map, and the Buck
         // Rogers games' rocket on the solar map, which has no Look.
         const bool stepping_map = overland() || vga_area_map() || snapshot_.solar_map;
-        if (step != stepping_map && (command != ExplorationCommand::look || snapshot_.solar_map))
+        if (step != stepping_map && command != ExplorationCommand::look)
         {
             return false;
         }
