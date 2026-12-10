@@ -1983,6 +1983,12 @@ void RolfTourView::respond_to_input(const Ref<InputEvent> &event)
             cast_menu();
             get_viewport()->set_input_as_handled();
         }
+        else if (session_ && session_->snapshot().taking_credits)
+        {
+            session_->input(session_->snapshot().continue_ticket, {});
+            refresh();
+            get_viewport()->set_input_as_handled();
+        }
         return;
     }
     if (fight_waits_on_picture_)
@@ -2927,7 +2933,10 @@ void RolfTourView::refresh()
                              : treasure_leave_warned_ ? N_("Leave it behind")
                                                       : N_("Leave")));
     required_node<LineEdit>(*this, "%Answer").set_visible(answer);
-    required_node<LineEdit>(*this, "%Answer").set_max_length(s.number_input ? 6 : 40);
+    required_node<LineEdit>(*this, "%Answer")
+        .set_max_length(s.taking_credits ? 10
+                        : s.number_input ? 6
+                                         : 40);
     auto *choices = &required_node<ItemList>(*this, "%Choices");
     choices->set_visible(shopping || multiple);
     fit_choice_columns();

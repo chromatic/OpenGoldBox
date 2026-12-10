@@ -2619,6 +2619,10 @@ bool RolfTourSession::input(std::uint64_t ticket, std::string_view value)
         return false;
     }
     log_player("answers \"" + std::string(value) + "\"");
+    if (snapshot_.taking_credits)
+    {
+        return buck_rogers_menus_.input_credits(*this, value);
+    }
     if (!machine_.resume_input(menu_request_, value))
     {
         snapshot_.diagnostic = snapshot_.number_input ? "Enter a whole number from 0 to 65535."

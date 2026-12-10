@@ -13,6 +13,7 @@
 #include "opengold/original.h"
 #include "opengold/original_content.h"
 #include "buck_rogers_training_player.h"
+#include "support/buck_rogers_treasure.h"
 #include "installed_games.h"
 #include "tour_access.h"
 #include "test_support.h"
@@ -242,6 +243,10 @@ class EarnedPlayer
                 break;
             case TourPhase::awaiting_continue:
             {
+                if (opengold::test::confirm_buck_treasure_exit(session))
+                {
+                    break;
+                }
                 if (stop_solar_menus_ && snapshot.choices.size() > 1)
                 {
                     return;

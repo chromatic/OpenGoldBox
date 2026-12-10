@@ -17,6 +17,8 @@
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <charconv>
+#include <limits>
 
 namespace opengold::por
 {
@@ -1648,6 +1650,7 @@ void BuckRogersMenuService::open_menu(TownServiceHost &host, Kind kind, std::uin
                                       std::vector<buck_rogers::Item> stock)
 {
     BuckRogersMenu menu;
+    menu.origin = kind;
     menu.kind = kind;
     menu.request = request;
     menu.stock = std::move(stock);
@@ -1731,6 +1734,22 @@ void BuckRogersMenuService::show_buck_rogers_menu(TownServiceHost &host, BuckRog
         }
         add({"Back", {}}, Action::back);
         break;
+    case BuckRogersMenu::Kind::take_amount:
+        dialogue.push_back(credits_notice());
+        dialogue.push_back({"How many credits will you take?", {}});
+        break;
+    case BuckRogersMenu::Kind::confirm_exit:
+        if (menu.origin == Kind::shop)
+        {
+            dialogue.push_back({"You left money in the shop. Go back and get it?", {}});
+        }
+        else
+        {
+            dialogue.push_back({"There is still booty left. Go back and claim it?", {}});
+        }
+        add({"Yes", {}}, Action::return_to_menu);
+        add({"No", {}}, Action::abandon);
+        break;
     case BuckRogersMenu::Kind::shop_sell:
         dialogue.push_back(credits_notice());
         for (std::size_t n = 0; shopper && n < shopper->items.size(); ++n)
@@ -1790,6 +1809,49 @@ void BuckRogersMenuService::show_buck_rogers_menu(TownServiceHost &host, BuckRog
         break;
     }
     host.show_host_menu(std::move(dialogue), std::move(choices));
+    auto &screen = host.screen();
+    screen.taking_credits = kind == Kind::take_amount;
+    if (screen.taking_credits)
+    {
+        screen.number_input = true;
+        screen.phase = TourPhase::awaiting_input;
+    }
+}
+
+bool BuckRogersMenuService::input_credits(TownServiceHost &host, std::string_view value)
+{
+    if (!buck_rogers_menu_ || buck_rogers_menu_->kind != Kind::take_amount)
+    {
+        return false;
+    }
+    const auto &menu = *buck_rogers_menu_;
+    if (!value.empty())
+    {
+        std::uint32_t amount{};
+        const auto [end, error] =
+            std::from_chars(value.data(), value.data() + value.size(), amount);
+        if (end != value.data() + value.size() || error == std::errc::invalid_argument)
+        {
+            show_buck_rogers_menu(host, Kind::take_amount,
+                                  {{"Enter a whole number of credits.", {}}});
+            return false;
+        }
+        if (error == std::errc::result_out_of_range)
+        {
+            amount = std::numeric_limits<std::uint32_t>::max();
+        }
+        auto record = original::buck_rogers_record_of(host.campaign()->game_record(menu.recipient));
+        if (!record)
+        {
+            return false;
+        }
+        original::CreditPool pool{buck_rogers_pool_};
+        original::take_credits(record->creature, pool, amount);
+        host.campaign()->keep_game_record(menu.recipient, original::encode_ground_record(*record));
+        buck_rogers_pool_ = pool.credits;
+    }
+    show_buck_rogers_menu(host, menu.origin);
+    return true;
 }
 
 bool BuckRogersMenuService::choose_in_buck_rogers_menu(TownServiceHost &host, std::size_t choice)
@@ -1806,8 +1868,6 @@ bool BuckRogersMenuService::choose_in_buck_rogers_menu(TownServiceHost &host, st
         host.select_character(host.campaign()->state().selected_slot);
     }
     const auto picked = menu.choices[choice];
-    const auto id =
-        host.campaign()->state().slots.at(acting_slot(*host.campaign(), host.selected_character()));
     auto team = team_of(*host.campaign());
     const auto current = std::ranges::find(
         team, acting_slot(*host.campaign(), host.selected_character()), &TeamPlace::slot);
@@ -1847,16 +1907,11 @@ bool BuckRogersMenuService::choose_in_buck_rogers_menu(TownServiceHost &host, st
         // The current character takes it, joined to a like bundle
         // (shop.pas GiveItemCopyToCreature).
         original::TeamMember member{current->record.creature, current->record.items, false, false};
-        original::CreditPool free{0};
-        auto item = buck_rogers_booty_.at(picked.index);
-        const auto value = item.value;
-        item.value = 0;
-        if (original::buy_item(member, item, 0, free) == original::PurchaseResult::overloaded)
+        if (!original::receive_item(member.items, buck_rogers_booty_.at(picked.index)))
         {
             notice.push_back({"{name} cannot carry any more.", {{"name", member.character.name}}});
             break;
         }
-        member.items.back().value = value;
         keep_current(member);
         buck_rogers_booty_.erase(buck_rogers_booty_.begin() +
                                  static_cast<std::ptrdiff_t>(picked.index));
@@ -1867,12 +1922,8 @@ bool BuckRogersMenuService::choose_in_buck_rogers_menu(TownServiceHost &host, st
         {
             return false;
         }
-        {
-            original::TeamMember member{current->record.creature, current->record.items, false,
-                                        false};
-            original::take_credits(member.character, pool, pool.credits);
-            keep_current(member);
-        }
+        menu.recipient = current->id;
+        next = Kind::take_amount;
         break;
     case Action::share_credits:
     case Action::pool_credits:
@@ -1975,12 +2026,22 @@ bool BuckRogersMenuService::choose_in_buck_rogers_menu(TownServiceHost &host, st
         rest_buck_rogers_team(*host.campaign(), original::rest_days);
         notice.push_back({"The team rests a day.", {}});
         break;
+    case Action::return_to_menu:
+        next = menu.origin;
+        break;
     case Action::leave:
+        if ((menu.kind == Kind::booty && booty_waiting()) ||
+            (menu.kind == Kind::shop && pool.credits != 0))
+        {
+            next = Kind::confirm_exit;
+            break;
+        }
+        [[fallthrough]];
+    case Action::abandon:
         buck_rogers_pool_ = pool.credits;
         close_buck_rogers_menu(host);
         return true;
     }
-    (void)id;
     buck_rogers_pool_ = pool.credits;
     show_buck_rogers_menu(host, next, std::move(notice));
     return true;

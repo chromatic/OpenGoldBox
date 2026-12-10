@@ -352,7 +352,7 @@ both games.
 
 Fixed in OpenGoldBox; the ones *Matrix Cubed* shares with *Countdown* (the
 check's grade, high skill values, the general-skill count, Animal Training's
-refund, the DIVVY share, credits handed over, buying into a full bundle) are
+refund, credits handed over, buying into a full bundle) are
 in [countdown.md](countdown.md), "Bugs".
 
 1. **Training to level 20 cut the experience** (`chargen.pas`

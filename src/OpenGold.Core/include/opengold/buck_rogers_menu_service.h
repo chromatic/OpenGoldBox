@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -40,6 +41,8 @@ class BuckRogersMenuService
         shop_buy,
         shop_sell,
         shop_ammunition,
+        take_amount,
+        confirm_exit,
         team,
         rest
     };
@@ -62,6 +65,7 @@ class BuckRogersMenuService
     }
 
     bool choose_in_buck_rogers_menu(TownServiceHost &host, std::size_t choice);
+    bool input_credits(TownServiceHost &host, std::string_view value);
 
     // The fight's or the script's booty (gdvars.pas availableItems) and the
     // team's pool of credits (poolCredits), kept while a script runs.
@@ -124,7 +128,9 @@ class BuckRogersMenuService
             back,
             train,
             rest_a_day,
-            leave
+            leave,
+            return_to_menu,
+            abandon
         };
 
         struct Choice
@@ -133,7 +139,8 @@ class BuckRogersMenuService
             std::size_t index{};
         };
 
-        Kind kind{};
+        Kind kind{}, origin{};
+        MemberId recipient{};
         std::uint64_t request{};
         std::vector<Choice> choices;
         std::vector<buck_rogers::Item> stock;
