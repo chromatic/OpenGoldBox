@@ -17,6 +17,7 @@
 #include <memory>
 #include <optional>
 #include <set>
+#include <tuple>
 #include <functional>
 #include <exception>
 
@@ -275,6 +276,7 @@ class RolfTourView : public godot::Control
     };
 
     std::optional<GiveUpWarning> give_up_warned_;
+    std::optional<std::tuple<opengold::MemberId, std::uint64_t, opengold::MemberId>> trade_warned_;
     std::optional<opengold::PartyState> identify_check_retained_;
     std::uint64_t identify_check_sword_{};
     // The scroll whose spells the Cast menu offers (MAGIC-6); none while it
@@ -435,6 +437,9 @@ class RolfTourView : public godot::Control
     void refresh_inventory();
     void inventory_selected(std::int64_t index);
     void equip_item(bool equip);
+    void change_stack(bool halve);
+    void trade_item_to(std::int64_t slot);
+    [[nodiscard]] std::uint64_t selected_inventory_item() const;
     void identify_item();
     // The shop's Sell (sell) or Drop: the first press says what happens, the
     // second gives the selected item up.

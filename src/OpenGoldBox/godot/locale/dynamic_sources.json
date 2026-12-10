@@ -2146,5 +2146,8 @@
   "Item 36",
   "Item 37",
   "Item 38",
-  "Item 39"
+  "Item 39",
+  "Inventory is full",
+  "Too many bundles",
+  "Cannot trade that item."
 ]

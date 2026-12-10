@@ -62,6 +62,19 @@ func run_checks() -> void:
             # A menu's list runs down beside Continue; a shop's list sits above the buttons.
             if (state == "multiple") != (choices_rect.end.x <= go.position.x):
                 return fail("Tour %s puts its list in the wrong place at %s" % [state, dimensions])
+        var inventory := scene.get_node("InventoryPanel") as Control
+        inventory.show()
+        inventory.get_node("%OriginalActions").show()
+        await settle()
+        var previous := Rect2()
+        for control in ["Halve", "Join", "Trade"]:
+            var button := inventory.get_node("%" + control) as Button
+            var bounds := button.get_global_rect()
+            if button.focus_mode == Control.FOCUS_NONE or not window.encloses(bounds) or previous.intersects(bounds):
+                return fail("The inventory's %s control is unreachable at %s" % [control, dimensions])
+            previous = bounds
+        if not inventory.get_node("%Trade") is MenuButton:
+            return fail("Trade needs its recipient menu")
         scene.queue_free()
         await process_frame
     print("Tour layout scene passed")

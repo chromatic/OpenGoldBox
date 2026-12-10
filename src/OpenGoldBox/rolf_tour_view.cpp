@@ -38,6 +38,8 @@
 #include <godot_cpp/classes/canvas_layer.hpp>
 #include <godot_cpp/classes/color_rect.hpp>
 #include <godot_cpp/classes/option_button.hpp>
+#include <godot_cpp/classes/menu_button.hpp>
+#include <godot_cpp/classes/popup_menu.hpp>
 #include <godot_cpp/classes/font.hpp>
 #include <godot_cpp/classes/engine.hpp>
 #include <godot_cpp/classes/image.hpp>
@@ -549,6 +551,13 @@ void RolfTourView::prepare_view()
         .connect("pressed", presentation::guarded(this, &RolfTourView::equip_item).bind(true));
     required_node<Button>(*this, "InventoryPanel/%Unequip")
         .connect("pressed", presentation::guarded(this, &RolfTourView::equip_item).bind(false));
+    required_node<Button>(*this, "InventoryPanel/%Halve")
+        .connect("pressed", presentation::guarded(this, &RolfTourView::change_stack).bind(true));
+    required_node<Button>(*this, "InventoryPanel/%Join")
+        .connect("pressed", presentation::guarded(this, &RolfTourView::change_stack).bind(false));
+    required_node<MenuButton>(*this, "InventoryPanel/%Trade")
+        .get_popup()
+        ->connect("id_pressed", presentation::guarded(this, &RolfTourView::trade_item_to));
     required_node<Button>(*this, "InventoryPanel/%Identify")
         .connect("pressed", presentation::guarded(this, &RolfTourView::identify_item));
     required_node<Button>(*this, "InventoryPanel/%CastIdentify")
@@ -1263,6 +1272,25 @@ void RolfTourView::refresh_inventory()
     }
     required_node<Button>(*this, "InventoryPanel/%Equip").set_disabled(!items->get_item_count());
     required_node<Button>(*this, "InventoryPanel/%Unequip").set_disabled(!items->get_item_count());
+    const bool native = dax() && campaign_->rule_module().plays_original_records() &&
+                        !opengold::is_buck_rogers(dax()->game());
+    required_node<Control>(*this, "InventoryPanel/%OriginalActions").set_visible(native);
+    if (native)
+    {
+        auto &trade = required_node<MenuButton>(*this, "InventoryPanel/%Trade");
+        auto &menu = *trade.get_popup();
+        menu.clear();
+        for (unsigned slot = 0; slot < campaign_->state().slots.size(); ++slot)
+        {
+            const auto id = campaign_->state().slots[slot];
+            if (id && id != m.id)
+                menu.add_item(String::utf8(campaign_->member(id).character.sheet().name.c_str()),
+                              slot);
+        }
+        for (const char *path :
+             {"InventoryPanel/%Halve", "InventoryPanel/%Join", "InventoryPanel/%Trade"})
+            required_node<Button>(*this, path).set_disabled(true);
+    }
     // As in the original, only a shop identifies items, and it takes any item.
     auto &identify = required_node<Button>(*this, "InventoryPanel/%Identify");
     identify.set_visible(session_ && session_->snapshot().phase == TourPhase::shopping);
@@ -1303,6 +1331,18 @@ void RolfTourView::inventory_selected(std::int64_t index)
     // scroll whose spell the member can read or copy now (MAGIC-6).
     give_up_warned_.reset();
     const auto &item = items[index];
+    trade_warned_.reset();
+    if (required_node<Control>(*this, "InventoryPanel/%OriginalActions").is_visible())
+    {
+        const auto source = m.item_sources.find(item.id);
+        const bool stack = source != m.item_sources.end() && source->second.stored.stack_size > 0;
+        required_node<Button>(*this, "InventoryPanel/%Halve")
+            .set_disabled(!stack || item.quantity < 2 || items.size() >= 16);
+        required_node<Button>(*this, "InventoryPanel/%Join").set_disabled(!stack);
+        auto &trade = required_node<MenuButton>(*this, "InventoryPanel/%Trade");
+        trade.set_disabled(!trade.get_popup()->get_item_count() ||
+                           !campaign_->can_trade_item(m.id, item.id));
+    }
     // Where a Pools of Darkness or Pool of Radiance script bars magic, the
     // items menu offers no Use (viewchar.pas, UseItemMenu).
     required_node<Button>(*this, "InventoryPanel/%UseItem")
@@ -1315,6 +1355,68 @@ void RolfTourView::inventory_selected(std::int64_t index)
         required_node<Label>(*this, "InventoryPanel/%Status")
             .set_text(i18n::text(campaign_->rule_module().equipment_note(
                 m.character.sheet(), opengold::rules_definition(m, items[index]))));
+    }
+    catch (const std::exception &e)
+    {
+        required_node<Label>(*this, "InventoryPanel/%Status").set_text(i18n::text(e.what()));
+    }
+}
+
+std::uint64_t RolfTourView::selected_inventory_item() const
+{
+    const auto selection =
+        required_node<ItemList>(*this, "InventoryPanel/%Items").get_selected_items();
+    if (selection.is_empty() || !campaign_ || !campaign_->selected())
+        throw std::runtime_error("Select an item first.");
+    return campaign_->member(campaign_->selected()).character.inventory().items()[selection[0]].id;
+}
+
+void RolfTourView::change_stack(bool halve)
+{
+    try
+    {
+        const auto donor = campaign_->selected();
+        const auto item = selected_inventory_item();
+        if (halve)
+            campaign_->halve_item(donor, item);
+        else
+            campaign_->join_like_items(donor, item);
+        const auto &items = campaign_->member(donor).character.inventory().items();
+        const auto found = std::ranges::find(items, item, &opengold::InventoryItem::id);
+        refresh_inventory();
+        if (found != items.end())
+        {
+            const auto index = static_cast<std::int32_t>(found - items.begin());
+            required_node<ItemList>(*this, "InventoryPanel/%Items").select(index);
+            inventory_selected(index);
+        }
+        refresh();
+    }
+    catch (const std::exception &e)
+    {
+        required_node<Label>(*this, "InventoryPanel/%Status").set_text(i18n::text(e.what()));
+    }
+}
+
+void RolfTourView::trade_item_to(std::int64_t slot)
+{
+    try
+    {
+        const auto donor = campaign_->selected();
+        const auto item = selected_inventory_item();
+        const auto recipient = campaign_->state().slots.at(static_cast<std::size_t>(slot));
+        const auto chosen = std::tuple{donor, item, recipient};
+        if (campaign_->trade_loses_scribing(donor, item) && trade_warned_ != chosen)
+        {
+            trade_warned_ = chosen;
+            required_node<Label>(*this, "InventoryPanel/%Status")
+                .set_text(i18n::text(N_(
+                    "This scroll is marked for scribing. Choose the recipient again to trade it.")));
+            return;
+        }
+        campaign_->trade_item(donor, item, recipient);
+        refresh_inventory();
+        refresh();
     }
     catch (const std::exception &e)
     {

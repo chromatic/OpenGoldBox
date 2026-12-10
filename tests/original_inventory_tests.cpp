@@ -206,6 +206,118 @@ void acquisitions_respect_the_native_record_cap(GoldBoxGame game, por::RolfTourS
     party.restore(snapshot);
 }
 
+void split_join_and_trade_native_items(GoldBoxGame game, por::RolfTourSession &world,
+                                       CampaignParty &party, MemberId first)
+{
+    const auto initial = party.checkpoint();
+    const auto &creation = *party.character_rules();
+    const auto recipient = party.add_pc(party.member(first).character);
+    auto gear = [&](unsigned count)
+    {
+        por::Equipment item;
+        item.stored.type = 36;
+        item.stored.name_components[2] = 36;
+        item.stored.weight = 1;
+        item.stored.value = 1;
+        item.stored.stack_size = static_cast<std::uint8_t>(count);
+        item.base = world.resources()->item_templates.at(36);
+        item.stored.write_item_fields();
+        return item;
+    };
+    for (unsigned count : {5U, 42U})
+    {
+        const auto before = party.checkpoint();
+        party.take_item(first, gear(count));
+        const auto stack = party.member(first).character.inventory().items().back().id;
+        (void)party.equip(first, stack);
+        party.take_item(first, gear(0)); // An unrelated pack entry after the split stack.
+        const auto half = party.halve_item(first, stack);
+        const auto entries = party.member(first).character.inventory().items();
+        check(entries[0].id == stack && entries[0].quantity == count - count / 2 &&
+                  entries[1].id == half && entries[1].quantity == count / 2 &&
+                  party.member(first).equipped == std::vector<std::uint64_t>{stack} &&
+                  party.member(first).item_sources.at(half).stored.readied_raw == 0,
+              "Halve leaves the original readied and places its new half immediately after it");
+        test::rejects(
+            [&]
+            {
+                party.trade_item(first, stack, recipient);
+            });
+        test::rejects(
+            [&]
+            {
+                party.trade_item(first, half, first);
+            });
+        party.trade_item(first, half, recipient);
+        check(!party.member(first).character.inventory().find(half) &&
+                  party.member(recipient).character.inventory().items().back().quantity ==
+                      count / 2,
+              "A companion receives exactly the selected half");
+        const auto saved = encode_campaign(party, nullptr, "pack trade", game);
+        party.restore(
+            decode_campaign(saved, creation, party.rule_module(), "pack trade", nullptr).party);
+        const auto moved = party.member(recipient).character.inventory().items().back().id;
+        party.trade_item(recipient, moved, first);
+        party.join_like_items(first, stack);
+        check(party.member(first).item_sources.at(stack).stored.stack_size == count &&
+                  party.member(first).character.inventory().find(stack)->get().quantity == count,
+              "Joining the returned half restores its selected native record");
+        party.restore(before);
+    }
+    party.take_item(first, gear(1));
+    auto item = party.member(first).character.inventory().items().back().id;
+    test::rejects(
+        [&]
+        {
+            party.halve_item(first, item);
+        });
+    auto charged = gear(0);
+    charged.stored.effect_codes = {7, 3, 0};
+    charged.stored.hidden_name_words = 3;
+    charged.stored.cursed_raw =
+        1; // Packed cursed gear may be traded under the DOS availability check.
+    charged.stored.write_item_fields();
+    party.take_item(first, charged);
+    item = party.member(first).character.inventory().items().back().id;
+    for (unsigned n = 0; n < 16; ++n)
+        party.take_item(recipient, gear(0));
+    const auto before = encode_campaign(party, nullptr, "rejected trade", game);
+    test::rejects(
+        [&]
+        {
+            party.trade_item(first, item, recipient);
+        });
+    check(before == encode_campaign(party, nullptr, "rejected trade", game),
+          "A rejected trade cannot change either inventory or its serial numbers");
+    party.drop(recipient, party.member(recipient).character.inventory().items().back().id);
+    party.trade_item(first, item, recipient);
+    const auto kept = party.member(recipient).character.inventory().items().back().id;
+    check(party.member(recipient).item_sources.at(kept).stored.raw == charged.stored.raw,
+          "A traded native record keeps its charges, identification and packed curse");
+    const auto npc = party.recruit("test:native-trade", party.member(first).character, 90);
+    party.take_item(npc, gear(5));
+    const auto theirs = party.member(npc).character.inventory().items().back().id;
+    test::rejects(
+        [&]
+        {
+            party.trade_item(npc, theirs, first);
+        });
+    auto fallen = party.checkpoint();
+    auto &ally = *std::ranges::find(fallen.roster, npc, &PartyMember::id);
+    ally.vitals.hit_points = 0;
+    party.restore(std::move(fallen));
+    party.trade_item(npc, theirs, first);
+    while (party.member(first).character.inventory().items().size() < 16)
+        party.take_item(first, gear(0));
+    item = party.member(first).character.inventory().items()[1].id;
+    test::rejects(
+        [&]
+        {
+            party.halve_item(first, item);
+        });
+    party.restore(initial);
+}
+
 void appraisal(GoldBoxGame game)
 {
     const auto folder = test::installed_game_folder(game);
@@ -223,6 +335,7 @@ void appraisal(GoldBoxGame game)
     test::walk_original_creation(creator);
     const auto buyer = party->add_pc(creator.create_character());
     acquisitions_respect_the_native_record_cap(game, world, party, buyer);
+    split_join_and_trade_native_items(game, world, *party, buyer);
     const auto original = party->checkpoint();
     const bool early = game == GoldBoxGame::pool_of_radiance ||
                        game == GoldBoxGame::curse_of_the_azure_bonds ||

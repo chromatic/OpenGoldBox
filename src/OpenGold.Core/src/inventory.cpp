@@ -36,6 +36,17 @@ std::uint64_t Inventory::add(NewItem item)
     return next_id_++;
 }
 
+std::uint64_t Inventory::add_after(std::uint64_t previous, NewItem item)
+{
+    const auto position = std::ranges::find(items_, previous, &InventoryItem::id);
+    if (position == items_.end())
+        throw std::runtime_error("Unknown inventory item");
+    const auto index = position - items_.begin() + 1;
+    const auto id = add(std::move(item));
+    std::rotate(items_.begin() + index, items_.end() - 1, items_.end());
+    return id;
+}
+
 void Inventory::rename(std::uint64_t id, std::string name)
 {
     const auto it = std::find_if(items_.begin(), items_.end(),
