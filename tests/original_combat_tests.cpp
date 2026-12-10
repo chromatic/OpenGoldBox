@@ -1803,6 +1803,17 @@ void poison_kills()
     auto fight = attack_until(spider, victim(), poisoned);
     check(poisoned(*fight.session) && view_of(fight.session->snapshot(), "Victim").dead,
           "A failed save against the spider's bite kills");
+    // A failed poison save in the kit leaves the effect its temple needs.
+    const auto kit = GoldBoxGame::unlimited_adventures;
+    auto kit_fight = attack_until(spider, victim(), poisoned, 47, kit);
+    auto dead = view_of(kit_fight.session->snapshot(), "Victim").persistent;
+    auto patient = fighter(14, 30);
+    patient.identity = original::identity(kit);
+    check(dead.dead && kit_fight.module->temple_service_helps(patient, dead, rules::TempleService::neutralize_poison),
+          "The kit temple recognizes a character killed by a missed poison save");
+    RandomState random{7};
+    kit_fight.module->temple_service(dead, patient, rules::TempleService::neutralize_poison, random);
+    check(!dead.dead && dead.hit_points == 1, "The kit revives the victim of the actual poison attack");
     int immune_deaths = 0;
     for (std::uint64_t seed = 1; seed <= 20; ++seed)
     {

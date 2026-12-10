@@ -962,14 +962,14 @@ void krynn_temples_charge_their_native_fees(opengold::GoldBoxGame title)
     {
         auto state = healthy;
         auto &vitals = state.roster.front().vitals;
-        vitals.dead = fee.service == Service::raise_dead;
+        vitals.dead = fee.service == Service::raise_dead || fee.service == Service::neutralize_poison;
         vitals.hit_points = vitals.dead ? 0 : 1;
         if (fee.service == Service::stone_to_flesh)
         {
             vitals.description = original::stoned_description;
         }
         // Native blindness, disease, poison and curse conditions.
-        const std::array<original::Effect, 4> effects{{{33}, {34}, {55}, {36}}};
+        const std::array<original::Effect, 6> effects{{{33}, {34}, {55}, {36}, {15}, {22}}};
         vitals.resources = original::rested_state(effects);
         party->restore(std::move(state));
         const unsigned price = title == game ? fee.steel : 0;
@@ -998,6 +998,27 @@ void krynn_temples_charge_their_native_fees(opengold::GoldBoxGame title)
         check(party->purse_gold() == 0 &&
                   temple.snapshot().dialogue == "The clerics cast " + spell + " on Patient.",
               "The temple performs " + spell + " for the quoted steel");
+        if (fee.service == Service::neutralize_poison)
+        {
+            const auto bytes = encode_campaign(*party, nullptr, "Krynn temple", title);
+            auto saved = decode_campaign(bytes, *creation, party->rule_module(), "Krynn temple", nullptr);
+            party->restore(std::move(saved.party));
+            const auto &revived = party->member(patient);
+            const auto conditions = original::carried_state(revived.vitals.resources, title).conditions;
+            const std::vector<original::Effect> other{{33}, {34}, {36}};
+            check(!revived.vitals.dead && revived.vitals.hit_points == 1 &&
+                      revived.vitals.description.empty() && conditions == other &&
+                      revived.character.sheet().base == healthy.roster.front().character.sheet().base,
+                  "Poison revival clears all three poison effects, preserves CON and other effects after reload");
+            auto unpoisoned = revived.vitals;
+            unpoisoned.dead = true;
+            unpoisoned.hit_points = 0;
+            const std::array<original::Effect, 2> delayed{{{15}, {22}}};
+            unpoisoned.resources = original::rested_state(delayed);
+            check(!party->rule_module().temple_service_helps(revived.character.sheet(), unpoisoned,
+                                                             Service::neutralize_poison),
+                  "Slow Poison alone does not qualify a dead patient for revival");
+        }
     }
     const auto &choices = temple.snapshot().choices;
     check((std::ranges::find(choices, "Restoration (0 steel)") != choices.end()) == (title != game),
