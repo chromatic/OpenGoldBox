@@ -5250,7 +5250,8 @@ bool Session::dispellable(const Effect &e) const
     const bool treasures_kept =
         treasures() && (e.code == effect::in_love || e.code == effect::crushes ||
                         (e.code >= effect::stone_golem && e.code <= effect::grabs_6d4));
-    return e.code != effect::age_in_years && !treasures_kept && e.strength < 255;
+    return e.code != effect::age_in_years && e.code != ua_cure_allowance && !treasures_kept &&
+           e.strength < 255;
 }
 
 // The percent chance Dispel Magic of a caster's level takes an effect: 50,
@@ -5881,6 +5882,13 @@ void Session::expire(Fighter &f, const Effect &ended)
 {
     switch (ended.code)
     {
+    case cured_this_week:
+        if (game_of(identity_) == GoldBoxGame::unlimited_adventures)
+        {
+            const int level = level_in(f.numbers.class_levels, ClassSlot::paladin);
+            renew_ua_cure_allowance(f.numbers.effects, level);
+        }
+        break;
     case dq_effect::green_fire:
         if (f.downed())
         {

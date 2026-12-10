@@ -385,6 +385,7 @@ class RolfTourView : public godot::Control
     std::optional<godot::String>
     use_outside_combat(opengold::MemberId user, opengold::MemberId patient, const godot::String &id,
                        const godot::String &action_text, const godot::String &target_text);
+    void confirm_healthy_cure(std::int64_t user, std::int64_t patient, bool from_rest);
     void cast_menu();
     void refresh_cast();
     void cast_action_selected(std::int64_t index);

@@ -1,4 +1,5 @@
 #include "opengold/original.h"
+#include "camp_magic.h"
 #include "opengold/buck_rogers_characters.h"
 #include "opengold/buck_rogers_creation.h"
 #include "opengold/curse_records.h"
@@ -1391,6 +1392,12 @@ class OriginalCharacterRules final : public rules::CharacterRules
             {
                 recalculate_champions_numbers(original, ability);
             }
+        }
+        if (game_ == GoldBoxGame::unlimited_adventures && level_in(levels, ClassSlot::paladin) > 0)
+        {
+            // create.c gives a new paladin exactly one cure, even when a design
+            // awards enough experience for several levels at creation.
+            original.game_record = rested_state(std::array{Effect{ua_cure_allowance, 0, 1, false}});
         }
         sheet.original = original;
         return sheet;

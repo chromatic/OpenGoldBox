@@ -4157,7 +4157,15 @@ int CampaignParty::reaction_charisma(MemberId id) const
                    : charisma + rules_->friends_bonus(sheet, speaker.vitals);
 }
 
-void CampaignParty::use_camp_action(MemberId user, MemberId target, std::string_view action)
+bool CampaignParty::camp_action_needs_confirmation(MemberId target, std::string_view action) const
+{
+    const auto &patient = member(target);
+    return rules_->camp_action_needs_confirmation(patient.character.sheet(), patient.vitals,
+                                                  action);
+}
+
+void CampaignParty::use_camp_action(MemberId user, MemberId target, std::string_view action,
+                                    bool confirmed)
 {
     editable();
     if (action.starts_with("identify"))
@@ -4212,6 +4220,10 @@ void CampaignParty::use_camp_action(MemberId user, MemberId target, std::string_
     else
     {
         auto &patient = find(target);
+        if (!confirmed && camp_action_needs_confirmation(target, action))
+        {
+            throw std::runtime_error("Confirm curing a healthy target");
+        }
         // An offering, such as Revivify's, is paid from the party purse's coins.
         const auto gold =
             rules_->camp_action_gold(patient.character.sheet(), patient.vitals, action);

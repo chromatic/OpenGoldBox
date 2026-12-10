@@ -66,6 +66,7 @@ constexpr int laid_on_hands = 340;
 // week's cures are counted in the strength of a week-long effect.
 constexpr std::string_view cure_disease_action = "paladin:cure_disease";
 constexpr int cured_this_week = 341, week_minutes = 7 * 24 * 60;
+void renew_ua_cure_allowance(std::vector<Effect> &effects, int paladin_level);
 
 // The conditions, by the fight's numbers (lasting_condition).
 constexpr int blind = 33, bestow_curse = 36, poisoned = 55, slow_poison_hit = 15,

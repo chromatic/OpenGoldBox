@@ -925,6 +925,9 @@ class OriginalModule final : public RulesModule
                                                                const VitalState &) const override;
     [[nodiscard]] std::vector<CampAction> camp_actions(const CharacterSheet &,
                                                        const VitalState &) const override;
+    [[nodiscard]] bool camp_action_needs_confirmation(const CharacterSheet &target,
+                                                      const VitalState &state,
+                                                      std::string_view action) const override;
     void use_camp_action(const CharacterSheet &user, VitalState &user_state,
                          const CharacterSheet &target, VitalState &target_state,
                          std::string_view action, RandomState &random_state) const override;
@@ -3088,6 +3091,7 @@ void OriginalModule::pass_time(VitalState &state, const CharacterSheet &sheet, s
                     }
                 }
             }
+            bool renew_cures = false;
             std::vector<Effect> taking_hold;
             std::erase_if(effects,
                           [&](Effect &e)
@@ -3104,6 +3108,12 @@ void OriginalModule::pass_time(VitalState &state, const CharacterSheet &sheet, s
                               {
                                   return false;
                               }
+                              if (e.code == cured_this_week &&
+                                  game == GoldBoxGame::unlimited_adventures)
+                              {
+                                  renew_cures = true;
+                                  return true;
+                              }
                               if (e.code == diseased)
                               {
                                   taking_hold.push_back({wasting_strength, 0, e.strength, false});
@@ -3117,6 +3127,12 @@ void OriginalModule::pass_time(VitalState &state, const CharacterSheet &sheet, s
                               slow_poison_ended = slow_poison_ended || e.code == slow_poison_end;
                               return true;
                           });
+            if (renew_cures)
+            {
+                renew_ua_cure_allowance(
+                    effects,
+                    level_in(active_class_levels(original_numbers(sheet)), ClassSlot::paladin));
+            }
             for (const auto &e : taking_hold)
             {
                 if (!condition(effects, e.code))
@@ -4113,6 +4129,15 @@ std::vector<CampAction> OriginalModule::camp_actions(const CharacterSheet &sheet
         }
     }
     return actions;
+}
+
+bool OriginalModule::camp_action_needs_confirmation(const CharacterSheet &target,
+                                                    const VitalState &state,
+                                                    std::string_view action) const
+{
+    return action == cure_disease_action &&
+           game_of(target.identity) == GoldBoxGame::unlimited_adventures &&
+           !has_any(target, state, disease_codes(GoldBoxGame::unlimited_adventures));
 }
 
 void OriginalModule::use_camp_action(const CharacterSheet &user, VitalState &user_state,

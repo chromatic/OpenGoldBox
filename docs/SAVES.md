@@ -127,6 +127,10 @@ layouts with an empty effect list, since those layouts did not store effects.
 For Original AD&D, an active version 59 Friends spell moves to the member
 who cast it with the saved bonus and remaining minutes. An expired spell is
 cleared. The SRD retains its party fields.
+UA saves keep each paladin’s weekly cure timer and uses already spent. Characters from
+older saves retain their remaining charges. When their timer next expires, the DOS
+allowance of one cure plus one per five paladin levels takes effect. Newly created UA
+paladins start with one cure.
 A later save writes the current format. Unknown versions are refused before
 reading their payload. New migrations must verify the checksum of the input
 and operate on the fields owned by the changed format.

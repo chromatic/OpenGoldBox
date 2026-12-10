@@ -2012,6 +2012,13 @@ class CampMagicRules
     }
     [[nodiscard]] virtual std::vector<CampAction> camp_actions(const CharacterSheet &,
                                                                const VitalState &) const = 0;
+
+    [[nodiscard]] virtual bool camp_action_needs_confirmation(const CharacterSheet &,
+                                                              const VitalState &,
+                                                              std::string_view) const
+    {
+        return false;
+    }
     // Uses one of camp_actions() on the target. A character acting on itself
     // passes the same VitalState as both user and target.
     virtual void use_camp_action(const CharacterSheet &user, VitalState &user_state,

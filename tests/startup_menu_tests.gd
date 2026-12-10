@@ -392,21 +392,21 @@ func run_checks() -> void:
 	quit(0)
 
 # A fighter made on the party screen, under the original rules, taken exploring.
-func explore_with_a_fighter() -> Control:
+func explore_with_one_member(profession := "Fighter") -> Control:
 	var name: LineEdit = current_scene.get_node("Name")
 	name.text = "Vala"
 	name.text_changed.emit(name.text)
 	await settle()
 	await choose("Human")
 	await press("Next")
-	await choose("Fighter")
+	await choose(profession)
 	await press("Next")
 	await choose("Lawful Good")
 	await press("Next")
 	await press("Roll")
 	for page in range(3): await press("Next")
 	await press("AddParty")
-	require(current_scene.get_node("PartyPanel/Roster").item_count == 1, "The fighter joins the party")
+	require(current_scene.get_node("PartyPanel/Roster").item_count == 1, "The chosen character joins the party")
 	await press("PartyPanel/ActionRow2/Explore")
 	return current_scene.get_node("CampaignTown")
 
@@ -453,7 +453,7 @@ func check_gateway() -> void:
 
 	await create_new_party(true)
 	require(current_scene != null and current_scene.name == "CharacterCreation", "Gateway's button must lead on to the party")
-	var town: Control = await explore_with_a_fighter()
+	var town: Control = await explore_with_one_member()
 	var celebration := false
 	var morning := false
 	for wait in range(600):
@@ -540,7 +540,7 @@ func check_darkness() -> void:
 
 	await create_new_party(true)
 	require(current_scene != null and current_scene.name == "CharacterCreation", "Pools of Darkness' button must lead on to the party")
-	var town: Control = await explore_with_a_fighter()
+	var town: Control = await explore_with_one_member()
 	var rolf := false
 	var escorted := false
 	for wait in range(600):
@@ -594,7 +594,7 @@ func check_treasure() -> void:
 
 	await create_new_party(true)
 	require(current_scene != null and current_scene.name == "CharacterCreation", "Treasures' button must lead on to the party")
-	var town: Control = await explore_with_a_fighter()
+	var town: Control = await explore_with_one_member()
 	var valley := false
 	for wait in range(600):
 		await process_frame
@@ -634,7 +634,7 @@ func check_secret(menu: Window) -> void:
 	require(not current_scene.get_node("TitleSound").playing, "Secret's title music ends with its title")
 	await create_new_party(true)
 	require(current_scene != null and current_scene.name == "CharacterCreation", "Secret's button must lead on to the party")
-	var town: Control = await explore_with_a_fighter()
+	var town: Control = await explore_with_one_member()
 	var vision := ""
 	var location := ""
 	for wait in range(600):
@@ -937,7 +937,7 @@ func check_ua() -> void:
 	require(rules.selected == 0 and rules.is_item_disabled(1), "A design plays by the original rules only")
 	await answer_rules(true)
 	require(current_scene != null and current_scene.name == "CharacterCreation", "Unlimited Adventures' button must lead on to the party")
-	var town: Control = await explore_with_a_fighter()
+	var town: Control = await explore_with_one_member("Paladin")
 	var welcome := ""
 	for wait in range(120):
 		await process_frame
@@ -975,6 +975,33 @@ func check_ua() -> void:
 	forward.pressed.emit()
 	await settle()
 	require(town.get_node("%Coordinates").text.begins_with("Party (3, 2)"), "A step takes the party east: " + town.get_node("%Coordinates").text)
+	# Opening the cure for a healthy party member must leave the weekly charge
+	# available until the player confirms. Exercise the actual Cast controls.
+	town.get_node("%Cast").pressed.emit()
+	await settle()
+	var actions: OptionButton = town.get_node("CastPanel/%Action")
+	var cure := -1
+	for index in range(actions.item_count):
+		if actions.get_item_metadata(index) == "paladin:cure_disease": cure = index
+	require(cure >= 0, "The UA paladin can Cure from adventure Cast")
+	actions.select(cure)
+	actions.item_selected.emit(cure)
+	town.get_node("CastPanel/%Use").pressed.emit()
+	await settle()
+	var question: ConfirmationDialog = town.get_node("CureAnyway")
+	require(question.visible and question.dialog_text.contains("Vala"), "Healthy Cure names the target")
+	question.get_cancel_button().pressed.emit()
+	await settle()
+	town.get_node("CastPanel/%Use").pressed.emit()
+	await settle()
+	question = town.get_node("CureAnyway")
+	require(question.visible, "Declining leaves the weekly cure available")
+	question.get_ok_button().pressed.emit()
+	await settle()
+	for index in range(actions.item_count):
+		require(actions.get_item_metadata(index) != "paladin:cure_disease", "Yes spends the weekly charge")
+	town.get_node("%Cast").pressed.emit()
+	await settle()
 	# The hall looks the same a square on; turning north faces its wall.
 	var east_view: PackedByteArray = (town.tour_visuals()["wall_image"] as Image).get_data()
 	town.get_node("%Left").pressed.emit()
