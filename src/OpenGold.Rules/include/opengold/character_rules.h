@@ -192,6 +192,8 @@ struct CharacterSheet
         // its characters as their records (the Buck Rogers games'); empty
         // for the others.
         std::string game_record;
+        // Starting condition counters for a newly created AD&D character.
+        std::string starting_resources;
     };
 
     std::optional<Original> original;

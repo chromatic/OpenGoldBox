@@ -1397,7 +1397,7 @@ class OriginalCharacterRules final : public rules::CharacterRules
         {
             // create.c gives a new paladin exactly one cure, even when a design
             // awards enough experience for several levels at creation.
-            original.game_record = rested_state(std::array{Effect{ua_cure_allowance, 0, 1, false}});
+            original.starting_resources = rested_state(std::array{Effect{ua_cure_allowance, 0, 1, false}});
         }
         sheet.original = original;
         return sheet;
