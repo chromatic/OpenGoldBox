@@ -871,6 +871,8 @@ class Session final : public rules::CombatSession
     // damage_dice_count), which the kit's effects weigh fire by; 0 for any
     // other damage, which has no dice to weigh.
     int damage_dice_{};
+    // The currently resolving spell row, including saves made by its secondary effects.
+    const Spell *resolving_spell_{};
     // A Buck Rogers fight (buck_rogers_combat.h): in zero gravity
     // (rules::Encounter::zero_gravity), its clouds of chaff, mist and gas,
     // and the sides whose tactics roll made this round.
@@ -1383,9 +1385,11 @@ class Session final : public rules::CombatSession
     [[nodiscard]] bool saving_throw(const Fighter &f, int save, int modifier,
                                     const Fighter *caster = nullptr, int element = 0);
     [[nodiscard]] bool saves_with(const Fighter &f, int natural, int save, int modifier,
-                                  const Fighter *caster = nullptr, int element = 0) const;
+                                  const Fighter *caster = nullptr, int element = 0,
+                                  bool spell_uses_spell_save = false) const;
     [[nodiscard]] double save_chance(const Fighter &f, int save, int modifier,
-                                     const Fighter *caster = nullptr, int element = 0) const;
+                                     const Fighter *caster = nullptr, int element = 0,
+                                     bool spell_uses_spell_save = false) const;
 
     // A saving throw's natural roll: a dancer's is always a 1 (fxengine.pas,
     // RollSavingThrow).

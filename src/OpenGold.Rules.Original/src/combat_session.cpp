@@ -940,6 +940,8 @@ int attack_modifier(const Fighter &attacker, const Fighter &defender, GoldBoxGam
     // Blindness and Bestow Curse take 4 from the attacker's rolls (effhndlr.pas, 33, 36).
     modifier -= attacker.has(effect::blind) ? 4 : 0;
     modifier -= animal_invisibility_penalty(attacker, defender, game) ? 4 : 0;
+    const int barkskin = barkskin_spell_effect(game);
+    modifier -= barkskin != 0 && defender.has(barkskin) ? 1 : 0;
     modifier -= attacker.has(dkk_effect::smoked) ? 2 : 0;
     if (defender.has(dkk_effect::dispel_evil_ward) &&
         (attacker.numbers.traits & trait::dispel_evil))
@@ -2347,6 +2349,19 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
 {
     const int number = caster.aiming;
     const auto &known = *game_spell(number);
+
+    struct RestoreSpell
+    {
+        const Spell *&current;
+        const Spell *previous;
+
+        ~RestoreSpell()
+        {
+            current = previous;
+        }
+    } restore{resolving_spell_, resolving_spell_};
+
+    resolving_spell_ = &known;
     const int level = caster_level(caster, known, game_of(identity_));
     caster.aiming = caster.picks_left = 0;
     caster.picked.clear();
@@ -4082,9 +4097,15 @@ void Session::cast_secret_spell(Fighter &caster, int number, int level,
     };
     switch (number)
     {
-    case heal:
     case barkskin:
+        if (barkskin_spell_effect(game_of(identity_)) != 0)
+        {
+            cast_generic(caster, number, level, targets, 0, 0);
+            break;
+        }
         // Secret's table casts Barkskin as Heal (spellFns[90]).
+        [[fallthrough]];
+    case heal:
         for (const auto id : targets)
         {
             heal_all_but_1d4(*find(id));
@@ -7124,13 +7145,14 @@ bool Session::saving_throw(const Fighter &f, int save, int modifier, const Fight
 
 // The chance a saving throw saves, each way its natural roll falls weighed.
 double Session::save_chance(const Fighter &f, int save, int modifier, const Fighter *caster,
-                            int element) const
+                            int element, bool spell_uses_spell_save) const
 {
     double chance = 0;
     each_way<bool>(
         [&](auto &&draw)
         {
-            return saves_with(f, save_die(f, draw), save, modifier, caster, element);
+            return saves_with(f, save_die(f, draw), save, modifier, caster, element,
+                              spell_uses_spell_save);
         },
         [&](double way, bool saved)
         {
@@ -7147,7 +7169,7 @@ double Session::save_chance(const Fighter &f, int save, int modifier, const Figh
 // sets the modifier whole. A script's saving throw counts these too
 // (RollSavingThrow), with no element and no caster.
 int saving_throw_modifier(const Combatant &saver, int save, int modifier, int element,
-                          GoldBoxGame game)
+                          GoldBoxGame game, bool spell_uses_spell_save)
 {
     const auto has = [&saver](int code)
     {
@@ -7175,7 +7197,10 @@ int saving_throw_modifier(const Combatant &saver, int save, int modifier, int el
     // (effects.c, fx_barkskin).
     const bool native = game == GoldBoxGame::dark_queen_of_krynn;
     modifier += has(effect::luck) && !native ? 1 : 0;
-    modifier += native && !(element & 8) && has(canonical_effect(13, game)) ? 1 : 0;
+    const int barkskin = barkskin_spell_effect(game);
+    const bool helps_save =
+        game == GoldBoxGame::death_knights_of_krynn ? !spell_uses_spell_save : !(element & 8);
+    modifier += barkskin != 0 && helps_save && has(barkskin) ? 1 : 0;
     modifier += has(effect::shield) ? 1 : 0;
     modifier -= has(effect::blind) ? 4 : 0;
     modifier -= has(effect::bestow_curse) ? 4 : 0;
@@ -7230,7 +7255,8 @@ bool makes_saving_throw(const Combatant &saver, GoldBoxGame game, int natural, i
     }
     modifier += around.prayer;
     modifier += around.warded_from_caster ? 2 : 0;
-    modifier = saving_throw_modifier(saver, save, modifier, around.element, game);
+    modifier = saving_throw_modifier(saver, save, modifier, around.element, game,
+                                     around.spell_uses_spell_save);
     const int total = natural + saver.save_bonus + modifier;
     return total >= 0 && total >= saver.saving_throws[static_cast<std::size_t>(save)];
 }
@@ -7238,9 +7264,13 @@ bool makes_saving_throw(const Combatant &saver, GoldBoxGame game, int natural, i
 // A saving throw in a fight: the saver's surroundings are the Prayer it is
 // in and whether a protection wards it against the caster's alignment.
 bool Session::saves_with(const Fighter &f, int natural, int save, int modifier,
-                         const Fighter *caster, int element) const
+                         const Fighter *caster, int element, bool spell_uses_spell_save) const
 {
-    SaveSurroundings around{.prayer = prayer_bonus(f), .element = element};
+    SaveSurroundings around{.prayer = prayer_bonus(f),
+                            .element = element,
+                            .spell_uses_spell_save =
+                                spell_uses_spell_save ||
+                                (resolving_spell_ && resolving_spell_->save_type == 4)};
     if (caster)
     {
         const int alignment = caster->numbers.alignment;

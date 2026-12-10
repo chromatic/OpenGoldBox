@@ -122,6 +122,8 @@ inline constexpr int champions_effect_offset = 1400;
 // Darkness's to 127, its own past them vga_effect_offset higher
 // (docs/ORIGINAL-RULES.md).
 [[nodiscard]] int canonical_effect(int code, GoldBoxGame game) noexcept;
+// The condition granted by a protective Barkskin cast, or zero for other handlers.
+[[nodiscard]] int barkskin_spell_effect(GoldBoxGame game) noexcept;
 
 // The native Mirror Image strength and the value of one image in a stored
 // effect. Older remake saves may contain only the image count.
