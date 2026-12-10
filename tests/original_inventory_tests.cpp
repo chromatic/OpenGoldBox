@@ -5,6 +5,7 @@
 #include "opengold/dice.h"
 #include "opengold/ecl_address.h"
 #include "opengold/original.h"
+#include "opengold/vault_service.h"
 #include "opengold/original_content.h"
 #include "original_creation_support.h"
 #include "repository_data.h"
@@ -318,6 +319,131 @@ void split_join_and_trade_native_items(GoldBoxGame game, por::RolfTourSession &w
     party.restore(initial);
 }
 
+void linked_scrolls(por::RolfTourSession &world, CampaignParty &party, MemberId donor)
+{
+    constexpr auto game = GoldBoxGame::dark_queen_of_krynn;
+    const auto initial = party.checkpoint();
+    const auto recipient = party.add_pc(party.member(donor).character);
+    por::Equipment bundle;
+    bundle.base = world.resources()->item_templates.at(73);
+    bundle.stored.type = 73;
+    bundle.stored.stack_size = bundle.stored.weight = 3;
+    bundle.stored.value = 6;
+    bundle.stored.stored_name = "Bundle of 3 Scrolls";
+    for (unsigned n = 1; n <= 3; ++n)
+    {
+        auto &child = bundle.bundle_scrolls.emplace_back();
+        child.stored.type = n == 2 ? 40 : 39;
+        child.stored.value = static_cast<std::uint16_t>(n);
+        child.stored.effect_codes = {static_cast<std::uint8_t>(n), 3, 0};
+        child.stored.stored_name = "Scroll " + std::to_string(n);
+        child.base = world.resources()->item_templates.at(child.stored.type);
+        child.stored.write_item_fields();
+    }
+    bundle.stored.write_item_fields();
+    party.take_item(donor, bundle, ItemAcquisition::native_import);
+    const auto original = party.member(donor).character.inventory().items().back().id;
+    const auto packed = party.checkpoint();
+    auto full = packed;
+    for (auto &member : full.roster)
+        if (member.id == recipient)
+        {
+            auto inventory = member.character.inventory();
+            for (unsigned n = 0; n < 16; ++n)
+            {
+                const auto id = inventory.add({"packed", "Packed", 1, -1});
+                (void)id;
+            }
+            member.character.replace_inventory(std::move(inventory));
+        }
+    party.restore(std::move(full));
+    test::rejects(
+        [&]
+        {
+            party.trade_item(donor, original, recipient);
+        });
+    check(party.member(donor).item_sources.at(original).bundle_scrolls.size() == 3,
+          "A rejected transfer leaves all linked scrolls in place");
+    party.restore(packed);
+    party.trade_item(donor, original, recipient);
+    check(!party.member(donor).item_sources.contains(original),
+          "The donor releases its complete scroll chain");
+    const auto save = encode_campaign(party, nullptr, "bundle", game);
+    party.restore(
+        decode_campaign(save, *party.character_rules(), party.rule_module(), "bundle", nullptr)
+            .party);
+    const auto received = party.member(recipient).character.inventory().items().back().id;
+    const auto &linked = party.member(recipient).item_sources.at(received).bundle_scrolls;
+    check(linked.size() == 3 && linked[0].stored.raw == bundle.bundle_scrolls[0].stored.raw &&
+              linked[1].stored.raw == bundle.bundle_scrolls[1].stored.raw &&
+              linked[2].stored.raw == bundle.bundle_scrolls[2].stored.raw,
+          "Trade and campaign reload preserve the three independent native records in order");
+    por::VaultContents vault;
+    vault.items.push_back(party.member(recipient).item_sources.at(received));
+    const auto restored_vault = por::decode_vault(por::encode_vault(vault));
+    check(restored_vault.items.front().bundle_scrolls[1].stored.raw == linked[1].stored.raw,
+          "A separate vault file preserves its linked scroll records");
+    const auto first = party.halve_item(recipient, received);
+    const auto &holder = party.member(recipient);
+    check(
+        holder.item_sources.at(first).stored.raw == bundle.bundle_scrolls[0].stored.raw &&
+            holder.item_sources.at(received).stored.value == 5 &&
+            holder.item_sources.at(received).stored.weight == 2 &&
+            holder.item_sources.at(received).bundle_scrolls.size() == 2,
+        "Halving three unbundles the first scroll and retains the other two at their combined value");
+    const auto second = party.halve_item(recipient, received);
+    check(
+        party.member(recipient).item_sources.at(second).stored.type == 40 &&
+            party.member(recipient).item_sources.at(received).stored.type == 39 &&
+            party.member(recipient).item_sources.at(received).bundle_scrolls.empty(),
+        "Halving two promotes both underlying scrolls and retains the selected inventory identity");
+    party.restore(initial);
+}
+
+void legacy_scroll_counts(por::RolfTourSession &world, CampaignParty &party, MemberId recipient)
+{
+    constexpr auto game = GoldBoxGame::secret_of_the_silver_blades;
+    const auto initial = party.checkpoint();
+    std::vector<std::uint64_t> ids;
+    for (unsigned type : {39, 40})
+    {
+        por::Equipment item;
+        item.base = world.resources()->item_templates.at(type);
+        check(item.base.worn_location == 10, "Secret stores both scroll types in slot ten");
+        item.stored.type = type;
+        item.stored.stored_name = "Scroll";
+        item.stored.effect_codes = {3, 2, 0};
+        item.stored.write_item_fields();
+        party.take_item(recipient, item);
+        ids.push_back(party.member(recipient).character.inventory().items().back().id);
+    }
+    auto historical = party.checkpoint();
+    for (auto &member : historical.roster)
+        if (member.id == recipient)
+        {
+            auto inventory = member.character.inventory();
+            for (const auto id : ids)
+                inventory.set_quantity(id, 3);
+            member.character.replace_inventory(std::move(inventory));
+        }
+    party.restore(std::move(historical));
+    const auto current = encode_campaign(party, nullptr, "scrolls", game);
+    for (unsigned version : {59, 60, 61, 62})
+    {
+        auto old = current;
+        old.replace(old.find(' ') + 1, 2, std::to_string(version));
+        const auto loaded =
+            decode_campaign(old, *party.character_rules(), party.rule_module(), "scrolls", nullptr);
+        const auto owner = std::ranges::find(loaded.party.roster, recipient, &PartyMember::id);
+        for (const auto id : ids)
+            check(
+                owner->character.inventory().find(id)->get().quantity == 1 &&
+                    owner->item_sources.at(id).stored.effect_codes[1] == 2,
+                "Earlier saves restore the physical scroll count without removing the second spell");
+    }
+    party.restore(initial);
+}
+
 void appraisal(GoldBoxGame game)
 {
     const auto folder = test::installed_game_folder(game);
@@ -336,6 +462,10 @@ void appraisal(GoldBoxGame game)
     const auto buyer = party->add_pc(creator.create_character());
     acquisitions_respect_the_native_record_cap(game, world, party, buyer);
     split_join_and_trade_native_items(game, world, *party, buyer);
+    if (game == GoldBoxGame::dark_queen_of_krynn)
+        linked_scrolls(world, *party, buyer);
+    if (game == GoldBoxGame::secret_of_the_silver_blades)
+        legacy_scroll_counts(world, *party, buyer);
     const auto original = party->checkpoint();
     const bool early = game == GoldBoxGame::pool_of_radiance ||
                        game == GoldBoxGame::curse_of_the_azure_bonds ||

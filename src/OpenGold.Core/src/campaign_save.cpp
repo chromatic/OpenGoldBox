@@ -30,6 +30,10 @@ std::optional<unsigned> readable_version(std::string_view header)
     {
         return save_version;
     }
+    if (header == "62")
+    {
+        return 62;
+    }
     if (header == "61")
     {
         return 61;
@@ -609,9 +613,47 @@ template <bool Reading> struct SaveCodec
         fields(v.weapon_to_hit, v.weapon_damage, v.armor_base_ac, v.ac_adjustment, v.save_bonus);
     }
 
+    void field(Visited<por::ScrollRecord> v)
+    {
+        fields(v.stored, v.base, v.decoded_name, v.unidentified_name);
+        require(describing || v.stored.type == 39 || v.stored.type == 40,
+                "Invalid scroll in bundle");
+    }
+
     void field(Visited<por::Equipment> v)
     {
         fields(v.index, v.stored, v.base, v.bonuses, v.decoded_name, v.unidentified_name);
+        // Every following ordinary save field starts with a number or a quoted
+        // string. A tagged subchain leaves ordinary item records byte-compatible.
+        if (source_version < 63)
+            return;
+        bool linked = !v.bundle_scrolls.empty();
+        if constexpr (reading)
+        {
+            stream >> std::ws;
+            linked = stream.peek() == 'B';
+        }
+        if (const auto children = part("tag B (linked scrolls)", linked))
+        {
+            require(describing || v.stored.type == 73, "Invalid scroll bundle");
+            if constexpr (reading)
+            {
+                stream.get();
+                v.bundle_scrolls.resize(v.stored.stack_size);
+            }
+            else if (!describing)
+            {
+                stream << "B ";
+            }
+            require(describing ||
+                        (v.stored.stack_size && v.bundle_scrolls.size() == v.stored.stack_size),
+                    "Invalid scroll bundle count");
+            if (describing)
+                describe_element("one scroll per native bundle count", por::ScrollRecord{});
+            else
+                for (auto &scroll : v.bundle_scrolls)
+                    field(scroll);
+        }
     }
 
     void field(Visited<RestTicket> v)
@@ -1530,6 +1572,29 @@ void migrate_dark_queen_launchers(PartyMember &member)
 void migrate_party(unsigned version, GoldBoxGame game, const rules::Identity &identity,
                    PartyState &party)
 {
+    if (version < 63 && identity.module == "opengold.original" && !is_buck_rogers(game))
+    {
+        for (auto &member : party.roster)
+        {
+            auto inventory = member.character.inventory();
+            for (const auto &[id, source] : member.item_sources)
+            {
+                const auto &record = source.stored;
+                if (source.base.worn_location == 10 && (record.type == 39 || record.type == 40) &&
+                    std::ranges::any_of(record.effect_codes,
+                                        [](auto byte)
+                                        {
+                                            return (byte & 0x7f) != 0;
+                                        }) &&
+                    (vga_engine(game) || game == GoldBoxGame::unlimited_adventures ||
+                     game == GoldBoxGame::secret_of_the_silver_blades ||
+                     game == GoldBoxGame::champions_of_krynn ||
+                     game == GoldBoxGame::death_knights_of_krynn))
+                    inventory.set_quantity(id, std::max<unsigned>(1, record.stack_size));
+            }
+            member.character.replace_inventory(std::move(inventory));
+        }
+    }
     if (version < 62 && game == GoldBoxGame::dark_queen_of_krynn &&
         identity.module == "opengold.original")
     {
@@ -1859,8 +1924,8 @@ por::VaultContents por::decode_vault(std::string_view bytes)
     require(bytes.starts_with(vault_magic) && version_end != bytes.npos,
             "This is not an OpenGoldBox vault.");
     const auto version = bytes.substr(vault_magic.size(), version_end - vault_magic.size());
-    require(readable_version(version).has_value(),
-            "The vault was written by another version of OpenGoldBox.");
+    const auto supported = readable_version(version);
+    require(supported.has_value(), "The vault was written by another version of OpenGoldBox.");
     const auto sum_end = bytes.find('\n', version_end + 1);
     require(sum_end != bytes.npos, "The vault's file is damaged.");
     const auto body = bytes.substr(sum_end + 1);
@@ -1868,6 +1933,7 @@ por::VaultContents por::decode_vault(std::string_view bytes)
                 std::to_string(fingerprint(body)),
             "The vault's file is damaged.");
     SaveReader in(body);
+    in.source_version = *supported;
     por::VaultContents vault;
     in.fields(vault.money, vault.items);
     in.stream >> std::ws;

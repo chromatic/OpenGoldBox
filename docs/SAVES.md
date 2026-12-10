@@ -120,13 +120,18 @@ its win for `opengold_winner_bank_matrix_from_countdown`.
 ## Save versions and migration
 
 A campaign save (`.ogs`) starts with its format version, followed by the
-checksum of the body. The current writer uses version 62. Versions 59 through 62 load for every game.
+checksum of the body. The current writer uses version 63. Versions 59 through 63 load for every game.
 When loading a pre-62 Original Dark Queen save, each owner of an ordinary bow
 or crossbow receives one native starter bundle of forty +2 arrows or bolts if
 that owner has none of the matching ammunition. If the matching launcher is
 readied, the new bundle is readied. Existing matching stacks retain their counts.
-The migrated save uses version 62, so spending the last missile does not grant
+The migrated save uses version 62 or later, so spending the last missile does not grant
 another bundle on reload.
+Version 63 preserves the individual native records inside linked scroll bundles in
+campaigns and vaults. Earlier saves retain the equipment they recorded. When a
+pre-63 Original save counted spells on an ordinary slot-10 scroll as wand charges,
+loading restores the scroll's physical quantity from its native item record.
+
 Original Champions of Krynn saves retain each active character's seven personal
 balances for scripted payments such as a knight's tithe. Migration from 59
 or 60 divides each pooled denomination evenly among the active party slots,
