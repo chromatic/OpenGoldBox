@@ -12,6 +12,7 @@
 #include "test_support.h"
 #include "tour_access.h"
 
+#include <fstream>
 #include <iostream>
 
 namespace
@@ -319,9 +320,9 @@ void split_join_and_trade_native_items(GoldBoxGame game, por::RolfTourSession &w
     party.restore(initial);
 }
 
-void linked_scrolls(por::RolfTourSession &world, CampaignParty &party, MemberId donor)
+void linked_scrolls(GoldBoxGame game, por::RolfTourSession &world, CampaignParty &party,
+                    MemberId donor)
 {
-    constexpr auto game = GoldBoxGame::dark_queen_of_krynn;
     const auto initial = party.checkpoint();
     const auto recipient = party.add_pc(party.member(donor).character);
     por::Equipment bundle;
@@ -444,11 +445,65 @@ void legacy_scroll_counts(por::RolfTourSession &world, CampaignParty &party, Mem
     party.restore(initial);
 }
 
-void appraisal(GoldBoxGame game)
+void write_control_fixture(GoldBoxGame game, const std::filesystem::path &folder,
+                           const std::filesystem::path &fixture_folder, por::RolfTourSession &world,
+                           const std::shared_ptr<CampaignParty> &party, MemberId donor)
+{
+    por::Equipment stack;
+    stack.stored.type = 36;
+    stack.stored.stored_name = "Trade stack";
+    stack.stored.stack_size = 5;
+    stack.stored.weight = 1;
+    stack.stored.write_item_fields();
+    stack.base = world.resources()->item_templates.at(stack.stored.type);
+    party->take_item(donor, stack);
+    std::filesystem::create_directories(fixture_folder);
+    world.campaign_party(party);
+    if (game == GoldBoxGame::death_knights_of_krynn || game == GoldBoxGame::dark_queen_of_krynn)
+    {
+        // Use a native END in Gargath or Palanthas. The UI fixture requires
+        // free exploration, without a fight or a campaign award.
+        const unsigned script = game == GoldBoxGame::death_knights_of_krynn ? 36 : 4;
+        const auto &program = *world.resources()->programs.at(script);
+        const auto walk = por::walk_reachable(program);
+        const auto end = std::ranges::find(walk.instructions, 0, &por::EclInstruction::opcode);
+        check(end != walk.instructions.end(), "The installed district script reaches END");
+        test::TourAccess::inspect_instruction(world, script, end->address);
+    }
+    for (unsigned step = 0; !world.can_leave() && step < 500; ++step)
+    {
+        const auto &shown = world.snapshot();
+        if (shown.phase == por::TourPhase::running)
+            world.advance(1);
+        else if (shown.phase == por::TourPhase::awaiting_continue)
+            world.continue_dialogue(shown.continue_ticket);
+        else if (shown.phase == por::TourPhase::treasure)
+            world.leave_treasure(shown.continue_ticket);
+        else if (shown.phase == por::TourPhase::shopping)
+            world.leave_shop(shown.continue_ticket);
+        else if (shown.phase == por::TourPhase::awaiting_input && !shown.choices.empty())
+            world.choose(shown.continue_ticket, 0);
+        else
+            break;
+    }
+    check(world.can_leave(), std::string(game_title(game)) + " reaches free exploration " +
+                                 std::to_string(static_cast<int>(world.snapshot().phase)) + " " +
+                                 world.snapshot().dialogue);
+    const auto saved = encode_campaign(*party, &world, campaign_asset_identity(folder), game);
+    std::ofstream out(fixture_folder / (std::string(game_folder(game)) + ".ogs"), std::ios::binary);
+    out << saved;
+    check(out.good(), "The Godot inventory fixture is written");
+}
+
+void appraisal(GoldBoxGame game, const std::filesystem::path &fixture_folder)
 {
     const auto folder = test::installed_game_folder(game);
     if (folder.empty())
+    {
+        if (!fixture_folder.empty())
+            std::filesystem::remove(fixture_folder / (std::string(game_folder(game)) + ".ogs"));
         return;
+    }
     auto world = load_campaign(folder, game, {&repository_encounters()});
     const std::shared_ptr<const rules::CharacterRules> creation =
         original::character_rules(original::default_aging, game);
@@ -460,10 +515,17 @@ void appraisal(GoldBoxGame game)
     creator.name("Appraiser");
     test::walk_original_creation(creator);
     const auto buyer = party->add_pc(creator.create_character());
+    if (!fixture_folder.empty())
+    {
+        party->add_pc(creator.create_character());
+        write_control_fixture(game, folder, fixture_folder, world, party, buyer);
+        return;
+    }
     acquisitions_respect_the_native_record_cap(game, world, party, buyer);
     split_join_and_trade_native_items(game, world, *party, buyer);
-    if (game == GoldBoxGame::dark_queen_of_krynn)
-        linked_scrolls(world, *party, buyer);
+    if (game == GoldBoxGame::dark_queen_of_krynn ||
+        game == GoldBoxGame::secret_of_the_silver_blades)
+        linked_scrolls(game, world, *party, buyer);
     if (game == GoldBoxGame::secret_of_the_silver_blades)
         legacy_scroll_counts(world, *party, buyer);
     const auto original = party->checkpoint();
@@ -612,14 +674,22 @@ void appraisal(GoldBoxGame game)
 }
 } // namespace
 
-int main()
+int main(int argc, char **argv)
 {
     try
     {
-        a_readied_bag_holds_pools_packed_gear();
+        std::filesystem::path fixture_folder;
+        if (argc > 1)
+        {
+            check(argc == 3 && std::string_view(argv[1]) == "--write-control-fixtures",
+                  "Usage: opengold_original_inventory_tests [--write-control-fixtures DIRECTORY]");
+            fixture_folder = argv[2];
+        }
+        else
+            a_readied_bag_holds_pools_packed_gear();
         for (const auto game : gold_box_games)
             if (!is_buck_rogers(game) && game != GoldBoxGame::unlimited_adventures)
-                appraisal(game);
+                appraisal(game, fixture_folder);
     }
     catch (const std::exception &error)
     {
