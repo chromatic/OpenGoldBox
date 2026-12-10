@@ -1286,6 +1286,72 @@ void a_fighter_sweeps_level_0_enemies()
     }
 }
 
+void champions_sweeps_use_native_warrior_levels()
+{
+    constexpr auto title = GoldBoxGame::champions_of_krynn;
+    const auto combatant = [](int fighter, int ranger, int knight, int mage, int race = 6)
+    {
+        por::CharacterRecord record;
+        record.game = title;
+        record.race = static_cast<std::uint8_t>(race);
+        record.levels.fighter = static_cast<std::uint8_t>(fighter);
+        record.levels.ranger = static_cast<std::uint8_t>(ranger);
+        record.levels.monk = static_cast<std::uint8_t>(knight);
+        record.levels.mage = static_cast<std::uint8_t>(mage);
+        record.max_hit_points = 50;
+        record.base_attacks[0] = {2, {1, 2, 0}};
+        return original::combatant_from_record(record, {});
+    };
+    auto weak = creature(100, 0);
+    weak.movement = 0;
+    auto veteran = creature(100, 1);
+    veteran.movement = 0;
+    const auto swings = [&](const original::Combatant &hero, bool surrounded)
+    {
+        std::vector<Placed> placed{{"Hero", rules::Side::party, {3, 3}, hero},
+                                   {"First", rules::Side::opposition, {2, 3}, weak},
+                                   {"Veteran", rules::Side::opposition, {3, 4}, veteran},
+                                   {"Far", rules::Side::opposition, {7, 7}, weak}};
+        if (surrounded)
+        {
+            placed.push_back({"Second", rules::Side::opposition, {4, 3}, weak});
+            placed.push_back({"Third", rules::Side::opposition, {3, 2}, weak});
+            placed.push_back({"Fourth", rules::Side::opposition, {2, 2}, weak});
+        }
+        auto fight = arrange(placed, 17, {}, 100, title);
+        auto &session = *fight.session;
+        bool acted = false;
+        play_until(
+            session,
+            [&](const std::string &actor)
+            {
+                if (actor == "Hero")
+                {
+                    acted = true;
+                    return order(session, "melee", "First");
+                }
+                return order(session, "end");
+            },
+            [&]
+            {
+                return acted;
+            });
+        return logged(session, "{attacker} hits {name} for {damage}.", "Hero") +
+               logged(session, "{attacker} misses {name}.", "Hero");
+    };
+    for (const auto &hero : {combatant(5, 0, 0, 0), combatant(0, 5, 0, 0), combatant(0, 0, 5, 0),
+                             combatant(2, 5, 0, 0)})
+    {
+        check(
+            hero.attack_level == 5 && swings(hero, true) == 4 && swings(hero, false) == 1,
+            "Champions warriors sweep only the adjacent level-zero foes, up to the highest warrior level");
+    }
+    const auto mage = combatant(0, 0, 0, 5);
+    check(mage.attack_level == 1 && swings(mage, true) == 1 &&
+              combatant(5, 5, 5, 0, 7).attack_level == 1,
+          "A nonwarrior or monster does not gain class sweeps in Champions");
+}
+
 // Only a party member next to a dying one can bandage it (the user, 2026-11-12).
 void bandage_needs_a_neighbor()
 {
@@ -10974,6 +11040,7 @@ int main()
         the_party_may_continue_the_battle();
         a_member_may_attack_an_ally();
         a_fighter_sweeps_level_0_enemies();
+        champions_sweeps_use_native_warrior_levels();
         bandage_needs_a_neighbor();
         readied_missiles_count();
         missiles_shoot_what_they_see();

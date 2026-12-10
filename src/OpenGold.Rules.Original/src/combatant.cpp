@@ -1393,7 +1393,12 @@ Combatant combatant_from_record(const por::CharacterRecord &record,
         std::max({l.cleric, l.druid, l.fighter, l.paladin, l.ranger, l.mage, l.thief, l.monk});
     c.level = std::max<int>(c.level, record.highest_level_raw);
     c.class_levels = {l.cleric, l.druid, l.fighter, l.paladin, l.ranger, l.mage, l.thief, l.monk};
-    c.attack_level = l.fighter > 0 && combat_race(record) > monster_race ? l.fighter : 1;
+    // Champions RecalcStats uses its highest fighter, knight (slot 7) or ranger
+    // level. A monster never receives the class sweep budget.
+    const int attack_level = record.game == GoldBoxGame::champions_of_krynn
+                                 ? std::max({l.fighter, l.monk, l.ranger})
+                                 : l.fighter;
+    c.attack_level = combat_race(record) > monster_race ? std::max(1, attack_level) : 1;
     c.initiative_bonus = dexterity_missile_bonus(dexterity);
     c.morale = record.npc_flag;
     c.intelligence = scores.intelligence;
