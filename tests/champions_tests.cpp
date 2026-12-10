@@ -963,12 +963,21 @@ void native_strength_can_force_the_required_wizard_locked_door()
         RandomState random{45};
         for (unsigned attempt = 0; attempt < 64; ++attempt)
         {
+            const auto before = random;
             const auto roll = module->roll_ability_check_against(
                 sheet, {}, {}, rules::Ability::strength, "athletics", 35, random);
-            check(
-                (roll.total >= 35) == (faces && roll.die <= static_cast<int>(faces)) &&
-                    (faces ? roll.die >= 1 && roll.die <= static_cast<int>(sides) : roll.die == 0),
-                "The actual door roll uses the native die and success threshold");
+            if (!faces || sides == 1)
+            {
+                check(roll.die == 0 && random.value == before.value &&
+                          (roll.total >= 35) == (faces != 0),
+                      "Champions spends no die on an impossible door or Strength 25's certain success");
+            }
+            else
+            {
+                check(roll.die >= 1 && roll.die <= static_cast<int>(sides) &&
+                          (roll.total >= 35) == (roll.die <= static_cast<int>(faces)),
+                      "The actual door roll uses the native die and success threshold");
+            }
         }
     }
     bool forced = false;
