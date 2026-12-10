@@ -386,8 +386,8 @@ void divvy_counts_poolers_but_pays_player_records()
 
     team[0].character.credits = 70'000;
     give_credits(team[0].character, team[1].character, 70'000);
-    check(team[0].character.credits == 0 && team[1].character.credits == 70'070,
-          "viewchar.pas TradeTreasureMenu: the whole amount is handed over, not its last 16 bits");
+    check(team[0].character.credits == 65'536 && team[1].character.credits == 4534,
+          "TradeTreasureMenu passes the low word of the chosen amount to TradeMoney");
 }
 
 void a_shop_stocks_its_list_last_first()

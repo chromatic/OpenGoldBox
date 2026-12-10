@@ -602,7 +602,7 @@ void take_credits(Creature &character, CreditPool &pool, std::uint32_t amount) n
 
 void give_credits(Creature &giver, Creature &receiver, std::uint32_t amount) noexcept
 {
-    const auto given = std::min(amount, giver.credits);
+    const auto given = static_cast<std::uint16_t>(std::min(amount, giver.credits));
     giver.credits -= given;
     receiver.credits += given;
 }
@@ -691,6 +691,26 @@ bool sell_item(TeamMember &seller, std::size_t item)
     const auto price = sale_price(seller.items[item]);
     seller.items.erase(seller.items.begin() + static_cast<std::ptrdiff_t>(item));
     seller.character.credits += price;
+    return true;
+}
+
+bool trade_gear(std::vector<Item> &source, std::size_t index, std::vector<Item> &destination)
+{
+    if (index >= source.size() || (source[index].flags & Item::readied) != 0 ||
+        destination.size() >= max_carried_items)
+    {
+        return false;
+    }
+    if (&source == &destination)
+    {
+        // Trading to oneself puts the item last and skips JoinItem.
+        std::rotate(source.begin() + static_cast<std::ptrdiff_t>(index),
+                    source.begin() + static_cast<std::ptrdiff_t>(index + 1), source.end());
+        return true;
+    }
+    destination.push_back(source[index]);
+    join_item(destination, destination.size() - 1);
+    source.erase(source.begin() + static_cast<std::ptrdiff_t>(index));
     return true;
 }
 

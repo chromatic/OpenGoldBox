@@ -1461,6 +1461,28 @@ offset_bottom = -20
 metadata/layout_reference = Rect2(1406, 1024, 190, 36)
 text = "Change portrait…"
 
+[node name="CrewGear" type="Button" parent="TownSheet"]
+visible = false
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 24
+offset_top = -56
+offset_right = 164
+offset_bottom = -20
+metadata/layout_reference = Rect2(24, 1024, 140, 36)
+text = "Gear"
+
+[node name="TradeCredits" type="Button" parent="TownSheet"]
+visible = false
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 174
+offset_top = -56
+offset_right = 374
+offset_bottom = -20
+metadata/layout_reference = Rect2(174, 1024, 200, 36)
+text = "Trade credits"
+
 [node name="GearPreferenceLabel" type="Label" parent="TownSheet"]
 anchor_top = 1.0
 anchor_bottom = 1.0

@@ -6,6 +6,8 @@
 #include "guarded_handlers.h"
 #include "localization.h"
 #include "portrait_dialog.h"
+#include "opengold/buck_rogers_characters.h"
+#include "opengold/buck_rogers_upkeep.h"
 #include <godot_cpp/classes/button.hpp>
 #include <godot_cpp/classes/label.hpp>
 #include <godot_cpp/classes/option_button.hpp>
@@ -28,6 +30,12 @@ void TownSheetDialog::_ready()
 
 void TownSheetDialog::connect_controls()
 {
+    required_node<Button>(*this, "CrewGear")
+        .connect("pressed",
+                 presentation::guarded(this, &TownSheetDialog::open_crew_menu).bind(false));
+    required_node<Button>(*this, "TradeCredits")
+        .connect("pressed",
+                 presentation::guarded(this, &TownSheetDialog::open_crew_menu).bind(true));
     required_node<Button>(*this, "MakeLeader")
         .connect("pressed", presentation::guarded(this, &TownSheetDialog::make_leader));
     required_node<Button>(*this, "ChangePortrait")
@@ -46,12 +54,13 @@ void TownSheetDialog::connect_controls()
 }
 
 void TownSheetDialog::connect_host(CampaignAccess campaign, std::function<void()> party_changed,
-                                   FailureReport report)
+                                   FailureReport report, CrewMenu crew_menu)
 {
-    if (!campaign || !party_changed || !report)
+    if (!campaign || !party_changed || !report || !crew_menu)
     {
         throw std::logic_error("The town sheet needs its campaign, a follow-up and a report");
     }
+    crew_menu_ = std::move(crew_menu);
     campaign_ = std::move(campaign);
     party_changed_ = std::move(party_changed);
     report_ = std::move(report);
@@ -98,13 +107,27 @@ void TownSheetDialog::show_sheet()
               portraits_->texture(m.character.appearance(), m.character.creation_data()),
               sections.beside_portrait, sections.below_portrait);
     required_node<Button>(*this, "MakeLeader").set_disabled(m.id == campaign.leader());
-    const bool auto_equip = settings::auto_equip();
+    const auto native = opengold::original::buck_rogers_record_of(campaign.game_record(member_));
+    auto &gear = required_node<Button>(*this, "CrewGear");
+    gear.set_visible(native && !native->items.empty());
+    gear.set_disabled(!native || !crew_menu_(member_, CrewAction::gear_available));
+    auto &trade = required_node<Button>(*this, "TradeCredits");
+    trade.set_visible(native && opengold::original::may_trade_gear(native->creature));
+    trade.set_disabled(!native || !crew_menu_(member_, CrewAction::trade_available));
+    const bool auto_equip = !native && settings::auto_equip();
     required_node<Label>(*this, "GearPreferenceLabel").set_visible(auto_equip);
     auto &preference = required_node<OptionButton>(*this, "GearPreference");
     preference.set_visible(auto_equip);
     preference.select(static_cast<int>(m.gear_preference));
 }
 
+void TownSheetDialog::open_crew_menu(bool trade_credits)
+{
+    if (crew_menu_(member_, trade_credits ? CrewAction::trade : CrewAction::gear))
+    {
+        hide();
+    }
+}
 void TownSheetDialog::make_leader()
 {
     if (!member_)

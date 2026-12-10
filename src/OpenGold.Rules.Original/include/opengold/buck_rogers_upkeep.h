@@ -216,7 +216,7 @@ void take_credits(buck_rogers::Creature &character, CreditPool &pool,
                   std::uint32_t amount) noexcept;
 // Credits handed from one character to another on the character sheet
 // (viewchar.pas TradeTreasureMenu), at most what the giver has. The
-// original moved only the amount's last 16 bits (Bugs).
+// selected amount is passed to TradeMoney as a DOS Word.
 void give_credits(buck_rogers::Creature &giver, buck_rogers::Creature &receiver,
                   std::uint32_t amount) noexcept;
 
@@ -262,9 +262,14 @@ enum class PurchaseResult
 // every item of a bundle; 0 for an item worth nothing, which the shop takes
 // away for nothing.
 [[nodiscard]] std::uint32_t sale_price(const buck_rogers::Item &item) noexcept;
-// SELL: the item leaves the seller's gear for its sale price.
+// ViewItemMenu permits a PC or a disabled NPC to trade and sell.
 [[nodiscard]] bool may_trade_gear(const buck_rogers::Creature &owner) noexcept;
+// SELL removes one unreadied item and pays its owner.
 bool sell_item(TeamMember &seller, std::size_t item);
+
+// ItemTradeMenu checks the recipient's count before it appends or joins.
+bool trade_gear(std::vector<buck_rogers::Item> &source, std::size_t item,
+                std::vector<buck_rogers::Item> &destination);
 
 // Whether AMMO lists an item (shop.pas ShopAmmoMenu): a weapon, readied or
 // not, that is neither a melee weapon nor a grenade, and is never joined.

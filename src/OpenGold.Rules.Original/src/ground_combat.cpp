@@ -110,15 +110,7 @@ void Session::ground_refresh(Fighter &f)
 {
     auto &creature = f.ground->creature();
     const auto numbers = ground_numbers_of(f);
-    const auto byte = [](int value)
-    {
-        return static_cast<std::uint8_t>(std::clamp(value, 0, 255));
-    };
-    creature.attack_bonus = byte(numbers.attack_bonus);
-    creature.armor_class = {byte(numbers.armor_class[0]), byte(numbers.armor_class[1])};
-    creature.armor_flags = numbers.armor_flags;
-    creature.current_movement = byte(numbers.movement);
-    creature.encumbrance = static_cast<std::uint16_t>(numbers.encumbrance);
+    apply_ground_numbers(creature, numbers);
     f.numbers = ground_combatant(*f.ground, numbers);
 }
 

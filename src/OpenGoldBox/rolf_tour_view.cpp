@@ -1152,6 +1152,23 @@ void RolfTourView::take_treasure(std::int64_t item)
     }
 }
 
+bool RolfTourView::can_open_crew_menu(bool trade_credits) const
+{
+    return dax() && dax()->can_open_buck_rogers_gear() &&
+           (!trade_credits || !session_->snapshot().solar_map);
+}
+
+bool RolfTourView::open_crew_menu(opengold::MemberId owner, bool trade_credits, bool from_sheet)
+{
+    if (!dax() || !dax()->open_buck_rogers_gear(owner, trade_credits))
+    {
+        return false;
+    }
+    return_to_crew_sheet_ = from_sheet ? owner : 0;
+    refresh();
+    return true;
+}
+
 void RolfTourView::inventory()
 {
     auto *panel = &required_node<Control>(*this, "InventoryPanel");
@@ -1162,6 +1179,14 @@ void RolfTourView::inventory()
     }
     if (!session_)
     {
+        return;
+    }
+    if (dax() && opengold::is_buck_rogers(dax()->game()))
+    {
+        if (campaign_)
+        {
+            open_crew_menu(campaign_->selected(), false, false);
+        }
         return;
     }
     refresh_inventory();
@@ -1989,6 +2014,24 @@ void RolfTourView::respond_to_input(const Ref<InputEvent> &event)
             refresh();
             get_viewport()->set_input_as_handled();
         }
+        else if (dax() && dax()->buck_rogers_gear_open())
+        {
+            const auto &screen = session_->snapshot();
+            const auto back = std::ranges::find_if(screen.host_choices,
+                                                   [](const auto &label)
+                                                   {
+                                                       return label.source == "Back" ||
+                                                              label.source == "No" ||
+                                                              label.source == "Exit";
+                                                   });
+            if (back != screen.host_choices.end())
+            {
+                session_->choose(screen.continue_ticket,
+                                 static_cast<std::size_t>(back - screen.host_choices.begin()));
+                refresh();
+            }
+            get_viewport()->set_input_as_handled();
+        }
         return;
     }
     if (fight_waits_on_picture_)
@@ -2687,6 +2730,16 @@ void RolfTourView::dismiss_monster_picture()
 void RolfTourView::refresh()
 {
     layout();
+    if (return_to_crew_sheet_ && dax() && !dax()->buck_rogers_gear_open())
+    {
+        const auto &slots = campaign_->state().slots;
+        const auto found = std::ranges::find(slots, return_to_crew_sheet_);
+        return_to_crew_sheet_ = 0;
+        if (found != slots.end())
+        {
+            emit_signal("party_member_selected", static_cast<int>(found - slots.begin()));
+        }
+    }
     if (session_ && session_->snapshot().game_won != won_game_shown_)
     {
         won_game_shown_ = session_->snapshot().game_won;

@@ -171,6 +171,13 @@ class RolfTourSession final : private TourHost
     // to choose who takes. The shop script receives whoever is selected when
     // the shop closes.
     [[nodiscard]] bool can_select_member() const;
+    [[nodiscard]] bool can_open_buck_rogers_gear() const;
+    bool open_buck_rogers_gear(MemberId owner, bool trade_credits = false);
+
+    bool buck_rogers_gear_open() const noexcept
+    {
+        return buck_rogers_menus_.gear_open();
+    }
     void advance(double seconds) override;
     // Treasures' overland colors turn (VgaHost::turn_colors).
     bool turn_colors(double seconds);

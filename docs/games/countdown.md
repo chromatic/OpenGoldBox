@@ -759,7 +759,8 @@ to both games unless a title is specified.
 8. **Handing over credits kept 16 bits** (`viewchar.pas`
    `TradeTreasureMenu`, `money.pas` `TradeMoney`): an amount above 65,535
    was cut to its last 16 bits, so giving 70,000 credits gave 4,464. The
-   whole amount moves now.
+   Original rules now preserve that DOS result. Earlier OpenGoldBox builds
+   transferred the full amount.
 9. **Buying or taking into a full bundle** (`shop.pas`
    `GiveItemCopyToCreature`): a character with 16 items, one of them a
    bundle of 100, who bought or took one more of it lost 99: the new item
