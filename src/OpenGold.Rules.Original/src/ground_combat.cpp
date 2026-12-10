@@ -887,63 +887,14 @@ void Session::ground_guards_strike(Fighter &mover)
         return;
     }
 
-    struct Target
-    {
-        std::size_t slot;
-        int distance, direction;
-    };
-
-    std::vector<Target> targets;
-    const auto origin = squares_of(mover);
-    for (std::size_t slot = 0; slot < fighters_.size(); ++slot)
-    {
-        const auto &fighter = fighters_[slot];
-        if (!fighter.ground || !fighter.able())
-        {
-            continue;
-        }
-        std::optional<Target> nearest;
-        // BuildTargetList keeps the first shortest visible pair, visiting
-        // the target's icon squares first and the mover's squares second.
-        for (const auto to : squares_of(fighter))
-        {
-            for (const auto from : origin)
-            {
-                const auto walk = ground_walk(from, to, 60, false);
-                if (walk.reached && (!nearest || walk.distance < nearest->distance))
-                {
-                    nearest = Target{slot, walk.distance, direction_toward(from, to)};
-                }
-            }
-        }
-        if (nearest)
-        {
-            targets.push_back(*nearest);
-        }
-    }
-    // SortTargets uses pairwise swaps. Its equal-distance direction rule
-    // leaves some pairs unordered, so it is not a standard sort comparator.
-    for (std::size_t i = 0; i < targets.size(); ++i)
-    {
-        for (std::size_t j = i + 1; j < targets.size(); ++j)
-        {
-            auto &a = targets[i];
-            auto &b = targets[j];
-            if (b.distance < a.distance || (b.distance == a.distance && b.direction < a.direction &&
-                                            b.direction % 2 <= a.direction % 2))
-            {
-                std::swap(a, b);
-            }
-        }
-    }
     const bool flying = status_of(mover.ground->creature()) == BuckRogersStatus::using_jetpack;
-    for (const auto &target : targets)
+    for (auto *target : ranked_targets(mover, 60))
     {
         if (!mover.able())
         {
             break;
         }
-        auto &guard = fighters_[target.slot];
+        auto &guard = *target;
         if (!guard.guarding || guard.side == mover.side || !guard.able() || guard.helpless())
         {
             continue;

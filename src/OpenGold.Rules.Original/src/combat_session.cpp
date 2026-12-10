@@ -1069,6 +1069,69 @@ void Session::shoot(Fighter &attacker, Fighter &target)
     numbers.weapon_type = -1;
 }
 
+// BuildTargetList sorts the visible icons, including allies, before CountTargets
+// filters for enemies. Each multi-square icon contributes its nearest visible pair.
+std::vector<Fighter *> Session::ranked_targets(const Fighter &source, int range)
+{
+    struct Target
+    {
+        Fighter *fighter;
+        int distance, direction;
+    };
+
+    std::vector<Target> targets;
+    const auto origin = squares_of(source);
+    for (auto &fighter : fighters_)
+    {
+        if (!fighter.able())
+        {
+            continue;
+        }
+        std::optional<Target> nearest;
+        // BuildTargetList keeps the first shortest visible pair, visiting
+        // the target's icon squares first and the mover's squares second.
+        for (const auto to : squares_of(fighter))
+        {
+            for (const auto from : origin)
+            {
+                const LineWalk line(from, to);
+                const int gap = 2 * line.major() + line.minor();
+                if (gap > 2 * range + 1 || (nearest && gap >= nearest->distance))
+                    continue;
+                const bool visible = source.ground ? ground_walk(from, to, range, false).reached
+                                                   : clear_line(board_, from, to);
+                if (visible)
+                {
+                    nearest = Target{&fighter, gap, direction_toward(from, to)};
+                }
+            }
+        }
+        if (nearest)
+        {
+            targets.push_back(*nearest);
+        }
+    }
+    // SortTargets uses pairwise swaps. Its equal-distance direction rule
+    // leaves some pairs unordered, so it is not a standard sort comparator.
+    for (std::size_t i = 0; i < targets.size(); ++i)
+    {
+        for (std::size_t j = i + 1; j < targets.size(); ++j)
+        {
+            auto &a = targets[i];
+            auto &b = targets[j];
+            if (b.distance < a.distance || (b.distance == a.distance && b.direction < a.direction &&
+                                            b.direction % 2 <= a.direction % 2))
+            {
+                std::swap(a, b);
+            }
+        }
+    }
+    std::vector<Fighter *> order;
+    for (const auto &target : targets)
+        order.push_back(target.fighter);
+    return order;
+}
+
 // A fighter sweeps through level-0 enemies: when the defender is one, next to
 // it, and more of them stand around it than it has attacks this round, it
 // strikes each once, the defender first, up to its attack level (cbtacts.pas,
@@ -1081,15 +1144,21 @@ bool Session::sweep(Fighter &attacker, Fighter &defender)
     {
         return false;
     }
-    std::vector<Fighter *> weak{&defender};
-    for (auto &f : fighters_)
-    {
-        if (&f != &defender && f.side != attacker.side && f.able() && f.numbers.level == 0 &&
-            adjacent(attacker, f))
-        {
-            weak.push_back(&f);
-        }
-    }
+    auto weak = ranked_targets(attacker, 1);
+    std::erase_if(weak,
+                  [&](const Fighter *f)
+                  {
+                      return f->side == attacker.side;
+                  });
+    const auto selected = std::ranges::find(weak, &defender);
+    if (selected == weak.end())
+        return false;
+    std::iter_swap(weak.begin(), selected);
+    std::erase_if(weak,
+                  [](const Fighter *f)
+                  {
+                      return f->numbers.level != 0;
+                  });
     if (static_cast<int>(weak.size()) <= attacker.attacks_left[0])
     {
         return false;
@@ -1161,13 +1230,19 @@ void Session::free_attacks(Fighter &mover, Cell next)
 // (cbtacts.pas, GuardersAttack).
 void Session::guards_strike(Fighter &mover)
 {
-    for (auto &guard : fighters_)
+    if (std::ranges::none_of(fighters_,
+                             [&](const Fighter &f)
+                             {
+                                 return f.guarding && f.side != mover.side;
+                             }))
+        return;
+    for (auto *target : ranked_targets(mover, 1))
     {
-        if (!mover.able() || !guard.guarding || guard.side == mover.side || !guard.able() ||
-            guard.helpless() || !adjacent(guard, mover))
-        {
+        if (!mover.able())
+            break;
+        auto &guard = *target;
+        if (!guard.guarding || guard.side == mover.side || guard.helpless())
             continue;
-        }
         guard.guarding = false;
         if (guard.attacks() == 0)
         {
