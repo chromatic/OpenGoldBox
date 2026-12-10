@@ -1757,11 +1757,20 @@ class AdvancementRules
     // original rules' Constitution and Hit Points lost to Raise Dead), as
     // level history entries the character takes in order; none by default.
     // `sheet` is the character's as it lay dead.
+    [[nodiscard]] std::vector<AdvancementChoice> revival_changes(const CharacterSheet &sheet,
+                                                                Revival by) const
+    {
+        VitalState state;
+        return revival_changes(sheet, by, state);
+    }
+    // The live transaction also consumes any one-time waiver before recording
+    // changes, so replaying a permanent change requires no transient effects.
     [[nodiscard]] virtual std::vector<AdvancementChoice>
-    revival_changes(const CharacterSheet &sheet, Revival by) const
+    revival_changes(const CharacterSheet &sheet, Revival by, VitalState &state) const
     {
         (void)sheet;
         (void)by;
+        (void)state;
         return {};
     }
 

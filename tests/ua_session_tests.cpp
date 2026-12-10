@@ -536,7 +536,8 @@ std::optional<std::filesystem::path> kit_folder()
 std::shared_ptr<opengold::CampaignParty>
 new_party(const opengold::original::Content &content,
           const std::vector<std::string> &classes = std::vector<std::string>(6, "fighter"),
-          std::shared_ptr<const opengold::rules::CharacterRules> creation = {})
+          std::shared_ptr<const opengold::rules::CharacterRules> creation = {},
+          const std::vector<std::string> &races = {})
 {
     if (!creation)
     {
@@ -548,7 +549,7 @@ new_party(const opengold::original::Content &content,
     for (unsigned n = 0; n < classes.size(); ++n)
     {
         opengold::CharacterCreator creator(creation, 90 + n);
-        creator.select(opengold::rules::CreationField::race, "human");
+        creator.select(opengold::rules::CreationField::race, n < races.size() ? races[n] : "human");
         creator.select(opengold::rules::CreationField::character_class, classes[n]);
         std::string name = classes[n] == "magic_user" ? "MAGE" : classes[n];
         std::ranges::transform(name, name.begin(),
@@ -1899,7 +1900,7 @@ void the_town_serves_the_party(const std::filesystem::path &kit)
                                 build_test_design(kit, temporary_design("opengold_ua_town.dsn")));
     const auto content = ua::load_design_content(files);
     auto session = ua::UaSession::start(files);
-    auto party = new_party(content);
+    auto party = new_party(content, std::vector<std::string>(6, "fighter"), {}, {"human", "elf"});
     session.campaign_party(party);
     Player player{session, party, content};
     player.play();
@@ -1967,6 +1968,87 @@ void the_town_serves_the_party(const std::filesystem::path &kit)
     check(opengold::gold_value(party->state().wealth, party->coin_rates()) ==
               before_restoration - 15'000,
           "Restoration costs 1,500 platinum");
+    // The kit calls its fifth- and seventh-level spells from the temple.
+    // Their race/Constitution gates and their permanent costs are distinct.
+    {
+        using namespace opengold;
+        using rules::Ability;
+        const auto healthy = party->checkpoint();
+        const auto &module = party->rule_module();
+        const auto die = [&](MemberId id)
+        {
+            auto state = party->checkpoint();
+            auto &patient = *std::ranges::find(state.roster, id, &PartyMember::id);
+            patient.vitals.dead = true;
+            patient.vitals.hit_points = 0;
+            party->restore(std::move(state));
+        };
+        const auto visit_for = [&](std::string service, std::string name)
+        {
+            visit(4, 1, {"Heal", std::move(service), std::move(name), "Leave"});
+        };
+        const auto elf = healthy.slots[1];
+        for (const auto &service : {"Raise Dead / 1100 platinum", "Resurrection / 2000 platinum"})
+        {
+            die(elf);
+            party->set_wealth({0, 0, 0, 0, 2000, 0, 0});
+            visit_for(service, "FIGHTER 2");
+            check(party->member(elf).vitals.dead && party->state().wealth[4] == 2000,
+                  "The temple cannot raise a full elf");
+        }
+        const auto reload = [&]
+        {
+            const DesignSave design{files.design().string(), session.saved_state()};
+            const auto bytes = encode_campaign(*party, nullptr, "Kit temple",
+                                               GoldBoxGame::unlimited_adventures, &design);
+            auto saved =
+                decode_campaign(bytes, *party->character_rules(), module, "Kit temple", nullptr);
+            party->restore(std::move(saved.party));
+        };
+        const auto sheet = party->member(first).character.sheet();
+        die(first);
+        party->set_wealth({0, 0, 0, 0, 1999, 0, 0});
+        visit_for("Resurrection / 2000 platinum", "FIGHTER 1");
+        check(party->member(first).vitals.dead && party->state().wealth[4] == 1999 &&
+                  player.heard("Not enough money."),
+              "The temple refuses an underpaid Resurrection");
+        party->add_coins(Coin::platinum, 1);
+        visit_for("Resurrection / 2000 platinum", "FIGHTER 1");
+        reload();
+        const auto &raised = party->member(first);
+        check(!raised.vitals.dead && raised.vitals.hit_points == sheet.hit_points &&
+                  raised.character.sheet().hit_points == sheet.hit_points &&
+                  raised.character.sheet().base[Ability::constitution] ==
+                      sheet.base[Ability::constitution] &&
+                  party->purse_gold() == 0,
+              "Resurrection keeps every HP and Constitution after reloading");
+
+        while (party->member(first).character.sheet().base[Ability::constitution] > 1)
+        {
+            const auto &before = party->member(first).character.sheet();
+            party->keep_lasting_change(first,
+                                       module.revival_changes(before, rules::Revival::spell).at(0));
+        }
+        die(first);
+        party->set_wealth({0, 0, 0, 0, 1100, 0, 0});
+        visit_for("Raise Dead / 1100 platinum", "FIGHTER 1");
+        reload();
+        const auto &raised_again = party->member(first);
+        check(!raised_again.vitals.dead && raised_again.vitals.hit_points == 1 &&
+                  raised_again.character.sheet().base[Ability::constitution] == 0 &&
+                  raised_again.character.sheet().hit_points == sheet.hit_points &&
+                  party->purse_gold() == 0,
+              "Raise Dead takes the last point of Constitution and returns the patient at one HP");
+        die(first);
+        party->set_wealth({0, 0, 0, 0, 2000, 0, 0});
+        for (const auto &service : {"Raise Dead / 1100 platinum", "Resurrection / 2000 platinum"})
+        {
+            visit_for(service, "FIGHTER 1");
+            check(party->member(first).vitals.dead && party->state().wealth[4] == 2000,
+                  "Neither service raises a patient at zero base Constitution");
+        }
+        party->restore(healthy);
+    }
     const auto purse = party->state().wealth;
     visit(5, 1, {"Money", "Exit"});
     check(party->state().wealth[4] == 0 && party->state().wealth[5] == 0, "The vault keeps money");
