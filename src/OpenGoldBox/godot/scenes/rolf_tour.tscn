@@ -199,6 +199,13 @@ clip_text = true
 alignment = 0
 script = ExtResource("5_party_row")
 
+[node name="Moons" type="Label" parent="Layout/Page/Body/Main"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+autowrap_mode = 2
+theme_type_variation = &"LabelText19"
+
 [node name="DialogueBounds" type="MarginContainer" parent="Layout/Page/Body/Main"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 232)

@@ -147,6 +147,130 @@ void shipped_krynn_wilderness_refuses_impassable_ground(opengold::GoldBoxGame ti
           "A stationary dungeon Look runs one event and takes ten minutes");
 }
 
+void adventure_clocks_and_moons_use_campaign_time(opengold::GoldBoxGame title)
+{
+    using namespace opengold;
+    using namespace por;
+    using namespace std::chrono_literals;
+
+    // Five native entries all EXIT. Exploration still performs its normal
+    // timing, event dispatch and map-mode checks, with no encounter to interrupt it.
+    const auto memory = ecl_memory(title);
+    std::vector<std::uint8_t> bytes(memory.record_header_size, 0);
+    const auto end = memory.origin + 20;
+    for (unsigned i = 0; i < 5; ++i)
+    {
+        bytes.insert(bytes.end(),
+                     {1, 1, static_cast<std::uint8_t>(end), static_cast<std::uint8_t>(end >> 8)});
+    }
+    bytes.push_back(0);
+    const auto program =
+        std::make_shared<const EclProgram>(EclProgram::decode(bytes, "Clock", title));
+    auto resources = std::make_shared<PhlanResources>();
+    resources->programs.emplace(1, program);
+    resources->opening_script = resources->bank = 1;
+    resources->script_banks.emplace(1, 1);
+    resources->map = GeoMap{};
+    const std::shared_ptr<const rules::CharacterRules> creation =
+        original::character_rules(original::default_aging, title);
+    original::Content content;
+    content.game = title;
+    auto party = std::make_shared<CampaignParty>(original::rules_module(content), creation);
+    if (krynn_game(title))
+    {
+        CharacterCreator creator(creation, 17);
+        creator.select(rules::CreationField::race, "krynn_human");
+        creator.select(rules::CreationField::character_class, "fighter");
+        creator.name("Calendar keeper");
+        test::walk_original_creation(creator);
+        (void)party->add_pc(creator.create_character());
+    }
+    RolfTourSession world(*resources->map, program, {}, program->entries()[4], {}, resources);
+    world.campaign_party(party);
+    world.advance(1);
+    const bool native = title == GoldBoxGame::dark_queen_of_krynn;
+    const bool krynn = krynn_game(title);
+    const auto set_area = [&](bool wild)
+    {
+        test::TourAccess::set_variable(world, game_address(ecl_in_3d_area, title), !wild);
+        if (native)
+            test::TourAccess::set_variable(world, EclAddress{0x24}, wild);
+    };
+    set_area(false);
+    test::TourAccess::place(world, {4, 4, MapDirection::north});
+    const auto time_is = [&](const char *clock, const char *am_pm)
+    {
+        const std::string expected = native ? am_pm : clock;
+        check(world.adventure_time() == expected, std::string(game_title(title)) +
+                                                      " adventure time expected " + expected +
+                                                      ", got " + world.adventure_time());
+    };
+    const auto verify_save = [&]
+    {
+        const auto save = encode_campaign(*party, &world, "Clock", title);
+        auto restored = decode_campaign(save, *creation, party->rule_module(), "Clock", &world);
+        party->restore(std::move(restored.party));
+        restored.town->attach_restored_party(party);
+        check(restored.town->adventure_time() == world.adventure_time() &&
+                  restored.town->moon_phases() == world.moon_phases(),
+              "The adventure time and every moon survive a save and reload");
+    };
+    const auto hidden = vga_engine(title) ? EclAddress{0x1A} : game_address(EclAddress{0x49FB}, title);
+    test::TourAccess::set_variable(world, hidden, 1);
+    check(world.position_hidden(), "The dungeon suppresses coordinates");
+    time_is("12:00", "12:00 PM");
+    test::TourAccess::set_variable(world, hidden, 0);
+    check(world.moon_phases().has_value() == krynn, "Only Krynn has the three moons");
+    if (krynn)
+        check(*world.moon_phases() == std::array{2, 2, 2}, "All three native moons start full");
+    party->advance_time(719min);
+    time_is("23:59", "11:59 PM");
+    check(world.explore(ExplorationCommand::turn_right), "Turn before midnight");
+    time_is("23:59", "11:59 PM");
+    check(world.explore(ExplorationCommand::forward), "Step across midnight");
+    world.advance(1);
+    time_is("00:00", "12:00 AM");
+    check(world.explore(ExplorationCommand::look), "Look after midnight");
+    world.advance(1);
+    time_is("00:10", "12:10 AM");
+    set_area(true);
+    if (title == GoldBoxGame::pool_of_radiance ||
+        title == GoldBoxGame::gateway_to_the_savage_frontier)
+        time_is("00:10", "12:10 AM");
+    else
+        check(world.adventure_time().empty(), "The native area-map view conceals the clock");
+    set_area(false);
+    if (krynn)
+    {
+        // At midnight on day seven, the first moon remains full, the second
+        // has progressed three times, and the third has just progressed once.
+        party->advance_time(6 * 24h - 11min);
+        check(*world.moon_phases() == std::array{2, 1, 2},
+              "The calendar before the seven-day boundary");
+        verify_save();
+        set_area(true);
+        check(world.explore(ExplorationCommand::east), "Travel across the seven-day moon boundary");
+        world.advance(1);
+        check(*world.moon_phases() == std::array{2, 1, 3},
+              "Independent moons without a mage in the party");
+        set_area(false);
+        verify_save();
+        // The journey ended at 11:59. Camp from 23:55 to 00:05 on day nine.
+        party->advance_time(35h + 56min);
+        check(*world.moon_phases() == std::array{2, 2, 3}, "The white moon before its boundary");
+        check(world.camp(10min), "Camp across the white moon's phase change");
+        world.advance(1);
+        check(*world.moon_phases() == std::array{3, 2, 3}, "The native moon updates during rest in " +
+                  std::string(game_title(title)) + ": " + world.snapshot().dialogue);
+        const unsigned first = native ? 0x1FA : 0x4CF9;
+        for (unsigned i = 0; i < 3; ++i)
+            check(world.script_variable(EclAddress{static_cast<std::uint16_t>(first + i)}) ==
+                      (*world.moon_phases())[i],
+                  "The phases in the display match the native script bytes");
+    }
+    verify_save();
+}
+
 void a_knights_independent_fields_survive_decoding()
 {
     check(static_cast<unsigned>(opengold::GoldBoxGame::unlimited_adventures) == 6 &&
@@ -2878,6 +3002,12 @@ int main()
     try
     {
         a_knights_independent_fields_survive_decoding();
+        for (const auto title : opengold::gold_box_games)
+        {
+            if (!opengold::is_buck_rogers(title) &&
+                title != opengold::GoldBoxGame::unlimited_adventures)
+                adventure_clocks_and_moons_use_campaign_time(title);
+        }
         shipped_krynn_wilderness_refuses_impassable_ground(game);
         shipped_krynn_wilderness_refuses_impassable_ground(
             opengold::GoldBoxGame::death_knights_of_krynn);

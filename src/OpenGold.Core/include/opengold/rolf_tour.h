@@ -205,6 +205,9 @@ class RolfTourSession final : private TourHost
     [[nodiscard]] TeamShip team_ship() const;
     // The game clock as the scripts read it (tour_snapshot.h).
     [[nodiscard]] GameClock game_clock() const;
+    // The formatted time where the native adventure status line includes it.
+    [[nodiscard]] std::string adventure_time() const;
+    [[nodiscard]] std::optional<std::array<int, 3>> moon_phases() const;
     // Whether the current map offers a stationary Look.
     [[nodiscard]] bool can_look() const;
     // The ship fight itself, its files and what followed it are opened and

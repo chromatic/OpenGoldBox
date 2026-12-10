@@ -9,6 +9,7 @@
 #include "training_control.h"
 #include "opengold/srd5.h"
 #include "opengold/original.h"
+#include "opengold/krynn_calendar.h"
 #include "opengold/buck_rogers_characters.h"
 #include "opengold/buck_rogers_rules.h"
 #include "game_resources.h"
@@ -75,6 +76,14 @@ std::string original_identity_and_attributes(const Character &character, const P
          {"class", i18n::text(s.character_class)},
          {"alignment", i18n::text(s.alignment)},
          {"age", original.age}});
+    if (krynn_game(original::game_of(s.identity)))
+    {
+        const auto phases =
+            party ? original::krynn_moons(original::krynn_calendar_day(party->state().time_minutes))
+                        .phases
+                  : original.krynn_moon_phases;
+        text += presentation::krynn_moons_text(phases) + "\n";
+    }
     if (original::game_of(s.identity) == GoldBoxGame::dark_queen_of_krynn)
     {
         // Stored Native identities, including imported and replayed petitions.
@@ -534,6 +543,15 @@ std::string details(const settings::Settings &settings, const Character &charact
 
 namespace presentation
 {
+std::string krynn_moons_text(const std::array<int, 3> &phases)
+{
+    static constexpr std::array names{N_("New moon"), N_("Waxing moon"), N_("Full moon"), N_("Waning moon")};
+    return i18n::formatted(N_("Solinari: {white}   Lunitari: {red}   Nuitari: {black}"),
+                           {{"white", i18n::text(names.at(phases[0]))},
+                            {"red", i18n::text(names.at(phases[1]))},
+                            {"black", i18n::text(names.at(phases[2]))}});
+}
+
 String sheet_text(const settings::Settings &settings, const Character &character)
 {
     return gs(identity_and_attributes(character, nullptr, nullptr) +
