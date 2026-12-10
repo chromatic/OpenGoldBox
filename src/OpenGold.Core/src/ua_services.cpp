@@ -1589,17 +1589,20 @@ void UaSession::encounter_turn(const EventRecord &event)
                                                             "Talk"};
     std::vector<Message> choices;
     std::vector<unsigned> actions;
-    for (std::size_t k = 0; k < labels.size(); ++k)
+    constexpr std::size_t approach = 0, fight = 2, talk = 4;
+    for (std::size_t index = 0; index < labels.size(); ++index)
     {
-        const auto button = event[9 + k];
-        const bool restricted = (button & 0x10) != 0;
-        const bool shown = (button & 8) && !(restricted && k == 0 && encounter_range_ <= 1) &&
-                           !(restricted && (k == 2 || k == 4) && encounter_range_ >= 2);
-        if (shown)
+        const auto button = event[9 + index];
+        const bool enabled = (button & 8) != 0;
+        const bool range_restricted = (button & 0x10) != 0;
+        const bool out_of_range = (index == approach && encounter_range_ <= 1) ||
+                                  ((index == fight || index == talk) && encounter_range_ >= 2);
+        if (!enabled || (range_restricted && out_of_range))
         {
-            choices.push_back({std::string(labels[k]), {}});
-            actions.push_back(button & 7U);
+            continue;
         }
+        choices.push_back({std::string(labels[index]), {}});
+        actions.push_back(button & 7U);
     }
     if (choices.empty())
     {

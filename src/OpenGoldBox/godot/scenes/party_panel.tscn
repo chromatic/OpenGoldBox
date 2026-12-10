@@ -227,42 +227,42 @@ texture_filter = 1
 [node name="Pool" type="Button" parent="."]
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -220
+offset_left = -296
 offset_top = 24
 offset_right = -24
 offset_bottom = 60
-metadata/layout_reference = Rect2(1700, 24, 196, 36)
+metadata/layout_reference = Rect2(1624, 24, 272, 36)
 text = "Character Pool"
 
 [node name="FromPool" type="Button" parent="."]
 visible = false
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -830
+offset_left = -1150
 offset_top = 24
-offset_right = -530
+offset_right = -782
 offset_bottom = 60
-metadata/layout_reference = Rect2(1090, 24, 300, 36)
+metadata/layout_reference = Rect2(770, 24, 368, 36)
 text = "Add from Pool of Radiance"
 
 [node name="Save" type="Button" parent="."]
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -520
+offset_left = -772
 offset_top = 24
-offset_right = -380
+offset_right = -532
 offset_bottom = 60
-metadata/layout_reference = Rect2(1400, 24, 140, 36)
+metadata/layout_reference = Rect2(1148, 24, 240, 36)
 text = "Save game"
 
 [node name="Load" type="Button" parent="."]
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -370
+offset_left = -522
 offset_top = 24
-offset_right = -230
+offset_right = -306
 offset_bottom = 60
-metadata/layout_reference = Rect2(1550, 24, 140, 36)
+metadata/layout_reference = Rect2(1398, 24, 216, 36)
 text = "Load game"
 
 [node name="MakeLeader" type="Button" parent="."]
