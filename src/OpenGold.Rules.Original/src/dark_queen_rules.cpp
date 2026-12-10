@@ -438,7 +438,7 @@ void recalculate_dark_queen_numbers(rules::CharacterSheet::Original &numbers,
                                     const rules::AbilityArray<int> &scores)
 {
     constexpr auto game = GoldBoxGame::dark_queen_of_krynn;
-    death_knights_calendar(numbers, numbers.krynn_calendar_days);
+    krynn_calendar(numbers, numbers.krynn_calendar_days);
     const auto slots = dark_queen_base_slots(
         numbers.class_levels, scores[rules::Ability::wisdom], scores[rules::Ability::intelligence],
         {numbers.deity, numbers.robe_order, numbers.knight_order});

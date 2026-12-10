@@ -222,8 +222,7 @@ int camp_caster_level(const CharacterSheet &caster, const Spell &known)
     {
         return 12;
     }
-    if (game_of(caster.identity) == GoldBoxGame::death_knights_of_krynn ||
-        game_of(caster.identity) == GoldBoxGame::dark_queen_of_krynn)
+    if (krynn_game(game_of(caster.identity)))
     {
         const auto &n = *caster.original;
         const int phase = n.robe_order >= 1 && n.robe_order <= 3
@@ -232,8 +231,11 @@ int camp_caster_level(const CharacterSheet &caster, const Spell &known)
         return game_of(caster.identity) == GoldBoxGame::dark_queen_of_krynn
                    ? dark_queen_caster_level(n.class_levels, known.caster_class, n.robe_order,
                                              phase)
-                   : death_knights_caster_level(n.class_levels, known.caster_class, n.robe_order,
-                                                phase);
+                   : ega_krynn_caster_level(
+                         game_of(caster.identity) == GoldBoxGame::champions_of_krynn
+                             ? active_class_levels(n)
+                             : n.class_levels,
+                         known.caster_class, n.robe_order, phase, game_of(caster.identity));
     }
     const auto levels = active_class_levels(original_numbers(caster));
     if (known.caster_class == SpellClass::druid)

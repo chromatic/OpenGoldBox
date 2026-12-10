@@ -159,15 +159,15 @@ int caster_level(const Fighter &caster, const Spell &spell, GoldBoxGame game)
     {
         return 12;
     }
-    if (game == GoldBoxGame::death_knights_of_krynn || game == GoldBoxGame::dark_queen_of_krynn)
+    if (krynn_game(game))
     {
         const auto *moon = caster.find_effect(dkk_effect::casting_moon);
         const int encoded = moon ? moon->strength : 3;
         return game == GoldBoxGame::dark_queen_of_krynn
                    ? dark_queen_caster_level(caster.numbers.class_levels, spell.caster_class,
                                              encoded / 4, encoded % 4)
-                   : death_knights_caster_level(caster.numbers.class_levels, spell.caster_class,
-                                                encoded / 4, encoded % 4);
+                   : ega_krynn_caster_level(caster.numbers.class_levels, spell.caster_class,
+                                            encoded / 4, encoded % 4, game);
     }
     if (game == GoldBoxGame::pool_of_radiance)
     {
@@ -309,20 +309,21 @@ void Session::begin_round()
         ground_begin_round();
         return;
     }
+    const bool ega_calendar = game_of(identity_) == GoldBoxGame::champions_of_krynn ||
+                              game_of(identity_) == GoldBoxGame::death_knights_of_krynn;
     rules::CharacterSheet::Original calendar;
-    if (game_of(identity_) == GoldBoxGame::death_knights_of_krynn)
+    if (ega_calendar)
     {
         const auto passed = static_cast<std::uint64_t>(round_ - 1);
         if (starting_time_minutes_ > std::numeric_limits<std::uint64_t>::max() - passed)
         {
             throw std::overflow_error("Combat calendar overflow");
         }
-        death_knights_calendar(calendar,
-                               death_knights_calendar_day(starting_time_minutes_ + passed));
+        krynn_calendar(calendar, krynn_calendar_day(starting_time_minutes_ + passed));
     }
     for (auto &f : fighters_)
     {
-        if (game_of(identity_) == GoldBoxGame::death_knights_of_krynn)
+        if (ega_calendar)
         {
             if (auto *moon = f.find_effect(dkk_effect::casting_moon))
             {

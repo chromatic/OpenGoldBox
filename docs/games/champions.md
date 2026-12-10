@@ -71,6 +71,13 @@ Constitution/-1 Charisma; half-elves +2 Dexterity; kender +2 Dexterity/-1
 Strength. The original starting-money loop likewise used its completed class
 counter; its resulting unaveraged dice total plus 20% is retained here.
 
+White and Red Robes follow their own moons. A waxing moon grants one extra
+mage preparation and a full moon grants two, shared across all spell levels.
+A low moon lowers the effective caster level by one. A full moon raises it
+by one for mages above level five. The three moons start full and advance
+every nine, two and seven days respectively. The camp and battle use the same
+calendar, carried through saved games.
+
 ### Script and combat protocol checks
 
 Champions' SPELL opcode locates a prepared copy and its caster without casting
