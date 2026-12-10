@@ -42,9 +42,7 @@ std::vector<int> disease_codes(GoldBoxGame game)
     return codes;
 }
 
-// What a temple's Heal cures besides wounds: in Secret blindness, disease and
-// feeblemind, in Treasures blindness and feeblemind (their temple.pas,
-// CureWounds), elsewhere nothing.
+// The conditions a title's temple Heal removes, distinct from a memorized Heal.
 std::vector<int> heal_cures(GoldBoxGame game)
 {
     if (game == GoldBoxGame::secret_of_the_silver_blades)
@@ -53,8 +51,21 @@ std::vector<int> heal_cures(GoldBoxGame game)
         cured.insert(cured.end(), {blind, feebleminded});
         return cured;
     }
+    if (game == GoldBoxGame::champions_of_krynn)
+    {
+        // CureWounds(4) removes all six entries in gdconsts.diseaseEffects,
+        // and effect 68. Old combat spells can also leave canonical Feeblemind.
+        auto cured = disease_codes(game);
+        cured.insert(cured.end(), {blind, canonical_effect(50, game), canonical_effect(57, game),
+                                   canonical_effect(68, game), feebleminded});
+        return cured;
+    }
+    if (game == GoldBoxGame::death_knights_of_krynn)
+    {
+        return {blind};
+    }
     if (game == GoldBoxGame::treasures_of_the_savage_frontier ||
-        game == GoldBoxGame::death_knights_of_krynn)
+        game == GoldBoxGame::dark_queen_of_krynn)
     {
         return {blind, feebleminded};
     }

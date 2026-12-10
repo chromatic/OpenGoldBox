@@ -1830,6 +1830,12 @@ bool lasting_condition(const Effect &effect, GoldBoxGame game) noexcept
     // rots, and the Charisma it has taken.
     const bool kit_rot = game == GoldBoxGame::unlimited_adventures &&
                          (code == rot || code == kit_rotting || code == charisma_rotted);
+    // Champions' temple treats these native conditions after combat as well
+    // (temple.pas, CureWounds). Their canonical IDs differ from earlier games'.
+    const bool champions_ailment =
+        game == GoldBoxGame::champions_of_krynn &&
+        (code == canonical_effect(50, game) || code == canonical_effect(57, game) ||
+         code == canonical_effect(68, game));
     const bool helpless_for_good = code == helpless && effect.minutes == 0;
     const bool breath_scroll = breath_scroll_before_fights(game) && code == 273;
     const bool native_venom =
@@ -1838,8 +1844,8 @@ bool lasting_condition(const Effect &effect, GoldBoxGame game) noexcept
          code == kit_rotting || code == charisma_rotted ||
          code == dark_queen_effect::spore_infection || code == dark_queen_effect::green_fire ||
          code == 269 || code == 113 || code == 250 || code == 254 || code == 343);
-    return pool_rot || kit_rot || helpless_for_good || breath_scroll || native_venom ||
-           std::ranges::find(lasting, code) != lasting.end();
+    return pool_rot || kit_rot || champions_ailment || helpless_for_good || breath_scroll ||
+           native_venom || std::ranges::find(lasting, code) != lasting.end();
 }
 
 HammerMaking hammer_making(GoldBoxGame game) noexcept

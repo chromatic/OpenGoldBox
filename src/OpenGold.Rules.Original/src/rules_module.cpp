@@ -3243,6 +3243,20 @@ void OriginalModule::temple_service(VitalState &state, const CharacterSheet &she
         // Curse's Heal: all but 1d4 Hit Points (ovr005, temple_heal); Secret's
         // and Treasures' cure too (heal_cures).
         (void)cure(sheet, state, heal_cures(game));
+        // Dark Queen's fx_stat_recalc restores INT/WIS to base after effect
+        // 68 is gone. The two earlier Krynn engines leave these scores alone.
+        if (game == GoldBoxGame::dark_queen_of_krynn)
+        {
+            if (auto last = Combatant::decode(state.resources))
+            {
+                last->intelligence = sheet.base[Ability::intelligence];
+                if (last->native_progression)
+                {
+                    last->native_progression->wisdom = sheet.base[Ability::wisdom];
+                }
+                state.resources = last->encode();
+            }
+        }
         state.hit_points = std::max(state.hit_points, sheet.hit_points - roll_die(random_state, 4));
         break;
     case TempleService::cure_feeblemind:
