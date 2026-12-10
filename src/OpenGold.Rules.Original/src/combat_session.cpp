@@ -433,6 +433,7 @@ void Session::reorder_after_cast(Fighter &caster)
 // order still able to act does. With none left the round ends.
 void Session::next_actor()
 {
+    move_origin_.reset();
     actor_ = 0;
     while (outcome_ == rules::Outcome::ongoing)
     {
@@ -7927,6 +7928,8 @@ std::vector<rules::Command> Session::legal_commands() const
         command.target = target;
         commands.push_back(command);
     };
+    if (move_origin_)
+        offer("undo_move");
     // Cast, while it may and has a spell ready for a fight (combat.pas, CombatMenu).
     if (actor->cast_allowed && !silenced(*actor) && !actor->has(effect::no_magic))
     {
@@ -8129,11 +8132,18 @@ bool Session::submit(const rules::Command &command)
         return true;
     }
     auto &actor = *find(actor_);
+    if (command.verb != "move" && command.verb != "undo_move")
+        move_origin_.reset();
     if (actor.ground && ground_submit(actor, command))
     {
     }
     else if (command.verb == "move")
     {
+        if (!actor.ground && original_movement() && !move_origin_)
+        {
+            move_origin_ =
+                MoveOrigin{actor.cell, actor.half_moves, actor.direction, actor.facing_left};
+        }
         // Step by step along the cheapest path, which free attacks and guards may cut short.
         for (const auto cell :
              grid_for(actor).reachable(actor.half_moves).path_to(command.destination))
@@ -8149,7 +8159,30 @@ bool Session::submit(const rules::Command &command)
         if (original_movement() && actor.half_moves < 2)
         {
             actor.half_moves = 0;
+            // These three Move menus leave automatically after the last step.
+            if (curse_engine() || game_of(identity_) == GoldBoxGame::pool_of_radiance)
+                move_origin_.reset();
         }
+        if (!actor.able() || actor.helpless() || outcome_ != rules::Outcome::ongoing)
+            move_origin_.reset();
+    }
+    else if (command.verb == "undo_move")
+    {
+        const auto start = *std::exchange(move_origin_, std::nullopt);
+        actor.half_moves = start.half_moves;
+        actor.direction = start.direction;
+        actor.facing_left = start.facing_left;
+        // The native Dark Queen move_menu forces the final blazing Aurak east.
+        if (native_weighs_spells() && actor.has(effect::aurak_invulnerable) &&
+            !actor.has(effect::aurak_zap))
+        {
+            actor.direction = 2;
+            actor.facing_left = false;
+        }
+        if (actor.cell == start.cell || grid_for(actor).can_stop_at(start.cell))
+            actor.cell = start.cell;
+        else
+            end_actions(actor);
     }
     else if (command.verb == "melee")
     {
@@ -8291,7 +8324,7 @@ bool Session::submit(const rules::Command &command)
     const bool flying = actor_ != 0 && actor.ground && actor.ground->flying && actor.able();
     if (outcome_ == rules::Outcome::ongoing && (actor_ == 0 || !actor.aiming) && !flying &&
         (actor_ == 0 || actor.initiative == 0 || !actor.able() ||
-         (actor.half_moves == 0 && actor.attacks() == 0)))
+         (actor.half_moves == 0 && actor.attacks() == 0 && !move_origin_)))
     {
         next_actor();
     }

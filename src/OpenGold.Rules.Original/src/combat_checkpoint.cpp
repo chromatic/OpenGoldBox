@@ -17,9 +17,10 @@ std::string Session::save() const
     const bool dark_queen = game_of(identity_) == GoldBoxGame::dark_queen_of_krynn;
     const bool native_calendar =
         dark_queen || game_of(identity_) == GoldBoxGame::death_knights_of_krynn;
-    const auto format = !board_.buck_terrain.empty() ? buck_terrain_checkpoint_format
-                        : dark_queen                 ? dark_queen_checkpoint_format
-                                                     : checkpoint_format;
+    const auto format =
+        !board_.buck_terrain.empty() ? buck_terrain_checkpoint_format :
+        move_origin_ ? (dark_queen ? moving_dark_queen_checkpoint_format : moving_checkpoint_format)
+                     : (dark_queen ? dark_queen_checkpoint_format : checkpoint_format);
     out(std::string(format), board_.width, board_.height);
     if (native_calendar)
     {
@@ -141,6 +142,9 @@ std::string Session::save() const
             out(static_cast<unsigned>(kind));
         }
     }
+    if (move_origin_)
+        out(move_origin_->cell.x, move_origin_->cell.y, move_origin_->half_moves,
+            move_origin_->direction, move_origin_->facing_left);
     return out.text();
 }
 
@@ -210,11 +214,14 @@ std::unique_ptr<Session> Session::restored(rules::Identity identity, std::string
     const auto format = in.text();
     const bool buck_terrain =
         format == buck_terrain_checkpoint_format && is_buck_rogers(game_of(identity));
+    const bool moving =
+        format == moving_checkpoint_format || format == moving_dark_queen_checkpoint_format;
     const bool remembers_allies =
-        buck_terrain || format == checkpoint_format || format == dark_queen_checkpoint_format;
+        moving || buck_terrain || format == checkpoint_format || format == dark_queen_checkpoint_format;
     const bool has_costs = remembers_allies || format == allyless_checkpoint_format ||
                            format == allyless_dark_queen_checkpoint_format;
-    const bool dark_queen = format == dark_queen_checkpoint_format ||
+    const bool dark_queen = format == moving_dark_queen_checkpoint_format ||
+                            format == dark_queen_checkpoint_format ||
                             format == allyless_dark_queen_checkpoint_format ||
                             format == costless_dark_queen_checkpoint_format;
     if (!has_costs && format != costless_checkpoint_format &&
@@ -224,7 +231,8 @@ std::unique_ptr<Session> Session::restored(rules::Identity identity, std::string
     }
     const bool native_calendar =
         dark_queen || format == costless_death_knights_checkpoint_format ||
-        ((format == checkpoint_format || format == allyless_checkpoint_format) &&
+        ((format == moving_checkpoint_format || format == checkpoint_format ||
+          format == allyless_checkpoint_format) &&
          game_of(identity) == GoldBoxGame::death_knights_of_krynn);
     std::unique_ptr<Session> session(new Session);
     session->identity_ = std::move(identity);
@@ -517,6 +525,19 @@ std::unique_ptr<Session> Session::restored(rules::Identity identity, std::string
             }
             field.buck_terrain.push_back(static_cast<std::uint8_t>(kind));
         }
+    }
+    if (moving)
+    {
+        MoveOrigin origin{{in.as<int>(), in.as<int>()}, in.as<int>(), in.as<int>(), in.as<bool>()};
+        const auto *actor = session->find(session->actor_);
+        if (!actor || !actor->able() || actor->helpless() || session->buck_rogers() ||
+            session->outcome_ != rules::Outcome::ongoing ||
+            dark_queen != (game_of(session->identity_) == GoldBoxGame::dark_queen_of_krynn) ||
+            !board.contains(origin.cell) || origin.cell.x > board.width - actor->footprint.width ||
+            origin.cell.y > board.height - actor->footprint.height || origin.half_moves <= 0 ||
+            origin.direction < 0 || origin.direction > 7)
+            throw std::runtime_error("Invalid original-rules combat checkpoint");
+        session->move_origin_ = origin;
     }
     const bool order_known = std::ranges::all_of(session->turn_order_,
                                                  [&session](EntityId id)

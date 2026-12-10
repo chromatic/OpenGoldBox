@@ -765,6 +765,89 @@ void the_original_movement_option()
     }
 }
 
+void a_native_move_can_be_undone()
+{
+    for (const auto game : gold_box_games)
+    {
+        if (is_buck_rogers(game))
+            continue;
+        auto walker = creature(50);
+        walker.movement = 4;
+        auto fight = arrange({{"Walker", rules::Side::party, {4, 2}, walker},
+                              {"Foe", rules::Side::opposition, {7, 7}, creature(100)}},
+                             7, {}, 100, game);
+        auto &session = *fight.session;
+        until_turn_of(session, "Walker");
+        const auto initial = view_of(session.snapshot(), "Walker");
+        check(!offered(session, "undo_move"), "Before a move there is nothing to undo");
+        session.submit(order(session, "move", {}, rules::Cell{3, 2}));
+        session.submit(order(session, "move", {}, rules::Cell{2, 2}));
+        const auto mid_move = session.save();
+        auto replay = fight.module->restore(mid_move);
+        check(replay->save() == mid_move && view_of(session.snapshot(), "Walker").facing_left,
+              "The second step and the original move start survive a checkpoint");
+        const auto undo = order(session, "undo_move");
+        check(session.submit(undo) && replay->submit(undo) && session.save() == replay->save(),
+              "The restored move and the live move undo identically");
+        const auto back = view_of(session.snapshot(), "Walker");
+        check(back.cell == initial.cell && back.facing_left == initial.facing_left &&
+                  back.movement_feet == initial.movement_feet && !offered(session, "undo_move"),
+              "Escape restores the entire manual move's position, facing and allowance once");
+
+        // A restored board whose old square is occupied must keep both icons in place.
+        // The last five text fields of a moving checkpoint are the saved Move origin.
+        auto blocked = mid_move;
+        auto pos = blocked.size() - 1;
+        for (int n = 0; n < 5; ++n)
+            pos = blocked.rfind(' ', pos - 1);
+        blocked.replace(pos + 1, 3, "7 7");
+        auto obstructed = fight.module->restore(blocked);
+        obstructed->submit(order(*obstructed, "undo_move"));
+        check(view_of(obstructed->snapshot(), "Walker").cell == rules::Cell{2, 2} &&
+                  actor_name(*obstructed) != "Walker" && !offered(*obstructed, "undo_move"),
+              "An occupied old square consumes the turn without overwriting either creature");
+
+        session.submit(order(session, "move", {}, rules::Cell{0, 2}));
+        const bool closes = game == GoldBoxGame::pool_of_radiance ||
+                            game == GoldBoxGame::curse_of_the_azure_bonds ||
+                            game == GoldBoxGame::gateway_to_the_savage_frontier;
+        check(offered(session, "undo_move").has_value() != closes,
+              "Only the three early movement menus close as the last movement is spent");
+        session.submit(order(session, "end"));
+        check(!offered(session, "undo_move"), "A finished turn cannot undo an old move");
+    }
+    for (int hp : {1, 100})
+    {
+        auto guard = creature(100);
+        guard.thac0 = -20;
+        guard.attacks[0] = {2, 1, 1, 25};
+        guard.initiative_bonus = 12;
+        auto walker = creature(hp);
+        walker.initiative_bonus = -6;
+        auto fight = arrange({{"Guard", rules::Side::opposition, {3, 2}, guard},
+                              {"Walker", rules::Side::party, {4, 4}, walker}},
+                             61);
+        auto &session = *fight.session;
+        session.submit(order(session, "guard"));
+        session.submit(order(session, "move", {}, rules::Cell{3, 3}));
+        const auto after = view_of(session.snapshot(), "Walker");
+        check(after.hit_points < hp &&
+                  logged(session, "{attacker} strikes from guard.", "Guard") == 1,
+              "The guard really deals damage during movement");
+        if (hp == 1)
+        {
+            check(!offered(session, "undo_move"), "An incapacitated mover cannot undo the hit");
+            continue;
+        }
+        session.submit(order(session, "undo_move"));
+        check(view_of(session.snapshot(), "Walker").hit_points == after.hit_points,
+              "The original square returns with the damage still incurred");
+        session.submit(order(session, "move", {}, rules::Cell{3, 3}));
+        check(logged(session, "{attacker} strikes from guard.", "Guard") == 1,
+              "Re-entering does not restore the guard's spent reaction");
+    }
+}
+
 // A guard strikes an enemy that comes next to it; one that only ended its
 // actions does not (cbtacts.pas, GuardersAttack).
 void a_guard_strikes_who_comes_near()
@@ -10420,6 +10503,15 @@ void write_view_fixture()
     std::ofstream out(folder / "fire_shield.save", std::ios::binary);
     out << session.save();
     check(bool(out), "The view fixture is written");
+
+    auto moving = arrange({{"Walker", rules::Side::party, {4, 2}, creature(50)},
+                           {"Kobold", rules::Side::opposition, {7, 7}, creature(50)}},
+                          7);
+    until_turn_of(*moving.session, "Walker");
+    moving.session->submit(order(*moving.session, "move", {}, rules::Cell{3, 2}));
+    std::ofstream move_fixture(folder / "move.save", std::ios::binary);
+    move_fixture << moving.session->save();
+    check(bool(move_fixture), "The view's mid-move fixture is written");
 }
 
 // One of the kit's own effects (docs/games/ua.md, Monsters' effects), at its
@@ -11738,6 +11830,7 @@ int main()
         readied_gear_counts();
         a_checkpoint_keeps_the_costs();
         the_original_movement_option();
+        a_native_move_can_be_undone();
         a_guard_strikes_who_comes_near();
         leaving_an_enemy_draws_a_free_attack();
         delay_acts_later_in_the_round();
