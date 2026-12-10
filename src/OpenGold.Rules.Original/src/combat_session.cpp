@@ -7459,11 +7459,16 @@ int unread_spells(const UsableItem &scroll)
 
 rules::Snapshot Session::snapshot() const
 {
+    return *shared_snapshot();
+}
+
+std::shared_ptr<const rules::Snapshot> Session::shared_snapshot() const
+{
     if (!snapshot_)
     {
-        snapshot_ = build_snapshot();
+        snapshot_ = std::make_shared<const rules::Snapshot>(build_snapshot());
     }
-    return *snapshot_;
+    return snapshot_;
 }
 
 rules::Snapshot Session::build_snapshot() const

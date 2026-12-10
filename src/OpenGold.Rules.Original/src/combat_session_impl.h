@@ -734,6 +734,7 @@ class Session final : public rules::CombatSession
     }
 
     [[nodiscard]] rules::Snapshot snapshot() const override;
+    [[nodiscard]] std::shared_ptr<const rules::Snapshot> shared_snapshot() const override;
     [[nodiscard]] std::vector<rules::Command> legal_commands() const override;
     [[nodiscard]] std::optional<rules::Command> own_ai_command(bool magic) const override;
     [[nodiscard]] std::vector<Cell> movement_reach(EntityId actor) const override;
@@ -770,7 +771,7 @@ class Session final : public rules::CombatSession
     mutable std::optional<std::vector<rules::Command>> legal_commands_;
     // The same holds for the snapshot, which the game takes after every
     // command, more than once.
-    mutable std::optional<rules::Snapshot> snapshot_;
+    mutable std::shared_ptr<const rules::Snapshot> snapshot_;
     // The squares movement_reach() found for each creature last, and the whole
     // search they came from. A search is a pure function of its grid and
     // budget, so an equal pair finds the same squares and nothing has to say
