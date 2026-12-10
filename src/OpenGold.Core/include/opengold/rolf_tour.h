@@ -210,6 +210,9 @@ class RolfTourSession final : private TourHost
     [[nodiscard]] std::optional<std::array<int, 3>> moon_phases() const;
     // Whether the current map offers a stationary Look.
     [[nodiscard]] bool can_look() const;
+    // Dark Queen's first-person adventure menu lists acquired quest flags.
+    [[nodiscard]] bool can_view_quest_items() const;
+    [[nodiscard]] std::vector<std::string_view> quest_items() const;
     // The ship fight itself, its files and what followed it are opened and
     // read through buck_rogers_ship_fight.h (ship_fight, ship_fight_files,
     // ship_fight_aftermath).

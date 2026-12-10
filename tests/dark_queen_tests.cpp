@@ -1352,6 +1352,66 @@ void native_scripted_transfer_records_the_settled_previous_square()
               world.snapshot().diagnostic);
 }
 
+void native_quest_inventory_reads_live_campaign_flags()
+{
+    using namespace opengold;
+    using namespace por;
+
+    // The after-move script acquires or loses the two items from its inputs.
+    Bytes bytes;
+    for (const std::uint8_t entry : std::to_array<std::uint8_t>({0x14, 0x15, 0x14, 0x14, 0x14}))
+    {
+        bytes.insert(bytes.end(), {1, 1, entry, 0x80});
+    }
+    bytes.insert(bytes.end(), {0, 9, 1, 0xC9, 0, 1, 0x70, 0, 9, 1, 0xCA, 0, 1, 0x8C, 0, 0});
+    const auto program =
+        std::make_shared<const EclProgram>(EclProgram::decode(bytes, "Quest items", game));
+    auto resources = std::make_shared<PhlanResources>();
+    resources->map = GeoMap{};
+    resources->opening_script = resources->bank = 1;
+    resources->programs.emplace(1, program);
+    resources->script_banks.emplace(1, 1);
+    const std::shared_ptr<const rules::CharacterRules> creation =
+        original::character_rules(original::default_aging, game);
+    original::Content content;
+    content.game = game;
+    auto party = std::make_shared<CampaignParty>(original::rules_module(content), creation);
+    RolfTourSession world(*resources->map, program, {}, program->entries()[4], {}, resources);
+    world.campaign_party(party);
+    world.advance(1);
+    check(world.can_view_quest_items() && world.quest_items().empty(), "INV opens empty");
+    auto run = [&](unsigned key, unsigned talisman)
+    {
+        test::TourAccess::set_variable(world, EclAddress{0xC9}, key);
+        test::TourAccess::set_variable(world, EclAddress{0xCA}, talisman);
+        check(world.explore(ExplorationCommand::look),
+              "Run the script that changes the quest flags");
+        world.advance(1);
+    };
+    run(2, 1);
+    const auto save = encode_campaign(*party, &world, "Quest items", game);
+    const std::vector<std::string_view> both{"Golden Key", "Mislaxa Talisman"};
+    check(
+        world.quest_items() == both && encode_campaign(*party, &world, "Quest items", game) == save,
+        "A flag of two appears once, in native order; inspecting leaves the entire save unchanged");
+    run(0, 1);
+    check(world.quest_items() == std::vector<std::string_view>{"Mislaxa Talisman"},
+          "The event can lose the key");
+    auto restored = decode_campaign(save, *creation, party->rule_module(), "Quest items", &world);
+    party->restore(std::move(restored.party));
+    restored.town->attach_restored_party(party);
+    check(restored.town->quest_items() == both, "The restored dungeon reads the saved quest flags");
+    for (unsigned i = 0; i < 40; ++i)
+        test::TourAccess::set_variable(*restored.town,
+                                       EclAddress{static_cast<std::uint16_t>(0x6F + i)}, 1);
+    const auto all = restored.town->quest_items();
+    check(all.size() == 40 && all.front() == "Crylokon" && all.back() == "Item 39",
+          "The native quest inventory includes both end flags");
+    test::TourAccess::set_variable(*restored.town, EclAddress{0x24}, 1);
+    check(!restored.town->can_view_quest_items() && restored.town->quest_items().empty(),
+          "The native wilderness menu has no INV");
+}
+
 void native_square_flags_follow_redraw_scripted_and_player_moves()
 {
     using namespace opengold;
@@ -3186,6 +3246,7 @@ int main()
         native_scripts_spend_one_flagged_prepared_copy();
         native_scripted_transfer_records_the_settled_previous_square();
         native_square_flags_follow_redraw_scripted_and_player_moves();
+        native_quest_inventory_reads_live_campaign_flags();
         native_find_special_queries_the_selected_members_active_effects();
         library_wall_overlays_keep_pixels_outside_the_plain_piece();
         native_world_and_virtual_character_fields_remain_distinct();

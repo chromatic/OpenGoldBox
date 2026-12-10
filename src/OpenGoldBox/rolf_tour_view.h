@@ -360,6 +360,7 @@ class RolfTourView : public godot::Control
     godot::Ref<godot::ImageTexture> solar_picture_;
     std::uint64_t solar_picture_revision_{};
     void look();
+    void view_quest_items();
     // The original's Search mode: each step searches, and takes longer.
     void toggle_search();
     void camp();

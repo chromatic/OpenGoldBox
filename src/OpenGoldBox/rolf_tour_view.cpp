@@ -31,6 +31,7 @@
 #include "monster_picture_timing.h"
 #include "close_up_art.h"
 #include "unloadable_art.h"
+#include <godot_cpp/classes/accept_dialog.hpp>
 #include <godot_cpp/classes/audio_stream_player.hpp>
 #include <godot_cpp/classes/aspect_ratio_container.hpp>
 #include <godot_cpp/classes/button.hpp>
@@ -508,6 +509,8 @@ void RolfTourView::prepare_view()
         .connect("pressed", presentation::guarded(this, &RolfTourView::camp));
     required_node<Button>(*this, "%Search")
         .connect("pressed", presentation::guarded(this, &RolfTourView::toggle_search));
+    required_node<Button>(*this, "%QuestItems")
+        .connect("pressed", presentation::guarded(this, &RolfTourView::view_quest_items));
     required_node<Button>(*this, "%Inventory")
         .connect("pressed", presentation::guarded(this, &RolfTourView::inventory));
     required_node<Button>(*this, "InventoryPanel/%Close")
@@ -1048,6 +1051,28 @@ void RolfTourView::look()
     {
         movement(ExplorationCommand::look);
     }
+}
+
+void RolfTourView::view_quest_items()
+{
+    auto *tour = dax();
+    if (!tour || !tour->can_view_quest_items())
+    {
+        return;
+    }
+    const auto items = tour->quest_items();
+    if (items.empty())
+    {
+        show_note(i18n::text(N_("Empty!")));
+        return;
+    }
+    auto &list = required_node<ItemList>(*this, "%QuestItemList");
+    list.clear();
+    for (const auto name : items)
+    {
+        list.set_item_selectable(list.add_item(i18n::text(name)), false);
+    }
+    required_node<AcceptDialog>(*this, "%QuestInventory").popup_centered();
 }
 
 void RolfTourView::appraise_at_shop()
@@ -2121,6 +2146,9 @@ void RolfTourView::respond_to_input(const Ref<InputEvent> &event)
     case Key::KEY_C:
         camp();
         break;
+    case Key::KEY_I:
+        view_quest_items();
+        break;
     case Key::KEY_M:
         // M for the original's Magic menu; unavailable while the Cast button is.
         if (!required_node<Button>(*this, "%Cast").is_disabled())
@@ -2989,6 +3017,7 @@ void RolfTourView::refresh()
         required_node<Button>(*this, name).set_disabled(!completed);
     }
     required_node<Button>(*this, "%Look").set_disabled(!completed || (dax() && !dax()->can_look()));
+    required_node<Button>(*this, "%QuestItems").set_visible(dax() && dax()->can_view_quest_items());
     // Pressed while Search mode is on, whether the button or S turned it on.
     required_node<Button>(*this, "%Search").set_pressed_no_signal(s.searching);
     const bool overland = s.overland;
