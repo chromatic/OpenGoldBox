@@ -64,6 +64,8 @@ constexpr rules::StepCosts half_moves{2, 3, 2, 4, 0};
 // All earlier 27/28/29/30/31 layouts remain readable.
 constexpr std::string_view checkpoint_format = "OGORIGINALCOMBAT 32";
 constexpr std::string_view dark_queen_checkpoint_format = "OGORIGINALCOMBAT 33";
+constexpr std::string_view moving_checkpoint_format = "OGORIGINALCOMBAT 35";
+constexpr std::string_view moving_dark_queen_checkpoint_format = "OGORIGINALCOMBAT 36";
 constexpr std::string_view allyless_checkpoint_format = "OGORIGINALCOMBAT 30";
 constexpr std::string_view allyless_dark_queen_checkpoint_format = "OGORIGINALCOMBAT 31";
 constexpr std::string_view costless_checkpoint_format = "OGORIGINALCOMBAT 27";
@@ -812,6 +814,15 @@ class Session final : public rules::CombatSession
     // The dying members a win woke unconscious, with their bleeding: they
     // are dying again if the party fights on (continue_battle).
     std::vector<std::pair<EntityId, int>> woken_by_win_;
+
+    struct MoveOrigin
+    {
+        Cell cell;
+        int half_moves{}, direction{};
+        bool facing_left{};
+    };
+
+    std::optional<MoveOrigin> move_origin_;
     // A member under the player's command attacked its own side (Attack
     // Ally, turn_against_party), which the scripts hear of.
     bool allies_attacked_{};
@@ -892,6 +903,8 @@ class Session final : public rules::CombatSession
     void move_as_the_original(bool on)
     {
         original_movement_ = on;
+        if (!on)
+            move_origin_.reset();
     }
 
     void follow_gateway_options(const Content &content)

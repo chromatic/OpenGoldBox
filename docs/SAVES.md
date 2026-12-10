@@ -196,6 +196,10 @@ Other save kinds keep their own formats:
   artwork slot so a blast and a later reload preserve cover, movement cost
   and the changed picture. Earlier Buck checkpoints retain their stored
   costs and cover. Campaign saves contain no combat checkpoint.
+  During a manual AD&D combat move, format 35
+  (36 in Dark Queen) adds its starting position, facing and movement allowance
+  so Escape works after a reload. Older checkpoints resume at their recorded
+  position and begin a new undoable move with the next step.
 
 A checkpoint of an older format or another rules identity is refused with
 "This save was made by an older pre-release version of OpenGoldBox and

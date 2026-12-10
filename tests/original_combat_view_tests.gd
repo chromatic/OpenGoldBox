@@ -54,6 +54,23 @@ func run_checks() -> void:
         var spell := "Fire Shield" if locale == "en" else "Escudo de fuego"
         require(log_text.contains(spell), "Choosing the flames casts Fire Shield: " + locale)
         require(item_index(hot) < 0, "The flames are no longer asked for: " + locale)
+        var undo := "Undo move" if locale == "en" else "Deshacer el movimiento"
+        for keyboard in [false, true]:
+            require(combat.load_original_check(fixtures.path_join("move.save"), 0), "Load the actual move through the combat screen")
+            await settle()
+            require(item_index(undo) >= 0, "The restored move offers Undo in " + locale)
+            if keyboard:
+                var focus := root.gui_get_focus_owner()
+                if focus: focus.release_focus()
+                for down in [true, false]:
+                    var escape := InputEventKey.new()
+                    escape.keycode = KEY_ESCAPE
+                    escape.pressed = down
+                    root.push_input(escape)
+                await settle()
+            else:
+                await use(undo)
+            require(item_index(undo) < 0, "Both Escape and the action undo the restored move")
     TranslationServer.set_locale("en")
     restore_files()
     print("Original combat view checks passed")

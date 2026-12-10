@@ -116,7 +116,8 @@ String original_action_label(const Command &command)
         return i18n::format(command.verb == "ready" ? N_("Ready {item}") : N_("Put away {item}"),
                             {{"item", String::utf8(command.label.c_str())}});
     }
-    const char *label = command.verb == "guard"      ? N_("Guard")
+    const char *label = command.verb == "undo_move"  ? N_("Undo move")
+                        : command.verb == "guard"    ? N_("Guard")
                         : command.verb == "delay"    ? N_("Delay")
                         : command.verb == "turn"     ? N_("Turn undead")
                         : command.verb == "yell"     ? N_("Yell")
@@ -2871,6 +2872,17 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
         {
             mode_ = "move";
             refresh();
+            get_viewport()->set_input_as_handled();
+            return;
+        }
+        if (key->get_keycode() == Key::KEY_ESCAPE && mode_ == "move" &&
+            std::ranges::any_of(demo_.legal_commands(),
+                                [](const auto &command)
+                                {
+                                    return command.verb == "undo_move";
+                                }))
+        {
+            immediate("undo_move");
             get_viewport()->set_input_as_handled();
             return;
         }
