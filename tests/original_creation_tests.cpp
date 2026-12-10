@@ -2370,6 +2370,85 @@ void high_level_preparation_finishes_on_the_dos_clock()
     }
 }
 
+void spiritual_hammer_is_prepared_in_each_original_camp()
+{
+    for (const auto game : gold_box_games)
+    {
+        if (is_buck_rogers(game))
+        {
+            continue;
+        }
+        std::shared_ptr<const rules::CharacterRules> creation =
+            original::character_rules(original::default_aging, game);
+        const auto making = original::hammer_making(game);
+        std::vector<por::ItemTemplate> types(256);
+        auto &type = types[making.type];
+        type.class_restrictions = 255;
+        type.worn_location = 0;
+        type.hands = 1;
+        const original::Content content{{}, types, game};
+        CampaignParty party(original::rules_module(content), creation);
+        auto source = original_character(game, "cleric", "lawful_good", 131);
+        source.original->class_levels[0] = 8;
+        const auto cleric = party.add_pc(Character(*creation, *creation->imported_draft(source, 100000), {}));
+        source.name = "Companion";
+        const auto ally = party.add_pc(Character(*creation, *creation->imported_draft(source, 100000), {}));
+        const std::string spell = "cleric:spiritual_hammer";
+        check(party.rest(), "Clerics can prepare Spiritual Hammer");
+        party.choose_spells(cleric, {{}, std::vector<std::string>{spell, spell + "#2", "cleric:dispel_magic"}});
+        party.keep_rest_spells(ally);
+        const auto prepared = party.camp_actions(cleric);
+        check(std::ranges::count(prepared, "cast:" + spell, &rules::CampAction::id) == 1,
+              "Each camp offers a single Spiritual Hammer action");
+        party.use_camp_action(cleric, ally, "cast:" + spell);
+        const auto &inventory = party.member(cleric).character.inventory().items();
+        check(inventory.size() == 1 && party.member(ally).character.inventory().items().empty(),
+              "The selected ally never receives the caster's hammer");
+        const auto first_item = inventory.front().id;
+        const auto key = inventory.front().definition_id;
+        const auto record = por::item_of_original_key(key);
+        check(record && original::is_spiritual_hammer(*record, game) &&
+                  (game != GoldBoxGame::unlimited_adventures ||
+                   (record->type == 6 && record->effect_codes[2] == 0x89)) &&
+                  party.member(cleric).equipped.empty() == (game == GoldBoxGame::pool_of_radiance),
+              "The title grants and readies its own native hammer");
+        const auto remaining = party.memorized_spells(cleric);
+        check(remaining.size() == 2, "One of two prepared hammers was spent");
+        party.use_camp_action(cleric, cleric, "cast:" + spell);
+        check(party.member(cleric).character.inventory().items().size() == 1,
+              "A second cast leaves one hammer");
+        const auto item = party.member(cleric).character.inventory().items().front().id;
+        check((item != first_item) == (game == GoldBoxGame::treasures_of_the_savage_frontier),
+              "Treasures replaces the original item on recast");
+        const auto both = party.checkpoint();
+        const auto &caster = party.member(cleric);
+        check(party.rule_module().item_lasts(caster.vitals, caster.character.sheet(), key) &&
+                  !party.participants().empty(), "The camp hammer is available for battle");
+        bool dispelled = false;
+        for (unsigned seed = 1; seed <= 64 && !dispelled; ++seed)
+        {
+            auto state = both;
+            state.random_state.value = seed;
+            party.restore(std::move(state));
+            party.use_camp_action(cleric, cleric, "cast:cleric:dispel_magic");
+            dispelled = !party.member(cleric).character.inventory().find(item);
+        }
+        check(dispelled && party.member(cleric).equipped.empty(),
+              "Dispel removes the temporary item and its equipped entry immediately");
+        party.restore(both);
+        const auto effects = original::carried_state(party.member(cleric).vitals.resources, game);
+        const auto hammer = std::ranges::find(effects.conditions, 23, &original::Effect::code);
+        check(hammer != effects.conditions.end() && hammer->minutes > 0,
+              "The persisted camp effect has a positive native duration");
+        party.advance_time(std::chrono::minutes{hammer->minutes - 1});
+        check(party.member(cleric).character.inventory().find(item).has_value(),
+              "The hammer remains through its last minute");
+        party.advance_time(std::chrono::minutes{1});
+        check(!party.member(cleric).character.inventory().find(item) &&
+                  party.member(cleric).equipped.empty(), "The hammer expires with its effect");
+    }
+}
+
 // The permanent stats and rolled hit dice in each native sequel's LoadChar.
 void realms_sequels_keep_permanent_scores_and_rolled_hit_points()
 {
@@ -4751,6 +4830,7 @@ int main()
         a_magic_user_memorizes_and_learns();
         a_magic_user_scribes_a_scroll();
         high_level_preparation_finishes_on_the_dos_clock();
+        spiritual_hammer_is_prepared_in_each_original_camp();
         a_rest_lasts_any_length_and_memorizing_takes_time();
         an_interrupted_rest_keeps_what_its_time_gave();
         a_camp_is_interrupted_while_it_rests_and_memorizes();

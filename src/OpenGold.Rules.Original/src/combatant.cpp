@@ -1999,16 +1999,26 @@ HammerMaking hammer_making(GoldBoxGame game) noexcept
         return {20, 243, 137, false, false};
     }
     if (game == GoldBoxGame::curse_of_the_azure_bonds ||
-        game == GoldBoxGame::gateway_to_the_savage_frontier ||
-        game == GoldBoxGame::unlimited_adventures)
+        game == GoldBoxGame::gateway_to_the_savage_frontier)
     {
         return {20, 243, 0xA0, true, false};
+    }
+    if (game == GoldBoxGame::unlimited_adventures)
+    {
+        return {6, 121, 0x89, false, true};
     }
     return {6, 121, 0x80, false, true};
 }
 
 bool is_spiritual_hammer(const por::ItemRecord &item, GoldBoxGame game) noexcept
 {
+    // Campaigns saved before the kit's native item was restored may still
+    // hold the older Curse-style conjured hammer until its spell expires.
+    if (game == GoldBoxGame::unlimited_adventures && item.type == 20 &&
+        item.name_components[2] == 243 && item.effect_codes[1] == 23 && item.effect_codes[2] == 0xA0)
+    {
+        return true;
+    }
     const auto making = hammer_making(game);
     return item.type == making.type && item.name_components[2] == making.name_word;
 }

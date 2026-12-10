@@ -310,6 +310,17 @@ std::optional<Inventory> lasting_inventory(const rules::RestRules &rules,
 
 // Remove Curse lets a member put down its cursed items, which are then lost:
 // the original's Remove Curse let a character drop a cursed object (MAGIC-1).
+// A dispelled item disappears immediately, including its equipped and source entries.
+void remove_ended_items(const rules::RestRules &rules, PartyMember &member)
+{
+    if (auto inventory = lasting_inventory(rules, member.character, member.vitals))
+    {
+        std::erase_if(member.equipped, [&](auto id) { return !inventory->find(id); });
+        std::erase_if(member.item_sources, [&](const auto &entry) { return !inventory->find(entry.first); });
+        member.character.replace_inventory(std::move(*inventory));
+    }
+}
+
 void put_down_cursed_items(const rules::EquipmentRules &rules, PartyMember &member)
 {
     auto inventory = member.character.inventory();
@@ -3694,8 +3705,9 @@ namespace
 // Traps lasts, and the caster gains Spiritual Hammer's hammer unless it has
 // one or carries 16 items (effhndlr.pas, EffSpiritualHammer).
 void keep_spell_outcome(PartyState &state, PartyMember &caster,
-                        const rules::CampSpellOutcome &outcome, GoldBoxGame game)
+                        const rules::CampSpellOutcome &outcome, const rules::RulesModule &module)
 {
+    const auto game = original::game_of(module.identity());
     const auto until = [&state](std::chrono::minutes lasting)
     {
         return state.time_minutes + static_cast<std::uint64_t>(lasting.count());
@@ -3709,17 +3721,42 @@ void keep_spell_outcome(PartyState &state, PartyMember &caster,
         return;
     }
     constexpr std::size_t most_items = 16;
-    const auto items = caster.character.inventory().items();
-    const bool has_one =
-        std::any_of(items.begin(), items.end(),
-                    [game](const InventoryItem &item)
-                    {
-                        const auto record = por::item_of_original_key(item.definition_id);
-                        return record && original::is_spiritual_hammer(*record, game);
-                    });
-    if (!has_one && items.size() < most_items)
+    const auto &items = caster.character.inventory().items();
+    const auto prior = std::ranges::find_if(items, [game](const InventoryItem &item)
     {
-        keep_gained_item(caster, *outcome.gained);
+        const auto record = por::item_of_original_key(item.definition_id);
+        return record && original::is_spiritual_hammer(*record, game);
+    });
+    if (prior != items.end())
+    {
+        if (game != GoldBoxGame::treasures_of_the_savage_frontier)
+        {
+            return;
+        }
+        // Treasures' SpellSpiritualHammer removes the previous effect and
+        // its item before dispatching the new hammer handler.
+        remove_item(caster, prior->id);
+    }
+    if (caster.character.inventory().items().size() < most_items)
+    {
+        auto gained = *outcome.gained;
+        if (gained.readied)
+        {
+            auto gear = equipped_definitions(caster);
+            gear.push_back(gained.definition);
+            try
+            {
+                (void)module.equipment_change(caster.character.sheet(), gear,
+                                              static_cast<unsigned>(gear.size() - 1),
+                                              rules::EquipmentOperation::equip);
+            }
+            catch (const std::runtime_error &)
+            {
+                // A blocked hand or class restriction leaves the hammer in the pack.
+                gained.readied = false;
+            }
+        }
+        keep_gained_item(caster, gained);
     }
 }
 } // namespace
@@ -3827,10 +3864,10 @@ void CampaignParty::read_original_scroll(MemberId user, std::uint64_t item, Memb
             take_revival_changes(patient, rules::Revival::spell);
         }
         keep_lasting_changes(*rules_, patient);
+        remove_ended_items(*rules_, patient);
     }
     keep_spell_outcome(next, reader,
-                       rules_->camp_spell_outcome(reader.character.sheet(), chosen.id),
-                       original::game_of(rules_->identity()));
+                       rules_->camp_spell_outcome(reader.character.sheet(), chosen.id), *rules_);
     // The action's id begins with the spell's place on the scroll.
     const auto &codes = reader.item_sources.at(item).stored.effect_codes;
     unsigned kept = 0;
@@ -4122,9 +4159,9 @@ void CampaignParty::use_camp_action(MemberId user, MemberId target, std::string_
             take_revival_changes(patient, rules::Revival::spell);
         }
         keep_lasting_changes(*rules_, patient);
+        remove_ended_items(*rules_, patient);
         keep_spell_outcome(next, caster,
-                           rules_->camp_spell_outcome(caster.character.sheet(), action),
-                           original::game_of(rules_->identity()));
+                           rules_->camp_spell_outcome(caster.character.sheet(), action), *rules_);
         next.wealth = pay_gold(next.wealth, gold, coin_rates()).purse;
         if (action.starts_with("remove_curse") || action.ends_with(":remove_curse"))
         {

@@ -3574,27 +3574,23 @@ bool listed(std::span<const int> numbers, int number)
 }
 
 // A spell whose effect goes on a member for the next fight, or which works
-// on a member's effects: the game's spells for a fight cast in camp, and
-// Pool of Radiance's Spiritual Hammer and Dispel Magic.
+// on a member's effects, when the title's table permits camp casting.
 bool effect_spell(int number, GoldBoxGame game)
 {
-    const bool pool_effect = game == GoldBoxGame::pool_of_radiance && number == spiritual_hammer_spell;
     const auto *known = spell(number, game);
-    return pool_effect ||
-           (known && listed(camp_effect_spells, number) && casts_effect_in_camp(*known, game));
+    return known && listed(camp_effect_spells, number) && casts_effect_in_camp(*known, game);
 }
 
 // Whether a camp action casts the spell on one member (the party's spells
 // are cast by use_party_camp_action): the cures, the spells for a fight,
-// Detect Magic, and Pool of Radiance's own (pool_camp_spells).
+// or Detect Magic.
 bool cast_on_one_in_camp(int number, GoldBoxGame game)
 {
     if (effect_spell(number, game))
     {
         return spell(number, game)->camp_target != party_target;
     }
-    return listed(camp_spells, number) || sight_spell(number) ||
-           (game == GoldBoxGame::pool_of_radiance && listed(pool_camp_spells, number));
+    return listed(camp_spells, number) || sight_spell(number);
 }
 
 // A spell read from a scroll in camp (viewchar.pas, UseItem): in Pool of
@@ -3865,19 +3861,6 @@ std::vector<CampAction> OriginalModule::camp_actions(const CharacterSheet &sheet
                                {"Cast {spell} ({choice})",
                                 {{"spell", "Fire Shield", true}, {"choice", flames, true}}},
                                false});
-        }
-    }
-    if (game == GoldBoxGame::pool_of_radiance)
-    {
-        for (const int number : pool_camp_spells)
-        {
-            if (std::ranges::find(left, number) != left.end())
-            {
-                actions.push_back(
-                    {std::string(cast_prefix) + spell_id(number),
-                     {"Cast {spell}", {{"spell", std::string(spell(number, game)->name), true}}},
-                     false});
-            }
         }
     }
     for (const int number : camp_effect_spells)
@@ -4283,7 +4266,8 @@ CampSpellOutcome OriginalModule::camp_spell_outcome(const CharacterSheet &caster
                              std::isdigit(static_cast<unsigned char>(action.front()));
     const auto number = cast_number(from_scroll ? action.substr(separator + 1) : action, game);
     if (!number || !caster.original ||
-        (game != GoldBoxGame::pool_of_radiance && *number != friends_spell && *number != find_traps_spell))
+        (game != GoldBoxGame::pool_of_radiance && *number != friends_spell &&
+         *number != find_traps_spell && *number != spiritual_hammer_spell))
     {
         return {};
     }
@@ -4306,7 +4290,7 @@ CampSpellOutcome OriginalModule::camp_spell_outcome(const CharacterSheet &caster
     if (*number == spiritual_hammer_spell)
     {
         outcome.gained = GainedItem{por::original_item_key(spiritual_hammer_record(game)),
-                                    "Spiritual Hammer", false};
+                                    "Spiritual Hammer", game != GoldBoxGame::pool_of_radiance};
     }
     return outcome;
 }
