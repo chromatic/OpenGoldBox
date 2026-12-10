@@ -5530,17 +5530,24 @@ por::Equipment cleric_scroll(const std::vector<por::ItemTemplate> &types,
 // spell leaves the scroll, which goes with its last. Detect Magic, Friends
 // and Find Traps leave the campaign their effects, Spiritual Hammer its
 // hammer.
-void original_inventory_scrolls_use_each_games_table()
+void original_inventory_scrolls_use_each_games_table(
+    const std::filesystem::path &fixture_folder = {},
+    const std::filesystem::path &design_folder = {})
 {
     for (const auto game : gold_box_games)
     {
+        if (!fixture_folder.empty() && game != GoldBoxGame::secret_of_the_silver_blades &&
+            game != GoldBoxGame::dark_queen_of_krynn && game != GoldBoxGame::unlimited_adventures)
+            continue;
+        if (!fixture_folder.empty())
+            std::filesystem::remove(fixture_folder / (std::string(game_folder(game)) + ".ogs"));
         if (is_buck_rogers(game))
             continue;
         const auto folder = test::installed_game_folder(game);
         if (folder.empty())
             continue;
         auto content = game == GoldBoxGame::unlimited_adventures
-                           ? ua::load_design_content(ua::DesignFiles(folder, {}))
+                           ? ua::load_design_content(ua::DesignFiles(folder, design_folder))
                            : load_original_content(folder, game);
         const auto types = content.item_types;
         const auto scroll_template =
@@ -5555,8 +5562,16 @@ void original_inventory_scrolls_use_each_games_table()
         item.stored.raw[60] = static_cast<std::uint8_t>(original::native_spell(3, game));
         item.stored.raw[61] = static_cast<std::uint8_t>(original::native_spell(1, game));
         item.stored = *por::decode_items(item.stored.raw)->begin();
-        const std::shared_ptr<const rules::CharacterRules> creation =
+        std::shared_ptr<const rules::CharacterRules> creation =
             original::character_rules(original::default_aging, game);
+        if (game == GoldBoxGame::unlimited_adventures && !design_folder.empty())
+        {
+            const ua::DesignFiles files(folder, design_folder);
+            const auto settings = ua::decode_game_settings(*files.data("GAME", 1));
+            check(settings.has_value(), "The UA design supplies its starting experience");
+            creation = original::design_character_rules(original::default_aging,
+                                                        ua::starting_stock(*settings));
+        }
         CampaignParty party(original::rules_module(std::move(content)), creation);
         const auto race = krynn_game(game) ? "krynn_human" : "human";
         const auto reader = member_with(party, creation, "cleric", "Tobin", race);
@@ -5743,6 +5758,22 @@ void original_inventory_scrolls_use_each_games_table()
             bundle.stored.write_item_fields();
             party.take_item(mage, bundle, ItemAcquisition::native_import);
             const auto id = party.member(mage).character.inventory().items().back().id;
+            if (!fixture_folder.empty())
+            {
+                const auto &slots = party.state().slots;
+                const auto slot = std::ranges::find(slots, mage);
+                check(slot != slots.end(), "The scribing mage can be selected");
+                party.select({static_cast<unsigned>(slot - slots.begin())});
+                std::optional<DesignSave> design_save;
+                if (game == GoldBoxGame::unlimited_adventures)
+                    design_save = DesignSave{
+                        design_folder.string(),
+                        ua::UaSession::start(ua::DesignFiles(folder, design_folder)).saved_state()};
+                write_campaign_file(fixture_folder / (std::string(game_folder(game)) + ".ogs"),
+                                    encode_campaign(party, nullptr, campaign_asset_identity(folder),
+                                                    game, design_save ? &*design_save : nullptr));
+                continue;
+            }
             if (game == GoldBoxGame::dark_queen_of_krynn)
             {
                 auto wrong_robe = bundle;
@@ -6233,10 +6264,19 @@ void pool_restoration_scroll_gives_a_level_back()
 }
 } // namespace
 
-int main()
+int main(int argc, char **argv)
 {
     try
     {
+        if (argc > 1)
+        {
+            check(
+                argc == 4 && std::string_view(argv[1]) == "--write-scribe-fixtures",
+                "Usage: opengold_original_creation_tests [--write-scribe-fixtures DIRECTORY UA_DESIGN]");
+            std::filesystem::create_directories(argv[2]);
+            original_inventory_scrolls_use_each_games_table(argv[2], argv[3]);
+            return 0;
+        }
         the_original_pages_in_their_order();
         a_fighter_trains_and_keeps_the_level();
         ua_fixed_hit_points_survive_replay();

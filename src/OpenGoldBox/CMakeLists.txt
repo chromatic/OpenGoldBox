@@ -952,6 +952,18 @@ if(OPENGOLD_BUILD_TESTS)
             FIXTURES_REQUIRED "godot_project;original_inventory_controls"
             SKIP_REGULAR_EXPRESSION "Skipped: |Original inventory controls skipped")
     endforeach()
+    add_test(NAME opengold_scribe_control_fixtures COMMAND opengold_original_creation_tests
+        --write-scribe-fixtures "${CMAKE_BINARY_DIR}/original-scribe-fixtures" "${OPENGOLD_UA_DESIGN_FIXTURE}")
+    set_tests_properties(opengold_scribe_control_fixtures PROPERTIES
+        FIXTURES_REQUIRED ua_design_fixture FIXTURES_SETUP original_scribe_controls)
+    foreach(folder IN ITEMS SECRET DQK UA)
+        opengold_settings_check(original_scribe_${folder} original_inventory_controls_tests
+            "Original (linked scroll scribing passed|inventory controls skipped)"
+            "-DARGS=--game=${folder}\;--rules=original\;--scribe\;--ua-design=${OPENGOLD_UA_DESIGN_FIXTURE}\;--inventory-fixtures=${CMAKE_BINARY_DIR}/original-scribe-fixtures")
+        set_tests_properties(opengold_godot_original_scribe_${folder} PROPERTIES
+            FIXTURES_REQUIRED "godot_project;original_scribe_controls"
+            SKIP_REGULAR_EXPRESSION "Skipped: |Original inventory controls skipped")
+    endforeach()
     # The actual earned Death Knights party on ordinary sheets: its Native
     # import shows recorded orders/deities, while Death Knights is unchanged.
     opengold_settings_check(native_sheet_import native_sheet_view_tests
