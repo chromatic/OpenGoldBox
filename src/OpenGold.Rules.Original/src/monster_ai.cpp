@@ -171,7 +171,14 @@ void Session::finish_round(Fighter &f)
 // it downed its target with attacks left, and locks onto another.
 bool Session::ai_move_attack(Fighter &f)
 {
-    monster_specials(f);
+    if (f.ground)
+    {
+        ground_monster_specials(f);
+    }
+    else
+    {
+        monster_specials(f);
+    }
     if (f.initiative <= 0 || !f.able())
     {
         return true;

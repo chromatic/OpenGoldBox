@@ -297,6 +297,9 @@ struct HitDefense
 // (cbtacts.pas RollAttacks); it does no damage.
 [[nodiscard]] int stun_rounds(RandomState &random);
 
+// EffSpitAcid rolls 2d8 once on a 30 percent hit and no damage dice on a miss.
+[[nodiscard]] int acid_spit_damage(RandomState &random) noexcept;
+
 // The saving throws a fight rolls, by category (the record's saves).
 namespace ground_save
 {
