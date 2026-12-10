@@ -1109,6 +1109,7 @@ class Session final : public rules::CombatSession
     bool sweep(Fighter &attacker, Fighter &defender);
     void step_to(Fighter &mover, Cell next);
     void free_attacks(Fighter &mover, Cell next);
+    [[nodiscard]] std::vector<Fighter *> ranked_targets(const Fighter &origin, int range);
     void guards_strike(Fighter &mover);
     [[nodiscard]] bool can_bandage(const Fighter &bandager, const Fighter &dying) const;
     // Harm by its element's bits (the original's elementMask): 1 fire, 0x10 acid.

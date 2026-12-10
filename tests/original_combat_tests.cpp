@@ -1401,6 +1401,67 @@ void pools_and_treasures_keep_ordinary_melee_targets()
     }
 }
 
+void guards_and_sweeps_use_the_native_target_order()
+{
+    for (const auto game :
+         {GoldBoxGame::pool_of_radiance, GoldBoxGame::treasures_of_the_savage_frontier})
+    {
+        for (const bool reverse : {false, true})
+        {
+            auto guard = creature(100);
+            guard.thac0 = -20;
+            guard.attacks[0] = {2, 1, 1, 25};
+            guard.initiative_bonus = 12;
+            auto mover = creature(1);
+            mover.initiative_bonus = -6;
+            mover.movement = 9;
+            std::vector<Placed> actors{{"South", rules::Side::party, {3, 4}, guard},
+                                       {"North", rules::Side::party, {3, 2}, guard},
+                                       {"East", rules::Side::opposition, {4, 3}, mover},
+                                       {"West", rules::Side::opposition, {2, 3}, mover}};
+            if (reverse)
+                std::swap(actors[0], actors[1]);
+            auto fight = arrange(actors, 61, {}, 100, game);
+            auto &session = *fight.session;
+            for (int n = 0; n != 2; ++n)
+                session.submit(order(session, "guard"));
+            session.submit(order(session, "move", {}, rules::Cell{3, 3}));
+            check(logged(session, "{attacker} strikes from guard.", "North") == 1 &&
+                      logged(session, "{attacker} strikes from guard.", "South") == 0,
+                  "The northern guard fells the mover and the southern guard keeps its reaction");
+            session.submit(order(session, "move", {}, rules::Cell{3, 3}));
+            check(logged(session, "{attacker} strikes from guard.", "South") == 1,
+                  "The southern guard strikes the second mover");
+        }
+    }
+    for (const auto game :
+         {GoldBoxGame::pool_of_radiance, GoldBoxGame::gateway_to_the_savage_frontier,
+          GoldBoxGame::dark_queen_of_krynn, GoldBoxGame::unlimited_adventures})
+    {
+        auto hero = creature(50, 2);
+        hero.attack_level = 2;
+        hero.thac0 = -20;
+        hero.initiative_bonus = 12;
+        auto foes = creature(100, 0);
+        auto fight = arrange({{"Fighter", rules::Side::party, {3, 3}, hero},
+                              {"North", rules::Side::opposition, {3, 2}, foes},
+                              {"South", rules::Side::opposition, {3, 4}, foes},
+                              {"East", rules::Side::opposition, {4, 3}, foes},
+                              {"Friend", rules::Side::party, {2, 3}, foes}},
+                             17, {}, 100, game);
+        auto &session = *fight.session;
+        session.submit(order(session, "melee", "South"));
+        const auto after = session.snapshot();
+        check(
+            logged(session, "{attacker} sweeps.", "Fighter") == 1 &&
+                view_of(after, "South").hit_points < 100 &&
+                view_of(after, "East").hit_points < 100 &&
+                view_of(after, "North").hit_points == 100 &&
+                view_of(after, "Friend").hit_points == 100,
+            "Swapping the selected south target with north leaves east as the second sweep target");
+    }
+}
+
 void champions_sweeps_use_native_warrior_levels()
 {
     constexpr auto title = GoldBoxGame::champions_of_krynn;
@@ -11649,6 +11710,7 @@ int main()
         a_fighter_sweeps_level_0_enemies();
         pools_and_treasures_keep_ordinary_melee_targets();
         champions_sweeps_use_native_warrior_levels();
+        guards_and_sweeps_use_the_native_target_order();
         bandage_needs_a_neighbor();
         readied_missiles_count();
         missiles_shoot_what_they_see();
