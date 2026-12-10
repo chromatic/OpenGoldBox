@@ -9219,13 +9219,15 @@ void later_games_turn_undead_their_own_way(GoldBoxGame game)
                            {"Wight", rules::Side::opposition, {5, 3}, undead(9)},
                            {"Wight 2", rules::Side::opposition, {5, 5}, undead(9)}},
                           67, 2);
-    auto &tries = *knight.session;
     for (int attempt = 0; attempt < 2; ++attempt)
     {
+        knight.session = knight.module->restore(knight.session->save());
+        auto &tries = *knight.session;
         until_turn_of(tries, "Knight");
         check(offered(tries, "turn").has_value(), "A paladin of level 5 may turn undead twice");
         tries.submit(order(tries, "turn"));
     }
+    auto &tries = *knight.session;
     until_turn_of(tries, "Knight");
     check(!offered(tries, "turn"), "Each member tries as often as the fight loaded undead");
     check(logged(tries, "{name} turns undead.") == 2, "The knight tried twice");
@@ -9291,6 +9293,66 @@ void later_games_turn_undead_their_own_way(GoldBoxGame game)
     quick.session->submit(order(*quick.session, "quick"));
     check(logged(*quick.session, "{name} turns undead.") == 1,
           "A paladin on Quick turns undead in sight");
+}
+
+void gateway_turning_uses_the_active_cleric_or_paladin()
+{
+    const auto gateway = GoldBoxGame::gateway_to_the_savage_frontier;
+    auto encounter = [&](original::Combatant pc, unsigned seed, GoldBoxGame title)
+    {
+        auto fight = arrange({{"Hero", rules::Side::party, {1, 3}, pc},
+                              {"Skeleton", rules::Side::opposition, {5, 3}, undead(1)},
+                              {"Guard", rules::Side::opposition, {6, 5}, victim()}},
+                             seed, {}, 100, title);
+        until_turn_of(*fight.session, "Hero");
+        return fight;
+    };
+    for (const auto &pc : {victim(), paladin(2)})
+        check(!offered(*encounter(pc, 42, gateway).session, "turn"),
+              "Gateway requires an active cleric or at least a third-level paladin");
+    check(!offered(*encounter(paladin(10), 42, GoldBoxGame::pool_of_radiance).session, "turn"),
+          "Pool keeps its cleric-only Turn");
+    for (int level : {1, 8})
+    {
+        for (unsigned seed : {1, 2, 3, 4, 5, 6, 7, 8})
+        {
+            for (const auto &pc : {cleric(level), paladin(level + 2)})
+            {
+                auto fight = encounter(pc, seed, gateway);
+                std::vector<RolledDie> rolls;
+                {
+                    DiceTally tally(rolls);
+                    check(fight.session->submit(order(*fight.session, "turn")),
+                          "Gateway offers Turn");
+                }
+                check(rolls.size() >= 2 && rolls[0].sides == 12 && rolls[1].sides == 20,
+                      "Gateway rolls the headcount before the threshold");
+                const auto skel = view_of(fight.session->snapshot(), "Skeleton");
+                check(skel.fled == (level == 1 && rolls[1].result >= 10) &&
+                          (logged(*fight.session, "{name} is destroyed.") == 1) == (level == 8),
+                      "Cleric and paladin apply the same native table threshold and outcome");
+                fight.session = fight.module->restore(fight.session->save());
+                until_turn_of(*fight.session, "Hero");
+                check(!offered(*fight.session, "turn"), "Gateway saves the spent attempt");
+            }
+        }
+    }
+    auto human = kobold_record();
+    human.game = gateway;
+    human.race = 7;
+    human.max_hit_points = 50;
+    human.levels = {};
+    human.levels_before_class_change.paladin = 5;
+    human.level_at_class_change = 5;
+    human.levels.fighter = 5;
+    check(!offered(*encounter(original::combatant_from_record(human, {}), 41, gateway).session,
+                   "turn"),
+          "An earlier paladin stays inactive at the class change level");
+    human.levels.fighter = 6;
+    auto prior = encounter(original::combatant_from_record(human, {}), 41, gateway);
+    check(prior.session->submit(order(*prior.session, "quick")) &&
+              logged(*prior.session, "{name} turns undead.") == 1,
+          "Quick uses a reactivated earlier Gateway paladin");
 }
 
 void ega_krynn_undead_turning_follows_the_native_encounter_and_tables()
@@ -12590,6 +12652,8 @@ int main()
         darkness_gazes_work_with_the_option_on();
         darkness_holds_no_monster();
         darkness_blades_and_the_bulette_strike();
+        gateway_turning_uses_the_active_cleric_or_paladin();
+        later_games_turn_undead_their_own_way(GoldBoxGame::unlimited_adventures);
         later_games_turn_undead_their_own_way(darkness_game);
         later_games_turn_undead_their_own_way(GoldBoxGame::dark_queen_of_krynn);
         dark_queen_turning_honors_the_native_deity();

@@ -5517,6 +5517,33 @@ constexpr std::array<std::array<int, 10>, 13> turning_table{{
     {99, 99, 99, 99, 99, 99, 99, 20, 19, 13},
 }};
 
+namespace
+{
+int cleric_or_paladin_turning_level(const Fighter &actor)
+{
+    const auto &levels = actor.numbers.class_levels;
+    int cleric = level_in(levels, ClassSlot::cleric),
+        paladin = level_in(levels, ClassSlot::paladin);
+    if (actor.record && actor.record->game == GoldBoxGame::unlimited_adventures &&
+        actor.record->race == 7)
+    {
+        // The kit's class_level takes the larger of the current and active
+        // previous class. The current class must first exceed the change level.
+        const auto now = std::ranges::find_if(levels,
+                                              [](int level)
+                                              {
+                                                  return level > 0;
+                                              });
+        if (now != levels.end() && *now > actor.record->level_at_class_change)
+        {
+            cleric = std::max<int>(cleric, actor.record->levels_before_class_change.cleric);
+            paladin = std::max<int>(paladin, actor.record->levels_before_class_change.paladin);
+        }
+    }
+    return std::max(cleric, paladin - 2);
+}
+} // namespace
+
 // Turning undead, once a fight (cbtacts.pas, CombatTurnUndead): one d20 for
 // the whole attempt against up to 1d12 undead enemies in sight, the lowest
 // first and the nearest of those; each it beats is turned, or destroyed, and
@@ -5529,14 +5556,15 @@ void Session::turn_undead(Fighter &cleric)
         treasures_turn_undead(cleric);
         return;
     }
-    if (darkness() || champions())
+    if (darkness() || champions() || kit())
     {
         darkness_turn_undead(cleric);
         return;
     }
     cleric.tried_turning = true;
     log({"{name} turns undead.", {{"name", cleric.name}}});
-    const int level = cleric.numbers.class_levels[static_cast<std::size_t>(ClassSlot::cleric)];
+    const int level = gateway() ? cleric_or_paladin_turning_level(cleric)
+                                : level_in(cleric.numbers.class_levels, ClassSlot::cleric);
     const auto column = static_cast<std::size_t>(level <= 8 ? level - 1 : level <= 13 ? 8 : 9);
     int budget = roll(12);
     int at_least = 6;
@@ -5572,8 +5600,11 @@ void Session::turn_undead(Fighter &cleric)
         any = true;
         if (need > 0)
         {
-            target->turned = true;
             log({"{name} is turned.", {{"name", target->name}}});
+            if (gateway())
+                put_out_of_play(*target, Condition::fled);
+            else
+                target->turned = true;
         }
         else
         {
@@ -5651,12 +5682,9 @@ void Session::darkness_turn_undead(Fighter &cleric)
     const bool ega_champions = game_of(identity_) == GoldBoxGame::champions_of_krynn;
     const bool ega_krynn =
         ega_champions || game_of(identity_) == GoldBoxGame::death_knights_of_krynn;
-    const auto &levels = cleric.numbers.class_levels;
-    const int cleric_level = levels[static_cast<std::size_t>(ClassSlot::cleric)];
-    const int paladin = levels[static_cast<std::size_t>(ClassSlot::paladin)];
     const int deity_bonus = champions() && cleric.record && cleric.record->deity == 2 ? 2 : 0;
     const int best =
-        (ega_champions ? champions_cleric_level(cleric) : std::max(cleric_level, paladin - 2)) +
+        (ega_champions ? champions_cleric_level(cleric) : cleric_or_paladin_turning_level(cleric)) +
         deity_bonus;
     const int full_column = best <= 8 ? best : best <= 13 ? 9 : 10;
     const int column = ega_champions ? best : std::max(0, full_column - turning_penalty_);
@@ -5780,11 +5808,12 @@ bool Session::may_turn(const Fighter &f, bool computer) const
                                                   f.record->level_at_class_change);
         return champions_cleric_level(f) > 0;
     }
-    if (darkness() || game_of(identity_) == GoldBoxGame::dark_queen_of_krynn)
+    if (gateway())
+        return cleric_or_paladin_turning_level(f) > 0 && !f.tried_turning;
+    if (darkness() || kit() || game == GoldBoxGame::dark_queen_of_krynn)
     {
-        return (levels[static_cast<std::size_t>(ClassSlot::cleric)] > 0 ||
-                levels[static_cast<std::size_t>(ClassSlot::paladin)] > 2) &&
-               f.turn_attempts < turning_tries_;
+        const int attempts = std::max(f.turn_attempts, static_cast<int>(f.tried_turning));
+        return cleric_or_paladin_turning_level(f) > 0 && attempts < turning_tries_;
     }
     if (!treasures())
     {

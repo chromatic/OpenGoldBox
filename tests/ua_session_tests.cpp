@@ -147,6 +147,11 @@ class AreaBuilder
         }
     }
 
+    void turning_penalty(std::uint8_t level)
+    {
+        bytes_[header_at + 0x107] = level;
+    }
+
     // The rest encounter of the squares of zone `zone` (the header's four
     // bytes a zone from +2Eh): event `event`, `chance` in 100 every
     // `minutes` of rest.
@@ -268,6 +273,7 @@ std::filesystem::path build_test_design(const std::filesystem::path &kit,
     // The hall is safe to rest in, and its map is shown.
     hall.rest_encounter(0, 0, 0, 0);
     hall.overhead_map(true);
+    hall.turning_penalty(2);
     hall.entry(2, 12, 11, 0);
     // A wall down the hall between columns 9 and 10, with a locked door at
     // row 5 and a door for the brass key (key 1) at row 12.
@@ -344,6 +350,8 @@ std::filesystem::path build_test_design(const std::filesystem::path &kit,
     hall.wall(2, 14, MapDirection::west, 0xE1);
     // 22: two kobolds where no one may cast (byte 0Eh's bit 80h).
     hall.event(22, {1, 0, 0, 0, 0, 0, 0, 100, 2, 1, 0, 0, 0, 0, 0x80}, {{1, 13}});
+    // Two loads of the kit's skeleton, the second with one allied copy.
+    hall.event(39, {1, 0, 0, 0, 0, 0, 0, 100, 3, 18, 0x20, 0, 0, 0, 1, 18, 0, 0, 0x40}, {{12, 14}});
     const auto found = hall.text("FOUND BY SEARCHING.");
     const auto missed = hall.text("NO SEARCH.");
     hall.event(23, {2, 0, 0, 24, 1, 0, 0, 0, low(welcome), high(welcome)}, {{10, 14}});
@@ -1624,6 +1632,13 @@ void the_kits_fights_look_as_the_kit_draws_them(const std::filesystem::path &kit
 
     // The kobolds in the hall: its walls as DUNGCOM's tiles, their CPIC icons.
     const auto kobolds = hall_fight(files, content, 8, 2, MapDirection::east);
+    check(kobolds.turning_tries == 0 && kobolds.turning_penalty == 2,
+          "A living group grants no turning attempts and keeps the area penalty");
+    const auto skeletons = hall_fight(files, content, 12, 14, MapDirection::north);
+    check(
+        skeletons.enemies.size() == 3 && skeletons.allies.size() == 1 &&
+            skeletons.turning_tries == 2 && skeletons.turning_penalty == 4,
+        "Three enemy skeletons and an allied skeleton loaded separately grant two attempts; event and area penalties add");
     check(!kobolds.outdoors && kobolds.field.tiles.size() == 50 * 25 && kobolds.terrain_art.size() == 25,
           "A dungeon fight's field is the kit's 50 by 25 squares of DUNGCOM's 25 tiles");
     check(std::ranges::all_of(kobolds.terrain_art,

@@ -55,7 +55,8 @@ void Session::ai_turn(Fighter &f, bool magic)
     // Pools of Darkness's AI turns undead only while it does not flee
     // (combatai.pas, TurnUndeadAi).
     const bool fleeing_prevents_turning =
-        f.fleeing && (darkness() || game_of(identity_) == GoldBoxGame::dark_queen_of_krynn);
+        f.fleeing &&
+        (darkness() || kit() || game_of(identity_) == GoldBoxGame::dark_queen_of_krynn);
     if (may_turn(f, true) && undead_in_sight && !fleeing_prevents_turning)
     {
         turn_undead(f);
