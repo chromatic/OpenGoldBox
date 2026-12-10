@@ -5573,6 +5573,89 @@ void original_inventory_scrolls_use_each_games_table()
         check(cure != actions.end() && !cure->whole_party,
               "Ready scroll offers its single-member cure in game " +
                   std::to_string(static_cast<int>(game)));
+        // Use the real camp entry with the same inventory key and target. Only the
+        // reader's class history and, for the thief boundary, the native d100 differ.
+        auto sheet = party.member(reader).character.sheet();
+        auto &history = *sheet.original;
+        history.class_levels = {};
+        history.earlier_class_levels = {};
+        history.class_levels[2] = 8;
+        history.class_levels[3] = 9; // Admit the clerical entry in titles that filter it.
+        history.earlier_class_levels[5] = 8;
+        history.level_at_class_change = 8;
+        const auto key = por::original_item_key(party.member(reader).item_sources.at(id).stored);
+        const auto read_as = [&](int die)
+        {
+            RandomState initial;
+            for (std::uint64_t seed = 1;; ++seed)
+            {
+                initial.value = seed;
+                auto trial = initial;
+                if (roll_die(trial, 100) == die)
+                    break;
+            }
+            auto state = party.member(reader).vitals;
+            auto patient = party.member(subject).vitals;
+            return party.rule_module().use_original_scroll(sheet, state,
+                                                           party.member(subject).character.sheet(),
+                                                           patient, key, cure->id, initial);
+        };
+        const bool pool = game == GoldBoxGame::pool_of_radiance;
+        const bool earlier = game == GoldBoxGame::curse_of_the_azure_bonds ||
+                             game == GoldBoxGame::secret_of_the_silver_blades ||
+                             game == GoldBoxGame::gateway_to_the_savage_frontier ||
+                             game == GoldBoxGame::champions_of_krynn;
+        const bool effective = game == GoldBoxGame::pools_of_darkness ||
+                               game == GoldBoxGame::treasures_of_the_savage_frontier ||
+                               game == GoldBoxGame::unlimited_adventures;
+        check(read_as(100) == (pool || earlier),
+              "A former mage at the change level follows the title's actual UseItem");
+        // Native clerical identification is independent of the later reading roll.
+        auto unknown = item.stored;
+        unknown.raw[53] |= 1;
+        unknown = por::decode_items(unknown.raw)->front();
+        const auto can_identify = [&]
+        {
+            return !party.rule_module()
+                        .scroll_actions(sheet, party.member(reader).vitals,
+                                        por::original_item_key(unknown))
+                        .empty();
+        };
+        const bool clerical_slot = types[type].worn_location == 12;
+        history.earlier_class_levels[0] = 8;
+        check(!can_identify(), "A previous cleric at the threshold cannot identify this scroll");
+        history.class_levels[2] = 9;
+        check(
+            can_identify() == (clerical_slot && (effective || game == GoldBoxGame::gateway_to_the_savage_frontier)),
+            "Only native effective-level identification uses a requalified cleric at the threshold");
+        history.earlier_class_levels[0] = 9;
+        check(
+            can_identify() == (clerical_slot && (effective || earlier)),
+            "Clerical identification follows the prior level and native slot in game " + std::to_string(static_cast<int>(game)));
+        history.earlier_class_levels[0] = 0;
+        history.class_levels[2] = 9;
+        check(read_as(100) == (pool || earlier || effective),
+              "Passing the former class level activates only the native readers");
+        history.earlier_class_levels[2] = 1;
+        check(
+            read_as(100) == (pool || effective),
+            "Early engines examine only the first former class; late effective levels examine the requested one");
+        history.race = static_cast<int>(krynn_game(game) ? original::Race::silvanesti_elf
+                                                         : original::Race::elf);
+        check(read_as(100) == pool, "A nonhuman gains no former class scroll access");
+        history.race = static_cast<int>(krynn_game(game) ? original::Race::krynn_human
+                                                         : original::Race::human);
+        history.earlier_class_levels = {};
+        history.class_levels[6] = 9;
+        history.earlier_class_levels[6] = 9;
+        check(read_as(1) == pool,
+              "Two ninth-level thief entries never add up to the scroll threshold");
+        history.earlier_class_levels[6] = 10;
+        check(read_as(75) == (pool || effective) && read_as(76) == pool,
+              "An effective former level-ten thief succeeds at exactly 75 on the d100");
+        history.class_levels[6] = 10;
+        check(read_as(75) && read_as(76) == pool,
+              "Every current tenth-level thief uses the native percentile threshold outside Phlan");
         check(throws(
                   [&]
                   {
@@ -5742,6 +5825,54 @@ void original_inventory_scrolls_use_each_games_table()
         const auto readable = party.scroll_actions(mage, scroll);
         check(readable.size() == 2 && readable.front().id.ends_with(":friends"),
               "Read Magic enables Friends and excludes Fireball");
+        const bool secret = game == GoldBoxGame::secret_of_the_silver_blades;
+        const bool queen = game == GoldBoxGame::dark_queen_of_krynn;
+        const bool ua_game = game == GoldBoxGame::unlimited_adventures;
+        if (secret || queen || ua_game)
+        {
+            // One ineligible clerical entry followed by an eligible arcane spell.
+            const auto mixed = native_scroll({3, 14, 0}, true);
+            const auto &wizard = party.member(mage).character.sheet();
+            const auto entries = [&](const rules::CharacterSheet &candidate)
+            {
+                return party.rule_module().scroll_actions(candidate, party.member(mage).vitals,
+                                                          por::original_item_key(mixed.stored));
+            };
+            const auto offered = entries(wizard);
+            check(secret ? offered.empty()
+                         : offered.size() == 1 && offered.front().id == "1:cast:magic_user:friends",
+                  "Secret stops at the first rejected spell while the C engines keep scanning");
+            auto thief = wizard;
+            thief.original->class_levels = {};
+            thief.original->earlier_class_levels = {};
+            thief.original->class_levels[6] = 10;
+            const auto arcane_key = por::original_item_key(native_scroll({14, 0, 0}, true).stored);
+            const auto options = [&]
+            {
+                return party.rule_module().scroll_actions(thief, party.member(mage).vitals,
+                                                          arcane_key);
+            };
+            check(options().empty(), "A level-ten thief cannot select this arcane spell");
+            thief.original->class_levels[6] = 11;
+            check(options().size() == 1, "The arcane scroll menu admits a level-eleven thief");
+            thief.scores[rules::Ability::intelligence] = 8;
+            check(options().empty(),
+                  "The arcane scroll menu also requires intelligence above eight");
+            if (ua_game)
+            {
+                thief.scores[rules::Ability::intelligence] = 9;
+                thief.original->class_levels = {};
+                thief.original->class_levels[7] = 3;
+                thief.original->class_levels[2] = 12;
+                thief.original->earlier_class_levels[5] = 8;
+                thief.original->level_at_class_change = 8;
+                check(options().empty(),
+                      "CKIT checks the first current class, knight before fighter");
+                thief.original->class_levels[7] = 9;
+                check(options().size() == 1,
+                      "A qualified former mage supplies CKIT scroll entries");
+            }
+        }
         check(party.read_scroll(mage, scroll, mage, readable.front().id) &&
                   party.member(mage).item_sources.at(scroll).stored.hidden_name_words ==
                       (krynn_game(game) ? 0x30 : 0),
@@ -5751,15 +5882,18 @@ void original_inventory_scrolls_use_each_games_table()
                   spent.effect_codes[2] == 0 &&
                   (spent.name_components[0] == 101 || spent.name_components[1] == 211),
               "DOS consumes the last duplicate spell and updates its spell-count name word");
-        // Identified clerical scroll, readied by a noncaster: Secret filters the
-        // entry before choice; the other games spend it on a failed reading.
+        // Read an identified clerical scroll worn by a noncaster.
         const auto extra = carried(party, subject, item);
         auto worn = party.checkpoint();
         std::ranges::find(worn.roster, subject, &PartyMember::id)->equipped.push_back(extra);
         party.restore(std::move(worn));
         const auto denied = party.scroll_actions(subject, extra);
-        if (game == GoldBoxGame::secret_of_the_silver_blades)
-            check(denied.empty(), "Secret rejects a noncaster while listing entries");
+        if (game == GoldBoxGame::secret_of_the_silver_blades ||
+            game == GoldBoxGame::dark_queen_of_krynn || game == GoldBoxGame::unlimited_adventures)
+            check(denied.empty() &&
+                      party.member(subject).item_sources.at(extra).stored.effect_codes ==
+                          item.stored.effect_codes,
+                  "Filtering the noncaster from the scroll menu preserves all charges");
         else
         {
             const int hp = party.member(subject).vitals.hit_points;

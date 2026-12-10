@@ -7,6 +7,16 @@
 #include <string_view>
 #include <vector>
 
+namespace opengold::rules
+{
+struct CharacterSheet;
+}
+
+namespace opengold::por
+{
+struct CharacterRecord;
+}
+
 // The original rules' spells as Pool of Radiance casts them, and Curse of the
 // Azure Bonds's besides (docs/ORIGINAL-RULES.md, "Combat", step 8).
 namespace opengold::original
@@ -57,6 +67,14 @@ struct Spell
     // DOS divides Power Word Kill's computed range before applying the minimum.
     int range_divisor{1};
 };
+
+// The native menu checks each spell before spending its entry. Body armor limits human
+// magic-users only in a fight; alternate qualifying classes can still admit the spell.
+[[nodiscard]] bool scroll_entry_usable(const por::CharacterRecord &reader, const Spell &known,
+                                       bool armored_in_combat = false) noexcept;
+// Native identification of an unknown scroll worn in the clerical scroll slot.
+[[nodiscard]] bool scroll_cleric(const por::CharacterRecord &reader) noexcept;
+[[nodiscard]] bool camp_scroll_entry(const rules::CharacterSheet &reader, const Spell &known);
 
 // Curse's spells beyond Pool of Radiance's are numbered this much higher than
 // in Curse's own table, so one table holds both games' (canonical_spell).

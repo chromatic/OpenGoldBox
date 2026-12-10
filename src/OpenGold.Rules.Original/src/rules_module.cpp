@@ -408,19 +408,8 @@ por::CharacterRecord character_record(const CharacterSheet &sheet)
                     static_cast<std::uint8_t>(t[4])};
     // The record keeps the current levels and, apart, the earlier ones and
     // the level at the change of class, as the original's does.
-    const auto levels_of = [](const ClassLevels &levels)
-    {
-        const auto level = [&levels](ClassSlot slot)
-        {
-            return static_cast<std::uint8_t>(level_in(levels, slot));
-        };
-        return por::ClassLevels{level(ClassSlot::cleric),  level(ClassSlot::druid),
-                                level(ClassSlot::fighter), level(ClassSlot::paladin),
-                                level(ClassSlot::ranger),  level(ClassSlot::magic_user),
-                                level(ClassSlot::thief),   level(ClassSlot::monk)};
-    };
-    record.levels = levels_of(original.class_levels);
-    record.levels_before_class_change = levels_of(original.earlier_class_levels);
+    record.levels = record_levels(original.class_levels);
+    record.levels_before_class_change = record_levels(original.earlier_class_levels);
     record.level_at_class_change = static_cast<std::uint8_t>(original.level_at_class_change);
     record.highest_level_raw = static_cast<std::uint8_t>(highest);
     // The original's race numbers run from 1 (dwarf) to 7 (human).
@@ -4506,49 +4495,19 @@ void OriginalModule::use_party_camp_action(const CharacterSheet &user, VitalStat
                   random_state);
 }
 
-namespace
+// ClassCanCastSpell in Secret's magic.pas and spell_usable in the two C engines.
+// In the camp interface the human mage's combat armor restriction does not apply.
+bool camp_scroll_entry(const CharacterSheet &reader, const Spell &known)
 {
-// Secret's AddScrollSpells stops at the first entry ClassCanCastSpell refuses.
-bool secret_scroll_entry(const CharacterSheet &reader, const Spell &known)
-{
-    const auto levels = active_class_levels(original_numbers(reader));
-    const auto level = [&](ClassSlot slot)
-    {
-        return level_in(levels, slot);
-    };
-    switch (known.caster_class)
-    {
-    case SpellClass::cleric:
-        return reader.scores[Ability::wisdom] > 8 &&
-               (level(ClassSlot::cleric) > 0 || level(ClassSlot::paladin) > 8);
-    case SpellClass::druid:
-        return reader.scores[Ability::wisdom] > 8 && level(ClassSlot::ranger) > 6;
-    case SpellClass::magic_user:
-        return reader.scores[Ability::intelligence] > 8 &&
-               (level(ClassSlot::magic_user) > 0 || level(ClassSlot::ranger) > 8 ||
-                level(ClassSlot::thief) > 10);
-    default:
-        return false;
-    }
+    return scroll_entry_usable(character_record(reader), known);
 }
 
+namespace
+{
 bool reads_camp_scroll(const CharacterSheet &reader, RandomState &random)
 {
-    const auto game = game_of(reader.identity);
-    if (game == GoldBoxGame::pool_of_radiance)
-        return true;
-    const auto &numbers = original_numbers(reader);
-    const auto levels = active_class_levels(numbers);
-    if (level_in(levels, ClassSlot::magic_user) || level_in(levels, ClassSlot::cleric))
-        return true;
-    if ((game == GoldBoxGame::curse_of_the_azure_bonds ||
-         game == GoldBoxGame::secret_of_the_silver_blades ||
-         game == GoldBoxGame::gateway_to_the_savage_frontier ||
-         game == GoldBoxGame::champions_of_krynn) &&
-        (level_in(numbers.earlier_class_levels, ClassSlot::magic_user) ||
-         level_in(numbers.earlier_class_levels, ClassSlot::cleric)))
-        return true;
-    return level_in(levels, ClassSlot::thief) > 9 && roll_die(random, 100) <= 75;
+    const auto chance = scroll_read_chance(character_record(reader));
+    return chance == 100 || (chance && roll_die(random, 100) <= static_cast<int>(chance));
 }
 } // namespace
 
@@ -4562,7 +4521,7 @@ bool reveals_scroll(const CharacterSheet &sheet, const VitalState &state, unsign
 {
     return sheet.original &&
            (condition(conditions_of(sheet, state), 16) ||
-            (slot == 12 && level_in(active_class_levels(*sheet.original), ClassSlot::cleric) > 0));
+            (slot == 12 && scroll_cleric(character_record(sheet))));
 }
 
 std::vector<CampAction> OriginalModule::scroll_actions(const CharacterSheet &sheet,
@@ -4577,21 +4536,24 @@ std::vector<CampAction> OriginalModule::scroll_actions(const CharacterSheet &she
         return {};
     }
     const int slot = content_.item_types[record->type].worn_location;
-    const bool readable =
-        (record->hidden_name_words & 7) == 0 || reveals_scroll(sheet, state, slot);
-    if (!original_scroll_type(game_of(sheet.identity), record->type, slot) || !readable)
+    const auto game = game_of(sheet.identity);
+    const auto native = character_record(sheet);
+    const bool readable = (record->hidden_name_words & 7) == 0 || reveals_scroll(sheet, state, slot);
+    if (!original_scroll_type(game, record->type, slot) || !readable)
     {
         return {};
     }
-    const auto game = game_of(sheet.identity);
     std::vector<CampAction> actions;
     for (std::size_t at = 0; at < record->effect_codes.size(); ++at)
     {
         const int number = canonical_spell(record->effect_codes[at] & 0x7F, game);
         const auto *known = spell(number, game);
-        if (known && record->effect_codes[at] != 0 &&
-            game == GoldBoxGame::secret_of_the_silver_blades && !secret_scroll_entry(sheet, *known))
-            break;
+        if (known && record->effect_codes[at] && !scroll_entry_usable(native, *known))
+        {
+            if (game == GoldBoxGame::secret_of_the_silver_blades)
+                break;
+            continue;
+        }
         if (record->effect_codes[at] == 0 || !known || !read_in_camp(number, game))
         {
             continue;
@@ -4770,13 +4732,10 @@ std::vector<ScrollCopy> OriginalModule::scroll_copies(const CharacterSheet &shee
     {
         return {};
     }
-    constexpr int read_magic = 16, cleric_scroll = 12;
+    constexpr int cleric_scroll = 12;
     const int slot = content_.item_types[record->type].worn_location;
     const auto &numbers = *sheet.original;
-    const bool cleric = level_in(numbers.class_levels, ClassSlot::cleric) > 0;
-    const bool readable = (record->hidden_name_words & 7) == 0 ||
-                          condition(conditions_of(sheet, state), read_magic) ||
-                          (cleric && slot == cleric_scroll);
+    const bool readable = (record->hidden_name_words & 7) == 0 || reveals_scroll(sheet, state, slot);
     const auto game = game_of(sheet.identity);
     // spellcst.c items_add checks the Dark Queen bundle head before walking
     // its children. Both C games exclude slot-12 scrolls from Scribe.
@@ -4799,13 +4758,16 @@ std::vector<ScrollCopy> OriginalModule::scroll_copies(const CharacterSheet &shee
     std::vector<ScrollCopy> copies;
     for (std::size_t at = 0; at < record->effect_codes.size(); ++at)
     {
-        // A spell marked already is scribed at the next rest.
-        if ((record->effect_codes[at] & pending_scribe) != 0)
-        {
-            continue;
-        }
         const int number = canonical_spell(record->effect_codes[at] & 0x7F, game);
         const auto *known = spell(number, game);
+        if (record->effect_codes[at] && known && !camp_scroll_entry(sheet, *known))
+        {
+            if (game == GoldBoxGame::secret_of_the_silver_blades)
+                break;
+            continue;
+        }
+        if (record->effect_codes[at] & pending_scribe)
+            continue;
         const auto id = spell_id(number);
         const bool in_book =
             std::ranges::find(numbers.known_spells, number) != numbers.known_spells.end();

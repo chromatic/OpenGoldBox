@@ -414,6 +414,11 @@ void recalculate_combat_strength(Combatant &numbers, GoldBoxGame game);
 // none before that, nor for anyone else.
 [[nodiscard]] por::ClassLevels active_earlier_levels(const por::CharacterRecord &record);
 
+// Native record columns corresponding to the rules' eight internal class slots.
+[[nodiscard]] por::ClassLevels record_levels(const ClassLevels &levels) noexcept;
+// The DOS UseItem scroll roll. Only a 75% result consumes a percentile roll.
+[[nodiscard]] unsigned scroll_read_chance(const por::CharacterRecord &reader) noexcept;
+
 // The item types of a game's arrows and quarrels (charhlp.pas, RecalcStats):
 // 73 and 28 in Pool of Radiance and Curse, 30 and 12 in Secret, Pools of
 // Darkness and Unlimited Adventures; Pools of Darkness's crossbows also
