@@ -8545,6 +8545,27 @@ void disintegrate_destroys_equipment_in_the_later_games()
                         record.game = game;
                         auto &unit = encounter.participants.at(1);
                         unit.character_record = original::encode_fight_record(record);
+                        if (target_side == rules::Side::party &&
+                            (game == GoldBoxGame::dark_queen_of_krynn ||
+                             game == GoldBoxGame::unlimited_adventures))
+                        {
+                            por::ItemRecord head;
+                            head.type = 73;
+                            head.stack_size = 2;
+                            head.write_item_fields();
+                            por::ItemRecord child;
+                            child.type = 39;
+                            child.effect_codes[0] = original::native_spell(14, game);
+                            child.write_item_fields();
+                            rules::LinkedScroll scroll{por::original_item_key(child), "Scroll", 0,
+                                                       0};
+                            unit.inventory.push_back({13,
+                                                      por::original_item_key(head),
+                                                      2,
+                                                      -1,
+                                                      "Scroll bundle",
+                                                      {scroll, scroll}});
+                        }
                         for (unsigned i : {0, 1})
                         {
                             por::ItemRecord item;
@@ -8566,6 +8587,12 @@ void disintegrate_destroys_equipment_in_the_later_games()
                 const bool dead = logged(*fight.session, "{name} disintegrates.") != 0;
                 const auto before = view_of(fight.session->snapshot(), "Target");
                 const auto bytes = fight.session->save();
+                if (dead && target_side == rules::Side::party &&
+                    (game == GoldBoxGame::dark_queen_of_krynn ||
+                     game == GoldBoxGame::unlimited_adventures))
+                    check(bytes.find("OGORIGINALCOMBAT 40") != std::string::npos &&
+                              bytes.find("OGORIGINALCOMBAT 39") != std::string::npos,
+                          "A linked-scroll fight retains its Disintegrate checkpoint");
                 fight.session = fight.module->restore(bytes);
                 const auto after = view_of(fight.session->snapshot(), "Target");
                 check(before.equipment_destroyed == (dead && destroys) &&
