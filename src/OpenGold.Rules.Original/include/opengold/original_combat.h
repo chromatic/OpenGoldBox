@@ -513,6 +513,8 @@ struct CarriedState
 };
 
 [[nodiscard]] CarriedState carried_state(std::string_view resources, GoldBoxGame game);
+// The DOS victory divisor and payout both exclude disabled and animated members.
+[[nodiscard]] bool enabled_for_battle_experience(const rules::VitalState &state, GoldBoxGame game);
 // A rested member's state: its lasting conditions, or empty for none.
 [[nodiscard]] std::string rested_state(std::span<const Effect> conditions);
 // The tags of the records this module writes into a campaign save as text

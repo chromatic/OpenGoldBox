@@ -9,6 +9,7 @@
 #include "host_services.h"
 #include "dark_queen_campaign.h"
 #include "opengold/original_rules.h"
+#include "opengold/original_combat.h"
 #include "opengold/diagnostic_log.h"
 #include "opengold/creature_art.h"
 #include "opengold/encounter_budget.h"
@@ -34,6 +35,25 @@ opengold::Surprise script_surprise(std::uint16_t bits)
         throw EclError("Unsupported encounter surprise " + std::to_string(bits));
     }
     return static_cast<opengold::Surprise>(bits);
+}
+
+bool postcombat_pays_experience(const TourHost &tour)
+{
+    // AwardExperience's separate script flag, independent of whether a duel
+    // was fought. The EGA word and Death Knights byte share the same VM address.
+    switch (tour.game())
+    {
+    case GoldBoxGame::secret_of_the_silver_blades:
+    case GoldBoxGame::champions_of_krynn:
+    case GoldBoxGame::death_knights_of_krynn:
+        return tour.script_machine().variable(EclAddress{0x4CF5}) == 0;
+    case GoldBoxGame::pools_of_darkness:
+    case GoldBoxGame::treasures_of_the_savage_frontier:
+    case GoldBoxGame::dark_queen_of_krynn:
+        return tour.script_machine().variable(EclAddress{0x1F}) == 0;
+    default:
+        return true;
+    }
 }
 
 using Coins = std::array<unsigned, 7>;
@@ -235,53 +255,100 @@ unsigned EncounterHost::record_experience(const TourHost &tour, unsigned record)
     return stored.base_xp_award + unsigned{stored.xp_per_hit_point} * stored.rolled_hit_points;
 }
 
-unsigned EncounterHost::treasure_experience(const TourHost &tour, const PendingLoot &loot) const
+unsigned EncounterHost::treasure_experience(const TourHost &tour, const PendingLoot &loot,
+                                            const PendingLoot *additional) const
 {
     if (!tour.plays_original_records())
     {
         return 0;
     }
-    // The original's worth of the monsters' coins, gems and jewelry, and 400
-    // for each plus of a magic item (postcbt.pas, DetermineLootExp).
-    const auto &w = loot.wealth;
-    unsigned experience = w[0] / 200 + w[1] / 20 + w[2] / 2 + w[3] +
-                          w[4] * traits(tour.game()).gem_experience + w[5] * 250 + w[6] * 2200;
-    for (const auto &item : loot.items)
+    // The two sources fill the same money pool before each denomination is rounded.
+    std::array<std::uint64_t, 7> wealth{};
+    std::uint64_t experience = 0;
+    for (const auto *part : {&loot, additional})
     {
-        if (item.stored.magic_bonus > 0)
+        if (!part)
         {
-            experience += static_cast<unsigned>(item.stored.magic_bonus) * 400;
+            continue;
+        }
+        for (std::size_t coin = 0; coin < wealth.size(); ++coin)
+        {
+            wealth[coin] += part->wealth[coin];
+        }
+        for (const auto &item : part->items)
+        {
+            if (item.stored.magic_bonus > 0)
+            {
+                experience += static_cast<unsigned>(item.stored.magic_bonus) * 400;
+            }
         }
     }
-    return experience;
+    experience += wealth[5] * 250 + wealth[6] * 2200;
+    switch (traits(tour.game()).battle_coins)
+    {
+    case BattleCoins::forgotten_realms:
+        experience += wealth[0] / 200 + wealth[1] / 20 + wealth[2] / 2 + wealth[3] + wealth[4] * 5;
+        break;
+    case BattleCoins::champions:
+        experience += wealth[0] / 100 + wealth[1] / 20 + wealth[2] / 10 + wealth[3] + wealth[4] * 2;
+        break;
+    case BattleCoins::highest_only:
+        experience += wealth[4] * 2;
+        break;
+    }
+    if (experience > std::numeric_limits<unsigned>::max())
+    {
+        throw EclError("Experience overflow");
+    }
+    return static_cast<unsigned>(experience);
 }
 
-unsigned EncounterHost::experience_share(const TourHost &tour, unsigned total) const
+void EncounterHost::award_experience(TourHost &tour, unsigned total, const std::string &reward,
+                                     const rules::Snapshot *battle, MemberId champion) const
 {
+    const auto &party = *tour.campaign();
     if (!tour.plays_original_records())
     {
-        return total;
+        tour.campaign()->award_experience(total, reward, champion);
+        return;
     }
-    // The original divides a fight's experience among the party's members
-    // (postcbt.pas, DetermineLootExp); the rules then share each member's
-    // among its classes.
-    const auto members =
-        std::ranges::count_if(tour.campaign()->state().slots,
-                              [&tour](MemberId id)
-                              {
-                                  if (!id)
-                                  {
-                                      return false;
-                                  }
-                                  if (tour.game() != GoldBoxGame::dark_queen_of_krynn)
-                                  {
-                                      return true;
-                                  }
-                                  const auto &member = tour.campaign()->member(id);
-                                  return tour.campaign()->rule_module().receives_experience(
-                                      member.character.sheet(), member.vitals);
-                              });
-    return members ? total / static_cast<unsigned>(members) : total;
+    if (!postcombat_pays_experience(tour))
+    {
+        return;
+    }
+    const auto game = tour.game();
+    const bool checks_enabled = realms_game(game) || krynn_game(game);
+    std::vector<MemberId> recipients;
+    for (const auto id : party.state().slots)
+    {
+        if (!id || (champion && id != champion))
+        {
+            continue;
+        }
+        const auto &member = party.member(id);
+        if (checks_enabled)
+        {
+            if (!original::enabled_for_battle_experience(member.vitals, game))
+            {
+                continue;
+            }
+            if (battle)
+            {
+                const auto unit =
+                    std::ranges::find(battle->combatants, id, &rules::CombatantView::id);
+                if (unit != battle->combatants.end() && unit->fled)
+                {
+                    continue;
+                }
+            }
+        }
+        recipients.push_back(id);
+    }
+    if (!recipients.empty())
+    {
+        tour.campaign()->award_experience(total / static_cast<unsigned>(recipients.size()), reward,
+                                          recipients);
+    }
 }
 
 namespace
@@ -646,11 +713,11 @@ bool EncounterHost::resolve_combat(TourHost &tour, const rules::Snapshot &result
                     experience += record_experience(tour, staged_records_.at(unit.id - 1000));
                 }
             }
-            const bool flight_pays =
-                tour.game() != GoldBoxGame::pool_of_radiance || !tour.plays_original_records();
+            const bool flight_pays = !tour.plays_original_records() ||
+                                     (!realms_game(tour.game()) && !krynn_game(tour.game()));
             if (experience && pays_experience && flight_pays)
             {
-                tour.campaign()->award_experience(experience_share(tour, experience), reward);
+                award_experience(tour, experience, reward, &result);
             }
         }
         else if (duel_lost || native_lost)
@@ -668,10 +735,11 @@ bool EncounterHost::resolve_combat(TourHost &tour, const rules::Snapshot &result
             // and nothing else (postcbt.pas DetermineLootExp).
             if (pays_experience)
             {
-                tour.campaign()->award_experience(
-                    100 * static_cast<unsigned>(
-                              tour.campaign()->member(champion).character.sheet().level),
-                    reward, champion);
+                award_experience(tour,
+                                 100 *
+                                     static_cast<unsigned>(
+                                         tour.campaign()->member(champion).character.sheet().level),
+                                 reward, &result, champion);
             }
         }
         else
@@ -704,14 +772,15 @@ bool EncounterHost::resolve_combat(TourHost &tour, const rules::Snapshot &result
                     spent.push_back(std::move(gear));
                 }
             }
-            // Pool divides and applies prime-score bonuses once to the whole
-            // post-combat award, including treasure supplied by the script.
+            // The ECL TREASURE pool contributes to the same victory award.
             const bool combine_script_experience =
-                tour.game() == GoldBoxGame::pool_of_radiance && tour.plays_original_records();
+                (realms_game(tour.game()) || krynn_game(tour.game())) &&
+                tour.plays_original_records();
+            const auto &staged = tour.treasure_service().staged();
+            const PendingLoot *script_loot =
+                combine_script_experience && staged ? &*staged : nullptr;
             const bool has_monster_loot = !paying.empty();
-            unsigned experience = combine_script_experience && tour.treasure_service().staged()
-                                      ? treasure_experience(tour, *tour.treasure_service().staged())
-                                      : 0;
+            unsigned experience = combine_script_experience ? turncoat_loot.experience : 0;
             // Monsters that all got away leave no monster loot to pay.
             std::optional<PendingLoot> loot;
             if (!paying.empty())
@@ -728,7 +797,11 @@ bool EncounterHost::resolve_combat(TourHost &tour, const rules::Snapshot &result
                     loot_area, std::move(paying), reward + ":loot",
                     tour.script_machine().variable(tour.game_cell(EclAddress{0x6DE3})) != 1,
                     std::move(spent));
-                experience += treasure_experience(tour, *loot);
+                experience += treasure_experience(tour, *loot, script_loot);
+            }
+            else if (script_loot)
+            {
+                experience += treasure_experience(tour, *script_loot);
             }
             // The NPCs take their shares after the experience is counted.
             take_npc_shares(tour, loot);
@@ -739,8 +812,7 @@ bool EncounterHost::resolve_combat(TourHost &tour, const rules::Snapshot &result
             }
             if (pays_experience && (has_monster_loot || experience))
             {
-                tour.campaign()->award_experience(
-                    champion ? experience : experience_share(tour, experience), reward, champion);
+                award_experience(tour, experience, reward, &result, champion);
             }
             // Treasure the script added to the fight is won with it.
             if (tour.treasure_service().staged())
@@ -749,7 +821,7 @@ bool EncounterHost::resolve_combat(TourHost &tour, const rules::Snapshot &result
             }
             // A beaten turncoat's gear is the party's, and its record's
             // experience too.
-            if (pays_experience && turncoat_loot.experience)
+            if (!combine_script_experience && pays_experience && turncoat_loot.experience)
             {
                 tour.campaign()->award_experience(turncoat_loot.experience, reward + ":turncoats");
             }
