@@ -479,6 +479,8 @@ std::filesystem::path build_test_design(const std::filesystem::path &kit,
                {{1, 3}});
     // The kit's other doors, east from column 5: a wizard lock (row 5), a
     // false door (7), a secret door (9) and a locked secret door (11).
+    // Item 70 costs 2,000 platinum before the highest shop multiplier.
+    town.event(23, {8, 0, 0, 0, 0, 19, 0, 0, 0x80, 0, 1}, {{5, 3}});
     town.event(22, {9, 0, 0, 0, 4, 12}, {{4, 3}}); // Fourth level, double the usual fee.
     town.event(20, {9, 0, 0, 0, 5, 0}, {{2, 3}});  // Free cures through fifth level.
     town.event(21, {9, 0, 0, 0, 5, 10}, {{3, 3}}); // Standard price, fifth level.
@@ -2130,6 +2132,27 @@ void the_town_serves_the_party(const std::filesystem::path &kit)
     const auto carried = pieces();
     visit(3, 1, {"Buy"});
     check(pieces() > carried && player.heard("FIGHTER 1 buys"), "The shop sells an item");
+    {
+        const auto entering = party->checkpoint();
+        party->set_wealth({0, 0, 0, 0, 3391, 0, 0});
+        session.place(7, 5, 3, MapDirection::north);
+        session.look();
+        choose_choice(session, "Buy");
+        const auto quote = session.snapshot().choices.front();
+        check(quote.ends_with(" / 200000 platinum"), "UA displays the full shop quote: " + quote);
+        const auto before = pieces();
+        choose_choice(session, quote);
+        check(session.snapshot().dialogue.find("Not enough money.") != std::string::npos &&
+                  party->purse_gold() == 33910 && pieces() == before,
+              "The wrapped checkout still requires exactly 3,392 platinum");
+        player.answers = {"Exit"};
+        player.play();
+        party->add_coins(opengold::Coin::platinum, 1);
+        visit(5, 3, {"Buy", quote, "Exit"});
+        check(player.heard("FIGHTER 1 buys") && party->purse_gold() == 0 && pieces() > before,
+              "An accepted 200,000 platinum quote costs 3,392 at DOS checkout");
+        party->restore(entering);
+    }
     {
         const auto healthy = party->checkpoint();
         auto wounded = healthy;
