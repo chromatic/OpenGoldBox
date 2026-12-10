@@ -1,4 +1,6 @@
 #include "opengold/original_combat.h"
+#include "opengold/character_rules.h"
+#include "opengold/original_game.h"
 #include "opengold/buck_rogers_combat.h"
 #include "champions_rules.h"
 #include "death_knights_effects.h"
@@ -2241,6 +2243,36 @@ std::optional<por::CharacterRecord> decode_fight_record(std::string_view data)
 por::ClassLevels active_earlier_levels(const por::CharacterRecord &record)
 {
     return earlier_class_active(record) ? record.levels_before_class_change : por::ClassLevels{};
+}
+
+// The member's state with its conditions changed: its last fight's numbers
+// keep the change, or after a rest only its conditions do.
+void change_conditions(const rules::CharacterSheet &sheet, rules::VitalState &state,
+                       const std::function<void(std::vector<Effect> &)> &change)
+{
+    auto carried = carried_state(state.resources, game_of(sheet.identity));
+    if (carried.last_fight)
+    {
+        change(carried.last_fight->effects);
+        state.resources = carried.last_fight->encode();
+        return;
+    }
+    change(carried.conditions);
+    state.resources = rested_state(carried.conditions);
+}
+
+void restore_friends(const rules::CharacterSheet &caster, rules::VitalState &state, int bonus, int minutes)
+{
+    change_conditions(caster, state,
+                      [&](std::vector<Effect> &effects)
+                      {
+                          std::erase_if(effects,
+                                        [](const Effect &effect)
+                                        {
+                                            return effect.code == friends_effect;
+                                        });
+                          effects.push_back({friends_effect, minutes, bonus, true});
+                      });
 }
 
 } // namespace opengold::original
