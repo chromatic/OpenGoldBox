@@ -938,6 +938,8 @@ class OriginalModule final : public RulesModule
                                RandomState &random_state) const override;
     [[nodiscard]] std::vector<CampAction> scroll_actions(const CharacterSheet &, const VitalState &,
                                                          std::string_view scroll) const override;
+    [[nodiscard]] bool reveals_scroll(const CharacterSheet &, const VitalState &,
+                                      unsigned slot) const override;
     bool use_original_scroll(const CharacterSheet &user, VitalState &user_state,
                              const CharacterSheet &target, VitalState &target_state,
                              std::string_view scroll, std::string_view action,
@@ -4511,19 +4513,20 @@ bool reads_camp_scroll(const CharacterSheet &reader, RandomState &random)
 }
 } // namespace
 
-// The spells a member may read from a scroll it carries outside a fight
-// (viewchar.pas, UseItemMenu and UseItem; magic.pas, AddScrollSpells): in
-// Pool of Radiance, one awake and alive, a scroll readable (known, or by
-// Read Magic, or a cleric's scroll for a cleric) that the campaign has
-// readied, and each spell on it the camp casts (read_in_camp), on the party
-// for a party's spell.
-bool reveals_scroll(const CharacterSheet &sheet, const VitalState &state, unsigned slot)
+bool OriginalModule::reveals_scroll(const CharacterSheet &sheet, const VitalState &state,
+                                    unsigned slot) const
 {
     return sheet.original &&
            (condition(conditions_of(sheet, state), 16) ||
             (slot == 12 && scroll_cleric(character_record(sheet))));
 }
 
+// The spells a member may read from a scroll it carries outside a fight
+// (viewchar.pas, UseItemMenu and UseItem; magic.pas, AddScrollSpells): in
+// Pool of Radiance, one awake and alive, a scroll readable (known, or by
+// Read Magic, or a cleric's scroll for a cleric) that the campaign has
+// readied, and each spell on it the camp casts (read_in_camp), on the party
+// for a party's spell.
 std::vector<CampAction> OriginalModule::scroll_actions(const CharacterSheet &sheet,
                                                        const VitalState &state,
                                                        std::string_view scroll) const

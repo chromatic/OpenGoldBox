@@ -340,7 +340,7 @@ msgstr "A disciplined martial artist. Primary abilities: Dexterity and Wisdom. H
 msgid "A divine scroll: a Cleric, Druid, Paladin or Ranger reads its spells. A level-13 Thief reads any scroll."
 msgstr "A divine scroll: a Cleric, Druid, Paladin or Ranger reads its spells. A level-13 Thief reads any scroll."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:2409
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:2411
 msgid "A drain takes more levels than the character has"
 msgstr "A drain takes more levels than the character has"
 
@@ -2508,12 +2508,12 @@ msgstr "Cast a spell or use a feature outside combat."
 msgid "Cast spell"
 msgstr "Cast spell"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4212 src/OpenGold.Rules.Original/src/rules_module.cpp:4230 src/OpenGold.Rules.Original/src/rules_module.cpp:4242 src/OpenGold.Rules.Original/src/rules_module.cpp:4567 src/OpenGoldBox/combat_view.cpp:107
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4214 src/OpenGold.Rules.Original/src/rules_module.cpp:4232 src/OpenGold.Rules.Original/src/rules_module.cpp:4244 src/OpenGold.Rules.Original/src/rules_module.cpp:4570 src/OpenGoldBox/combat_view.cpp:107
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Cast {spell}"
 msgstr "Cast {spell}"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4129
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4131
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Cast {spell} ({choice})"
 msgstr "Cast {spell} ({choice})"
@@ -3313,7 +3313,7 @@ msgstr "Club"
 msgid "Cold"
 msgstr "Cold"
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:2226 src/OpenGold.Rules.Original/src/rules_module.cpp:4126
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:2226 src/OpenGold.Rules.Original/src/rules_module.cpp:4128
 msgid "Cold flames"
 msgstr "Cold flames"
 
@@ -3782,7 +3782,7 @@ msgstr "Cure Wounds (Magic Initiate)"
 msgid "Cure Wounds (level 2 slot)"
 msgstr "Cure Wounds (level 2 slot)"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4204
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4206
 msgid "Cure disease"
 msgstr "Cure disease"
 
@@ -5441,7 +5441,7 @@ msgstr "Fire Bolt"
 msgid "Fire Knife Hideout"
 msgstr "Fire Knife Hideout"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4130 src/OpenGold.Rules.Original/src/spells.cpp:144 src/OpenGold.Rules.Srd5/src/effect_labels.h:287 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4132 src/OpenGold.Rules.Original/src/spells.cpp:144 src/OpenGold.Rules.Srd5/src/effect_labels.h:287 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Fire Shield"
 msgstr "Fire Shield"
 
@@ -6650,7 +6650,7 @@ msgstr "Hit Point maximum lowered by {value} until a Long Rest."
 msgid "Hit Points"
 msgstr "Hit Points"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1088 src/OpenGold.Rules.Original/src/rules_module.cpp:1112
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1090 src/OpenGold.Rules.Original/src/rules_module.cpp:1114
 msgid "Hit Points outside the character's range"
 msgstr "Hit Points outside the character's range"
 
@@ -6718,7 +6718,7 @@ msgstr "Horde Breaker"
 msgid "Hosttower of the Arcane"
 msgstr "Hosttower of the Arcane"
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:2226 src/OpenGold.Rules.Original/src/rules_module.cpp:4126
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:2226 src/OpenGold.Rules.Original/src/rules_module.cpp:4128
 msgid "Hot flames"
 msgstr "Hot flames"
 
@@ -7100,7 +7100,7 @@ msgstr "Invalid Buck Rogers battlefield terrain"
 msgid "Invalid Buck Rogers combat terrain"
 msgstr "Invalid Buck Rogers combat terrain"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:2113
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:2115
 msgid "Invalid Krynn calendar change"
 msgstr "Invalid Krynn calendar change"
 
@@ -7112,15 +7112,15 @@ msgstr "Invalid Weapon Mastery choices or provenance"
 msgid "Invalid advancement training choice"
 msgstr "Invalid advancement training choice"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1900
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1902
 msgid "Invalid hall petition"
 msgstr "Invalid hall petition"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1673
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1675
 msgid "Invalid knight petition"
 msgstr "Invalid knight petition"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:2167
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:2169
 msgid "Invalid native scripted drain"
 msgstr "Invalid native scripted drain"
 
@@ -7128,11 +7128,11 @@ msgstr "Invalid native scripted drain"
 msgid "Invalid original-rules combat checkpoint"
 msgstr "Invalid original-rules combat checkpoint"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1061
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1063
 msgid "Invalid original-rules profile"
 msgstr "Invalid original-rules profile"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:2097
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:2099
 msgid "Invalid recorded hall petition"
 msgstr "Invalid recorded hall petition"
 
@@ -7233,7 +7233,7 @@ msgstr "It is not {name}'s turn."
 msgid "It takes a bottle of Magic Ink of the spell's level or higher"
 msgstr "It takes a bottle of Magic Ink of the spell's level or higher"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1295
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1297
 msgid "It's cursed"
 msgstr "It's cursed"
 
@@ -7450,7 +7450,7 @@ msgstr "Knight of Solamnia"
 msgid "Knight order"
 msgstr "Knight order"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1644
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1646
 msgid "Knightly order"
 msgstr "Knightly order"
 
@@ -7576,7 +7576,7 @@ msgstr "Lay On Hands: cure Poisoned"
 msgid "Lay On Hands: cure Poisoned (5)"
 msgstr "Lay On Hands: cure Poisoned (5)"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4200
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4202
 msgid "Lay on hands"
 msgstr "Lay on hands"
 
@@ -8950,7 +8950,7 @@ msgstr "Name your character (up to 40 characters), then choose a race and gender
 msgid "Name, Race & Gender"
 msgstr "Name, Race & Gender"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:2774
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:2776
 msgid "Native combat drain receipts do not match its levels"
 msgstr "Native combat drain receipts do not match its levels"
 
@@ -9266,7 +9266,7 @@ msgstr "No one has attacked for 15 rounds, and the fight ends."
 msgid "No one in the party needs {spell}."
 msgstr "No one in the party needs {spell}."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:8879 src/OpenGold.Rules.Original/src/rules_module.cpp:1072
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:8879 src/OpenGold.Rules.Original/src/rules_module.cpp:1074
 msgid "No original-rules record for "
 msgstr "No original-rules record for "
 
@@ -9286,7 +9286,7 @@ msgstr "No spell choices for this class"
 msgid "No status"
 msgstr "No status"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1048
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1050
 msgid "No such level under the original rules"
 msgstr "No such level under the original rules"
 
@@ -9338,7 +9338,7 @@ msgstr "Northern statuette"
 msgid "Northwest"
 msgstr "Northwest"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1127
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1129
 msgid "Not an item of the original rules"
 msgstr "Not an item of the original rules"
 
@@ -9567,7 +9567,7 @@ msgstr "Only a conscious member can use the wand."
 msgid "Only a damaged simulacrum can be repaired"
 msgstr "Only a damaged simulacrum can be repaired"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:2329
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:2331
 msgid "Only a magic-user's training learns a spell"
 msgstr "Only a magic-user's training learns a spell"
 
@@ -9986,11 +9986,11 @@ msgstr "Persistent Rage: when Initiative is rolled, regain every Rage use, once 
 msgid "Persuasion"
 msgstr "Persuasion"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1648
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1650
 msgid "Petition for the Order of the Rose"
 msgstr "Petition for the Order of the Rose"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1648
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1650
 msgid "Petition for the Order of the Sword"
 msgstr "Petition for the Order of the Sword"
 
@@ -10690,7 +10690,7 @@ msgstr "Raise Dead can bring it back within ten days of its death."
 msgid "Raise Dead cannot bring back {name}, who has been dead too long or is dust."
 msgstr "Raise Dead cannot bring back {name}, who has been dead too long or is dust."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:3936
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:3938
 msgid "Raise Dead cannot bring this member back"
 msgstr "Raise Dead cannot bring this member back"
 
@@ -13052,7 +13052,7 @@ msgstr "Spirit Guardians"
 msgid "Spirit guardians flit around {name}."
 msgstr "Spirit guardians flit around {name}."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:3462 src/OpenGold.Rules.Original/src/rules_module.cpp:4694 src/OpenGold.Rules.Original/src/spells.cpp:49
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:3462 src/OpenGold.Rules.Original/src/rules_module.cpp:4697 src/OpenGold.Rules.Original/src/spells.cpp:49
 msgid "Spiritual Hammer"
 msgstr "Spiritual Hammer"
 
@@ -13595,11 +13595,11 @@ msgstr "Thank you for your generous donation."
 msgid "That attempt did not succeed."
 msgstr "That attempt did not succeed."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4283
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4285
 msgid "That cannot be done now"
 msgstr "That cannot be done now"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4395
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4397
 msgid "That cannot be used now"
 msgstr "That cannot be used now"
 
@@ -13619,7 +13619,7 @@ msgstr "That is not a Manual of Bodily Health"
 msgid "That potion works only in combat"
 msgstr "That potion works only in combat"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:3918 src/OpenGold.Rules.Original/src/rules_module.cpp:4269 src/OpenGold.Rules.Original/src/rules_module.cpp:4322 src/OpenGold.Rules.Original/src/rules_module.cpp:4491 src/OpenGold.Rules.Original/src/rules_module.cpp:4901
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:3920 src/OpenGold.Rules.Original/src/rules_module.cpp:4271 src/OpenGold.Rules.Original/src/rules_module.cpp:4324 src/OpenGold.Rules.Original/src/rules_module.cpp:4493 src/OpenGold.Rules.Original/src/rules_module.cpp:4904
 msgid "That spell cannot be cast now"
 msgstr "That spell cannot be cast now"
 
@@ -13627,19 +13627,19 @@ msgstr "That spell cannot be cast now"
 msgid "That spell cannot be copied into the spellbook"
 msgstr "That spell cannot be copied into the spellbook"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:2340
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:2342
 msgid "That spell cannot be learned"
 msgstr "That spell cannot be learned"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1480
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1482
 msgid "That spell cannot be memorized"
 msgstr "That spell cannot be memorized"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4584 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4587 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "That spell cannot be read from the scroll now"
 msgstr "That spell cannot be read from the scroll now"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1734
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1736
 msgid "That spell cannot be scribed"
 msgstr "That spell cannot be scribed"
 
@@ -13651,11 +13651,11 @@ msgstr "That spell cannot be written on a scroll"
 msgid "That spell is not on a scroll"
 msgstr "That spell is not on a scroll"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4626
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4629
 msgid "That spell is read on one member"
 msgstr "That spell is read on one member"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4599
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4602
 msgid "That spell is read on the party"
 msgstr "That spell is read on the party"
 
@@ -13801,11 +13801,11 @@ msgstr "The cantrip reaches 30 feet farther per Warlock level."
 msgid "The casters heal and cure the party as it rests"
 msgstr "The casters heal and cure the party as it rests"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:2448
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:2450
 msgid "The character cannot change to that class"
 msgstr "The character cannot change to that class"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:2359
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:2361
 msgid "The character has no levels in a class it trained in"
 msgstr "The character has no levels in a class it trained in"
 
@@ -13849,7 +13849,7 @@ msgstr "The cloud drifts."
 msgid "The creature that hit it this turn attacks it with Disadvantage."
 msgstr "The creature that hit it this turn attacks it with Disadvantage."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:3942
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:3944
 msgid "The dead cannot be healed"
 msgstr "The dead cannot be healed"
 
@@ -14227,7 +14227,7 @@ msgstr "The team rests a day."
 msgid "The team's ship: its systems as they are now and whole."
 msgstr "The team's ship: its systems as they are now and whole."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:3622
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:3624
 msgid "The temple cannot help with that"
 msgstr "The temple cannot help with that"
 
@@ -14424,7 +14424,7 @@ msgstr "This DOS save has no eligible party members."
 msgid "This armor imposes Disadvantage on Dexterity (Stealth) checks."
 msgstr "This armor imposes Disadvantage on Dexterity (Stealth) checks."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1929
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1931
 msgid "This character is not ready to train"
 msgstr "This character is not ready to train"
 
@@ -14456,7 +14456,7 @@ msgstr "This item is cursed. It cannot be sold or dropped."
 msgid "This item is cursed. It cannot be unequipped until Remove Curse is cast on its wielder."
 msgstr "This item is cursed. It cannot be unequipped until Remove Curse is cast on its wielder."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1684
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1686
 msgid "This knight does not qualify for the next order"
 msgstr "This knight does not qualify for the next order"
 
@@ -14468,7 +14468,7 @@ msgstr "This member did not complete the rest."
 msgid "This part is not present in either pose. Choose another head or body to use it."
 msgstr "This part is not present in either pose. Choose another head or body to use it."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1911
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1913
 msgid "This petition is unavailable"
 msgstr "This petition is unavailable"
 
@@ -14624,7 +14624,7 @@ msgstr "Too many bundles"
 msgid "Too many rangers in party."
 msgstr "Too many rangers in party."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1489
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1491
 msgid "Too many spells of that level"
 msgstr "Too many spells of that level"
 
@@ -15042,7 +15042,7 @@ msgstr "Unequip selected"
 msgid "Unfilled cantrip choices remain pending. More choices will become available as spell support expands."
 msgstr "Unfilled cantrip choices remain pending. More choices will become available as spell support expands."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1287
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1289
 msgid "Unknown equipment candidate"
 msgstr "Unknown equipment candidate"
 
@@ -17630,7 +17630,7 @@ msgstr "{name} dissolves {target}'s armor!"
 msgid "{name} dodges."
 msgstr "{name} dodges."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1629
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1631
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} does not qualify."
 msgstr "{name} does not qualify."
@@ -18720,7 +18720,7 @@ msgstr "{name} is swallowed whole."
 msgid "{name} is terrified."
 msgstr "{name} is terrified."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1621
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1623
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is too inexperienced."
 msgstr "{name} is too inexperienced."
@@ -18900,12 +18900,12 @@ msgstr "{name} makes the Zero-G roll."
 msgid "{name} makes the tactics roll."
 msgstr "{name} makes the tactics roll."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1641
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1643
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} may become a Knight of the Rose."
 msgstr "{name} may become a Knight of the Rose."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1640
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1642
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} may become a Knight of the Sword."
 msgstr "{name} may become a Knight of the Sword."

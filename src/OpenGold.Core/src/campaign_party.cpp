@@ -4594,8 +4594,8 @@ bool CampaignParty::read_original_scroll(MemberId user, std::uint64_t item, Memb
         // AddScrollSpells tests identification on each child while building the menu.
         for (auto &child : source.bundle_scrolls)
         {
-            if (original::reveals_scroll(reader.character.sheet(), reader.vitals,
-                                         child.base.worn_location))
+            if (rules_->reveals_scroll(reader.character.sheet(), reader.vitals,
+                                       child.base.worn_location))
             {
                 child.stored.hidden_name_words &= 0xf8;
                 child.stored.raw[53] = child.stored.hidden_name_words;
