@@ -89,6 +89,14 @@ struct TourAccess
         town.vga_.vga_play_sound(town, sound);
     }
 
+    // Present a known item through the normal treasure-pile transaction.
+    static void offer_loot(por::RolfTourSession &town, por::PendingLoot loot)
+    {
+        town.treasure_service_.add_loot(std::move(loot));
+        town.treasure_service_.pile_loot(town);
+        town.treasure_service_.open_treasure(town, 1, {}, {});
+    }
+
     // A copy of the script machine, to try dice on without touching the session.
     static por::EclMachine machine(const por::RolfTourSession &town)
     {

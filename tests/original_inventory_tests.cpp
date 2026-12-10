@@ -9,6 +9,7 @@
 #include "original_creation_support.h"
 #include "repository_data.h"
 #include "test_support.h"
+#include "tour_access.h"
 
 #include <iostream>
 
@@ -48,6 +49,88 @@ void choose(por::RolfTourSession &site, std::string label)
     check(site.choose(site.snapshot().continue_ticket,
                       static_cast<std::size_t>(item - choices.begin())),
           "The party chooses " + label);
+}
+
+void a_readied_bag_holds_pools_packed_gear()
+{
+    constexpr auto game = GoldBoxGame::pool_of_radiance;
+    const auto folder = test::installed_game_folder(game);
+    if (folder.empty())
+    {
+        return;
+    }
+    auto world = load_campaign(folder, game, {&repository_encounters()});
+    const std::shared_ptr<const rules::CharacterRules> creation =
+        original::character_rules(original::default_aging, game);
+    auto party = std::make_shared<CampaignParty>(
+        original::rules_module(load_original_content(folder, game)), creation);
+    CharacterCreator creator(creation, 25);
+    creator.select(rules::CreationField::race, "human");
+    creator.select(rules::CreationField::character_class, "fighter");
+    creator.name("Carrier");
+    test::walk_original_creation(creator);
+    auto draft = creator.create_character().creation_data();
+    auto scores = creator.sheet().scores;
+    scores[rules::Ability::strength] = 10;
+    creation->set_rolled_scores(draft, scores);
+    const auto id = party->add_pc(Character(*creation, draft, {}));
+    world.campaign_party(party);
+    party->add_coins(Coin::gold, 5);
+    // Pool gdconsts.pas template 18, the Bag of Holding.
+    por::Equipment bag;
+    bag.stored.type = 73;
+    bag.stored.name_components = {186, 167, 73};
+    bag.stored.value = 25000;
+    bag.stored.weight = 150;
+    bag.base = world.resources()->item_templates.at(bag.stored.type);
+    bag.stored.write_item_fields();
+    party->take_item(id, bag);
+    const auto bag_id = party->member(id).character.inventory().items().back().id;
+    const auto item = [&](unsigned weight)
+    {
+        auto result = bag;
+        result.stored.name_components[0] = 0;
+        result.stored.weight = static_cast<std::uint16_t>(weight);
+        result.stored.write_item_fields();
+        return result;
+    };
+    party->take_item(id, item(1300));
+    const auto packed = party->checkpoint();
+    check(party->carrying_capacity(id) == 150 && party->carried_weight(id) == 14500,
+          "Strength 10 carries 1,500 native weight units");
+    test::rejects(
+        [&]
+        {
+            party->purchase(id, item(100), 5);
+        });
+    check(party->purse_gold() == 5 && party->member(id).character.inventory().items().size() == 2,
+          "An unaffordable load takes no payment and creates no record");
+    test::TourAccess::offer_loot(world, {.items = {item(100)}, .reward_id = "holding:reward"});
+    check(!world.take_treasure(world.snapshot().continue_ticket, 0) &&
+              world.treasure_pile().size() == 1,
+          "The overweight item remains on the ground");
+    (void)party->equip(id, bag_id);
+    check(party->carried_weight(id) == 1500 &&
+              world.take_treasure(world.snapshot().continue_ticket, 0) &&
+              world.treasure_pile().empty(),
+          "Readying the bag permits the same original loot and keeps the readied-weight floor");
+    party->purchase(id, item(100), 5);
+    check(party->purse_gold() == 0, "The same weight can also be bought while the bag is readied");
+    party->restore(packed);
+    (void)party->equip(id, bag_id);
+    test::rejects(
+        [&]
+        {
+            party->take_item(id, item(1351));
+        });
+    party->take_item(id, item(1350));
+    // Each addition fits at the time it is taken, until the 5,000-unit allowance fills.
+    for (unsigned n = 0; n < 3; ++n)
+    {
+        party->take_item(id, item(1000));
+    }
+    check(party->carried_weight(id) == 8000,
+          "The bag discounts at most 5,000 units of packed gear");
 }
 
 void appraisal(GoldBoxGame game)
@@ -207,6 +290,7 @@ int main()
 {
     try
     {
+        a_readied_bag_holds_pools_packed_gear();
         for (const auto game : gold_box_games)
             if (!is_buck_rogers(game) && game != GoldBoxGame::unlimited_adventures)
                 appraisal(game);
