@@ -541,6 +541,102 @@ void Session::ground_attack(Fighter &attacker, Fighter &defender)
     }
 }
 
+// CombatLaunchProjectile.ScanProjectileArea. The native arena keeps the
+// underlying terrain when clouds or a downed combatant cover its picture.
+void Session::ground_blast_terrain(Cell cell)
+{
+    if (board_.buck_terrain.empty())
+    {
+        return;
+    }
+    const auto index = [&](Cell at)
+    {
+        return static_cast<std::size_t>(at.y * board_.width + at.x);
+    };
+    const auto set = [&](Cell at, std::uint8_t kind)
+    {
+        const auto where = index(at);
+        board_.buck_terrain[where] = kind;
+        board_.terrain[where] = combat_ground(kind);
+        board_.move_cost[where] = combat_terrain(kind).cost;
+    };
+    auto kind = combat_terrain(board_.buck_terrain[index(cell)]).blast_result;
+    if (kind == 0)
+    {
+        return;
+    }
+    if (kind >= 250)
+    {
+        if (roll(100) <= 25)
+        {
+            const std::uint8_t below = roll(100) <= 25 ? 147 : 153;
+            const Cell next{cell.x, cell.y + 1};
+            if (board_.contains(next))
+            {
+                set(next, below);
+            }
+            kind = 146;
+        }
+        else
+        {
+            constexpr std::array<std::uint8_t, 3> residue{152, 149, 150};
+            kind = residue[kind - 250]; // Both shipped tables use 250 through 252.
+        }
+    }
+    set(cell, kind);
+}
+
+void Session::ground_scan_blast(Cell aim, int radius)
+{
+    // CbtActs walks the linked list once before the scan. If that creature
+    // is outside the final target list, no other Unkillable gets its leap.
+    const auto leaper = std::ranges::find_if(fighters_,
+                                             [](const Fighter &f)
+                                             {
+                                                 return f.able() && f.ground &&
+                                                        f.ground->creature().enabled != 0 &&
+                                                        f.ground->has(ground_effect::unkillable);
+                                             });
+    int best_distance = 255;
+    std::optional<Cell> escape;
+    for (int x = aim.x - 3; x <= aim.x + 3; ++x)
+    {
+        for (int y = aim.y - 3; y <= aim.y + 3; ++y)
+        {
+            const Cell cell{x, y};
+            if (!board_.contains(cell))
+            {
+                continue;
+            }
+            // ScanProjectileArea sets distMode = 1: WalkLine applies range
+            // and ignores walls. Ordinary BuildTargetList below restores mode 0.
+            if (within_blast(doubled_distance(aim, cell), radius))
+            {
+                ground_blast_terrain(cell);
+            }
+            else if (leaper != fighters_.end() && !standing_at(cell) &&
+                     !rules::blocks_movement(board_.at(cell)))
+            {
+                const int distance = doubled_distance(leaper->cell, cell);
+                if (distance < best_distance)
+                {
+                    best_distance = distance;
+                    escape = cell;
+                }
+            }
+        }
+    }
+    if (escape && std::ranges::any_of(squares_of(*leaper),
+                                      [&](Cell at)
+                                      {
+                                          return ground_walk(aim, at, radius, false).reached;
+                                      }))
+    {
+        leaper->cell = *escape;
+        log({"{name} leaps for cover!", {{"name", leaper->name}}});
+    }
+}
+
 // A missile or grenade fired at a square (cbtacts.pas
 // CombatLaunchProjectile). Its damage is rolled once; the rocket launcher
 // and plasma thrower, and a grenade launcher, must be readied again. A shot
@@ -599,6 +695,10 @@ void Session::ground_launch(Fighter &attacker, Cell aim)
     {
         aim = way.stop;
         log({"It hits chaff.", {}});
+    }
+    if (kind == 6 || kind == 10 || kind == 11)
+    {
+        ground_scan_blast(aim, shot.radius);
     }
     std::vector<std::pair<int, Fighter *>> reached;
     for (auto &f : fighters_)

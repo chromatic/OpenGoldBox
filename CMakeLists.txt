@@ -124,6 +124,7 @@ add_library(opengold_original_systems STATIC
     src/OpenGold.Rules.Original/src/buck_rogers_characters.cpp
     src/OpenGold.Rules.Original/src/buck_rogers_creation.cpp
     src/OpenGold.Rules.Original/src/buck_rogers_combat.cpp
+    src/OpenGold.Rules.Original/src/buck_rogers_terrain.cpp
     src/OpenGold.Rules.Original/src/buck_rogers_rules.cpp
     src/OpenGold.Rules.Original/src/buck_rogers_upkeep.cpp
     src/OpenGold.Rules.Original/src/buck_rogers_solar_map.cpp

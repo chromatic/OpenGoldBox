@@ -641,6 +641,10 @@ struct Battlefield
     // a square costs that many times a plain step. Empty means the terrain
     // sets the cost.
     std::vector<std::uint8_t> move_cost;
+    // The Buck Rogers games' terrain IDs and artwork set's first tile slot.
+    // Blasts can change a cell's native ID, movement cost, cover and picture.
+    std::vector<std::uint8_t> buck_terrain;
+    std::uint8_t buck_first_tile{};
     [[nodiscard]] bool contains(Cell p) const noexcept;
     // Outside the board, or past a short terrain list, is an obstacle.
     [[nodiscard]] Terrain at(Cell p) const noexcept;

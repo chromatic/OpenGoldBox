@@ -4228,6 +4228,7 @@ Dictionary CombatView::battlefield_visuals()
     data["height"] = s.battlefield.height;
     data["zoom"] = combat_zoom_;
     Array terrain, terrain_textures, overlays, actors;
+    const auto tiles = demo_->battlefield_tiles(s.battlefield);
     for (int y = 0; y < s.battlefield.height; ++y)
     {
         for (int x = 0; x < s.battlefield.width; ++x)
@@ -4238,10 +4239,9 @@ Dictionary CombatView::battlefield_visuals()
                               : kind == Terrain::overgrown ? 3
                                                            : 0);
             const auto index = y * s.battlefield.width + x;
-            if (std::cmp_less(index, demo_->battlefield_tiles().size()) &&
-                demo_->battlefield_tiles()[index] < terrain_art_.size())
+            if (std::cmp_less(index, tiles.size()) && tiles[index] < terrain_art_.size())
             {
-                terrain_textures.push_back(terrain_art_[demo_->battlefield_tiles()[index]]);
+                terrain_textures.push_back(terrain_art_[tiles[index]]);
             }
             else
             {

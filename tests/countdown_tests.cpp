@@ -1481,7 +1481,8 @@ GroundFight ground_fight(std::vector<opengold::rules::Participant> participants,
                          bool outdoors = false, bool zero_gravity = false,
                          GoldBoxGame game = countdown,
                          std::vector<opengold::rules::Terrain> ground = {},
-                         std::vector<std::uint8_t> move_cost = {})
+                         std::vector<std::uint8_t> move_cost = {},
+                         std::vector<std::uint8_t> native_tiles = {})
 {
     opengold::rules::Encounter encounter;
     encounter.battlefield.width = 12;
@@ -1489,6 +1490,17 @@ GroundFight ground_fight(std::vector<opengold::rules::Participant> participants,
     encounter.battlefield.terrain =
         ground.empty() ? std::vector(96, opengold::rules::Terrain::open) : std::move(ground);
     encounter.battlefield.move_cost = std::move(move_cost);
+    if (!native_tiles.empty())
+    {
+        encounter.battlefield.buck_first_tile = 1;
+        encounter.battlefield.buck_terrain = std::move(native_tiles);
+        for (std::size_t i = 0; i < encounter.battlefield.buck_terrain.size(); ++i)
+        {
+            const auto kind = encounter.battlefield.buck_terrain[i];
+            encounter.battlefield.terrain[i] = og::combat_ground(kind);
+            encounter.battlefield.move_cost.push_back(og::combat_terrain(kind).cost);
+        }
+    }
     encounter.participants = std::move(participants);
     encounter.outdoors = outdoors;
     encounter.zero_gravity = zero_gravity;
@@ -2750,10 +2762,11 @@ void ground_costs_its_own_movement()
     const auto arena = opengold::por::buck_rogers_battlefield(
         opengold::por::GeoMap{}, 8, 8, opengold::por::mars_wilderness, 64, 3, 7, 255);
     const auto &costs = arena.field.geometry.move_cost;
-    check(costs.size() == arena.terrain.size(), "The arena has a cost for every square");
+    check(costs.size() == arena.field.geometry.buck_terrain.size(),
+          "The arena has a cost for every square");
     for (std::size_t n = 0; n < costs.size(); ++n)
     {
-        check(costs[n] == combat_terrain(arena.terrain[n]).cost,
+        check(costs[n] == combat_terrain(arena.field.geometry.buck_terrain[n]).cost,
               "Each square costs what its kind of terrain costs");
     }
     const auto runner = made_fighter(Profession::warrior);
@@ -2916,6 +2929,166 @@ Bytes record_of(const std::filesystem::path &path, unsigned id)
                                     });
     check(found != archive.records.end(), path.filename().string() + " holds the record");
     return found->bytes;
+}
+
+void native_blast_changes_terrain_and_the_first_eligible_companion(GoldBoxGame game)
+{
+    using namespace opengold;
+    using namespace opengold::rules;
+    using por::buck_rogers_tile_frame;
+    const auto folder = files_of(game);
+    if (!folder)
+    {
+        return;
+    }
+    const auto retail = load_campaign(*folder, game).resources();
+    const auto &art = retail->buck_rogers_tile_sets.at("MARSCOM.DAX");
+    check(art.size() > 34 && art[25].rgba != art[33].rgba,
+          "The installed combat set has distinct pictures for original and blasted cover");
+    const auto area = por::buck_rogers_battlefield({}, 8, 8, por::mars_wilderness, 64, 1, 1,
+                                                   static_cast<unsigned>(art.size()));
+    const auto &arena = area.field.geometry;
+    const auto native = std::ranges::find(arena.buck_terrain, 94);
+    check(native != arena.buck_terrain.end() &&
+              area.field.tiles[static_cast<std::size_t>(native - arena.buck_terrain.begin())] == 25,
+          "The original arena builder places native 94 with its installed Mars combat frame");
+    const auto slot = [](int x, int y)
+    {
+        return static_cast<std::size_t>(y * 12 + x);
+    };
+    constexpr Cell aim{4, 3}, starting{3, 4};
+    auto gunner = made_fighter(Profession::rocket_jock);
+    gunner.base_combat = 100;
+    auto soldier = made_fighter(Profession::warrior);
+    soldier.hit_points = soldier.hit_point_maximum = 120;
+    enum class Scene
+    {
+        ordinary,
+        no_escape,
+        dazzle,
+        behind_wall,
+        plasma
+    };
+    bool seen_paired = false, seen_unpaired = false;
+    for (const auto scene :
+         {Scene::ordinary, Scene::no_escape, Scene::dazzle, Scene::behind_wall, Scene::plasma})
+    {
+        for (unsigned seed = 1; seed <= (scene == Scene::ordinary ? 40u : 1u); ++seed)
+        {
+            std::vector<std::uint8_t> tiles(96, 45);
+            if (scene == Scene::no_escape)
+            {
+                for (int y = 0; y < 8; ++y)
+                    for (int x = 0; x < 12; ++x)
+                        if (std::abs(x - aim.x) > 1 || std::abs(y - aim.y) > 1)
+                            tiles[slot(x, y)] = 8;
+            }
+            tiles[slot(4, 2)] = *native;
+            tiles[slot(5, 2)] = 118;
+            tiles[slot(8, 1)] = 94;
+            if (scene == Scene::behind_wall)
+            {
+                tiles[slot(5, 2)] = 45; // Do not put a vertical blast transition above this wall.
+                tiles[slot(5, 3)] = 8;
+                tiles[slot(6, 3)] = 94;
+            }
+            const bool dazzle = scene == Scene::dazzle;
+            const auto weapon = dazzle                        ? ground_item(36, 1, true, 5)
+                                : scene == Scene::behind_wall ? ground_item(18, 2, true, 11)
+                                : scene == Scene::plasma      ? ground_item(17, 2, true, 10)
+                                                              : ground_item(33, 1, true, 6);
+            auto ally = ground_participant(2, Side::party, starting, soldier, {});
+            auto record = og::decode_ground_record(ally.character_profile).value();
+            record.effects.push_back({og::ground_effect::unkillable, 0, 0});
+            ally.character_profile = og::encode_ground_record(record);
+            std::vector<Participant> participants{
+                ground_participant(1, Side::party,
+                                   scene == Scene::no_escape ? Cell{3, 3} : Cell{1, 3}, gunner,
+                                   {weapon}),
+                ally, ground_participant(3, Side::opposition, aim, soldier, {})};
+            if (scene == Scene::behind_wall)
+                participants.push_back(
+                    ground_participant(4, Side::opposition, {6, 3}, soldier, {}));
+            auto battle =
+                ground_fight(std::move(participants), seed, false, false, game, {}, {}, tiles);
+            auto &session = *battle.session;
+            check(to_turn_of(session, 1), "The equipped shooter can take the blast test turn");
+            const auto commands = session.legal_commands();
+            const auto launch =
+                std::ranges::find_if(commands,
+                                     [&](const Command &c)
+                                     {
+                                         return c.verb == "launch" && c.destination == aim;
+                                     });
+            if (scene == Scene::ordinary && seed == 1)
+            {
+                const auto saved = session.save();
+                const auto extension = saved.rfind("12:BUCKTERRAIN1");
+                check(extension != std::string::npos,
+                      "A native arena carries a tagged checkpoint tail");
+                auto legacy = battle.module->restore(saved.substr(0, extension));
+                check(legacy->snapshot().battlefield.buck_terrain.empty() &&
+                          legacy->snapshot().battlefield.move_cost ==
+                              session.snapshot().battlefield.move_cost,
+                      "Old checkpoints retain their saved costs and cover");
+            }
+            auto replay = battle.module->restore(session.save());
+            check(launch != commands.end() && session.submit(*launch) && replay->submit(*launch) &&
+                      replay->save() == session.save(),
+                  "Terrain, leap, random state and damage replay identically");
+            const auto out = session.snapshot();
+            const auto &board = out.battlefield;
+            check(battle.module->restore(session.save())->save() == session.save(),
+                  "A post-blast checkpoint retains the changed board");
+            check(board.buck_terrain[slot(8, 1)] == 94,
+                  "Out-of-range native terrain remains intact");
+            if (dazzle)
+            {
+                check(board.buck_terrain == tiles && view_of(out, 2).cell == starting,
+                      "Dazzle skips the terrain scan and the companion's leap");
+                continue;
+            }
+            check(
+                board.buck_terrain[slot(4, 2)] == 131 && board.move_cost[slot(4, 2)] == 2 &&
+                    board.at({4, 2}) == Terrain::open &&
+                    buck_rogers_tile_frame(board.buck_terrain[slot(4, 2)], 1,
+                                           static_cast<unsigned>(art.size())) == 33 &&
+                    view_of(out, 3).hit_points < 120,
+                "All three native blast kinds change 94 to 131, removing cover and updating cost and frame");
+            if (scene == Scene::ordinary)
+            {
+                check(
+                    view_of(out, 2).cell == Cell{2, 4} && view_of(out, 2).hit_points == 120,
+                    "The first eligible companion leaps to the first nearest empty exit before damage");
+                if (board.buck_terrain[slot(5, 2)] == 146)
+                {
+                    seen_paired = true;
+                    check(board.buck_terrain[slot(5, 3)] == 147 ||
+                              board.buck_terrain[slot(5, 3)] == 153,
+                          "The paired conversion also rewrites the native square below");
+                }
+                else
+                {
+                    seen_unpaired = true;
+                    check(board.buck_terrain[slot(5, 2)] == 152 &&
+                              board.buck_terrain[slot(5, 3)] == 45,
+                          "The unpaired variant leaves the lower square intact");
+                }
+                if (seen_paired && seen_unpaired)
+                {
+                    break;
+                }
+            }
+            if (scene == Scene::no_escape)
+                check(view_of(out, 2).cell == starting && view_of(out, 2).hit_points < 120,
+                      "A companion with no empty exit is among the ordinary blast targets");
+            if (scene == Scene::behind_wall)
+                check(
+                    board.buck_terrain[slot(6, 3)] == 131 && view_of(out, 4).hit_points == 120,
+                    "Native terrain changes across a wall while the wall protects the creature there");
+        }
+    }
+    check(seen_paired && seen_unpaired, "Both native terrain variants were exercised");
 }
 
 void buck_aftermath_asks_before_consuming_a_patients_antidote(GoldBoxGame game)
@@ -3504,6 +3677,8 @@ int main()
         simultaneous_ground_guards_follow_the_movers_target_list();
         acid_spit_uses_one_percentile_and_only_rolls_damage_on_a_hit();
         area_weapons_and_clouds_in_a_fight();
+        native_blast_changes_terrain_and_the_first_eligible_companion(countdown);
+        native_blast_changes_terrain_and_the_first_eligible_companion(GoldBoxGame::matrix_cubed);
         a_direct_gas_hit_stays_helpless_across_rounds_and_a_checkpoint();
         the_view_shows_chaff_and_led_companions();
         medics_and_jetpacks_in_a_fight();

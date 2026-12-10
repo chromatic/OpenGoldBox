@@ -13,6 +13,7 @@
 #include "line_walk.h"
 #include "outlook_dice.h"
 
+#include "opengold/buck_rogers_terrain.h"
 #include "opengold/buck_rogers_combat.h"
 #include "opengold/buck_rogers_ship_combat.h"
 #include "opengold/buck_rogers_upkeep.h"
@@ -684,6 +685,17 @@ class Session final : public rules::CombatSession
           zero_gravity_(zero_gravity)
     {
         rules::validate_battlefield(board_);
+        if (!board_.buck_terrain.empty() &&
+            (!buck_rogers() || board_.buck_terrain.size() != board_.terrain.size() ||
+             board_.move_cost.size() != board_.terrain.size() || board_.buck_first_tile > 1 ||
+             std::ranges::any_of(board_.buck_terrain,
+                                 [](unsigned kind)
+                                 {
+                                     return kind == 0 || kind > combat_terrain_kinds;
+                                 })))
+        {
+            throw std::invalid_argument("Invalid Buck Rogers battlefield terrain");
+        }
         // Each creature starts turned along the party's facing, the party's
         // enemies back toward it (combatst.pas, InitCreatureCombatData), or
         // toward the party from the side it was dealt to (PlaceAllCreatures).
@@ -1460,6 +1472,8 @@ class Session final : public rules::CombatSession
     [[nodiscard]] bool ground_turn_starts(Fighter &f);
     void ground_attack(Fighter &attacker, Fighter &defender);
     void ground_launch(Fighter &attacker, Cell aim);
+    void ground_blast_terrain(Cell cell);
+    void ground_scan_blast(Cell aim, int radius);
     void ground_inflict(Fighter &target, int damage);
     void ground_monster_specials(Fighter &attacker);
     void ground_down(Fighter &f);

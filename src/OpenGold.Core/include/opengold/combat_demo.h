@@ -54,7 +54,8 @@ class CombatDemo
                Difficulty difficulty = default_difficulty);
     void encounter(CampaignEncounter encounter, std::uint64_t seed);
 
-    [[nodiscard]] const std::vector<std::uint8_t> &battlefield_tiles() const;
+    [[nodiscard]] std::vector<std::uint8_t>
+    battlefield_tiles(const rules::Battlefield &field) const;
     [[nodiscard]] const std::vector<Image> &terrain_art() const;
 
     [[nodiscard]] const rules::CombatSession &combat() const;

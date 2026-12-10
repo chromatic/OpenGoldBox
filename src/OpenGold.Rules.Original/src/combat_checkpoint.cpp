@@ -125,6 +125,15 @@ std::string Session::save() const
     {
         out(id, overkill);
     }
+    if (!board_.buck_terrain.empty())
+    {
+        out(std::string("BUCKTERRAIN1"), static_cast<unsigned>(board_.buck_first_tile),
+            board_.buck_terrain.size());
+        for (const auto kind : board_.buck_terrain)
+        {
+            out(static_cast<unsigned>(kind));
+        }
+    }
     return out.text();
 }
 
@@ -469,6 +478,35 @@ std::unique_ptr<Session> Session::restored(rules::Identity identity, std::string
         {
             const auto id = in.as<EntityId>();
             session->woken_by_win_.emplace_back(id, in.as<int>());
+        }
+    }
+    // Earlier checkpoints kept costs and cover but lacked the underlying
+    // native terrain IDs. The optional tail is written only for native arenas.
+    if (session->buck_rogers() && !in.finished())
+    {
+        if (in.text() != "BUCKTERRAIN1")
+        {
+            throw std::runtime_error("Invalid Buck Rogers combat terrain");
+        }
+        auto &field = session->board_;
+        const auto first = in.as<unsigned>();
+        const auto size = in.as<std::size_t>();
+        if (first > 1 || size != field.terrain.size() || size != field.move_cost.size())
+        {
+            throw std::runtime_error("Invalid Buck Rogers combat terrain");
+        }
+        field.buck_first_tile = static_cast<std::uint8_t>(first);
+        field.buck_terrain.reserve(size);
+        for (std::size_t i = 0; i < size; ++i)
+        {
+            const auto kind = in.as<unsigned>();
+            if (kind == 0 || kind > combat_terrain_kinds ||
+                combat_ground(kind) != field.terrain[i] ||
+                combat_terrain(kind).cost != field.move_cost[i])
+            {
+                throw std::runtime_error("Invalid Buck Rogers combat terrain");
+            }
+            field.buck_terrain.push_back(static_cast<std::uint8_t>(kind));
         }
     }
     const bool order_known = std::ranges::all_of(session->turn_order_,
