@@ -2045,6 +2045,10 @@ void RolfTourSession::finish_event()
                                           {
                                               return machine_.engine_random(count);
                                           });
+            // A later event reads the selected native record back into the party.
+            // Publish the HP and status of this Fix (including a completed first pass).
+            for (const auto &write : character_reply(selected_character_).writes)
+                machine_.bind_variable(write.address, write.value);
             synchronize_clock();
             for (const auto &word : outcome.words)
             {

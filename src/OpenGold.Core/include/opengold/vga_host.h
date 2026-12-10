@@ -187,11 +187,11 @@ class VgaHost
     // A romance text (the LUCK file's entries 101 to 117) with the names and
     // pronouns of the people in it, in capitals; its pages apart.
     [[nodiscard]] std::string romance_text(TourHost &tour, unsigned entry);
-    // Secret's Fix (its own CampFixMenu): its memorized cures rolled, then
+    // Secret and Death Knights' two-pass Fix (CampFixMenu): its memorized cures rolled, then
     // after the rest one roll for each cure slot, spent on the party in
     // order; the cures it counts applied after each of its two rests.
     [[nodiscard]] FixOutcome secret_fix_party(TourHost &tour, const Dice &dice);
-    // Curse's Fix (its CampFixMenu): its memorized cures rolled, then after
+    // Curse and Champions' wound-only Fix (CampFixMenu): its memorized cures rolled, then after
     // the rest one roll for each cleric slot of levels 1, 4 and 5, spent on
     // the party in order; it cures nothing else.
     [[nodiscard]] FixOutcome curse_fix_party(TourHost &tour, const Dice &dice);

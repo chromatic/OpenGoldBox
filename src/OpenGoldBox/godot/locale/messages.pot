@@ -2480,12 +2480,12 @@ msgstr ""
 msgid "Cast spell"
 msgstr ""
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4133 src/OpenGold.Rules.Original/src/rules_module.cpp:4157 src/OpenGold.Rules.Original/src/rules_module.cpp:4169 src/OpenGold.Rules.Original/src/rules_module.cpp:4476 src/OpenGoldBox/combat_view.cpp:107
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4137 src/OpenGold.Rules.Original/src/rules_module.cpp:4161 src/OpenGold.Rules.Original/src/rules_module.cpp:4173 src/OpenGold.Rules.Original/src/rules_module.cpp:4480 src/OpenGoldBox/combat_view.cpp:107
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Cast {spell}"
 msgstr ""
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4146
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4150
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Cast {spell} ({choice})"
 msgstr ""
@@ -3277,7 +3277,7 @@ msgstr ""
 msgid "Cold"
 msgstr ""
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:2137 src/OpenGold.Rules.Original/src/rules_module.cpp:4143
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:2137 src/OpenGold.Rules.Original/src/rules_module.cpp:4147
 msgid "Cold flames"
 msgstr ""
 
@@ -3742,7 +3742,7 @@ msgstr ""
 msgid "Cure Wounds (level 2 slot)"
 msgstr ""
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4125
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4129
 msgid "Cure disease"
 msgstr ""
 
@@ -5393,7 +5393,7 @@ msgstr ""
 msgid "Fire Knife Hideout"
 msgstr ""
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4147 src/OpenGold.Rules.Original/src/spells.cpp:143 src/OpenGold.Rules.Srd5/src/effect_labels.h:287 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4151 src/OpenGold.Rules.Original/src/spells.cpp:143 src/OpenGold.Rules.Srd5/src/effect_labels.h:287 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Fire Shield"
 msgstr ""
 
@@ -6654,7 +6654,7 @@ msgstr ""
 msgid "Hosttower of the Arcane"
 msgstr ""
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:2137 src/OpenGold.Rules.Original/src/rules_module.cpp:4143
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:2137 src/OpenGold.Rules.Original/src/rules_module.cpp:4147
 msgid "Hot flames"
 msgstr ""
 
@@ -7436,7 +7436,7 @@ msgstr ""
 msgid "Lay On Hands: cure Poisoned (5)"
 msgstr ""
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4121
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4125
 msgid "Lay on hands"
 msgstr ""
 
@@ -10522,7 +10522,7 @@ msgstr ""
 msgid "Raise Dead cannot bring back {name}, who has been dead too long or is dust."
 msgstr ""
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:3925
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:3929
 msgid "Raise Dead cannot bring this member back"
 msgstr ""
 
@@ -12857,7 +12857,7 @@ msgstr ""
 msgid "Spirit guardians flit around {name}."
 msgstr ""
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:3356 src/OpenGold.Rules.Original/src/rules_module.cpp:4586 src/OpenGold.Rules.Original/src/spells.cpp:48
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:3356 src/OpenGold.Rules.Original/src/rules_module.cpp:4590 src/OpenGold.Rules.Original/src/spells.cpp:48
 msgid "Spiritual Hammer"
 msgstr ""
 
@@ -13388,11 +13388,11 @@ msgstr ""
 msgid "That attempt did not succeed."
 msgstr ""
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4223
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4227
 msgid "That cannot be done now"
 msgstr ""
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4335
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4339
 msgid "That cannot be used now"
 msgstr ""
 
@@ -13412,7 +13412,7 @@ msgstr ""
 msgid "That potion works only in combat"
 msgstr ""
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:3907 src/OpenGold.Rules.Original/src/rules_module.cpp:4196 src/OpenGold.Rules.Original/src/rules_module.cpp:4262 src/OpenGold.Rules.Original/src/rules_module.cpp:4432 src/OpenGold.Rules.Original/src/rules_module.cpp:4778
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:3911 src/OpenGold.Rules.Original/src/rules_module.cpp:4200 src/OpenGold.Rules.Original/src/rules_module.cpp:4266 src/OpenGold.Rules.Original/src/rules_module.cpp:4436 src/OpenGold.Rules.Original/src/rules_module.cpp:4782
 msgid "That spell cannot be cast now"
 msgstr ""
 
@@ -13428,7 +13428,7 @@ msgstr ""
 msgid "That spell cannot be memorized"
 msgstr ""
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4493 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4497 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "That spell cannot be read from the scroll now"
 msgstr ""
 
@@ -13444,11 +13444,11 @@ msgstr ""
 msgid "That spell is not on a scroll"
 msgstr ""
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4523
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4527
 msgid "That spell is read on one member"
 msgstr ""
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4508
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4512
 msgid "That spell is read on the party"
 msgstr ""
 
@@ -13638,7 +13638,7 @@ msgstr ""
 msgid "The creature that hit it this turn attacks it with Disadvantage."
 msgstr ""
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:3931
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:3935
 msgid "The dead cannot be healed"
 msgstr ""
 
