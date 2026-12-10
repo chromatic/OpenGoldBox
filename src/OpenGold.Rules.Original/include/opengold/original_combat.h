@@ -122,6 +122,12 @@ inline constexpr int champions_effect_offset = 1400;
 // (docs/ORIGINAL-RULES.md).
 [[nodiscard]] int canonical_effect(int code, GoldBoxGame game) noexcept;
 
+// The native Mirror Image strength and the value of one image in a stored
+// effect. Older remake saves may contain only the image count.
+[[nodiscard]] int mirror_image_strength(GoldBoxGame game, int count, int caster_level) noexcept;
+[[nodiscard]] int mirror_image_unit(GoldBoxGame game, int strength) noexcept;
+[[nodiscard]] int dispel_percent(GoldBoxGame game, int caster_level, int strength) noexcept;
+
 struct Effect
 {
     int code{};

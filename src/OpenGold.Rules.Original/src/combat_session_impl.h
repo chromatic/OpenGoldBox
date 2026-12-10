@@ -1164,9 +1164,7 @@ class Session final : public rules::CombatSession
     template <typename Dice>
     [[nodiscard]] bool image_takes_it(const Effect &images, Dice &dice) const
     {
-        const int count = game_of(identity_) == GoldBoxGame::dark_queen_of_krynn
-                              ? images.strength >> 5
-                              : images.strength;
+        const int count = images.strength / mirror_image_unit(game_of(identity_), images.strength);
         return dice(count + 1) > 1;
     }
 

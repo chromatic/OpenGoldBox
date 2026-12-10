@@ -3073,6 +3073,63 @@ void haste_doubles_attacks()
           "Hasted, the fighter strikes twice a round");
 }
 
+void original_effect_strengths()
+{
+    for (const auto game : gold_box_games)
+    {
+        if (is_buck_rogers(game))
+        {
+            continue;
+        }
+        const bool pool = game == GoldBoxGame::pool_of_radiance;
+        const bool five = vga_engine(game) || game == GoldBoxGame::unlimited_adventures;
+        const int unit = pool ? 1 : five ? 32 : 16;
+        const int packed = pool ? 4 : 4 * unit + 8;
+        auto target = victim(200);
+        target.effects = {{28, 20, packed, false}};
+        auto fight = attack_until(
+            monster({2, 1, 1, 0}, {0, 0, 0, 0}, {}), target,
+            [](const rules::CombatSession &session)
+            {
+                return logged(session, "{name} loses an image.") > 0;
+            },
+            47, game);
+        auto restored = fight.module->restore(fight.session->save());
+        const auto remaining = left_by_fight(*restored, "Victim").effects;
+        auto images = std::ranges::find(remaining, 28, &original::Effect::code);
+        check(images != remaining.end() && images->strength == packed - unit,
+              "A native image is spent without losing the remaining images or level");
+        if (game != GoldBoxGame::dark_queen_of_krynn)
+        {
+            check(original::mirror_image_unit(game, 4) == 1,
+                  "Existing raw-count saves remain usable");
+        }
+        auto mage = caster(original::ClassSlot::magic_user, 8, {32});
+        auto cast = arrange({{"Mage", rules::Side::party, {0, 3}, mage},
+                             {"Guard", rules::Side::opposition, {7, 7}, victim(200)}},
+                            47, {}, 100, game);
+        until_turn_of(*cast.session, "Mage");
+        check(cast.session->submit(*cast_command(*cast.session, 32)), "Cast Mirror Image");
+        all_quick(*cast.session,
+                  [&]
+                  {
+                      const auto effects = left_by_fight(*cast.session, "Mage").effects;
+                      return std::ranges::find(effects, 28, &original::Effect::code) !=
+                             effects.end();
+                  });
+        const auto effects = left_by_fight(*cast.session, "Mage").effects;
+        const auto mirror = std::ranges::find(effects, 28, &original::Effect::code);
+        check(mirror != effects.end() && mirror->strength / unit >= 1 &&
+                  mirror->strength / unit <= 4 && (pool || mirror->strength % unit == 8),
+              "The native casting path packs the images and level");
+        check(original::dispel_percent(game, 16, 16) == (five ? 50 : 130) &&
+                  original::dispel_percent(game, 16, 16 + 64) == (five ? 50 : 130) &&
+                  original::dispel_percent(game, 16, 15) == 55 &&
+                  original::dispel_percent(game, 16, 31) == (five ? 20 : 55),
+              "Dispel decodes the generation's level independently of the high flag bits");
+    }
+}
+
 // Mirror images take blows (effhndlr.pas, EffMirrorImage).
 void mirror_images_take_blows()
 {
@@ -10948,6 +11005,7 @@ int main()
         fireball_burns_all_around();
         gateway_water_stops_missiles_and_fireballs();
         haste_doubles_attacks();
+        original_effect_strengths();
         mirror_images_take_blows();
         silence_stops_casting();
         native_silence_needs_a_carrier();

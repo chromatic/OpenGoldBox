@@ -2455,11 +2455,10 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
     }
     case 32:
     {
-        // Native packs 1d4 images above its five-bit caster level.
+        // Late games pack 1d4 images together with the caster level.
         const int minutes = known.minutes_fixed + known.minutes_per_level * level;
         const int images = roll(4);
-        const int strength =
-            game_of(identity_) == GoldBoxGame::dark_queen_of_krynn ? (images << 5) | level : images;
+        const int strength = mirror_image_strength(game_of(identity_), images, level);
         add_with_message(caster, {effect::mirror_image, minutes, strength, false}, false, false, 0,
                          level, &known);
         break;
@@ -4879,15 +4878,15 @@ void Session::lose_image(Fighter &target)
 {
     log({"{name} loses an image.", {{"name", target.name}}});
     auto *images = target.find_effect(effect::mirror_image);
-    const bool packed = game_of(identity_) == GoldBoxGame::dark_queen_of_krynn;
-    const int count = packed ? images->strength >> 5 : images->strength;
+    const int unit = mirror_image_unit(game_of(identity_), images->strength);
+    const int count = images->strength / unit;
     if (count <= 1)
     {
         target.remove(effect::mirror_image);
     }
     else
     {
-        images->strength = packed ? ((count - 1) << 5) | (images->strength & 0x1F) : count - 1;
+        images->strength -= unit;
     }
 }
 
@@ -5287,10 +5286,7 @@ bool Session::dispellable(const Effect &e) const
 // low 4 bits, or Native's low 5) or 2 less for each below.
 int Session::dispel_chance(const Effect &e, int caster_level) const
 {
-    const int effect_level =
-        e.strength & (game_of(identity_) == GoldBoxGame::dark_queen_of_krynn ? 0x1F : 0x0F);
-    return caster_level >= effect_level ? 50 + 5 * (caster_level - effect_level)
-                                        : 50 - 2 * (effect_level - caster_level);
+    return dispel_percent(game_of(identity_), caster_level, e.strength);
 }
 
 // Animate Dead (magic.pas, the animation): up to the caster's level of the
