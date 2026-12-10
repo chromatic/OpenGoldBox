@@ -1971,14 +1971,15 @@ void Session::drain_levels(Fighter &victim, int levels)
     log({levels == 1 ? "{name} is drained a level." : "{name} is drained 2 levels.",
          {{"name", victim.name}}});
     auto &numbers = victim.numbers;
-    if (game_of(identity_) == GoldBoxGame::dark_queen_of_krynn && numbers.native_progression)
+    if (uses_native_drain(game_of(identity_)) && numbers.native_progression)
     {
         for (int n = 0; n < levels && victim.condition != Condition::gone; ++n)
         {
             auto &progression = *numbers.native_progression;
             const auto loss =
                 roll_native_drain(progression, numbers.class_levels, numbers.max_hit_points,
-                                  numbers.constitution, progression.race, random_);
+                                  numbers.constitution, progression.race, random_,
+                                  game_of(identity_), victim.record ? &*victim.record : nullptr);
             if (!loss)
             {
                 break;
@@ -2028,7 +2029,7 @@ void Session::drain_levels(Fighter &victim, int levels)
                 std::min(victim.attacks_left[0],
                          attacks_this_round(paced(victim, numbers.attacks[0].rate_per_two_rounds),
                                             static_cast<int>(round_)));
-            trim_native_spells(numbers);
+            trim_native_spells(numbers, game_of(identity_));
             if (loss->dead || victim.has(effect::animated))
             {
                 victim.condition = Condition::gone;
