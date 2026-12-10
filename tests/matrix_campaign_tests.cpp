@@ -18,6 +18,7 @@
 #include "opengold/original.h"
 #include "opengold/original_content.h"
 #include "buck_rogers_training_player.h"
+#include "support/buck_rogers_treasure.h"
 #include "installed_games.h"
 #include "test_support.h"
 #include "tour_access.h"
@@ -1163,6 +1164,10 @@ bool settle_route(Campaign &campaign, const std::filesystem::path &folder, unsig
         }
         if (s.phase == TourPhase::awaiting_continue)
         {
+            if (opengold::test::confirm_buck_treasure_exit(campaign.session))
+            {
+                continue;
+            }
             if (s.script_id == 114 && campaign.terminal_party_save.empty() &&
                 campaign.session.script_variable(opengold::por::EclAddress{0x4C0F}) == 8 &&
                 opengold::test::TourAccess::machine(campaign.session).address() == 0x9E08)
@@ -6194,6 +6199,10 @@ bool play_genuine_opening(const std::filesystem::path &folder, bool require_full
               "Matrix's real opening runs without unsupported events: " + s.diagnostic);
         if (s.phase == TourPhase::awaiting_continue)
         {
+            if (opengold::test::confirm_buck_treasure_exit(campaign.session))
+            {
+                continue;
+            }
             check(!s.choices.empty(), "Matrix's pending menu offers an actual player choice");
             std::size_t pick = 0;
             if (s.dialogue.find("The booty:") != std::string::npos)
@@ -6247,6 +6256,20 @@ bool play_genuine_opening(const std::filesystem::path &folder, bool require_full
                              std::to_string(s.solar_map) + ", text " + s.dialogue.substr(0, 160));
 }
 
+// These installed setup walks read the first choice or leave a service.
+void read_page_or_exit(opengold::por::RolfTourSession &session, const std::string &why)
+{
+    if (opengold::test::confirm_buck_treasure_exit(session))
+    {
+        return;
+    }
+    const auto &s = session.snapshot();
+    const auto exit = std::ranges::find(s.choices, "Exit");
+    const auto pick =
+        exit == s.choices.end() ? 0U : static_cast<unsigned>(exit - s.choices.begin());
+    check(session.choose(s.continue_ticket, pick), why);
+}
+
 // Isolated compatibility/host regression, separate from the earned route.
 void dock_scratch_resumes_an_older_save(const std::filesystem::path &folder)
 {
@@ -6263,12 +6286,8 @@ void dock_scratch_resumes_an_older_save(const std::filesystem::path &folder)
         }
         if (state.phase == TourPhase::awaiting_continue)
         {
-            const auto exit = std::ranges::find(state.choices, "Exit");
-            const auto pick = exit == state.choices.end()
-                                  ? 0U
-                                  : static_cast<unsigned>(exit - state.choices.begin());
-            check(campaign.session.choose(state.continue_ticket, pick),
-                  "Read the actual opening before the isolated legacy dock regression");
+            read_page_or_exit(campaign.session,
+                              "Read the actual opening before the isolated legacy dock regression");
         }
         else
         {
@@ -6344,12 +6363,7 @@ void venus_distant_encounter_protocol(const std::filesystem::path &folder)
               "Read the actual opening before inspecting the Venus encounter");
         if (state.phase == TourPhase::awaiting_continue)
         {
-            const auto exit = std::ranges::find(state.choices, "Exit");
-            const auto pick = exit == state.choices.end()
-                                  ? 0U
-                                  : static_cast<unsigned>(exit - state.choices.begin());
-            check(campaign.session.choose(state.continue_ticket, pick),
-                  "Read the actual opening pages");
+            read_page_or_exit(campaign.session, "Read the actual opening pages");
         }
     }
     check(campaign.session.can_leave(), "The actual opening reaches ordinary idle exploration");
@@ -6416,12 +6430,7 @@ void venus_arrival_save_protocol(const std::filesystem::path &folder)
             }
             if (state.phase == TourPhase::awaiting_continue)
             {
-                const auto exit = std::ranges::find(state.choices, "Exit");
-                const auto pick = exit == state.choices.end()
-                                      ? 0U
-                                      : static_cast<unsigned>(exit - state.choices.begin());
-                check(campaign.session.choose(state.continue_ticket, pick),
-                      "Read actual Venus arrival pages");
+                read_page_or_exit(campaign.session, "Read actual Venus arrival pages");
             }
             else
             {
@@ -6514,12 +6523,7 @@ void installed_wilderness_save_protocol(const std::filesystem::path &folder)
             }
             if (state.phase == TourPhase::awaiting_continue)
             {
-                const auto exit = std::ranges::find(state.choices, "Exit");
-                const auto pick = exit == state.choices.end()
-                                      ? 0U
-                                      : static_cast<unsigned>(exit - state.choices.begin());
-                check(reading.session.choose(state.continue_ticket, pick),
-                      "Read the actual installed wilderness setup");
+                read_page_or_exit(reading.session, "Read the actual installed wilderness setup");
             }
             else
             {
@@ -6731,12 +6735,8 @@ void authored_solo_loss_preserves_the_rest_of_the_team(const std::filesystem::pa
                 }
                 if (state.phase == TourPhase::awaiting_continue)
                 {
-                    const auto exit = std::ranges::find(state.choices, "Exit");
-                    const auto pick = exit == state.choices.end()
-                                          ? 0U
-                                          : static_cast<unsigned>(exit - state.choices.begin());
-                    check(campaign.session.choose(state.continue_ticket, pick),
-                          "Read the installed protocol's actual setup pages");
+                    read_page_or_exit(campaign.session,
+                                      "Read the installed protocol's actual setup pages");
                     continue;
                 }
                 check(state.phase == TourPhase::running,

@@ -437,8 +437,9 @@ rest, or at a hospital or the clinic.
 
 - Each character carries its own credits; a new one brings 1,000.
 - **The pool** (`money.pas`): POOL puts the credits of every player
-  character and party-member NPC into the pool; DIVVY shares it evenly among
-  them, the remainder a credit each to the first; TAKE gives the current
+  character and party-member NPC into the pool. DIVVY counts both kinds when
+  dividing. Only records with NPC markers below 80h receive the 16-bit share
+  and, in roster order, one credit each from the remainder. TAKE gives the current
   character what it asks for, at most the pool. The booty menu and the shops
   have these commands, and fallen enemies' credits go into the pool. A shop
   empties the pool as it opens. Leaving the booty menu or a shop with
@@ -708,7 +709,8 @@ weapons again); the frame's computer plays these fights for now.
 
 ## Bugs
 
-Fixed in OpenGoldBox, in both games unless named:
+These entries describe how OpenGoldBox handles each DOS behavior. They apply
+to both games unless a title is specified.
 
 1. **The skill check graded by the wrong member** (`charhlp.pas`
    `SelectSkillCharacter`): the best roller acted, but its grade came from
@@ -745,8 +747,8 @@ Fixed in OpenGoldBox, in both games unless named:
 7. **DIVVY lost a share** (`money.pas` `ShareMoney`): the pool was divided
    among the player characters and party-member NPCs but paid only to the
    player characters (and to any member whose npc byte is 1 to 7Fh, who
-   was not counted), so a party-member NPC's share vanished. OpenGoldBox
-   shares the pool among the members POOL takes from.
+   was not counted). Original rules preserve this DOS behavior, including
+   the loss of a party-member NPC's share.
 8. **Handing over credits kept 16 bits** (`viewchar.pas`
    `TradeTreasureMenu`, `money.pas` `TradeMoney`): an amount above 65,535
    was cut to its last 16 bits, so giving 70,000 credits gave 4,464. The

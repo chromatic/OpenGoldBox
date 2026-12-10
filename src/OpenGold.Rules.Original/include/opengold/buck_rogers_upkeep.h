@@ -207,10 +207,8 @@ inline constexpr std::uint8_t party_member_npc = 0xB3;
 [[nodiscard]] bool pools_credits(const buck_rogers::Creature &character) noexcept;
 // POOL: every such member's credits go into the pool.
 void pool_credits(std::span<TeamMember> team, CreditPool &pool);
-// DIVVY (money.pas ShareMoney): the pool is shared out evenly among the
-// members POOL takes from, the remainder a credit each to the first of them,
-// and emptied. The original divided by those members but paid the player
-// characters, so a party-member NPC's share was lost (Bugs).
+// DIVVY (money.pas ShareMoney): POOL's members count in the divisor. Only
+// members with an npc byte below 80h receive the share and any remainder.
 void share_credits(std::span<TeamMember> team, CreditPool &pool);
 // TAKE (money.pas TakeMoney): the character takes the amount from the pool,
 // or all of it when the pool holds less.
@@ -245,6 +243,11 @@ enum class PurchaseResult
     not_enough_money,
     overloaded
 };
+
+// GiveItemCopyToCreature: copy the item and join compatible bundles.
+// A full pack keeps its original contents when the copy would not fit.
+[[nodiscard]] bool receive_item(std::vector<buck_rogers::Item> &items,
+                                const buck_rogers::Item &item);
 
 // BUY (shop.pas ShopBuyMenu, GiveItemCopyToCreature): the buyer's own
 // credits pay when they suffice, else all of them and the rest from the

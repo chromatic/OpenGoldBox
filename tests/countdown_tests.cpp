@@ -9,8 +9,11 @@
 #include "opengold/buck_rogers_characters.h"
 #include "opengold/buck_rogers_records.h"
 #include "opengold/buck_rogers_rules.h"
+#include "opengold/buck_rogers_upkeep.h"
 #include "opengold/buck_rogers_scripts.h"
 #include "opengold/campaign_encounter.h"
+#include "opengold/campaign_save.h"
+#include "opengold/rolf_tour.h"
 #include "opengold/difficulty.h"
 #include "opengold/dice.h"
 #include "opengold/ecl.h"
@@ -1479,6 +1482,152 @@ GroundFight ground_fight(std::vector<opengold::rules::Participant> participants,
     return fight;
 }
 
+// A script opens the real postcombat and shop menus. The last SHOP proves
+// that abandoning a pool resumes the waiting instruction only once.
+void buck_booty_and_shop_transactions(GoldBoxGame game)
+{
+    using namespace opengold::por;
+    og::Content content;
+    content.game = game;
+    std::shared_ptr<const opengold::rules::CharacterRules> creation =
+        og::character_rules(og::default_aging, game);
+    auto party = std::make_shared<opengold::CampaignParty>(og::rules_module(content), creation);
+    auto town = std::make_shared<PhlanResources>();
+    town->buck_rogers_item_types = ground_types();
+    auto loot = ground_item(9, 41, false);
+    loot.name_parts[0] = 1;
+    loot.value = 213;
+    town->buck_rogers_item_words = {"", "Rifle"};
+    town->buck_rogers_templates = {loot};
+    opengold::RandomState random{5};
+    for (const auto name : {"One", "Two", "Three"})
+    {
+        auto made = og::new_buck_rogers_character(Race::terran, og::Gender::male,
+                                                  Profession::warrior, game, random);
+        made.name = name;
+        og::GroundRecord record{made, {}, town->buck_rogers_item_types};
+        const auto id =
+            party->add_pc(opengold::Character(*creation, og::buck_rogers_draft(record), {}));
+        record.creature.credits = 0;
+        if (record.creature.name == "Three")
+        {
+            record.creature.npc = og::party_member_npc;
+            record.items.assign(og::max_carried_items, loot);
+        }
+        party->keep_game_record(id, og::encode_ground_record(record));
+    }
+    const auto bytes = script_with_body(
+        {0x27, 0, 100, 0,    1, 0,    1, 0x24, // TREASURE 100 and a rifle, then COMBAT
+         0x4B, 0, 1,   0x4B, 0, 1,             // two shops
+         0x27, 0, 100, 0,    0, 0x24,          // 100 credits only
+         0x27, 0, 0,   0,    1, 0,    1, 0x24, 0});
+    const auto script =
+        std::make_shared<EclProgram>(EclProgram::decode(bytes, "treasure test", game));
+    town->opening_script = 1;
+    town->programs[1] = script;
+    town->script_banks[1] = 1;
+    RolfTourSession session({}, script, {}, 0x8014, {}, town);
+    session.campaign_party(party);
+    session.advance(0);
+    const auto choose = [&](std::string_view label)
+    {
+        const auto s = session.snapshot();
+        const auto found = std::ranges::find(s.choices, label);
+        check(found != s.choices.end() &&
+                  session.choose(s.continue_ticket,
+                                 static_cast<std::size_t>(found - s.choices.begin())),
+              "Choose " + std::string(label) + " from " + s.dialogue + " " + s.diagnostic);
+    };
+    const auto get = [&](unsigned slot)
+    {
+        return og::buck_rogers_record_of(party->game_record(party->state().slots[slot])).value();
+    };
+    const auto transfer = [&](unsigned slot, std::string_view value)
+    {
+        party->select(opengold::PartySlot(slot));
+        choose("Take the credits");
+        const auto s = session.snapshot();
+        check(s.phase == TourPhase::awaiting_input && s.taking_credits &&
+                  !session.can_select_member(),
+              "The amount prompt retains its recipient");
+        check(session.input(s.continue_ticket, value) && !session.input(s.continue_ticket, value),
+              "An amount or cancellation returns to the menu once");
+    };
+    const auto revisit = [&]
+    {
+        choose("Exit");
+        const auto s = session.snapshot();
+        check(s.choices == std::vector<std::string>{"Yes", "No"} &&
+                  session.choose(s.continue_ticket, 0) && !session.choose(s.continue_ticket, 0),
+              "The default returns to the same menu once");
+    };
+    revisit(); // Items and money remain.
+    party->select(opengold::PartySlot{2});
+    choose("Take Rifle");
+    check(get(2).items.size() == og::max_carried_items &&
+              session.snapshot().dialogue.find("cannot carry") != std::string::npos,
+          "A full pack leaves the item in the booty");
+    party->select(opengold::PartySlot{0});
+    choose("Take Rifle");
+    const auto taken = get(0);
+    check(taken.creature.credits == 0 && taken.items.size() == 1 && taken.items[0].value == 213 &&
+              taken.items[0].quantity == 41,
+          "A penniless member takes the item intact");
+    transfer(0, "");
+    transfer(0, "0");
+    choose("Take the credits");
+    check(!session.input(session.snapshot().continue_ticket, "-1") &&
+              session.snapshot().taking_credits,
+          "An invalid amount leaves the transaction open");
+    check(session.input(session.snapshot().continue_ticket, "30"), "Take thirty credits");
+    transfer(1, "20");
+    revisit(); // Money only.
+    check(get(0).creature.credits == 30 && get(1).creature.credits == 20,
+          "Separate recipients take only their chosen amounts");
+    choose("Divvy");
+    check(get(0).creature.credits == 47 && get(1).creature.credits == 37 &&
+              get(2).creature.credits == 0,
+          "Two PCs receive 17 each from fifty credits shared with a party NPC");
+    choose("Exit"); // Empty booty resumes at the first SHOP.
+    choose("Pool");
+    revisit();
+    transfer(1, "20");
+    check(get(1).creature.credits == 20, "Shop TAKE also takes a partial amount");
+    choose("Exit");
+    choose("No");
+    check(session.snapshot().dialogue.find("pool holds 0") != std::string::npos,
+          "Abandoning the shop pool resumes at the next shop with an empty pool");
+    choose("Pool");
+    transfer(0, "9000000000");
+    check(get(0).creature.credits == 20 && get(1).creature.credits == 0,
+          "Input above the full balance takes exactly the pool");
+    choose("Exit");
+    auto nonpooler = get(1);
+    nonpooler.creature.npc = 0x85;
+    party->keep_game_record(party->state().slots[1], og::encode_ground_record(nonpooler));
+    choose("Divvy");
+    check(get(0).creature.credits == 70 && get(1).creature.credits == 0 &&
+              get(2).creature.credits == 0,
+          "From 100 credits the PC gets 50, the B3h NPC gets zero, and the other NPC gets zero");
+    check(std::ranges::find(session.snapshot().choices, "Divvy") ==
+              session.snapshot().choices.end(),
+          "An emptied pool offers no second payout");
+    choose("Exit");
+    revisit(); // Items only.
+    choose("Exit");
+    choose("No");
+    check(session.can_leave(), "Confirmed abandonment resumes the script through its end");
+    const auto save = opengold::encode_campaign(*party, nullptr, "treasure-fixture", game);
+    const auto loaded =
+        opengold::decode_campaign(save, *creation, party->rule_module(), "treasure-fixture",
+                                  static_cast<const RolfTourSession *>(nullptr));
+    opengold::CampaignParty restored(og::rules_module(content), creation);
+    restored.restore(loaded.party);
+    check(restored.game_record(restored.state().slots[0]) ==
+              party->game_record(party->state().slots[0]),
+          "A save and reload retain the actual pickup and final credit balance");
+}
+
 void the_campaign_clock_preserves_the_current_native_record()
 {
     // An isolated persistence regression, not an earned-campaign fixture.
@@ -2572,6 +2721,8 @@ int main()
         injuries_follow_the_damage();
         the_new_commands_are_offered();
         every_difficulty_level();
+        buck_booty_and_shop_transactions(countdown);
+        buck_booty_and_shop_transactions(GoldBoxGame::matrix_cubed);
         the_campaign_clock_preserves_the_current_native_record();
         trained_native_hit_points_survive_campaign_validation();
         campaign_rest_uses_the_native_record_and_status();

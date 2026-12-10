@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <array>
+#include <limits>
 #include <optional>
 #include <stdexcept>
 
@@ -572,11 +573,11 @@ void share_credits(std::span<TeamMember> team, CreditPool &pool)
         return;
     }
 
-    const std::uint32_t share = pool.credits / sharers;
+    const auto share = static_cast<std::uint16_t>(pool.credits / sharers);
     std::uint32_t remainder = pool.credits % sharers;
     for (auto &member : team)
     {
-        if (!pools_credits(member.character))
+        if (member.character.npc >= 0x80)
         {
             continue;
         }
@@ -593,7 +594,8 @@ void share_credits(std::span<TeamMember> team, CreditPool &pool)
 
 void take_credits(Creature &character, CreditPool &pool, std::uint32_t amount) noexcept
 {
-    const auto taken = std::min(amount, pool.credits);
+    const auto room = std::numeric_limits<std::uint32_t>::max() - character.credits;
+    const auto taken = std::min({amount, pool.credits, room});
     pool.credits -= taken;
     character.credits += taken;
 }
@@ -632,6 +634,22 @@ std::uint32_t shop_price(const Item &item, std::uint8_t multiplier) noexcept
     return scaled_shop_price(item.value, multiplier);
 }
 
+bool receive_item(std::vector<Item> &items, const Item &item)
+{
+    auto gear = items;
+    gear.push_back(item);
+    if (joinable(item))
+    {
+        join_item(gear, gear.size() - 1);
+    }
+    if (gear.size() > max_carried_items)
+    {
+        return false;
+    }
+    items = std::move(gear);
+    return true;
+}
+
 PurchaseResult buy_item(TeamMember &buyer, const Item &item, std::uint8_t multiplier,
                         CreditPool &pool)
 {
@@ -640,19 +658,10 @@ PurchaseResult buy_item(TeamMember &buyer, const Item &item, std::uint8_t multip
     {
         return PurchaseResult::not_enough_money;
     }
-
-    auto gear = buyer.items;
-    gear.push_back(item);
-    if (joinable(item))
-    {
-        join_item(gear, gear.size() - 1);
-    }
-    if (gear.size() > max_carried_items)
+    if (!receive_item(buyer.items, item))
     {
         return PurchaseResult::overloaded;
     }
-
-    buyer.items = std::move(gear);
     pay(buyer.character, pool, price);
     return PurchaseResult::bought;
 }
