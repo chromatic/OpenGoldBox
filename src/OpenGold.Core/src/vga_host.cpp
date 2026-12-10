@@ -677,6 +677,16 @@ Image VgaHost::treasures_overland_view(const TourHost &tour) const
     return view;
 }
 
+bool RolfTourSession::read_scroll_outside_combat(MemberId reader, std::uint64_t item,
+                                                 MemberId patient, std::string_view action)
+{
+    if (!campaign_ || magic_barred())
+        throw std::runtime_error("No one can cast spells in this area");
+    const bool underwater =
+        game() == GoldBoxGame::dark_queen_of_krynn && machine_.variable(EclAddress{0x003C});
+    return campaign_->read_scroll(reader, item, patient, action, underwater);
+}
+
 bool RolfTourSession::cast_outside_combat(MemberId caster, MemberId patient,
                                           const std::string &action)
 {

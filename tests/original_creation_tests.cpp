@@ -11,6 +11,7 @@
 #include "opengold/original_combat.h"
 #include "opengold/original.h"
 #include "opengold/original_content.h"
+#include "opengold/ua_session.h"
 #include "opengold/original_saved_characters.h"
 #include "opengold/original_spells.h"
 #include "opengold/ecl_party_host.h"
@@ -5529,6 +5530,134 @@ por::Equipment cleric_scroll(const std::vector<por::ItemTemplate> &types,
 // spell leaves the scroll, which goes with its last. Detect Magic, Friends
 // and Find Traps leave the campaign their effects, Spiritual Hammer its
 // hammer.
+void original_inventory_scrolls_use_each_games_table()
+{
+    for (const auto game : gold_box_games)
+    {
+        if (is_buck_rogers(game))
+            continue;
+        const auto folder = test::installed_game_folder(game);
+        if (folder.empty())
+            continue;
+        auto content = game == GoldBoxGame::unlimited_adventures
+                           ? ua::load_design_content(ua::DesignFiles(folder, {}))
+                           : load_original_content(folder, game);
+        const auto types = content.item_types;
+        const auto scroll_template =
+            std::ranges::find(types, 12, &por::ItemTemplate::worn_location);
+        const auto type = static_cast<std::uint8_t>(
+            scroll_template == types.end() ? 40 : scroll_template - types.begin());
+        check(type < types.size() &&
+                  original::original_scroll_type(game, type, types[type].worn_location),
+              "The installed game supplies a readable scroll template");
+        auto item = original_item(types, type, 5);
+        item.stored.raw[0] = 1;
+        item.stored.raw[60] = static_cast<std::uint8_t>(original::native_spell(3, game));
+        item.stored.raw[61] = static_cast<std::uint8_t>(original::native_spell(1, game));
+        item.stored = *por::decode_items(item.stored.raw)->begin();
+        const std::shared_ptr<const rules::CharacterRules> creation =
+            original::character_rules(original::default_aging, game);
+        CampaignParty party(original::rules_module(std::move(content)), creation);
+        const auto race = krynn_game(game) ? "krynn_human" : "human";
+        const auto reader = member_with(party, creation, "cleric", "Tobin", race);
+        const auto subject = member_with(party, creation, "fighter", "Gareth", race);
+        auto injured = party.checkpoint();
+        std::ranges::find(injured.roster, subject, &PartyMember::id)->vitals.hit_points = 1;
+        party.restore(std::move(injured));
+        const auto id = carried(party, reader, item);
+        check(party.scroll_actions(reader, id).empty(), "A packed scroll cannot be used");
+        party.equip(reader, id, rules::EquipmentOperation::equip);
+        auto actions = party.scroll_actions(reader, id);
+        const auto cure =
+            std::ranges::find(actions, "0:cast:cleric:cure_light_wounds", &rules::CampAction::id);
+        check(cure != actions.end() && !cure->whole_party,
+              "Ready scroll offers its single-member cure in game " +
+                  std::to_string(static_cast<int>(game)));
+        check(throws(
+                  [&]
+                  {
+                      party.read_scroll(reader, id, subject, "2:cast:magic_user:fireball");
+                  }) &&
+                  party.member(reader).item_sources.at(id).stored.effect_codes ==
+                      item.stored.effect_codes,
+              "A rejected selection leaves every entry available");
+        check(party.read_scroll(reader, id, subject, cure->id) &&
+                  party.member(subject).vitals.hit_points > 1,
+              "Native inventory reads a cure on the wounded member");
+        const DesignSave design{"SCROLL.DSN", {}};
+        const auto saved =
+            encode_campaign(party, nullptr, "native-scroll", game,
+                            game == GoldBoxGame::unlimited_adventures ? &design : nullptr);
+        party.restore(
+            decode_campaign(saved, *creation, party.rule_module(), "native-scroll", nullptr).party);
+        actions = party.scroll_actions(reader, id);
+        check(actions.size() == 1 && actions.front().id == "1:cast:cleric:bless" &&
+                  actions.front().whole_party &&
+                  party.member(reader).item_sources.at(id).stored.effect_codes[0] == 0,
+              "The original item ID survives reload with just its remaining party spell");
+        check(party.member(reader).character.inventory().find(id)->get().quantity == 1 &&
+                  party.read_scroll(reader, id, reader, actions.front().id) &&
+                  !party.member(reader).character.inventory().find(id),
+              "Reading the final spell removes the scroll in game " +
+                  std::to_string(static_cast<int>(game)));
+
+        if (game == GoldBoxGame::pool_of_radiance)
+            continue;
+        CharacterCreator creator(creation, 30);
+        creator.select(CreationField::race, race);
+        creator.select(CreationField::character_class, "magic_user");
+        creator.name("Mira");
+        test::walk_original_creation(creator);
+        const auto mage = party.add_pc(creator.create_character());
+        const auto native_scroll = [&](std::array<int, 3> spells, bool identified)
+        {
+            const auto slot = std::ranges::find(types, 11, &por::ItemTemplate::worn_location);
+            const auto arcane_type =
+                slot == types.end() ? 39U : static_cast<unsigned>(slot - types.begin());
+            auto arcane = original_item(types, static_cast<std::uint8_t>(arcane_type), 5);
+            arcane.stored.raw[53] = (krynn_game(game) ? 0x30 : 0) | (identified ? 0 : 1);
+            for (std::size_t n = 0; n < spells.size(); ++n)
+                arcane.stored.raw[60 + n] = spells[n] ? original::native_spell(spells[n], game) : 0;
+            arcane.stored = por::decode_items(arcane.stored.raw)->front();
+            return arcane;
+        };
+        const auto arcane = native_scroll({14, 47, 14}, false);
+        const auto scroll = carried(party, mage, arcane);
+        party.equip(mage, scroll, rules::EquipmentOperation::equip);
+        check(party.scroll_actions(mage, scroll).empty(),
+              "Unidentified arcane scroll requires Read Magic");
+        auto state = party.checkpoint();
+        auto &caster = *std::ranges::find(state.roster, mage, &PartyMember::id);
+        original::change_conditions(caster.character.sheet(), caster.vitals,
+                                    [](auto &effects)
+                                    {
+                                        effects.push_back({16, 10, 1, false});
+                                    });
+        party.restore(std::move(state));
+        const auto readable = party.scroll_actions(mage, scroll);
+        check(readable.size() == 2 && readable.front().id.ends_with(":friends"),
+              "Read Magic enables Friends and excludes Fireball");
+        check(party.read_scroll(mage, scroll, mage, readable.front().id) &&
+                  party.member(mage).item_sources.at(scroll).stored.hidden_name_words ==
+                      (krynn_game(game) ? 0x30 : 0),
+              "Reading identifies the remaining scroll and consumes one entry");
+        if (game == GoldBoxGame::dark_queen_of_krynn)
+        {
+            const auto flames = carried(party, mage, native_scroll({185, 185, 0}, true));
+            party.equip(mage, flames, rules::EquipmentOperation::equip);
+            auto options = party.scroll_actions(mage, flames);
+            check(options.size() == 4 &&
+                      !party.read_scroll(mage, flames, mage, options.front().id, true),
+                  "Underwater hot flames use the first entry without a shield");
+            options = party.scroll_actions(mage, flames);
+            check(options.size() == 2 &&
+                      party.read_scroll(mage, flames, mage, options.back().id, true) &&
+                      carries(party.member(mage).character.sheet(), party.member(mage).vitals, 254),
+                  "The remaining cold flame entry works underwater");
+        }
+    }
+}
+
 void pool_scrolls_are_read_in_camp()
 {
     const auto types = scroll_types();
@@ -5715,6 +5844,7 @@ int main()
         find_traps_follows_its_caster();
         prayer_targets_and_secret_memory();
         pool_scrolls_are_read_in_camp();
+        original_inventory_scrolls_use_each_games_table();
         pool_restoration_scroll_gives_a_level_back();
         ages_change_after_creation();
         items_are_readied_mid_fight();

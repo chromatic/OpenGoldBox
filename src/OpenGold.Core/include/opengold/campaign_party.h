@@ -741,7 +741,8 @@ class CampaignParty
     // party ignores; the spell leaves the scroll, and a scroll with none left
     // is gone. False when the reading failed (Use Magic Device's Arcana check)
     // and the spell was lost to no effect. Atomic: on a throw nothing changes.
-    bool read_scroll(MemberId reader, std::uint64_t item, MemberId target, std::string_view action);
+    bool read_scroll(MemberId reader, std::uint64_t item, MemberId target, std::string_view action,
+                     bool underwater = false);
     // A spell on a scroll the member can copy into its spellbook now: its place
     // on the scroll and its level.
     using ScrollCopy = rules::ScrollCopy;
@@ -956,8 +957,8 @@ class CampaignParty
     PartyMember &edit(MemberId id);
     void join(MemberId id, bool npc);
     void take_revival_changes(PartyMember &raised, rules::Revival by) const;
-    void read_original_scroll(MemberId user, std::uint64_t item, MemberId target,
-                              const rules::CampAction &chosen);
+    bool read_original_scroll(MemberId user, std::uint64_t item, MemberId target,
+                              const rules::CampAction &chosen, bool underwater);
 };
 
 // The item's key as the rules see it: ":unidentified" is added while its magic

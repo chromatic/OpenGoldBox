@@ -61,8 +61,7 @@ void keep_scroll_spells(PartyMember &member, std::uint64_t id, unsigned kept)
 }
 
 // Whether the member's item is an original scroll under the original rules:
-// a record keyed as its own, of an equip slot of 11 to 13 (magic.pas,
-// ItemReadable).
+// a native record in the slots or item types accepted by that title.
 bool original_scroll(const PartyMember &member, std::uint64_t id)
 {
     const auto item = member.character.inventory().find(id);
@@ -73,7 +72,8 @@ bool original_scroll(const PartyMember &member, std::uint64_t id)
         return false;
     }
     const int slot = source->second.base.worn_location;
-    return slot > 10 && slot < 14;
+    return original::original_scroll_type(original::game_of(member.character.sheet().identity),
+                                          source->second.stored.type, slot);
 }
 
 // Erases the spells read or scribed from an original scroll, keeping the
@@ -521,7 +521,9 @@ bool identify_item(PartyMember &member, std::uint64_t item)
         throw std::runtime_error("Unknown item");
     }
     const auto source = member.item_sources.find(item);
-    if (source == member.item_sources.end() || source->second.identified())
+    if (source == member.item_sources.end() ||
+        (source->second.identified() &&
+         !(original_scroll(member, item) && (source->second.stored.hidden_name_words & 7))))
     {
         return false;
     }
@@ -4241,7 +4243,7 @@ void keep_spell_outcome(PartyState &state, PartyMember &caster,
 } // namespace
 
 bool CampaignParty::read_scroll(MemberId user, std::uint64_t item, MemberId target,
-                                std::string_view action)
+                                std::string_view action, bool underwater)
 {
     editable();
     outside_combat();
@@ -4264,8 +4266,7 @@ bool CampaignParty::read_scroll(MemberId user, std::uint64_t item, MemberId targ
     }
     if (original_scroll(member(user), item))
     {
-        read_original_scroll(user, item, target, *chosen);
-        return true;
+        return read_original_scroll(user, item, target, *chosen, underwater);
     }
     const auto *resources = rules_->rest_resources();
     if (!resources)
@@ -4311,12 +4312,15 @@ bool CampaignParty::read_scroll(MemberId user, std::uint64_t item, MemberId targ
 // An original scroll's spell read outside a fight (viewchar.pas, UseItem):
 // cast as the camp casts it, at the sixth level, and gone from the scroll,
 // which goes with its last (magic.pas, RemoveSpellFromScroll).
-void CampaignParty::read_original_scroll(MemberId user, std::uint64_t item, MemberId target,
-                                         const rules::CampAction &chosen)
+bool CampaignParty::read_original_scroll(MemberId user, std::uint64_t item, MemberId target,
+                                         const rules::CampAction &chosen, bool underwater)
 {
     auto next = state_;
     auto &reader = member_in(next, user);
+    // AddScrollSpells identifies a readable scroll before selecting its entry.
+    identify_item(reader, item);
     const auto key = rules_definition(reader, reader.character.inventory().find(item)->get());
+    bool cast;
     if (chosen.whole_party)
     {
         std::vector<rules::CampTarget> party;
@@ -4328,16 +4332,16 @@ void CampaignParty::read_original_scroll(MemberId user, std::uint64_t item, Memb
                 party.push_back({m.character.sheet(), m.vitals, !m.npc_source.empty()});
             }
         }
-        rules_->use_original_party_scroll(reader.character.sheet(), reader.vitals, party, key,
-                                          chosen.id, next.random_state);
+        cast = rules_->use_original_party_scroll(reader.character.sheet(), reader.vitals, party,
+                                                 key, chosen.id, next.random_state);
     }
     else
     {
         auto &patient = member_in(next, target);
         const bool was_dead = patient.vitals.dead;
-        rules_->use_original_scroll(reader.character.sheet(), reader.vitals,
-                                    spell_target_as_worn(patient), patient.vitals, key, chosen.id,
-                                    next.random_state);
+        cast = rules_->use_original_scroll(reader.character.sheet(), reader.vitals,
+                                           spell_target_as_worn(patient), patient.vitals, key,
+                                           chosen.id, next.random_state, underwater);
         if (was_dead && !patient.vitals.dead)
         {
             take_revival_changes(patient, rules::Revival::spell);
@@ -4345,8 +4349,11 @@ void CampaignParty::read_original_scroll(MemberId user, std::uint64_t item, Memb
         keep_lasting_changes(*rules_, patient);
         remove_ended_items(*rules_, patient);
     }
-    keep_spell_outcome(next, reader,
-                       rules_->camp_spell_outcome(reader.character.sheet(), chosen.id), *rules_);
+    if (cast)
+        keep_spell_outcome(
+            next, reader,
+            rules_->camp_spell_outcome(reader.character.sheet(), chosen.id, reader.vitals),
+            *rules_);
     // The action's id begins with the spell's place on the scroll.
     const auto &codes = reader.item_sources.at(item).stored.effect_codes;
     unsigned kept = 0;
@@ -4357,6 +4364,7 @@ void CampaignParty::read_original_scroll(MemberId user, std::uint64_t item, Memb
     }
     keep_original_scroll_spells(reader, item, kept);
     state_ = std::move(next);
+    return cast;
 }
 
 std::vector<CampaignParty::ScrollCopy> CampaignParty::copyable_spells(MemberId id,

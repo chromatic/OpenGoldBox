@@ -931,9 +931,9 @@ std::vector<UsableItem> usable_items(std::span<const CarriedItem> carried, GoldB
         usable.ordinal = static_cast<int>(n);
         usable.readied = c.item.readied();
         usable.slot = c.type.worn_location;
-        usable.identified = c.item.hidden_name_words == 0;
+        usable.identified = (c.item.hidden_name_words & 7) == 0;
         usable.quantity = c.item.stack_size;
-        if (usable.slot > 10 && usable.slot < 14)
+        if (original_scroll_type(game, c.item.type, usable.slot))
         {
             usable.scroll = true;
             for (std::size_t s = 0; s < bytes.size(); ++s)
@@ -2144,6 +2144,28 @@ HammerMaking hammer_making(GoldBoxGame game) noexcept
         return {6, 121, 0x89, false, true};
     }
     return {6, 121, 0x80, false, true};
+}
+
+bool original_scroll_type(GoldBoxGame game, unsigned type, unsigned slot) noexcept
+{
+    switch (game)
+    {
+    case GoldBoxGame::pool_of_radiance:
+    case GoldBoxGame::curse_of_the_azure_bonds:
+    case GoldBoxGame::gateway_to_the_savage_frontier:
+        return slot >= 11 && slot <= 13;
+    case GoldBoxGame::secret_of_the_silver_blades:
+    case GoldBoxGame::dark_queen_of_krynn:
+    case GoldBoxGame::unlimited_adventures:
+        return type == 39 || type == 40 || type == 73;
+    case GoldBoxGame::champions_of_krynn:
+    case GoldBoxGame::death_knights_of_krynn:
+    case GoldBoxGame::pools_of_darkness:
+    case GoldBoxGame::treasures_of_the_savage_frontier:
+        return type == 39 || type == 40;
+    default:
+        return false;
+    }
 }
 
 bool is_spiritual_hammer(const por::ItemRecord &item, GoldBoxGame game) noexcept

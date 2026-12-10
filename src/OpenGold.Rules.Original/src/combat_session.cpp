@@ -3164,19 +3164,12 @@ void Session::age_the_hasted()
 
 namespace
 {
-// An item that holds spells to read: its type sits in slots 11 to 13
-// (magic.pas, ItemReadable).
-bool readable_item(const CarriedItem &c)
-{
-    return c.type.worn_location > 10 && c.type.worn_location < 14;
-}
-
 // What the inventory counts of an item: a scroll the bits of its spells left,
 // a charged item its charges, a stack its size, anything else one.
-int held_count(const CarriedItem &c)
+int held_count(const CarriedItem &c, GoldBoxGame game)
 {
     const auto &bytes = c.item.effect_codes;
-    if (readable_item(c))
+    if (original_scroll_type(game, c.item.type, c.type.worn_location))
     {
         int bits = 0;
         for (std::size_t at = 0; at < bytes.size(); ++at)
@@ -7889,7 +7882,7 @@ rules::Snapshot Session::snapshot() const
                 {
                     continue;
                 }
-                const int left = item.gone ? 0 : held_count(item.carried);
+                const int left = item.gone ? 0 : held_count(item.carried, game_of(identity_));
                 if (left != item.start_count)
                 {
                     view.item_uses_left.emplace_back(item.inventory_id,
@@ -8520,14 +8513,14 @@ void take_gear(Fighter &f, const rules::Participant &p, const Content &content)
         // A hammer an earlier fight conjured goes as its spell does.
         h.conjured = is_spiritual_hammer(*item, content.game);
         const auto count = static_cast<int>(carried.quantity);
-        if (count > 1 && held_count(h.carried) != count)
+        if (count > 1 && held_count(h.carried, content.game) != count)
         {
             h.carried.item.stack_size = static_cast<std::uint8_t>(count);
             h.carried.item.raw[57] = h.carried.item.stack_size;
         }
         set_readied(h, carried.equipment_index >= 0);
         h.readied_order = carried.equipment_index;
-        h.start_count = held_count(h.carried);
+        h.start_count = held_count(h.carried, content.game);
         held.push_back(std::move(h));
     }
     std::vector<int> order;
@@ -8551,7 +8544,7 @@ void take_gear(Fighter &f, const rules::Participant &p, const Content &content)
 
 // What a monster readies from: its record and all it carries, as its
 // numbers were worked out from them.
-void take_monster_gear(Fighter &f, const MonsterGear &gear)
+void take_monster_gear(Fighter &f, const MonsterGear &gear, GoldBoxGame game)
 {
     f.record = gear.record;
     f.weighs_unreadied = true;
@@ -8559,7 +8552,7 @@ void take_monster_gear(Fighter &f, const MonsterGear &gear)
     {
         Held h{gear.carried[at]};
         h.readied_order = h.carried.item.readied() ? static_cast<int>(at) : -1;
-        h.start_count = held_count(h.carried);
+        h.start_count = held_count(h.carried, game);
         f.held.push_back(std::move(h));
         f.worked_from.push_back(static_cast<int>(at));
     }
@@ -8678,7 +8671,7 @@ std::unique_ptr<rules::CombatSession> create_session(rules::Identity identity,
             }
             if (const auto gear = content.gear.find(p.definition); gear != content.gear.end())
             {
-                take_monster_gear(f, gear->second);
+                take_monster_gear(f, gear->second, content.game);
             }
         }
         else
