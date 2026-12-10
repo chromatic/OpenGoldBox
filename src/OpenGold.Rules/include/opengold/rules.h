@@ -824,10 +824,9 @@ struct Encounter
     // Treasures' romance, while a script has paired a member and an NPC: the
     // two love each other in the fight (Snapshot::romance).
     std::optional<Romance> romance;
-    // Pools of Darkness: how often each member may try to turn undead, one
-    // try for each LOAD MONSTER that brought undead into the fight, and what
-    // its area's script takes off the turning column (its cell Fh). The
-    // earlier games turn once a fight.
+    // Pools of Darkness and the Krynn games grant each member one attempt per
+    // undead LOAD MONSTER. Death Knights, Dark Queen and Pools also carry a
+    // penalty to the turning column from the area's script.
     int turning_tries{1};
     int turning_penalty{};
     // Campaign clock at the encounter's start. Rules decide how combat time

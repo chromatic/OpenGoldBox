@@ -1532,6 +1532,14 @@ bool EncounterHost::fight(TourHost &tour, const EclRequest &request)
         // Treasures' romance, once a script has paired a member and an
         // NPC (romance.pas, TagRelationshipPair, as each fight starts).
         encounter_->romance = tour.treasures_romance();
+        if (tour.game() == GoldBoxGame::champions_of_krynn ||
+            tour.game() == GoldBoxGame::death_knights_of_krynn)
+        {
+            encounter_->turning_tries = static_cast<int>(staged_undead_loads_);
+            if (tour.game() == GoldBoxGame::death_knights_of_krynn)
+                encounter_->turning_penalty =
+                    static_cast<int>(tour.script_machine().variable(EclAddress{0x4CFF}) & 0xFF);
+        }
         // Pools of Darkness's turning: a try for each LOAD MONSTER of
         // undead, and the penalty its scripts set in cell Fh
         // (turnUndeadPenalty), as CombatTurnUndead reads them.

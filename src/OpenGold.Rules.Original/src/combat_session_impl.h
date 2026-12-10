@@ -569,6 +569,9 @@ int caster_level(const Fighter &caster, const Spell &spell, GoldBoxGame game);
 int spell_range(const Spell &spell, int level);
 int doubled_distance(Cell a, Cell b);
 [[nodiscard]] bool can_target(const Fighter &attacker, const Fighter &target);
+[[nodiscard]] std::vector<EntityId> krynn_target_order(const rules::Battlefield &board,
+                                                       std::span<const Fighter> fighters,
+                                                       const Fighter &actor, int range, bool sight);
 [[nodiscard]] bool acquire_combat_target(const rules::Battlefield &board,
                                          std::span<const Fighter> fighters, Fighter &actor,
                                          int range, bool relaxed, bool force_new, GoldBoxGame game,
@@ -1130,7 +1133,7 @@ class Session final : public rules::CombatSession
     bool turn_on_nearest(Fighter &f);
     void turn_undead(Fighter &cleric);
     void treasures_turn_undead(Fighter &turner);
-    [[nodiscard]] bool may_turn(const Fighter &f) const;
+    [[nodiscard]] bool may_turn(const Fighter &f, bool computer = false) const;
     [[nodiscard]] Fighter *strongest_undead(const Fighter &turner, int highest_level);
     void darkness_turn_undead(Fighter &cleric);
     void begin_cast(Fighter &caster, int spell_number);

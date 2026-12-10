@@ -5362,7 +5362,7 @@ void Session::turn_undead(Fighter &cleric)
         treasures_turn_undead(cleric);
         return;
     }
-    if (darkness() || game_of(identity_) == GoldBoxGame::dark_queen_of_krynn)
+    if (darkness() || champions())
     {
         darkness_turn_undead(cleric);
         return;
@@ -5430,6 +5430,41 @@ void Session::turn_undead(Fighter &cleric)
     end_actions(cleric);
 }
 
+namespace
+{
+// Champions' gdconsts.pas indexes the actual turning level, with no level brackets.
+constexpr std::array<std::array<int, 13>, 12> champions_turning_table{
+    {{10, 7, 4, 1, 1, 0, 0, -1, -1, -1, -1, -1, -1},
+     {13, 10, 7, 1, 1, 0, 0, 0, -1, -1, -1, -1, -1},
+     {16, 13, 10, 4, 1, 1, 0, 0, 0, 0, 0, 0, 0},
+     {19, 16, 13, 7, 4, 1, 1, 0, 0, 0, 0, 0, 0},
+     {20, 19, 16, 10, 7, 4, 1, 1, 0, 0, 0, 0, 0},
+     {99, 20, 19, 13, 10, 7, 4, 1, 1, 1, 1, 1, 1},
+     {99, 99, 20, 16, 13, 10, 7, 4, 1, 1, 1, 1, 1},
+     {99, 99, 99, 20, 16, 13, 10, 7, 4, 4, 4, 4, 4},
+     {99, 99, 99, 99, 20, 16, 13, 10, 7, 7, 7, 7, 7},
+     {99, 99, 99, 99, 99, 20, 16, 13, 10, 10, 10, 10, 10},
+     {99, 99, 99, 99, 99, 99, 20, 16, 13, 10, 10, 10, 10},
+     {99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99}}};
+
+int champions_cleric_level(const Fighter &f)
+{
+    const auto &levels = f.numbers.class_levels;
+    const int cleric = levels[static_cast<std::size_t>(ClassSlot::cleric)];
+    constexpr int native_human = 6;
+    if (!f.record || f.record->race != native_human)
+        return cleric;
+    const auto current = std::ranges::find_if(levels,
+                                              [](int level)
+                                              {
+                                                  return level > 0;
+                                              });
+    return cleric + (current != levels.end() && *current > f.record->level_at_class_change
+                         ? f.record->levels_before_class_change.cleric
+                         : 0);
+}
+} // namespace
+
 // Pools of Darkness's turning (cbtacts.pas, CombatTurnUndead and
 // FindTurnUndeadTarget): its column is the better of the cleric's level and
 // the paladin's less 2 (to 8, 9 to 13, 14 up), less the area's penalty
@@ -5442,39 +5477,59 @@ void Session::turn_undead(Fighter &cleric)
 // Destruction goes on to at least six. The turner's actions end.
 void Session::darkness_turn_undead(Fighter &cleric)
 {
-    ++cleric.turn_attempts;
+    // Older EGA checkpoints saved a spent attempt as a boolean.
+    cleric.turn_attempts =
+        std::max(cleric.turn_attempts, static_cast<int>(cleric.tried_turning)) + 1;
     log({"{name} turns undead.", {{"name", cleric.name}}});
-    const auto level = [&cleric](ClassSlot slot)
-    {
-        return cleric.numbers.class_levels[static_cast<std::size_t>(slot)];
-    };
-    const bool native = game_of(identity_) == GoldBoxGame::dark_queen_of_krynn;
-    const int deity_bonus = native && cleric.record && cleric.record->deity == 2 ? 2 : 0;
+    const bool ega_champions = game_of(identity_) == GoldBoxGame::champions_of_krynn;
+    const bool ega_krynn =
+        ega_champions || game_of(identity_) == GoldBoxGame::death_knights_of_krynn;
+    const auto &levels = cleric.numbers.class_levels;
+    const int cleric_level = levels[static_cast<std::size_t>(ClassSlot::cleric)];
+    const int paladin = levels[static_cast<std::size_t>(ClassSlot::paladin)];
+    const int deity_bonus = champions() && cleric.record && cleric.record->deity == 2 ? 2 : 0;
     const int best =
-        std::max(level(ClassSlot::cleric), level(ClassSlot::paladin) - 2) + deity_bonus;
+        (ega_champions ? champions_cleric_level(cleric) : std::max(cleric_level, paladin - 2)) +
+        deity_bonus;
     const int full_column = best <= 8 ? best : best <= 13 ? 9 : 10;
-    const int column = turning_penalty_ > full_column ? 0 : full_column - turning_penalty_;
+    const int column = ega_champions ? best : std::max(0, full_column - turning_penalty_);
+    std::optional<int> budget;
+    if (ega_champions)
+        budget = roll(12);
     const int natural = roll(20);
     int highest = static_cast<int>(turning_table.size());
-    std::optional<int> budget;
     int at_least = 6;
     bool any = false;
     while (!budget || *budget > 0)
     {
         Fighter *target = nullptr;
-        for (auto &f : fighters_)
+        if (ega_krynn)
         {
-            const int undead = f.numbers.undead_level;
-            if (f.side == cleric.side || !f.able() || f.turned || undead < 1 || undead > highest ||
-                !sees(board_, cleric, f))
+            for (const auto id : krynn_target_order(board_, fighters_, cleric, 255, true))
             {
-                continue;
+                auto *candidate = find(id);
+                const int rank = candidate->numbers.undead_level;
+                if (!candidate->turned && rank > 0 && rank <= highest &&
+                    (!target || rank > target->numbers.undead_level))
+                    target = candidate;
             }
-            if (!target || undead > target->numbers.undead_level ||
-                (undead == target->numbers.undead_level &&
-                 distance(cleric, f) < distance(cleric, *target)))
+        }
+        else
+        {
+            for (auto &f : fighters_)
             {
-                target = &f;
+                const int undead = f.numbers.undead_level;
+                if (f.side == cleric.side || !f.able() || f.turned || undead < 1 ||
+                    undead > highest || !sees(board_, cleric, f))
+                {
+                    continue;
+                }
+                if (!target || undead > target->numbers.undead_level ||
+                    (undead == target->numbers.undead_level &&
+                     distance(cleric, f) < distance(cleric, *target)))
+                {
+                    target = &f;
+                }
             }
         }
         if (!target)
@@ -5482,10 +5537,15 @@ void Session::darkness_turn_undead(Fighter &cleric)
             break;
         }
         highest = target->numbers.undead_level;
-        constexpr int never = 99;
-        const int need = column == 0 ? never
-                                     : turning_table[static_cast<std::size_t>(highest - 1)]
-                                                    [static_cast<std::size_t>(column - 1)];
+        int need = 99;
+        if (ega_champions)
+        {
+            if (highest <= static_cast<int>(champions_turning_table.size()) && column > 0 &&
+                column <= 13)
+                need = champions_turning_table[highest - 1][column - 1];
+        }
+        else if (column > 0)
+            need = turning_table[highest - 1][column - 1];
         if (!budget)
         {
             budget = need < 0 ? roll(6) + 6 : roll(12);
@@ -5530,9 +5590,29 @@ void Session::darkness_turn_undead(Fighter &cleric)
 // LOAD MONSTER's undeadCount). In Pools of Darkness a cleric or a paladin past
 // level 2, as often as the fight's LOAD MONSTERs brought undead
 // (turnUndeadLimit).
-bool Session::may_turn(const Fighter &f) const
+bool Session::may_turn(const Fighter &f, bool computer) const
 {
     const auto &levels = f.numbers.class_levels;
+    const auto game = game_of(identity_);
+    if (game == GoldBoxGame::champions_of_krynn || game == GoldBoxGame::death_knights_of_krynn)
+    {
+        if (std::max(f.turn_attempts, static_cast<int>(f.tried_turning)) >= turning_tries_ ||
+            std::ranges::none_of(fighters_,
+                                 [](const Fighter &other)
+                                 {
+                                     return other.numbers.undead_level > 0;
+                                 }))
+            return false;
+        const int cleric = levels[static_cast<std::size_t>(ClassSlot::cleric)];
+        if (game == GoldBoxGame::death_knights_of_krynn)
+            return cleric > 0 || levels[static_cast<std::size_t>(ClassSlot::paladin)] > 2;
+        // Champions' Quick compares the old cleric level directly with the threshold;
+        // the player's menu instead asks EarlierClassActive about the new class.
+        if (computer)
+            return cleric > 0 || (f.record && f.record->levels_before_class_change.cleric >
+                                                  f.record->level_at_class_change);
+        return champions_cleric_level(f) > 0;
+    }
     if (darkness() || game_of(identity_) == GoldBoxGame::dark_queen_of_krynn)
     {
         return (levels[static_cast<std::size_t>(ClassSlot::cleric)] > 0 ||
