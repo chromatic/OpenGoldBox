@@ -680,15 +680,17 @@ Image VgaHost::treasures_overland_view(const TourHost &tour) const
 bool RolfTourSession::read_scroll_outside_combat(MemberId reader, std::uint64_t item,
                                                  MemberId patient, std::string_view action)
 {
-    if (!campaign_ || magic_barred())
-        throw std::runtime_error("No one can cast spells in this area");
-    const bool underwater =
-        game() == GoldBoxGame::dark_queen_of_krynn && machine_.variable(EclAddress{0x003C});
-    return campaign_->read_scroll(reader, item, patient, action, underwater);
+    return apply_camp_spell(reader, patient, std::string(action), item);
 }
 
 bool RolfTourSession::cast_outside_combat(MemberId caster, MemberId patient,
-                                          const std::string &action)
+                                         const std::string &action)
+{
+    return apply_camp_spell(caster, patient, action, std::nullopt);
+}
+
+bool RolfTourSession::apply_camp_spell(MemberId caster, MemberId patient, const std::string &action,
+                                      std::optional<std::uint64_t> scroll)
 {
     log_player("member " + std::to_string(caster) + " casts " + action);
     if (!campaign_ || campaign_->in_combat())
@@ -701,8 +703,9 @@ bool RolfTourSession::cast_outside_combat(MemberId caster, MemberId patient,
     }
     constexpr std::string_view hot = "cast:magic_user:fire_shield:hot";
     constexpr std::string_view cold = "cast:magic_user:fire_shield:cold";
-    if (game() == GoldBoxGame::dark_queen_of_krynn && action == hot &&
-        machine_.variable(EclAddress{0x003C}) != 0)
+    const bool underwater =
+        game() == GoldBoxGame::dark_queen_of_krynn && machine_.variable(EclAddress{0x003C}) != 0;
+    if (!scroll && action == hot && underwater)
     {
         const auto actions = campaign_->camp_actions(caster);
         if (std::ranges::find(actions, hot, &rules::CampAction::id) == actions.end() ||
@@ -719,7 +722,15 @@ bool RolfTourSession::cast_outside_combat(MemberId caster, MemberId patient,
     const bool was_animated =
         selected && game() == GoldBoxGame::pool_of_radiance &&
         campaign_->member(selected).vitals.description == original::animated_description;
-    campaign_->use_camp_action(caster, patient, action);
+    if (scroll)
+    {
+        if (!campaign_->read_scroll(caster, *scroll, patient, action, underwater))
+            return false;
+    }
+    else
+    {
+        campaign_->use_camp_action(caster, patient, action);
+    }
     // A journey/camp menu can retain a loaded character record. Keep its HP
     // current after the player's spell, so the next LOAD cannot undo healing.
     if (selected && machine_.pending_request() &&
@@ -747,7 +758,14 @@ bool RolfTourSession::cast_outside_combat(MemberId caster, MemberId patient,
     constexpr EclAddress last_spell{0x4B};
     constexpr std::uint16_t awaiting_spell = 0xFF;
     constexpr std::string_view cast_prefix = "cast:";
-    const auto name = std::string_view(action);
+    auto name = std::string_view(action);
+    if (scroll)
+    {
+        const auto start = name.find(cast_prefix);
+        if (start == std::string_view::npos)
+            return true;
+        name.remove_prefix(start);
+    }
     const auto canonical = opengold::original::spell_number(
         name == hot || name == cold     ? "magic_user:fire_shield"
         : name.starts_with(cast_prefix) ? name.substr(cast_prefix.size())
