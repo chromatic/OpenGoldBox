@@ -7400,7 +7400,7 @@ bool Session::check_morale(Fighter &f)
     {
         return false;
     }
-    if (highest_enemy_movement(f) <= movement_of(f))
+    if (highest_enemy_movement(f) <= movement_of(f) && (!gateway() || f.numbers.intelligence >= 3))
     {
         f.fleeing = true;
         log({"{name} flees in panic.", {{"name", f.name}}});
