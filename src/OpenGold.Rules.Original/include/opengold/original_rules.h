@@ -253,6 +253,7 @@ struct RolledCharacter
     // Curse's character starts trained up to its starting experience: the
     // Hit Die of each class (classes_of order) at each level from 2 to the
     // highest that experience reaches (starting_reach), rolled at creation.
+    // A zero in a UA design marks a fixed gain for which no die was rolled.
     std::vector<int> training_hit_dice;
 };
 
@@ -445,9 +446,10 @@ enum class ThiefSkillItem
 // of all the profession's classes, divided among them, at least 1. From
 // Secret on, the bonus is only the trained classes' (at these levels after
 // training), none past a class's Hit Dice, divided apart from the roll.
+// Old UA histories replay the Constitution awards already on their sheets.
 [[nodiscard]] int training_hit_points(Profession profession, int rolled, int constitution,
                                       GoldBoxGame game, const ClassLevels &trained_levels,
-                                      std::span<const ClassSlot> trained);
+                                      std::span<const ClassSlot> trained, bool legacy_ua = false);
 // What training adds to the Hit Points rolled: the roll divided among the
 // classes, at least 1 (chargen.pas, TrainingMenu).
 [[nodiscard]] int training_rolled_hit_points(Profession profession, int rolled);

@@ -1854,6 +1854,11 @@ void OriginalModule::roll_advancement(const CharacterSheet &sheet, unsigned expe
         training.classes |= 1U << static_cast<unsigned>(slot);
         ++level_in(after, slot);
     }
+    if (game_of(sheet.identity) == GoldBoxGame::unlimited_adventures)
+    {
+        // Older saved training choices replay their original Constitution award.
+        choice.training["ua_hit_dice"] = {"dos"};
+    }
     training.rolled = roll_training_hit_dice(after, trained, game_of(sheet.identity), random_state);
     choice.rules_data = encode_training(training);
 }
@@ -2183,11 +2188,12 @@ void OriginalModule::take_advancement(CharacterSheet &sheet, VitalState &state,
     // level it had at the change (chargen.pas, TrainingMenu).
     const bool gains_hit_points =
         *std::ranges::max_element(levels) > next.original->level_at_class_change;
-    const int gain = gains_hit_points
-                         ? training_hit_points(static_cast<Profession>(numbers.profession),
-                                               training.rolled, next.scores[Ability::constitution],
-                                               game_of(next.identity), levels, trained)
-                         : 0;
+    const int gain =
+        gains_hit_points
+            ? training_hit_points(static_cast<Profession>(numbers.profession), training.rolled,
+                                  next.scores[Ability::constitution], game_of(next.identity),
+                                  levels, trained, !choice.training.contains("ua_hit_dice"))
+            : 0;
     next.hit_points += gain;
     next.original->rolled_hit_points +=
         gains_hit_points ? training_rolled_hit_points(static_cast<Profession>(numbers.profession),

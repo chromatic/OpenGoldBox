@@ -189,6 +189,66 @@ void a_fighter_trains_and_keeps_the_level()
           "Training takes one level and keeps just short of the next but one");
 }
 
+// A design may start its party above the last Hit Die. The save keeps its
+// creation dice and awarded levels, including those an earlier build awarded.
+void ua_fixed_hit_points_survive_replay()
+{
+    const auto ua = GoldBoxGame::unlimited_adventures;
+    original::Content content;
+    content.game = ua;
+    std::shared_ptr<const rules::CharacterRules> creation =
+        original::design_character_rules(original::Aging::off, {500001, 1000});
+    CampaignParty party(original::rules_module(content), creation);
+    auto draft = made_fighter(creation).creation_data();
+    rules::AbilityArray<int> abilities{15, 15, 15, 15, 15, 15};
+    abilities[rules::Ability::constitution] = 18;
+    creation->set_rolled_scores(draft, abilities);
+    check(draft.rules_data.ends_with(" 0"), "UA creation generates no die for fighter level ten");
+    const auto current = party.add_pc(Character(*creation, draft, {}));
+    // Old UA files stored an unused d10 for this fixed level and awarded +4 Constitution.
+    draft.name = "Veteran";
+    draft.rules_data.back() = '6';
+    const auto prior = party.add_pc(Character(*creation, draft, {}));
+    const auto hp = party.member(current).character.sheet().hit_points;
+    check(party.member(current).character.sheet().level == 10 &&
+              party.member(prior).character.sheet().hit_points == hp + 4,
+          "Fixed HP at creation distinguishes new characters and historical creations");
+    const DesignSave design{"HP.DSN", {}};
+    const auto reload = [&]
+    {
+        const auto saved = encode_campaign(party, nullptr, "ua-hp", ua, &design);
+        auto loaded = decode_campaign(saved, *creation, party.rule_module(), "ua-hp", nullptr);
+        party.restore(std::move(loaded.party));
+    };
+    // Rebuild a saved training awarded under the former rule to this veteran.
+    auto state = party.checkpoint();
+    state.roster.front().vitals.hit_points -= 5;
+    auto &veteran = state.roster.back();
+    rules::AdvancementChoice historical;
+    historical.rules_data = "1 4 3";
+    check(veteran.character.advance(party.rule_module(), veteran.vitals, historical),
+          "An original UA training history replays");
+    party.restore(std::move(state));
+    reload();
+    check(party.hit_point_maximum(prior) == hp + 4 + 7 &&
+              party.member(prior).vitals.hit_points == hp + 4 + 7,
+          "Old creation and hall gains still load at their original full health");
+    party.award_experience(2000000, "ua:fixed-hp");
+    party.add_coins(Coin::platinum, 1000);
+    party.train_at_hall_level(current, TrainingHall::fighters, {});
+    reload();
+    check(party.member(current).character.sheet().level == 11 &&
+              party.hit_point_maximum(current) == hp + 3 &&
+              party.member(current).vitals.hit_points == hp + 3 - 5,
+          "Training after loading grants three HP once and preserves the fighter's five wounds");
+    party.award_experience(2000000, "ua:veteran-fixed-hp");
+    party.train_at_hall_level(prior, TrainingHall::fighters, {});
+    reload();
+    check(party.member(prior).character.sheet().level == 12 &&
+              party.hit_point_maximum(prior) == hp + 4 + 7 + 3,
+          "An old veteran's first new training grants the DOS fixed amount");
+}
+
 // Curse's change of class for a human (classcal.pas, ChangeClass and
 // EarlierClassActive): a fighter of 18 in every score may become a cleric,
 // not a fighter again; it is then a level 1 cleric with no experience, its
@@ -4258,6 +4318,7 @@ int main()
     {
         the_original_pages_in_their_order();
         a_fighter_trains_and_keeps_the_level();
+        ua_fixed_hit_points_survive_replay();
         curse_humans_change_class();
         characters_ready_original_gear();
         a_dual_class_keeps_its_earlier_levels();
