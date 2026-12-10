@@ -2,10 +2,17 @@
 #define OPENGOLD_DARK_QUEEN_RULES_H
 
 #include "death_knights_rules.h"
+#include "opengold/pool_radiance.h"
 
 namespace opengold::original
 {
 struct Effect;
+
+// hero.c has_ready_8c inspects the actual readied item's magic-effect byte.
+[[nodiscard]] inline bool dark_queen_petrification_eyes(const por::ItemRecord &item)
+{
+    return item.effect_codes[1] == 0x8c;
+}
 // Ordinary green fire shares the same native defenses in combat and on the road.
 [[nodiscard]] int dark_queen_green_fire_damage(int damage, std::vector<Effect> &effects,
                                                RandomState &random);

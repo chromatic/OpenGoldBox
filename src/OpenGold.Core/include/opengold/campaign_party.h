@@ -585,6 +585,7 @@ class CampaignParty
     [[nodiscard]] rules::SpellChoiceOptions spell_choice_options(MemberId id) const;
     // The member's sheet as its readied gear makes it (rules::EquipmentRules::sheet_as_worn).
     [[nodiscard]] rules::CharacterSheet sheet_as_worn(const PartyMember &member) const;
+    [[nodiscard]] rules::CharacterSheet spell_target_as_worn(const PartyMember &member) const;
     // The rest the pending spell choices follow: a Long Rest, or a Short Rest
     // for Memorize Spell.
     [[nodiscard]] rules::SpellChoiceContext rest_spell_context() const;
@@ -643,6 +644,8 @@ class CampaignParty
     // Whether a temple's service would help an active member (TEMPLE-1);
     // Remove Curse also frees one from its cursed items.
     [[nodiscard]] bool temple_service_helps(MemberId target, rules::TempleService service) const;
+    // A statue can be selected for Stone to Flesh even when its worn gear prevents the cure.
+    [[nodiscard]] bool stone_to_flesh_blocked(MemberId target) const;
     // A temple casts the service on an active member it would help, paid
     // from the party's gold.
     void temple_service(MemberId target, rules::TempleService service, std::uint32_t price_gp);

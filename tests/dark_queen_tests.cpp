@@ -47,6 +47,13 @@ using opengold::test::check;
 using Bytes = std::vector<std::uint8_t>;
 constexpr auto game = opengold::GoldBoxGame::dark_queen_of_krynn;
 
+Bytes read(const std::filesystem::path &path)
+{
+    std::ifstream input(path, std::ios::binary);
+    check(static_cast<bool>(input), "Open installed Dark Queen data");
+    return {std::istreambuf_iterator<char>{input}, {}};
+}
+
 Bytes packed(std::span<const std::uint8_t> raw)
 {
     Bytes bytes{static_cast<std::uint8_t>(raw.size() >> 8), static_cast<std::uint8_t>(raw.size())};
@@ -628,6 +635,107 @@ void native_calendar_history_survives_long_campaign_saves()
     party->restore(saved.party);
     check(encode_campaign(*party, nullptr, "long-native-campaign", game) == bytes,
           "A long native calendar history reloads and saves byte for byte");
+}
+
+void native_readied_eyes_resist_stone_to_flesh()
+{
+    using namespace opengold;
+    using namespace original;
+    const auto folder = test::installed_game_folder(game);
+    if (folder.empty())
+        return;
+    const auto items = dark_queen::decode_items(read(folder / "DISK1/ITEM.DAT"));
+    const auto &eyes = items->at(218);
+    check(eyes.type == 47 && eyes.cursed_raw != 0 && dark_queen_petrification_eyes(eyes),
+          "Native item 218 is the cursed Eyes with effect 8Ch");
+    const auto content = load_original_content(folder, game);
+    std::shared_ptr<const rules::CharacterRules> creation = character_rules(default_aging, game);
+    const auto module = rules_module(content);
+    auto party = std::make_shared<CampaignParty>(rules_module(content), creation);
+    CharacterCreator creator(creation, 111);
+    creator.select(rules::CreationField::race, "krynn_human");
+    creator.select(rules::CreationField::character_class, "fighter");
+    creator.name("Statue");
+    test::walk_original_creation(creator);
+    const auto id = party->add_pc(creator.create_character());
+    por::Equipment item;
+    item.stored = eyes;
+    item.base = content.item_types.at(eyes.type);
+    item.decoded_name = "Eyes of Petrification";
+    const auto initial = party->state();
+    const auto world = load_campaign(folder, game);
+    for (const int mode : {0, 1, 2})
+    {
+        party->restore(initial);
+        if (mode > 0)
+            party->take_item(id, item);
+        const auto items = party->member(id).character.inventory().items();
+        if (mode == 2)
+            (void)party->equip(id, items.back().id);
+        auto stoned = party->state();
+        stoned.roster.front().vitals.description = stoned_description;
+        stoned.roster.front().vitals.hit_points = 0;
+        party->restore(stoned);
+        const auto bytes = encode_campaign(*party, nullptr, "petrified-eyes", game);
+        party->restore(decode_campaign(bytes, *creation, *module, "petrified-eyes", nullptr).party);
+        check(
+            party->temple_service_helps(id, rules::TempleService::stone_to_flesh) &&
+                party->stone_to_flesh_blocked(id) == (mode == 2),
+            "The temple can select all statues, but Fix can only help a statue without readied Eyes");
+        Bytes script;
+        for (unsigned i = 0; i < 5; ++i)
+            script.insert(script.end(), {1, 1, 0x14, 0x80});
+        script.insert(script.end(), {9, 0, 1, 1, 0x14, 0, 36, 0, 0});
+        const auto program = std::make_shared<const por::EclProgram>(
+            por::EclProgram::decode(script, "Stone to Flesh temple", game));
+        auto resources = std::make_shared<por::PhlanResources>(*world.resources());
+        resources->programs[4] = program;
+        por::RolfTourSession temple(por::GeoMap{}, program, {}, 0, {}, resources);
+        temple.campaign_party(party);
+        temple.advance(1);
+        for (const std::string label : {"Stone to Flesh (0 steel)", "Statue", "Pay"})
+        {
+            const auto choices = temple.snapshot().choices;
+            const auto row = std::ranges::find(choices, label);
+            check(row != choices.end() &&
+                      temple.choose(temple.snapshot().continue_ticket,
+                                    static_cast<unsigned>(row - choices.begin())),
+                  "Select " + label);
+        }
+        const auto &v = party->member(id).vitals;
+        check(
+            v.hit_points == (mode == 2 ? 0 : 1) &&
+                (v.description == stoned_description) == (mode == 2) &&
+                party->member(id).character.inventory().items().size() == items.size() &&
+                (mode != 2 || temple.snapshot().dialogue == "The spell has no effect on Statue."),
+            "The free temple service gives one HP or reports failure while the Eyes and statue persist");
+        rules::CharacterSheet mage = party->member(id).character.sheet();
+        mage.original->profession = static_cast<int>(Profession::magic_user);
+        mage.original->class_levels = {};
+        mage.original->class_levels[5] = 17;
+        mage.original->robe_order = 1;
+        mage.original->known_spells = {313};
+        mage.prepared_spells = {spell_id(313)};
+        const auto gear = mode == 2 ? std::vector<std::string>{por::original_item_key(eyes)}
+                                    : std::vector<std::string>{};
+        const auto target = module->spell_target_as_worn(party->member(id).character.sheet(), gear);
+        rules::VitalState caster{100}, recipient{0, false, {}, std::string(stoned_description)};
+        RandomState random{33};
+        module->use_camp_action(mage, caster, target, recipient, "cast:magic_user:stone_to_flesh",
+                                random);
+        check(recipient.hit_points == (mode == 2 ? 0 : 1) &&
+                  (recipient.description == stoned_description) == (mode == 2) &&
+                  module->camp_actions(mage, caster).empty(),
+              "The prepared spell spends its copy even against readied Eyes");
+    }
+    auto control = content;
+    control.game = GoldBoxGame::death_knights_of_krynn;
+    const auto previous = rules_module(std::move(control));
+    check(!previous
+               ->spell_target_as_worn(party->member(id).character.sheet(),
+                                      std::array{por::original_item_key(eyes)})
+               .original->blocks_stone_to_flesh,
+          "The same equipment byte does not resist the Death Knights cure");
 }
 
 void native_potions_can_be_prepared_before_combat()
@@ -1637,12 +1745,7 @@ void rectangular_maps_keep_every_square()
           "Reject areas exceeding the native 784-square allocation");
 }
 
-Bytes read(const std::filesystem::path &path)
-{
-    std::ifstream input(path, std::ios::binary);
-    check(static_cast<bool>(input), "Open installed Dark Queen data");
-    return {std::istreambuf_iterator<char>{input}, {}};
-}
+
 
 void released_death_knights_winners_keep_their_save_bytes()
 {
@@ -2953,6 +3056,7 @@ int main()
         native_drain_rolls_keep_separate_hp_and_xp();
         native_combat_drain_updates_campaign_and_restores_live_xp();
         native_fire_shield_can_be_prepared_before_combat();
+        native_readied_eyes_resist_stone_to_flesh();
         native_potions_can_be_prepared_before_combat();
         native_calendar_history_survives_long_campaign_saves();
         native_camps_respect_disabled_encounter_checks();

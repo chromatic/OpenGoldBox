@@ -2906,6 +2906,11 @@ rules::CharacterSheet CampaignParty::sheet_as_worn(const PartyMember &m) const
     return rules_->sheet_as_worn(m.character.sheet(), equipped_definitions(m));
 }
 
+rules::CharacterSheet CampaignParty::spell_target_as_worn(const PartyMember &m) const
+{
+    return rules_->spell_target_as_worn(m.character.sheet(), equipped_definitions(m));
+}
+
 rules::SpellChoiceContext CampaignParty::rest_spell_context() const
 {
     return state_.spells_after_short_rest ? rules::SpellChoiceContext::short_rest
@@ -3391,6 +3396,15 @@ bool CampaignParty::temple_service_helps(MemberId target, rules::TempleService s
             holds_cursed_item(*rules_, current));
 }
 
+bool CampaignParty::stone_to_flesh_blocked(MemberId target) const
+{
+    if (!temple_service_helps(target, rules::TempleService::stone_to_flesh))
+        return false;
+    const auto &m = member(target);
+    return !rules_->temple_service_helps(spell_target_as_worn(m), m.vitals,
+                                         rules::TempleService::stone_to_flesh);
+}
+
 // What coming back from death costs the member for good, in its level history.
 void CampaignParty::take_revival_changes(PartyMember &raised, rules::Revival by) const
 {
@@ -3422,7 +3436,7 @@ void CampaignParty::temple_service(MemberId target, rules::TempleService service
     auto next = state_;
     auto &patient = member_in(next, target);
     next.wealth = pay_gold(next.wealth, price_gp, coin_rates()).purse;
-    const auto &sheet = patient.character.sheet();
+    const auto sheet = spell_target_as_worn(patient);
     if (rules_->temple_service_helps(sheet, patient.vitals, service))
     {
         const bool was_dead = patient.vitals.dead;
@@ -3934,7 +3948,7 @@ void CampaignParty::read_original_scroll(MemberId user, std::uint64_t item, Memb
         auto &patient = member_in(next, target);
         const bool was_dead = patient.vitals.dead;
         rules_->use_original_scroll(reader.character.sheet(), reader.vitals,
-                                    patient.character.sheet(), patient.vitals, key, chosen.id,
+                                    spell_target_as_worn(patient), patient.vitals, key, chosen.id,
                                     next.random_state);
         if (was_dead && !patient.vitals.dead)
         {
@@ -4241,8 +4255,9 @@ void CampaignParty::use_camp_action(MemberId user, MemberId target, std::string_
             throw std::runtime_error("The party purse cannot pay the offering");
         }
         const bool was_dead = patient.vitals.dead;
-        rules_->use_camp_action(caster.character.sheet(), caster.vitals, patient.character.sheet(),
-                                patient.vitals, action, next.random_state);
+        rules_->use_camp_action(caster.character.sheet(), caster.vitals,
+                                spell_target_as_worn(patient), patient.vitals, action,
+                                next.random_state);
         if (was_dead && !patient.vitals.dead)
         {
             take_revival_changes(patient, rules::Revival::spell);

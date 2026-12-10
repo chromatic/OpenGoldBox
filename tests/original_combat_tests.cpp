@@ -1,3 +1,4 @@
+#include "opengold/dark_queen_records.h"
 // Fights under the original rules (docs/ORIGINAL-RULES.md, plan step 4).
 #include "opengold/creature_catalog.h"
 #include "opengold/dice.h"
@@ -8398,6 +8399,55 @@ original::Combatant paladin(int level)
     return c;
 }
 
+void dark_queen_stone_to_flesh_checks_the_targets_live_equipment()
+{
+    const auto game = GoldBoxGame::dark_queen_of_krynn;
+    const auto folder = test::installed_game_folder(game);
+    if (folder.empty())
+        return;
+    std::ifstream file(folder / "DISK1/ITEM.DAT", std::ios::binary);
+    const std::vector<std::uint8_t> data{std::istreambuf_iterator<char>(file), {}};
+    const auto item = dark_queen::decode_items(data)->at(218);
+    const auto content = load_original_content(folder, game);
+    for (const int equipped : {-1, 0})
+    {
+        auto record = kobold_record();
+        record.game = game;
+        record.item_limit = 255;
+        record.max_hit_points = 100;
+        auto fight = arrange(
+            {{"Mage",
+              rules::Side::party,
+              {0, 3},
+              caster(original::ClassSlot::magic_user, 17, {313})},
+             {"Statue", rules::Side::party, {1, 3}, victim(100)},
+             {"Ogre", rules::Side::opposition, {6, 3}, victim(100)}},
+            282, {}, 100, game, false, false,
+            [&](rules::Encounter &encounter)
+            {
+                auto &target = encounter.participants[1];
+                target.character_record = original::encode_fight_record(record);
+                target.inventory.push_back(
+                    {7, por::original_item_key(item), 1, equipped, "Eyes of Petrification"});
+                target.state =
+                    rules::VitalState{0, false, {}, std::string(original::stoned_description)};
+            },
+            content.item_types);
+        fight.session = fight.module->restore(fight.session->save());
+        cast_now(*fight.session, "Mage", 313,
+                 [&]
+                 {
+                     return aim_at(*fight.session, "Statue");
+                 });
+        const auto statue = view_of(fight.session->snapshot(), "Statue");
+        check((statue.status == "stoned") == (equipped >= 0) &&
+                  statue.hit_points == (equipped >= 0 ? 0 : 1) &&
+                  logged(*fight.session, equipped >= 0 ? "{name} is unaffected."
+                                                       : "{name} is no longer a statue.") == 1,
+              "Restored combat checks the target's actual ready slot for the Eyes");
+    }
+}
+
 void later_games_turn_undead_their_own_way(GoldBoxGame game)
 {
     using original::ClassSlot;
@@ -11485,6 +11535,7 @@ int main()
     try
     {
         dark_queen_yell_leaves_quick_a_choice_of_two_targets();
+        dark_queen_stone_to_flesh_checks_the_targets_live_equipment();
         a_combatant_survives_its_encoding();
         a_melee_fight_resolves();
         a_saved_fight_goes_on_unchanged();

@@ -709,6 +709,9 @@ class OriginalModule final : public RulesModule
     [[nodiscard]] std::vector<EquipmentChoice> equipment_choices(const CharacterSheet &,
                                                                  std::span<const std::string>,
                                                                  unsigned) const override;
+    [[nodiscard]] CharacterSheet
+    spell_target_as_worn(const CharacterSheet &sheet,
+                         std::span<const std::string> gear) const override;
     [[nodiscard]] CharacterSheet sheet_as_worn(const CharacterSheet &,
                                                std::span<const std::string> gear) const override;
     [[nodiscard]] EquipmentChange equipment_change(const CharacterSheet &,
@@ -1246,6 +1249,21 @@ CharacterSheet OriginalModule::sheet_as_worn(const CharacterSheet &sheet,
         }
     }
     return worn_sheet(sheet, carried);
+}
+
+CharacterSheet OriginalModule::spell_target_as_worn(const CharacterSheet &sheet,
+                                                    std::span<const std::string> gear) const
+{
+    auto target = sheet;
+    if (target.original && content_.game == GoldBoxGame::dark_queen_of_krynn)
+        target.original->blocks_stone_to_flesh =
+            std::ranges::any_of(gear,
+                                [](const std::string &key)
+                                {
+                                    const auto item = por::item_of_original_key(key);
+                                    return item && dark_queen_petrification_eyes(*item);
+                                });
+    return target;
 }
 
 // The original readies an item or refuses; it never chooses a hand.
@@ -3581,7 +3599,8 @@ bool OriginalModule::temple_service_helps(const CharacterSheet &sheet, const Vit
     case TempleService::remove_curse:
         return !state.dead && has_any(sheet, state, std::array{bestow_curse});
     case TempleService::stone_to_flesh:
-        return !state.dead && state.description == stoned_description;
+        return !state.dead && state.description == stoned_description &&
+               !(sheet.original && sheet.original->blocks_stone_to_flesh);
     case TempleService::restoration:
         return !state.dead && restoration_of(sheet).has_value();
     default:
@@ -3968,7 +3987,8 @@ void cure_in_camp(const CharacterSheet &caster, const CharacterSheet &target,
     case stone_to_flesh:
         // A statue comes back okay at 1 Hit Point (magic.pas,
         // SpellStoneToFlesh); on a member of flesh the spell is spent.
-        if (target_state.description == stoned_description)
+        if (target_state.description == stoned_description &&
+            !(target.original && target.original->blocks_stone_to_flesh))
         {
             target_state.description.clear();
             target_state.hit_points = 1;
