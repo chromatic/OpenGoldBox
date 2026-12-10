@@ -1404,7 +1404,8 @@ void campaign_encounters()
                   "Encounter forwards deterministic seed");
             const auto &handed = observed->encounter;
             check(handed.battlefield.terrain == encounter.field.geometry.terrain &&
-                      fight.battlefield_tiles() == encounter.field.tiles,
+                      fight.battlefield_tiles(fight.combat().snapshot().battlefield) ==
+                          encounter.field.tiles,
                   "Placement preserves original walls, difficult terrain and tiles");
             check(handed.participants.size() == 4,
                   "Every party member and enemy reaches the rules module");

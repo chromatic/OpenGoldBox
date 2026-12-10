@@ -713,12 +713,17 @@ An Acid Frog on computer control spits at its selected, enabled enemy within
 that damage twice, first directly and then through `ProcessAttackResult`.
 It can still move or attack afterward.
 
+Explosive grenades, rockets and plasma change the terrain within their blast
+radius. The DOS terrain scan ignores intervening walls. When the game then
+identifies the people hit, walls block the blast. The first enabled
+Unkillable combatant can leap to the nearest empty, passable square outside
+the blast within the seven-by-seven search area. Dazzle grenades skip this
+scan. The displayed tile, movement cost and cover follow the new terrain.
+
 ### Not yet played
 
-For step B3, when these games' fights load: the monsters' adjacent-strike power, an unkillable
-companion's leap for cover from a blast, explosions breaking the arena's
-tiles, and the computer's own Buck Rogers choices (grenades and readying
-weapons again); the frame's computer plays these fights for now.
+The monsters' adjacent-strike power and the computer's choices of grenades
+and weapons remain outstanding.
 
 ## Bugs
 

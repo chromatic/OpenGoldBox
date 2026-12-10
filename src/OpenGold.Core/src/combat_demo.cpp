@@ -3,6 +3,7 @@
 #include "opengold/diagnostic_log.h"
 #include "opengold/authored_items.h"
 #include "opengold/combat_demo.h"
+#include "opengold/buck_rogers_battlefield.h"
 #include "opengold/campaign_party.h"
 #include "opengold/creature_catalog.h"
 #include "opengold/ecl_machine.h"
@@ -1312,9 +1313,20 @@ void CombatDemo::answer_continue(bool fight_on)
     }
 }
 
-const std::vector<std::uint8_t> &CombatDemo::battlefield_tiles() const
+std::vector<std::uint8_t> CombatDemo::battlefield_tiles(const rules::Battlefield &field) const
 {
-    return impl_->battlefield_tiles_;
+    if (field.buck_terrain.empty() || impl_->terrain_art_.empty())
+    {
+        return impl_->battlefield_tiles_;
+    }
+    std::vector<std::uint8_t> tiles;
+    tiles.reserve(field.buck_terrain.size());
+    for (const auto kind : field.buck_terrain)
+    {
+        tiles.push_back(por::buck_rogers_tile_frame(
+            kind, field.buck_first_tile, static_cast<unsigned>(impl_->terrain_art_.size())));
+    }
+    return tiles;
 }
 
 const std::vector<Image> &CombatDemo::terrain_art() const
