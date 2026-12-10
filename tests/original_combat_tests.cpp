@@ -11330,6 +11330,48 @@ void dark_queen_rays_and_touches()
               std::to_string(protected_statues) + ", " + std::to_string(plain_statues));
 }
 
+void barkskin_resolves_in_combat_and_survives_reloading()
+{
+    using enum GoldBoxGame;
+    for (const auto game : {pools_of_darkness, treasures_of_the_savage_frontier,
+                            death_knights_of_krynn, dark_queen_of_krynn, unlimited_adventures})
+    {
+        auto ranger = caster(original::ClassSlot::ranger, 12, {290});
+        ranger.hit_points = 5;
+        ranger.max_hit_points = 60;
+        auto battle = arrange({{"Ranger", rules::Side::party, {1, 3}, ranger},
+                               {"Ally", rules::Side::party, {2, 3}, victim(50)},
+                               {"Enemy", rules::Side::opposition, {7, 7}, victim(50)}},
+                              179, {}, 100, game);
+        auto &session = *battle.session;
+        until_turn_of(session, "Ranger");
+        const auto cast = cast_command(session, 290);
+        check(cast && session.submit(*cast), "The ranger begins its memorized Barkskin");
+        play_until(
+            session,
+            [&](const auto &actor)
+            {
+                if (actor == "Ranger")
+                    if (const auto target = aim_at(session, "Ranger"))
+                        return *target;
+                return order(session, "end");
+            },
+            [&]
+            {
+                return logged(session, "{name} casts {spell}.") > 0;
+            });
+        const auto restored = battle.module->restore(session.save());
+        const auto snapshot = restored->snapshot();
+        const auto protected_ranger = view_of(snapshot, "Ranger");
+        const auto numbers = original::Combatant::decode(protected_ranger.persistent.resources);
+        const int code = original::canonical_effect(game == death_knights_of_krynn ? 48 : 13, game);
+        check(protected_ranger.hit_points == 5 && numbers &&
+                  std::ranges::find(numbers->effects, code, &original::Effect::code) !=
+                      numbers->effects.end(),
+              "A combat cast and reload keep the ward and the caster's original wounds");
+    }
+}
+
 void dark_queen_underwater_context_changes_combat()
 {
     constexpr auto game = GoldBoxGame::dark_queen_of_krynn;
@@ -11886,6 +11928,7 @@ int main()
         the_kits_monsters_differ_as_the_kit_has_them();
         dark_queen_elemental_and_weapon_defenses();
         dark_queen_rays_and_touches();
+        barkskin_resolves_in_combat_and_survives_reloading();
         dark_queen_underwater_context_changes_combat();
         kit_charm_person_expires();
         kit_spell_ranges();

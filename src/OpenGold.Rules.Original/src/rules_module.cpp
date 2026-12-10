@@ -4052,7 +4052,7 @@ void cast_on_one(const CharacterSheet &user, VitalState &user_state, const Chara
         restore_friends(user, user_state, bonus, level);
         return;
     }
-    if (effect_spell(number, game))
+    if (effect_spell(number, game) || (number == barkskin && barkskin_spell_effect(game) != 0))
     {
         const bool on_caster = spell(number, game)->camp_target == 1;
         lay_camp_effect(user, level, on_caster ? user : target,

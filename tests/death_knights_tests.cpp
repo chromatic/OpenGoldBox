@@ -1636,10 +1636,31 @@ void actual_champions_winners_keep_their_earned_state()
 }
 } // namespace
 
+void barkskin_native_saving_throws()
+{
+    using namespace opengold;
+    using namespace opengold::original;
+    using enum GoldBoxGame;
+    for (const auto title : {pools_of_darkness, treasures_of_the_savage_frontier,
+                             death_knights_of_krynn, dark_queen_of_krynn, unlimited_adventures})
+    {
+        Combatant target;
+        target.effects.push_back(
+            {canonical_effect(title == death_knights_of_krynn ? 48 : 13, title), 10, 5, false});
+        const bool ega = title == death_knights_of_krynn;
+        check(
+            detail::saving_throw_modifier(target, 4, 0, 0, title) == 1 &&
+                detail::saving_throw_modifier(target, 4, 0, 0, title, true) == (ega ? 0 : 1) &&
+                detail::saving_throw_modifier(target, 1, 0, 8, title) == (ega ? 1 : 0),
+            "Death Knights checks the current spell row; the other four inspect the magic element bit");
+    }
+}
+
 int main()
 {
     try
     {
+        barkskin_native_saving_throws();
         independent_fields_and_separate_spells_survive();
         numbered_templates_and_complete_tile_sheets();
         later_commands_keep_the_earlier_memory_and_host_protocol();

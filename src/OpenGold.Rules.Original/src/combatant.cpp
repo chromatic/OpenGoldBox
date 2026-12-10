@@ -2004,6 +2004,22 @@ void remove_finished_imported_effects(std::vector<Effect> &effects, GoldBoxGame 
     }
 }
 
+int barkskin_spell_effect(GoldBoxGame game) noexcept
+{
+    switch (game)
+    {
+    case GoldBoxGame::death_knights_of_krynn:
+        return canonical_effect(48, game);
+    case GoldBoxGame::pools_of_darkness:
+    case GoldBoxGame::treasures_of_the_savage_frontier:
+    case GoldBoxGame::dark_queen_of_krynn:
+    case GoldBoxGame::unlimited_adventures:
+        return canonical_effect(13, game);
+    default:
+        return 0;
+    }
+}
+
 bool lasting_condition(const Effect &effect, GoldBoxGame game) noexcept
 {
     static constexpr std::array<int, 40> lasting{
@@ -2043,9 +2059,10 @@ bool lasting_condition(const Effect &effect, GoldBoxGame game) noexcept
         (game == GoldBoxGame::death_knights_of_krynn && code == canonical_effect(69, game));
     const bool kit_detection = game == GoldBoxGame::unlimited_adventures && code == 5;
     return (game == GoldBoxGame::unlimited_adventures && code == ua_cure_allowance) ||
-           fire_shield || animal_spell || kit_detection || effect.saved_native_id != 0 ||
-           pool_rot || kit_rot || champions_ailment || helpless_for_good || breath_scroll ||
-           native_venom || std::ranges::find(lasting, code) != lasting.end();
+           (code != 0 && code == barkskin_spell_effect(game)) || fire_shield || animal_spell ||
+           kit_detection || effect.saved_native_id != 0 || pool_rot || kit_rot ||
+           champions_ailment || helpless_for_good || breath_scroll || native_venom ||
+           std::ranges::find(lasting, code) != lasting.end();
 }
 
 HammerMaking hammer_making(GoldBoxGame game) noexcept

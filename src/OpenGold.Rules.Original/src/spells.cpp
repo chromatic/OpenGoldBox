@@ -685,6 +685,27 @@ const Spell *spell(int number) noexcept
 
 const Spell *spell(int number, GoldBoxGame game) noexcept
 {
+    if (number == 290 && (game == GoldBoxGame::pools_of_darkness ||
+                          game == GoldBoxGame::treasures_of_the_savage_frontier ||
+                          game == GoldBoxGame::unlimited_adventures))
+    {
+        static const Spell ward = []
+        {
+            auto row = *spell(290);
+            row.minutes_fixed = 4;
+            row.minutes_per_level = 1;
+            row.camp_target = 2;
+            row.effect = barkskin_spell_effect(GoldBoxGame::pools_of_darkness);
+            return row;
+        }();
+        static const Spell kit_ward = []
+        {
+            auto row = ward;
+            row.effect = barkskin_spell_effect(GoldBoxGame::unlimited_adventures);
+            return row;
+        }();
+        return game == GoldBoxGame::unlimited_adventures ? &kit_ward : &ward;
+    }
     if (number == 180 && game == GoldBoxGame::champions_of_krynn)
     {
         // Spell 80 dispatches an empty procedure even though the table names effect 69.

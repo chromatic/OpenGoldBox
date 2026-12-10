@@ -240,6 +240,15 @@ and a save each know which tables they use.
   rounds; one in it as it is laid, as it steps in or as a round ends dies of
   its poison at level 4 or below, saves against poison at −4 at level 5 and
   at 0 at level 6, and breathes it unharmed above.
+- **Barkskin** uses Heal in *Secret*. In *Pools of Darkness*, *Treasures*,
+  *Death Knights*, *Dark Queen* and *Unlimited Adventures* it lasts four
+  minutes plus one per caster level. It makes the target one point harder
+  to hit. *Death Knights* uses native effect 48 and grants a saving bonus
+  except while resolving a spell whose table entry uses the spell save.
+  The other four use effect 13 and test bit 3 of the incoming element mask.
+  Their camp tables select one member. In battle, the low area nibble targets
+  the caster in the four VGA games and permits a creature selection in
+  *Death Knights* (DOS spell tables and Barkskin effect handlers).
 - **Invisibility to Animals** (native spell 80) can be cast on a selected party
   member in camp in each of the nine later AD&D games. *Champions* consumes the
   spell with an empty handler. *Death Knights* applies native effect 69, which

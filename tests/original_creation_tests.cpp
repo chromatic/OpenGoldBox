@@ -4210,6 +4210,51 @@ void ua_paladins_confirm_healthy_cures()
     check(party.member(ally).vitals.hit_points > 1, "Hands heals the cured ally");
 }
 
+void barkskin_in_camp_uses_the_titles_handler()
+{
+    using enum GoldBoxGame;
+    for (const auto game :
+         {secret_of_the_silver_blades, pools_of_darkness, treasures_of_the_savage_frontier,
+          death_knights_of_krynn, dark_queen_of_krynn, unlimited_adventures})
+    {
+        const auto module = original::rules_module({{}, {}, game});
+        auto ranger = original_character(game, "fighter", "lawful_good", 31);
+        ranger.original->class_levels[static_cast<unsigned>(original::ClassSlot::ranger)] = 12;
+        ranger.prepared_spells = {original::spell_id(290)};
+        auto patient = original_character(game, "fighter", "lawful_good", 51);
+        patient.hit_points = 50;
+        rules::VitalState own{ranger.hit_points}, wounded{1};
+        auto before = *original::Combatant::decode(module->character_profile(patient, {}).data);
+        before.effects.push_back({34, 0, 1, false});
+        wounded.resources = before.encode();
+        const auto action = "cast:" + original::spell_id(290);
+        const auto choices = module->camp_actions(ranger, own);
+        check(std::ranges::count(choices, action, &rules::CampAction::id) == 1,
+              "Barkskin is offered exactly once in camp");
+        RandomState dice{17};
+        module->use_camp_action(ranger, own, patient, wounded, action, dice);
+        check(module->memorized_spells(ranger, own).empty(), "Casting spends the druid spell");
+        if (game == secret_of_the_silver_blades)
+        {
+            check(wounded.hit_points >= 46 && !carries(patient, wounded, 34),
+                  "Secret dispatches spell 90 to Heal");
+            continue;
+        }
+        const int code = original::canonical_effect(game == death_knights_of_krynn ? 48 : 13, game);
+        const auto prepared = original::carried_state(wounded.resources, game).conditions;
+        const auto ward = std::ranges::find(prepared, code, &original::Effect::code);
+        check(
+            wounded.hit_points == 1 && carries(patient, wounded, 34) && ward != prepared.end() &&
+                ward->minutes == 4 + ward->strength && !carries(ranger, own, code),
+            "Barkskin guards the selected member for four plus caster level and preserves disease and wounds");
+        const auto duration = static_cast<unsigned>(ward->minutes);
+        module->pass_time(wounded, patient, 0, duration - 1);
+        check(carries(patient, wounded, code), "The bark lasts to its final minute");
+        module->pass_time(wounded, patient, duration - 1, duration);
+        check(!carries(patient, wounded, code), "Barkskin then expires");
+    }
+}
+
 void camp_invisibility_to_animals_follows_each_dispatch()
 {
     using enum GoldBoxGame;
@@ -5427,6 +5472,7 @@ int main()
         time_passes_between_rests();
         mummy_rot_blocks_ordinary_healing();
         ua_paladins_confirm_healthy_cures();
+        barkskin_in_camp_uses_the_titles_handler();
         camp_invisibility_to_animals_follows_each_dispatch();
         the_kits_rot_takes_charisma_month_by_month();
         curse_clerics_heal_and_raise_in_camp();
