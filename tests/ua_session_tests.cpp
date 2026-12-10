@@ -483,7 +483,7 @@ std::filesystem::path build_test_design(const std::filesystem::path &kit,
     town.event(24, {8, 0, 0, 0, 0, 10}, {{6, 3}}); // Standard-rate shop services.
     town.event(23, {8, 0, 0, 0, 0, 19, 0, 0, 0x80, 0, 1}, {{5, 3}});
     town.event(22, {9, 0, 0, 0, 4, 12}, {{4, 3}}); // Fourth level, double the usual fee.
-    town.event(23, {9, 0, 0, 0, 7, 0}, {{6, 3}});  // Standalone, level seven and free: Repair.
+    town.event(25, {9, 0, 0, 0, 7, 0}, {{7, 3}});  // Standalone, level seven and free: Repair.
     town.event(20, {9, 0, 0, 0, 5, 0}, {{2, 3}});  // Free cures through fifth level.
     town.event(21, {9, 0, 0, 0, 5, 10}, {{3, 3}}); // Standard price, fifth level.
     town.wall(5, 5, MapDirection::east, 0x43);
@@ -2541,7 +2541,7 @@ void the_town_serves_the_party(const std::filesystem::path &kit)
                                          std::array{opengold::original::Effect{55, 0, 1, false}}),
                                      "Poisoned"};
         party->restore(std::move(patients));
-        visit(6, 3, {"Repair", "Repair", "Leave"});
+        visit(7, 3, {"Repair", "Repair", "Leave"});
         check(party->member(first).vitals.hit_points ==
                       party->member(first).character.sheet().hit_points &&
                   !party->member(party->state().slots[1]).vitals.dead &&
