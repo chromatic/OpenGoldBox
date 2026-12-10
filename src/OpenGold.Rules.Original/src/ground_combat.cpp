@@ -741,17 +741,77 @@ void Session::ground_end_round()
     }
 }
 
-// The guards strike a creature that moves or lands near them (cbtacts.pas
-// GuardersAttack): each enemy guard not helpless, with a ranged weapon or
-// next to it, whose line reaches it within the weapon's range (any line, for
-// one flying on a jetpack), strikes once and stops guarding.
+// CountTargets sorts all visible combatants before keeping enemies. An ally
+// can therefore affect which of two equidistant guards fires first.
 void Session::ground_guards_strike(Fighter &mover)
 {
-    const bool flying = status_of(mover.ground->creature()) == BuckRogersStatus::using_jetpack;
-    for (auto &guard : fighters_)
+    if (std::ranges::none_of(fighters_,
+                             [&](const Fighter &f)
+                             {
+                                 return f.guarding && f.side != mover.side;
+                             }))
     {
-        if (!mover.able() || !guard.ground || !guard.guarding || guard.side == mover.side ||
-            !guard.able() || guard.helpless() || !sees(board_, guard, mover))
+        return;
+    }
+
+    struct Target
+    {
+        std::size_t slot;
+        int distance, direction;
+    };
+
+    std::vector<Target> targets;
+    const auto origin = squares_of(mover);
+    for (std::size_t slot = 0; slot < fighters_.size(); ++slot)
+    {
+        const auto &fighter = fighters_[slot];
+        if (!fighter.ground || !fighter.able())
+        {
+            continue;
+        }
+        std::optional<Target> nearest;
+        // BuildTargetList keeps the first shortest visible pair, visiting
+        // the target's icon squares first and the mover's squares second.
+        for (const auto to : squares_of(fighter))
+        {
+            for (const auto from : origin)
+            {
+                const auto walk = ground_walk(from, to, 60, false);
+                if (walk.reached && (!nearest || walk.distance < nearest->distance))
+                {
+                    nearest = Target{slot, walk.distance, direction_toward(from, to)};
+                }
+            }
+        }
+        if (nearest)
+        {
+            targets.push_back(*nearest);
+        }
+    }
+    // SortTargets uses pairwise swaps. Its equal-distance direction rule
+    // leaves some pairs unordered, so it is not a standard sort comparator.
+    for (std::size_t i = 0; i < targets.size(); ++i)
+    {
+        for (std::size_t j = i + 1; j < targets.size(); ++j)
+        {
+            auto &a = targets[i];
+            auto &b = targets[j];
+            if (b.distance < a.distance || (b.distance == a.distance && b.direction < a.direction &&
+                                            b.direction % 2 <= a.direction % 2))
+            {
+                std::swap(a, b);
+            }
+        }
+    }
+    const bool flying = status_of(mover.ground->creature()) == BuckRogersStatus::using_jetpack;
+    for (const auto &target : targets)
+    {
+        if (!mover.able())
+        {
+            break;
+        }
+        auto &guard = fighters_[target.slot];
+        if (!guard.guarding || guard.side == mover.side || !guard.able() || guard.helpless())
         {
             continue;
         }

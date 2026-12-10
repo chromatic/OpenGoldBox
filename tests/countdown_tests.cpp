@@ -1652,6 +1652,148 @@ bool to_turn_of(opengold::rules::CombatSession &session, opengold::rules::Entity
     return false;
 }
 
+void simultaneous_ground_guards_follow_the_movers_target_list()
+{
+    using namespace opengold::rules;
+
+    struct Case
+    {
+        Cell near_cell{6, 4}, far_cell{10, 4};
+        int hit_points{100};
+        bool reverse_roster{}, mover_last{}, first_misses{}, flying{}, short_range{}, wall{};
+        Footprint near_size{};
+    };
+
+    for (const auto game : {countdown, GoldBoxGame::matrix_cubed})
+    {
+        const auto run = [&](Case setup, std::vector<std::string> expected)
+        {
+            auto runner = made_fighter(Profession::rocket_jock);
+            runner.hit_points = runner.hit_point_maximum = setup.hit_points;
+            runner.base_armor_class = 70;
+            og::level_of(runner.skills, Skill::use_jetpack) = 100;
+            auto mover = ground_participant(1, Side::party, {4, 5}, runner, {ground_item(30)});
+            auto gunner = made_fighter(Profession::rocket_jock);
+            gunner.base_combat = 99;
+            auto far = ground_participant(3, Side::opposition, setup.far_cell, gunner,
+                                          {ground_item(setup.short_range ? 15 : 9, 10)});
+            gunner.base_combat = setup.first_misses ? 0 : 99;
+            auto near = ground_participant(2, Side::opposition, setup.near_cell, gunner,
+                                           {ground_item(9, 10)});
+            near.footprint = setup.near_size;
+            near.name = "Near";
+            far.name = "Far";
+            std::vector<Participant> roster{mover, far, near};
+            if (setup.reverse_roster)
+            {
+                std::swap(roster[1], roster[2]);
+            }
+            if (setup.mover_last)
+            {
+                std::rotate(roster.begin(), roster.begin() + 1, roster.end());
+            }
+            std::vector<Terrain> terrain(96, Terrain::open);
+            if (setup.wall)
+            {
+                terrain[4 * 12 + 8] = Terrain::obstacle;
+            }
+            auto fight = ground_fight(std::move(roster), 21, true, false, game, std::move(terrain));
+            auto &session = *fight.session;
+            std::set<EntityId> ready;
+            for (int turn = 0; turn < 12; ++turn)
+            {
+                const auto actor = session.snapshot().actor;
+                if (actor == 1 && ready.size() == 2)
+                {
+                    break;
+                }
+                const auto command = offered(session, actor == 1 ? "end" : "guard");
+                check(command && session.submit(*command),
+                      "The two gunners take their guard turns");
+                if (actor != 1)
+                {
+                    ready.insert(actor);
+                }
+            }
+            check(session.snapshot().actor == 1 && ready.size() == 2,
+                  "Both guards await the mover");
+            if (setup.flying)
+            {
+                const auto pack = offered(session, "jetpack");
+                check(pack && session.submit(*pack), "The mover starts its jetpack");
+            }
+            const auto before = session.save();
+            const auto commands = session.legal_commands();
+            const auto step =
+                std::ranges::find_if(commands,
+                                     [&](const Command &command)
+                                     {
+                                         return command.verb == (setup.flying ? "land" : "move") &&
+                                                command.destination == Cell{4, 4};
+                                     });
+            check(step != commands.end() && session.submit(*step), "The mover triggers the guards");
+            const auto after = session.snapshot();
+            const auto log = after.log();
+            std::vector<std::string> attackers;
+            for (const auto &line : log)
+            {
+                if (line.ends_with(" strikes from guard."))
+                {
+                    attackers.push_back(line.substr(0, line.find(' ')));
+                }
+            }
+            check(attackers == expected, "The guards fire in DOS target-list order");
+            for (const auto &guard : {near, far})
+            {
+                const bool fired = std::ranges::find(expected, guard.name) != expected.end();
+                const auto record =
+                    og::decode_ground_record(view_of(after, guard.id).persistent.resources);
+                check(record && !record->items.empty() &&
+                          (record->items.front().quantity < 10) == fired,
+                      "Only a guard that fired spent rounds");
+            }
+            if (setup.hit_points == 1)
+            {
+                check(view_of(after, 1).hit_points <= 0, "The hit disables the mover");
+            }
+            if (setup.first_misses)
+            {
+                check(std::ranges::find(log, "Near misses BUCK.") != log.end(),
+                      "The second guard fires after the first misses");
+            }
+            auto replay = fight.module->restore(before);
+            check(replay->submit(*step) && replay->save() == session.save(),
+                  "Restoring before the move reproduces guard state, ammunition and rolls");
+            if (setup.short_range && !setup.flying)
+            {
+                const auto moves = session.legal_commands();
+                const auto approach = std::ranges::find_if(
+                    moves,
+                    [](const Command &command)
+                    {
+                        return command.verb == "move" && command.destination == Cell{6, 5};
+                    });
+                check(approach != moves.end() && session.submit(*approach),
+                      "The mover approaches the guard that held its fire");
+                const auto later = session.snapshot().log();
+                check(std::ranges::count(later, "Far strikes from guard.") == 1 &&
+                          std::ranges::count(later, "Near strikes from guard.") == 1,
+                      "The waiting guard fires on a later step and the spent guard stays quiet");
+            }
+        };
+        run({.hit_points = 1}, {"Near"});
+        run({.hit_points = 1, .reverse_roster = true}, {"Near"});
+        run({.hit_points = 1, .first_misses = true}, {"Near", "Far"});
+        run({.near_cell = {4, 2}, .far_cell = {2, 4}}, {"Near", "Far"});
+        run({.near_cell = {6, 2}, .far_cell = {1, 4}}, {"Far", "Near"});
+        run({.near_cell = {6, 2}, .far_cell = {1, 4}, .mover_last = true}, {"Near", "Far"});
+        run({.near_cell = {1, 4}, .far_cell = {4, 1}, .near_size = {2, 1}}, {"Near", "Far"});
+        run({.wall = true}, {"Near"});
+        run({.short_range = true}, {"Near"});
+        run({.flying = true, .short_range = true}, {"Near", "Far"});
+    }
+}
+
 void a_fight_runs_by_the_buck_rogers_rules()
 {
     using opengold::rules::Cell;
@@ -2434,6 +2576,7 @@ int main()
         trained_native_hit_points_survive_campaign_validation();
         campaign_rest_uses_the_native_record_and_status();
         a_fight_runs_by_the_buck_rogers_rules();
+        simultaneous_ground_guards_follow_the_movers_target_list();
         area_weapons_and_clouds_in_a_fight();
         the_view_shows_chaff_and_led_companions();
         medics_and_jetpacks_in_a_fight();
