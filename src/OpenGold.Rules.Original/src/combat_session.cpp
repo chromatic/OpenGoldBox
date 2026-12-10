@@ -6801,13 +6801,16 @@ int Session::weapon_damage_defenses(Fighter &attacker, Fighter &defender, int da
     // A ranger adds its level against giants (Curse, AffectRangerVsGiant); in
     // Secret and Pools of Darkness against the creatures its flags name, and
     // in the kit those its monster types do, from next to them
-    // (EffRangerDamageBonus; the kit's effects.c, 105). Gateway's flags name
-    // them too, near or far (its EffRangerDamageBonus).
+    // (EffRangerDamageBonus; the kit's effects.c, 105). Gateway and the EGA
+    // Krynn games use bit 08h at any distance (EffRangerDamageBonus).
+    const auto game = game_of(identity_);
+    const bool flag_at_any_range = gateway() || game == GoldBoxGame::champions_of_krynn ||
+                                   game == GoldBoxGame::death_knights_of_krynn;
     const bool ranger_foe =
         secret_engine() || kit() || game_of(identity_) == GoldBoxGame::dark_queen_of_krynn
             ? (defender.numbers.traits & trait::ranger_foe) && adjacent(attacker, defender)
-        : gateway() ? (defender.numbers.traits & trait::ranger_foe) != 0
-                    : (defender.numbers.kin & kin::giant) != 0;
+        : flag_at_any_range ? (defender.numbers.traits & trait::ranger_foe) != 0
+                            : (defender.numbers.kin & kin::giant) != 0;
     if (attacker.has(334) && ranger_foe && damage > 0)
     {
         damage += attacker.numbers.class_levels[static_cast<std::size_t>(ClassSlot::ranger)];

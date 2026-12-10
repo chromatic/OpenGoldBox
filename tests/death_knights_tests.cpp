@@ -268,6 +268,13 @@ void installed_records()
         const auto creature = opengold::death_knights::decode_creature(raw.bytes);
         check(creature && !creature->name.empty() && creature->raw == raw.bytes,
               "Actual creature fields retain their original record");
+        if (raw.id == 32 || raw.id == 2 || raw.id == 1)
+        {
+            const auto stats = opengold::original::combatant_from_record(*creature);
+            check(static_cast<bool>(stats.traits & opengold::original::trait::ranger_foe) == (raw.id == 32),
+                  "The shipped weretiger is a ranger foe, the blue dragon and skeletal warrior are not");
+        }
+
     }
     const auto spells = opengold::decode_dax_archive(read(folder / "MON1WIZ.DAX"));
     check(spells && spells.records.size() == 14, "Read all 14 actual spell records");

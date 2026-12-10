@@ -11161,6 +11161,44 @@ void the_kits_monsters_differ_as_the_kit_has_them()
     check(holy >= 2 && holy <= 7, "The kit's holy water burns the undead for 1d6+1");
 }
 
+void ega_krynn_rangers_use_the_native_foe_flag()
+{
+    using original::ClassSlot;
+    for (const auto title : {GoldBoxGame::champions_of_krynn, GoldBoxGame::death_knights_of_krynn,
+                              GoldBoxGame::dark_queen_of_krynn})
+    {
+        for (const int flags : {0, 4, 8, 12})
+        {
+            auto foe = creature(1000, 0);
+            foe.traits = flags & 8 ? original::trait::ranger_foe : 0;
+            foe.kin = flags & 4 ? original::kin::giant : 0;
+            auto striker = archer(30);
+            striker.thac0 = -20;
+            striker.missile->rate_per_two_rounds = 2;
+            striker.attacks[0] = {2, 1, 1, 0};
+            for (const int ranger : {0, 5})
+            {
+                striker.class_levels[static_cast<std::size_t>(ClassSlot::ranger)] = ranger;
+                striker.effects = ranger ? std::vector<original::Effect>{{334, 0, 0, false}}
+                                         : std::vector<original::Effect>{};
+                auto melee = striker;
+                melee.missile.reset();
+                check(first_hit(melee, foe, title) == 1 + (flags & 8 ? ranger : 0),
+                      "Only a flag-08h foe takes the ranger's extra melee damage");
+                auto fight = arrange({{"Archer", rules::Side::party, {0, 3}, striker},
+                                      {"Target", rules::Side::opposition, {5, 3}, foe}},
+                                     21, {}, 100, title);
+                auto &battle = *fight.session;
+                until_turn_of(battle, "Archer");
+                battle.submit(order(battle, "ranged", "Target"));
+                check(1000 - view_of(battle.snapshot(), "Target").hit_points ==
+                          1 + (title != GoldBoxGame::dark_queen_of_krynn && (flags & 8) ? ranger : 0),
+                      "EGA rangers use the same flag when shooting, Dark Queen requires adjacency");
+            }
+        }
+    }
+}
+
 void the_kits_rangers_know_their_foes()
 {
     auto ranger = monster({2, 1, 1, 9}, {0, 0, 0, 0}, {{334, 0, 0, false}});
@@ -11366,6 +11404,7 @@ int main()
         the_kits_blue_dragon_breathes_lightning();
         the_kits_beholder_fires_its_rays();
         the_kits_mummy_rots();
+        ega_krynn_rangers_use_the_native_foe_flag();
         the_kits_rangers_know_their_foes();
         the_kits_items_strike_as_the_kit_has_them();
         the_ring_of_fire_resistance_guards_its_wearer();
