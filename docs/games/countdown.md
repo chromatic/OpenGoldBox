@@ -1412,11 +1412,12 @@ the ordinary full save reloads byte for byte. The final climb, Doomsday
 controls, escape and campaign ending continue below.
 
 `--finale-power` also takes the actually offered grenade launchers from Venus
-loot, and the village hit team's chaff grenades and Martian laser rifles.
-One member per earlier battle readies a launcher through a real offered
-combat turn. The crew climbs the disarmed upper core, takes the emergency
-stairs and wins the finale's three-robot patrol using an actual launched
-chaff screen and laser/slug fire. The real electrical intervention cuts
+loot, the village hit team's chaff grenades and Martian laser rifles, and
+mini explosive grenades from the RAM troops. The crew buys heat guns and
+ammunition at Salvation and picks up the plasma thrower on Mars. Members
+prepare their launchers during earlier battles. After climbing the disarmed
+upper core and taking the emergency stairs, the crew defeats the three-robot
+patrol with its earned weapons and grenades. The real electrical intervention cuts
 power and stops the firing count at 24; its failed skill attempt still
 applies the authored electric shock. This fresh route has thirty-five
 ground victories and one ship victory, all six PCs conscious and alive,
