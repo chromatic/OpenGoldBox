@@ -2490,6 +2490,12 @@ void the_party_camps(const std::filesystem::path &kit)
                                                {
                                                    return id != 0;
                                                });
+    check(std::ranges::any_of(session.snapshot().host_choices,
+                              [](const auto &choice)
+                              {
+                                  return choice.source == "Drop" && choice.context == "party roster";
+                              }),
+          "The party menu distinguishes removing a member from dropping an item");
     choose_choice(session, "Drop");
     choose_choice(session, "Yes");
     check(std::ranges::count_if(party->state().slots,

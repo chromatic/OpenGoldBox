@@ -1029,7 +1029,7 @@ msgstr ""
 msgid "Agonizing Blast (Vicious Mockery)"
 msgstr ""
 
-#: src/OpenGold.Rules.Srd5/src/effect_labels.h:67 src/OpenGoldBox/combat_view.cpp:138 src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/ship_combat.tscn:245
+#: src/OpenGold.Rules.Srd5/src/effect_labels.h:67 src/OpenGoldBox/combat_view.cpp:138 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Aid"
 msgstr ""
 
@@ -1498,7 +1498,7 @@ msgstr ""
 msgid "Automatically equip items better than currently equipped items"
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:679 src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/character_creation.tscn:371 src/OpenGoldBox/godot/scenes/level_up_dialog.tscn:128 src/OpenGoldBox/godot/scenes/startup.tscn:222 src/OpenGoldBox/level_up_dialog.cpp:105 src/OpenGoldBox/ship_combat_view.cpp:960
+#: src/OpenGoldBox/character_creation_view.cpp:679 src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/character_creation.tscn:371 src/OpenGoldBox/godot/scenes/level_up_dialog.tscn:128 src/OpenGoldBox/godot/scenes/startup.tscn:222 src/OpenGoldBox/level_up_dialog.cpp:105 src/OpenGoldBox/ship_combat_view.cpp:961
 msgid "Back"
 msgstr ""
 
@@ -1898,7 +1898,7 @@ msgstr ""
 msgid "Boar"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/ship_combat.tscn:235
+#: src/OpenGoldBox/godot/scenes/ship_combat.tscn:238
 msgid "Board"
 msgstr ""
 
@@ -1983,7 +1983,7 @@ msgstr ""
 msgid "Boons"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/ship_combat.tscn:250
+#: src/OpenGoldBox/godot/scenes/ship_combat.tscn:255
 msgid "Boost engines"
 msgstr ""
 
@@ -2627,7 +2627,7 @@ msgstr ""
 msgid "Chaotic Neutral"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/level_up_lab.tscn:140 src/OpenGoldBox/ship_combat_view.cpp:955
+#: src/OpenGoldBox/godot/scenes/level_up_lab.tscn:140 src/OpenGoldBox/ship_combat_view.cpp:956
 msgid "Character"
 msgstr ""
 
@@ -3245,7 +3245,7 @@ msgstr ""
 msgid "Cloak of Elvenkind"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/character_creation.tscn:1263 src/OpenGoldBox/godot/scenes/character_creation.tscn:1348 src/OpenGoldBox/godot/scenes/character_creation.tscn:1393 src/OpenGoldBox/godot/scenes/character_creation.tscn:1438 src/OpenGoldBox/godot/scenes/character_creation.tscn:1638 src/OpenGoldBox/godot/scenes/game_menu.tscn:1052 src/OpenGoldBox/godot/scenes/level_up_lab.tscn:181 src/OpenGoldBox/godot/scenes/portrait_dialog.tscn:80 src/OpenGoldBox/godot/scenes/ship_combat.tscn:220 src/OpenGoldBox/godot/scenes/tour_cast_panel.tscn:46 src/OpenGoldBox/godot/scenes/tour_member_sheet.tscn:39
+#: src/OpenGoldBox/godot/scenes/character_creation.tscn:1263 src/OpenGoldBox/godot/scenes/character_creation.tscn:1348 src/OpenGoldBox/godot/scenes/character_creation.tscn:1393 src/OpenGoldBox/godot/scenes/character_creation.tscn:1438 src/OpenGoldBox/godot/scenes/character_creation.tscn:1638 src/OpenGoldBox/godot/scenes/game_menu.tscn:1052 src/OpenGoldBox/godot/scenes/level_up_lab.tscn:181 src/OpenGoldBox/godot/scenes/portrait_dialog.tscn:80 src/OpenGoldBox/godot/scenes/tour_cast_panel.tscn:46 src/OpenGoldBox/godot/scenes/tour_member_sheet.tscn:39
 msgid "Close"
 msgstr ""
 
@@ -3346,7 +3346,7 @@ msgstr ""
 msgid "Combat zoom"
 msgstr ""
 
-#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/ship_combat.tscn:240
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Command"
 msgstr ""
 
@@ -3561,7 +3561,7 @@ msgstr ""
 msgid "Contingency: {spell} takes effect on {name}."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/combat_demo.tscn:265 src/OpenGoldBox/godot/scenes/game_folder_questions.tscn:194 src/OpenGoldBox/godot/scenes/game_folder_questions.tscn:74 src/OpenGoldBox/godot/scenes/startup.tscn:114 src/OpenGoldBox/godot/scenes/startup.tscn:165 src/OpenGoldBox/godot/scenes/startup.tscn:260 src/OpenGoldBox/ship_combat_view.cpp:901 src/OpenGoldBox/startup_view.cpp:693
+#: src/OpenGoldBox/godot/scenes/combat_demo.tscn:265 src/OpenGoldBox/godot/scenes/game_folder_questions.tscn:194 src/OpenGoldBox/godot/scenes/game_folder_questions.tscn:74 src/OpenGoldBox/godot/scenes/startup.tscn:114 src/OpenGoldBox/godot/scenes/startup.tscn:165 src/OpenGoldBox/godot/scenes/startup.tscn:260 src/OpenGoldBox/ship_combat_view.cpp:902 src/OpenGoldBox/startup_view.cpp:693
 msgid "Continue"
 msgstr ""
 
@@ -3654,7 +3654,7 @@ msgstr ""
 msgid "Creatures of one kind cannot interrupt the party's rest."
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:722
+#: src/OpenGoldBox/ship_combat_view.cpp:723
 msgid "Crew"
 msgstr ""
 
@@ -4539,7 +4539,7 @@ msgstr ""
 msgid "Dying"
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:1195
+#: src/OpenGoldBox/ship_combat_view.cpp:1196
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Each member gains {points} experience points."
 msgstr ""
@@ -5084,11 +5084,11 @@ msgstr ""
 msgid "Eyebite: sickened"
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:871
+#: src/OpenGoldBox/ship_combat_view.cpp:872
 msgid "F: fire | T: target | L: load | J: jury rig | Q: quit | V: view | C: command | A: aid | B: boost | S: sensors"
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:869
+#: src/OpenGoldBox/ship_combat_view.cpp:870
 msgid "F: fire | T: target | Q: quit | V: view | C: close | W: withdraw | R: ram | B: board"
 msgstr ""
 
@@ -5359,7 +5359,7 @@ msgstr ""
 msgid "Finish the rest's choices before casting Simulacrum"
 msgstr ""
 
-#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/ship_combat.tscn:187
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Fire"
 msgstr ""
 
@@ -6229,7 +6229,7 @@ msgstr ""
 msgid "HP {current} / {maximum}"
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:803
+#: src/OpenGoldBox/ship_combat_view.cpp:804
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "HP {now} / {most}"
 msgstr ""
@@ -7185,11 +7185,11 @@ msgstr ""
 msgid "Jury Rig"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/ship_combat.tscn:202
+#: src/OpenGoldBox/godot/scenes/ship_combat.tscn:204
 msgid "Jury rig"
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:937
+#: src/OpenGoldBox/ship_combat_view.cpp:938
 msgid "Jury-rig what?"
 msgstr ""
 
@@ -7740,7 +7740,7 @@ msgstr ""
 msgid "Llorkh"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/ship_combat.tscn:197 src/OpenGoldBox/save_slots.cpp:267 src/OpenGoldBox/save_slots.cpp:283 src/OpenGoldBox/save_slots.cpp:357
+#: src/OpenGoldBox/save_slots.cpp:267 src/OpenGoldBox/save_slots.cpp:283 src/OpenGoldBox/save_slots.cpp:357
 msgid "Load"
 msgstr ""
 
@@ -7776,7 +7776,7 @@ msgstr ""
 msgid "Load this save? Any unsaved campaign progress will be discarded."
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:928
+#: src/OpenGoldBox/ship_combat_view.cpp:929
 msgid "Load which weapon?"
 msgstr ""
 
@@ -8867,7 +8867,7 @@ msgstr ""
 msgid "Next"
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:911
+#: src/OpenGoldBox/ship_combat_view.cpp:912
 msgid "Next round"
 msgstr ""
 
@@ -8918,7 +8918,7 @@ msgstr ""
 msgid "Ninth level"
 msgstr ""
 
-#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/ship_combat_view.cpp:907 src/OpenGoldBox/ship_combat_view.cpp:951
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/ship_combat_view.cpp:908 src/OpenGoldBox/ship_combat_view.cpp:952
 msgid "No"
 msgstr ""
 
@@ -9008,7 +9008,7 @@ msgstr ""
 msgid "No numeric racial modifiers."
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:856
+#: src/OpenGoldBox/ship_combat_view.cpp:857
 msgid "No one aboard can act this round."
 msgstr ""
 
@@ -9814,7 +9814,7 @@ msgstr ""
 msgid "Pike"
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:722 src/OpenGoldBox/ship_combat_view.cpp:787
+#: src/OpenGoldBox/ship_combat_view.cpp:723 src/OpenGoldBox/ship_combat_view.cpp:788
 msgid "Pilot"
 msgstr ""
 
@@ -10361,7 +10361,7 @@ msgstr ""
 msgid "Quickened Spell"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/ship_combat.tscn:207
+#: src/OpenGoldBox/godot/scenes/ship_combat.tscn:209
 msgid "Quit"
 msgstr ""
 
@@ -10441,11 +10441,11 @@ msgstr ""
 msgid "Raised (Zombie)"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/ship_combat.tscn:230
+#: src/OpenGoldBox/godot/scenes/ship_combat.tscn:233
 msgid "Ram"
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:949
+#: src/OpenGoldBox/ship_combat_view.cpp:950
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Ram the {ship}?"
 msgstr ""
@@ -10458,11 +10458,11 @@ msgstr ""
 msgid "Rampaging"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/ship_combat.tscn:92 src/OpenGoldBox/ship_combat_view.cpp:705
+#: src/OpenGoldBox/godot/scenes/ship_combat.tscn:92
 msgid "Range"
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:986
+#: src/OpenGoldBox/ship_combat_view.cpp:987
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Range {range} · Your speed {speed}, boosts {boosts} of 2 · Enemy speed {enemy}"
 msgstr ""
@@ -10858,7 +10858,7 @@ msgstr ""
 msgid "Reload a Saved Game"
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:705
+#: src/OpenGoldBox/ship_combat_view.cpp:706
 msgid "Reloads"
 msgstr ""
 
@@ -11501,7 +11501,7 @@ msgstr ""
 msgid "Round {round}: {name} acts."
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:705
+#: src/OpenGoldBox/ship_combat_view.cpp:706
 msgid "Rounds"
 msgstr ""
 
@@ -11946,7 +11946,7 @@ msgstr ""
 msgid "Sensor Operation"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/ship_combat.tscn:255 src/OpenGoldBox/rolf_tour_solar_map.cpp:389 src/OpenGoldBox/ship_combat_view.cpp:55
+#: src/OpenGoldBox/godot/scenes/ship_combat.tscn:260 src/OpenGoldBox/rolf_tour_solar_map.cpp:389 src/OpenGoldBox/ship_combat_view.cpp:55
 msgid "Sensors"
 msgstr ""
 
@@ -12010,7 +12010,7 @@ msgstr ""
 msgid "Shining Smite"
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:955
+#: src/OpenGoldBox/ship_combat_view.cpp:956
 msgid "Ship"
 msgstr ""
 
@@ -13155,7 +13155,7 @@ msgstr ""
 msgid "Talk"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/ship_combat.tscn:192 src/OpenGoldBox/nick_controls.cpp:36
+#: src/OpenGoldBox/godot/scenes/ship_combat.tscn:193 src/OpenGoldBox/nick_controls.cpp:36
 msgid "Target"
 msgstr ""
 
@@ -13163,7 +13163,7 @@ msgstr ""
 msgid "Target DC"
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:920
+#: src/OpenGoldBox/ship_combat_view.cpp:921
 msgid "Target which system?"
 msgstr ""
 
@@ -13794,11 +13794,11 @@ msgstr ""
 msgid "The party's steel cannot pay {fee} steel."
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:1253
+#: src/OpenGoldBox/ship_combat_view.cpp:1254
 msgid "The pilots size each other up: the enemy moves first each round."
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:1254
+#: src/OpenGoldBox/ship_combat_view.cpp:1255
 msgid "The pilots size each other up: the team moves first each round."
 msgstr ""
 
@@ -13819,7 +13819,7 @@ msgstr ""
 msgid "The river's stench drives you back."
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:847
+#: src/OpenGoldBox/ship_combat_view.cpp:848
 msgid "The ship fight is over."
 msgstr ""
 
@@ -13859,12 +13859,12 @@ msgstr ""
 msgid "The sword will not stay in {name}'s hand and burns for {damage} Force damage."
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:1222
+#: src/OpenGoldBox/ship_combat_view.cpp:1223
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "The tanks take {fuel} fuel from the {ship}."
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:1143
+#: src/OpenGoldBox/ship_combat_view.cpp:1144
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "The team boards the {ship}."
 msgstr ""
@@ -13977,17 +13977,17 @@ msgstr ""
 msgid "The wind deflects the shot."
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:1346
+#: src/OpenGoldBox/ship_combat_view.cpp:1347
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "The {ship} breaks off."
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:1343
+#: src/OpenGoldBox/ship_combat_view.cpp:1344
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "The {ship} is lost from the scanners."
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:851
+#: src/OpenGoldBox/ship_combat_view.cpp:852
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "The {ship} tries to ram you!"
 msgstr ""
@@ -14435,7 +14435,7 @@ msgstr ""
 msgid "Truesight to 30 feet: see Invisible creatures and through magical Darkness there."
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:906
+#: src/OpenGoldBox/ship_combat_view.cpp:907
 msgid "Try to dodge the enemy ship?"
 msgstr ""
 
@@ -14744,7 +14744,7 @@ msgstr ""
 msgid "Unused power"
 msgstr ""
 
-#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/ship_combat_view.cpp:705
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Up"
 msgstr ""
 
@@ -14910,7 +14910,7 @@ msgstr ""
 msgid "Victory."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/ship_combat.tscn:212
+#: src/OpenGoldBox/godot/scenes/ship_combat.tscn:214
 msgid "View"
 msgstr ""
 
@@ -14922,7 +14922,7 @@ msgstr ""
 msgid "View party"
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:954
+#: src/OpenGoldBox/ship_combat_view.cpp:955
 msgid "View:"
 msgstr ""
 
@@ -15393,7 +15393,7 @@ msgstr ""
 msgid "With a party member badly hurt, cast only if every enemy then likely goes down, with at least this chance. Unless changed: 75%."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/ship_combat.tscn:225
+#: src/OpenGoldBox/godot/scenes/ship_combat.tscn:228
 msgid "Withdraw"
 msgstr ""
 
@@ -15539,7 +15539,7 @@ msgstr ""
 msgid "Yellow: the party cannot afford it."
 msgstr ""
 
-#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/ship_combat_view.cpp:907 src/OpenGoldBox/ship_combat_view.cpp:951
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/ship_combat_view.cpp:908 src/OpenGoldBox/ship_combat_view.cpp:952
 msgid "Yes"
 msgstr ""
 
@@ -15584,7 +15584,7 @@ msgstr ""
 msgid "You cannot run off the battlefield now: an enemy is faster, you have no movement left, or you must stay."
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:1330
+#: src/OpenGoldBox/ship_combat_view.cpp:1331
 msgid "You close with the crippled ship and attempt to board her."
 msgstr ""
 
@@ -15670,7 +15670,7 @@ msgstr ""
 msgid "Your ship: {ship}"
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:1152
+#: src/OpenGoldBox/ship_combat_view.cpp:1153
 msgid "Your team has been destroyed."
 msgstr ""
 
@@ -16405,17 +16405,17 @@ msgstr ""
 msgid "{heading}: {names}"
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:1178
+#: src/OpenGoldBox/ship_combat_view.cpp:1179
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{helper} cures {patient}'s poison."
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:1169
+#: src/OpenGoldBox/ship_combat_view.cpp:1170
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{helper} heals {patient} for {points}."
 msgstr ""
 
-#: src/OpenGoldBox/localization.cpp:277
+#: src/OpenGoldBox/localization.cpp:278
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{high},{low}"
 msgstr ""
@@ -16435,12 +16435,12 @@ msgstr ""
 msgid "{item}"
 msgstr ""
 
-#: src/OpenGoldBox/localization.cpp:144
+#: src/OpenGoldBox/localization.cpp:145
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{item} (Fast Hands)"
 msgstr ""
 
-#: src/OpenGoldBox/localization.cpp:155
+#: src/OpenGoldBox/localization.cpp:156
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{item} (unidentified magic)"
 msgstr ""
@@ -16549,12 +16549,12 @@ msgstr ""
 msgid "{member} (NPC)"
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:1208
+#: src/OpenGoldBox/ship_combat_view.cpp:1209
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{member} repairs a {weapon}."
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:1213
+#: src/OpenGoldBox/ship_combat_view.cpp:1214
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{member} repairs the {system}: {points} points."
 msgstr ""
@@ -18299,7 +18299,7 @@ msgstr ""
 msgid "{name} is wreathed in a warm shield."
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:860
+#: src/OpenGoldBox/ship_combat_view.cpp:861
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is your pilot: what does {name} do?"
 msgstr ""
@@ -19824,7 +19824,7 @@ msgstr ""
 msgid "{name}: change class"
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:1076
+#: src/OpenGoldBox/ship_combat_view.cpp:1077
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name}: level {level} {career}, HP {now} of {most}; Pilot Rocket {pilot}, Sensor Operation {sensors}, Repair Nuclear Engine {engine}."
 msgstr ""
@@ -19864,7 +19864,7 @@ msgstr ""
 msgid "{name}: skill lesson (learned at this level)"
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:862
+#: src/OpenGoldBox/ship_combat_view.cpp:863
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name}: what does {name} do?"
 msgstr ""
@@ -19889,7 +19889,7 @@ msgstr ""
 msgid "{part} / Color-{bank}: choose a color"
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:1183
+#: src/OpenGoldBox/ship_combat_view.cpp:1184
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{patient} falls into a coma."
 msgstr ""
@@ -19919,52 +19919,52 @@ msgstr ""
 msgid "{service} / {price} platinum"
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:1315
+#: src/OpenGoldBox/ship_combat_view.cpp:1316
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{ship} closes by {distance}."
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:1324
+#: src/OpenGoldBox/ship_combat_view.cpp:1325
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{ship} dodges the ram."
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:1282
+#: src/OpenGoldBox/ship_combat_view.cpp:1283
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{ship} loses a crew member."
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:1327
+#: src/OpenGoldBox/ship_combat_view.cpp:1328
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{ship} rams home!"
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:1322
+#: src/OpenGoldBox/ship_combat_view.cpp:1323
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{ship} tries to ram!"
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:1318
+#: src/OpenGoldBox/ship_combat_view.cpp:1319
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{ship} withdraws by {distance}."
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:1273
+#: src/OpenGoldBox/ship_combat_view.cpp:1274
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{ship}: {system} destroyed!"
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:1266
+#: src/OpenGoldBox/ship_combat_view.cpp:1267
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{ship}: {system} takes {damage}."
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:1062
+#: src/OpenGoldBox/ship_combat_view.cpp:1063
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{ship}: {tons} tons, Armor Class {armor}, crew {crew}, speed {speed}, reaction {reaction}."
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:1278
+#: src/OpenGoldBox/ship_combat_view.cpp:1279
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{ship}: {weapon} hit, one destroyed!"
 msgstr ""
@@ -20014,27 +20014,27 @@ msgstr ""
 msgid "{spell}"
 msgstr ""
 
-#: src/OpenGoldBox/localization.cpp:135
+#: src/OpenGoldBox/localization.cpp:136
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{spell} (Divine Intervention)"
 msgstr ""
 
-#: src/OpenGoldBox/localization.cpp:170
+#: src/OpenGoldBox/localization.cpp:171
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{spell} (Mystic Arcanum)"
 msgstr ""
 
-#: src/OpenGoldBox/localization.cpp:177
+#: src/OpenGoldBox/localization.cpp:178
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{spell} (Natural Recovery)"
 msgstr ""
 
-#: src/OpenGoldBox/localization.cpp:204
+#: src/OpenGoldBox/localization.cpp:205
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{spell} (level {level} slot)"
 msgstr ""
 
-#: src/OpenGoldBox/localization.cpp:162
+#: src/OpenGoldBox/localization.cpp:163
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{spell} (scroll)"
 msgstr ""
@@ -20059,7 +20059,7 @@ msgstr ""
 msgid "{spell} takes hold of {name}."
 msgstr ""
 
-#: src/OpenGoldBox/localization.cpp:186
+#: src/OpenGoldBox/localization.cpp:187
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{spell} with {name}"
 msgstr ""
@@ -20109,87 +20109,87 @@ msgstr ""
 msgid "{victim} is digested instantly."
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:1297
+#: src/OpenGoldBox/ship_combat_view.cpp:1298
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{who} boosts the engines."
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:1291
+#: src/OpenGoldBox/ship_combat_view.cpp:1292
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{who} dies as the ship explodes!"
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:1341
+#: src/OpenGoldBox/ship_combat_view.cpp:1342
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{who} fails at sensor operation."
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:1298
+#: src/OpenGoldBox/ship_combat_view.cpp:1299
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{who} fails to boost the engines."
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:1308
+#: src/OpenGoldBox/ship_combat_view.cpp:1309
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{who} fails to jury-rig the {what}."
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:1294
+#: src/OpenGoldBox/ship_combat_view.cpp:1295
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{who} falls into a coma."
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:1262
+#: src/OpenGoldBox/ship_combat_view.cpp:1263
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{who} fires the {weapon}: a hit for {damage}."
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:1258
+#: src/OpenGoldBox/ship_combat_view.cpp:1259
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{who} fires the {weapon}: a miss."
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:1334
+#: src/OpenGoldBox/ship_combat_view.cpp:1335
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{who} is bandaged."
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:1336
+#: src/OpenGoldBox/ship_combat_view.cpp:1337
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{who} is no longer stunned."
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:1337
+#: src/OpenGoldBox/ship_combat_view.cpp:1338
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{who} is still stunned."
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:1306
+#: src/OpenGoldBox/ship_combat_view.cpp:1307
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{who} jury-rigs the {what}."
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:1288
+#: src/OpenGoldBox/ship_combat_view.cpp:1289
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{who} leaps clear of an explosion."
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:1340
+#: src/OpenGoldBox/ship_combat_view.cpp:1341
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{who} reads the enemy on the sensors."
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:1312
+#: src/OpenGoldBox/ship_combat_view.cpp:1313
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{who} reloads the {weapon}."
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:1332
+#: src/OpenGoldBox/ship_combat_view.cpp:1333
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{who} takes the helm."
 msgstr ""
 
-#: src/OpenGoldBox/ship_combat_view.cpp:1285
+#: src/OpenGoldBox/ship_combat_view.cpp:1286
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{who} takes {damage} damage."
 msgstr ""
@@ -20216,6 +20216,46 @@ msgstr ""
 
 #: src/OpenGoldBox/godot/scenes/original_portrait_parts.tscn:10
 msgid "◀ Head"
+msgstr ""
+
+#: src/OpenGold.Core/src/ua_camp.cpp:324
+msgctxt "party roster"
+msgid "Drop"
+msgstr ""
+
+#: src/OpenGoldBox/godot/scenes/ship_combat.tscn:249
+msgctxt "ship order"
+msgid "Aid"
+msgstr ""
+
+#: src/OpenGoldBox/godot/scenes/ship_combat.tscn:222
+msgctxt "ship order"
+msgid "Close"
+msgstr ""
+
+#: src/OpenGoldBox/godot/scenes/ship_combat.tscn:243
+msgctxt "ship order"
+msgid "Command"
+msgstr ""
+
+#: src/OpenGoldBox/godot/scenes/ship_combat.tscn:187
+msgctxt "ship order"
+msgid "Fire"
+msgstr ""
+
+#: src/OpenGoldBox/godot/scenes/ship_combat.tscn:198
+msgctxt "ship order"
+msgid "Load"
+msgstr ""
+
+#: src/OpenGoldBox/ship_combat_view.cpp:706
+msgctxt "ship weapons"
+msgid "Range"
+msgstr ""
+
+#: src/OpenGoldBox/ship_combat_view.cpp:705
+msgctxt "ship weapons"
+msgid "Up"
 msgstr ""
 
 #: src/OpenGold.Core/src/game_vault.cpp:319

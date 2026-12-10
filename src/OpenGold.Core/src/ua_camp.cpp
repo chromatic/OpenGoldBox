@@ -321,7 +321,7 @@ void UaSession::rest_in_service()
 // difficulty are the game's own settings.
 void UaSession::alter_menu()
 {
-    ask_kit({{"Order", {}}, {"Drop", {}}, {"Exit", {}}},
+    ask_kit({{"Order", {}}, {.source = "Drop", .context = "party roster"}, {"Exit", {}}},
             [this](std::size_t choice)
             {
                 if (choice == 0)

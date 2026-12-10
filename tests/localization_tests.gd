@@ -76,6 +76,7 @@ func run_checks() -> void:
 	require(TranslationServer.translate_plural("{count} item", "{count} items", 1) == "{count} objeto", "Spanish singular missing")
 	require(TranslationServer.translate_plural("{count} item", "{count} items", 2) == "{count} objetos", "Spanish plural missing")
 	require(TranslationServer.translate("A missing original message", "por/test/dialogue") == "A missing original message", "Source fallback failed")
+	require(TranslationServer.translate("Drop", "party roster") == "Retirar del grupo" and TranslationServer.translate("Drop") == "Soltar", "Removing a character and dropping an item need different Spanish verbs")
 	# Gateway's vault's Withdraw takes money out; the ship combat's retreats.
 	require(TranslationServer.translate("Withdraw", "vault") == "Retirar", "The vault's Withdraw is not its own")
 	require(TranslationServer.translate("Withdraw") == "Retirarse", "The ship combat's Withdraw changed")
