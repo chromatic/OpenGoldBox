@@ -661,7 +661,7 @@ void memorize(CampaignParty &party, std::span<const DefaultPartyMember> members,
     {
         return;
     }
-    for (std::size_t n = 0; n < members.size(); ++n)
+    for (std::size_t n = 0; n < members.size() && party.state().spell_rest; ++n)
     {
         const auto &waiting = party.state().spell_rest->members;
         if (std::ranges::find(waiting, ids[n]) == waiting.end())

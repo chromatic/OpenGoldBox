@@ -196,6 +196,39 @@ void buck_rogers_choices(opengold::CampaignParty &party,
     }
 }
 
+// Completing the final caster's choices closes the rest even when more
+// non-casters follow in the configured roster.
+void casters_finish_before_the_last_default_member()
+{
+    constexpr auto game = GoldBoxGame::pool_of_radiance;
+    const auto folder = developer_folder(game);
+    if (folder.empty())
+    {
+        return;
+    }
+    auto members = party_of(game);
+    std::stable_partition(members.begin(), members.end(),
+                          [](const auto &member)
+                          {
+                              return !member.original.spells.empty();
+                          });
+    check(!members.front().original.spells.empty() && members.back().original.spells.empty(),
+          "The regression party has a caster followed by a non-caster");
+    opengold::CampaignParty party(
+        opengold::original::rules_module(opengold::load_original_content(folder, game)),
+        opengold::original::character_rules(opengold::original::default_aging, game));
+    opengold::add_default_party(party, members);
+    const auto ids = members_of(party);
+    check(ids.size() == members.size() && !party.state().spell_rest,
+          "The default party is complete and its spell selection is closed");
+    for (std::size_t n = 0; n < ids.size(); ++n)
+    {
+        check(party.member(ids[n]).character.sheet().name == members[n].name &&
+                  party.memorized_spells(ids[n]).size() == members[n].original.spells.size(),
+              "Every member retains their place and their selected spells");
+    }
+}
+
 // Under the original rules each game's creation sets the starting level:
 // level 1 in Pool of Radiance, trained up from each later game's starting
 // experience (Gateway's 3,000 to Pools of Darkness's 1,500,001); the casters
@@ -483,6 +516,7 @@ int main()
 {
     try
     {
+        casters_finish_before_the_last_default_member();
         std::optional<opengold::por::CharacterArt> art;
         if (const auto pool = developer_folder(GoldBoxGame::pool_of_radiance); !pool.empty())
         {
