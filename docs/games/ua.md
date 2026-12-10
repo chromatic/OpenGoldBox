@@ -397,6 +397,16 @@ Since 2026-11-14 a design's fight is laid out, fielded and ended as the kit
 does it (`ua_combat`, `ua_session`; the reconstruction's `cmbsetup.c`,
 `evcmds.c` and `postcmbt.c`).
 
+- **Spell range.** The DOS kit uses the coefficients in `spelltab.c` and
+  the arithmetic in `spellcst.c`. At caster level L, Fireball reaches
+  10 + 4L squares, Slow reaches 9 + 4L, Dimension Door reaches 12L,
+  Fumble and Ice Storm reach 4L, and Hold Monsters reaches 2L. Heal
+  reaches an adjacent creature. Power Word Kill reaches L/4 squares,
+  rounded down with a minimum of one. The printed Fireball and Ice Storm
+  ranges differ from the DOS values.
+- **Mage Bestow Curse.** The DOS kit gives it a three-square range and a
+  duration of three rounds per caster level. The manual lists touch and
+  one turn per level. The clerical spell has its own touch-attack entry.
 - **The field.** In a dungeon, the 50 by 25 squares of DUNGCOM tiles around
   the party: 13 by 5 exploration squares, each stamped with its walls, as
   the DAX games lay theirs (one code path, `kit_dungeon_battlefield`; the

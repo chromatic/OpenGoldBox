@@ -234,7 +234,7 @@ constexpr std::array<NumberedSpell, 18> darkness_spells{{
      {"Power Word Blind", SpellClass::magic_user, 8, 0, 1, 0, 0, 10, 0, 0, 4, 0, 1, 1, 3, true, 0}},
     {324, {"Meteor Swarm", SpellClass::magic_user, 9, 4, 1, 0, 0, 8, 0, 2, 4, 0, 1, 9, 3, true, 0}},
     {325,
-     {"Power Word Kill", SpellClass::magic_user, 9, 0, 1, 0, 0, 9, 0, 0, 4, 0, 1, 1, 6, true, 0}},
+     {"Power Word Kill", SpellClass::magic_user, 9, 0, 1, 0, 0, 9, 0, 0, 4, 0, 1, 1, 6, true, 0, 4}},
     {326,
      {"Monster Summoning", SpellClass::magic_user, 9, 9, 0, 0, 0, 0, 0, 0, 4, 0, 1, 9, 0, true, 0}},
 }};
@@ -779,7 +779,11 @@ const Spell *spell(int number, GoldBoxGame game) noexcept
         }
         return nullptr;
     }
-    if (vga_engine(game))
+    // These kit rows have the same overrides as the VGA campaigns (spelltab.c).
+    // Use the canonical numbers here, as in treasures_changes.
+    static constexpr std::array kit_shared_rows{10, 47, 55, 183, 186, 187, 194, 200, 236};
+    if (vga_engine(game) || (game == GoldBoxGame::unlimited_adventures &&
+                             std::ranges::find(kit_shared_rows, number) != kit_shared_rows.end()))
     {
         static const auto changed = []
         {
@@ -806,6 +810,17 @@ const Spell *spell(int number, GoldBoxGame game) noexcept
                 return &entry.spell;
             }
         }
+    }
+    if (number == 312 && darkness_table(game))
+    {
+        // Full Globe has area zero (caster) in all three native spell tables.
+        static const Spell globe = []
+        {
+            auto row = *spell(312);
+            row.area = 0;
+            return row;
+        }();
+        return &globe;
     }
     // Secret's, the 256-color engine's and the kit's Lightning Bolt reaches 4
     // squares a level, not 1 (their spell tables, row 51; the kit's

@@ -7066,6 +7066,206 @@ void secret_spells_stun_hide_and_burn()
           "Charm Person or Mammal charms a mammal and no other monster");
 }
 
+// Exercise the kit's range coefficients through legal commands and validation.
+// The published kit tables differ from spelltab.c for several of these spells.
+void kit_spell_ranges()
+{
+    using original::ClassSlot;
+
+    struct Boundary
+    {
+        int native_spell, squares;
+        bool ground;
+    };
+
+    constexpr auto kit = GoldBoxGame::unlimited_adventures;
+    for (const auto [native, squares, ground] : {Boundary{36, 1, false},
+                                                 {47, 30, true},
+                                                 {55, 29, true},
+                                                 {83, 60, true},
+                                                 {86, 20, false},
+                                                 {87, 20, true},
+                                                 {94, 10, false},
+                                                 {100, 3, false}})
+    {
+        const int number = original::canonical_spell(native, kit);
+        const auto slot = native == 36 ? ClassSlot::cleric : ClassSlot::magic_user;
+        auto target = victim(120);
+        target.saving_throws.fill(100);
+        auto fight = arrange({{"Caster", rules::Side::party, {0, 2}, caster(slot, 5, {number})},
+                              {"Within", rules::Side::opposition, {squares, 2}, target},
+                              {"Beyond", rules::Side::opposition, {squares + 1, 2}, target}},
+                             77, {}, 100, kit, false, false,
+                             [](rules::Encounter &encounter)
+                             {
+                                 encounter.battlefield = {
+                                     64, 5, std::vector<rules::Terrain>(320, rules::Terrain::open)};
+                             });
+        auto &session = *fight.session;
+        until_turn_of(session, "Caster");
+        const auto cast = cast_command(session, number);
+        check(cast && session.submit(*cast), "Cast kit spell " + std::to_string(native));
+        until_turn_of(session, "Caster");
+        auto limit = ground ? aim_at_cell(session, {squares, 2}) : aim_at(session, "Within");
+        auto beyond = ground ? aim_at_cell(session, {squares + 1, 2}) : aim_at(session, "Beyond");
+        check(limit && !beyond, "Native kit aim boundary for " + std::to_string(native));
+        auto forged = *limit;
+        forged.destination = {squares + 1, 2};
+        if (!ground)
+        {
+            forged.target = 3;
+        }
+        const auto before = session.save();
+        check(!session.submit(forged) && before == session.save(),
+              "Reject aim beyond the kit range");
+        check(session.submit(*limit), "Accept the last square in range");
+        if (native == 100)
+        {
+            const auto restored = fight.module->restore(session.save());
+            const auto state = restored->snapshot();
+            const auto numbers =
+                original::Combatant::decode(view_of(state, "Within").persistent.resources);
+            check(numbers && std::ranges::any_of(numbers->effects,
+                                                 [](const auto &effect)
+                                                 {
+                                                     return effect.code == 36 &&
+                                                            effect.minutes == 15;
+                                                 }),
+                  "Mage Bestow Curse lasts three rounds per level through save and reload");
+        }
+    }
+    const auto *cleric = original::spell(original::canonical_spell(44, kit), kit);
+    const auto *other_mage = original::spell(200, GoldBoxGame::curse_of_the_azure_bonds);
+    check(cleric && cleric->range_fixed == 255 && cleric->minutes_per_level == 10 && other_mage &&
+              other_mage->range_fixed == 0 && other_mage->minutes_per_level == 10,
+          "The kit cleric and the earlier mage retain their own Bestow Curse");
+    const auto *earlier_fireball = original::spell(47, GoldBoxGame::pool_of_radiance);
+    check(earlier_fireball && earlier_fireball->range_per_level == 1,
+          "Pool keeps its Fireball range");
+}
+
+void kit_charm_person_expires()
+{
+    using original::ClassSlot;
+    for (const int level : {1, 3})
+    {
+        auto bandit = victim(50);
+        bandit.traits = original::trait::person | original::trait::mammal;
+        bandit.saving_throws.fill(100);
+        auto fight = arrange(
+            {{"Mage", rules::Side::party, {0, 3}, caster(ClassSlot::magic_user, level, {10})},
+             {"Bandit", rules::Side::opposition, {3, 3}, bandit},
+             {"Guard", rules::Side::opposition, {7, 7}, victim(1000)},
+             {"Fighter", rules::Side::party, {6, 7}, victim(1000)}},
+            83, {}, 100, GoldBoxGame::unlimited_adventures);
+        auto &session = *fight.session;
+        until_turn_of(session, "Mage");
+        check(session.submit(*cast_command(session, 10)), "The kit mage casts Charm Person");
+        until_turn_of(session, "Mage");
+        const auto round = session.snapshot().round;
+        check(session.submit(*aim_at(session, "Bandit")), "Charm is aimed at the bandit");
+        const auto expires = round + 60 * (level + 1);
+        for (;;)
+        {
+            const auto state = session.snapshot();
+            const auto &target = view_of(state, "Bandit");
+            if (state.round == expires)
+            {
+                check(target.side == rules::Side::opposition,
+                      "The bandit returns to its own side at expiry");
+                break;
+            }
+            check(state.round < expires && target.side == rules::Side::party,
+                  "The bandit remains charmed until the native timer expires");
+            const auto numbers = original::Combatant::decode(target.persistent.resources);
+            check(numbers && std::ranges::any_of(numbers->effects,
+                                                 [&](const auto &e)
+                                                 {
+                                                     return e.code == 11 &&
+                                                            e.minutes == static_cast<int>(
+                                                                             expires - state.round);
+                                                 }),
+                  "The charm timer counts each combat round");
+            // A hit or miss restarts the kit's fifteen-round inactivity timer.
+            const auto strike = actor_name(session) == "Fighter" && state.round % 10 == 0
+                                    ? offered(session, "melee", "Guard")
+                                    : std::nullopt;
+            check(session.submit(strike ? *strike : order(session, "end")),
+                  "Advance the fight to the next turn");
+        }
+    }
+}
+
+// The later DOS engines divide the range of spell 125 by four, before
+// raising a zero range to one for aimed spells. The area of the burst is separate.
+void power_word_kill_range()
+{
+    using original::ClassSlot;
+    for (const auto game :
+         {GoldBoxGame::pools_of_darkness, GoldBoxGame::treasures_of_the_savage_frontier,
+          GoldBoxGame::dark_queen_of_krynn, GoldBoxGame::unlimited_adventures})
+    {
+        for (const int level : {3, 19, 20, 21})
+        {
+            const int range = std::max(1, level / 4);
+            auto fight = arrange(
+                {{"Mage", rules::Side::party, {0, 3}, caster(ClassSlot::magic_user, level, {325})},
+                 {"Guard", rules::Side::opposition, {7, 7}, victim(100)}},
+                301, {}, 100, game);
+            auto &session = *fight.session;
+            cast_now(session, "Mage", 325,
+                     [&]
+                     {
+                         const auto limit = aim_at_cell(session, {range, 3});
+                         check(limit.has_value(), "Power Word Kill reaches the native range limit");
+                         const rules::Cell beyond{range + 1, 3};
+                         check(session.area_outlook(1, 325, {range, 3}).has_value() &&
+                                   !session.area_outlook(1, 325, beyond),
+                               "Power Word Kill forecasts stop at the legal aim limit");
+                         check(!aim_at_cell(session, beyond),
+                               "The first square beyond the limit is absent");
+                         auto invalid = *limit;
+                         invalid.destination = beyond;
+                         const auto before = session.save();
+                         check(!session.submit(invalid) && session.save() == before,
+                               "An out-of-range Power Word Kill leaves the pending cast intact");
+                         return limit;
+                     });
+        }
+    }
+}
+
+void late_globe_protects_its_caster()
+{
+    using original::ClassSlot;
+    for (const auto game :
+         {GoldBoxGame::pools_of_darkness, GoldBoxGame::treasures_of_the_savage_frontier,
+          GoldBoxGame::unlimited_adventures})
+    {
+        const auto *globe = original::spell(original::canonical_spell(112, game), game);
+        check(globe && globe->area == 0 && globe->camp_target == 1,
+              "The full Globe targets its caster in battle and camp");
+        auto fight =
+            arrange({{"Mage", rules::Side::party, {0, 3}, caster(ClassSlot::magic_user, 12, {312})},
+                     {"Ally", rules::Side::party, {1, 3}, victim(50)},
+                     {"Guard", rules::Side::opposition, {7, 7}, victim(100)}},
+                    301, {}, 100, game);
+        auto &session = *fight.session;
+        until_turn_of(session, "Mage");
+        const auto cmd = cast_command(session, 312);
+        check(cmd && session.submit(*cmd), "The mage casts the full Globe");
+        const auto state = session.snapshot();
+        for (const auto &actor : state.combatants)
+        {
+            const auto numbers = original::Combatant::decode(actor.persistent.resources);
+            check(numbers.has_value(), "Read the actor after casting Globe");
+            const auto effect = std::ranges::find(numbers->effects, 457, &original::Effect::code);
+            check((effect != numbers->effects.end()) == (actor.name == "Mage"),
+                  "Only the mage gains the Globe, without an aiming prompt");
+        }
+    }
+}
+
 // Pools of Darkness's new spells in fights (its reconstruction's magic.pas):
 // the power words by Hit Points, Destruction and Energy Drain, Blade Barrier's
 // blades, Otto's Irresistible Dance, Meteor Swarm and a summons no one answers.
@@ -10678,6 +10878,10 @@ int main()
         dark_queen_elemental_and_weapon_defenses();
         dark_queen_rays_and_touches();
         dark_queen_underwater_context_changes_combat();
+        kit_charm_person_expires();
+        kit_spell_ranges();
+        power_word_kill_range();
+        late_globe_protects_its_caster();
         darkness_spells_fight();
         darkness_effects_take_their_own_numbers();
         darkness_records_fight_by_their_effects();
