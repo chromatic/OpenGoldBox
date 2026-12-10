@@ -2140,28 +2140,6 @@ std::vector<rules::Command> Session::aiming_commands(const Fighter &caster) cons
     }
     else
     {
-        if (game_of(identity_) == GoldBoxGame::dark_queen_of_krynn && area == 15)
-        {
-            // Native case15 singles out a creature, or uses the high nibble
-            // as a radius around empty ground (cbaction.c, combat_spell_targets).
-            const int range = spell_range(known, caster_level(caster, known, game_of(identity_)));
-            for (int y = 0; y < board_.height; ++y)
-            {
-                for (int x = 0; x < board_.width; ++x)
-                {
-                    const Cell cell{x, y};
-                    if (standing_at(cell) || board_.at(cell) == rules::Terrain::obstacle ||
-                        doubled_distance(caster.cell, cell) / 2 > range ||
-                        !clear_line(board_, caster.cell, cell))
-                    {
-                        continue;
-                    }
-                    auto aim = command("aim");
-                    aim.destination = cell;
-                    commands.push_back(aim);
-                }
-            }
-        }
         for (const auto &f : fighters_)
         {
             if (reachable_by_spell(caster, f, caster.aiming))
@@ -2435,10 +2413,10 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
         break;
     case 15:
     {
-        // Magic Missile: a missile of 1d4+1 for every two levels, the first at
-        // level 1. The original's level div 2 gave none at level 1, against
-        // its manual (an obvious bug, fixed).
-        const int missiles = (level + 1) / 2;
+        // Pool's SpellMagicMissile truncates the level before rolling; later
+        // games grant the next missile at each odd level.
+        const int missiles =
+            game_of(identity_) == GoldBoxGame::pool_of_radiance ? level / 2 : (level + 1) / 2;
         cast_generic(caster, number, level, targets, roll_dice(missiles, 4) + missiles, 8);
         break;
     }
@@ -8009,11 +7987,9 @@ bool Session::submit(const rules::Command &command)
     {
         const auto &known = *game_spell(actor.aiming);
         const int area = known.area & 0x0F;
-        const bool native_ground = game_of(identity_) == GoldBoxGame::dark_queen_of_krynn &&
-                                   area == 15 && command.target == 0;
-        if ((area >= 8 && area <= 14) || native_ground)
+        if (area >= 8 && area <= 14)
         {
-            const int radius = native_ground ? known.area >> 4 : area & 7;
+            const int radius = area & 7;
             resolve_spell(actor, within(command.destination, radius), command.destination);
         }
         else

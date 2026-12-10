@@ -2282,7 +2282,11 @@ rules::CharacterSheet original_character(GoldBoxGame game, std::string professio
     const auto creation = original::character_rules(original::default_aging, game);
     RandomState random{seed};
     rules::CharacterDraft draft;
-    draft.race = "human";
+    draft.race = krynn_game(game) ? "krynn_human" : "human";
+    if (krynn_game(game) && profession == "cleric")
+    {
+        draft.background = "paladine";
+    }
     draft.gender = "male";
     draft.character_class = std::move(profession);
     draft.alignment = std::move(alignment);
@@ -2546,14 +2550,21 @@ void camp_spells_last_and_diseases_waste()
               fought_from(*module, fighter, sick, curse).strength == own_strength,
           "Cured, the Strength comes back");
 
-    auto priest = original_character(curse, "cleric", "lawful_good", 89);
-    priest.prepared_spells = {"cleric:slow_poison"};
-    rules::VitalState priest_state{priest.hit_points, false, {}, {}};
-    auto dead = left_with(fighter, {{55, 0, 0, false}}, true);
-    module->use_camp_action(priest, priest_state, fighter, dead, "cast:cleric:slow_poison", random);
-    check(!dead.dead && dead.hit_points >= 1, "Slow Poison stands the poisoned up for a while");
-    rest_a_day(*module, dead, fighter);
-    check(dead.dead, "The poison kills again when the spell runs out");
+    for (const auto game : {curse, GoldBoxGame::secret_of_the_silver_blades,
+                            GoldBoxGame::champions_of_krynn, GoldBoxGame::unlimited_adventures})
+    {
+        auto priest = original_character(game, "cleric", "lawful_good", 89);
+        const auto patient = original_character(game, "fighter", "lawful_good", 79);
+        priest.prepared_spells = {"cleric:slow_poison"};
+        rules::VitalState priest_state{priest.hit_points, false, {}, {}};
+        auto dead = left_with(patient, {{55, 0, 0, false}}, true);
+        module->use_camp_action(priest, priest_state, patient, dead, "cast:cleric:slow_poison",
+                                random);
+        check(!dead.dead && dead.hit_points >= 1,
+              "Camp Slow Poison revives the chosen poisoned patient");
+        rest_a_day(*module, dead, patient);
+        check(dead.dead, "The poison kills again when the camp spell runs out");
+    }
 }
 
 // Spells cast in camp for their effects carry into the next fight
