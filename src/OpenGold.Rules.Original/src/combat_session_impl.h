@@ -1325,7 +1325,7 @@ class Session final : public rules::CombatSession
     [[nodiscard]] std::vector<EntityId> slain_by_word(const std::vector<EntityId> &targets,
                                                       const Most &most_hit_points) const;
     void cut_by_blades(Fighter &f, bool may_save);
-    [[nodiscard]] bool turns_aside_slaying(Fighter &target);
+    [[nodiscard]] bool turns_aside_slaying(Fighter &target, bool bypass_images = false);
     void secret_poison(Fighter &victim, int modifier);
     void swallow_whole(Fighter &swallower, Fighter &victim);
     void iron_golem_absorbs(Fighter &golem, int damage, int element);

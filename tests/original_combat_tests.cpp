@@ -7240,6 +7240,110 @@ void kit_charm_person_expires()
     }
 }
 
+void late_power_words_and_harm()
+{
+    using original::ClassSlot;
+    for (const auto game :
+         {GoldBoxGame::pools_of_darkness, GoldBoxGame::treasures_of_the_savage_frontier,
+          GoldBoxGame::dark_queen_of_krynn, GoldBoxGame::unlimited_adventures})
+    {
+        for (const int hp : {10, 11, 60, 61})
+        {
+            auto foe = victim(hp);
+            const int strength = game == GoldBoxGame::dark_queen_of_krynn ? 4 * 32 + 8 : 4;
+            foe.effects = {{28, 20, strength, false}};
+            auto fight = arrange(
+                {{"Mage", rules::Side::party, {0, 3}, caster(ClassSlot::magic_user, 20, {325})},
+                 {"Images", rules::Side::opposition, {3, 3}, foe},
+                 {"Guard", rules::Side::opposition, {7, 7}, victim(100)}},
+                83, {}, 100, game);
+            auto &session = *fight.session;
+            // The forecast estimates a foe's HP from its Hit Dice. A one-HD
+            // foe qualifies for the group regardless of its images.
+            const auto outlook = session.area_outlook(1, 325, {3, 3});
+            check(outlook && outlook_for(*outlook, 2).loss.front() == 0.0,
+                  "Images do not protect the estimated eligible target in the forecast");
+            cast_now(session, "Mage", 325,
+                     [&]
+                     {
+                         return aim_at_cell(session, {3, 3});
+                     });
+            const auto state = session.snapshot();
+            check(view_of(state, "Images").dead == (hp <= 60),
+                  "Power Word Kill bypasses images in both HP bands");
+            const auto numbers =
+                original::Combatant::decode(view_of(state, "Images").persistent.resources);
+            check(numbers && std::ranges::any_of(numbers->effects,
+                                                 [&](const auto &effect)
+                                                 {
+                                                     return effect.code == 28 &&
+                                                            effect.strength == strength;
+                                                 }),
+                  "The bypass leaves all images in place");
+        }
+        for (const int hp : {50, 51, 100, 101})
+        {
+            auto fight = arrange(
+                {{"Mage", rules::Side::party, {0, 3}, caster(ClassSlot::magic_user, 14, {323})},
+                 {"Foe", rules::Side::opposition, {3, 3}, victim(hp)},
+                 {"Guard", rules::Side::opposition, {7, 7}, victim(100)}},
+                83, {}, 100, game);
+            auto &session = *fight.session;
+            cast_now(session, "Mage", 323,
+                     [&]
+                     {
+                         return aim_at_cell(session, {3, 3});
+                     });
+            auto restored = fight.module->restore(session.save());
+            const auto state = restored->snapshot();
+            const auto numbers =
+                original::Combatant::decode(view_of(state, "Foe").persistent.resources);
+            check(numbers.has_value(), "Read the victim after restoring the spell");
+            const auto node = std::ranges::find(numbers->effects, 33, &original::Effect::code);
+            check((node != numbers->effects.end()) == (hp <= 100),
+                  "Power Word Blind honors its HP limit");
+            if (hp <= 100)
+                check(node->minutes == 0, "Both HP bands store lasting blindness");
+        }
+        int minimum_at_four = 4;
+        for (const int hp : {1, 2, 3, 4, 5})
+        {
+            for (const int seed : {11, 23, 35, 47})
+            {
+                auto fight = arrange(
+                    {{"Priest", rules::Side::party, {2, 3}, caster(ClassSlot::cleric, 12, {256})},
+                     {"Foe", rules::Side::opposition, {3, 3}, victim(hp)}},
+                    seed, {}, 100, game);
+                auto &session = *fight.session;
+                cast_now(session, "Priest", 256,
+                         [&]
+                         {
+                             return aim_at(session, "Foe");
+                         });
+                const auto state = session.snapshot();
+                const auto &foe = view_of(state, "Foe");
+                const auto numbers = original::Combatant::decode(foe.persistent.resources);
+                check(numbers && std::ranges::find(numbers->effects, 34, &original::Effect::code) !=
+                                     numbers->effects.end(),
+                      "Harm applies disease even to a low-HP target");
+                if (game == GoldBoxGame::dark_queen_of_krynn ||
+                    game == GoldBoxGame::unlimited_adventures)
+                {
+                    check(hp > 4 || foe.hit_points == hp,
+                          "The C engines skip Harm's damage below five HP");
+                }
+                check(foe.hit_points >= 1 && foe.hit_points <= std::min(hp, 4),
+                      "Harm leaves the target alive");
+                if (hp == 4)
+                    minimum_at_four = std::min(minimum_at_four, foe.hit_points);
+            }
+        }
+        if (game == GoldBoxGame::pools_of_darkness ||
+            game == GoldBoxGame::treasures_of_the_savage_frontier)
+            check(minimum_at_four < 4, "VGA Harm still rolls damage at four HP");
+    }
+}
+
 // The later DOS engines divide the range of spell 125 by four, before
 // raising a zero range to one for aimed spells. The area of the burst is separate.
 void power_word_kill_range()
@@ -10925,6 +11029,7 @@ int main()
         dark_queen_underwater_context_changes_combat();
         kit_charm_person_expires();
         kit_spell_ranges();
+        late_power_words_and_harm();
         power_word_kill_range();
         late_globe_protects_its_caster();
         darkness_spells_fight();

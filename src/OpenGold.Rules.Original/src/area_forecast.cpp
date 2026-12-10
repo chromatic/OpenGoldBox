@@ -906,12 +906,7 @@ class Session::Forecast
             for (const auto id : session_.slain_by_word(targets, known_most_hit_points()))
             {
                 const auto &target = fighter(id);
-                const auto *images = target.find_effect(effect::mirror_image);
-                const double turned =
-                    target.has(effect::iron_golem) ? 1.0
-                    : images ? static_cast<double>(images->strength) / (images->strength + 1)
-                             : 0.0;
-                fate_of(id, slain(target, 1 - turned));
+                fate_of(id, slain(target, target.has(effect::iron_golem) ? 0.0 : 1.0));
             }
             break;
         case 41:

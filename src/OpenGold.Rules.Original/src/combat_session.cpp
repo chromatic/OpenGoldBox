@@ -3983,8 +3983,12 @@ void Session::cast_secret_spell(Fighter &caster, int number, int level,
             auto &target = *find(id);
             (void)add_with_message(target, {diseased, 0, level, false}, false, false, 8, level,
                                    &known);
-            nonweapon_damage(target, target.hit_points - roll(4), 0, false, 8, level, number,
-                             false);
+            if (target.hit_points > 4 ||
+                (!kit() && game_of(identity_) != GoldBoxGame::dark_queen_of_krynn))
+            {
+                nonweapon_damage(target, target.hit_points - roll(4), 0, false, 8, level, number,
+                                 false);
+            }
         }
         break;
     case death_spell:
@@ -4486,24 +4490,18 @@ Session::mass_charm_takes(const Fighter &caster, int level,
     return takes;
 }
 
-// Power Word Blind blinds those within reach, the nearest first, up to 100
-// Hit Points of them in all: for 1d4+1 rounds, ten times as long when they
-// have fewer than 51 between them (SpellPowerWordBlind, which worked the time
-// out and then blinded them for good, docs/ORIGINAL-RULES.md, Bugs).
+// Power Word Blind takes up to 100 maximum HP of targets in distance order.
 void Session::cast_power_word_blind(const std::vector<EntityId> &targets)
 {
     const auto &known = *game_spell(323);
     const auto blinded = blinded_by_word(targets, true_most_hit_points);
-    int total = 0;
+    // The DOS handler consumes a duration roll but passes the table duration
+    // (zero, lasting until cured) to the effect installer.
+    (void)roll(4);
     for (const auto id : blinded)
     {
-        total += find(id)->numbers.max_hit_points;
-    }
-    const int rounds = (roll(4) + 1) * (total < 51 ? 10 : 1);
-    for (const auto id : blinded)
-    {
-        (void)add_with_message(*find(id), {effect::blind, rounds, 0, false}, false, false, 0, 0,
-                               &known);
+        (void)add_with_message(*find(id), {effect::blind, known.minutes_fixed, 0, false}, false,
+                               false, 0, 0, &known);
     }
 }
 
@@ -4586,7 +4584,7 @@ void Session::cast_power_word_kill(const std::vector<EntityId> &targets)
 {
     for (const auto id : slain_by_word(targets, true_most_hit_points))
     {
-        if (auto &target = *find(id); !turns_aside_slaying(target))
+        if (auto &target = *find(id); !turns_aside_slaying(target, true))
         {
             kill(target, "{name} is slain.");
         }
@@ -4598,14 +4596,14 @@ void Session::cast_power_word_kill(const std::vector<EntityId> &targets)
 // image takes it for its caster. Magic resistance does not turn it, as the
 // original weighs resistance only against an effect or magical damage
 // (CheckSpellResistance).
-bool Session::turns_aside_slaying(Fighter &target)
+bool Session::turns_aside_slaying(Fighter &target, bool bypass_images)
 {
     if (target.has(effect::iron_golem))
     {
         log({"{name} is unaffected.", {{"name", target.name}}});
         return true;
     }
-    return mirror_absorbs(target);
+    return !bypass_images && mirror_absorbs(target);
 }
 
 // An effect added as a spell adds it (fxengine.pas, AddEffectWithMessage): the
