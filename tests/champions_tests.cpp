@@ -94,6 +94,12 @@ void shipped_krynn_wilderness_refuses_impassable_ground(opengold::GoldBoxGame ti
         set(0x4bf1, 13);
         set(0x4cd0, boat);
         const auto before = party->state().time_minutes;
+        const auto runs = world.snapshot().event_runs;
+        check(!world.can_look() && !world.explore(ExplorationCommand::look) &&
+                  world.snapshot().event_runs == runs && party->state().time_minutes == before &&
+                  world.script_variable(EclAddress{0x4BC3}) == x &&
+                  world.script_variable(EclAddress{0x4BC4}) == y,
+              "The wilderness has no stationary Look or resulting event");
         check(world.explore(direction), "A direction enters the native wilderness step");
         bool message = false;
         for (unsigned i = 0; i < 100; ++i)
@@ -131,6 +137,14 @@ void shipped_krynn_wilderness_refuses_impassable_ground(opengold::GoldBoxGame ti
         probe(2, 1, 2, 1, false, ExplorationCommand::north, true, "BOAT");
         probe(2, 1, 2, 0, true, ExplorationCommand::north, false, "");
     }
+    set(0x4BE6, 1);
+    const auto before = party->state().time_minutes;
+    const auto runs = world.snapshot().event_runs;
+    check(world.can_look() && world.explore(ExplorationCommand::look), "The dungeon offers Look");
+    world.advance(1);
+    check(world.snapshot().phase == TourPhase::completed &&
+              world.snapshot().event_runs == runs + 1 && party->state().time_minutes == before + 10,
+          "A stationary dungeon Look runs one event and takes ten minutes");
 }
 
 void a_knights_independent_fields_survive_decoding()

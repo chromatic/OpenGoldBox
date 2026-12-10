@@ -1627,6 +1627,17 @@ void native_world_and_virtual_character_fields_remain_distinct()
         check(outdoors.snapshot().diagnostic.empty() &&
                   outdoors.snapshot().phase == TourPhase::completed,
               "Native script 26 never tries to load Pool of Radiance's START.EXE wilderness");
+        const auto before = party->state().time_minutes;
+        const auto runs = outdoors.snapshot().event_runs;
+        check(outdoors.can_look() == !wilderness &&
+                  outdoors.explore(ExplorationCommand::look) == !wilderness,
+              "Only Dark Queen's first-person outdoor view offers Look");
+        outdoors.advance(1);
+        check(party->state().time_minutes == before + (wilderness ? 0 : 10) &&
+                  outdoors.snapshot().event_runs == runs + (wilderness ? 0 : 1) &&
+                  outdoors.script_variable(EclAddress{0x25}) == 0 &&
+                  outdoors.script_variable(EclAddress{0x26}) == 0,
+              "Dark Queen leaves wilderness time, position and events untouched by Look");
         check(
             outdoors.explore(ExplorationCommand::east) == wilderness,
             "Native outdoor courtyards retain first-person controls until wilderness flag 24h is set");

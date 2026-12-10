@@ -205,6 +205,8 @@ class RolfTourSession final : private TourHost
     [[nodiscard]] TeamShip team_ship() const;
     // The game clock as the scripts read it (tour_snapshot.h).
     [[nodiscard]] GameClock game_clock() const;
+    // Whether the current map offers a stationary Look.
+    [[nodiscard]] bool can_look() const;
     // The ship fight itself, its files and what followed it are opened and
     // read through buck_rogers_ship_fight.h (ship_fight, ship_fight_files,
     // ship_fight_aftermath).

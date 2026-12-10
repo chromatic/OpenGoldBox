@@ -1043,7 +1043,10 @@ void RolfTourView::apply_sound_volume()
 
 void RolfTourView::look()
 {
-    movement(ExplorationCommand::look);
+    if (!required_node<Button>(*this, "%Look").is_disabled())
+    {
+        movement(ExplorationCommand::look);
+    }
 }
 
 void RolfTourView::appraise_at_shop()
@@ -2965,10 +2968,11 @@ void RolfTourView::refresh()
         .set_text(note_seconds_ > 0 ? note_
                                     : i18n::text(completed ? N_("Explore  /  arrow keys")
                                                            : N_("Movement paused")));
-    for (const char *name : {"%Left", "%Forward", "%Right", "%Look", "%Camp", "%Cast", "%Search"})
+    for (const char *name : {"%Left", "%Forward", "%Right", "%Camp", "%Cast", "%Search"})
     {
         required_node<Button>(*this, name).set_disabled(!completed);
     }
+    required_node<Button>(*this, "%Look").set_disabled(!completed || (dax() && !dax()->can_look()));
     // Pressed while Search mode is on, whether the button or S turned it on.
     required_node<Button>(*this, "%Search").set_pressed_no_signal(s.searching);
     const bool overland = s.overland;

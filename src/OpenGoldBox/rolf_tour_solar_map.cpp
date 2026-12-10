@@ -310,8 +310,10 @@ void RolfTourView::show_solar_map(const TourSnapshot &s)
         rocket_move_mode_ = rocket_shown_ = false;
         hovered_body_.reset();
         required_node<Label>(*this, "%Footer")
-            .set_text(
-                i18n::text("Arrow keys: move / turn   •   L: look   •   S: search   •   M: cast"));
+            .set_text(i18n::text(
+                dax() && !dax()->can_look()
+                    ? N_("Arrow keys: travel   •   C: camp")
+                    : N_("Arrow keys: move / turn   •   L: look   •   S: search   •   M: cast")));
         return;
     }
     const auto &session = dax_session();
