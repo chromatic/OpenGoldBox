@@ -818,6 +818,7 @@ void add_buck_rogers_tables(const por::detail::AreaFiles &files, por::PhlanResou
         }
     }
     const auto &item_lists = files.archive("MON0ITM.DAX").records;
+    const auto &effect_lists = files.archive("MON0SPC.DAX").records;
     for (const auto &record : files.archive("MON0CHA.DAX").records)
     {
         auto creature = buck_rogers::decode_creature(record.bytes);
@@ -835,6 +836,16 @@ void add_buck_rogers_tables(const por::detail::AreaFiles &files, por::PhlanResou
                 throw EclError("Invalid items " + std::to_string(record.id) + " in MON0ITM.DAX");
             }
             ground.items = std::move(*decoded);
+        }
+        const auto effects = std::ranges::find(effect_lists, record.id, &DaxRecord::id);
+        if (effects != effect_lists.end())
+        {
+            auto decoded = original::decode_ground_effects(effects->bytes);
+            if (!decoded)
+            {
+                throw EclError("Invalid effects " + std::to_string(record.id) + " in MON0SPC.DAX");
+            }
+            ground.effects = std::move(*decoded);
         }
         root.buck_rogers_creatures.emplace(record.id, std::move(ground));
     }

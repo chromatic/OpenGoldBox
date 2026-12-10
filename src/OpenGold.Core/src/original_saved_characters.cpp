@@ -228,6 +228,20 @@ MemberId add_original_saved_character(CampaignParty &party, const OriginalSavedC
         vitals.description = original::stoned_description;
         vitals.hit_points = 0;
     }
+    if (!saved.creature.effects.empty() &&
+        (record.game == GoldBoxGame::champions_of_krynn ||
+         record.game == GoldBoxGame::death_knights_of_krynn ||
+         record.game == GoldBoxGame::secret_of_the_silver_blades ||
+         record.game == GoldBoxGame::gateway_to_the_savage_frontier))
+    {
+        std::vector<por::EffectRecord> rows;
+        for (const auto &effect : saved.creature.effects)
+        {
+            rows.push_back(effect.stored);
+        }
+        vitals.resources =
+            original::rested_state(original::saved_character_effects(rows, record.game));
+    }
     const auto id = party.add_pc(Character(rules, *draft, saved.appearance), std::move(vitals));
     for (const auto &item : saved.creature.equipment)
     {

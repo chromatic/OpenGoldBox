@@ -14134,8 +14134,8 @@ msgstr "Cette sauvegarde ne contient aucun personnage joueur."
 
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
-msgid "This save is version {saved}, and this version of OpenGoldBox reads only save version {version}."
-msgstr "Cette sauvegarde est de version {saved}, et cette version d’OpenGoldBox lit uniquement la version de sauvegarde {version}."
+msgid "This save is version {saved}. OpenGoldBox cannot load it. The current save version is {version}."
+msgstr "Cette sauvegarde est de version {saved}. OpenGoldBox ne peut pas la charger. La version actuelle des sauvegardes est {version}."
 
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "This save was made by an older pre-release version of OpenGoldBox and can't be loaded."

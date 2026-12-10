@@ -368,7 +368,6 @@ struct Held
 struct GroundFighter
 {
     GroundRecord gear;
-    std::vector<GroundEffect> effects;
     int dying_count{}, tie_break{}, to_hit{}, armor_class_bonus{};
     // It has attacked this round: readying a weapon can then only lower its
     // attacks (cbtacts.pas RecalcAttacksLeft).
@@ -376,7 +375,7 @@ struct GroundFighter
 
     [[nodiscard]] bool has(int code) const noexcept
     {
-        return has_ground_effect(effects, code);
+        return has_ground_effect(gear.effects, code);
     }
 
     [[nodiscard]] buck_rogers::Creature &creature() noexcept

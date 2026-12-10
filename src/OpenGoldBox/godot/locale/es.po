@@ -14134,8 +14134,8 @@ msgstr "Esta partida guardada no tiene personajes jugadores."
 
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
-msgid "This save is version {saved}, and this version of OpenGoldBox reads only save version {version}."
-msgstr "Esta partida guardada es de la versión {saved}, y esta versión de OpenGoldBox solo lee partidas guardadas de la versión {version}."
+msgid "This save is version {saved}. OpenGoldBox cannot load it. The current save version is {version}."
+msgstr "Esta partida es de la versión {saved}. OpenGoldBox no puede cargarla. La versión actual de guardado es {version}."
 
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "This save was made by an older pre-release version of OpenGoldBox and can't be loaded."

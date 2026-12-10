@@ -8,6 +8,8 @@
 #include "opengold/campaign_save.h"
 #include "opengold/campaign_session.h"
 #include "opengold/character_creator.h"
+#include "opengold/combat_demo.h"
+#include "opengold/original_saved_characters.h"
 #include "opengold/creature_catalog.h"
 #include "opengold/default_party.h"
 #include "opengold/original.h"
@@ -18,10 +20,12 @@
 #include "installed_games.h"
 #include "original_creation_support.h"
 #include "test_support.h"
+#include "tour_access.h"
 
 #include <algorithm>
 #include <cstdlib>
 #include <functional>
+#include <fstream>
 #include <iostream>
 #include <memory>
 #include <optional>
@@ -854,6 +858,366 @@ void countdown_characters_come_to_matrix()
     }
 }
 
+std::vector<std::uint8_t> original_bytes(const std::filesystem::path &file)
+{
+    std::ifstream bytes(file, std::ios::binary);
+    check(bytes.is_open(), "The game's shipped character file opens");
+    return {std::istreambuf_iterator<char>(bytes), {}};
+}
+
+void original_effects_on_sequel_winners()
+{
+    using namespace opengold;
+    using enum GoldBoxGame;
+    for (const auto [from, to] :
+         {std::pair{champions_of_krynn, death_knights_of_krynn},
+          std::pair{death_knights_of_krynn, dark_queen_of_krynn},
+          std::pair{secret_of_the_silver_blades, pools_of_darkness},
+          std::pair{gateway_to_the_savage_frontier, treasures_of_the_savage_frontier}})
+    {
+        const auto source = installed(from), sequel = installed(to);
+        if (!source || !sequel)
+        {
+            continue;
+        }
+        auto party = source->party();
+        make_player_characters(*party, *source, 2);
+        auto before = party->state();
+        auto &hero = before.roster.front();
+        std::vector<por::EffectRecord> rows;
+        if (krynn_game(from))
+        {
+            const auto file = source->folder / "SAVE" /
+                              (from == champions_of_krynn ? "CHRDATA4.SFX" : "CHRDATA5.EFF");
+            rows = por::decode_effects(original_bytes(file)).value();
+            check(rows.size() == 3 && rows[0].code == 92 && rows[1].code == 94 && rows[2].code == 7,
+                  "The shipped save has its three native effects in order");
+        }
+        else
+        {
+            rows.push_back({.code = 33, .duration_raw = 90, .data = 7, .table_flag = 1});
+            rows.push_back({.code = 34, .duration_raw = 95, .data = 9});
+        }
+        rows.push_back({.code = 8, .duration_raw = 20, .data = 4, .table_flag = 1});
+        if (from == champions_of_krynn)
+        {
+            rows.push_back({.code = 21, .duration_raw = 40, .data = 6});
+        }
+        hero.vitals.resources = og::rested_state(og::saved_character_effects(rows, from));
+        if (from == champions_of_krynn)
+        {
+            const auto other =
+                por::decode_effects(original_bytes(source->folder / "SAVE/CHRDATA2.SFX")).value();
+            before.roster[1].vitals.resources =
+                og::rested_state(og::saved_character_effects(other, from));
+        }
+        party->restore(before);
+        const auto original_save = encode_campaign(*party, nullptr, source->assets(), from);
+        const auto saved = reloaded_bank(*source, original_save);
+        auto arrived = bring_winners(*source, *sequel, saved.party);
+        const auto id = arrived->state().slots[0];
+        const auto effects = [&](MemberId who)
+        {
+            auto list = og::carried_state(arrived->member(who).vitals.resources, to).conditions;
+            std::erase_if(list,
+                          [](const og::Effect &e)
+                          {
+                              return e.saved_native_id == 0;
+                          });
+            return list;
+        };
+        std::vector<og::Effect> expected;
+        for (const auto &row : rows)
+        {
+            if (to == treasures_of_the_savage_frontier && row.code != 8)
+            {
+                continue;
+            }
+            const auto native = static_cast<std::uint8_t>(
+                (to == dark_queen_of_krynn && row.code == 7) ? 131 : row.code);
+            expected.push_back({og::canonical_effect(native, to), row.duration_raw, row.data,
+                                row.table_flag != 0, native});
+        }
+        check(
+            effects(id) == expected,
+            "The destination restores the native order, effect number, strength, timer and callback");
+        if (to == death_knights_of_krynn)
+        {
+            const auto second = effects(arrived->state().slots[1]);
+            check(second.size() == 2 && second[0].saved_native_id == 18 &&
+                      second[1].saved_native_id == 105,
+                  "The other shipped Champions list keeps its distinct effects");
+            rules::Encounter battle;
+            battle.battlefield = {8, 4, std::vector<rules::Terrain>(32, rules::Terrain::open)};
+            battle.participants = arrived->participants();
+            battle.participants[0].cell = {2, 1};
+            battle.participants[1].cell = {2, 2};
+            og::Combatant foe;
+            foe.armor_class = foe.rear_armor_class = 10;
+            foe.attacks[0] = {2, 1, 1, 0};
+            battle.participants.push_back(
+                {900, "test:bandit", "Bandit", rules::Side::opposition, {3, 1}, foe.encode()});
+            auto fight = arrived->rule_module().create(battle, 45);
+            arrived->begin_combat();
+            for (int turns = 0; turns < 200 && fight->snapshot().outcome == rules::Outcome::ongoing;
+                 ++turns)
+            {
+                check(fight->submit(choose_demo_command(*fight, Searching::everyone)),
+                      "A legal command advances the sequel's fight");
+            }
+            const auto result = fight->snapshot();
+            check(result.outcome == rules::Outcome::victory,
+                  "The imported party wins the encounter");
+            arrived->apply_combat(result);
+            arrived->end_combat();
+            const auto carried = effects(id);
+            check(
+                std::ranges::count(carried, 7, &og::Effect::saved_native_id) == 1 &&
+                    std::ranges::count(carried, 21, &og::Effect::saved_native_id) == 0 &&
+                    std::ranges::count(carried, 8, &og::Effect::saved_native_id) == 1,
+                "The real post-combat cleanup retains fixed attack and protection and clears silence");
+        }
+        else if (to == pools_of_darkness)
+        {
+            for (const auto cure :
+                 {rules::TempleService::cure_blindness, rules::TempleService::cure_disease})
+            {
+                check(arrived->temple_service_helps(id, cure),
+                      "The transferred affliction is recognized in the temple");
+                arrived->temple_service(id, cure, 0);
+                check(!arrived->temple_service_helps(id, cure),
+                      "The corresponding cure removes the transferred affliction");
+            }
+        }
+        else if (to == treasures_of_the_savage_frontier)
+        {
+            arrived->advance_time(std::chrono::minutes{19});
+            check(effects(id).size() == 1 && effects(id)[0].minutes == 1,
+                  "The Gateway protection lasts through minute nineteen");
+            arrived->advance_time(std::chrono::minutes{1});
+            check(effects(id).empty(), "Protection ends after its saved duration");
+        }
+        check(encode_campaign(*party, nullptr, source->assets(), from) == original_save,
+              "The source party is unchanged");
+    }
+}
+
+void buck_native_effects_reach_ground_combat_and_transfer()
+{
+    using namespace opengold;
+    const auto countdown = installed(GoldBoxGame::countdown_to_doomsday);
+    const auto matrix = installed(GoldBoxGame::matrix_cubed);
+    if (!countdown || !matrix)
+    {
+        return;
+    }
+    for (const auto *title : {&*countdown, &*matrix})
+    {
+        auto town = load_campaign(title->folder, title->game);
+        const auto team = countdown_team(*title, 1);
+        town.campaign_party(team);
+        const auto &resources = *town.resources();
+        const auto frog_ids =
+            title == &*countdown ? std::vector<unsigned>{35, 40} : std::vector<unsigned>{42};
+        for (const auto frog : frog_ids)
+        {
+            auto staged = test::TourAccess::load_buck_monsters(town, frog, 2);
+            check(staged.size() == 2,
+                  "DOS LOAD MONSTER stages two Acid Frogs from the same record");
+            rules::Encounter battle;
+            battle.battlefield = {10, 6, std::vector<rules::Terrain>(60, rules::Terrain::open)};
+            battle.participants = team->participants();
+            staged[0].cell = {4, 2};
+            staged[1].cell = {6, 2};
+            // Countdown's second Acid Frog is staged as an ally.
+            if (staged[0].side == rules::Side::party)
+            {
+                auto enemy = test::TourAccess::load_buck_monsters(town, 35, 1).front();
+                enemy.cell = {8, 2};
+                battle.participants.push_back(enemy);
+            }
+            // A temporary change to one instance must not alter its sibling.
+            auto injured = og::decode_ground_record(staged[0].character_profile).value();
+            injured.effects.push_back({og::ground_effect::blind, 7, 2});
+            staged[0].character_profile = og::encode_ground_record(injured);
+            battle.participants.insert(battle.participants.end(), staged.begin(), staged.end());
+            const auto fight = team->rule_module().create(battle, 144);
+            const auto snapshot = fight->snapshot();
+            for (const auto &frog : staged)
+            {
+                const auto &view =
+                    *std::ranges::find(snapshot.combatants, frog.id, &rules::CombatantView::id);
+                const auto rec = og::decode_ground_record(view.persistent.resources);
+                check(rec && og::has_ground_effect(rec->effects, og::ground_effect::spits_acid) &&
+                          og::has_ground_effect(rec->effects,
+                                                og::ground_effect::immune_to_heat_and_plasma),
+                      "Each live frog receives both native SPC powers");
+                check(og::has_ground_effect(rec->effects, og::ground_effect::blind) ==
+                          (frog.id == staged[0].id),
+                      "One frog's timed blindness never reaches the other frog or template");
+                RandomState rng{4};
+                const og::HitDefense fire{og::WeaponClass::heat, 2, {}, 0, 40};
+                check(og::damage_after_defenses(12, fire, rec->effects, rng) == 0 &&
+                          og::damage_after_defenses(12, fire, {}, rng) == 12,
+                      "The frog resists a heat hit that damages an ordinary defender");
+            }
+        }
+        const auto scorpion =
+            std::ranges::find_if(resources.buck_rogers_creatures,
+                                 [](const auto &entry)
+                                 {
+                                     return entry.second.creature.name == "HYPERSCORP" ||
+                                            entry.second.creature.name == "ORG SKORP";
+                                 });
+        check(scorpion != resources.buck_rogers_creatures.end() &&
+                  og::has_ground_effect(scorpion->second.effects, og::ground_effect::lethal_poison),
+              "The game's scorpion has its poison attack");
+        const auto robot_id = title == &*countdown ? 14 : 45;
+        const auto robot = test::TourAccess::load_buck_monsters(town, robot_id, 1).front();
+        auto robot_record = og::decode_ground_record(robot.character_profile).value();
+        RandomState laser{5};
+        const og::HitDefense shot{og::WeaponClass::laser, 3, {}, 0, 35};
+        check(og::damage_after_defenses(10, shot, robot_record.effects, laser) == 0 &&
+                  og::damage_after_defenses(10, shot, {}, laser) == 10,
+              "The combat robot's native immunity defeats a laser shot");
+        rules::Encounter poison_fight;
+        poison_fight.battlefield = {8, 4, std::vector<rules::Terrain>(32, rules::Terrain::open)};
+        auto target = team->participants().front();
+        target.cell = {2, 1};
+        auto durable = og::decode_ground_record(target.character_profile).value();
+        // Enough HP to distinguish lethal venom from the damage of the same hit.
+        durable.creature.hit_points = durable.creature.hit_point_maximum = 120;
+        durable.creature.saves[og::ground_save::gas] = 20;
+        target.character_profile = og::encode_ground_record(durable);
+        target.state = rules::VitalState{120, false, target.character_profile, {}};
+        auto striker = test::TourAccess::load_buck_monsters(town, scorpion->first, 1).front();
+        striker.cell = {3, 1};
+        poison_fight.participants = {target, striker};
+        bool poisoned = false;
+        for (unsigned seed = 1; seed <= 6 && !poisoned; ++seed)
+        {
+            const auto fight = team->rule_module().create(poison_fight, seed);
+            for (int turn = 0; turn < 80 && fight->snapshot().outcome == rules::Outcome::ongoing;
+                 ++turn)
+            {
+                const auto snapshot = fight->snapshot();
+                const auto choices = fight->legal_commands();
+                const auto end = std::ranges::find(choices, "end", &rules::Command::verb);
+                const auto command = snapshot.actor == target.id && end != choices.end()
+                                         ? *end
+                                         : choose_demo_command(*fight, Searching::everyone);
+                check(fight->submit(command),
+                      "A legal command advances the native scorpion's attack");
+                const auto result = fight->snapshot();
+                const auto victim =
+                    std::ranges::find(result.combatants, target.id, &rules::CombatantView::id);
+                poisoned = victim != result.combatants.end() && victim->status == "poisoned";
+                if (poisoned)
+                {
+                    break;
+                }
+            }
+        }
+        check(poisoned, "The shipped scorpion's actual melee attack poisons the defender");
+        const auto &buck = resources.buck_rogers_creatures.at(title == &*countdown ? 62 : 57);
+        check(og::has_ground_effect(buck.effects, og::ground_effect::unkillable),
+              "Buck Rogers retains the effect that stands him up after combat");
+        og::GroundRecord ally;
+        ally.creature = buck.creature;
+        ally.creature.hit_points = 0;
+        ally.creature.side = 0;
+        og::set_status(ally.creature, og::BuckRogersStatus::unconscious);
+        ally.effects = buck.effects;
+        auto patient = og::ground_team_member(ally);
+        ally.effects.clear();
+        std::vector<og::TeamMember> patients{patient, og::ground_team_member(ally)};
+        RandomState treatment{13};
+        (void)og::treat_injuries(
+            patients,
+            [](auto, auto)
+            {
+                return false;
+            },
+            treatment);
+        check(patients[0].character.hit_points == 45 &&
+                  og::status_of(patients[0].character) == og::BuckRogersStatus::okay &&
+                  patients[1].character.hit_points < 45,
+              "Post-combat treatment restores Buck's 45 HP from his native effect");
+        check(std::ranges::any_of(resources.buck_rogers_creatures,
+                                  [](const auto &entry)
+                                  {
+                                      return entry.second.effects.empty();
+                                  }),
+              "A creature without an SPC list has no invented defenses");
+    }
+
+    auto team = countdown_team(*countdown);
+    const auto id = team->state().slots[0];
+    auto record = og::decode_ground_record(team->game_record(id)).value();
+    record.alternate_items = record.items;
+    const std::array<std::uint8_t, 18> sidecar{8,  3, 0, 9,   1, 10, 0, 12, 0,
+                                               23, 0, 0, 255, 0, 0,  0, 0,  0};
+    record.effects = og::decode_ground_effects(sidecar).value();
+    check(!og::decode_ground_effects(std::span(sidecar).first(17)), "A truncated SFX is rejected");
+    team->keep_game_record(id, og::encode_ground_record(record));
+    auto town = load_campaign(countdown->folder, countdown->game);
+    town.campaign_party(team);
+    const auto buck = test::TourAccess::load_buck_monsters(town, 62, 1).front();
+    const auto ally = og::decode_ground_record(buck.character_profile).value();
+    const auto buck_id = team->recruit(
+        "buck-rogers:62", Character(*countdown->creation, og::buck_rogers_draft(ally), {}), 90);
+    team->keep_game_record(buck_id, og::encode_ground_record(ally));
+    const auto before = encode_campaign(*team, nullptr, countdown->assets(), countdown->game);
+    const auto bank = reloaded_bank(*countdown, before);
+    const auto arrived = bring_winners(*countdown, *matrix, bank.party);
+    const auto &winner_buck = named(arrived->state(), ally.creature.name);
+    check(!winner_buck.npc_source.empty() &&
+              og::decode_ground_record(arrived->game_record(winner_buck.id))->effects ==
+                  ally.effects,
+          "The winning crew's Buck Rogers retains his intrinsic powers in Matrix");
+    const auto &member = named(arrived->state(), record.creature.name);
+    const auto after = og::decode_ground_record(arrived->game_record(member.id)).value();
+    check(after.effects == std::vector<og::GroundEffect>{{8, 3, 9, 1}, {23, 0, 255, 0}} &&
+              after.items.size() == record.items.size() &&
+              after.alternate_items.size() == record.alternate_items.size(),
+          "Matrix retains the ordered SFX records, callback flags and both gear lists");
+    const auto destination = encode_campaign(*arrived, nullptr, matrix->assets(), matrix->game);
+    auto again = matrix->party();
+    again->restore(reloaded_bank(*matrix, destination).party);
+    auto arena = load_campaign(matrix->folder, matrix->game);
+    arena.campaign_party(again);
+    rules::Encounter encounter;
+    encounter.battlefield = {12, 12, std::vector<rules::Terrain>(144, rules::Terrain::open)};
+    encounter.participants = again->participants();
+    auto opponent = test::TourAccess::load_buck_monsters(arena, 8, 1).front();
+    opponent.cell = {6, 2};
+    encounter.participants.push_back(opponent);
+    const auto fight = again->rule_module().create(encounter, 81);
+    const auto snapshot = fight->snapshot();
+    const auto warrior =
+        std::ranges::find(snapshot.combatants, member.id, &rules::CombatantView::id);
+    const auto ordinary =
+        std::ranges::find(snapshot.combatants, again->state().slots[1], &rules::CombatantView::id);
+    check(warrior != snapshot.combatants.end() && ordinary != snapshot.combatants.end(),
+          "Both transferred PCs enter the Matrix encounter");
+    const auto native = og::decode_ground_record(warrior->persistent.resources).value();
+    const auto plain = og::decode_ground_record(ordinary->persistent.resources).value();
+    RandomState plasma{9};
+    const og::HitDefense hit{og::WeaponClass::plasma, 2, {}, 0, 30};
+    check(
+        native.effects == after.effects && plain.effects.empty() &&
+            og::damage_after_defenses(8, hit, native.effects, plasma) == 0 &&
+            og::damage_after_defenses(8, hit, plain.effects, plasma) == 8,
+        "After a destination save/load and encounter, only the imported defender is immune to plasma");
+
+    auto state = member.vitals;
+    arrived->rule_module().pass_time(state, member.character.sheet(), 10, 13);
+    check(og::decode_ground_record(state.resources)->effects ==
+                  std::vector<og::GroundEffect>{{23, 0, 255, 0}} &&
+              encode_campaign(*team, nullptr, countdown->assets(), countdown->game) == before,
+          "Passing time expires only the timed effect and leaves the source save untouched");
+}
+
 // Source-derived availability fixtures for all seven sequel dialogs, with
 // six legal PCs and their actual NPC record(s), never earned-route proof.
 void write_screen_fixtures(const std::filesystem::path &directory)
@@ -1011,6 +1375,8 @@ int main()
         secret_leaves_curse_equipment_and_money();
         realms_winners_keep_their_health();
         countdown_characters_come_to_matrix();
+        original_effects_on_sequel_winners();
+        buck_native_effects_reach_ground_combat_and_transfer();
         real_winners_come_across("OPENGOLD_CHAMPIONS_WINNERS", GoldBoxGame::champions_of_krynn,
                                  GoldBoxGame::death_knights_of_krynn);
         real_winners_come_across("OPENGOLD_DEATH_KNIGHTS_WINNERS",

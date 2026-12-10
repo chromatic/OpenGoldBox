@@ -22,6 +22,11 @@
 #include <string>
 #include <vector>
 
+namespace opengold::test
+{
+struct TourAccess;
+}
+
 namespace opengold::por
 {
 struct PhlanResources;
@@ -179,6 +184,7 @@ class EncounterHost
     static constexpr EclAddress darkness_break_point{0x1B}, darkness_party_move_mod{0x1C};
 
   private:
+    friend struct opengold::test::TourAccess;
     // What the members who fought for the monsters leave once a fight ends:
     // each leaves the party, and a beaten one's gear and its record's
     // experience go to the victors.

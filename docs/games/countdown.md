@@ -675,6 +675,13 @@ blindness takes 4 (`fxengine.pas` `RollSavingThrow`). The fight uses
 category 0 against stuns and intimidation, 1 against gas and poison, 2
 against blasts, 3 against the dazzle and 6 against an acid strike.
 
+An encounter reads each creature's `MON0SPC` rows alongside its character and
+equipment. Each combatant gets its own effects. The same rows accompany a
+script-recruited ally. For example, Acid Frogs' heat and plasma immunity
+applies when hit, and Buck's Unkillable effect restores him to 45 Hit Points
+during treatment. The transfer from Countdown to Matrix Cubed preserves
+the crew's current effects, including their order, durations and strengths.
+
 ### Injuries
 
 Damage (`charhlp.pas` `InflictDamage`) leaves a creature at exactly 0

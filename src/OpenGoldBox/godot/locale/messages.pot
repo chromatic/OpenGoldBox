@@ -14134,7 +14134,7 @@ msgstr ""
 
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
-msgid "This save is version {saved}, and this version of OpenGoldBox reads only save version {version}."
+msgid "This save is version {saved}. OpenGoldBox cannot load it. The current save version is {version}."
 msgstr ""
 
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1

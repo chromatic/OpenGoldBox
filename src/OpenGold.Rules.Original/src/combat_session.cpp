@@ -7327,13 +7327,19 @@ void Session::settle_outcome()
                 {
                     set_status(creature, BuckRogersStatus::okay);
                 }
-                std::erase_if(f.ground->effects,
+                std::erase_if(f.ground->gear.effects,
                               [](const GroundEffect &e)
                               {
                                   return e.code == ground_effect::blind ||
+                                         e.code == ground_effect::scared ||
+                                         e.code == ground_effect::dizzy ||
                                          e.code == ground_effect::helpless ||
                                          e.code == ground_effect::stunned;
                               });
+            }
+            else if (f.side == Side::party)
+            {
+                remove_finished_imported_effects(f.numbers.effects, game_of(identity_));
             }
         }
         log({outcome_ == rules::Outcome::victory ? "The party wins the fight."
@@ -8296,9 +8302,22 @@ std::unique_ptr<rules::CombatSession> create_session(rules::Identity identity,
                 {
                     f.numbers.spells = carried.last_fight->spells;
                 }
+                // The saved list is authoritative, including repeated records of one type.
+                std::erase_if(f.numbers.effects,
+                              [&](const Effect &derived)
+                              {
+                                  return std::ranges::any_of(carried.conditions,
+                                                             [&](const Effect &kept)
+                                                             {
+                                                                 return kept.saved_native_id &&
+                                                                        kept.code == derived.code;
+                                                             });
+                              });
                 for (const auto &kept : carried.conditions)
                 {
-                    if (!f.has(kept.code))
+                    if (kept.saved_native_id ||
+                        std::ranges::find(f.numbers.effects, kept.code, &Effect::code) ==
+                            f.numbers.effects.end())
                     {
                         f.numbers.effects.push_back(kept);
                     }

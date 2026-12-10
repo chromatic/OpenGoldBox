@@ -254,10 +254,11 @@ bool Session::ground_turn_starts(Fighter &f)
             log({message, {{"name", f.name}}});
         }
     }
-    const auto scared = std::ranges::find(g.effects, ground_effect::scared, &GroundEffect::code);
-    if (scared != g.effects.end())
+    const auto scared =
+        std::ranges::find(g.gear.effects, ground_effect::scared, &GroundEffect::code);
+    if (scared != g.gear.effects.end())
     {
-        g.effects.erase(scared);
+        g.gear.effects.erase(scared);
     }
     if (f.initiative <= 0)
     {
@@ -448,9 +449,9 @@ void Session::ground_attack(Fighter &attacker, Fighter &defender)
             {
                 const bool saved = roll_ground_save(d.creature(), ground_save::stun, 0,
                                                     d.has(ground_effect::blind), random_);
-                const bool stunned =
-                    give_ground_effect(d.effects, {ground_effect::stunned, stun_rounds(random_), 0},
-                                       saved, false, true);
+                const bool stunned = give_ground_effect(
+                    d.gear.effects, {ground_effect::stunned, stun_rounds(random_), 0}, saved, false,
+                    true);
                 log({stunned ? "{name} is stunned." : "{name} is unaffected.",
                      {{"name", defender.name}}});
                 continue;
@@ -468,7 +469,7 @@ void Session::ground_attack(Fighter &attacker, Fighter &defender)
             }
             const HitDefense defense{weapon_class, line.distance, line, defending.armor_flags,
                                      defender.hit_points};
-            damage = damage_after_defenses(damage, defense, d.effects, random_);
+            damage = damage_after_defenses(damage, defense, d.gear.effects, random_);
             log({"{attacker} hits {name} for {damage}.",
                  {{"attacker", attacker.name},
                   {"name", defender.name},
@@ -477,21 +478,21 @@ void Session::ground_attack(Fighter &attacker, Fighter &defender)
             if (phase == 1 && damage > 0 && defender.able())
             {
                 if (const auto dizzying = std::ranges::find(
-                        a.effects, ground_effect::dizzying_poison, &GroundEffect::code);
-                    dizzying != a.effects.end())
+                        a.gear.effects, ground_effect::dizzying_poison, &GroundEffect::code);
+                    dizzying != a.gear.effects.end())
                 {
                     const bool saved =
                         roll_ground_save(d.creature(), ground_save::gas, dizzying->strength,
                                          d.has(ground_effect::blind), random_);
-                    if (give_ground_effect(d.effects, {ground_effect::dizzy, 0, 0}, saved, false,
-                                           false))
+                    if (give_ground_effect(d.gear.effects, {ground_effect::dizzy, 0, 0}, saved,
+                                           false, false))
                     {
                         log({"{name} is poisoned and dizzy.", {{"name", defender.name}}});
                     }
                 }
-                if (const auto lethal = std::ranges::find(a.effects, ground_effect::lethal_poison,
-                                                          &GroundEffect::code);
-                    lethal != a.effects.end() &&
+                if (const auto lethal = std::ranges::find(
+                        a.gear.effects, ground_effect::lethal_poison, &GroundEffect::code);
+                    lethal != a.gear.effects.end() &&
                     !roll_ground_save(d.creature(), ground_save::gas, lethal->strength,
                                       d.has(ground_effect::blind), random_))
                 {
@@ -645,7 +646,7 @@ void Session::ground_launch(Fighter &attacker, Cell aim)
         }
         if (target->able() && shot.effect > 0)
         {
-            const bool given = give_ground_effect(t.effects, {shot.effect, blast.minutes, 0},
+            const bool given = give_ground_effect(t.gear.effects, {shot.effect, blast.minutes, 0},
                                                   saved && shot.saved == SaveEffect::cancels,
                                                   dazzle, stun_grenade);
             log({given ? "{name} is affected." : "{name} is unaffected.",
@@ -690,7 +691,7 @@ void Session::ground_inflict(Fighter &target, int damage)
 void Session::ground_down(Fighter &f)
 {
     auto &creature = f.ground->creature();
-    remove_incapacitating(f.ground->effects);
+    remove_incapacitating(f.ground->gear.effects);
     creature.enabled = 0;
     f.hit_points = creature.hit_points;
     const auto status = status_of(creature);
@@ -719,7 +720,7 @@ void Session::ground_end_round()
         {
             set_status(creature, BuckRogersStatus::okay);
         }
-        age_ground_effects(f.ground->effects);
+        age_ground_effects(f.ground->gear.effects);
     }
     const auto before = ground_clouds_.size();
     std::erase_if(ground_clouds_,
@@ -842,8 +843,8 @@ void Session::ground_after_step(Fighter &mover)
     {
         if (const auto minutes = gassed(g.creature(), ground_numbers_of(mover).armor_flags,
                                         mover.helpless(), g.has(ground_effect::blind), random_);
-            minutes && give_ground_effect(g.effects, {ground_effect::helpless, *minutes, 0}, false,
-                                          false, false))
+            minutes && give_ground_effect(g.gear.effects, {ground_effect::helpless, *minutes, 0},
+                                          false, false, false))
         {
             log({"{name} is helpless.", {{"name", mover.name}}});
         }
@@ -873,7 +874,7 @@ void Session::ground_intimidate(Fighter &f)
         const bool saved = roll_ground_save(enemy.ground->creature(), ground_save::stun, 0,
                                             enemy.ground->has(ground_effect::blind), random_);
         const bool scared =
-            give_ground_effect(enemy.ground->effects, scared_effect(), saved, false, false);
+            give_ground_effect(enemy.ground->gear.effects, scared_effect(), saved, false, false);
         log({scared ? "{name} is intimidated." : "{name} is unaffected.", {{"name", enemy.name}}});
     }
 }
@@ -951,7 +952,7 @@ void Session::ground_aid(Fighter &medic)
             log({"{name} is bandaged.", {{"name", patient.name}}});
             continue;
         }
-        std::erase_if(p.effects,
+        std::erase_if(p.gear.effects,
                       [](const GroundEffect &e)
                       {
                           return e.code == ground_effect::dizzy || e.code == ground_effect::stunned;
@@ -1252,11 +1253,8 @@ void Session::write_ground(Writer &out) const
             continue;
         }
         const auto &g = *f.ground;
-        out(encode_ground_record(g.gear), g.effects.size());
-        for (const auto &e : g.effects)
-        {
-            out(e.code, e.minutes, e.strength);
-        }
+        // New records carry the live effects. Older checkpoints kept them after the record.
+        out(encode_ground_record(g.gear), 0U);
         out(g.dying_count, g.tie_break, g.to_hit, g.armor_class_bonus, g.flying, g.computer_plays,
             g.attacked);
     }
@@ -1300,7 +1298,7 @@ void Session::read_ground(Reader &in)
         }
         auto gear = decode_ground_record(in.text());
         const auto effects = in.as<std::size_t>();
-        if (!gear || effects > 64)
+        if (!gear || effects > 64 || (effects && !gear->effects.empty()))
         {
             invalid();
         }
@@ -1308,7 +1306,7 @@ void Session::read_ground(Reader &in)
         for (std::size_t n = 0; n < effects; ++n)
         {
             const int code = in.as<int>(), minutes = in.as<int>();
-            g.effects.push_back({code, minutes, in.as<int>()});
+            g.gear.effects.push_back({code, minutes, in.as<int>()});
         }
         g.dying_count = in.as<int>();
         g.tie_break = in.as<int>();

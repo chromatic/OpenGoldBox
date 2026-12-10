@@ -1,7 +1,7 @@
 # Test fixtures
 
 These files are independent reference data. They contain no original game
-assets and no saves.
+assets.
 
 `weapons-srd-5.2.1.tsv` is a separate, source-verified table of all 38 weapons
 from SRD 5.2.1 p.91. Tests compare every definition/property, including exact
@@ -20,15 +20,13 @@ them. `opengold_godot_creation_replay` repeats the clicks on the real screen
 and fails when one does not stick or shows an error (stuck Giant Ancestry,
 Elven Lineage and Divine Order radios, before f2c94a0d).
 
-## No save fixtures
+## Save migration fixtures
 
-Before 1.0 there is no save compatibility: every save kind has exactly one
-accepted format (see `docs/SAVES.md`), and older saves are rejected with
-a player-facing message instead of being migrated. Frozen prior-writer saves
-therefore have nothing left to verify and were removed. Tests build campaigns
-and combat checkpoints with the current writer and check that they round-trip,
-and check that an older format is rejected. Save files that Godot checks
-byte-compare are written by the native tests into the build directory.
+`v59-buck.ogs` and `v59-vault.ogs` are frozen output of the version 59 writer.
+They contain a synthetic Countdown warrior with 4 HP, 4,567 credits, three
+items of type 15, two alternate items of type 31, and a separate vault with
+57 platinum. `opengold_save_tests` checks the migrated records and second-save
+round trip without installed games.
 
 `mt19937-libstdcxx-5489-1000.txt` is the text `std::mt19937` writes from
 libstdc++ (GCC 13) after seed 5489 and 1,000 draws: 624 words and the

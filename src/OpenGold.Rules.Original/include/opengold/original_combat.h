@@ -141,12 +141,21 @@ struct Effect
     int minutes{};
     int strength{};
     bool on_remove{};
+    // A record rebuilt from a DOS effect sidecar. Keep its native number:
+    // several native IDs can share a handler, but use different transfer/cleanup tables.
+    std::uint8_t saved_native_id{};
 
     bool operator==(const Effect &) const = default;
 };
 
 void change_conditions(const rules::CharacterSheet &sheet, rules::VitalState &state,
                        const std::function<void(std::vector<Effect> &)> &change);
+
+[[nodiscard]] std::vector<Effect> saved_character_effects(std::span<const por::EffectRecord> rows,
+                                                          GoldBoxGame game);
+[[nodiscard]] std::vector<Effect> sequel_effects(std::span<const Effect> effects,
+                                                 GoldBoxGame earlier, GoldBoxGame sequel);
+void remove_finished_imported_effects(std::vector<Effect> &effects, GoldBoxGame game);
 
 // An item a creature can use in a fight (viewchar.pas, UseItem): a scroll
 // with up to three spells, or another item with a spell or power (spell

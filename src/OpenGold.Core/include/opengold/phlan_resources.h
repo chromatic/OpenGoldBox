@@ -4,7 +4,7 @@
 // What a town session reads of the original files (RolfTourSession::load):
 // the town and its districts, and the creatures their scripts stage.
 
-#include "opengold/buck_rogers_records.h"
+#include "opengold/buck_rogers_combat.h"
 #include "opengold/campaign_encounter.h"
 #include "opengold/character.h"
 #include "opengold/creature_catalog.h"
@@ -157,6 +157,7 @@ struct PhlanResources
     {
         buck_rogers::Creature creature;
         std::vector<buck_rogers::Item> items;
+        std::vector<original::GroundEffect> effects{};
     };
 
     std::map<unsigned, BuckRogersCreature> buck_rogers_creatures;
