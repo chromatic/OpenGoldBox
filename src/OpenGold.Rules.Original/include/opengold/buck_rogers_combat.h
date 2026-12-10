@@ -356,11 +356,9 @@ struct ProjectileKind
 
 // A blast's damage and the minutes its effect lasts (cbtacts.pas
 // CombatLaunchProjectile): the weapon's dice, bonus and plus rolled once for
-// every creature it reaches; the dazzle grenade blinds for 1d6 + 1; the stun
-// grenade's dice are the minutes of its stun and it does no damage; any
-// other effect lasts 255 minutes. The gas grenade's dice are 0d0, so the
-// original left its victims helpless for good; here its gas lasts 1d6 + 1
-// rounds, as the cloud's does (docs/games/countdown.md, Bugs).
+// every creature it reaches. Dazzle blinds for 1d6 + 1. Direct gas and stun
+// convert the damage roll to an effect timer. A stock gas grenade rolls 0d0,
+// giving an untimed effect. Entering a gas cloud rolls its own 1d6 + 1.
 struct Blast
 {
     int damage{}, minutes{255};
