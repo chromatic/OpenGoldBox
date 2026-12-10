@@ -3024,13 +3024,29 @@ void native_blast_changes_terrain_and_the_first_eligible_companion(GoldBoxGame g
             {
                 const auto saved = session.save();
                 const auto extension = saved.rfind("12:BUCKTERRAIN1");
-                check(extension != std::string::npos,
-                      "A native arena carries a tagged checkpoint tail");
-                auto legacy = battle.module->restore(saved.substr(0, extension));
-                check(legacy->snapshot().battlefield.buck_terrain.empty() &&
-                          legacy->snapshot().battlefield.move_cost ==
-                              session.snapshot().battlefield.move_cost,
-                      "Old checkpoints retain their saved costs and cover");
+                check(extension != std::string::npos &&
+                          saved.find("OGORIGINALCOMBAT 34") != std::string::npos,
+                      "The native arena has its own internal checkpoint format");
+                bool refused = false;
+                try
+                {
+                    auto missing = battle.module->restore(saved.substr(0, extension));
+                }
+                catch (const std::runtime_error &)
+                {
+                    refused = true;
+                }
+                check(refused, "A format 34 checkpoint without terrain is truncated");
+                constexpr std::string_view old_checkpoint =
+#include "fixtures/buck-ground-checkpoint-32.inc"
+                    ;
+                const auto legacy = battle.module->restore(old_checkpoint);
+                check(
+                    legacy->save() == old_checkpoint &&
+                        legacy->snapshot().battlefield.buck_terrain.empty() &&
+                        legacy->snapshot().battlefield.move_cost ==
+                            std::vector<std::uint8_t>(96, 1),
+                    "The actual format 32 writer's checkpoint preserves costs and cover byte for byte");
             }
             auto replay = battle.module->restore(session.save());
             check(launch != commands.end() && session.submit(*launch) && replay->submit(*launch) &&
