@@ -673,14 +673,25 @@ std::uint32_t sale_price(const Item &item) noexcept
     {
         price *= item.quantity;
     }
-    return price;
+    return static_cast<std::uint16_t>(price); // SellItem keeps the offer in a Word.
 }
 
-void sell_item(TeamMember &seller, std::size_t item)
+bool may_trade_gear(const Creature &owner) noexcept
 {
-    const auto price = sale_price(seller.items.at(item));
+    return owner.npc < 0x80 || owner.enabled == 0;
+}
+
+bool sell_item(TeamMember &seller, std::size_t item)
+{
+    if (!may_trade_gear(seller.character) || item >= seller.items.size() ||
+        (seller.items[item].flags & Item::readied) != 0)
+    {
+        return false;
+    }
+    const auto price = sale_price(seller.items[item]);
     seller.items.erase(seller.items.begin() + static_cast<std::ptrdiff_t>(item));
     seller.character.credits += price;
+    return true;
 }
 
 bool takes_ammunition(const Item &weapon, std::span<const ItemType> types)

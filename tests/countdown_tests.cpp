@@ -1484,6 +1484,136 @@ GroundFight ground_fight(std::vector<opengold::rules::Participant> participants,
 
 // A script opens the real postcombat and shop menus. The last SHOP proves
 // that abandoning a pool resumes the waiting instruction only once.
+// Exercise the native player menus through their campaign entry points.
+struct BuckGearVisit
+{
+    std::shared_ptr<const opengold::rules::CharacterRules> creation;
+    std::shared_ptr<opengold::CampaignParty> party;
+    std::shared_ptr<opengold::por::PhlanResources> town =
+        std::make_shared<opengold::por::PhlanResources>();
+    std::unique_ptr<opengold::por::RolfTourSession> session;
+    opengold::RandomState random{5};
+    GoldBoxGame game;
+
+    explicit BuckGearVisit(GoldBoxGame title) : game(title)
+    {
+        og::Content content;
+        content.game = game;
+        creation = og::character_rules(og::default_aging, game);
+        party = std::make_shared<opengold::CampaignParty>(og::rules_module(content), creation);
+        town->buck_rogers_item_types = ground_types();
+        town->buck_rogers_item_words = {"", "Rifle", "Grenades", "Scrap"};
+        town->buck_rogers_templates = {ground_item(9, 1, false)};
+    }
+
+    void add(std::string name, std::uint8_t npc, std::uint8_t enabled, std::vector<br::Item> gear)
+    {
+        auto made = og::new_buck_rogers_character(Race::terran, og::Gender::male,
+                                                  Profession::warrior, game, random);
+        made.name = name;
+        made.npc = npc;
+        made.enabled = enabled;
+        made.credits = 7;
+        const og::GroundRecord record{made, std::move(gear), town->buck_rogers_item_types};
+        const auto id =
+            party->add_pc(opengold::Character(*creation, og::buck_rogers_draft(record), {}));
+        party->keep_game_record(id, og::encode_ground_record(record));
+    }
+
+    void start()
+    {
+        using namespace opengold::por;
+        const auto script = std::make_shared<EclProgram>(
+            EclProgram::decode(script_with_body({0x4B, 0, 1, 0}), "gear test shop", game));
+        town->opening_script = 1;
+        town->programs[1] = script;
+        town->script_banks[1] = 1;
+        session = std::make_unique<RolfTourSession>(
+            GeoMap{}, script, std::array<opengold::Image, 3>{}, 0x8014, WallArtSet{}, town);
+        session->campaign_party(party);
+        session->advance(0);
+    }
+
+    void choose(std::string_view label)
+    {
+        const auto s = session->snapshot();
+        const auto found = std::ranges::find(s.choices, label);
+        check(found != s.choices.end() &&
+                  session->choose(s.continue_ticket,
+                                  static_cast<std::size_t>(found - s.choices.begin())),
+              "Choose " + std::string(label) + " from " + s.dialogue + " " + s.diagnostic);
+    }
+
+    og::GroundRecord record(unsigned slot) const
+    {
+        return og::buck_rogers_record_of(party->game_record(party->state().slots[slot])).value();
+    }
+};
+
+void buck_shop_offers(GoldBoxGame game)
+{
+    BuckGearVisit visit(game);
+    auto rifle = ground_item(9, 41);
+    rifle.name_parts[0] = 1;
+    auto grenades = ground_item(35, 3, false);
+    grenades.name_parts[0] = 2;
+    grenades.value = 101;
+    grenades.flags = 0;
+    auto scrap = ground_item(9, 1, false);
+    scrap.name_parts[0] = 3;
+    scrap.value = 0;
+    visit.add("Seller", 0, 1, {rifle, grenades, scrap});
+    visit.add("Active NPC", 0x80, 1, {grenades});
+    visit.add("Disabled NPC", 0x80, 0, {grenades});
+    visit.start();
+    visit.party->select(opengold::PartySlot{1});
+    visit.choose("Sell");
+    check(visit.session->snapshot().choices == std::vector<std::string>{"Back"},
+          "An active NPC offers no gear for sale");
+    visit.choose("Back");
+    visit.party->select(opengold::PartySlot{0});
+    visit.choose("Sell");
+    check(visit.session->snapshot().choices.size() == 3,
+          "Only the two unreadied items and Back are offered");
+    visit.choose("Grenades: 150 credits");
+    check(visit.session->snapshot().choices == std::vector<std::string>{"Yes", "No"} &&
+              visit.session->snapshot().dialogue.find("150 credits") != std::string::npos,
+          "The full bundle receives the native offer, default Yes");
+    const auto before = visit.record(0);
+    visit.choose("No");
+    check(visit.record(0).items == before.items && visit.record(0).creature.credits == 7,
+          "Declining keeps the seller's gear and cash");
+    visit.choose("Grenades: 150 credits");
+    visit.choose("Yes");
+    visit.choose("Scrap: 0 credits");
+    check(visit.session->snapshot().dialogue.find("dispose") != std::string::npos,
+          "Worthless gear is offered for disposal");
+    visit.choose("No");
+    visit.choose("Scrap: 0 credits");
+    visit.choose("Yes");
+    check(visit.record(0).items == std::vector<br::Item>{rifle} &&
+              visit.record(0).creature.credits == 157,
+          "An accepted sale removes the bundle and a disposal pays zero; the readied weapon stays");
+    visit.choose("Back");
+    visit.party->select(opengold::PartySlot{2});
+    visit.choose("Sell");
+    visit.choose("Grenades: 150 credits");
+    visit.choose("Yes");
+    check(visit.record(2).items.empty() && visit.record(2).creature.credits == 157 &&
+              visit.record(1).creature.credits == 7,
+          "A disabled NPC sells its own gear");
+    visit.choose("Back");
+    visit.choose("Exit");
+    const auto saved = opengold::encode_campaign(*visit.party, nullptr, "shop sales", game);
+    const auto loaded =
+        opengold::decode_campaign(saved, *visit.creation, visit.party->rule_module(), "shop sales",
+                                  static_cast<const opengold::por::RolfTourSession *>(nullptr));
+    visit.party->restore(loaded.party);
+    check(visit.record(0).items == std::vector<br::Item>{rifle} &&
+              visit.record(0).creature.credits == 157,
+          "Sale and readied state survive save and reload");
+}
+
 void buck_booty_and_shop_transactions(GoldBoxGame game)
 {
     using namespace opengold::por;
@@ -2721,6 +2851,8 @@ int main()
         injuries_follow_the_damage();
         the_new_commands_are_offered();
         every_difficulty_level();
+        buck_shop_offers(countdown);
+        buck_shop_offers(GoldBoxGame::matrix_cubed);
         buck_booty_and_shop_transactions(countdown);
         buck_booty_and_shop_transactions(GoldBoxGame::matrix_cubed);
         the_campaign_clock_preserves_the_current_native_record();

@@ -83,6 +83,8 @@ struct Item
     std::uint16_t value{};
     std::array<std::uint8_t, 3> special{};
     std::array<std::uint8_t, list_size> list_bytes{};
+
+    bool operator==(const Item &) const = default;
 };
 
 // ITEM0.DAX record 1: the 16-byte item templates scripts, shops and treasure

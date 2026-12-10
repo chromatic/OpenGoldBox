@@ -1752,8 +1752,14 @@ void BuckRogersMenuService::show_buck_rogers_menu(TownServiceHost &host, BuckRog
         break;
     case BuckRogersMenu::Kind::shop_sell:
         dialogue.push_back(credits_notice());
-        for (std::size_t n = 0; shopper && n < shopper->items.size(); ++n)
+        for (std::size_t n = 0;
+             shopper && original::may_trade_gear(shopper->creature) && n < shopper->items.size();
+             ++n)
         {
+            if (original::readied(shopper->items[n]))
+            {
+                continue;
+            }
             add({"{item}: {price} credits",
                  {{"item", buck_rogers_item_name(host.town_resources(), shopper->items[n])},
                   {"price", std::to_string(original::sale_price(shopper->items[n]))}}},
@@ -1761,6 +1767,25 @@ void BuckRogersMenuService::show_buck_rogers_menu(TownServiceHost &host, BuckRog
         }
         add({"Back", {}}, Action::back);
         break;
+    case BuckRogersMenu::Kind::shop_offer:
+    {
+        const auto &item = menu.offer.value().item;
+        const auto price = original::sale_price(item);
+        const auto name = buck_rogers_item_name(host.town_resources(), item);
+        if (price == 0)
+        {
+            dialogue.push_back(
+                {"I can pay nothing for {item}. Shall I dispose of it?", {{"item", name}}});
+        }
+        else
+        {
+            dialogue.push_back({"I offer {price} credits for {item}. Will you sell?",
+                                {{"price", std::to_string(price)}, {"item", name}}});
+        }
+        add({"Yes", {}}, Action::accept_sale);
+        add({"No", {}}, Action::decline_sale);
+        break;
+    }
     case BuckRogersMenu::Kind::shop_ammunition:
         dialogue.push_back(credits_notice());
         for (std::size_t n = 0; shopper && n < shopper->items.size(); ++n)
@@ -1952,8 +1977,33 @@ bool BuckRogersMenuService::choose_in_buck_rogers_menu(TownServiceHost &host, st
     case Action::back:
         next = Kind::shop;
         break;
-    case Action::buy:
     case Action::sell:
+        if (current == team.end() || !original::may_trade_gear(current->record.creature) ||
+            picked.index >= current->record.items.size() ||
+            original::readied(current->record.items[picked.index]))
+        {
+            break;
+        }
+        menu.offer.emplace(current->id, picked.index, current->record.items[picked.index]);
+        next = Kind::shop_offer;
+        break;
+    case Action::accept_sale:
+    case Action::decline_sale:
+        if (picked.action == Action::accept_sale && current != team.end() && menu.offer &&
+            current->id == menu.offer->seller && menu.offer->index < current->record.items.size() &&
+            current->record.items[menu.offer->index] == menu.offer->item)
+        {
+            original::TeamMember seller{current->record.creature, current->record.items, false,
+                                        false};
+            if (original::sell_item(seller, menu.offer->index))
+            {
+                keep_current(seller);
+            }
+        }
+        menu.offer.reset();
+        next = Kind::shop_sell;
+        break;
+    case Action::buy:
     case Action::ammunition_clip:
     case Action::ammunition_fill:
     {
@@ -1975,10 +2025,6 @@ bool BuckRogersMenuService::choose_in_buck_rogers_menu(TownServiceHost &host, st
                 notice.push_back(
                     {"{name} cannot carry any more.", {{"name", member.character.name}}});
             }
-        }
-        else if (picked.action == Action::sell)
-        {
-            original::sell_item(member, picked.index);
         }
         else
         {
