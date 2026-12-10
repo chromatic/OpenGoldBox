@@ -463,7 +463,7 @@ void curse_selected_damage()
 
 // A camp cure changes the live party while the script retains its selected
 // record. The next LOAD CHARACTER must not undo a spell already consumed.
-void curse_camp_healing_survives_script_reads()
+void curse_camp_healing_survives_script_reads(bool use_scroll)
 {
     using namespace opengold;
     using namespace opengold::por;
@@ -472,6 +472,9 @@ void curse_camp_healing_survives_script_reads()
         original::character_rules(original::default_aging, game);
     original::Content content;
     content.game = game;
+    content.item_types.resize(2);
+    content.item_types[1].worn_location = 12;
+    content.item_types[1].class_restrictions = 0xFF;
     auto party = std::make_shared<CampaignParty>(original::rules_module(content), creation);
     CharacterCreator creator(creation, 42);
     creator.select(rules::CreationField::race, "human");
@@ -512,15 +515,31 @@ void curse_camp_healing_survives_script_reads()
     check(session.snapshot().phase == TourPhase::awaiting_continue &&
               session.snapshot().choices.size() == 1,
           "The character record is retained across a paused journey-style menu");
-    session.cast_outside_combat(id, id, "cast:cleric:cure_light_wounds");
+    if (use_scroll)
+    {
+        std::array<std::uint8_t, 63> raw{};
+        raw[46] = 1;
+        raw[60] = 3;
+        Equipment scroll;
+        scroll.stored = decode_items(raw)->front();
+        scroll.base = content.item_types[1];
+        party->take_item(id, scroll);
+        const auto inventory_id = party->member(id).character.inventory().items().back().id;
+        party->equip(id, inventory_id, rules::EquipmentOperation::equip);
+        check(session.read_scroll_outside_combat(id, inventory_id, id, "0:cast:cleric:cure_light_wounds") &&
+                  !party->member(id).character.inventory().find(inventory_id),
+              "The scroll heals and consumes its last entry");
+    }
+    else
+        session.cast_outside_combat(id, id, "cast:cleric:cure_light_wounds");
     const auto healed = party->member(id).vitals.hit_points;
-    check(healed > damaged && party->memorized_spells(id).empty(),
+    check(healed > damaged && party->memorized_spells(id).empty() == !use_scroll,
           "The actual cure heals and is consumed");
     check(session.choose(session.snapshot().continue_ticket, 0),
           "Resume the menu and read the character again");
     settle();
     check(session.snapshot().phase == TourPhase::completed &&
-              party->member(id).vitals.hit_points == healed && party->memorized_spells(id).empty(),
+              party->member(id).vitals.hit_points == healed && party->memorized_spells(id).empty() == !use_scroll,
           "Cast healing survives the next script character read");
 }
 
@@ -25385,7 +25404,8 @@ int main(int argc, char **argv)
         curse_script_memory_is_pool_of_radiance_moved();
         engine_routines_are_the_games();
         curse_selected_damage();
-        curse_camp_healing_survives_script_reads();
+        curse_camp_healing_survives_script_reads(false);
+        curse_camp_healing_survives_script_reads(true);
         the_loaders_read_curse();
         a_save_names_its_game();
         item_types_carry_their_properties();

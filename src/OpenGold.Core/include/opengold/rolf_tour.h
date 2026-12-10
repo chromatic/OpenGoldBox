@@ -381,6 +381,8 @@ class RolfTourSession final : private TourHost
     RolfTourSession &operator=(const RolfTourSession &) = default;
     // Tests set a flag the route cannot reach through the game (tests/tour_access.h).
     friend struct opengold::test::TourAccess;
+    bool apply_camp_spell(opengold::MemberId caster, opengold::MemberId patient,
+                          const std::string &action, std::optional<std::uint64_t> scroll);
     // Clears everything one run of the tour builds up; restart() also reloads
     // the town's map and a fresh script machine.
     void reset_run();
