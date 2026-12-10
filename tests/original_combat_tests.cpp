@@ -2592,35 +2592,58 @@ void damage_loses_a_spell()
     check(lost > 0, "An ogre's blow between beginning and casting loses the spell");
 }
 
-// Magic Missile: a missile of 1d4+1 at level 1, magic damage that Shield stops
-// (magic.pas; effhndlr.pas, EffShield).
+// Pool rolls level / 2 missiles. The sequels add one before dividing.
 void magic_missiles()
 {
     using original::ClassSlot;
-    const auto missile = [](original::Combatant target)
+    for (const auto game : gold_box_games)
     {
-        auto fight =
-            arrange({{"Mage", rules::Side::party, {1, 3}, caster(ClassSlot::magic_user, 1, {15})},
-                     {"Target", rules::Side::opposition, {6, 3}, target}},
-                    73);
-        auto &session = *fight.session;
-        until_turn_of(session, "Mage");
-        session.submit(*cast_command(session, 15));
-        session.submit(*aim_at(session, "Target"));
-        for (const auto &entry : session.snapshot().log_entries)
+        if (is_buck_rogers(game))
+            continue;
+        const bool pool = game == GoldBoxGame::pool_of_radiance;
+        for (const int level : {1, 2, 3, 4, 5})
         {
-            if (entry.message.source == "{name} takes {damage}.")
+            const int missiles = (level + (pool ? 0 : 1)) / 2;
+            int highest = 0;
+            for (int seed = 1; seed <= 16; ++seed)
             {
-                return std::stoi(entry.message.arguments[1].value);
+                auto fight = arrange({{"Mage",
+                                       rules::Side::party,
+                                       {1, 3},
+                                       caster(ClassSlot::magic_user, level, {15})},
+                                      {"Target", rules::Side::opposition, {5, 3}, victim(80)}},
+                                     seed, {}, 100, game);
+                auto &session = *fight.session;
+                until_turn_of(session, "Mage");
+                auto cast = cast_command(session, 15);
+                check(cast && session.submit(*cast),
+                      "Magic Missile is cast even with zero missiles");
+                until_turn_of(session, "Mage");
+                check(session.submit(*aim_at(session, "Target")), "The mage chooses a target");
+                const auto state = session.snapshot();
+                const int damage = 80 - view_of(state, "Target").hit_points;
+                const auto mage =
+                    original::Combatant::decode(view_of(state, "Mage").persistent.resources);
+                check(mage && mage->spells.empty() && damage >= missiles * 2 &&
+                          damage <= missiles * 5,
+                      "A prepared spell is spent and each native missile deals 1d4+1");
+                highest = std::max(highest, damage);
             }
+            check(highest > (missiles - 1) * 5, "All the missiles at this level contribute damage");
         }
-        return 0;
-    };
-    const int damage = missile(creature(50, 0));
-    check(damage >= 2 && damage <= 5, "One missile of 1d4+1 at level 1");
-    auto shielded = creature(50, 0);
+    }
+    auto shielded = creature(50);
     shielded.effects = {{17, 5, 1, false}};
-    check(missile(shielded) == 0, "Shield stops it");
+    auto fight =
+        arrange({{"Mage", rules::Side::party, {1, 3}, caster(ClassSlot::magic_user, 2, {15})},
+                 {"Shielded", rules::Side::opposition, {5, 3}, shielded}},
+                73);
+    auto &session = *fight.session;
+    until_turn_of(session, "Mage");
+    check(session.submit(*cast_command(session, 15)) &&
+              session.submit(*aim_at(session, "Shielded")) &&
+              view_of(session.snapshot(), "Shielded").hit_points == 50,
+          "Shield stops Pool's missile");
 }
 
 // Curse's caster levels (charhlp.pas, GetCasterLevel): a ranger casts a
@@ -3111,84 +3134,105 @@ void silence_stops_casting()
     check(!cast_command(*fight.session, 15), "Beside the silenced, the mage cannot cast");
 }
 
-// Native case15 targets one creature or the occupants around empty ground
-// (cbaction.c, combat_spell_targets); each occupant still saves and resists.
-void native_silence_can_be_aimed_at_empty_ground()
+// Dark Queen's case 15 calls choose_aim with the empty-square flag clear.
+// Both the ordinary spell and its deity variant need a creature to carry the aura.
+void native_silence_needs_a_carrier()
 {
     using original::ClassSlot;
-    auto priest = caster(ClassSlot::cleric, 6, {25});
-    priest.initiative_bonus = 100;
-    auto carrier = caster(ClassSlot::magic_user, 1, {15});
-    carrier.saving_throws.fill(100);
-    auto saved = carrier;
-    saved.saving_throws.fill(-20);
-    auto resistant = carrier;
-    resistant.magic_resistance = 200;
-    const std::vector<Placed> placed{{"Priest", rules::Side::party, {1, 1}, priest},
-                                     {"Carrier A", rules::Side::party, {3, 3}, carrier},
-                                     {"Carrier B", rules::Side::party, {4, 4}, carrier},
-                                     {"Saved", rules::Side::party, {4, 2}, saved},
-                                     {"Resistant", rules::Side::opposition, {5, 3}, resistant},
-                                     {"Outside", rules::Side::party, {6, 6}, carrier}};
-    auto fight = arrange(placed, 123, {}, 100, GoldBoxGame::dark_queen_of_krynn);
-    auto &session = *fight.session;
-    until_turn_of(session, "Priest");
-    check(session.submit(*cast_command(session, 25)), "The Native cleric starts actual Silence");
-    until_turn_of(session, "Priest");
-    const auto ground = aim_at_cell(session, {4, 3});
-    check(ground && ground->target == 0,
-          "Native Silence offers empty ground separately from a creature target");
-    check(aim_at(session, "Carrier A").has_value(),
-          "Native Silence keeps its ordinary single-creature target");
-    const auto checkpoint = session.save();
-    auto occupied_ground = *ground;
-    occupied_ground.destination = {3, 3};
-    check(
-        !session.submit(occupied_ground) && session.save() == checkpoint,
-        "A forged empty-ground target on an occupied square is refused without changing the checkpoint");
-    bool malformed_refused = false;
-    try
+    constexpr auto game = GoldBoxGame::dark_queen_of_krynn;
+    for (const int native : {25, 59})
     {
-        (void)fight.module->restore(checkpoint + " malformed");
-    }
-    catch (const std::runtime_error &)
-    {
-        malformed_refused = true;
-    }
-    check(malformed_refused, "A malformed pending-ground checkpoint remains refused");
-    auto restored = fight.module->restore(checkpoint);
-    check(restored->save() == checkpoint && aim_at_cell(*restored, {4, 3}).has_value(),
-          "An ordinary checkpoint preserves Native ground aiming without new save fields");
-    check(session.submit(*ground), "The cleric aims actual Silence at empty ground");
-    check(restored->submit(*aim_at_cell(*restored, {4, 3})) && restored->save() == session.save(),
-          "A restored Native ground spell continues with identical dice and effects");
-    const auto has_silence = [&](std::string_view name)
-    {
+        const int spell = original::canonical_spell(native, game);
+        auto priest = caster(ClassSlot::cleric, 6, {spell});
+        priest.initiative_bonus = 100;
+        auto mage = caster(ClassSlot::magic_user, 1, {15});
+        mage.saving_throws.fill(100);
+        auto fight = arrange({{"Priest", rules::Side::party, {1, 1}, priest},
+                              {"Carrier", rules::Side::party, {3, 3}, mage},
+                              {"Neighbor", rules::Side::party, {4, 4}, mage},
+                              {"Guard", rules::Side::opposition, {7, 7}, victim(100)}},
+                             123, {}, 100, game);
+        auto &session = *fight.session;
+        until_turn_of(session, "Priest");
+        const auto cast = cast_command(session, spell);
+        check(cast && session.submit(*cast), "The priest can cast the native Silence variant");
+        until_turn_of(session, "Priest");
+        const auto aim = aim_at(session, "Carrier");
+        check(aim && !aim_at_cell(session, {4, 3}), "Only occupied squares offer a Silence target");
+        const auto checkpoint = session.save();
+        auto empty = *aim;
+        empty.target = 0;
+        empty.destination = {4, 3};
+        check(!session.submit(empty) && session.save() == checkpoint,
+              "An empty-square submission preserves the pending spell and turn");
+        auto restored = fight.module->restore(checkpoint);
+        check(restored->submit(*aim) && session.submit(*aim) && session.save() == restored->save(),
+              "The carrier can be selected after reload with the same result");
+        until_turn_of(session, "Neighbor");
+        check(!cast_command(session, 15), "The adjacent mage cannot cast in the carrier's aura");
         const auto state = session.snapshot();
-        const auto numbers = original::Combatant::decode(view_of(state, name).persistent.resources);
-        return numbers && std::ranges::any_of(numbers->effects,
-                                              [](const auto &effect)
-                                              {
-                                                  return effect.code == 21;
-                                              });
-    };
-    check(has_silence("Carrier A") && has_silence("Carrier B") && !has_silence("Saved") &&
-              !has_silence("Resistant") && !has_silence("Outside"),
-          "Native ground Silence preserves saves/MR/radius: A=" +
-              std::to_string(has_silence("Carrier A")) +
-              " B=" + std::to_string(has_silence("Carrier B")) +
-              " saved=" + std::to_string(has_silence("Saved")) +
-              " resistant=" + std::to_string(has_silence("Resistant")) +
-              " outside=" + std::to_string(has_silence("Outside")));
-    until_turn_of(session, "Carrier A");
-    check(!cast_command(session, 15), "A real recipient's Silence aura blocks its casting");
+        const auto neighbor =
+            original::Combatant::decode(view_of(state, "Neighbor").persistent.resources);
+        check(neighbor && std::ranges::find(neighbor->effects, 21, &original::Effect::code) ==
+                              neighbor->effects.end(),
+              "The neighbor does not acquire a second carrier effect");
+    }
+}
 
-    auto other = arrange(placed, 123, {}, 100, GoldBoxGame::pool_of_radiance);
-    until_turn_of(*other.session, "Priest");
-    other.session->submit(*cast_command(*other.session, 25));
-    until_turn_of(*other.session, "Priest");
-    check(!aim_at_cell(*other.session, {4, 3}) && aim_at(*other.session, "Carrier A"),
-          "Other released games retain their established creature-only targeting");
+void original_silence_saves_and_slow_poison_permissions()
+{
+    using original::ClassSlot;
+    for (const auto game :
+         {GoldBoxGame::secret_of_the_silver_blades, GoldBoxGame::champions_of_krynn,
+          GoldBoxGame::unlimited_adventures, GoldBoxGame::pool_of_radiance})
+    {
+        const bool pool = game == GoldBoxGame::pool_of_radiance;
+        auto priest = caster(ClassSlot::cleric, 6, {25, 26});
+        priest.initiative_bonus = 100;
+        priest.items.push_back({0, true, true, 12, true, {26, 0, 0}, 0, 1});
+        for (const bool saved : {true, false})
+        {
+            auto carrier = caster(ClassSlot::magic_user, 1, {15});
+            carrier.saving_throws.fill(saved ? -20 : 100);
+            auto fight = arrange({{"Priest", rules::Side::party, {0, 1}, priest},
+                                  {"Carrier", rules::Side::party, {3, 3}, carrier},
+                                  {"Neighbor", rules::Side::party, {4, 3}, carrier},
+                                  {"Guard", rules::Side::opposition, {7, 7}, victim(100)}},
+                                 123, {}, 100, game);
+            auto &session = *fight.session;
+            until_turn_of(session, "Priest");
+            check(cast_command(session, 26).has_value() == pool,
+                  "Slow Poison follows the DOS combat context");
+            const auto commands = session.legal_commands();
+            check(std::ranges::any_of(commands,
+                                      [](const auto &c)
+                                      {
+                                          return c.verb == "use" && c.item == 26;
+                                      }) == pool,
+                  "A readied clerical scroll uses the same combat permission");
+            if (!pool)
+            {
+                const auto before = session.save();
+                auto forged = *cast_command(session, 25);
+                forged.item = 26;
+                check(!session.submit(forged), "A direct combat Slow Poison is refused");
+                forged.verb = "use";
+                check(!session.submit(forged) && session.save() == before,
+                      "Refusal preserves the spell, scroll and turn");
+                const auto *slow = original::spell(26, game);
+                check(slow && slow->camp_target == 2,
+                      "Camp retains Slow Poison's single-member target");
+            }
+            cast_now(session, "Priest", 25,
+                     [&]
+                     {
+                         return aim_at(session, "Carrier");
+                     });
+            until_turn_of(session, "Neighbor");
+            check(cast_command(session, 15).has_value() == (saved && !pool),
+                  "A negating save prevents the carrier's Silence aura");
+        }
+    }
 }
 
 // Protection from Normal Missiles turns away a mundane arrow from afar
@@ -10791,7 +10835,8 @@ int main()
         haste_doubles_attacks();
         mirror_images_take_blows();
         silence_stops_casting();
-        native_silence_can_be_aimed_at_empty_ground();
+        native_silence_needs_a_carrier();
+        original_silence_saves_and_slow_poison_permissions();
         missiles_turned_away();
         lightning_runs_on();
         treasures_bolt_counts_each_step_once();

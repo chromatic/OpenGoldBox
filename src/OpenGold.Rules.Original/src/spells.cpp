@@ -782,6 +782,27 @@ const Spell *spell(int number, GoldBoxGame game) noexcept
     // These kit rows have the same overrides as the VGA campaigns (spelltab.c).
     // Use the canonical numbers here, as in treasures_changes.
     static constexpr std::array kit_shared_rows{10, 47, 55, 183, 186, 187, 194, 200, 236};
+    if (game == GoldBoxGame::secret_of_the_silver_blades ||
+        game == GoldBoxGame::champions_of_krynn || game == GoldBoxGame::unlimited_adventures)
+    {
+        // Native rows 25 and 26: a save negates Silence and Slow Poison is camp only.
+        static const Spell silence = []
+        {
+            auto row = spells[24];
+            row.save_result = 1;
+            return row;
+        }();
+        static const Spell slow_poison = []
+        {
+            auto row = spells[25];
+            row.when = 0;
+            return row;
+        }();
+        if (number == 25)
+            return &silence;
+        if (number == 26)
+            return &slow_poison;
+    }
     if (vga_engine(game) || (game == GoldBoxGame::unlimited_adventures &&
                              std::ranges::find(kit_shared_rows, number) != kit_shared_rows.end()))
     {
