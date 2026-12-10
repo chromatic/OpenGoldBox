@@ -137,7 +137,8 @@ class RolfTourSession final : private TourHost
     // recorded there and the square's event runs again, as its map menu runs
     // the step and location entries after a cast (its NoncombatCastMenu).
     // Throws, casting nothing, while magic_barred().
-    void cast_outside_combat(opengold::MemberId caster, opengold::MemberId patient,
+    // Returns false when the spell was spent but its flame failed underwater.
+    bool cast_outside_combat(opengold::MemberId caster, opengold::MemberId patient,
                              const std::string &action);
     // While a Pools of Darkness or Pool of Radiance script bars magic
     // (VgaHost::magic_barred).

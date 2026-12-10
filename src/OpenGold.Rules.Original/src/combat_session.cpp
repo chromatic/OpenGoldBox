@@ -2129,10 +2129,6 @@ std::vector<rules::Command> Session::aiming_commands(const Fighter &caster) cons
         // The flames, hot or cold (SpellFireShield's menu).
         for (const auto flames : {Flames::hot, Flames::cold})
         {
-            if (underwater_ && flames == Flames::hot)
-            {
-                continue;
-            }
             auto choice = command("flames");
             choice.label = flames == Flames::hot ? "Hot flames" : "Cold flames";
             choice.item = static_cast<unsigned>(flames);
@@ -2823,8 +2819,19 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
         // back (magic.pas, SpellFireShield: Curse's and Gateway's effect 143,
         // Secret's 112, Pools of Darkness's and Treasures' FIRE_SHIELD).
         const int minutes = known.minutes_fixed + known.minutes_per_level * level;
-        const bool hot =
-            !underwater_ && (flames == Flames::random ? roll(10) > 5 : flames == Flames::hot);
+        const auto game = game_of(identity_);
+        const bool two_choices = game == GoldBoxGame::pools_of_darkness ||
+                                 game == GoldBoxGame::treasures_of_the_savage_frontier ||
+                                 game == GoldBoxGame::death_knights_of_krynn ||
+                                 game == GoldBoxGame::dark_queen_of_krynn ||
+                                 game == GoldBoxGame::unlimited_adventures;
+        const bool hot = flames == Flames::random ? (two_choices ? roll(2) == 1 : roll(10) > 5)
+                                                  : flames == Flames::hot;
+        if (underwater_ && hot)
+        {
+            log({"That has no effect underwater!", {}});
+            break;
+        }
         (void)add_with_message(caster, {hot ? 250 : 254, minutes, level, false}, false, false, 0,
                                level, &known);
         caster.numbers.effects.push_back({effect::retaliating_shield, minutes, level, false});

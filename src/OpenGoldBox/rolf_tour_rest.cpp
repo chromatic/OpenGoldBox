@@ -710,7 +710,10 @@ std::optional<String> RolfTourView::use_outside_combat(opengold::MemberId user,
     // Cortarra); without one the party casts it alone.
     if (dax())
     {
-        dax()->cast_outside_combat(user, patient, id.utf8().get_data());
+        if (!dax()->cast_outside_combat(user, patient, id.utf8().get_data()))
+        {
+            return i18n::text(N_("That has no effect underwater!"));
+        }
     }
     else
     {
