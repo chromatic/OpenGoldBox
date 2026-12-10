@@ -488,6 +488,9 @@ struct HammerMaking
 // its type and name word (EffSpiritualHammer).
 // ItemReadable/item_casts: some titles identify scrolls by item number even
 // when their templates use the generic ready slot.
+// Read Magic or the active cleric class reading its own scrolls reveals their name bits.
+[[nodiscard]] bool reveals_scroll(const rules::CharacterSheet &sheet,
+                                  const rules::VitalState &state, unsigned slot);
 [[nodiscard]] bool original_scroll_type(GoldBoxGame game, unsigned type, unsigned slot) noexcept;
 // Removes one stored spell and updates the native spell-count name component.
 void clear_scroll_entry(por::ItemRecord &item, unsigned entry, GoldBoxGame game);

@@ -483,6 +483,9 @@ class CampaignParty
     // rest staying in the last stack touched. Throws for an item that is
     // not such a stack.
     void join_like_items(MemberId id, std::uint64_t item);
+    // Secret and UA JOIN use the game's type-73 template for the new bundle.
+    [[nodiscard]] bool joins_scrolls(MemberId id, std::uint64_t item) const;
+    void join_scrolls(MemberId id, std::uint64_t item, const por::ItemTemplate &bundle_type);
     std::uint64_t halve_item(MemberId id, std::uint64_t item);
     [[nodiscard]] bool can_trade_item(MemberId donor, std::uint64_t item) const;
     [[nodiscard]] bool trade_loses_scribing(MemberId donor, std::uint64_t item) const;

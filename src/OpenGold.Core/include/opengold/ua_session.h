@@ -191,6 +191,7 @@ class UaSession final : public ExplorationSession
     // The party plays the design; its members' fights run through `party`'s
     // rules. The start square's event runs once the party is there.
     void campaign_party(std::shared_ptr<CampaignParty> party) override;
+    void join_scrolls(MemberId member, std::uint64_t item);
 
     // The game's difficulty and how it plays in the design (design_strength),
     // from the next fight on. A design starts at Normal, playing both.
