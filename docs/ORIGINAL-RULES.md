@@ -1921,11 +1921,15 @@ gear.
    - **Treasure's experience:** a won fight's monsters' coins, gems and
      jewelry, and 400 for each plus of a magic item, add to its experience
      (`DetermineLootExp`).
-     Pool of Radiance's script-provided treasure also earns its share, including
-     a `COMBAT` with no monsters: the original still calls its post-combat
-     award there. Corrected on 2026-11-17; the missing award had suppressed
-     early campaign progression. A fight's monster and scripted treasure XP
-     are combined before division and prime-score bonuses, preserving rounding.
+     The six Forgotten Realms and three Krynn campaigns add scripted treasure
+     to the monsters' treasure before rounding denominations, dividing the award
+     and applying class or prime-score adjustments. Their zero-monster treasure
+     commands use the same award. The six Realms games, Champions and Death Knights
+     count and pay the standing, non-animated members still in play. Fleeing
+     leaves the enemy experience and the treasure behind. Champions values its
+     five coin denominations at 1 XP per 100, 20, 10 or 1 coin, then 2 XP per
+     steel. Death Knights and Dark Queen value steel at 2 XP. Pools of Darkness
+     and Treasures award 2 XP per platinum. Each gem adds 250 and jewelry 2,200.
      Each script-authorized payout has its own experience claim, and an event
      rollback restores experience, money and
      claims together. SRD rewards are unchanged. Behavioral reference:

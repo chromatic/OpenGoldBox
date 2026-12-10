@@ -130,6 +130,16 @@ inline constexpr std::array<GoldBoxGame, 12> gold_box_games{
            game == GoldBoxGame::dark_queen_of_krynn;
 }
 
+// The six Forgotten Realms campaigns using the DAX engine.
+[[nodiscard]] constexpr bool realms_game(GoldBoxGame game) noexcept
+{
+    return game == GoldBoxGame::pool_of_radiance || game == GoldBoxGame::curse_of_the_azure_bonds ||
+           game == GoldBoxGame::secret_of_the_silver_blades ||
+           game == GoldBoxGame::gateway_to_the_savage_frontier ||
+           game == GoldBoxGame::pools_of_darkness ||
+           game == GoldBoxGame::treasures_of_the_savage_frontier;
+}
+
 // Whether the game is one of the three Krynn games, which share the Dragonlance
 // races, classes, steel coins and deities (docs/KRYNN.md).
 [[nodiscard]] constexpr bool krynn_game(GoldBoxGame game) noexcept

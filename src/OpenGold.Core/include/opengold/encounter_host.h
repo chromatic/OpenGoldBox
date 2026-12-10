@@ -147,11 +147,10 @@ class EncounterHost
     // What the treasure a fight won is worth in experience: under rules that
     // play the original's records, its coins, gems, jewelry and magic; else
     // nothing.
-    [[nodiscard]] unsigned treasure_experience(const TourHost &tour, const PendingLoot &loot) const;
-    // Each member's share of a fight's experience: under rules that play the
-    // original's records, the total divided among the party, as the original
-    // does; otherwise the total, each member earning it.
-    [[nodiscard]] unsigned experience_share(const TourHost &tour, unsigned total) const;
+    [[nodiscard]] unsigned treasure_experience(const TourHost &tour, const PendingLoot &loot,
+                                               const PendingLoot *additional = nullptr) const;
+    void award_experience(TourHost &tour, unsigned total, const std::string &reward,
+                          const rules::Snapshot *battle = nullptr, MemberId champion = {}) const;
     // The export of the original creature `record` of `area`'s bank, if any.
     [[nodiscard]] static const ExportedMonster *
     exported_creature(const TourHost &tour, const PhlanResources &area, unsigned record);

@@ -23,6 +23,24 @@ struct TourAccess
         town.machine_.bind_variable(address, value);
     }
 
+    // Synthetic combat scripts start after Dark Queen's opening LOAD FILES.
+    static void dark_queen_combat_set(por::RolfTourSession &town, unsigned set)
+    {
+        town.dark_queen_combat_set_ = set;
+    }
+
+    static void battle_award(por::RolfTourSession &town, unsigned total, const std::string &reward,
+                             const rules::Snapshot &result)
+    {
+        town.encounters_.award_experience(town, total, reward, &result);
+    }
+
+    static unsigned loot_experience(por::RolfTourSession &town, const por::PendingLoot &loot,
+                                    const por::PendingLoot *additional = nullptr)
+    {
+        return town.encounters_.treasure_experience(town, loot, additional);
+    }
+
     // Run the Buck LOAD MONSTER handler with a known installed combat icon.
     static std::vector<rules::Participant>
     load_buck_monsters(por::RolfTourSession &town, std::uint16_t creature, unsigned count)

@@ -2375,6 +2375,14 @@ bool CampaignParty::award_loot(const std::array<unsigned, 7> &wealth,
 
 void CampaignParty::award_experience(unsigned amount, std::string reward_id, MemberId only)
 {
+    award_experience(amount, std::move(reward_id),
+                     only ? std::span<const MemberId>(&only, 1)
+                          : std::span<const MemberId>(state_.slots));
+}
+
+void CampaignParty::award_experience(unsigned amount, std::string reward_id,
+                                     std::span<const MemberId> recipients)
+{
     editable();
     if (reward_id.empty() || reward_id.size() > 160)
     {
@@ -2393,7 +2401,7 @@ void CampaignParty::award_experience(unsigned amount, std::string reward_id, Mem
     bool awarded = false;
     for (auto id : next.slots)
     {
-        if (id && (!only || id == only))
+        if (id && std::ranges::find(recipients, id) != recipients.end())
         {
             auto &member = member_in(next, id);
             if (!rules_->receives_experience(member.character.sheet(), member.vitals))

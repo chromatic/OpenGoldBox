@@ -2138,6 +2138,19 @@ CarriedState carried_state(std::string_view resources, GoldBoxGame game)
     return carried;
 }
 
+bool enabled_for_battle_experience(const rules::VitalState &state, GoldBoxGame game)
+{
+    if (state.dead || state.hit_points <= 0 || state.description == stoned_description)
+    {
+        return false;
+    }
+    // Animate Dead restores HP and places the member on the battlefield.
+    // The native ANIMATED status still bars both division and payment.
+    const auto carried = carried_state(state.resources, game);
+    const auto &effects = carried.last_fight ? carried.last_fight->effects : carried.conditions;
+    return std::ranges::find(effects, 32, &Effect::code) == effects.end();
+}
+
 std::string rested_state(std::span<const Effect> conditions)
 {
     if (conditions.empty())

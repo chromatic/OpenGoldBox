@@ -403,17 +403,16 @@ void RolfTourSession::award_staged_treasure(bool with_experience)
     {
         loot.reward_id = first_award + ":award:" + std::to_string(award);
     }
-    // Pool's COMBAT runs its post-combat award even with no monsters. The
+    // Realms and Krynn COMBAT run its post-combat award even with no monsters. The
     // script's treasure therefore earns experience too, whether it stands
     // alone or accompanies a fight (EclCombat, DetermineLootExp). Keep its
     // claim beside this particular script-authorized treasure award.
-    if (with_experience && game() == GoldBoxGame::pool_of_radiance && plays_original_records())
+    if (with_experience && (realms_game(game()) || krynn_game(game())) && plays_original_records())
     {
         const auto experience = encounters_.treasure_experience(*this, loot);
         if (experience)
         {
-            campaign_->award_experience(encounters_.experience_share(*this, experience),
-                                        loot.reward_id + ":experience");
+            encounters_.award_experience(*this, experience, loot.reward_id + ":experience");
         }
     }
     treasure_service_.add_loot(std::move(loot));

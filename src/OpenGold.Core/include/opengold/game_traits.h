@@ -76,8 +76,15 @@ struct TitleScript
     bool opens_with_film{};
 };
 
-// The facts about a game that Core reads to play it, one row per GoldBoxGame
-// (game_traits.cpp).
+// Denominations valued by the original postcombat experience routine.
+enum class BattleCoins
+{
+    forgotten_realms, // Copper through platinum: 200, 20, 2, 1 per XP, then 5 XP each.
+    champions,        // Five denominations: 100, 20, 10, 1 per XP, then 2 XP each.
+    highest_only      // Only platinum (steel in Krynn), 2 XP each.
+};
+
+// The facts about a game that Core reads to play it, one row per GoldBoxGame.
 struct GameTraits
 {
     CampaignLoader loader{};
@@ -93,9 +100,7 @@ struct GameTraits
     // OpenGoldBox does not show.
     TitleScript title;
     CombatIconFormat combat_icons{};
-    // The experience each gem among the monsters' loot is worth (postcbt.pas,
-    // DetermineLootExp).
-    unsigned gem_experience{};
+    BattleCoins battle_coins{BattleCoins::forgotten_realms};
     // The PICn.DAX and BIGPICn.DAX a campaign's pictures run to.
     unsigned picture_disks{};
 };
