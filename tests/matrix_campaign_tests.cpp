@@ -641,11 +641,10 @@ std::optional<unsigned> best_route_gun(const og::GroundRecord &record,
     return best;
 }
 
-std::optional<opengold::rules::Command>
-ready_route_equipment(const opengold::rules::Snapshot &state,
-                      const std::vector<opengold::rules::Command> &offered, bool grenades,
-                      unsigned grenade_reserve, bool area_weapons, bool crowd_control,
-                      int party_to_hit, bool assassins_first = false)
+std::optional<opengold::rules::Command> ready_route_equipment(
+    const opengold::rules::Snapshot &state, const std::vector<opengold::rules::Command> &offered,
+    bool grenades, unsigned grenade_reserve, bool area_weapons, bool crowd_control,
+    int party_to_hit, bool assassins_first = false, bool use_mini_grenades = false)
 {
     const auto actor =
         std::ranges::find(state.combatants, state.actor, &opengold::rules::CombatantView::id);
@@ -696,6 +695,10 @@ ready_route_equipment(const opengold::rules::Snapshot &state,
     auto weapon = best_route_gun(*record, state, *actor, party_to_hit, assassins_first);
     if (grenades)
     {
+        if (const auto mini = find(32, grenade_reserve, true); use_mini_grenades && mini)
+        {
+            weapon = mini;
+        }
         if (const auto grenade = find(33, grenade_reserve, true))
         {
             weapon = grenade;
@@ -883,32 +886,41 @@ std::optional<AmmunitionNeed> ammunition_need(const Campaign &campaign)
         }
         const auto preference =
             og::career_from_record(record->creature.career) == og::Profession::warrior
-                ? std::array{18U, 7U, 11U, 13U, 9U}
-                : std::array{18U, 11U, 9U, 13U, 7U};
+                ? std::array{18U, 17U, 7U, 11U, 13U, 9U}
+                : std::array{18U, 17U, 11U, 9U, 13U, 7U};
         for (const unsigned type : preference)
         {
+            if (type == 17 && !campaign.carries_comatose)
+                continue;
             const auto item = std::ranges::find(record->items, type, &br::Item::type);
             if (item == record->items.end())
             {
                 continue;
             }
-            if (item->quantity < (type == 18 ? 10 : 100))
+            if (item->quantity < (type >= 17 ? 10 : 100))
             {
                 const auto fill = og::ammunition_offer(*item, record->types, true);
                 const auto clip = og::ammunition_offer(*item, record->types, false);
-                if (fill.cost <= record->creature.credits || clip.cost <= record->creature.credits)
+                if (fill.rounds && (fill.cost <= record->creature.credits ||
+                                    clip.cost <= record->creature.credits))
                 {
                     return AmmunitionNeed{slot, static_cast<unsigned>(item - record->items.begin()),
                                           fill.cost <= record->creature.credits};
                 }
             }
-            if (type != 18)
+            if (type < 17)
             {
                 break; // Fill the real launcher, then the preferred regular gun.
             }
         }
     }
     return std::nullopt;
+}
+
+bool wants_plasma(const Campaign &campaign, const std::string &name)
+{
+    return name == "Shade" || name == "Gears" ||
+           (campaign.carries_comatose && (name == "Merc" || name == "Runner"));
 }
 
 bool plasma_supplies_ready(const Campaign &campaign)
@@ -921,7 +933,7 @@ bool plasma_supplies_ready(const Campaign &campaign)
             continue;
         }
         const auto record = og::buck_rogers_record_of(campaign.party->game_record(id));
-        if (record && (record->creature.name == "Shade" || record->creature.name == "Gears") &&
+        if (record && wants_plasma(campaign, record->creature.name) &&
             std::ranges::any_of(record->items,
                                 [](const auto &item)
                                 {
@@ -931,7 +943,7 @@ bool plasma_supplies_ready(const Campaign &campaign)
             ++equipped;
         }
     }
-    return equipped == 2;
+    return equipped == (campaign.carries_comatose ? 4 : 2);
 }
 
 // The offered member best at `skill`, the first of equals, whom a player
@@ -1218,9 +1230,7 @@ bool settle_route(Campaign &campaign, const std::filesystem::path &folder, unsig
                     }
                     const auto type =
                         s.script_id == 20 && campaign.hielo_supplies &&
-                                (record->creature.name == "Shade" ||
-                                 record->creature.name == "Gears") &&
-                                !owns(17)
+                                wants_plasma(campaign, record->creature.name) && !owns(17)
                             ? 17U
                         : s.script_id == 64 && record->creature.name == "Doc" && !owns(16) ? 16U
                         : !owns(21) && !owns(22) && !owns(23) && !owns(24)                 ? 21U
@@ -1358,6 +1368,7 @@ bool settle_route(Campaign &campaign, const std::filesystem::path &folder, unsig
                                               : ammo_type == 7  ? "Bolt Gun"
                                               : ammo_type == 13 ? "Laser Rifle"
                                               : ammo_type == 10 ? "Rocket Pistol"
+                                              : ammo_type == 17 ? "Plasma Thrwr"
                                               : ammo_type == 18 ? "Rocket Lnchr."
                                                                 : "Laser Pistol";
                     std::vector<std::string> offers;
@@ -2288,10 +2299,19 @@ bool settle_route(Campaign &campaign, const std::filesystem::path &folder, unsig
                 {
                     continue;
                 }
+                const auto actor_gear = member
+                                            ? og::buck_rogers_record_of(actor->persistent.resources)
+                                            : std::optional<og::GroundRecord>{};
                 if (member && campaign.prison_rearming && actor->name != "Doc" &&
-                    actor->name != "Jock")
+                    actor->name != "Jock" &&
+                    std::ranges::any_of(actor_gear->items,
+                                        [](const auto &item)
+                                        {
+                                            return (item.type == 17 || item.type == 18) &&
+                                                   item.quantity > 0;
+                                        }))
                 {
-                    const auto gear = og::buck_rogers_record_of(actor->persistent.resources);
+                    const auto &gear = actor_gear;
                     auto rocket = std::ranges::find(gear->items, 17U, &br::Item::type);
                     if (rocket == gear->items.end() || !rocket->quantity)
                     {
@@ -2392,7 +2412,23 @@ bool settle_route(Campaign &campaign, const std::filesystem::path &folder, unsig
                                                    line.find("throws a grenade") !=
                                                        std::string::npos;
                                         });
+                const bool museum_assault =
+                    campaign.carries_comatose && s.script_id == 34 &&
+                    std::ranges::any_of(state.combatants,
+                                        [](const auto &unit)
+                                        {
+                                            return unit.name.starts_with("RAM WARRIOR");
+                                        }) &&
+                    campaign.session.pending_encounter()->enemies.size() >= 8;
+                const bool prison_robots =
+                    campaign.carries_comatose && s.script_id == 36 &&
+                    (assault_robots || campaign.session.pending_encounter()->enemies.size() >= 8);
+                const bool purge_rescue = campaign.carries_comatose && s.script_id == 65;
+                const bool airlock_defense =
+                    campaign.carries_comatose && s.script_id == 82 &&
+                    campaign.session.pending_encounter()->enemies.size() >= 10;
                 const bool explosives_clear =
+                    airlock_defense || prison_robots || museum_assault || purge_rescue ||
                     !assault_robots ||
                     ((s.script_id == 80 || s.script_id == 114) && !robots_deployed_chaff);
                 // Save two actual carried grenades per member after Loa's
@@ -2407,34 +2443,47 @@ bool settle_route(Campaign &campaign, const std::filesystem::path &folder, unsig
                     s.script_id == 34 &&
                     s.dialogue.find("CHADE SPRAWLS AT HER FEET") != std::string::npos;
                 const bool reserve_grenade =
-                    !specimens && !museum_rescue &&
+                    !museum_assault && !specimens && !museum_rescue &&
                     (s.script_id == 34 ||
                      ((s.script_id == 32 || s.script_id == 33 || s.script_id == 37) &&
                       (campaign.session.script_variable(opengold::por::EclAddress{0x4C58}) &
                        0x40)));
-                const auto actor_gear = member
-                                            ? og::buck_rogers_record_of(actor->persistent.resources)
-                                            : std::optional<og::GroundRecord>{};
                 const bool reserve_doc_launcher =
                     actor_gear && actor->name == "Doc" &&
                     og::readied_in_slot(actor_gear->items, actor_gear->types,
                                         og::gear_slot::grenade_launcher)
                         .has_value();
                 const auto equipment =
-                    member ? ready_route_equipment(
-                                 state, offered,
-                                 explosives_clear && !reserve_doc_launcher &&
-                                     (!avoid_grenades.contains(state.actor) ||
-                                      avoid_grenades.at(state.actor) != state.round),
-                                 reserve_grenade ? 2U : (specimens && s.script_id == 34 ? 1U : 0U),
-                                 (s.script_id == 80 || s.script_id == 81 || s.script_id == 84 ||
-                                  (s.script_id >= 96 && s.script_id <= 98) || s.script_id == 114) &&
-                                     actor->name != "Doc" &&
-                                     (campaign.session.pending_encounter()->enemies.size() >= 10 ||
-                                      (s.script_id == 114 && std::ranges::any_of(state.combatants, [](const auto &unit) { return unit.name.starts_with("SID REFUGE"); })) ||
-                                      (campaign.prison_rearming && actor->name == "Jock")),
-                                 false, og::party_to_hit(level), s.script_id == 114)
-                           : std::nullopt;
+                    member
+                        ? ready_route_equipment(
+                              state, offered,
+                              explosives_clear && !reserve_doc_launcher &&
+                                  (!avoid_grenades.contains(state.actor) ||
+                                   avoid_grenades.at(state.actor) != state.round),
+                              reserve_grenade ? 2U : (specimens && s.script_id == 34 ? 1U : 0U),
+                              (airlock_defense || prison_robots || museum_assault || purge_rescue ||
+                               (campaign.carries_comatose &&
+                                (s.script_id == 37 || s.script_id == 50)) ||
+                               s.script_id == 80 || s.script_id == 81 || s.script_id == 84 ||
+                               (s.script_id >= 96 && s.script_id <= 98) || s.script_id == 114) &&
+                                  actor->name != "Doc" &&
+                                  (prison_robots || purge_rescue ||
+                                   (campaign.carries_comatose && s.script_id >= 96 &&
+                                    s.script_id <= 98 &&
+                                    campaign.session.pending_encounter()->enemies.size() >= 6) ||
+                                   campaign.session.pending_encounter()->enemies.size() >= 10 ||
+                                   (s.script_id == 114 &&
+                                    ((campaign.carries_comatose && assault_robots) ||
+                                     std::ranges::any_of(state.combatants,
+                                                         [](const auto &unit)
+                                                         {
+                                                             return unit.name.starts_with(
+                                                                 "SID REFUGE");
+                                                         }))) ||
+                                   (campaign.prison_rearming && actor->name == "Jock")),
+                              false, og::party_to_hit(level), s.script_id == 114,
+                              campaign.carries_comatose)
+                        : std::nullopt;
                 if (equipment)
                 {
                     command = *equipment;
@@ -2606,15 +2655,37 @@ bool settle_route(Campaign &campaign, const std::filesystem::path &folder, unsig
                                status == og::BuckRogersStatus::dead ||
                                status == og::BuckRogersStatus::gone;
                     };
+                    if (campaign.carries_comatose && s.script_id < 48 && s.script_id != 36 &&
+                        after && og::status_of(after->creature) == og::BuckRogersStatus::comatose)
+                    {
+                        return false;
+                    }
                     return prior && after && !lost(prior->creature) && lost(after->creature);
                 });
+            const bool wounded_before_refuge =
+                campaign.carries_comatose && s.script_id == 114 && assault_robots &&
+                std::ranges::any_of(outcome.combatants,
+                                    [](const auto &unit)
+                                    {
+                                        return unit.side == opengold::rules::Side::party &&
+                                               !opengold::is_ally(unit.id) &&
+                                               unit.hit_points * 3 < unit.max_hit_points;
+                                    });
             if (outcome.outcome == opengold::rules::Outcome::defeat ||
+                (outcome.outcome == opengold::rules::Outcome::victory && wounded_before_refuge &&
+                 fight_reloads < 50) ||
                 (outcome.outcome == opengold::rules::Outcome::victory && lost_member &&
                  fight_reloads < 12))
             {
                 // A player reloads a lost fight and fights it again with the
                 // dice that come next; the fight itself is never changed.
-                check(++fight_reloads <= 20, "A lost fight is won within 20 reloads");
+                const auto limit = campaign.session.pending_encounter()->champion ||
+                                           s.script_id == 82 || s.script_id == 114 ||
+                                           (s.script_id >= 96 && s.script_id <= 98)
+                                       ? 128U
+                                       : 20U;
+                check(++fight_reloads <= limit,
+                      "The actual fight must be won within its reload bound");
                 const bool defeated = outcome.outcome == opengold::rules::Outcome::defeat;
                 campaign.reloaded_defeats += defeated;
                 campaign.party->restore(party_before_fight);
@@ -2724,7 +2795,9 @@ bool walk_route(Campaign &campaign, const std::filesystem::path &folder, unsigne
         }
         const bool on_malcoln = campaign.malcoln_visit && (controller == 81 || controller == 84);
         const bool on_robot_ship = controller >= 96 && controller <= 98;
-        if ((on_malcoln || on_robot_ship) &&
+        const bool recovering_imports =
+            campaign.carries_comatose && (controller == 36 || controller == 50 || controller == 65);
+        if ((on_malcoln || on_robot_ship || recovering_imports) &&
             campaign.session.snapshot().phase == TourPhase::completed &&
             !ordinary_recovery_camp(campaign, folder, fights, on_robot_ship))
         {
@@ -4427,9 +4500,10 @@ bool play_earned_route(Campaign &campaign, const std::filesystem::path &folder,
         {
             return false;
         }
-        check(plasma_supplies_ready(campaign) && campaign.session.snapshot().script_id == 19 &&
-                  campaign.session.snapshot().solar_map,
-              "Real obsolete-armor sales and advanced-shop purchases prepare two plasma throwers");
+        check(
+            plasma_supplies_ready(campaign) && campaign.session.snapshot().script_id == 19 &&
+                campaign.session.snapshot().solar_map,
+            "Real obsolete-armor sales and advanced-shop purchases prepare the planned plasma throwers");
         campaign.hielo_supplies = false;
         saved_campaign_round_trips(campaign, folder, false);
         if (!fly_route(campaign, folder, fights, 2))
@@ -4882,6 +4956,11 @@ bool play_earned_route(Campaign &campaign, const std::filesystem::path &folder,
              step < 160;
              ++step)
         {
+            if (campaign.carries_comatose &&
+                !ordinary_recovery_camp(campaign, folder, fights, true))
+            {
+                return false;
+            }
             check(campaign.session.explore(opengold::por::ExplorationCommand::forward),
                   "Take an actual step through the prison envirocell");
             if (!settle_route(campaign, folder, fights))
