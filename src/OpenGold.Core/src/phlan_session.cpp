@@ -3413,11 +3413,11 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         {
             throw EclError("Unsupported town treasure list");
         }
-        // A shop list without its arrows and quarrels: there is no ammunition.
         std::ranges::copy_if(found->second, std::back_inserter(shop_service_.shop_stock()),
                              [game = game()](const auto &item)
                              {
-                                 return !opengold::original_item::is_ammunition(game,
+                                 return game == GoldBoxGame::dark_queen_of_krynn ||
+                                        !opengold::original_item::is_ammunition(game,
                                                                                 item.stored.type);
                              });
         break;

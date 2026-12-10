@@ -301,8 +301,8 @@ check also verifies two required level losses, each costing two rolled HP.
 The actual six active Death Knights winners import from delivery `baf0bc01`
 with their exact earned ability scores, levels, XP, age, rolled/max/current
 HP, surviving items and purse. The inactive Durfey is excluded. Native
-item types, name words, spell bytes and equipment effects are converted;
-ammunition is omitted under the existing unlimited-ammunition policy.
+item types, name words, spell bytes and equipment effects are converted.
+Ammunition retains its quantity through transfer.
 Native spells are remapped while constructing the destination character
 and its remaining-spell state. No fresh-character money is added. The
 ordinary native party-screen save decodes and re-encodes byte for byte
@@ -318,15 +318,16 @@ the earned ending and Godot/package verification remain in the same batch.
 
 The native item loader assigns the file's 254 records to IDs **1–254**, as
 `item_data_read` does. Its first record is arrows; ID 80 is the +2 arrows
-and ID 91 the +2 quarrels. Both are omitted from starting stock under the
-existing ammunition policy. ID 86 is forty physical thrown darts, retained
-with that quantity. All **66** valid race/class choices receive their actual
+and ID 91 the +2 quarrels. Native starting kits grant forty each when the class
+table names them. ID 86 supplies forty thrown darts. Shops and transfers retain
+the original ammunition. All **66** valid race/class choices receive their actual
 starting equipment. The 595-word starting-item table, the complete 140-byte
 scroll-kind table and the three shop tables match the installed executable;
 shop inventories and random scrolls use those native facts.
 
-Native bows fire without ammunition inventory; hoopaks remain in hand
-when fired, while other thrown weapons retain their physical quantities.
+Ordinary bows and crossbows spend matching readied ammunition. The native
+launchers with flags 10 or 12 can fire without it. Hoopak shots leave the
+staff in hand, while other thrown weapons retain their physical quantities.
 Actual imported remaining spell copies match the converted Death Knights
 combat profile without replenishing spent copies. The six focused suites
 pass **6/6 in 3.41 seconds** (`/tmp/opengold-dqk-ammunition-checks-v1.log`).

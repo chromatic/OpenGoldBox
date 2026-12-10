@@ -58,13 +58,6 @@ std::optional<Equipment> VgaHost::vga_item(TourHost &tour, unsigned number, std:
     if (number != random_scroll)
     {
         const auto found = tour.town_resources().item_definitions.find(number);
-        if (tour.game() == GoldBoxGame::dark_queen_of_krynn &&
-            found != tour.town_resources().item_definitions.end() &&
-            (found->second.stored.type == 30 || found->second.stored.type == 12 ||
-             found->second.stored.type == 74))
-        {
-            return std::nullopt;
-        }
         return found == tour.town_resources().item_definitions.end() ? std::nullopt
                                                                      : std::optional{found->second};
     }

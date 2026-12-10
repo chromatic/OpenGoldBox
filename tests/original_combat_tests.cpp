@@ -1969,7 +1969,7 @@ void installed_launchers_use_their_titles_ammunition(GoldBoxGame game)
                     items.try_emplace(item.type, item);
         }
     }
-    if (game == GoldBoxGame::death_knights_of_krynn)
+    if (game == GoldBoxGame::death_knights_of_krynn || game == GoldBoxGame::dark_queen_of_krynn)
     {
         for (const auto &[id, equipment] : load_item_definitions(folder, game))
             items.try_emplace(equipment.stored.type, equipment.stored);
@@ -1990,14 +1990,15 @@ void installed_launchers_use_their_titles_ammunition(GoldBoxGame game)
                        game == GoldBoxGame::gateway_to_the_savage_frontier;
     const unsigned arrows = early ? 73 : 30, bolts = early ? 28 : 12;
     std::vector<unsigned> missiles{arrows, bolts};
-    if (game == GoldBoxGame::treasures_of_the_savage_frontier)
+    if (game == GoldBoxGame::treasures_of_the_savage_frontier ||
+        (game == GoldBoxGame::dark_queen_of_krynn && items.contains(74)))
         missiles.push_back(74);
     for (const auto kind : missiles)
     {
         const auto matches = [&](const auto &entry)
         {
             const auto &type = content.item_types.at(entry.first);
-            return type.range > 1 && type.has(bit::fires_ammunition) &&
+            return type.worn_location == 0 && type.range > 1 && type.has(bit::fires_ammunition) &&
                    type.has(kind == arrows ? bit::fires_arrows : bit::fires_quarrels);
         };
         const auto launcher = std::ranges::find_if(items, matches);
@@ -12396,7 +12397,7 @@ int main()
         for (auto title :
              {GoldBoxGame::champions_of_krynn, GoldBoxGame::death_knights_of_krynn,
               GoldBoxGame::treasures_of_the_savage_frontier, GoldBoxGame::pool_of_radiance,
-              GoldBoxGame::gateway_to_the_savage_frontier})
+              GoldBoxGame::gateway_to_the_savage_frontier, GoldBoxGame::dark_queen_of_krynn})
             installed_launchers_use_their_titles_ammunition(title);
         missiles_shoot_what_they_see();
         shots_spend_ammunition();

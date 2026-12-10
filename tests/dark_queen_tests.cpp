@@ -557,9 +557,13 @@ void every_native_creation_choice_produces_a_live_profile()
                       "Every native race/class receives its own actual starting equipment");
                 for (const auto &[id, item] : party.member(member).item_sources)
                 {
-                    check(item.stored.type != 30 && item.stored.type != 12 &&
-                              item.stored.type != 74,
-                          "Starting equipment follows unlimited ranged ammunition");
+                    if (item.stored.type == 30 || item.stored.type == 12)
+                    {
+                        check(item.stored.stack_size == 40 && item.stored.raw[57] == 40 &&
+                                  std::ranges::find(party.member(member).equipped, id) !=
+                                      party.member(member).equipped.end(),
+                              "Native creation readies its bundle of forty matching missiles");
+                    }
                     if (item.stored.type == 5)
                     {
                         check(item.stored.stack_size == 40 && item.stored.raw[57] == 40,
@@ -2100,18 +2104,129 @@ void installed_records_decode()
     opengold::test::walk_original_creation(creator);
     const auto hero = party->add_pc(creator.create_character());
     opengold::outfit_original_character(*party, hero, world.resources()->item_definitions);
-    // Ready the actual +2 bow while the party carries no ammunition.
-    party->take_item(hero, world.resources()->item_definitions.at(82));
+    const auto &definitions = world.resources()->item_definitions;
+    const auto &stores = world.resources()->stores;
+    check(std::ranges::any_of(stores,
+                              [](const auto &stock)
+                              {
+                                  return std::ranges::find(stock, 80) != stock.end();
+                              }),
+          "Native stores retain the stocked +2 arrows");
+    party->take_item(hero, definitions.at(82));
     const auto bow = party->member(hero).character.inventory().items().back().id;
-    for (const auto readied : std::vector(party->member(hero).equipped))
-    {
-        party->unequip(hero, readied);
-    }
+    for (const auto id : std::vector(party->member(hero).equipped))
+        party->unequip(hero, id);
+    const auto held_items = party->member(hero).character.inventory().items();
+    for (const auto &item : std::vector(held_items.begin(), held_items.end()))
+        if (item.original_type == 30 || item.original_type == 12 || item.original_type == 74)
+            party->drop(hero, item.id);
     (void)party->equip(hero, bow);
-    const auto archer = opengold::original::Combatant::decode(party->profile(hero).data);
+    auto archer = opengold::original::Combatant::decode(party->profile(hero).data);
+    check(archer && archer->missile && !archer->missile->loaded &&
+              !archer->missile->needs_no_ammunition,
+          "An ordinary native bow requires readied arrows");
+    const auto pre_migration =
+        opengold::encode_campaign(*party, nullptr, "Original ammunition", game);
+    const auto old_save = [&](const std::string &save, unsigned version)
+    {
+        return std::string("OPENGOLD-CAMPAIGN ") + std::to_string(version) +
+               save.substr(save.find('\n'));
+    };
+    for (const auto version : {60, 61})
+    {
+        auto restored =
+            opengold::decode_campaign(old_save(pre_migration, version), *creation,
+                                      party->rule_module(), "Original ammunition", nullptr);
+        const auto &member = restored.party.roster.front();
+        auto arrows = std::ranges::find_if(member.item_sources,
+                                           [](const auto &it)
+                                           {
+                                               return it.second.stored.type == 30;
+                                           });
+        check(arrows != member.item_sources.end(),
+              "Earlier Dark Queen saves recover the missing arrow supply");
+        const auto &ammo = arrows->second;
+        auto expected = definitions.at(80);
+        expected.stored.hidden_name_words = 0;
+        expected.stored.stack_size = 40;
+        expected.stored.write_item_fields();
+        check(ammo.stored.raw == expected.stored.raw && ammo.base.raw == expected.base.raw &&
+                  ammo.decoded_name == expected.decoded_name &&
+                  std::ranges::find(member.equipped, arrows->first) != member.equipped.end(),
+              "The migration recreates and readies the actual forty +2 arrows");
+        auto migrated = std::make_shared<opengold::CampaignParty>(
+            opengold::original::rules_module(content), creation);
+        const auto ident = arrows->first;
+        migrated->restore(std::move(restored.party));
+        migrated->unequip(hero, ident);
+        migrated->drop(hero, ident);
+        auto current = opengold::encode_campaign(*migrated, nullptr, "Original ammunition", game);
+        auto spent = opengold::decode_campaign(current, *creation, migrated->rule_module(),
+                                               "Original ammunition", nullptr);
+        auto &final = spent.party.roster.front();
+        check(std::ranges::none_of(final.item_sources,
+                                   [](const auto &it)
+                                   {
+                                       return it.second.stored.type == 30;
+                                   }),
+              "Reloading a current save leaves the exhausted stack empty");
+    }
+    party->take_item(hero, definitions.at(91));
+    auto bolts = party->member(hero).character.inventory().items().back().id;
+    (void)party->equip(hero, bolts);
+    check(!opengold::original::Combatant::decode(party->profile(hero).data)->missile->loaded,
+          "Quarrels cannot load an ordinary bow");
+    party->unequip(hero, bolts);
+    party->take_item(hero, definitions.at(80));
+    auto arrows = party->member(hero).character.inventory().items().back().id;
+    (void)party->equip(hero, arrows);
+    archer = opengold::original::Combatant::decode(party->profile(hero).data);
     check(archer && archer->missile && archer->missile->loaded &&
-              archer->missile->needs_no_ammunition && !archer->missile->thrown,
-          "The native bow is immediately playable with unlimited ammunition");
+              !archer->missile->needs_no_ammunition,
+          "The native bow shoots the readied +2 arrows");
+    // A carried crossbow needs its own matching supply. An existing arrow stack
+    // keeps its actual count, even though it is smaller than a new starter stack.
+    const auto crossbow =
+        std::ranges::find_if(definitions,
+                             [](const auto &entry)
+                             {
+                                 const auto &base = entry.second.base;
+                                 return base.worn_location == 0 &&
+                                        base.has(opengold::por::item_property::fires_quarrels) &&
+                                        base.has(opengold::por::item_property::fires_ammunition);
+                             });
+    check(crossbow != definitions.end(), "Find an authentic native crossbow");
+    party->drop(hero, bolts);
+    party->take_item(hero, crossbow->second);
+    const auto carried = opengold::encode_campaign(*party, nullptr, "Original ammunition", game);
+    const auto migrated = opengold::decode_campaign(
+        old_save(carried, 61), *creation, party->rule_module(), "Original ammunition", nullptr);
+    const auto &member = migrated.party.roster.front();
+    unsigned recovered_bolts = 0, kept_arrows = 0;
+    for (const auto &[id, source] : member.item_sources)
+    {
+        if (source.stored.type == 30)
+        {
+            ++kept_arrows;
+            check(id == arrows && source.stored.stack_size == definitions.at(80).stored.stack_size,
+                  "An existing arrow stack keeps its identity and quantity");
+        }
+        if (source.stored.type == 12)
+        {
+            auto expected = definitions.at(91);
+            expected.stored.hidden_name_words = 0;
+            expected.stored.stack_size = 40;
+            expected.stored.write_item_fields();
+            check(source.stored.raw == expected.stored.raw &&
+                      source.base.raw == expected.base.raw &&
+                      source.decoded_name == expected.decoded_name &&
+                      std::ranges::find(member.equipped, id) == member.equipped.end(),
+                  "An unready crossbow gains the actual native +2 bolts as carried stock");
+            ++recovered_bolts;
+        }
+    }
+    check(kept_arrows == 1 && recovered_bolts == 1,
+          "A native loadout with mixed launchers gains only the missing matching stack");
     // Every installed creature must construct a real Original Rules combat
     // session with its counted equipment and abilities. This is a fixture
     // audit, not a claim that those encounters have been won.
