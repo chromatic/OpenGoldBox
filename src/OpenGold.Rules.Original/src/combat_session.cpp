@@ -916,6 +916,22 @@ void Session::make_attack(Fighter &attacker, Fighter &defender, bool from_behind
 // harder, and a protected one 2 harder for an attacker of the alignment it is
 // protected from. The original lost that 2 to a roll made after it (an
 // obvious bug, fixed).
+namespace
+{
+bool animal_invisibility_penalty(const Fighter &attacker, const Fighter &defender, GoldBoxGame game)
+{
+    if (!defender.has(269))
+        return false;
+    if (game == GoldBoxGame::curse_of_the_azure_bonds ||
+        game == GoldBoxGame::gateway_to_the_savage_frontier)
+    {
+        return attacker.numbers.creature_type == 19;
+    }
+    return (defender.numbers.traits & trait::animal_invisibility_mask) != 0 &&
+           !defender.has(effect::see_invisible);
+}
+} // namespace
+
 int attack_modifier(const Fighter &attacker, const Fighter &defender, GoldBoxGame game)
 {
     int modifier = (attacker.has(effect::bless) ? 1 : 0) - (attacker.has(effect::curse) ? 1 : 0);
@@ -923,6 +939,7 @@ int attack_modifier(const Fighter &attacker, const Fighter &defender, GoldBoxGam
     modifier -= defender.has(effect::aurak_combat_bonus) ? 2 : 0;
     // Blindness and Bestow Curse take 4 from the attacker's rolls (effhndlr.pas, 33, 36).
     modifier -= attacker.has(effect::blind) ? 4 : 0;
+    modifier -= animal_invisibility_penalty(attacker, defender, game) ? 4 : 0;
     modifier -= attacker.has(dkk_effect::smoked) ? 2 : 0;
     if (defender.has(dkk_effect::dispel_evil_ward) &&
         (attacker.numbers.traits & trait::dispel_evil))
@@ -2289,6 +2306,12 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
     if (underwater_ && !underwater_spell(number))
     {
         log({"That has no effect underwater!", {}});
+        end_actions(caster);
+        return;
+    }
+    if (number == 180 && champions())
+    {
+        // Champions' SpellInvisibilityToAnimals is an empty procedure.
         end_actions(caster);
         return;
     }
@@ -6494,8 +6517,12 @@ bool can_target(const Fighter &attacker, const Fighter &target)
     }
     // Invisibility to animals: an animal that cannot see the invisible
     // cannot single it out (Curse, AffectInvisToAnimals).
-    if (target.has(269) && attacker.numbers.creature_type == 19 &&
-        !attacker.has(effect::see_invisible))
+    const auto game = game_of(identity_);
+    if (animal_invisibility_penalty(attacker, target, game) &&
+        (game == GoldBoxGame::secret_of_the_silver_blades ||
+         ((game == GoldBoxGame::curse_of_the_azure_bonds ||
+           game == GoldBoxGame::gateway_to_the_savage_frontier) &&
+          !attacker.has(effect::see_invisible))))
     {
         return false;
     }

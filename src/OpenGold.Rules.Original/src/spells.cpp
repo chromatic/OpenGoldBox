@@ -1,4 +1,5 @@
 #include "opengold/original_spells.h"
+#include "opengold/original_combat.h"
 #include "death_knights_spell_table.h"
 #include "dark_queen_spell_table.h"
 #include <cctype>
@@ -684,6 +685,17 @@ const Spell *spell(int number) noexcept
 
 const Spell *spell(int number, GoldBoxGame game) noexcept
 {
+    if (number == 180 && game == GoldBoxGame::champions_of_krynn)
+    {
+        // Spell 80 dispatches an empty procedure even though the table names effect 69.
+        static const Spell no_effect = []
+        {
+            auto row = *spell(180);
+            row.effect = 0;
+            return row;
+        }();
+        return &no_effect;
+    }
     if (game == GoldBoxGame::dark_queen_of_krynn)
     {
         static const auto changed = []
@@ -749,6 +761,12 @@ const Spell *spell(int number, GoldBoxGame game) noexcept
                     continue;
                 }
                 auto value = *base;
+                if (native.canonical == 180)
+                {
+                    // The Death Knights dispatch table assigns native effect 69 to paralyzing
+                    // touch.
+                    value.effect = canonical_effect(69, GoldBoxGame::death_knights_of_krynn);
+                }
                 // Deity gifts use the existing separate level-zero allowance.
                 value.level = native.castClass == 2 ? 0 : native.level;
                 value.range_fixed = native.range;

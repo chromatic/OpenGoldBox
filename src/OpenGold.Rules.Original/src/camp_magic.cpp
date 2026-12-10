@@ -349,6 +349,10 @@ void lay_camp_effect(const CharacterSheet &caster, int caster_level, const Chara
                    : number == mirror_image               ? roll_die(random_state, 4)
                                                           : level;
     int code = known.effect;
+    if (code == 0)
+    {
+        return;
+    }
     if (number == mirror_image)
     {
         strength = mirror_image_strength(game_of(caster.identity), strength, level);

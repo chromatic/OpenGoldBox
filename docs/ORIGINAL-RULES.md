@@ -240,6 +240,16 @@ and a save each know which tables they use.
   rounds; one in it as it is laid, as it steps in or as a round ends dies of
   its poison at level 4 or below, saves against poison at −4 at level 5 and
   at 0 at level 6, and breathes it unharmed above.
+- **Invisibility to Animals** (native spell 80) can be cast on a selected party
+  member in camp in each of the nine later AD&D games. *Champions* consumes the
+  spell with an empty handler. *Death Knights* applies native effect 69, which
+  its own effect table dispatches to paralyzing touch. *Curse* and *Gateway*
+  check whether the attacker is type 19. Seeing invisible lets that attacker
+  target the member, while its attack roll still takes a four-point penalty.
+  *Secret* checks the protected member's type flags (mask 0x45) and sight for
+  both targeting and the penalty. *Pools*, *Treasures*, *Dark Queen* and
+  *Unlimited Adventures* use those same member flags and sight for the roll
+  penalty alone (DOS spell and effect dispatch tables, native entry 69).
 - **Fire Shield**'s caster chooses hot or cold flames as it goes off (the
   `flames` command); the AI, and Quick, pick at random.
 - **On the combat screen** the Items list offers the original rules' own

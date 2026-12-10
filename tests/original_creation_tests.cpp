@@ -4210,6 +4210,70 @@ void ua_paladins_confirm_healthy_cures()
     check(party.member(ally).vitals.hit_points > 1, "Hands heals the cured ally");
 }
 
+void camp_invisibility_to_animals_follows_each_dispatch()
+{
+    using enum GoldBoxGame;
+    const std::shared_ptr<const rules::CharacterRules> creation =
+        original::character_rules(original::default_aging, secret_of_the_silver_blades);
+    CampaignParty party(original::rules_module({{}, {}, secret_of_the_silver_blades}), creation);
+    const auto woodsman = member_with(party, creation, "ranger", "Tamsin");
+    const auto companion = member_with(party, creation, "fighter", "Gareth");
+    const auto spell_id = original::spell_id(180);
+    const auto action_id = "cast:" + spell_id;
+    check(party.rest(), "A Secret ranger may prepare a first-level druid spell");
+    party.choose_spells(woodsman, {{}, std::vector<std::string>{spell_id}});
+    const auto own_actions = party.camp_actions(woodsman);
+    const auto companion_actions = party.camp_actions(companion);
+    check(std::ranges::find(own_actions, action_id, &rules::CampAction::id) != own_actions.end() &&
+              std::ranges::find(companion_actions, action_id, &rules::CampAction::id) == companion_actions.end(),
+          "Only the ranger with a memorized copy can cast from camp");
+    party.use_camp_action(woodsman, companion, action_id);
+    const auto bytes = encode_campaign(party, nullptr, "animal-ward", secret_of_the_silver_blades);
+    party.restore(decode_campaign(bytes, *creation, party.rule_module(), "animal-ward", nullptr).party);
+    check(carries(party.member(companion).character.sheet(), party.member(companion).vitals, 269) &&
+              !carries(party.member(woodsman).character.sheet(), party.member(woodsman).vitals, 269),
+          "Saving and reopening retains the spell on the chosen companion");
+    for (const auto game :
+         {pool_of_radiance, curse_of_the_azure_bonds, secret_of_the_silver_blades,
+          pools_of_darkness, gateway_to_the_savage_frontier, treasures_of_the_savage_frontier,
+          champions_of_krynn, death_knights_of_krynn, dark_queen_of_krynn, unlimited_adventures})
+    {
+        const auto rules = original::rules_module({{}, {}, game});
+        // A prepared copy isolates the native dispatch from the title's learning rules.
+        auto ranger = original_character(game, "fighter", "lawful_good", 151);
+        const auto subject = ranger;
+        const auto id = original::spell_id(180);
+        ranger.prepared_spells = {id};
+        rules::VitalState own{ranger.hit_points}, other{subject.hit_points};
+        const std::string action = "cast:" + id;
+        const auto menu = rules->camp_actions(ranger, own);
+        const bool offered = std::ranges::find(menu, action, &rules::CampAction::id) != menu.end();
+        check(offered == (game != pool_of_radiance), "The later native tables offer spell 80");
+        if (!offered)
+            continue;
+        RandomState random{29};
+        rules->use_camp_action(ranger, own, subject, other, action, random);
+        check(rules->camp_actions(ranger, own).empty(), "Casting spends one memorized copy");
+        if (game == champions_of_krynn)
+        {
+            check(other.resources.empty(), "Champions dispatches an empty spell 80 handler");
+            continue;
+        }
+        const int code =
+            game == death_knights_of_krynn ? original::canonical_effect(69, game) : 269;
+        const auto effects = original::carried_state(other.resources, game).conditions;
+        const auto found = std::ranges::find(effects, code, &original::Effect::code);
+        check(found != effects.end() && found->minutes >= 10 && !carries(ranger, own, code),
+              "The selected member carries the spell's native effect into combat");
+        const auto duration = static_cast<unsigned>(found->minutes);
+        rules->pass_time(other, subject, 0, duration - 1);
+        check(carries(subject, other, code),
+              "Animal invisibility lasts through its penultimate minute");
+        rules->pass_time(other, subject, duration - 1, duration);
+        check(!carries(subject, other, code), "Animal invisibility expires at the native minute");
+    }
+}
+
 // Unlimited Adventures' rot as the clock passes (effects.c, fx_rotting):
 // each month takes 2 Charisma, never below 3, which the clock's change takes
 // off the sheet, and the last month leaves the member dead; a cure takes the
@@ -5363,6 +5427,7 @@ int main()
         time_passes_between_rests();
         mummy_rot_blocks_ordinary_healing();
         ua_paladins_confirm_healthy_cures();
+        camp_invisibility_to_animals_follows_each_dispatch();
         the_kits_rot_takes_charisma_month_by_month();
         curse_clerics_heal_and_raise_in_camp();
         secret_clerics_heal_in_camp();
