@@ -161,6 +161,24 @@ void VgaHost::stage_vga_treasure(TourHost &tour, const EclRequest &request)
             loot.items.push_back(std::move(*item));
         }
     }
+    if (tour.plays_original_records() &&
+        (tour.game() == GoldBoxGame::pools_of_darkness ||
+         tour.game() == GoldBoxGame::treasures_of_the_savage_frontier))
+    {
+        // EclTreasure pushes each new item onto the list head. The three
+        // longword money pools carry across calls until COMBAT or CLEAR MONSTERS.
+        std::ranges::reverse(loot.items);
+        auto &treasure = tour.treasure_service();
+        if (treasure.staged())
+        {
+            auto prior = treasure.take_staged();
+            for (std::size_t n = platinum; n < loot.wealth.size(); ++n)
+                loot.wealth[n] += prior.wealth[n];
+            std::ranges::move(prior.items, std::back_inserter(loot.items));
+        }
+        for (std::size_t n = 0; n < loot.items.size(); ++n)
+            loot.items[n].index = n;
+    }
     tour.treasure_service().stage(std::move(loot));
 }
 

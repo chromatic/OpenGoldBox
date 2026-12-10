@@ -169,6 +169,161 @@ void recipients_and_coins(GoldBoxGame game, const std::shared_ptr<CampaignParty>
     }
 }
 
+void web_dimension_reward(const std::shared_ptr<CampaignParty> &party, const PartyState &initial,
+                          const por::RolfTourSession &world)
+{
+    party->restore(initial);
+    const auto game = GoldBoxGame::pools_of_darkness;
+    // 9292 sets the encounter's local flag and calls the original LOAD MONSTER
+    // subroutine. The three TREASUREs and COMBAT immediately follow.
+    auto site = world.detached_copy();
+    site.campaign_party(party);
+    test::TourAccess::inspect_instruction(site, 83, 0x9292);
+    for (unsigned n = 0; n < 100 && site.snapshot().phase == por::TourPhase::running; ++n)
+        site.advance(.5);
+    if (site.monster_picture())
+        check(site.start_encounter(), "Dismiss the Web Dimension close-up");
+    check(site.pending_encounter() && !site.pending_encounter()->enemies.empty(),
+          "The installed Web Dimension spider fight starts: " + site.snapshot().dialogue);
+    rules::Snapshot result;
+    result.identity = party->identity();
+    result.outcome = rules::Outcome::victory;
+    for (const auto id : party->state().slots)
+    {
+        if (!id)
+            continue;
+        const auto &member = party->member(id);
+        result.combatants.push_back({.id = id,
+                                     .side = rules::Side::party,
+                                     .hit_points = member.vitals.hit_points,
+                                     .max_hit_points = member.character.sheet().hit_points,
+                                     .persistent = member.vitals});
+    }
+    for (const auto &enemy : site.pending_encounter()->enemies)
+        result.combatants.push_back({.id = enemy.id,
+                                     .side = rules::Side::opposition,
+                                     .hit_points = 0,
+                                     .max_hit_points = 12,
+                                     .dead = true});
+    check(site.resolve_combat(result), "The installed Web Dimension fight awards its loot");
+    const auto &pile = site.treasure_pile();
+    const std::array<unsigned, 4> ids{110, 110, 130, 149};
+    check(pile.size() >= ids.size() && site.snapshot().phase == por::TourPhase::treasure,
+          "The treasure interface shows all four Web Dimension grants");
+    for (std::size_t n = 0; n < ids.size(); ++n)
+    {
+        const auto &item = pile[pile.size() - ids.size() + n];
+        const auto &expected = world.resources()->item_definitions.at(ids[n]);
+        check(item.stored.type == expected.stored.type &&
+                  item.stored.name_components == expected.stored.name_components &&
+                  item.stored.magic_bonus == expected.stored.magic_bonus &&
+                  item.stored.value == expected.stored.value,
+              "The Web Dimension pile preserves the order of its two axes, banded mail and mace");
+    }
+    const auto count = party->member(party->selected()).character.inventory().items().size();
+    for (unsigned n = 0; n < 4; ++n)
+        check(site.take_treasure(site.snapshot().continue_ticket, site.treasure_pile().size() - 1),
+              "The selected member can collect the Web Dimension item");
+    check(party->member(party->selected()).character.inventory().items().size() == count + 4,
+          "All four items actually enter the party's pack");
+    const auto saved = encode_campaign(*party, nullptr, "web", game);
+    party->restore(
+        decode_campaign(saved, *party->character_rules(), party->rule_module(), "web", nullptr)
+            .party);
+    check(party->member(party->selected()).character.inventory().items().size() == count + 4,
+          "The recovered Web Dimension equipment survives reload");
+}
+
+// Successive VGA TREASURE commands add their money and push each item
+// onto the head. A deferred award survives a save before any item is taken.
+void accumulated_vga_grants(GoldBoxGame game, const std::shared_ptr<CampaignParty> &party,
+                            const PartyState &initial, const por::RolfTourSession &world)
+{
+    const auto memory = por::ecl_memory(game);
+    const auto target = memory.origin + 21;
+    for (const bool clear : {false, true})
+    {
+        auto start = initial;
+        start.wealth = {0, 0, 0, 0, purse_limit, 0, 0};
+        party->restore(std::move(start));
+        std::vector<std::uint8_t> bytes(memory.record_header_size, 0);
+        for (int n = 0; n < 5; ++n)
+            bytes.insert(bytes.end(), {1, 1, static_cast<std::uint8_t>(target),
+                                       static_cast<std::uint8_t>(target >> 8)});
+        bytes.push_back(0);
+        const auto &defs = world.resources()->item_definitions;
+        std::vector<unsigned> keys;
+        for (const auto &[key, item] : defs)
+            if (key < 255 && item.stored.type != 30 && item.stored.type != 12 &&
+                item.stored.type != 74 &&
+                std::ranges::none_of(
+                    keys,
+                    [&](unsigned other)
+                    {
+                        return defs.at(other).label() == item.label();
+                    }))
+            {
+                keys.push_back(key);
+                if (keys.size() == 3)
+                    break;
+            }
+        check(keys.size() == 3, "Three different installed item templates fit the VGA test");
+        bytes.insert(bytes.end(),
+                     {39, 0, 1, 0, 2, 0, 3, 0, 1, 0, static_cast<std::uint8_t>(keys[0])});
+        if (clear)
+            bytes.push_back(28);
+        bytes.insert(bytes.end(),
+                     {39, 0, 2, 0, 3, 0, 4, 0, 2, 0, static_cast<std::uint8_t>(keys[1]), 0,
+                      static_cast<std::uint8_t>(keys[2]), 36, 0});
+        auto script = std::make_shared<por::EclProgram>(
+            por::EclProgram::decode(bytes, "repeated VGA treasure", game));
+        auto resources = std::make_shared<por::PhlanResources>(*world.resources());
+        resources->opening_script.reset();
+        resources->programs[0] = script;
+        por::RolfTourSession site({}, script, {}, memory.origin + 20, {}, resources);
+        site.campaign_party(party);
+        const auto advance = [](por::RolfTourSession &town)
+        {
+            for (unsigned n = 0; n < 100 && town.snapshot().phase == por::TourPhase::running; ++n)
+                town.advance(.5);
+        };
+        advance(site);
+        check(site.explore(por::ExplorationCommand::look), "The party triggers two VGA grants");
+        advance(site);
+        check(site.snapshot().dialogue.find("Loot is retained") != std::string::npos,
+              "A full purse defers all the scripted items and coins");
+        const auto saved = encode_campaign(*party, &site, "deferred", game);
+        auto load = decode_campaign(saved, *party->character_rules(), party->rule_module(),
+                                    "deferred", &site);
+        party->restore(std::move(load.party));
+        auto restored = std::move(*load.town);
+        restored.attach_restored_party(party);
+        check(saved == encode_campaign(*party, &restored, "deferred", game),
+              "The entire deferred pile round-trips before collection");
+        party->set_wealth({});
+        check(restored.explore(por::ExplorationCommand::look),
+              "The party returns with room for the stored reward");
+        advance(restored);
+        // Starting the second event first pays the earlier deferred grant into
+        // the pack. Its own separate COMBAT puts a fresh grant onto the floor.
+        check(party->state().wealth[4] == 2 * (clear ? 2u : 3u) &&
+                  party->state().wealth[5] == 2 * (clear ? 3u : 5u) &&
+                  party->state().wealth[6] == 2 * (clear ? 4u : 7u),
+              "The deferred and new awards each pay their own three native currency sums");
+        const auto &claimed = restored.snapshot().loot_taken;
+        check(!claimed.empty() && claimed.front().items.size() == (clear ? 2u : 3u),
+              "Returning with room grants every stored item from the earlier event");
+        for (std::size_t n = 0; n < claimed.front().items.size(); ++n)
+            check(claimed.front().items[n] == defs.at(keys[2 - n]).label(),
+                  "The saved items retain native list order");
+        check(restored.treasure_pile().size() == (clear ? 2u : 3u),
+              "Each surviving treasure entry appears once after reloading");
+        for (unsigned n = 0; n < restored.treasure_pile().size(); ++n)
+            check(restored.treasure_pile()[n].label() == defs.at(keys[2 - n]).label(),
+                  "VGA items are shown in native list order");
+    }
+}
+
 void play_rewards(GoldBoxGame game)
 {
     const auto folder = test::installed_game_folder(game);
@@ -197,6 +352,11 @@ void play_rewards(GoldBoxGame game)
     }
     const auto initial = party->checkpoint();
     recipients_and_coins(game, party, initial, world);
+    if (game == GoldBoxGame::pools_of_darkness)
+        web_dimension_reward(party, initial, world);
+    if (game == GoldBoxGame::pools_of_darkness ||
+        game == GoldBoxGame::treasures_of_the_savage_frontier)
+        accumulated_vga_grants(game, party, initial, world);
     auto resources = world.resources();
     if (resources->encounter_creatures.empty())
     {
