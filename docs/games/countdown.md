@@ -895,8 +895,9 @@ the party and gives it a screen. *Matrix Cubed* plays it the same way
 - **Speed:** the ship's speed and its boosts, halved with the hull below
   half, 1 less with the engines below half or 3 less below a quarter, at
   least 1; 0 without controls, fuel or engines.
-- **Ramming:** each hull takes the other ship's tonnage, unless the rammed
-  ship, moving, dodges: the enemy tries when its hull is the weaker, the team
+- **Ramming:** the manuals describe an attacking pilot's skill check. Both DOS
+  games resolve only the defender's dodge. Each hull takes the other ship's
+  tonnage unless the rammed ship, moving, dodges: the enemy tries when its hull is the weaker, the team
   when the player says so. The dodge is the pilot's Pilot Rocket, or 0 with
   no one at the helm (decision 4), plus ten for each point of speed the
   rammed ship has over the rammer.

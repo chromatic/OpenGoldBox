@@ -535,6 +535,73 @@ void ramming_trades_tonnage()
     all_rolled(dodge, "The dodged ram");
 }
 
+// RamAttempt has no attacking-pilot test. A moving opponent with the weaker
+// hull tries its own Pilot Rocket check before either hull is damaged.
+void only_the_defender_rolls_for_a_ram()
+{
+    for (const auto game : {countdown, matrix})
+    {
+        for (const int attacker : {25, 85})
+        {
+            for (const int defender : {49, 50})
+            {
+                auto buck = pilot("Buck");
+                give(buck, Skill::pilot_rocket, attacker);
+                auto enemy = made_ship("Enemy", 600, 50, 4);
+                enemy.system_status[hull] = 500;
+                auto start = start_of(made_ship("Party", 600, 150, 4), enemy, {buck}, game);
+                start.enemy_pilot_skill = defender;
+                const bool dodges = defender >= 50;
+                auto dice = dodges ? laid({3, 7, 50}) : laid({3, 7, 50, 100, 100});
+                ShipCombat combat(start, ShipDice(dice));
+                order(combat, ShipAction::close);
+                quit_round(combat);
+                order(combat, ShipAction::ram);
+                check(combat.ship(ShipSide::party).system_status[hull] == (dodges ? 600 : 550) &&
+                          combat.ship(ShipSide::enemy).system_status[hull] == (dodges ? 500 : 350),
+                      "Only the defender's skill decides whether a ram lands");
+                all_rolled(dice, "A ram uses one dodge roll and the collision's damage checks");
+            }
+        }
+        auto immobile = made_ship("Enemy", 600, 50, 0);
+        immobile.system_status[hull] = 500;
+        immobile.system_status[engines] = 0;
+        auto stationary_dice = laid({3, 7}, 100);
+        unsigned rolls = 0;
+        auto start = start_of(made_ship("Party", 600, 150, 8), immobile, {pilot("Buck")}, game);
+        ShipCombat stationary(start,
+                              [&](int sides)
+                              {
+                                  ++rolls;
+                                  return stationary_dice(sides);
+                              });
+        order(stationary, ShipAction::close);
+        quit_round(stationary);
+        const auto before_ram = rolls;
+        order(stationary, ShipAction::ram);
+        check(stationary.ship(ShipSide::enemy).system_status[hull] == 350 &&
+                  stationary.ship(ShipSide::party).system_status[hull] == 550,
+              "A stationary enemy cannot dodge");
+        check(rolls == before_ram + 2,
+              "A stationary defender takes just the two hull damage checks");
+
+        auto moving = made_ship("Party", 600, 150, 4);
+        moving.system_status[hull] = 500;
+        auto decline = laid({3, 7, 100, 100});
+        start = start_of(moving, made_ship("Enemy", 600, 50, 4), {pilot("Buck")}, game);
+        ShipCombat rammed(start, ShipDice(decline));
+        order(rammed, ShipAction::close);
+        quit_round(rammed);
+        quit_round(rammed);
+        check(rammed.awaits_dodge(), "The opposing pilot attempts a ram");
+        rammed.answer_dodge(false);
+        check(rammed.ship(ShipSide::party).system_status[hull] == 450 &&
+                  rammed.ship(ShipSide::enemy).system_status[hull] == 450,
+              "Declining a dodge collides automatically");
+        all_rolled(decline, "Declining a dodge takes no skill roll");
+    }
+}
+
 // shipcbt.pas RamAttempt (DodgesRam) and SkillCheck: the original keeps the
 // dodge chance in a byte, so a slow pilot's chance below 0 wraps round to a
 // certain dodge. Here it fails (Bugs).
@@ -1355,6 +1422,7 @@ int main()
         targeting_aims_at_a_system();
         hits_fall_by_the_table();
         ramming_trades_tonnage();
+        only_the_defender_rolls_for_a_ram();
         a_hopeless_dodge_stays_hopeless();
         the_enemy_rams_and_the_pilot_may_dodge();
         boosting_the_engines();
