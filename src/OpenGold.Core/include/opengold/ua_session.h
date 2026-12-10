@@ -246,7 +246,9 @@ class UaSession final : public ExplorationSession
     // the selected member.
     [[nodiscard]] bool can_select_member() const override
     {
-        return can_leave() || treasure_open_ || camp_open_;
+        return can_leave() || treasure_open_ || camp_open_ ||
+               (snapshot_.phase == por::TourPhase::awaiting_continue &&
+                shop_menu_ticket_ != 0 && snapshot_.continue_ticket == shop_menu_ticket_);
     }
 
     void party_selection_changed() override;
@@ -466,6 +468,9 @@ class UaSession final : public ExplorationSession
     void shop_menu(const EventRecord &event, ServiceEnd end);
     void shop_buy(const EventRecord &event, ServiceEnd end);
     void shop_sell(const EventRecord &event, ServiceEnd end, bool identify);
+    [[nodiscard]] bool can_sell_item(MemberId seller, std::uint64_t item) const;
+    void quote_shop_service(const EventRecord &event, ServiceEnd end, bool identify,
+                            MemberId seller, std::uint64_t item);
     void temple_event(const EventRecord &event, bool in_town, ServiceEnd end);
     void temple_menu(const EventRecord &event, bool in_town, ServiceEnd end);
     void temple_heal(const EventRecord &event, bool in_town, ServiceEnd end);
@@ -652,6 +657,7 @@ class UaSession final : public ExplorationSession
     unsigned drunkenness_{}, tavern_tale_next_{};
     // The open shop's ITEM.DAT numbers.
     std::vector<unsigned> shop_stock_;
+    std::uint64_t shop_menu_ticket_{};
     // Platinum given to temples toward a tithe's goal, kept for the game.
     std::uint32_t donated_{};
     // A successful tithe's child is dispatched when the current visit ends.

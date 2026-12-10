@@ -412,6 +412,7 @@ namespace
 [[nodiscard]] por::Equipment equipment_from(const DesignItems &items, por::ItemRecord stored)
 {
     por::Equipment item;
+    stored.write_item_fields();
     item.stored = stored;
     item.base = items.types.at(stored.type);
     item.bonuses = por::equipment_bonuses(item.stored, item.base);
@@ -1181,10 +1182,7 @@ std::optional<por::Equipment> UaSession::random_scroll()
         } while (!original::spell(number) ||
                  original::spell(number)->caster_class != original::SpellClass::magic_user);
     }
-    scroll.base = items_.types[scroll_type];
-    scroll.bonuses = por::equipment_bonuses(stored, scroll.base);
-    name_item(scroll, items_.words);
-    return scroll;
+    return equipment_from(items_, stored);
 }
 
 // Kinds 1 and 33: the event's groups of monsters (all of them, or one picked

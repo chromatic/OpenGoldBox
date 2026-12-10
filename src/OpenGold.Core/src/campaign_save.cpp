@@ -1457,6 +1457,29 @@ CheckedSave checked_save(std::string_view bytes)
 void migrate_party(unsigned version, GoldBoxGame game, const rules::Identity &identity,
                    PartyState &party)
 {
+    // Earlier kit saves kept ITEM.DAT's decoded fields beside an empty raw
+    // item. Its inventory key came from that empty record (sometimes with
+    // just the identification or stack byte changed). Rebuild both together.
+    if (game == GoldBoxGame::unlimited_adventures && identity.module == "opengold.original")
+    {
+        for (auto &member : party.roster)
+        {
+            auto inventory = member.character.inventory();
+            for (auto &[id, source] : member.item_sources)
+            {
+                auto &record = source.stored;
+                const auto item = inventory.find(id);
+                if (record.raw[46] != 0 || !item ||
+                    item->get().definition_id != por::original_item_key(record))
+                {
+                    continue;
+                }
+                record.write_item_fields();
+                inventory.redefine(id, por::original_item_key(record));
+            }
+            member.character.replace_inventory(std::move(inventory));
+        }
+    }
     if (version != 59 || identity.module != "opengold.original" || is_buck_rogers(game))
     {
         return;

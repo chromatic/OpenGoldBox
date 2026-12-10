@@ -1985,19 +1985,20 @@ unsigned CampaignParty::sale_offer(MemberId id, std::uint64_t item, const SaleMa
 
 unsigned CampaignParty::sell(MemberId id, std::uint64_t item, const SaleMarket &market)
 {
-    editable();
     const auto offer = sale_offer(id, item, market);
-    if (offer > purse_limit - coins(state_.wealth, Coin::gold))
+    sell_for(id, item, Coin::gold, offer);
+    return offer;
+}
+
+void CampaignParty::sell_for(MemberId id, std::uint64_t item, Coin coin, unsigned offer)
+{
+    editable();
+    if (offer > purse_limit - coins(state_.wealth, coin))
     {
         throw std::runtime_error("The party purse cannot hold more coins");
     }
-    auto seller = member(id);
-    const auto gear_before = equipped_definitions(seller);
-    give_up_item(seller, item);
-    forget_spells_lost_with_gear(seller, gear_before);
-    edit(id) = std::move(seller);
-    coins(state_.wealth, Coin::gold) += offer;
-    return offer;
+    drop(id, item);
+    coins(state_.wealth, coin) += offer;
 }
 
 void CampaignParty::drop(MemberId id, std::uint64_t item)

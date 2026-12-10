@@ -139,6 +139,9 @@ struct ItemRecord
     std::uint8_t stack_size{};
     std::array<std::uint8_t, 3> effect_codes{};
 
+    // Encode the named fields when building a record from another game format.
+    void write_item_fields() noexcept;
+
     [[nodiscard]] bool readied() const noexcept
     {
         return readied_raw != 0;
