@@ -511,6 +511,12 @@ void RolfTourSession::configure_town()
     {
         machine_.alias_cell(EclAddress{0x3B2}, game_cell(ecl_party_facing));
     }
+    if (game() == GoldBoxGame::champions_of_krynn || game() == GoldBoxGame::death_knights_of_krynn)
+    {
+        // Both addresses read the native eight-way facing (eclmenu.pas,
+        // ReadGbvm). The shipped wilderness pre-step reads 4BEAh.
+        machine_.alias_cell(EclAddress{0x4BEA}, ecl_overland_direction);
+    }
     for (const auto address : {ecl_overland_direction, ecl_overland_target_x, ecl_overland_target_y,
                                ecl_overland_terrain, ecl_overland_tile})
     {
@@ -1289,6 +1295,13 @@ void RolfTourSession::bind_pose(PartyPose pose)
     machine_.bind_variable(game_cell(ecl_party_y), static_cast<std::uint16_t>(pose.y));
     machine_.bind_variable(game_cell(ecl_party_facing),
                            static_cast<std::uint16_t>(index(pose.facing)));
+    if ((game() == GoldBoxGame::champions_of_krynn ||
+         game() == GoldBoxGame::death_knights_of_krynn) &&
+        !vga_area_map())
+    {
+        machine_.bind_variable(ecl_overland_direction,
+                               static_cast<std::uint16_t>(2 * index(pose.facing)));
+    }
     const auto &cell = map_.at(pose.x, pose.y);
     machine_.bind_variable(game_cell(ecl_wall_ahead), cell.walls[index(pose.facing)]);
     machine_.bind_variable(game_cell(ecl_cell_event), cell.event_raw);

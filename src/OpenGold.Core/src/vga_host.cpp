@@ -228,8 +228,8 @@ void VgaHost::vga_area_step(TourHost &tour)
 {
     // Native wilderness scripts move between their two views themselves,
     // or refuse impassable terrain, and suppress the ordinary viewport step.
-    if (tour.game() == GoldBoxGame::dark_queen_of_krynn &&
-        tour.script_machine().variable(tour.game_cell(EclAddress{0x6DC9})) == 255)
+    if (krynn_game(tour.game()) &&
+        tour.script_machine().variable(tour.game_cell(EclAddress{0x6DC9})) >= 255)
     {
         return;
     }
