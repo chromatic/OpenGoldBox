@@ -2997,7 +2997,7 @@ void RolfTourView::refresh()
     fit_choice_columns();
     // A shop's filter shows in a shop, and lists everything again in the next.
     const bool in_shop = shopping && !treasure;
-    // Gateway's shops appraise gems and jewelry (money.pas, AppraiseMenu).
+    // The campaign's native shop can appraise gems and jewelry.
     required_node<Button>(*this, "%Appraise").set_visible(in_shop && dax() && dax()->appraises());
     required_node<Control>(*this, "%FilterLabel").set_visible(in_shop);
     required_node<Control>(*this, "%ShopFilter").set_visible(in_shop);

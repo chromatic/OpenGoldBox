@@ -1,4 +1,5 @@
 #include "opengold/campaign_party.h"
+#include "opengold/appraisal_service.h"
 #include "opengold/buck_rogers_characters.h"
 #include "opengold/original_game.h"
 #include "opengold/diagnostic_log.h"
@@ -2272,7 +2273,7 @@ constexpr std::array<JewelryValue, 7> jewelry_values{{{10, 100, 900},
                                                       {100, 2000, 10000}}};
 } // namespace
 
-unsigned CampaignParty::appraise_gem(Coin kind)
+unsigned CampaignParty::appraise_gem(Coin kind, GoldBoxGame game)
 {
     if (kind != Coin::gems && kind != Coin::jewelry)
     {
@@ -2287,17 +2288,18 @@ unsigned CampaignParty::appraise_gem(Coin kind)
     }
     --held;
     const auto roll = static_cast<unsigned>(roll_die(state_.random_state, 100));
+    const unsigned scale = por::pool_appraisal_table(game) ? 1 : 2;
     if (kind == Coin::gems)
     {
-        return gem_value(roll);
+        return gem_value(roll) / scale;
     }
     const auto &row = *std::ranges::find_if(jewelry_values,
                                             [roll](const JewelryValue &value)
                                             {
                                                 return roll <= value.highest_roll;
                                             });
-    return row.base +
-           static_cast<unsigned>(roll_die(state_.random_state, static_cast<int>(row.span))) - 1;
+    return row.base / scale +
+           static_cast<unsigned>(roll_die(state_.random_state, static_cast<int>(row.span / scale))) - 1;
 }
 
 bool CampaignParty::award_loot(const std::array<unsigned, 7> &wealth,

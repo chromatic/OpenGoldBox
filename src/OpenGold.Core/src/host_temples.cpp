@@ -1,3 +1,4 @@
+#include "opengold/appraisal_service.h"
 #include "opengold/temple_service.h"
 #include "opengold/town_service_host.h"
 #include "host_services.h"
@@ -176,8 +177,11 @@ void TempleService::show_temple(TownServiceHost &host, std::vector<Message> noti
         {
             add({"Repair", {}}, {TempleChoice::Kind::repair});
         }
-        // Gateway's temples appraise as its shops do (temple.pas, TempleMainMenu).
-        if (host.game() == GoldBoxGame::gateway_to_the_savage_frontier)
+        // These native temple menus dispatch Appraise in addition to the shop command.
+        if (host.game() == GoldBoxGame::gateway_to_the_savage_frontier ||
+            (host.campaign()->rule_module().plays_original_records() &&
+             (pool_appraisal_table(host.game()) || host.game() == GoldBoxGame::secret_of_the_silver_blades ||
+              host.game() == GoldBoxGame::champions_of_krynn || host.game() == GoldBoxGame::death_knights_of_krynn)))
         {
             add({"Appraise gems and jewelry", {}}, {TempleChoice::Kind::appraise});
         }
