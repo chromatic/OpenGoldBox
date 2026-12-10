@@ -865,6 +865,62 @@ void delay_acts_later_in_the_round()
     check(again, first + " acts again in the same round");
 }
 
+// Treasures and Dark Queen move each delayer behind the entire existing
+// queue, including untouched combatants already at initiative one.
+void delayed_turns_keep_their_order()
+{
+    for (const auto game : {GoldBoxGame::treasures_of_the_savage_frontier,
+                            GoldBoxGame::dark_queen_of_krynn})
+    {
+        for (unsigned seed = 1; seed <= 12; ++seed)
+        {
+            auto last = creature(50);
+            last.initiative_bonus = -10;
+            auto first = last;
+            first.initiative_bonus = 10;
+            auto fight = arrange({{"First", rules::Side::party, {0, 1}, first},
+                                  {"Second", rules::Side::party, {0, 3}, last},
+                                  {"Third", rules::Side::opposition, {6, 5}, last}},
+                                 seed, {}, 100, game);
+            auto &session = *fight.session;
+            check(actor_name(session) == "First", "Highest initiative starts the round");
+            // Formats 32 and 33 used to write an empty queue for these games.
+            // Replace the two queued IDs immediately before the three fighter records.
+            auto legacy = session.save();
+            const auto roster = legacy.find("3 1 5:First ");
+            check(roster != std::string::npos && roster >= 6, "The fixture contains three fighters");
+            const auto old_queue = legacy.substr(roster - 6, 6);
+            check(old_queue == "2 2 3 " || old_queue == "2 3 2 ", "Two unacted IDs were queued");
+            legacy.replace(roster - 6, 6, "0 ");
+            auto migrated = fight.module->restore(legacy);
+            migrated->submit(order(*migrated, "delay"));
+            check(actor_name(*migrated) == "Second", "An older checkpoint retains its unacted fighters");
+            migrated->submit(order(*migrated, "end"));
+            check(actor_name(*migrated) == "Third", "Tied legacy turns resume in stable roster order");
+
+            session.submit(order(session, "delay"));
+            const auto second = actor_name(session);
+            check(second != "First", "An untouched initiative-one fighter acts before the delayer");
+            session.submit(order(session, "delay"));
+            const auto third = actor_name(session);
+            check(third != "First" && third != second, "The second delay also joins the tail");
+            auto restored = fight.module->restore(session.save());
+            for (auto *play : {&session, restored.get()})
+            {
+                play->submit(order(*play, "end"));
+                check(actor_name(*play) == "First", "The earliest delayer goes first");
+                play->submit(order(*play, "delay"));
+                check(actor_name(*play) == second, "Delaying again yields to the other delayer");
+                play->submit(order(*play, "end"));
+                check(actor_name(*play) == "First", "The remaining delayer is last");
+                play->submit(order(*play, "end"));
+                check(play->snapshot().round == 2, "The exhausted queue ends the round");
+            }
+            check(session.save() == restored->save(), "The turn order and dice survive reloading");
+        }
+    }
+}
+
 // A thief behind a defender that has stopped turning to face its attackers
 // backstabs: against its Armor Class from behind (cbtacts.pas, IsBackstab),
 // for (level - 1) div 4 + 2 times the damage, x2 to level 4, x3 to 8 and x4
@@ -5431,6 +5487,8 @@ void wands_and_potions()
         potion.effect_codes = {1, static_cast<std::uint8_t>(stored), 0};
         const std::array carried{original::CarriedItem{potion, type}};
         auto drinker = creature(80);
+        // Observe the freshly applied duration before the round-end clock ticks.
+        drinker.initiative_bonus = 10;
         drinker.hit_points = 10;
         drinker.strength = drinker.natural_strength = 18;
         drinker.effects.push_back({original::age_in_years, 0, 50, false});
@@ -10926,6 +10984,7 @@ void dark_queen_rays_and_touches()
     for (const int code : {155, 199, 211})
     {
         auto touch = monster({2, 1, 1, 0}, {0, 0, 0, 0}, {native(code)});
+        touch.initiative_bonus = 12; // Read the duration before this round expires.
         auto fight = strike_until(
             touch, never_saves,
             [](const rules::CombatSession &session)
@@ -11546,6 +11605,7 @@ int main()
         a_guard_strikes_who_comes_near();
         leaving_an_enemy_draws_a_free_attack();
         delay_acts_later_in_the_round();
+        delayed_turns_keep_their_order();
         a_thief_backstabs_from_behind();
         curse_backstabs_in_armor_and_from_an_earlier_class();
         curse_defender_turns_only_for_its_first_attacker();
