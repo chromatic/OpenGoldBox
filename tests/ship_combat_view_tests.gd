@@ -70,6 +70,14 @@ func enemy_weapon_cells() -> Array:
 		cells.append((cell as Label).text)
 	return cells
 
+func check_scan_display(known: bool) -> void:
+	var enemy_facts: String = (view.get_node(MAIN + "Ships/Enemy/Margin/Rows/Header/Facts") as Label).text
+	var own_facts: String = (view.get_node(MAIN + "Ships/Party/Margin/Rows/Header/Facts") as Label).text
+	var status: String = (view.get_node(MAIN + "Status") as Label).text
+	require(enemy_facts.ends_with("speed ?") != known, "Enemy header speed follows the last scan")
+	require(status.ends_with("Enemy speed ?") != known, "Enemy status speed follows the last scan")
+	require(not own_facts.contains("?") and enemy_facts.contains(" tons"), "Own speed and opposing tonnage are public")
+
 func system_row(ship: String, system: int) -> Array:
 	var grid := view.get_node(MAIN + "Ships/" + ship + "/Margin/Rows/Systems")
 	return [grid.get_child(system * 4 + 2), grid.get_child(system * 4 + 3)]
@@ -195,6 +203,7 @@ func check_fight(size: Vector2i) -> void:
 	require(range_shown() == 8 and (view.get_node(MAIN + "Scene/SceneText/Lines/Maneuver") as Label).text == "Closing",
 		"The fight opens at range 8, the enemy closing")
 	require(enemy_weapon_cells().has("?"), "The enemy's rounds read ? before Sensors")
+	check_scan_display(false)
 	require(lit("Second/Command") and button("First/Load").visible and not button("Second/Close").visible,
 		"With no one at the helm, the first member's crew orders offer COMMAND")
 	await check_fit(where + " at the opening")
@@ -202,6 +211,8 @@ func check_fight(size: Vector2i) -> void:
 	require(lit("Second/Sensors"), "The Rocketjock may use the sensors")
 	await press("Second/Sensors")
 	var sensed := not enemy_weapon_cells().has("?")
+	check_scan_display(sensed)
+	require(log_text().contains("tons, Armor Class"), "A scan reports enemy armor, crew, speed and reaction")
 	await press("Second/Command")
 	# The pilot at range 8: only Close, Withdraw and Quit (and View) are lit;
 	# Fire, Target, Ram and Board stay in their places, greyed out.
@@ -242,6 +253,7 @@ func check_fight(size: Vector2i) -> void:
 		if not sensed and lit("Second/Sensors"):
 			await press("Second/Sensors")
 			sensed = not enemy_weapon_cells().has("?")
+			check_scan_display(sensed)
 			if sensed:
 				require(log_text().contains("reads the enemy on the sensors"), "A Sensors success is in the log")
 			continue

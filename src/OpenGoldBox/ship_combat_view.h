@@ -127,7 +127,9 @@ class ShipCombatView : public godot::Control
     [[nodiscard]] godot::String side_name(opengold::original::ShipSide side) const;
     [[nodiscard]] godot::String member_name(std::size_t member) const;
     [[nodiscard]] bool acting_pilot() const;
-    [[nodiscard]] bool enemy_figures_shown() const;
+    [[nodiscard]] godot::String
+    ship_detail_line(opengold::original::ShipSide side,
+                     const std::optional<opengold::original::ShipSensorFigures> &figures) const;
 
     std::optional<Fight> fight_;
     std::unique_ptr<CheckFight> check_;
@@ -137,8 +139,6 @@ class ShipCombatView : public godot::Control
     std::vector<opengold::original::ShipOrder> offered_;
     bool prepared_{};
     bool picture_shrinks_{true};
-    // Someone read the enemy on the sensors (charhlp.pas enemyDetailsShown).
-    bool sensed_{};
     // The enemy's last move took it away (shipcbt.pas isEnemyRetreating).
     bool enemy_retreating_{};
     bool finished_{};

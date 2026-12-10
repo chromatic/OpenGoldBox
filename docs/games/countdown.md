@@ -875,7 +875,9 @@ the party and gives it a screen. *Matrix Cubed* plays it the same way
   aboard" above), with every member of the crew a patient. BOOST ENGINES checks
   Repair Nuclear Engine at half: a success adds a point of speed, at most two
   a fight; a failure costs the engines 1d100. SENSORS checks Sensor Operation
-  at double and shows the enemy ship.
+  at double and spends the crew member's turn. With working sensors a success
+  reveals the enemy's Armor Class, crew, current speed, reaction and ammunition.
+  A failed rescan hides those figures again. Range and tonnage are always visible.
 - **To hit:** a d20 at or above 60 less the target's Armor Class and the
   shooter's total, never more than 20 (no natural 1 or 20). The total is the
   gunner's combat value, its Dexterity's missile adjustment and, for a
