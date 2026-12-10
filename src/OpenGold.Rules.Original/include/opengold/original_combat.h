@@ -128,6 +128,10 @@ inline constexpr int champions_effect_offset = 1400;
 [[nodiscard]] int mirror_image_unit(GoldBoxGame game, int strength) noexcept;
 [[nodiscard]] int dispel_percent(GoldBoxGame game, int caster_level, int strength) noexcept;
 
+// Restore the remaining duration and bonus of a legacy campaign Friends spell.
+void restore_friends(const rules::CharacterSheet &caster, rules::VitalState &state, int bonus,
+                     int minutes);
+
 struct Effect
 {
     int code{};

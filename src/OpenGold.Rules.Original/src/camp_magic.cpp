@@ -167,6 +167,20 @@ void change_conditions(const CharacterSheet &sheet, VitalState &state,
     state.resources = rested_state(carried.conditions);
 }
 
+void restore_friends(const CharacterSheet &caster, VitalState &state, int bonus, int minutes)
+{
+    change_conditions(caster, state,
+                      [&](std::vector<Effect> &effects)
+                      {
+                          std::erase_if(effects,
+                                        [](const Effect &effect)
+                                        {
+                                            return effect.code == friends_spell;
+                                        });
+                          effects.push_back({friends_spell, minutes, bonus, true});
+                      });
+}
+
 // Takes the conditions of these codes away; true when one was there.
 bool cure(const CharacterSheet &sheet, VitalState &state, std::span<const int> codes)
 {
