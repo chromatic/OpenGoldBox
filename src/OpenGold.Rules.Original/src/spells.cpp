@@ -2,6 +2,7 @@
 #include "opengold/original_combat.h"
 #include "death_knights_spell_table.h"
 #include "dark_queen_spell_table.h"
+#include "kit_spell_ai.h"
 #include <cctype>
 #include <map>
 
@@ -1000,6 +1001,8 @@ const Spell *spell(int number, GoldBoxGame game) noexcept
         return weighted_spell<G::secret_of_the_silver_blades, secret_priorities>(number);
     case G::champions_of_krynn:
         return weighted_spell<G::champions_of_krynn, champions_priorities>(number);
+    case G::unlimited_adventures:
+        return weighted_spell<G::unlimited_adventures, kit_ai::priorities>(number);
     default:
         return title_spell(number, game);
     }

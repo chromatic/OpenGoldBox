@@ -200,14 +200,12 @@ constexpr std::array<std::uint8_t, 7> original_races{2, 4, 1, 3, 5, 7, 0};
             {raw[0xAD + hand], raw[0xAF + hand], static_cast<std::int8_t>(raw[0xB1 + hand])}};
     }
     record.saves = {raw[0x83], raw[0x84], raw[0x85], raw[0x86], raw[0x87]};
-    // The kit's knight (Krynn's) fights as a fighter.
+    // CKIT keeps knight and fighter levels separately, including former levels.
     const auto &levels = monster.levels;
-    record.levels = {levels[0], 0, std::max(levels[2], levels[1]), levels[3], levels[4], levels[5],
-                     levels[6], 0};
+    record.levels = {levels[0], 0, levels[2], levels[3], levels[4], levels[5], levels[6], levels[1]};
     record.level_at_class_change = raw[0x8A];
-    record.levels_before_class_change = {raw[0xA4], 0,         std::max(raw[0xA5], raw[0xA6]),
-                                         raw[0xA7], raw[0xA8], raw[0xA9],
-                                         raw[0xAA], 0};
+    record.levels_before_class_change = {raw[0xA4], 0, raw[0xA6], raw[0xA7], raw[0xA8],
+                                         raw[0xA9], raw[0xAA], raw[0xA5]};
     record.highest_level_raw = raw[0x89];
     record.npc_flag = raw[0x93];
     record.race = original_races[std::min<std::size_t>(raw[0x58], 6)];
