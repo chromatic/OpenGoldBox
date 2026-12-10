@@ -1472,6 +1472,19 @@ class Session final : public rules::CombatSession
     [[nodiscard]] bool ground_turn_starts(Fighter &f);
     void ground_attack(Fighter &attacker, Fighter &defender);
     void ground_launch(Fighter &attacker, Cell aim);
+
+    struct GroundAim
+    {
+        Cell cell;
+        int weight{};
+    };
+
+    [[nodiscard]] GroundAim ground_ai_aim(const Fighter &f, std::size_t weapon);
+    [[nodiscard]] int ground_ai_weapon_priority(const Fighter &f, std::size_t item,
+                                                const Fighter &target, bool area);
+    bool ground_ai_equip(Fighter &f, bool area);
+    bool ground_ai_move_attack(Fighter &f);
+    void ground_recalculate_attacks(Fighter &f);
     void ground_blast_terrain(Cell cell);
     void ground_scan_blast(Cell aim, int radius);
     void ground_inflict(Fighter &target, int damage);

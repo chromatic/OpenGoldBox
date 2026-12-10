@@ -144,6 +144,16 @@ void Session::ground_refresh(Fighter &f)
     f.numbers = ground_combatant(*f.ground, numbers);
 }
 
+void Session::ground_recalculate_attacks(Fighter &f)
+{
+    auto &g = *f.ground;
+    const auto first = ground_attacks(g.creature(), g.gear.items, g.gear.types,
+                                      static_cast<int>(round_) - 1, g.has(ground_effect::dizzy))[0];
+    auto &left = f.attacks_left[0];
+    left = g.attacked ? std::min(left, first) : first;
+    ground_refresh(f);
+}
+
 // The tactics rolls (cbtacts.pas RollTactics): in the party's order, each
 // side's creatures may roll until one makes it.
 void Session::ground_tactics()
@@ -1330,12 +1340,7 @@ bool Session::ground_submit(Fighter &actor, const rules::Command &command)
         {
             end_actions(actor);
         }
-        const int first =
-            ground_attacks(creature, g.gear.items, g.gear.types, static_cast<int>(round_) - 1,
-                           g.has(ground_effect::dizzy))[0];
-        auto &left = actor.attacks_left[0];
-        left = g.attacked ? std::min(left, first) : first;
-        ground_refresh(actor);
+        ground_recalculate_attacks(actor);
     }
     else if (verb == "guard")
     {

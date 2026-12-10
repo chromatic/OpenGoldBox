@@ -2931,6 +2931,118 @@ Bytes record_of(const std::filesystem::path &path, unsigned id)
     return found->bytes;
 }
 
+void native_quick_equips_and_aims_for_both_sides(GoldBoxGame game)
+{
+    using namespace opengold::rules;
+    using og::readied;
+    enum class Scene
+    {
+        melee,
+        ammunition,
+        heavy,
+        area,
+        no_aim
+    };
+    for (const auto side : {Side::party, Side::opposition})
+    {
+        const auto enemy = side == Side::party ? Side::opposition : Side::party;
+        for (const auto scene :
+             {Scene::melee, Scene::ammunition, Scene::heavy, Scene::area, Scene::no_aim})
+        {
+            auto gunner = made_fighter(Profession::warrior);
+            gunner.base_combat = 100;
+            gunner.abilities.fill(12);
+            gunner.base_movement = 12;
+            gunner.unarmed_dice_count = {1, 0};
+            gunner.unarmed_dice_sides = {2, 0};
+            gunner.unarmed_damage_bonus = {};
+            auto other = made_fighter(Profession::warrior);
+            other.hit_points = other.hit_point_maximum = 200;
+            std::vector<br::Item> inventory;
+            Cell gun{2, 3}, victim{3, 3};
+            if (scene == Scene::melee)
+                inventory = {ground_item(2, 0, false), ground_item(22, 0, false),
+                             ground_item(24, 0, false)};
+            if (scene == Scene::ammunition)
+                inventory = {ground_item(9, 0, true), ground_item(7, 20, false)};
+            if (scene == Scene::heavy)
+            {
+                inventory = {ground_item(17, 3, false, 10)};
+                victim = {7, 3};
+            }
+            if (scene == Scene::area)
+            {
+                inventory = {ground_item(33, 2, true, 6)};
+                victim = {5, 2};
+            }
+            if (scene == Scene::no_aim)
+            {
+                inventory = {ground_item(33, 2, true, 6), ground_item(2, 0, false)};
+                gun = {5, 3};
+                victim = {6, 3};
+            }
+            std::vector<Participant> group{ground_participant(1, side, gun, gunner, inventory),
+                                           ground_participant(2, enemy, victim, other, {})};
+            if (scene == Scene::area)
+            {
+                group.push_back(ground_participant(3, enemy, {5, 4}, other, {}));
+                group.push_back(ground_participant(4, side, {3, 3}, other, {}));
+            }
+            if (scene == Scene::no_aim)
+                group.push_back(ground_participant(3, side, {7, 3}, other, {}));
+            auto battle = ground_fight(std::move(group), 77, false, false, game);
+            auto &session = *battle.session;
+            check(to_turn_of(session, 1), "The native actor gets a turn");
+            const auto quick = offered(session, "quick");
+            auto replay = battle.module->restore(session.save());
+            check(
+                quick && session.submit(*quick) && replay->submit(*quick) &&
+                    session.save() == replay->save(),
+                "Quick and hostile native choices replay with identical random state and equipment");
+            const auto state = session.snapshot();
+            const auto record =
+                og::decode_ground_record(view_of(state, 1).persistent.resources).value();
+            const auto &items = record.items;
+            if (scene == Scene::melee)
+                check(readied(items[0]) && !readied(items[1]) && readied(items[2]) &&
+                          view_of(state, 2).hit_points < 200,
+                      "An unarmed actor equips its melee weapon and best armor before attacking");
+            if (scene == Scene::ammunition)
+                check(!readied(items[0]) && readied(items[1]) && items[0].quantity == 0 &&
+                          items[1].quantity < 20,
+                      "An empty laser is put away and the alternate gun spends its own ammunition");
+            if (scene == Scene::heavy)
+            {
+                check(readied(items[0]) && items[0].quantity == 3 &&
+                          view_of(state, 2).hit_points == 200 && state.actor != 1 &&
+                          std::ranges::any_of(state.log_entries,
+                                              [](const LogEntry &line)
+                                              {
+                                                  return line.message.source ==
+                                                         "{name} readies a heavy weapon.";
+                                              }),
+                      "Readying a heavy weapon hands over the turn without firing");
+                check(to_turn_of(session, 1) && session.submit(*offered(session, "quick")),
+                      "The heavy weapon fires on a subsequent turn");
+                const auto later = session.snapshot();
+                const auto used =
+                    og::decode_ground_record(view_of(later, 1).persistent.resources).value();
+                check(!readied(used.items[0]) && used.items[0].quantity == 2 &&
+                          view_of(later, 2).hit_points < 200,
+                      "A fired heavy weapon spends one round and must be readied again");
+            }
+            if (scene == Scene::area)
+                check(view_of(state, 2).hit_points < 200 && view_of(state, 3).hit_points < 200 &&
+                          view_of(state, 4).hit_points == 200 && items[0].quantity == 1,
+                      "The chosen empty aim hits both separated enemies and spares the ally");
+            if (scene == Scene::no_aim)
+                check(items[0].quantity == 2 && !readied(items[0]) && readied(items[1]) &&
+                          view_of(state, 2).hit_points < 200 && view_of(state, 3).hit_points == 200,
+                      "With no useful aim, the actor keeps its grenade and attacks with a blade");
+        }
+    }
+}
+
 void native_blast_changes_terrain_and_the_first_eligible_companion(GoldBoxGame game)
 {
     using namespace opengold;
@@ -3693,6 +3805,8 @@ int main()
         simultaneous_ground_guards_follow_the_movers_target_list();
         acid_spit_uses_one_percentile_and_only_rolls_damage_on_a_hit();
         area_weapons_and_clouds_in_a_fight();
+        native_quick_equips_and_aims_for_both_sides(countdown);
+        native_quick_equips_and_aims_for_both_sides(GoldBoxGame::matrix_cubed);
         native_blast_changes_terrain_and_the_first_eligible_companion(countdown);
         native_blast_changes_terrain_and_the_first_eligible_companion(GoldBoxGame::matrix_cubed);
         a_direct_gas_hit_stays_helpless_across_rounds_and_a_checkpoint();

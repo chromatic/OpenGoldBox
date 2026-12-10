@@ -415,7 +415,12 @@ int readied_weapon_range(std::span<const Item> items, std::span<const ItemType> 
     {
         return 1;
     }
-    const auto &type = *type_of(items[*weapon], types);
+    return ground_weapon_range(*type_of(items[*weapon], types), items, types);
+}
+
+int ground_weapon_range(const ItemType &type, std::span<const Item> items,
+                        std::span<const ItemType> types)
+{
     int range = type.range == 0 || type.range == 255 ? 1 : type.range;
     if (static_cast<WeaponClass>(type.weapon_class) == WeaponClass::grenade &&
         readied_in_slot(items, types, gear_slot::grenade_launcher))

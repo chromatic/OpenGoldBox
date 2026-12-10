@@ -720,10 +720,15 @@ Unkillable combatant can leap to the nearest empty, passable square outside
 the blast within the seven-by-seven search area. Dazzle grenades skip this
 scan. The displayed tile, movement cost and cover follow the new terrain.
 
+Quick and hostile fighters choose among their own loaded weapons, unarmed
+attacks and armor. Their choice considers damage, specialization, defenses
+and nearby combatants. Readying a heavy weapon or grenade launcher takes
+the turn. The computer scores legal blast centers using the people each
+would catch. It puts an area weapon away when no aim is worthwhile.
+
 ### Not yet played
 
-The monsters' adjacent-strike power and the computer's choices of grenades
-and weapons remain outstanding.
+The monsters' adjacent-strike power remains outstanding.
 
 ## Bugs
 

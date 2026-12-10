@@ -63,8 +63,9 @@ inline constexpr std::uint8_t weapon = 0, armor = 1, jetpack = 2, goggles = 3, b
 // dazzle grenades and Battle Armor with fields (C_Item, charhlp.pas).
 namespace ground_item
 {
-inline constexpr std::uint8_t sonic_stunner = 15, stun_grenade = 35, dazzle_grenade = 36,
-                              battle_armor_with_fields = 24;
+inline constexpr std::uint8_t sonic_stunner = 15, plasma = 17, rocket_launcher = 18,
+                              battle_armor_with_fields = 24, explosive = 33, gas = 34,
+                              stun_grenade = 35, dazzle_grenade = 36, chaff = 37, mist = 38;
 } // namespace ground_item
 
 // The statuses of the new commands (dodging to using a jetpack) leave a
@@ -161,6 +162,10 @@ readied_weapon(std::span<const buck_rogers::Item> items,
 // launcher readied.
 [[nodiscard]] int readied_weapon_range(std::span<const buck_rogers::Item> items,
                                        std::span<const buck_rogers::ItemType> types);
+// Range while evaluating a particular weapon with the actor's current launcher.
+[[nodiscard]] int ground_weapon_range(const buck_rogers::ItemType &type,
+                                      std::span<const buck_rogers::Item> items,
+                                      std::span<const buck_rogers::ItemType> types);
 // The projectile an item fires, 5 to 12 (its special bytes; cbtacts.pas
 // MakeAttack), or 0: the grenades, the plasma thrower and the rocket
 // launcher.
