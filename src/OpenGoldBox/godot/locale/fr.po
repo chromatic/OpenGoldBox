@@ -534,7 +534,7 @@ msgstr "Une nouvelle classe vous confère ses aptitudes de niveau 1 et une parti
 msgid "A pack of spirit animals appears."
 msgstr "Une meute d’esprits animaux apparaît."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:8265
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:8268
 msgid "A party member has no original-rules profile: "
 msgstr "Un membre du groupe n’a pas de profil selon les règles initiales : "
 
@@ -1409,7 +1409,7 @@ msgstr "Attaché"
 msgid "Attack"
 msgstr "Attaquer"
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:8062 src/OpenGoldBox/ally_attack_controls.cpp:15
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:8065 src/OpenGoldBox/ally_attack_controls.cpp:15
 msgid "Attack Ally"
 msgstr "Attaquer un allié"
 
@@ -1498,7 +1498,7 @@ msgstr "Équiper automatiquement"
 msgid "Automatically equip items better than currently equipped items"
 msgstr "Équiper automatiquement des objets supérieurs à ceux déjà équipés"
 
-#: src/OpenGoldBox/character_creation_view.cpp:679 src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/character_creation.tscn:371 src/OpenGoldBox/godot/scenes/level_up_dialog.tscn:128 src/OpenGoldBox/godot/scenes/startup.tscn:222 src/OpenGoldBox/level_up_dialog.cpp:105 src/OpenGoldBox/ship_combat_view.cpp:969
+#: src/OpenGoldBox/character_creation_view.cpp:679 src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/character_creation.tscn:371 src/OpenGoldBox/godot/scenes/level_up_dialog.tscn:128 src/OpenGoldBox/godot/scenes/startup.tscn:222 src/OpenGoldBox/level_up_dialog.cpp:105 src/OpenGoldBox/ship_combat_view.cpp:978
 msgid "Back"
 msgstr "Retour"
 
@@ -2204,7 +2204,7 @@ msgstr "Acheter"
 msgid "Buy [Enter]"
 msgstr "Acheter [Entrée]"
 
-#: src/OpenGoldBox/ship_combat_view.cpp:712
+#: src/OpenGoldBox/ship_combat_view.cpp:726
 msgid "By"
 msgstr "Servant"
 
@@ -2631,7 +2631,7 @@ msgstr "Chaotique Bon"
 msgid "Chaotic Neutral"
 msgstr "Chaotique Neutre"
 
-#: src/OpenGoldBox/godot/scenes/level_up_lab.tscn:140 src/OpenGoldBox/ship_combat_view.cpp:964
+#: src/OpenGoldBox/godot/scenes/level_up_lab.tscn:140 src/OpenGoldBox/ship_combat_view.cpp:973
 msgid "Character"
 msgstr "Personnage"
 
@@ -3257,7 +3257,7 @@ msgstr "Fermer"
 msgid "Close inventory"
 msgstr "Fermer l’inventaire"
 
-#: src/OpenGoldBox/godot/scenes/ship_combat.tscn:67 src/OpenGoldBox/ship_combat_view.cpp:550
+#: src/OpenGoldBox/godot/scenes/ship_combat.tscn:67 src/OpenGoldBox/ship_combat_view.cpp:562
 msgid "Closing"
 msgstr "En approche"
 
@@ -3565,7 +3565,7 @@ msgstr "Prévoyance : {spell} ({trigger})"
 msgid "Contingency: {spell} takes effect on {name}."
 msgstr "Prévoyance : {spell} prend effet sur {name}."
 
-#: src/OpenGoldBox/godot/scenes/combat_demo.tscn:265 src/OpenGoldBox/godot/scenes/game_folder_questions.tscn:194 src/OpenGoldBox/godot/scenes/game_folder_questions.tscn:74 src/OpenGoldBox/godot/scenes/startup.tscn:114 src/OpenGoldBox/godot/scenes/startup.tscn:165 src/OpenGoldBox/godot/scenes/startup.tscn:260 src/OpenGoldBox/ship_combat_view.cpp:910 src/OpenGoldBox/startup_view.cpp:699
+#: src/OpenGoldBox/godot/scenes/combat_demo.tscn:265 src/OpenGoldBox/godot/scenes/game_folder_questions.tscn:194 src/OpenGoldBox/godot/scenes/game_folder_questions.tscn:74 src/OpenGoldBox/godot/scenes/startup.tscn:114 src/OpenGoldBox/godot/scenes/startup.tscn:165 src/OpenGoldBox/godot/scenes/startup.tscn:260 src/OpenGoldBox/ship_combat_view.cpp:919 src/OpenGoldBox/startup_view.cpp:699
 msgid "Continue"
 msgstr "Continuer"
 
@@ -3573,7 +3573,7 @@ msgstr "Continuer"
 msgid "Continue  [Enter]"
 msgstr "Continuer [Entrée]"
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:7351 src/OpenGold.Rules.Original/src/combat_session_impl.h:1024 src/OpenGoldBox/continue_battle_controls.cpp:15
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:7354 src/OpenGold.Rules.Original/src/combat_session_impl.h:1024 src/OpenGoldBox/continue_battle_controls.cpp:15
 msgid "Continue Battle"
 msgstr "Continuer le combat"
 
@@ -3658,7 +3658,7 @@ msgstr "Les créatures dans son aura de protection bénéficient de +2 à la cla
 msgid "Creatures of one kind cannot interrupt the party's rest."
 msgstr "Un type de créature ne peut plus interrompre le repos du groupe."
 
-#: src/OpenGoldBox/ship_combat_view.cpp:730
+#: src/OpenGoldBox/ship_combat_view.cpp:743
 msgid "Crew"
 msgstr "Équipage"
 
@@ -3838,7 +3838,7 @@ msgstr "Chance du ténébreux utilisée"
 msgid "Dark One's Own Luck: a failed save or ability check you could still pass gains 1d10, as many times as your Charisma modifier (at least once) per Long Rest."
 msgstr "Chance du ténébreux : un jet de sauvegarde ou un test de caractéristique échoué que vous pourriez encore réussir gagne 1d10, autant de fois que votre modificateur de Charisme (au moins une fois) par repos long."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:8326
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:8329
 msgid "Dark Queen effect "
 msgstr "Effet de Reine Noire "
 
@@ -4787,7 +4787,7 @@ msgstr "Fin du tour"
 msgid "Enemy turn"
 msgstr "Tour de l’ennemi"
 
-#: src/OpenGoldBox/ship_combat_view.cpp:645
+#: src/OpenGoldBox/ship_combat_view.cpp:658
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Enemy: {ship}"
 msgstr "Ennemi : {ship}"
@@ -5102,11 +5102,11 @@ msgstr "Mauvais œil : paniqué"
 msgid "Eyebite: sickened"
 msgstr "Mauvais œil : malade"
 
-#: src/OpenGoldBox/ship_combat_view.cpp:880
+#: src/OpenGoldBox/ship_combat_view.cpp:889
 msgid "F: fire | T: target | L: load | J: jury rig | Q: quit | V: view | C: command | A: aid | B: boost | S: sensors"
 msgstr "F : tir · T : visée · L : charger · J : réparer · Q : passer · V : voir · C : barre · A : soins · B : moteurs · S : capteurs"
 
-#: src/OpenGoldBox/ship_combat_view.cpp:878
+#: src/OpenGoldBox/ship_combat_view.cpp:887
 msgid "F: fire | T: target | Q: quit | V: view | C: close | W: withdraw | R: ram | B: board"
 msgstr "F : tir · T : visée · Q : passer · V : voir · C : approche · W : repli · R : éperonner · B : aborder"
 
@@ -6251,7 +6251,7 @@ msgstr "PV restaurés :"
 msgid "HP {current} / {maximum}"
 msgstr "PV {current} / {maximum}"
 
-#: src/OpenGoldBox/ship_combat_view.cpp:812
+#: src/OpenGoldBox/ship_combat_view.cpp:821
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "HP {now} / {most}"
 msgstr "PV {now} / {most}"
@@ -6774,6 +6774,10 @@ msgid "I can pay nothing for {item}. Shall I dispose of it?"
 msgstr "Je ne peux rien payer pour {item}. Dois-je m’en débarrasser ?"
 
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+msgid "I can tell you nothing new about that item."
+msgstr "Je ne peux rien vous apprendre de plus sur cet objet."
+
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "I offer {price} credits for {item}. Will you sell?"
 msgstr "Je vous offre {price} crédits pour {item}. Acceptez-vous ?"
@@ -6817,6 +6821,11 @@ msgstr "Seuls les membres actifs peuvent utiliser Identification."
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Identify the scroll to learn its spells."
 msgstr "Identifier le parchemin pour découvrir ses sorts."
+
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
+msgid "Identify {item} for 20 platinum?"
+msgstr "Identifier {item} pour 20 pièces de platine ?"
 
 #: src/OpenGold.Rules.Srd5/src/effect_labels.h:353
 msgid "Ignores Difficult Terrain and passes through enemies' spaces."
@@ -7233,7 +7242,7 @@ msgstr "Réparation de fortune"
 msgid "Jury rig"
 msgstr "Réparer"
 
-#: src/OpenGoldBox/ship_combat_view.cpp:946
+#: src/OpenGoldBox/ship_combat_view.cpp:955
 msgid "Jury-rig what?"
 msgstr "Que voulez-vous réparer ?"
 
@@ -7828,7 +7837,7 @@ msgstr "Chargez ce groupe dans la nouvelle partie."
 msgid "Load this save? Any unsaved campaign progress will be discarded."
 msgstr "Charger cette sauvegarde ? Toute progression non enregistrée sera perdue."
 
-#: src/OpenGoldBox/ship_combat_view.cpp:937
+#: src/OpenGoldBox/ship_combat_view.cpp:946
 msgid "Load which weapon?"
 msgstr "Quelle arme voulez-vous recharger ?"
 
@@ -8919,7 +8928,7 @@ msgstr "Nouvelle partie"
 msgid "Next"
 msgstr "Suivant"
 
-#: src/OpenGoldBox/ship_combat_view.cpp:920
+#: src/OpenGoldBox/ship_combat_view.cpp:929
 msgid "Next round"
 msgstr "Round suivant"
 
@@ -8970,7 +8979,7 @@ msgstr "Ce peuple agile et intrépide provoque ses ennemis par ses railleries."
 msgid "Ninth level"
 msgstr "Niveau neuf"
 
-#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/ship_combat_view.cpp:916 src/OpenGoldBox/ship_combat_view.cpp:960
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/ship_combat_view.cpp:925 src/OpenGoldBox/ship_combat_view.cpp:969
 msgid "No"
 msgstr "Non"
 
@@ -9060,7 +9069,7 @@ msgstr "Aucun membre ne peut être guéri par ce moyen maintenant"
 msgid "No numeric racial modifiers."
 msgstr "Aucun modificateur chiffré lié à l’espèce."
 
-#: src/OpenGoldBox/ship_combat_view.cpp:865
+#: src/OpenGoldBox/ship_combat_view.cpp:874
 msgid "No one aboard can act this round."
 msgstr "Aucun membre de l’équipage ne peut agir ce tour."
 
@@ -9072,7 +9081,7 @@ msgstr "Personne ne peut soigner le groupe pour le moment."
 msgid "No one else can get away. Your party fights on."
 msgstr "Aucun autre ne peut s’échapper. Votre groupe continue la bataille."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:7379
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:7382
 msgid "No one has attacked for 15 rounds, and the fight ends."
 msgstr "Personne n’a attaqué depuis 15 rounds. Le combat prend fin."
 
@@ -9081,7 +9090,7 @@ msgstr "Personne n’a attaqué depuis 15 rounds. Le combat prend fin."
 msgid "No one in the party needs {spell}."
 msgstr "Aucun membre du groupe n’a besoin de {spell}."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:8317 src/OpenGold.Rules.Original/src/rules_module.cpp:1060
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:8320 src/OpenGold.Rules.Original/src/rules_module.cpp:1060
 msgid "No original-rules record for "
 msgstr "Aucun enregistrement dans les règles originales pour "
 
@@ -9866,7 +9875,7 @@ msgstr "Perforant"
 msgid "Pike"
 msgstr "Pique"
 
-#: src/OpenGoldBox/ship_combat_view.cpp:730 src/OpenGoldBox/ship_combat_view.cpp:795
+#: src/OpenGoldBox/ship_combat_view.cpp:743 src/OpenGoldBox/ship_combat_view.cpp:804
 msgid "Pilot"
 msgstr "Pilote"
 
@@ -10497,7 +10506,7 @@ msgstr "Relevé sous forme de zombie"
 msgid "Ram"
 msgstr "Éperonner"
 
-#: src/OpenGoldBox/ship_combat_view.cpp:958
+#: src/OpenGoldBox/ship_combat_view.cpp:967
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Ram the {ship}?"
 msgstr "Éperonner le vaisseau {ship} ?"
@@ -10514,7 +10523,7 @@ msgstr "Déchaîné"
 msgid "Range"
 msgstr "Distance"
 
-#: src/OpenGoldBox/ship_combat_view.cpp:995
+#: src/OpenGoldBox/ship_combat_view.cpp:1004
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Range {range} · Your speed {speed}, boosts {boosts} of 2 · Enemy speed {enemy}"
 msgstr "Distance {range} · Vitesse alliée {speed}, poussées {boosts}/2 · Vitesse ennemie {enemy}"
@@ -10523,7 +10532,7 @@ msgstr "Distance {range} · Vitesse alliée {speed}, poussées {boosts}/2 · Vit
 msgid "Range: 8"
 msgstr "Distance : 8"
 
-#: src/OpenGoldBox/ship_combat_view.cpp:552
+#: src/OpenGoldBox/ship_combat_view.cpp:564
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Range: {range}"
 msgstr "Distance : {range}"
@@ -10910,7 +10919,7 @@ msgstr "Religion"
 msgid "Reload a Saved Game"
 msgstr "Recharger une sauvegarde"
 
-#: src/OpenGoldBox/ship_combat_view.cpp:713
+#: src/OpenGoldBox/ship_combat_view.cpp:727
 msgid "Reloads"
 msgstr "Recharges"
 
@@ -10925,6 +10934,10 @@ msgstr "Délivrance des malédictions"
 #: src/OpenGoldBox/godot/scenes/party_panel.tscn:110
 msgid "Remove member"
 msgstr "Retirer un membre"
+
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+msgid "Remove the items from the bundle first."
+msgstr "Séparez d’abord les objets du lot."
 
 #: src/OpenGoldBox/earlier_game_dialog.cpp:336
 msgid "Removed DOS characters"
@@ -11358,7 +11371,7 @@ msgstr "Attaque de représailles"
 msgid "Retreat"
 msgstr "Repli"
 
-#: src/OpenGoldBox/ship_combat_view.cpp:550
+#: src/OpenGoldBox/ship_combat_view.cpp:562
 msgid "Retreating"
 msgstr "En repli"
 
@@ -11565,7 +11578,7 @@ msgstr "Round {round} / Tour de {name}\nDéplacement : {feet} pieds | {action}"
 msgid "Round {round}: {name} acts."
 msgstr "Round {round} : {name} agit."
 
-#: src/OpenGoldBox/ship_combat_view.cpp:713
+#: src/OpenGoldBox/ship_combat_view.cpp:727
 msgid "Rounds"
 msgstr "Munit."
 
@@ -12007,6 +12020,11 @@ msgid "Sell for {platinum} pp"
 msgstr "Vendre pour {platinum} pp"
 
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
+msgid "Sell {item} for {price} platinum?"
+msgstr "Vendre {item} pour {price} pièces de platine ?"
+
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Sensor Operation"
 msgstr "Utilisation des capteurs"
 
@@ -12074,7 +12092,7 @@ msgstr "Illuminé (Châtiment lumineux)"
 msgid "Shining Smite"
 msgstr "Châtiment lumineux"
 
-#: src/OpenGoldBox/ship_combat_view.cpp:964
+#: src/OpenGoldBox/ship_combat_view.cpp:973
 msgid "Ship"
 msgstr "Vaisseau"
 
@@ -13227,7 +13245,7 @@ msgstr "Viser"
 msgid "Target DC"
 msgstr "DD cible"
 
-#: src/OpenGoldBox/ship_combat_view.cpp:929
+#: src/OpenGoldBox/ship_combat_view.cpp:938
 msgid "Target which system?"
 msgstr "Quel système voulez-vous viser ?"
 
@@ -13762,7 +13780,7 @@ msgstr "Le groupe pénètre dans une taverne."
 msgid "The party enters the vault."
 msgstr "Le groupe entre dans la chambre forte."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:7364
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:7367
 msgid "The party fights on."
 msgstr "Le groupe continue la bataille."
 
@@ -13786,7 +13804,7 @@ msgstr "Le groupe possède une collection remarquable de :"
 msgid "The party has acquired the..."
 msgstr "Le groupe a obtenu…"
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:7318
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:7321
 msgid "The party has fled."
 msgstr "Le groupe a pris la fuite."
 
@@ -13798,7 +13816,7 @@ msgstr "Le groupe n’a ni gemmes ni bijoux."
 msgid "The party has nothing to fix."
 msgstr "Le groupe n’a pas besoin de soins."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:7319
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:7322
 msgid "The party is defeated."
 msgstr "Le groupe est vaincu."
 
@@ -13840,7 +13858,7 @@ msgstr "Le groupe prend l’argent."
 msgid "The party takes {loot}."
 msgstr "Le groupe récupère {loot}."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:7317 src/OpenGold.Rules.Original/src/combat_session.cpp:7382
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:7320 src/OpenGold.Rules.Original/src/combat_session.cpp:7385
 msgid "The party wins the fight."
 msgstr "Le groupe remporte la bataille."
 
@@ -13887,7 +13905,7 @@ msgstr "Le repos a été interrompu. Reposez-vous à nouveau pour récupérer."
 msgid "The river's stench drives you back."
 msgstr "L’odeur du fleuve vous repousse."
 
-#: src/OpenGoldBox/ship_combat_view.cpp:856
+#: src/OpenGoldBox/ship_combat_view.cpp:865
 msgid "The ship fight is over."
 msgstr "Le combat spatial est terminé."
 
@@ -14055,7 +14073,7 @@ msgstr "Le vaisseau {ship} rompt le combat."
 msgid "The {ship} is lost from the scanners."
 msgstr "Le vaisseau {ship} disparaît des écrans de détection."
 
-#: src/OpenGoldBox/ship_combat_view.cpp:860
+#: src/OpenGoldBox/ship_combat_view.cpp:869
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "The {ship} tries to ram you!"
 msgstr "Le vaisseau {ship} tente de vous éperonner !"
@@ -14523,7 +14541,7 @@ msgstr "Coup au but (Radiant)"
 msgid "Truesight to 30 feet: see Invisible creatures and through magical Darkness there."
 msgstr "Vision lucide sur 30 pieds : vous voyez les créatures invisibles et percez les ténèbres magiques à cette distance."
 
-#: src/OpenGoldBox/ship_combat_view.cpp:915
+#: src/OpenGoldBox/ship_combat_view.cpp:924
 msgid "Try to dodge the enemy ship?"
 msgstr "Tenter d’esquiver le vaisseau ennemi ?"
 
@@ -15018,7 +15036,7 @@ msgstr "Voir le personnage"
 msgid "View party"
 msgstr "Voir le groupe"
 
-#: src/OpenGoldBox/ship_combat_view.cpp:963
+#: src/OpenGoldBox/ship_combat_view.cpp:972
 msgid "View:"
 msgstr "Vue :"
 
@@ -15291,7 +15309,7 @@ msgstr "Spécialisation d’arme"
 msgid "Weapon specializations"
 msgstr "Spécialisations d’armes"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:426 src/OpenGoldBox/ship_combat_view.cpp:56 src/OpenGoldBox/ship_combat_view.cpp:712
+#: src/OpenGoldBox/rolf_tour_view.cpp:426 src/OpenGoldBox/ship_combat_view.cpp:56 src/OpenGoldBox/ship_combat_view.cpp:726
 msgid "Weapons"
 msgstr "Armes"
 
@@ -15635,7 +15653,7 @@ msgstr "Jaune"
 msgid "Yellow: the party cannot afford it."
 msgstr "Jaune : le groupe ne peut pas le payer."
 
-#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/ship_combat_view.cpp:916 src/OpenGoldBox/ship_combat_view.cpp:960
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/ship_combat_view.cpp:925 src/OpenGoldBox/ship_combat_view.cpp:969
 msgid "Yes"
 msgstr "Oui"
 
@@ -15765,7 +15783,7 @@ msgstr "Votre groupe fuit."
 msgid "Your repose is suddenly interrupted!"
 msgstr "Votre repos est soudainement interrompu !"
 
-#: src/OpenGoldBox/ship_combat_view.cpp:646
+#: src/OpenGoldBox/ship_combat_view.cpp:659
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Your ship: {ship}"
 msgstr "Votre vaisseau : {ship}"
@@ -16834,7 +16852,7 @@ msgstr "Jet de sauvegarde de Sagesse de {name} : d20 {roll} + {bonus} (Aura de p
 msgid "{name} Wisdom save: d20 {roll} + {bonus} vs DC {dc} ({result})."
 msgstr "Jet de sauvegarde de Sagesse de {name} : d20 {roll} + {bonus} contre DD {dc} ({result})."
 
-#: src/OpenGold.Rules.Original/src/area_forecast.cpp:1141 src/OpenGold.Rules.Original/src/combat_session.cpp:7993 src/OpenGold.Rules.Original/src/monster_ai.cpp:1172 src/OpenGold.Rules.Original/src/monster_ai.cpp:1416
+#: src/OpenGold.Rules.Original/src/area_forecast.cpp:1141 src/OpenGold.Rules.Original/src/combat_session.cpp:7996 src/OpenGold.Rules.Original/src/monster_ai.cpp:1172 src/OpenGold.Rules.Original/src/monster_ai.cpp:1416
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} aborts the spell."
 msgstr "{name} annule le sort."
@@ -17064,7 +17082,7 @@ msgstr "{name} ne peut pas s’échapper et charge en panique!"
 msgid "{name} cannot get away and must stay."
 msgstr "{name} ne peut pas s’échapper et doit rester en place."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:7200 src/OpenGold.Rules.Srd5/src/session_items.cpp:831
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:7203 src/OpenGold.Rules.Srd5/src/session_items.cpp:831
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} cannot get away."
 msgstr "{name} ne peut pas s’échapper."
@@ -17279,7 +17297,7 @@ msgstr "{name} se désintègre."
 msgid "{name} dissolves into acid."
 msgstr "{name} se dissout dans l’acide."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:6892
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:6895
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} dissolves {target}'s armor!"
 msgstr "{name} dissout l’armure de {target} !"
@@ -17484,7 +17502,7 @@ msgstr "{name} projette un rayon."
 msgid "{name} flees from {caster}."
 msgstr "{name} fuit pour échapper à {caster}."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:7150 src/OpenGold.Rules.Srd5/src/session_items.cpp:718
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:7153 src/OpenGold.Rules.Srd5/src/session_items.cpp:718
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} flees in panic."
 msgstr "{name} s’enfuit, en proie à la panique."
@@ -17594,7 +17612,7 @@ msgstr "{name} tombe."
 msgid "{name} goes into a frenzy."
 msgstr "{name} entre dans la frénésie."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:7193
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:7196
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} got away."
 msgstr "{name} s’enfuit."
@@ -17614,7 +17632,7 @@ msgstr "La somnolence gagne {name}."
 msgid "{name} grows."
 msgstr "{name} grandit."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:8024 src/OpenGold.Rules.Original/src/ground_combat.cpp:1246 src/OpenGold.Rules.Original/src/monster_ai.cpp:165
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:8027 src/OpenGold.Rules.Original/src/ground_combat.cpp:1246 src/OpenGold.Rules.Original/src/monster_ai.cpp:165
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} guards."
 msgstr "{name} monte la garde."
@@ -17814,7 +17832,7 @@ msgstr "{name} a atteint le niveau maximal."
 msgid "{name} is bandaged and stable."
 msgstr "Les bandages stabilisent {name}."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:8043 src/OpenGold.Rules.Original/src/ground_combat.cpp:974
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:8046 src/OpenGold.Rules.Original/src/ground_combat.cpp:974
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is bandaged."
 msgstr "{name} reçoit un bandage."
@@ -17954,7 +17972,7 @@ msgstr "La magie qui maintenait {name} se dissipe."
 msgid "{name} is disrupted."
 msgstr "{name} est perturbé."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:6886
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:6889
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is dissolving {target}'s armor!"
 msgstr "{name} dissout l’armure de {target} !"
@@ -18014,7 +18032,7 @@ msgstr "{name} se débat avec des serpents."
 msgid "{name} is flesh again."
 msgstr "{name} reprend une forme de chair."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:7113
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:7116
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is forced to flee."
 msgstr "{name} doit fuir."
@@ -18419,7 +18437,7 @@ msgstr "Un bouclier de froid enveloppe {name}."
 msgid "{name} is wreathed in a warm shield."
 msgstr "Un bouclier de feu enveloppe {name}."
 
-#: src/OpenGoldBox/ship_combat_view.cpp:869
+#: src/OpenGoldBox/ship_combat_view.cpp:878
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is your pilot: what does {name} do?"
 msgstr "{name} est aux commandes. Quel ordre donnez-vous à {name} ?"
@@ -18514,7 +18532,7 @@ msgstr "{name} perd un sort."
 msgid "{name} loses a weapon in the Baaz's stone body."
 msgstr "Une arme de {name} reste prisonnière du corps pétrifié du baaz."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:6853
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:6856
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} loses a weapon."
 msgstr "{name} perd une arme."
@@ -18599,7 +18617,7 @@ msgstr "{name} déplace {target} de {feet} pieds."
 msgid "{name} must obey {caster}'s Command: {option}."
 msgstr "{name} doit obéir à l’Injonction de {caster}: {option}."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:7951
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:7954
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} oops!"
 msgstr "{name} a fait une erreur !"
@@ -19074,7 +19092,7 @@ msgstr "{name} étudie {target}."
 msgid "{name} suffocates."
 msgstr "{name} suffoque."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:7102 src/OpenGold.Rules.Original/src/combat_session.cpp:7156 src/OpenGold.Rules.Srd5/src/session_items.cpp:705
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:7105 src/OpenGold.Rules.Original/src/combat_session.cpp:7159 src/OpenGold.Rules.Srd5/src/session_items.cpp:705
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} surrenders."
 msgstr "{name} se rend."
@@ -19689,7 +19707,7 @@ msgstr "{name} utilise Métabolisme prodigieux."
 msgid "{name} uses Wholeness of Body."
 msgstr "{name} utilise la plénitude physique."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:7947 src/OpenGold.Rules.Original/src/monster_ai.cpp:592
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:7950 src/OpenGold.Rules.Original/src/monster_ai.cpp:592
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} uses an item."
 msgstr "{name} utilise un objet."
@@ -19989,7 +20007,7 @@ msgstr "{name} : leçon de compétence"
 msgid "{name}: skill lesson (learned at this level)"
 msgstr "{name} : leçon de compétence (apprise à ce niveau)"
 
-#: src/OpenGoldBox/ship_combat_view.cpp:871
+#: src/OpenGoldBox/ship_combat_view.cpp:880
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name}: what does {name} do?"
 msgstr "Tour de {name}. Quel ordre donnez-vous à {name} ?"
@@ -20084,7 +20102,7 @@ msgstr "{ship} : système détruit ({system}) !"
 msgid "{ship}: {system} takes {damage}."
 msgstr "{ship} : {damage} dégâts au système {system}."
 
-#: src/OpenGoldBox/ship_combat_view.cpp:1071
+#: src/OpenGoldBox/ship_combat_view.cpp:520
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{ship}: {tons} tons, Armor Class {armor}, crew {crew}, speed {speed}, reaction {reaction}."
 msgstr "{ship} : {tons} tonnes, classe d’armure {armor}, équipage {crew}, vitesse {speed}, réaction {reaction}."
@@ -20209,7 +20227,7 @@ msgstr "{system} : {now} sur {whole}"
 msgid "{text}"
 msgstr "{text}"
 
-#: src/OpenGoldBox/ship_combat_view.cpp:649
+#: src/OpenGoldBox/ship_combat_view.cpp:662
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{tons} tons · speed {speed}"
 msgstr "{tons} tonnes · vitesse {speed}"
@@ -20378,12 +20396,12 @@ msgctxt "ship type"
 msgid "Fighter"
 msgstr "Chasseur"
 
-#: src/OpenGoldBox/ship_combat_view.cpp:713
+#: src/OpenGoldBox/ship_combat_view.cpp:727
 msgctxt "ship weapons"
 msgid "Range"
 msgstr "Portée"
 
-#: src/OpenGoldBox/ship_combat_view.cpp:712
+#: src/OpenGoldBox/ship_combat_view.cpp:726
 msgctxt "ship weapons"
 msgid "Up"
 msgstr "Prêtes"

@@ -630,6 +630,7 @@ void UaSession::shop_menu(const EventRecord &event, ServiceEnd end)
                     end(0);
                 }
             });
+    shop_menu_ticket_ = snapshot_.continue_ticket;
 }
 
 void UaSession::shop_buy(const EventRecord &event, ServiceEnd end)
@@ -702,61 +703,116 @@ void UaSession::shop_sell(const EventRecord &event, ServiceEnd end, bool identif
     std::vector<std::uint64_t> ids;
     for (const auto &item : items)
     {
-        choices.push_back({"{item}", {{"item", item.name}}});
-        ids.push_back(item.id);
+        if (identify || can_sell_item(seller, item.id))
+        {
+            choices.push_back({"{item}", {{"item", item.name}}});
+            ids.push_back(item.id);
+        }
     }
     choices.push_back({"Exit", {}});
     ask_kit(std::move(choices),
             [this, event, end, identify, seller, ids](std::size_t choice)
             {
-                const auto back = [this, event, end]
-                {
-                    wait_for_return(
-                        [this, event, end]
-                        {
-                            shop_menu(event, end);
-                        });
-                };
-                if (choice >= ids.size())
+                if (choice >= ids.size() || party_->selected() != seller)
                 {
                     shop_menu(event, end);
                     return;
                 }
-                if (identify)
-                {
-                    constexpr unsigned identify_price = 20;
-                    if (gold_value(party_->state().wealth, party_->coin_rates()) <
-                            platinum_in_gold(identify_price) ||
-                        !party_->identify_at_shop(seller, ids[choice]))
-                    {
-                        say_kit({"Not enough money.", {}});
-                    }
-                    else
-                    {
-                        say_kit({"The item is identified.", {}});
-                    }
-                    back();
-                    return;
-                }
-                // Half the shop's price; nothing for a cursed item or one of
-                // no value, which the shop only takes away (shop.c).
-                const auto &sources = party_->member(seller).item_sources;
-                const auto found = sources.find(ids[choice]);
-                unsigned price = 0;
-                if (found != sources.end() && found->second.stored.value != 0 &&
-                    found->second.stored.cursed_raw == 0)
-                {
-                    price = shop_price(found->second, event[5]);
-                    price = price > 1 ? price / 2 : price;
-                }
-                party_->drop(seller, ids[choice]);
-                if (price != 0)
-                {
-                    party_->add_coins(Coin::platinum, price);
-                }
-                say_kit({"Sold for {price} platinum.", {{"price", std::to_string(price)}}});
-                back();
+                quote_shop_service(event, end, identify, seller, ids[choice]);
             });
+}
+
+bool UaSession::can_sell_item(MemberId seller, std::uint64_t item) const
+{
+    const auto &holder = party_->member(seller);
+    return (holder.npc_source.empty() || !member_active(seller)) &&
+           std::ranges::find(holder.equipped, item) == holder.equipped.end() &&
+           holder.character.inventory().find(item).has_value();
+}
+
+void UaSession::quote_shop_service(const EventRecord &event, ServiceEnd end, bool identify,
+                                   MemberId seller, std::uint64_t item)
+{
+    const auto &holder = party_->member(seller);
+    const auto carried = holder.character.inventory().find(item);
+    const auto found = holder.item_sources.find(item);
+    const auto back = [this, event, end] { shop_menu(event, end); };
+    if (!carried || (!identify && !can_sell_item(seller, item)))
+    {
+        back();
+        return;
+    }
+    const auto &name = carried->get().name;
+    unsigned offer = 0;
+    if (identify)
+    {
+        if (found != holder.item_sources.end() && found->second.stored.type == 0x49)
+        {
+            say_kit({"Remove the items from the bundle first.", {}});
+            wait_for_return(back);
+            return;
+        }
+        say_kit({"Identify {item} for 20 platinum?", {{"item", name}}});
+    }
+    else
+    {
+        if (found != holder.item_sources.end() && found->second.stored.value != 0 &&
+            found->second.stored.cursed_raw == 0)
+        {
+            offer = rated_price(found->second.stored.value * carried->get().quantity, event[5]);
+            if (offer > 1)
+            {
+                offer /= 2;
+            }
+        }
+        if (offer)
+        {
+            say_kit({"Sell {item} for {price} platinum?",
+                     {{"item", name}, {"price", std::to_string(offer)}}});
+        }
+        else
+        {
+            say_kit({"I can pay nothing for {item}. Shall I dispose of it?", {{"item", name}}});
+        }
+    }
+    ask_yes_no([this, identify, seller, item, offer, back](bool accepted)
+    {
+        if (!accepted || party_->selected() != seller ||
+            !party_->member(seller).character.inventory().find(item) ||
+            (!identify && !can_sell_item(seller, item)))
+        {
+            back();
+            return;
+        }
+        if (identify)
+        {
+            if (gold_value(party_->state().wealth, party_->coin_rates()) < platinum_in_gold(20))
+            {
+                say_kit({"Not enough money.", {}});
+            }
+            else if (party_->identify_at_shop(seller, item))
+            {
+                say_kit({"The item is identified.", {}});
+            }
+            else
+            {
+                say_kit({"I can tell you nothing new about that item.", {}});
+            }
+        }
+        else
+        {
+            try
+            {
+                party_->sell_for(seller, item, Coin::platinum, offer);
+                say_kit({"Sold for {price} platinum.", {{"price", std::to_string(offer)}}});
+            }
+            catch (const std::runtime_error &error)
+            {
+                say_kit({error.what(), {}});
+            }
+        }
+        wait_for_return(back);
+    });
 }
 
 // Kind 9: a temple's cures at byte 4's level and byte 5's rate, and the

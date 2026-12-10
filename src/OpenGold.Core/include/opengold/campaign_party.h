@@ -455,6 +455,7 @@ class CampaignParty
     // and sale_offer() goes to the party purse in gold, which is returned.
     // Throws, changing nothing, for a cursed item, worn or packed (SELL-1).
     unsigned sell(MemberId id, std::uint64_t item, const SaleMarket &market);
+    void sell_for(MemberId id, std::uint64_t item, Coin coin, unsigned offer);
     // Drop: the whole entry is gone for good, taken off first when equipped.
     // Throws, changing nothing, for a cursed item, worn or packed (SELL-1).
     void drop(MemberId id, std::uint64_t item);

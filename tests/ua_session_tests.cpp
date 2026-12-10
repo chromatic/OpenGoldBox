@@ -480,6 +480,7 @@ std::filesystem::path build_test_design(const std::filesystem::path &kit,
     // The kit's other doors, east from column 5: a wizard lock (row 5), a
     // false door (7), a secret door (9) and a locked secret door (11).
     // Item 70 costs 2,000 platinum before the highest shop multiplier.
+    town.event(24, {8, 0, 0, 0, 0, 10}, {{6, 3}}); // Standard-rate shop services.
     town.event(23, {8, 0, 0, 0, 0, 19, 0, 0, 0x80, 0, 1}, {{5, 3}});
     town.event(22, {9, 0, 0, 0, 4, 12}, {{4, 3}}); // Fourth level, double the usual fee.
     town.event(23, {9, 0, 0, 0, 7, 0}, {{6, 3}});  // Standalone, level seven and free: Repair.
@@ -2031,18 +2032,24 @@ void the_kits_fights_end_as_the_kit_ends_them(const std::filesystem::path &kit)
                                                            return number != 0;
                                                        }));
     check(his_items > 0, "The kit's thug carries items");
-    auto carried = items_carried(*party);
-    session.place(5, 11, 5, MapDirection::east);
-    session.look();
-    player.play();
-    check(player.victories == 2 && items_carried(*party) == carried + his_items,
-          "The thug's items go to the party");
-    carried = items_carried(*party);
-    session.place(5, 11, 7, MapDirection::east);
-    session.look();
-    player.play();
-    check(player.victories == 3 && items_carried(*party) == carried,
-          "A monster that keeps its treasure leaves none");
+    const auto collect_after_battle = [&](unsigned y)
+    {
+        session.place(5, 11, y, MapDirection::east);
+        session.look();
+        while (session.snapshot().phase == TourPhase::awaiting_continue)
+        {
+            check(session.continue_dialogue(session.snapshot().continue_ticket), "Read the combat event");
+        }
+        const auto result = fight(*session.pending_encounter(), party, content);
+        check(result.outcome == opengold::rules::Outcome::victory && session.resolve_combat(result),
+              "The party defeats the thug");
+        // Thrown gear can be spent in the fight. Count only the subsequent loot.
+        const auto carried = items_carried(*party);
+        player.play();
+        return items_carried(*party) - carried;
+    };
+    check(collect_after_battle(5) == his_items, "The party takes every item dropped by the thug");
+    check(collect_after_battle(7) == 0, "A monster that keeps its treasure leaves none");
 
     // Where the party cannot die, a lost fight leaves the fallen with 1 Hit
     // Point and the adventure goes on.
@@ -2187,6 +2194,144 @@ void the_town_serves_the_party(const std::filesystem::path &kit)
         visit(5, 3, {"Buy", quote, "Exit"});
         check(player.heard("FIGHTER 1 buys") && party->purse_gold() == 0 && pieces() > before,
               "An accepted 200,000 platinum quote costs 3,392 at DOS checkout");
+        party->restore(entering);
+    }
+    {
+        const auto entering = party->checkpoint();
+        auto empty = entering;
+        empty.roster.front().character.replace_inventory({});
+        empty.roster.front().equipped.clear();
+        empty.roster.front().item_sources.clear();
+        party->restore(std::move(empty));
+        const auto items = ua::load_design_items(files);
+        const auto offer = [&](std::string_view service, std::uint64_t item)
+        {
+            session.place(7, 6, 3, MapDirection::north);
+            session.look();
+            choose_choice(session, service);
+            choose_choice(session, party->member(first).character.inventory().find(item)->get().name);
+        };
+        const auto finish = [&]
+        {
+            player.answers = {"Exit"};
+            player.said.clear();
+            player.play();
+        };
+        const auto take = [&](const opengold::por::Equipment &equipment)
+        {
+            party->take_item(first, equipment);
+            return party->member(first).character.inventory().items().back().id;
+        };
+        const auto valuable = *ua::design_item(items, 58, false);
+        const auto id = take(valuable);
+        const auto purse = [&](unsigned platinum)
+        {
+            party->set_wealth({0, 0, 0, 0, platinum, 0, 0});
+        };
+        purse(20);
+        offer("Identify", id);
+        choose_choice(session, "No");
+        finish();
+        check(party->purse_gold() == 200 && !party->member(first).item_sources.at(id).identified(),
+              "Declining identification leaves the unknown item and 20 platinum");
+        purse(19);
+        offer("Identify", id);
+        choose_choice(session, "Yes");
+        finish();
+        check(player.heard("Not enough money.") && party->purse_gold() == 190,
+              "Nineteen platinum cannot buy identification");
+        purse(20);
+        offer("Identify", id);
+        choose_choice(session, "Yes");
+        finish();
+        check(player.heard("The item is identified.") && party->purse_gold() == 0 &&
+              party->member(first).item_sources.at(id).identified(),
+              "Accepted identification consumes exactly 20 platinum");
+        auto old_party = party->checkpoint();
+        auto &old_holder = old_party.roster.front();
+        auto &old_item = old_holder.item_sources.at(id).stored;
+        old_item.raw = {};
+        auto old_inventory = old_holder.character.inventory();
+        old_inventory.redefine(id, opengold::por::original_item_key(old_item));
+        old_holder.character.replace_inventory(std::move(old_inventory));
+        party->restore(old_party);
+        const opengold::DesignSave design{files.design().string(), session.saved_state()};
+        const auto old_save = opengold::encode_campaign(*party, nullptr, "ua-shop",
+                                    GoldBoxGame::unlimited_adventures, &design);
+        const auto creation = opengold::original::character_rules(opengold::original::default_aging,
+                                                                  GoldBoxGame::unlimited_adventures);
+        party->restore(opengold::decode_campaign(old_save, *creation, party->rule_module(),
+                                                 "ua-shop", nullptr).party);
+        const auto &restored = party->member(first).item_sources.at(id);
+        check(restored.stored.raw[46] == valuable.stored.type &&
+              restored.stored.raw[50] == valuable.stored.magic_bonus,
+              "Existing UA inventories recover the actual equipment type and magic bonus");
+        purse(20);
+        offer("Identify", id);
+        choose_choice(session, "Yes");
+        finish();
+        check(player.heard("nothing new") && !player.heard("Not enough money.") &&
+              party->purse_gold() == 0, "A paid repeat identification has its own outcome");
+        auto bundle = *ua::design_item(items, 1, true);
+        bundle.stored.type = 0x49;
+        bundle.stored.raw[46] = 0x49;
+        const auto bundle_id = take(bundle);
+        purse(20);
+        offer("Identify", bundle_id);
+        finish();
+        check(player.heard("bundle first") && party->purse_gold() == 200,
+              "The shop refuses an intact bundle without quoting or charging");
+
+        offer("Sell", id);
+        check(session.snapshot().dialogue.find("250 platinum") != std::string::npos,
+              "Sale quotes half the native 500 platinum value");
+        choose_choice(session, "No");
+        finish();
+        check(party->member(first).character.inventory().find(id) && party->purse_gold() == 200,
+              "Declining the quoted sale preserves the item and purse");
+        party->equip(first, id, opengold::rules::EquipmentOperation::equip);
+        session.place(7, 6, 3, MapDirection::north);
+        session.look();
+        choose_choice(session, "Sell");
+        const auto readied = party->member(first).character.inventory().find(id)->get().name;
+        check(std::ranges::find(session.snapshot().choices, readied) == session.snapshot().choices.end(),
+              "A readied item cannot be offered for sale");
+        choose_choice(session, "Exit");
+        finish();
+        party->unequip(first, id);
+        auto npc = party->checkpoint();
+        npc.roster.front().npc_source = "kit:npc";
+        std::swap(npc.slots[0], npc.slots[6]);
+        npc.selected_slot = opengold::PartySlot{6};
+        party->restore(npc);
+        session.place(7, 6, 3, MapDirection::north);
+        session.look();
+        choose_choice(session, "Sell");
+        check(session.snapshot().choices == std::vector<std::string>{"Exit"},
+              "An active NPC cannot sell gear");
+        choose_choice(session, "Exit");
+        finish();
+        npc.roster.front().vitals.hit_points = 0;
+        party->restore(npc);
+        offer("Sell", id);
+        const auto sale_ticket = session.snapshot().continue_ticket;
+        choose_choice(session, "Yes");
+        check(!session.choose(sale_ticket, 0), "An accepted sale ticket cannot pay twice");
+        finish();
+        check(!party->member(first).character.inventory().find(id) && party->purse_gold() == 2700,
+              "A disabled NPC can sell an unreadied item for its quoted price");
+        offer("Sell", bundle_id);
+        check(session.snapshot().dialogue.find("dispose") != std::string::npos,
+              "Zero-value goods have a disposal choice");
+        choose_choice(session, "No");
+        finish();
+        check(party->member(first).character.inventory().find(bundle_id).has_value(),
+              "Declining disposal retains the item");
+        offer("Sell", bundle_id);
+        choose_choice(session, "Yes");
+        finish();
+        check(!party->member(first).character.inventory().find(bundle_id) &&
+              party->purse_gold() == 2700, "Accepted disposal pays no coins");
         party->restore(entering);
     }
     {
