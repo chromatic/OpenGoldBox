@@ -10258,7 +10258,8 @@ struct SecretTown
 // played its opening, or none without the game's files. `purse`, when given,
 // is the party's money from the start, as its scripts then read it.
 std::optional<SecretTown> party_in_game(GoldBoxGame game, const std::vector<std::string> &classes,
-                                        const std::optional<opengold::Purse> &purse = {})
+                                        const std::optional<opengold::Purse> &purse = {},
+                                        bool maximize_at_creation = false)
 {
     const auto folder = opengold::test::installed_game_folder(game);
     if (folder.empty())
@@ -10279,6 +10280,8 @@ std::optional<SecretTown> party_in_game(GoldBoxGame game, const std::vector<std:
         creator.name(klass + " " + std::to_string(town.members.size() + 1));
         opengold::test::walk_original_creation(creator, learned_first);
         town.members.push_back(town.party->add_pc(creator.create_character()));
+        if (maximize_at_creation)
+            opengold::test::modify_to_the_highest(*town.party, town.members.back());
     }
     if (purse)
     {
@@ -10441,7 +10444,8 @@ void secret_shops_ask_their_price_level()
 // which spends that one spell.
 void secret_spell_finds_without_casting()
 {
-    auto town = secret_party_in_town({"cleric"});
+    // The opening awards experience and closes the creation-screen Modify command.
+    auto town = party_in_game(GoldBoxGame::secret_of_the_silver_blades, {"cleric"}, {}, true);
     if (!town)
     {
         std::cout << "Secret's files are not here; its SPELL is not asked.\n";
@@ -10449,7 +10453,6 @@ void secret_spell_finds_without_casting()
     }
     auto &party = *town->party;
     const auto cleric = town->members.front();
-    opengold::test::modify_to_the_highest(party, cleric);
     for (int level = 0;
          level < 6 && party.member(cleric).character.sheet().original->cleric_slots[2] == 0;
          ++level)
