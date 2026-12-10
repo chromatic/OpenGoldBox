@@ -286,7 +286,7 @@ class CampaignParty
     // Who speaks for the party now: the leader, or the first conscious member
     // when the leader is down. 0 when nobody can speak.
     [[nodiscard]] MemberId spokesman() const;
-    MemberId add_pc(Character character);
+    MemberId add_pc(Character character, std::optional<rules::VitalState> saved = {});
     // A member of another game's party brought into this one (Curse's Add
     // Character from Pool of Radiance), as this party's rules take it in:
     // its numbers, experience and items, and the platinum it starts with; its

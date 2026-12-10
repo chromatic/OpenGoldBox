@@ -1519,7 +1519,9 @@ void original_saved_characters_come_to_curse()
     // Pool of Radiance's SAVE folder: Gareth saved alone with his items and
     // an effect, saved game A's Elmira, and its NPC, whom the list leaves out.
     const SaveFolder pool_saves;
-    pool_saves.write("GARETH.CHA", pool_record("GARETH", fighter, 2, 2001, 14));
+    auto wounded = pool_record("GARETH", fighter, 2, 2001, 14);
+    wounded[283] = 4; // Wounded in the DOS character file, before Add from Pool.
+    pool_saves.write("GARETH.CHA", wounded);
     pool_saves.write("gareth.itm", readied_item(long_sword, 60));
     pool_saves.write("GARETH.SPC", std::array<std::uint8_t, 9>{protection_from_evil, 0, 0, 0xFF});
     pool_saves.write("CHRDATA1.SAV", pool_record("ELMIRA", cleric, 1, 0, 6));
@@ -1550,7 +1552,7 @@ void original_saved_characters_come_to_curse()
     check(veteran_member.experience == 2001 &&
               veteran_member.character.sheet().original->class_levels[fighter] == 2 &&
               veteran_member.character.sheet().hit_points == 14 &&
-              veteran_member.equipped.size() == 1,
+              veteran_member.vitals.hit_points == 4 && veteran_member.equipped.size() == 1,
           "Pool of Radiance's rules take the record whole, its sword readied");
 
     const auto curse_game = GoldBoxGame::curse_of_the_azure_bonds;
@@ -1562,7 +1564,8 @@ void original_saved_characters_come_to_curse()
     CampaignParty brought(original::rules_module(curse_content), curse_rules);
     const auto arrived = brought.member(brought.bring_across(veteran_member));
     check(arrived.character.sheet().original->class_levels[fighter] == 2 &&
-              arrived.experience == 2001 && arrived.equipped.size() == 1 &&
+              arrived.experience == 2001 && arrived.vitals.hit_points == 4 &&
+              arrived.equipped.size() == 1 &&
               brought.state().wealth[static_cast<std::size_t>(Coin::platinum)] == 300,
           "Curse takes the Pool of Radiance character in as ConvertPoolRadPlayer does");
 

@@ -1871,6 +1871,21 @@ std::optional<VitalState> OriginalModule::imported_state(const CharacterSheet &f
                                                          const VitalState &state,
                                                          const CharacterSheet &to) const
 {
+    const auto earlier = game_of(from.identity);
+    const auto sequel = game_of(to.identity);
+    using enum GoldBoxGame;
+    if ((earlier == pool_of_radiance && sequel == curse_of_the_azure_bonds) ||
+        (earlier == curse_of_the_azure_bonds && sequel == secret_of_the_silver_blades) ||
+        (earlier == secret_of_the_silver_blades && sequel == pools_of_darkness) ||
+        (earlier == gateway_to_the_savage_frontier && sequel == treasures_of_the_savage_frontier))
+    {
+        // Each legacy LoadChar copies hpCurrent and status independently of hpMax.
+        return VitalState{std::min(state.hit_points, to.hit_points),
+                          state.dead,
+                          {},
+                          state.description == stoned_description ? state.description
+                                                                  : std::string{}};
+    }
     if (game_of(to.identity) == GoldBoxGame::dark_queen_of_krynn &&
         game_of(from.identity) == GoldBoxGame::death_knights_of_krynn)
     {
