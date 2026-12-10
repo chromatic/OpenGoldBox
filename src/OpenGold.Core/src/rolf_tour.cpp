@@ -1650,6 +1650,10 @@ std::uint64_t RolfTourSession::new_ticket() noexcept
 
 PartySlot RolfTourSession::selected_character() const noexcept
 {
+    if (selected_character_.index == ecl_scanned_slots && is_buck_rogers(game()) && campaign_)
+    {
+        return script_member_slot(machine_.variable(BuckRogersHost::character_place));
+    }
     return selected_character_;
 }
 

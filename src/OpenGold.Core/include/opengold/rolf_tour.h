@@ -598,13 +598,10 @@ class RolfTourSession final : private TourHost
     void configure_town();
     // Secret's own cells of the member at `slot` added to its record `reply`.
     void add_secret_record(PartySlot slot, EclHostReply &reply) const;
-    // The member a script's LOAD CHARACTER `index` names, and back. Gateway's
-    // original walks its creature list, the player characters and then the
-    // companions (eclvm.pas, EclLoadCharacter), so its n-th entry is the n-th
-    // occupied place and an index past the last names no one (the empty
-    // place 8); the other games' indexes are the places themselves.
+    // Gateway and both Buck Rogers games walk the occupied party in order.
+    // An index past their last member returns the empty place 8.
     [[nodiscard]] PartySlot script_member_slot(unsigned index) const;
-    [[nodiscard]] unsigned script_member_index(PartySlot slot) const;
+    [[nodiscard]] unsigned script_member_index(PartySlot slot) const override;
     // Where Secret's throne room on mine level 6 goes on after `request`
     // so that only the Ring of Tyr frees Vala; none to go on as written.
     [[nodiscard]] std::optional<std::uint32_t> vala_cage_detour(const EclRequest &request) const;

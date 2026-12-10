@@ -1535,11 +1535,11 @@ struct BuckGearVisit
         party->keep_game_record(id, og::encode_ground_record(record));
     }
 
-    void start()
+    void start(const Bytes &body = {0x4B, 0, 1, 0})
     {
         using namespace opengold::por;
         const auto script = std::make_shared<EclProgram>(
-            EclProgram::decode(script_with_body({0x4B, 0, 1, 0}), "gear test shop", game));
+            EclProgram::decode(script_with_body(body), "Buck campaign fixture", game));
         town->opening_script = 1;
         town->programs[1] = script;
         town->script_banks[1] = 1;
@@ -2916,6 +2916,112 @@ Bytes record_of(const std::filesystem::path &path, unsigned id)
     return found->bytes;
 }
 
+// Run the shipped LOAD/SAVE, LOAD/PRINT and SKILL CHECK/LOAD/XP sequences.
+// The fixture supplies their already-chosen branch and captures native cells
+// between instructions so two incorrect slot translations cannot cancel out.
+void buck_scripts_walk_the_occupied_party(GoldBoxGame game)
+{
+    using namespace opengold;
+    using namespace opengold::por;
+    const auto folder = files_of(game);
+    if (!folder)
+    {
+        return;
+    }
+    const bool matrix = game == GoldBoxGame::matrix_cubed;
+    const auto scene = record_of(*folder / (matrix ? "ECL1.DAX" : "ECL4.DAX"), matrix ? 32 : 64);
+    const auto hail = record_of(*folder / (matrix ? "ECL1.DAX" : "ECL2.DAX"), matrix ? 19 : 34);
+    const auto &memory = ecl_memory(game);
+    const auto append = [&](Bytes &body, const Bytes &record, unsigned address, std::size_t count)
+    {
+        const auto first = address - memory.origin + memory.record_header_size;
+        check(first + count <= record.size(), "Script fixture slice is in its installed record");
+        body.insert(body.end(), record.begin() + first, record.begin() + first + count);
+    };
+    for (const bool sparse : {false, true})
+    {
+        BuckGearVisit visit(game);
+        visit.add("First", 0, 1, {});
+        if (sparse)
+        {
+            visit.add("Leaves", 0, 1, {});
+        }
+        visit.add("Second", 0, 1, {});
+        const unsigned place = sparse ? 2 : 1;
+        if (sparse)
+        {
+            visit.party->remove(visit.party->state().slots[1]);
+        }
+        auto expert = visit.record(place);
+        auto first_member = visit.record(0);
+        // The shipped hail checks skill 74, corrected at the actual hail
+        // address to 76. The copied sequence has the same unique expert.
+        for (const auto number : {74u, 76u})
+        {
+            expert.creature.skills[number - 1] = 200;
+            first_member.creature.skills[number - 1] = 0;
+        }
+        visit.party->keep_game_record(visit.party->state().slots[0],
+                                      og::encode_ground_record(first_member));
+        visit.party->keep_game_record(visit.party->state().slots[place],
+                                      og::encode_ground_record(expert));
+        const auto initial_xp = expert.creature.experience;
+        // 7F79 holds the observer's occupied ordinal. Capture the selected
+        // place, first letter of the native name and the failed LOAD's status.
+        Bytes body{0x09, 0, 1, 1, 0x79, 0x7F};
+        if (matrix)
+        {
+            append(body, scene, 0x8C1B, 9); // LOAD 1; zero the four-byte wallet
+        }
+        else
+        {
+            append(body, scene, 0x9594, 8); // LOAD observer; PRINT current name
+        }
+        body.insert(body.end(), {0x09, 1,    0xB1, 0x7E, 1,    0x80, 0x7F, 0x09, 1,    0,    0x7C,
+                                 1,    0x81, 0x7F, 0x0A, 0,    127,  0x09, 1,    0,    0x7D, 1,
+                                 0x82, 0x7F, 0x09, 1,    0,    0x7C, 1,    0x83, 0x7F, 0x0A, 0,
+                                 0x81, 0x09, 1,    0,    0x7D, 1,    0x84, 0x7F, 0x09, 0,    1,
+                                 1,    0x7A, 0x7F, 0x09, 0,    1,    1,    0x7B, 0x7F});
+        const unsigned check_address = matrix ? 0x932E : 0x8DE8;
+        append(body, hail, check_address, 9);      // SKILL CHECK
+        append(body, hail, check_address + 20, 9); // LOAD selected expert; grant 100 XP
+        body.insert(body.end(), {0x39, 0x80, 0, 0x09, 1, 0xB1, 0x7E, 1, 0x85, 0x7F, 0});
+        visit.start(body);
+        const auto cell = [&](std::uint16_t address)
+        {
+            return visit.session->script_variable(EclAddress{address});
+        };
+        check(cell(0x7F80) == 1 && cell(0x7F81) == 'S',
+              "The fixed native ordinal selects the second occupied member and its name");
+        check(cell(0x7F82) == 0 && cell(0x7F83) == 'S' && cell(0x7F84) == 1,
+              "An invalid LOAD masks only status; a high-bit LOAD restores the selected record");
+        check(visit.record(0).creature.credits == 7 &&
+                  visit.record(place).creature.credits == (matrix ? 0u : 7u),
+              "The Matrix robbery empties precisely the second remaining member's wallet");
+        check(cell(0x7F7A) == 1 && visit.record(place).creature.experience == initial_xp + 100 &&
+                  visit.record(0).creature.experience == first_member.creature.experience,
+              "The hail reports and credits the expert: ordinal " + std::to_string(cell(0x7F7A)) +
+                  ", XP " + std::to_string(visit.record(place).creature.experience) +
+                  ", first XP " + std::to_string(visit.record(0).creature.experience) + ", " +
+                  visit.session->snapshot().diagnostic);
+        check(visit.session->snapshot().choosing_member, "The fixture reaches WHO");
+        visit.choose("Second");
+        visit.session->advance(0);
+        check(cell(0x7F85) == 1 && visit.party->state().selected_slot.index == place,
+              "WHO selected ordinal " + std::to_string(cell(0x7F85)) + ", physical slot " +
+                  std::to_string(visit.party->state().selected_slot.index) +
+                  ", expected 1/" + std::to_string(place) + ", " + visit.session->snapshot().diagnostic);
+        const auto save = encode_campaign(*visit.party, nullptr, "buck-script-order", game);
+        const auto decoded =
+            decode_campaign(save, *visit.creation, visit.party->rule_module(), "buck-script-order",
+                            static_cast<const RolfTourSession *>(nullptr));
+        visit.party->restore(decoded.party);
+        check(visit.party->state().selected_slot.index == place &&
+                  visit.record(place).creature.experience == initial_xp + 100,
+              "The selected member and its sparse physical position survive a reload");
+    }
+}
+
 void the_census_is_complete(const std::filesystem::path &folder)
 {
     check(opengold::identify_game(folder) == countdown, "The folder is Countdown to Doomsday's");
@@ -3195,6 +3301,8 @@ int main()
         }
         buck_shop_offers(countdown);
         buck_shop_offers(GoldBoxGame::matrix_cubed);
+        buck_scripts_walk_the_occupied_party(countdown);
+        buck_scripts_walk_the_occupied_party(GoldBoxGame::matrix_cubed);
         buck_booty_and_shop_transactions(countdown);
         buck_booty_and_shop_transactions(GoldBoxGame::matrix_cubed);
         the_campaign_clock_preserves_the_current_native_record();

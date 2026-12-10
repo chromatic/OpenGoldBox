@@ -35,6 +35,8 @@ class TourHost : public TownServiceHost
   public:
     using TownServiceHost::screen;
     [[nodiscard]] virtual const TourSnapshot &screen() const noexcept = 0;
+    // The occupied party ordinal a native script uses for this stable slot.
+    [[nodiscard]] virtual unsigned script_member_index(PartySlot slot) const = 0;
     // The areas as load() read them; null for synthetic resources.
     [[nodiscard]] virtual std::shared_ptr<const PhlanResources> resources() const noexcept = 0;
     // The areas of the map the party is on (RolfTourSession::area_resources).
