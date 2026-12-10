@@ -31,6 +31,13 @@ sound drivers (`*.ADV`), `INSTR.AD` (the AdLib driver's timbres), `CKIT.CFG`
 (the player's settings) and `UAHELP.TXT`, the designer's printed supplement,
 which `README.BAT` only shows.
 
+A cleric or a paladin above second level may turn undead once per undead
+group loaded into a combat event. The stronger of cleric level and paladin
+level minus two sets the column. The area header at 107h and the top two bits
+of event byte 12h reduce it by the area penalty plus 0, 2, 10 or 41. The kit
+tries the strongest undead first and uses the same d20 on weaker foes after
+a failed check.
+
 ## Resource libraries
 
 Every `.TLB` and `.GLB` file is a resource library. Its 16-byte header holds
@@ -640,8 +647,7 @@ playing each event and fight; it fails on any event the session cannot play.
     sight, for a Monster Summoning to gate in beside its caster; the
     original rules have no summoning, so it waits for them. (The kit's other
     wandering monsters, its step events and rest encounters, play.)
-  - Byte 12h's top bits (the turning level +0, 2, 10 or 41 over the
-    area's) and an icon over two squares a side, which stands as two.
+  - An icon over two squares a side stands as two.
 
 Next (2026-11-15): monsters' spells, items' special effects, Appraise, the
 vault's items, the temple's Restoration, the quarrel of slaying, the kit's

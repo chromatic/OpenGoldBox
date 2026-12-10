@@ -204,6 +204,10 @@ constexpr std::array<std::uint8_t, 7> original_races{2, 4, 1, 3, 5, 7, 0};
     const auto &levels = monster.levels;
     record.levels = {levels[0], 0, std::max(levels[2], levels[1]), levels[3], levels[4], levels[5],
                      levels[6], 0};
+    record.level_at_class_change = raw[0x8A];
+    record.levels_before_class_change = {raw[0xA4], 0,         std::max(raw[0xA5], raw[0xA6]),
+                                         raw[0xA7], raw[0xA8], raw[0xA9],
+                                         raw[0xAA], 0};
     record.highest_level_raw = raw[0x89];
     record.npc_flag = raw[0x93];
     record.race = original_races[std::min<std::size_t>(raw[0x58], 6)];
@@ -1239,6 +1243,12 @@ void UaSession::begin_combat(const EventRecord &event, bool pick_one)
     encounter.morale = std::min(100U, event[7] & 0x7FU);
     // Byte 0Eh's bit 80h: no one casts in this fight (evcmds.c).
     encounter.no_magic = (event[0xE] & 0x80) != 0;
+    // event_combat stores this sum in a byte. monster_add grants one
+    // attempt per undead group loaded, before it clones the rest of the group.
+    constexpr std::array<unsigned, 4> turning_modifiers{0, 2, 10, 41};
+    encounter.turning_penalty =
+        static_cast<std::uint8_t>(area_.area.header[0x107] + turning_modifiers[event[0x12] >> 6]);
+    encounter.turning_tries = 0;
     const auto strength = design_strength(difficulty_, design_difficulty_);
     encounter.party_to_hit = strength.party_to_hit;
     rules::EntityId next_enemy = first_monster_id, next_ally = first_ally_id;
@@ -1252,6 +1262,8 @@ void UaSession::begin_combat(const EventRecord &event, bool pick_one)
         // 80h say so (evcmds.c, monsters_place).
         const bool ally = group.slot >= 3 && (event[0xA] & (0x20U << (group.slot - 3))) != 0;
         const auto monster = read_monster(files_, group.number);
+        if (fielded < most_monsters && monster.raw[0x5A] != 0)
+            ++encounter.turning_tries;
         const auto icon = icons_.icon(group.number, field.palette);
         for (unsigned n = 0; n < group.count && fielded < most_monsters; ++n, ++fielded)
         {
