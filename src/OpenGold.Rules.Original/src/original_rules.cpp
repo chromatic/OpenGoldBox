@@ -1127,12 +1127,14 @@ RolledCharacter roll_character(Race race, Profession profession, GoldBoxGame gam
     for (std::size_t n = 0; n < classes.size(); ++n)
     {
         // Secret's first-level cleric rolls two dice, as a ranger does.
-        const auto dice =
-            krynn_game(game) && classes[n] == C::monk                          ? Dice{2, 10}
-            : krynn_game(game) && classes[n] == C::cleric && orders.deity <= 4 ? Dice{2, 8}
-            : game == GoldBoxGame::secret_of_the_silver_blades && classes[n] == C::cleric
-                ? Dice{2, 8}
-                : hit_dice[index(classes[n])];
+        const bool extra_cleric_die = game == GoldBoxGame::secret_of_the_silver_blades ||
+                                      ((game == GoldBoxGame::champions_of_krynn ||
+                                        game == GoldBoxGame::death_knights_of_krynn) &&
+                                       orders.deity <= 4);
+        const auto dice = krynn_game(game) && classes[n] == C::monk ? Dice{2, 10}
+                          : extra_cleric_die && classes[n] == C::cleric
+                              ? Dice{2, 8}
+                              : hit_dice[index(classes[n])];
         rolled.first_level_hit_dice[n] =
             (curse || game == GoldBoxGame::death_knights_of_krynn ||
              game == GoldBoxGame::dark_queen_of_krynn)
@@ -1593,7 +1595,12 @@ int first_level_hit_points(Profession profession, const RolledCharacter &rolled,
             const auto one_profession = slot == C::monk ? P::knight : static_cast<P>(slot);
             int bonus_for_class =
                 constitution_hit_point_bonus(one_profession, constitution, game, true);
-            if (slot == C::cleric && orders.deity > 4)
+            if (slot == C::cleric && rolled.legacy_dark_queen_creation && orders.deity <= 4)
+            {
+                bonus_for_class *= 2;
+            }
+            else if (slot == C::cleric && game != GoldBoxGame::dark_queen_of_krynn &&
+                     orders.deity > 4)
             {
                 bonus_for_class /= 2;
             }
@@ -1708,8 +1715,9 @@ int constitution_hit_point_bonus(Profession profession, int constitution, GoldBo
             // ranger's first level rolls two, and in Secret a cleric's.
             const bool two_dice =
                 slot == C::ranger || (slot == C::monk && krynn_game(game)) ||
-                (slot == C::cleric &&
-                 (game == GoldBoxGame::secret_of_the_silver_blades || krynn_game(game)));
+                (slot == C::cleric && (game == GoldBoxGame::secret_of_the_silver_blades ||
+                                       game == GoldBoxGame::champions_of_krynn ||
+                                       game == GoldBoxGame::death_knights_of_krynn));
             const int dice = first_level && two_dice ? 2 : 1;
             bonus += (per_class + (warrior(slot) ? warrior_extra : 0)) * dice;
             continue;

@@ -255,6 +255,8 @@ struct RolledCharacter
     // highest that experience reaches (starting_reach), rolled at creation.
     // A zero in a UA design marks a fixed gain for which no die was rolled.
     std::vector<int> training_hit_dice;
+    // Earlier Dark Queen creation rolls used a different cleric die and deity table.
+    bool legacy_dark_queen_creation{};
 };
 
 // Rolls a new character as the game's creation does, the racial adjustments

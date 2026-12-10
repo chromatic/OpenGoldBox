@@ -188,14 +188,17 @@ template <class Enum, std::size_t N>
 }
 
 constexpr int rules_data_version = 1;
+constexpr int dark_queen_creation_version = 2;
 
 // The draft's rules data: a version, the six rolls from Strength to Charisma,
 // the Strength percentile, the starting age, three Hit Dice and the gold, and
 // in Curse the count of the starting training's Hit Dice and the dice.
-[[nodiscard]] std::string encode(const RolledCharacter &rolled)
+[[nodiscard]] std::string encode(const RolledCharacter &rolled, GoldBoxGame game)
 {
     std::ostringstream out;
-    out << rules_data_version;
+    out << (game == GoldBoxGame::dark_queen_of_krynn && !rolled.legacy_dark_queen_creation
+                ? dark_queen_creation_version
+                : rules_data_version);
     for (const int roll : rolled.rolls)
     {
         out << ' ' << roll;
@@ -268,7 +271,7 @@ constexpr int modified_data_version = 1;
     return out.str();
 }
 
-[[nodiscard]] RolledCharacter decode(std::string_view data)
+[[nodiscard]] RolledCharacter decode(std::string_view data, GoldBoxGame game)
 {
     std::istringstream in{std::string(before_modified(data))};
     int version{};
@@ -302,7 +305,11 @@ constexpr int modified_data_version = 1;
         dice_read = in.eof() && training_dice == 0;
     }
     std::string rest;
-    if (!read || !dice_read || version != rules_data_version || (in >> rest) ||
+    const bool dark_queen = game == GoldBoxGame::dark_queen_of_krynn;
+    if (!read || !dice_read ||
+        (version != rules_data_version &&
+         !(dark_queen && version == dark_queen_creation_version)) ||
+        (in >> rest) ||
         std::ranges::any_of(rolled.rolls,
                             [](int roll)
                             {
@@ -315,6 +322,7 @@ constexpr int modified_data_version = 1;
     {
         throw std::invalid_argument("Unreadable original-rules creation rolls");
     }
+    rolled.legacy_dark_queen_creation = dark_queen && version == rules_data_version;
     return rolled;
 }
 
@@ -1042,19 +1050,21 @@ class OriginalCharacterRules final : public rules::CharacterRules
             return;
         }
         const auto chosen = read_choices(draft, game_);
-        draft.rules_data = encode(roll_character(
-            chosen.race, chosen.profession, game_,
-            experience_of(chosen.profession, draft.alignment), random,
-            {static_cast<int>(find_id(deities, draft.background).value_or(0)), 0, 0}));
+        draft.rules_data =
+            encode(roll_character(
+                       chosen.race, chosen.profession, game_,
+                       experience_of(chosen.profession, draft.alignment), random,
+                       {static_cast<int>(find_id(deities, draft.background).value_or(0)), 0, 0}),
+                   game_);
         draft.rolled = true;
     }
 
     void set_rolled_scores(CharacterDraft &draft,
                            const rules::AbilityArray<int> &rolls) const override
     {
-        auto rolled = decode(draft.rules_data);
+        auto rolled = decode(draft.rules_data, game_);
         rolled.rolls = rolls;
-        draft.rules_data = encode(rolled);
+        draft.rules_data = encode(rolled, game_);
     }
 
     [[nodiscard]] bool allows(const CharacterDraft &draft, CreationField field,
@@ -1230,7 +1240,7 @@ class OriginalCharacterRules final : public rules::CharacterRules
         {
             throw std::invalid_argument("The character's abilities are not rolled");
         }
-        const auto rolled = decode(draft.rules_data);
+        const auto rolled = decode(draft.rules_data, game_);
         const auto rolled_ability = ability_scores(chosen.race, chosen.gender, chosen.profession,
                                                    rolled, aging_, rolled.starting_age, game_);
         // Modify changes the scores and Hit Points after the original's
@@ -1375,7 +1385,7 @@ class OriginalCharacterRules final : public rules::CharacterRules
         {
             return groups;
         }
-        const auto rolled = decode(draft.rules_data);
+        const auto rolled = decode(draft.rules_data, game_);
         const auto ability = ability_scores(chosen.race, chosen.gender, chosen.profession, rolled,
                                             aging_, rolled.starting_age, game_);
         const auto trained =
@@ -1668,7 +1678,7 @@ class OriginalCharacterRules final : public rules::CharacterRules
             return modified->scores;
         }
         const auto chosen = read_choices(draft, game_);
-        const auto rolled = decode(draft.rules_data);
+        const auto rolled = decode(draft.rules_data, game_);
         return ability_scores(chosen.race, chosen.gender, chosen.profession, rolled, aging_,
                               rolled.starting_age, game_);
     }
