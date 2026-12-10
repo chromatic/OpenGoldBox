@@ -370,11 +370,11 @@ struct Job
     std::string error;
 };
 
-// One thread per job slot; each job writes only its own result.
+// Workers claim distinct jobs. All workers join before their shared counter goes out of scope.
 void run_jobs(std::vector<Job> &jobs, const std::vector<Staged> &fights, unsigned threads)
 {
     std::atomic<std::size_t> next{0};
-    std::vector<std::thread> workers;
+    std::vector<std::jthread> workers;
     for (unsigned n = 0; n < threads; ++n)
     {
         workers.emplace_back(
@@ -396,10 +396,6 @@ void run_jobs(std::vector<Job> &jobs, const std::vector<Staged> &fights, unsigne
                     }
                 }
             });
-    }
-    for (auto &worker : workers)
-    {
-        worker.join();
     }
 }
 
