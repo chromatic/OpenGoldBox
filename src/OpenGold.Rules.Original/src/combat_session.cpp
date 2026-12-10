@@ -1058,8 +1058,9 @@ void Session::shoot(Fighter &attacker, Fighter &target)
 // SweepAttack).
 bool Session::sweep(Fighter &attacker, Fighter &defender)
 {
-    if (attacker.attacks_left[0] >= attacker.sweep_budget || defender.numbers.level != 0 ||
-        !adjacent(attacker, defender))
+    // Pools and Treasures call MakeAttack directly for the chosen defender.
+    if (darkness() || treasures() || attacker.attacks_left[0] >= attacker.sweep_budget ||
+        defender.numbers.level != 0 || !adjacent(attacker, defender))
     {
         return false;
     }
