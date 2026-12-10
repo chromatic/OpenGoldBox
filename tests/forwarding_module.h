@@ -692,6 +692,12 @@ class ForwardingModule : public rules::RulesModule, public rules::RestResourceRu
         return rules_->saving_throw_bonus(sheet, gear, ability);
     }
 
+    bool reveals_scroll(const rules::CharacterSheet &sheet, const rules::VitalState &state,
+                        unsigned slot) const override
+    {
+        return rules_->reveals_scroll(sheet, state, slot);
+    }
+
     bool use_original_scroll(const rules::CharacterSheet &user, rules::VitalState &user_state,
                              const rules::CharacterSheet &target, rules::VitalState &target_state,
                              std::string_view scroll, std::string_view action,

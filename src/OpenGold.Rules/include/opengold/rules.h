@@ -2079,6 +2079,13 @@ class CampMagicRules
     [[nodiscard]] virtual std::vector<CampAction>
     scroll_actions(const CharacterSheet &, const VitalState &, std::string_view scroll) const = 0;
 
+    // Whether reading reveals the hidden names on a native scroll of this equipment slot.
+    [[nodiscard]] virtual bool reveals_scroll(const CharacterSheet &, const VitalState &,
+                                              unsigned /*slot*/) const
+    {
+        return false;
+    }
+
     // Reads one of scroll_actions() from an original scroll (`scroll`, a
     // record's key), for rules that play the original records, as
     // use_camp_action() and use_party_camp_action() use a camp action; the
