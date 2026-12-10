@@ -404,37 +404,9 @@ int dark_queen_thac0(const ClassLevels &levels)
         40);
 }
 
-namespace
-{
-
-// The steps by which Constitution raises the number a character needs
-// against paralysis, poison and death (herostat.c, recalc_saves): a dwarf's
-// or kender's at 4, 7, 11, 14 and 18, and anyone's above 18.
-int constitution_save_raise(Race race, int constitution)
-{
-    const bool hardy_race =
-        race == Race::mountain_dwarf || race == Race::hill_dwarf || race == Race::kender;
-    int raise = 0;
-    if (hardy_race && constitution >= 4 && constitution <= 18)
-    {
-        raise += constitution <= 6    ? 1
-                 : constitution <= 10 ? 2
-                 : constitution <= 13 ? 3
-                 : constitution <= 17 ? 4
-                                      : 5;
-    }
-    if (constitution >= 19 && constitution <= 25)
-    {
-        raise += (constitution - 17) / 2;
-    }
-    return raise;
-}
-
-} // namespace
-
 // Each class's table, the best of them kept, in the original's class order;
 // after each class the save against paralysis, poison and death is raised
-// by Constitution (constitution_save_raise). The shipped code raises the
+// by Constitution (krynn_constitution_save_raise). The shipped code raises the
 // number needed, so it is a penalty, not the bonus the tabletop rules give.
 // An equipped item of special 6 raises it as for a dwarf too; no Dark
 // Queen item OpenGoldBox reads has that special.
@@ -443,7 +415,7 @@ std::array<int, 5> dark_queen_saving_throws(const ClassLevels &levels, Race race
     // Cleric, knight, fighter, paladin, ranger, mage, thief.
     static constexpr std::array native_order{C::cleric, C::monk,       C::fighter, C::paladin,
                                              C::ranger, C::magic_user, C::thief};
-    const int raise = constitution_save_raise(race, constitution);
+    const int raise = krynn_constitution_save_raise(race, constitution);
     std::array<int, 5> saves{20, 20, 20, 20, 20};
     for (const auto slot : native_order)
     {

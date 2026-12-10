@@ -512,6 +512,19 @@ CharacterSheet worn_sheet(const CharacterSheet &sheet, std::span<const CarriedIt
     worn.scores[Ability::constitution] = scores.constitution;
     worn.scores[Ability::charisma] = scores.charisma;
     numbers.exceptional_strength = scores.exceptional_strength;
+    if (game == GoldBoxGame::champions_of_krynn || game == GoldBoxGame::death_knights_of_krynn)
+    {
+        const auto race = static_cast<Race>(numbers.race);
+        const bool girdle =
+            std::ranges::any_of(carried,
+                                [](const CarriedItem &item)
+                                {
+                                    return item.item.readied() && item.item.effect_codes[2] == 0x86;
+                                });
+        numbers.saving_throws[0] +=
+            krynn_constitution_save_raise(race, scores.constitution, girdle) -
+            krynn_constitution_save_raise(race, sheet.scores[Ability::constitution]);
+    }
     const auto helper = thief_skill_item(carried, game);
     if (helper != ThiefSkillItem::none ||
         worn.scores[Ability::dexterity] != sheet.scores[Ability::dexterity])
@@ -558,7 +571,9 @@ Combatant character_combatant(const CharacterSheet &sheet, std::span<const Carri
     // Its own scores, which its items change as the record's (abilities_with_items),
     // and the spells it has slots for with them.
     auto memorizing = sheet;
-    memorizing.prepared_spells = worn_sheet(sheet, carried).prepared_spells;
+    const auto worn = worn_sheet(sheet, carried);
+    memorizing.prepared_spells = worn.prepared_spells;
+    memorizing.original->saving_throws = worn.original->saving_throws;
     auto c = combatant_from_record(character_record(memorizing), carried);
     if (game_of(sheet.identity) == GoldBoxGame::dark_queen_of_krynn)
     {

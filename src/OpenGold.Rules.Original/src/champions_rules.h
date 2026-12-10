@@ -19,6 +19,11 @@ inline constexpr int champions_reptile_trait = 0x800;
 // A Krynn race's row in the Krynn games' tables; throws for any other race.
 [[nodiscard]] std::size_t krynn_race_index(Race race);
 
+// All three Krynn titles use these Constitution steps. The EGA titles add
+// the result once after choosing the best class save, Dark Queen after each class.
+[[nodiscard]] int krynn_constitution_save_raise(Race race, int constitution,
+                                                bool dwarven_girdle = false);
+
 // The three Krynn games share a cleric's deity: its gifts and the way it
 // favors the cleric in a fight.
 // A spell the character knows from now on, added once; 0 is no spell.
