@@ -1886,11 +1886,11 @@ AmmunitionTypes ammunition_types(GoldBoxGame game) noexcept
 
 bool elf_weapon(std::uint8_t type, GoldBoxGame game) noexcept
 {
-    if (game == GoldBoxGame::dark_queen_of_krynn)
+    if (game == GoldBoxGame::dark_queen_of_krynn || game == GoldBoxGame::unlimited_adventures)
     {
         return type == 18 || type == 19 || (type >= 21 && type <= 27);
     }
-    if (game == GoldBoxGame::secret_of_the_silver_blades)
+    if (game == GoldBoxGame::secret_of_the_silver_blades || vga_engine(game) || krynn_game(game))
     {
         return type == 18 || type == 19 || (type >= 22 && type <= 26);
     }
