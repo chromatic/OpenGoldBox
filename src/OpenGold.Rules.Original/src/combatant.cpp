@@ -2611,6 +2611,25 @@ por::ClassLevels record_levels(const ClassLevels &levels) noexcept
             level(ClassSlot::thief),   level(ClassSlot::monk)};
 }
 
+// Fight profiles can include active former levels. Remove only the levels actually
+// lost since the record supplied that profile; retain the separate original history.
+por::ClassLevels live_scroll_levels(const por::CharacterRecord &reader,
+                                    const ClassLevels &live) noexcept
+{
+    const auto baseline = levels_that_count(reader);
+    const auto &now = reader.levels;
+    const auto remaining = [&](std::uint8_t por::ClassLevels::*column, ClassSlot slot)
+    {
+        const int lost = std::max(0, baseline.*column - level_in(live, slot));
+        return static_cast<std::uint8_t>(std::max(0, now.*column - lost));
+    };
+    using L = por::ClassLevels;
+    return {remaining(&L::cleric, ClassSlot::cleric),   remaining(&L::druid, ClassSlot::druid),
+            remaining(&L::fighter, ClassSlot::fighter), remaining(&L::paladin, ClassSlot::paladin),
+            remaining(&L::ranger, ClassSlot::ranger),   remaining(&L::mage, ClassSlot::magic_user),
+            remaining(&L::thief, ClassSlot::thief),     remaining(&L::monk, ClassSlot::monk)};
+}
+
 namespace
 {
 auto native_first_class(const por::ClassLevels &levels, GoldBoxGame game)

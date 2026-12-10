@@ -1458,15 +1458,22 @@ void native_scrolls_after_class_changes()
           GoldBoxGame::unlimited_adventures, GoldBoxGame::death_knights_of_krynn,
           GoldBoxGame::dark_queen_of_krynn})
     {
-        for (const bool past_threshold : {false, true})
+        for (const int live_level : {8, 9})
         {
             por::CharacterRecord native;
             native.game = game;
             native.race = static_cast<std::uint8_t>(krynn_game(game) ? 6 : 7);
             native.level_at_class_change = 8;
-            native.levels.fighter = past_threshold ? 9 : 8;
+            native.levels.fighter = 9; // Record retained when this fight began.
             native.levels_before_class_change.mage = 8;
+            // Ranger 9 admits the arcane spell to filtered menus. The class's
+            // separate UseItem roll still depends on the former mage.
+            native.levels.ranger = 9;
+            native.current_abilities.intelligence = 12;
             auto reader = creature(50);
+            reader.class_levels[static_cast<std::size_t>(original::ClassSlot::ranger)] = 9;
+            reader.class_levels[static_cast<std::size_t>(original::ClassSlot::fighter)] =
+                live_level;
             reader.items = {{0, true, true, 11, true, {15, 0, 0}, 0, 1}};
             auto fight = arrange({{"Reader", rules::Side::party, {3, 3}, reader},
                                   {"Kobold", rules::Side::opposition, {6, 3}, creature(50)}},
@@ -1488,7 +1495,8 @@ void native_scrolls_after_class_changes()
             const bool effective = game == GoldBoxGame::pools_of_darkness ||
                                    game == GoldBoxGame::unlimited_adventures ||
                                    game == GoldBoxGame::treasures_of_the_savage_frontier;
-            const bool expected = !krynn_current && (!effective || past_threshold);
+            const bool expected =
+                !krynn_current && (!effective || live_level > native.level_at_class_change);
             check(
                 (logged(*fight.session, "{name} oops!") == 0) == expected,
                 "The native combat class-change rule accepts exactly the eligible former casters");
