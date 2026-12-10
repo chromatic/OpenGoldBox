@@ -187,11 +187,13 @@ int Session::love_modifier(const Fighter &attacker, const Fighter &defender) con
     return modifier;
 }
 
-bool Session::frenzied(const Fighter &f) const
+bool Session::forced_quick(const Fighter &f) const
 {
     const auto *love = f.find_effect(effect::in_love);
     const bool frenzy = love && love->strength == effect::frenzied_love;
-    return (frenzy || f.has(effect::berserk)) && f.side == Side::party;
+    return f.side == Side::party &&
+           (frenzy || f.has(effect::berserk) ||
+            (game_of(identity_) == GoldBoxGame::pool_of_radiance && f.has(pool_animation)));
 }
 
 // Pools of Darkness's gazes, played only where the game's option asks

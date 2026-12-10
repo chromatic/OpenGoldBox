@@ -2935,7 +2935,11 @@ void OriginalModule::end_rest(VitalState &state, const CharacterSheet &sheet) co
     {
         return;
     }
-    state.resources = rested_state(conditions_of(sheet, state));
+    const auto conditions = conditions_of(sheet, state);
+    if (game == GoldBoxGame::pool_of_radiance &&
+        std::ranges::find(conditions, pool_animation, &Effect::code) != conditions.end())
+        return;
+    state.resources = rested_state(conditions);
 }
 
 // The spells left to cast: its last fight's, or after a rest its sheet's
@@ -2960,7 +2964,7 @@ std::vector<MemorizedAnew> OriginalModule::memorizing_anew(const CharacterSheet 
                                                            const VitalState &state,
                                                            const SpellChoices &choices) const
 {
-    if (!sheet.original || !choices.prepared)
+    if (!sheet.original || !choices.prepared || state.description == animated_description)
     {
         return {};
     }
@@ -3865,7 +3869,8 @@ bool listed(std::span<const int> numbers, int number)
 bool effect_spell(int number, GoldBoxGame game)
 {
     const auto *known = spell(number, game);
-    return known && (number != 180 || game != GoldBoxGame::pool_of_radiance) &&
+    return known && (number != 36 || game == GoldBoxGame::pool_of_radiance) &&
+           (number != 180 || game != GoldBoxGame::pool_of_radiance) &&
            listed(camp_effect_spells, number) && casts_effect_in_camp(*known, game);
 }
 
@@ -3882,12 +3887,10 @@ bool cast_on_one_in_camp(int number, GoldBoxGame game)
 }
 
 // A spell read from a scroll in camp (viewchar.pas, UseItem): in Pool of
-// Radiance one its camp casts, and its Restoration, but never Animate Dead,
-// which OpenGoldBox keeps for fights (the user's decision, 2026-11-30).
+// Radiance one its camp casts, and its Restoration.
 bool read_in_camp(int number, GoldBoxGame game)
 {
-    constexpr int animate_dead = 36;
-    if (game != GoldBoxGame::pool_of_radiance || number == animate_dead)
+    if (game != GoldBoxGame::pool_of_radiance)
     {
         return false;
     }
@@ -4075,6 +4078,32 @@ void cast_on_one(const CharacterSheet &user, VitalState &user_state, const Chara
 void cast_on_party(const CharacterSheet &user, std::span<CampTarget> party, int number, int level,
                    RandomState &random_state)
 {
+    if (number == 36 && game_of(user.identity) == GoldBoxGame::pool_of_radiance)
+    {
+        int remaining = level;
+        for (auto &member : party)
+        {
+            auto &state = member.state.get();
+            if (remaining == 0)
+                break;
+            if (!state.dead || state.description == stoned_description ||
+                state.description == gone_description)
+                continue;
+            auto carried = carried_state(state.resources, GoldBoxGame::pool_of_radiance);
+            auto target = carried.last_fight.value_or(character_combatant(member.sheet.get()));
+            if (target.creature_type != 0)
+                continue;
+            if (!carried.last_fight)
+                target.effects.insert(target.effects.end(), carried.conditions.begin(),
+                                      carried.conditions.end());
+            apply_pool_animation(target, member.npc || target.morale >= 0x80);
+            target.effects.push_back({pool_animation, 0, level, true});
+            target.hit_points = target.max_hit_points;
+            state = {target.hit_points, false, target.encode(), std::string(animated_description)};
+            --remaining;
+        }
+        return;
+    }
     constexpr int haste = 48;
     int left_to_hasten = level;
     for (auto &member : party)
@@ -4114,7 +4143,8 @@ std::string scroll_action_id(std::size_t at, int number)
 std::vector<CampAction> OriginalModule::camp_actions(const CharacterSheet &sheet,
                                                      const VitalState &state) const
 {
-    if (state.dead || state.description == stoned_description || !sheet.original)
+    if (state.dead || state.description == stoned_description ||
+        state.description == animated_description || !sheet.original)
     {
         return {};
     }
@@ -4429,9 +4459,8 @@ void OriginalModule::use_party_camp_action(const CharacterSheet &user, VitalStat
             : std::nullopt;
     const auto game = game_of(user.identity);
     const auto left = castable_from_memory(user, user_state);
-    if (!number || std::ranges::find(camp_effect_spells, *number) == camp_effect_spells.end() ||
-        std::ranges::find(left, *number) == left.end() || user_state.dead ||
-        spell(*number, game)->camp_target != party_target ||
+    if (!number || !effect_spell(*number, game) || std::ranges::find(left, *number) == left.end() ||
+        user_state.dead || spell(*number, game)->camp_target != party_target ||
         !casts_effect_in_camp(*spell(*number, game), game))
     {
         throw std::runtime_error("That spell cannot be cast now");
@@ -4453,7 +4482,8 @@ std::vector<CampAction> OriginalModule::scroll_actions(const CharacterSheet &she
 {
     const auto record = por::item_of_original_key(scroll);
     if (!sheet.original || !record || record->type >= content_.item_types.size() || state.dead ||
-        state.hit_points <= 0 || state.description == stoned_description)
+        state.hit_points <= 0 || state.description == stoned_description ||
+        state.description == animated_description)
     {
         return {};
     }
@@ -4624,7 +4654,7 @@ std::vector<ScrollCopy> OriginalModule::scroll_copies(const CharacterSheet &shee
 {
     const auto record = por::item_of_original_key(scroll);
     if (!sheet.original || !record || record->type >= content_.item_types.size() || state.dead ||
-        state.hit_points <= 0)
+        state.hit_points <= 0 || state.description == animated_description)
     {
         return {};
     }

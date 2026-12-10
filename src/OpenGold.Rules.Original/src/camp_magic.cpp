@@ -394,6 +394,7 @@ void dispel_in_camp(int caster_level, const CharacterSheet &target, VitalState &
                     RandomState &random_state)
 {
     const auto game = game_of(target.identity);
+    bool collapsed = false;
     const auto dispellable = [game](const Effect &e)
     {
         constexpr int first_marker = 600;
@@ -406,12 +407,27 @@ void dispel_in_camp(int caster_level, const CharacterSheet &target, VitalState &
                           std::erase_if(effects,
                                         [&](const Effect &e)
                                         {
-                                            return dispellable(e) &&
-                                                   roll_die(random_state, 100) <=
-                                                       dispel_percent(game, caster_level,
-                                                                      e.strength);
+                                            const bool removed =
+                                                dispellable(e) &&
+                                                roll_die(random_state, 100) <=
+                                                    dispel_percent(game, caster_level, e.strength);
+                                            if (removed && game == GoldBoxGame::pool_of_radiance &&
+                                                e.code == pool_animation)
+                                                collapsed = true;
+                                            return removed;
                                         });
                       });
+    if (collapsed)
+    {
+        auto carried = carried_state(state.resources, game);
+        auto target_numbers = carried.last_fight.value_or(character_combatant(target));
+        if (!carried.last_fight)
+            target_numbers.effects = std::move(carried.conditions);
+        end_pool_animation(target_numbers);
+        target_numbers.spells.clear();
+        target_numbers.hit_points = 0;
+        state = {0, true, target_numbers.encode(), {}};
+    }
 }
 
 namespace

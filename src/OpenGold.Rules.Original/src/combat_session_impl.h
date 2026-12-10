@@ -1136,7 +1136,7 @@ class Session final : public rules::CombatSession
     [[nodiscard]] int love_modifier(const Fighter &attacker, const Fighter &defender) const;
     // Whether the computer plays a party member: a lover in a frenzy or a
     // berserker.
-    [[nodiscard]] bool frenzied(const Fighter &f) const;
+    [[nodiscard]] bool forced_quick(const Fighter &f) const;
     void release(Fighter &holder, int code);
     void on_hit(Fighter &attacker, Fighter &defender, int phase, int primary_hits, int natural,
                 int attack_roll);

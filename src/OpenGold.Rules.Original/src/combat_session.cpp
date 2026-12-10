@@ -5325,7 +5325,12 @@ void Session::remove_with_handler(Fighter &f, std::size_t node)
     if (ended.code == effect::animated)
     {
         // It collapses, dead again, what it was before (effhndlr.pas, EffAnimateDead).
-        if (f.before_animation)
+        if (game_of(identity_) == GoldBoxGame::pool_of_radiance)
+        {
+            end_pool_animation(f.numbers);
+            f.before_animation.reset();
+        }
+        else if (f.before_animation)
         {
             auto numbers = *f.before_animation;
             numbers.spells.clear();
@@ -5416,11 +5421,16 @@ void Session::animate_dead(Fighter &caster, int level)
         f.before_animation = f.numbers;
         f.own_side = f.side;
         f.side = caster.side;
-        f.numbers.undead_level = 2;
-        f.numbers.movement = 6;
-        f.numbers.attack_level = 0;
-        f.numbers.spells.clear();
-        f.numbers.creature_type = 4;
+        if (game_of(identity_) == GoldBoxGame::pool_of_radiance)
+            apply_pool_animation(f.numbers, f.numbers.morale >= non_player);
+        else
+        {
+            f.numbers.undead_level = 2;
+            f.numbers.movement = 6;
+            f.numbers.attack_level = 0;
+            f.numbers.spells.clear();
+            f.numbers.creature_type = 4;
+        }
         f.condition = Condition::okay;
         f.hit_points = f.numbers.max_hit_points;
         f.overkill = 0;
@@ -7518,7 +7528,25 @@ void Session::settle_outcome()
     }
     else if (!side_standing(Side::opposition))
     {
-        win_fight();
+        // Pool's postcbt.pas requires a surviving player character. Animated
+        // party members can fight, but cannot carry a defeated party to victory.
+        const bool animated_party = game_of(identity_) == GoldBoxGame::pool_of_radiance &&
+                                    std::ranges::any_of(fighters_,
+                                                        [](const Fighter &f)
+                                                        {
+                                                            return f.side == Side::party &&
+                                                                   f.able() &&
+                                                                   f.has(pool_animation);
+                                                        });
+        if (animated_party && std::ranges::none_of(fighters_,
+                                                   [](const Fighter &f)
+                                                   {
+                                                       return f.side == Side::party && f.able() &&
+                                                              f.numbers.morale < non_player;
+                                                   }))
+            outcome_ = rules::Outcome::defeat;
+        else
+            win_fight();
     }
     if (outcome_ != rules::Outcome::ongoing)
     {
@@ -7729,16 +7757,19 @@ rules::Snapshot Session::snapshot() const
         view.action = f->id == actor_;
         view.conscious = f->able();
         view.dead = f->condition == Condition::dead || f->condition == Condition::gone;
-        view.status = f->condition == Condition::dead          ? "dead"
-                      : f->condition == Condition::dying       ? "dying"
-                      : f->condition == Condition::unconscious ? "unconscious"
-                      : f->condition == Condition::fled
-                          ? (f->arrival_round == gated_reserve_round ? "waiting" : "fled")
-                      : f->condition == Condition::surrendered ? "surrendered"
-                      : f->condition == Condition::gone        ? "gone"
-                      : f->condition == Condition::stoned      ? "stoned"
-                      : f->helpless()                          ? "helpless"
-                                                               : "";
+        view.status =
+            f->condition == Condition::dead          ? "dead"
+            : f->condition == Condition::dying       ? "dying"
+            : f->condition == Condition::unconscious ? "unconscious"
+            : f->condition == Condition::fled
+                ? (f->arrival_round == gated_reserve_round ? "waiting" : "fled")
+            : f->condition == Condition::surrendered ? "surrendered"
+            : f->condition == Condition::gone        ? "gone"
+            : f->condition == Condition::stoned      ? "stoned"
+            : game_of(identity_) == GoldBoxGame::pool_of_radiance && f->has(pool_animation)
+                ? "animated"
+            : f->helpless() ? "helpless"
+                            : "";
         view.fled = f->condition == Condition::fled;
         view.surrendered = f->condition == Condition::surrendered;
         view.panicked = f->fleeing;
@@ -7757,14 +7788,16 @@ rules::Snapshot Session::snapshot() const
                                    !f->ground->computer_plays;
         view.player_controls_ally =
             (native_npc && f->has(dq_effect::led_by_knight)) || led_companion;
-        view.computer_plays = frenzied(*f) || (f->ground && f->ground->computer_plays) ||
+        view.computer_plays = forced_quick(*f) || (f->ground && f->ground->computer_plays) ||
                               (native_npc && !view.player_controls_ally);
-        view.persistent = {keeps ? f->hit_points : 0, view.dead, f->numbers.encode(),
-                           f->condition == Condition::stoned ? std::string(stoned_description)
-                           : f->condition == Condition::gone &&
-                                   party_repair_game(game_of(identity_))
-                               ? std::string(gone_description)
-                               : std::string()};
+        view.persistent = {
+            keeps ? f->hit_points : 0, view.dead, f->numbers.encode(),
+            f->condition == Condition::stoned ? std::string(stoned_description)
+            : keeps && game_of(identity_) == GoldBoxGame::pool_of_radiance && f->has(pool_animation)
+                ? std::string(animated_description)
+            : f->condition == Condition::gone && party_repair_game(game_of(identity_))
+                ? std::string(gone_description)
+                : std::string()};
         // A Buck Rogers creature shows its ascending Armor Class and its
         // record's status, and leaves its record and items as the fight left
         // them: Hit Points, injury, rounds and readied gear
@@ -7884,7 +7917,7 @@ std::vector<rules::Command> Session::legal_commands() const
     }
     // A lover in a frenzy fights under the computer's control (EffInLove), as
     // a berserker does (EffBerserk).
-    if (frenzied(*actor))
+    if (forced_quick(*actor))
     {
         rules::Command quick;
         quick.revision = revision_;
@@ -8559,6 +8592,11 @@ std::unique_ptr<rules::CombatSession> create_session(rules::Identity identity,
                 if (carried.last_fight)
                 {
                     f.numbers.spells = carried.last_fight->spells;
+                    if (content.game == GoldBoxGame::pool_of_radiance &&
+                        std::ranges::find(carried.conditions, pool_animation, &Effect::code) !=
+                            carried.conditions.end())
+                        apply_pool_animation(f.numbers,
+                                             carried.last_fight->morale == pool_animated_npc);
                 }
                 // The saved list is authoritative, including repeated records of one type.
                 std::erase_if(f.numbers.effects,

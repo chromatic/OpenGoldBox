@@ -547,6 +547,7 @@ struct CampTarget
 {
     std::reference_wrapper<const CharacterSheet> sheet;
     std::reference_wrapper<VitalState> state;
+    bool npc{};
 };
 
 struct RecoveryInfo

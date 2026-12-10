@@ -184,6 +184,7 @@ struct UsableItem
 // original's status PETRIFIED) until Stone to Flesh: its state outside fights
 // says so in its description.
 inline constexpr std::string_view stoned_description = "Turned to stone.";
+inline constexpr std::string_view animated_description = "Animated";
 inline constexpr std::string_view gone_description = "Gone.";
 
 [[nodiscard]] constexpr bool party_repair_game(GoldBoxGame game) noexcept
@@ -445,6 +446,10 @@ struct AmmunitionTypes
 // hands (340) and the week's cures of disease (341, its strength the cures
 // spent); the Strength a disease has wasted (601, OpenGoldBox's own, its
 // strength the points); and Spiritual Hammer (23), whose hammer goes with it.
+constexpr int pool_animation = 32;
+constexpr unsigned pool_animated_npc = 0xB2, pool_animated_member = 0xB3;
+void apply_pool_animation(Combatant &target, bool npc);
+void end_pool_animation(Combatant &target);
 [[nodiscard]] bool lasting_condition(const Effect &effect, GoldBoxGame game) noexcept;
 
 // Whether the game lets its Scroll of Protection from Dragon Breath be read
