@@ -1856,7 +1856,7 @@ void Session::bolt_walk(Cell origin, Cell aim, int length, bool bounce, const St
                     more = walk.next();
                     here = standing_at(walk.at);
                     off_field = !board_.contains(walk.at);
-                } while (more && !(here && here != last) && !off_field &&
+                } while (more && (here == 0 || here == last) && !off_field &&
                          board_.at(walk.at) == rules::Terrain::open && walk.distance < budget);
             }
             last = here;
@@ -1922,7 +1922,7 @@ void Session::treasures_bolt_walk(Cell origin, Cell aim, int length, bool near_b
                     off_field = !board_.contains(walk.at);
                     here = off_field ? 0 : standing_at(walk.at);
                     rough = !off_field && board_.at(walk.at) != rules::Terrain::open;
-                } while (more && !(here && here != last) && !off_field && !rough &&
+                } while (more && (here == 0 || here == last) && !off_field && !rough &&
                          walk.distance < budget);
             }
             if (off_field)

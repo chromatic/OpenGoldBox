@@ -36,17 +36,16 @@ using por::TourPhase;
 [[nodiscard]] std::vector<std::string> menu_options(const std::string &menu)
 {
     std::vector<std::string> options;
-    for (std::size_t at = 0; at < menu.size(); ++at)
+    for (const char character : menu)
     {
-        if (menu[at] != '~' && menu[at] != '^')
+        if (character == '~' || character == '^')
         {
-            if (!options.empty())
-            {
-                options.back() += menu[at];
-            }
-            continue;
+            options.emplace_back();
         }
-        options.emplace_back();
+        else if (!options.empty())
+        {
+            options.back() += character;
+        }
     }
     for (auto &option : options)
     {

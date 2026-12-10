@@ -133,7 +133,7 @@ constexpr int scanner_range = 8;
     {
         return i18n::in_context("Fighter", "ship type");
     }
-    constexpr std::array<const char *, 10> other_types{
+    static constexpr std::array<const char *, 10> other_types{
         N_("Asterover"),      N_("Scout cruiser"),   N_("Light freighter"), N_("Heavy freighter"),
         N_("Medium cruiser"), N_("Light transport"), N_("Heavy transport"), N_("Heavy cruiser"),
         N_("Space liner"),    N_("Battler")};

@@ -2626,10 +2626,9 @@ bool settle_route(Campaign &campaign, const std::filesystem::path &folder, unsig
                                                 member.hit_points <= 0;
                                      })))
             {
-                const auto lines = outcome.log();
-                for (std::size_t line = 0; line < lines.size(); ++line)
+                for (const auto &line : outcome.log())
                 {
-                    std::cout << "Actual fight log: " << lines[line] << '\n';
+                    std::cout << "Actual fight log: " << line << '\n';
                 }
             }
             check(outcome.outcome != opengold::rules::Outcome::ongoing,

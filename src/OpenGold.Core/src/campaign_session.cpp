@@ -53,7 +53,8 @@ void add_vga_loads(const por::EclInstruction &i, ScriptLoads &script)
     constexpr unsigned keep_walls = 255, first_non_map = 0x7F;
     constexpr std::uint8_t load_wall_sets = 0x42;
     const bool loads_files = i.opcode == load_files && i.operands.size() == 2;
-    if (!loads_files && !(i.opcode == load_wall_sets && i.operands.size() == 4))
+    const bool loads_wall_sets = i.opcode == load_wall_sets && i.operands.size() == 4;
+    if (!loads_files && !loads_wall_sets)
     {
         return;
     }
