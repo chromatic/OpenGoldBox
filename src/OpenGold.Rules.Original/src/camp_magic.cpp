@@ -88,7 +88,7 @@ std::vector<int> heal_cures(GoldBoxGame game)
         return {blind};
     }
     if (game == GoldBoxGame::treasures_of_the_savage_frontier ||
-        game == GoldBoxGame::dark_queen_of_krynn)
+        game == GoldBoxGame::dark_queen_of_krynn || game == GoldBoxGame::unlimited_adventures)
     {
         return {blind, feebleminded};
     }

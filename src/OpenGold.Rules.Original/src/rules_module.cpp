@@ -2758,6 +2758,27 @@ unsigned OriginalModule::experience_share(const CharacterSheet &sheet, unsigned 
         static_cast<int>(capped), game_of(sheet.identity)));
 }
 
+namespace
+{
+// Pool's RestoreHitPoints and UA's fx_heal test rot for ordinary healing.
+// A regeneration effect has its own bypass and never calls this helper.
+bool ordinary_healing_blocked(const CharacterSheet &sheet, const VitalState &state)
+{
+    const auto game = game_of(sheet.identity);
+    return (game == GoldBoxGame::pool_of_radiance || game == GoldBoxGame::unlimited_adventures) &&
+           (state.dead || state.description == stoned_description ||
+            condition(conditions_of(sheet, state), 50));
+}
+
+void heal_ordinary(const CharacterSheet &sheet, VitalState &state, int amount)
+{
+    if (!ordinary_healing_blocked(sheet, state))
+    {
+        state.hit_points = std::min(state.hit_points + amount, sheet.hit_points);
+    }
+}
+} // namespace
+
 // A day's rest heals each member not dead 1 Hit Point (gametime.pas,
 // CheckRestingHeal: one every 288 five-minute ticks), but one a disease
 // wastes, which takes the point back within ten minutes (EffDiseaseHitPoints).
@@ -2803,6 +2824,7 @@ void OriginalModule::recover_days(VitalState &state, const CharacterSheet &sheet
     }
     constexpr int wasting_hit_points = 44;
     if (days == 0 || state.description == stoned_description || state.dead ||
+        ordinary_healing_blocked(sheet, state) ||
         condition(conditions_of(sheet, state), wasting_hit_points) ||
         (game_of(sheet.identity) == GoldBoxGame::dark_queen_of_krynn &&
          condition(conditions_of(sheet, state), dark_queen_effect::rot_recovery)))
@@ -3491,7 +3513,7 @@ void OriginalModule::temple_service(VitalState &state, const CharacterSheet &she
         {
             healing += roll_die(random_state, 8);
         }
-        state.hit_points = std::min(state.hit_points + healing, sheet.hit_points);
+        heal_ordinary(sheet, state, healing);
     };
     switch (service)
     {
@@ -3522,7 +3544,8 @@ void OriginalModule::temple_service(VitalState &state, const CharacterSheet &she
                 state.resources = last->encode();
             }
         }
-        state.hit_points = std::max(state.hit_points, sheet.hit_points - roll_die(random_state, 4));
+        heal_ordinary(sheet, state,
+                      std::max(0, sheet.hit_points - state.hit_points - roll_die(random_state, 4)));
         break;
     case TempleService::cure_feeblemind:
         (void)cure(sheet, state, std::array{feebleminded, blind});
@@ -3885,7 +3908,7 @@ void cure_in_camp(const CharacterSheet &caster, const CharacterSheet &target,
         break;
     }
     const int healed = roll_wound_cure(number, game, original_numbers(caster).deity, random_state);
-    target_state.hit_points = std::min(target_state.hit_points + healed, target.hit_points);
+    heal_ordinary(target, target_state, healed);
 }
 
 // A spell cast on one member out of a fight, by a caster of `level`, its
@@ -4100,10 +4123,9 @@ void OriginalModule::use_camp_action(const CharacterSheet &user, VitalState &use
         if (laying)
         {
             // Two Hit Points a paladin level (PaladinHeal in Curse's reconstruction).
-            target_state.hit_points = std::min(
-                target_state.hit_points +
-                    2 * level_in(active_class_levels(original_numbers(user)), ClassSlot::paladin),
-                target.hit_points);
+            heal_ordinary(
+                target, target_state,
+                2 * level_in(active_class_levels(original_numbers(user)), ClassSlot::paladin));
         }
         else
         {
@@ -4265,7 +4287,7 @@ void OriginalModule::drink_potion(const CharacterSheet &sheet, VitalState &state
     }
     const int healing = ointment ? roll_die(random_state, 4) + 8
                                  : roll_die(random_state, 4) + roll_die(random_state, 4) + 2;
-    state.hit_points = std::min(state.hit_points + healing, sheet.hit_points);
+    heal_ordinary(sheet, state, healing);
 }
 
 // A party's spell cast in camp (camp.pas, NoncombatCastMenu): Bless,
