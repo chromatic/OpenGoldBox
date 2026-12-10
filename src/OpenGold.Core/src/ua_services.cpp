@@ -823,6 +823,7 @@ void UaSession::temple_menu(const EventRecord &event, bool in_town, ServiceEnd e
                 }
                 else
                 {
+                    looking_ = false;
                     end(std::exchange(temple_child_on_leave_, 0));
                 }
             });

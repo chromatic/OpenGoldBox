@@ -344,6 +344,12 @@ std::filesystem::path build_test_design(const std::filesystem::path &kit,
     hall.wall(2, 14, MapDirection::west, 0xE1);
     // 22: two kobolds where no one may cast (byte 0Eh's bit 80h).
     hall.event(22, {1, 0, 0, 0, 0, 0, 0, 100, 2, 1, 0, 0, 0, 0, 0x80}, {{1, 13}});
+    const auto found = hall.text("FOUND BY SEARCHING.");
+    const auto missed = hall.text("NO SEARCH.");
+    hall.event(23, {2, 0, 0, 24, 1, 0, 0, 0, low(welcome), high(welcome)}, {{10, 14}});
+    hall.event(24, {2, 6 << 3, 0, 25, 0, 0, 0, 0, low(found), high(found)}, {{11, 14}});
+    hall.event(25, {2, 7 << 3, 0, 0, 0, 0, 0, 0, low(missed), high(missed)});
+    hall.event(26, {9, 0, 0, 24, 7, 0, 0, 0}, {{13, 14}});
     write(folder / "GEO005.DAT", hall.finish());
 
     AreaBuilder cellar(*blank);
@@ -479,6 +485,7 @@ std::filesystem::path build_test_design(const std::filesystem::path &kit,
     check(wild_template.has_value(), "The kit has its overland template");
     AreaBuilder wilds(*wild_template);
     wilds.name("THE TEST WILDS");
+    wilds.event(1, {1, 0, 0, 0, 0, 0, 0, 100, 2, 1}, {{9, 9}});
     wilds.entry(1, 5, 5, 2);
     const auto forest = wilds.text("THE FOREST IS DARK.");
     wilds.zone_text(1, forest);
@@ -1509,9 +1516,35 @@ void the_kits_fights_look_as_the_kit_draws_them(const std::filesystem::path &kit
     const ua::DesignFiles files(kit, design);
     const auto content = ua::load_design_content(files);
 
+    for (const bool standing_search : {false, true})
+    {
+        auto search = ua::UaSession::start(files);
+        auto searchers = new_party(content);
+        search.campaign_party(searchers);
+        Player{search, searchers, content}.play();
+        search.set_searching(standing_search);
+        search.place(5, 10, 14, MapDirection::east);
+        const auto clock = searchers->state().time_minutes;
+        search.look();
+        check(search.snapshot().phase == TourPhase::awaiting_continue, "LOOK waits on the message");
+        check(search.continue_dialogue(search.snapshot().continue_ticket), "Return resumes the chain");
+        check(search.snapshot().dialogue.find("FOUND BY SEARCHING.") != std::string::npos &&
+                  search.snapshot().dialogue.find("NO SEARCH.") == std::string::npos &&
+                  searchers->state().time_minutes == clock + 10,
+              "LOOK passes Search through the prompt and takes ten minutes once");
+        check(search.explore(ExplorationCommand::forward), "The next ordinary step enters the search square");
+        check((search.snapshot().dialogue.find("NO SEARCH.") != std::string::npos) == !standing_search,
+              "The next step uses the standing search preference");
+        search.place(5, 13, 14, MapDirection::east);
+        search.look();
+        choose_choice(search, "Leave");
+        check((search.snapshot().dialogue.find("NO SEARCH.") != std::string::npos) == !standing_search,
+              "Leaving the temple clears only the temporary LOOK bit");
+    }
+
     // The kobolds in the hall: its walls as DUNGCOM's tiles, their CPIC icons.
     const auto kobolds = hall_fight(files, content, 8, 2, MapDirection::east);
-    check(kobolds.field.tiles.size() == 50 * 25 && kobolds.terrain_art.size() == 25,
+    check(!kobolds.outdoors && kobolds.field.tiles.size() == 50 * 25 && kobolds.terrain_art.size() == 25,
           "A dungeon fight's field is the kit's 50 by 25 squares of DUNGCOM's 25 tiles");
     check(std::ranges::all_of(kobolds.terrain_art,
                               [](const opengold::Image &tile)
@@ -1535,13 +1568,22 @@ void the_kits_fights_look_as_the_kit_draws_them(const std::filesystem::path &kit
     }
     // Out of doors: WILDCOM's open ground, trees and stones.
     const auto outdoors = hall_fight(files, content, 6, 13, MapDirection::north);
-    check(outdoors.terrain_art.size() == 38 && outdoors.field.tiles.size() == 50 * 25,
+    check(outdoors.outdoors && outdoors.terrain_art.size() == 38 && outdoors.field.tiles.size() == 50 * 25,
           "An outdoor fight's field is WILDCOM's 38 tiles");
     check(std::ranges::count(outdoors.field.tiles, 37) > 800 &&
               terrain_count(outdoors, opengold::rules::Terrain::obstacle) > 0 &&
               terrain_count(outdoors, opengold::rules::Terrain::difficult) > 0,
           "Most of it is open ground, with trees and brush");
     check(outdoors.enemies.size() == 2, "Two kobolds meet the party outside");
+    auto wilderness = ua::UaSession::start(files);
+    auto travellers = new_party(content);
+    wilderness.campaign_party(travellers);
+    Player{wilderness, travellers, content}.play();
+    wilderness.place(1, 9, 9, MapDirection::east);
+    wilderness.look();
+    const auto &overland = wilderness.pending_encounter();
+    check(overland && overland->outdoors && overland->terrain_art.size() == 38,
+          "An overland fight uses outdoor rules without the dungeon event's override");
 
     // Group 4 fights for the party; the distance is the event's, unless a
     // wall ahead cuts it short.

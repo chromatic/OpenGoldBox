@@ -8575,6 +8575,33 @@ void out_of_doors()
     }
 }
 
+void ua_entangle_uses_the_combat_field()
+{
+    for (const bool outdoors : {false, true})
+    {
+        auto resistant = victim(100);
+        resistant.saving_throws.fill(1);
+        auto grove = arrange({{"Ranger", rules::Side::party, {0, 3},
+                               caster(original::ClassSlot::ranger, 10, {178})},
+                              {"Companion", rules::Side::party, {4, 4}, victim(100)},
+                              {"Foe", rules::Side::opposition, {4, 3}, resistant}},
+                             349, {}, 100, GoldBoxGame::unlimited_adventures, outdoors);
+        until_turn_of(*grove.session, "Ranger");
+        auto replay = grove.module->restore(grove.session->save());
+        for (auto *session : {grove.session.get(), replay.get()})
+        {
+            cast_now(*session, "Ranger", 178, [&] { return aim_at_cell(*session, {4, 3}); });
+            const auto companion = left_by_fight(*session, "Companion");
+            const auto foe = left_by_fight(*session, "Foe");
+            check((std::ranges::find(companion.effects, 336, &original::Effect::code) !=
+                   companion.effects.end()) == outdoors &&
+                      std::ranges::find(foe.effects, 336, &original::Effect::code) == foe.effects.end(),
+                  "Outdoor Entangle holds the ally who fails a save and spares the enemy who saves");
+        }
+        check(grove.session->save() == replay->save(), "Entangle replays the saved field and dice");
+    }
+}
+
 // Curse's rakshasa (its effect 130) is sent away for good by a quarrel of
 // word 135 (effhndlr.pas, EffBanishByWeapon), and only by that.
 void a_quarrel_banishes_the_rakshasa()
@@ -10961,6 +10988,7 @@ int main()
         gateway_rows_change();
         strength_spells_strengthen();
         out_of_doors();
+        ua_entangle_uses_the_combat_field();
         a_quarrel_banishes_the_rakshasa();
         a_quarrel_of_slaying_slays_its_quarry();
         a_blessed_bolt_slays_the_rakshasa();

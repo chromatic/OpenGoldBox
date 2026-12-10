@@ -741,10 +741,10 @@ void UaSession::look()
     {
         return;
     }
-    looking_ = true;
     advance_minutes(10);
-    run_events(square_event(snapshot_.pose.x, snapshot_.pose.y));
-    looking_ = false;
+    const auto event = square_event(snapshot_.pose.x, snapshot_.pose.y);
+    looking_ = event != 0;
+    run_events(event);
 }
 
 bool UaSession::can_step(MapDirection direction) const
@@ -1223,12 +1223,14 @@ void UaSession::begin_combat(const EventRecord &event, bool pick_one)
         picked.slot = 0;
         groups = {picked};
     }
+    looking_ = false;
     if (groups.empty() || !party_)
     {
         return;
     }
-    auto field = fight_field(event);
     CampaignEncounter encounter;
+    encounter.outdoors = area_.overland() || (event[8] & 0x20) != 0;
+    auto field = fight_field(encounter.outdoors);
     encounter.field = std::move(field.field);
     encounter.terrain_art = std::move(field.terrain_art);
     encounter.facing = snapshot_.pose.facing;
@@ -1295,7 +1297,7 @@ void UaSession::begin_combat(const EventRecord &event, bool pick_one)
 // Out of doors (the event's bit 20h of byte 8 in a dungeon, or an overland
 // area, by the zone the party stands in) the field is WILDCOM's; in a dungeon
 // the walls around the party in DUNGCOM's tiles (cmbsetup.c, map_build).
-FightField UaSession::fight_field(const EventRecord &event)
+FightField UaSession::fight_field(bool outdoors)
 {
     const auto &area = area_.area;
     const auto &pose = snapshot_.pose;
@@ -1308,7 +1310,7 @@ FightField UaSession::fight_field(const EventRecord &event)
         const auto zone = (area.squares[std::size_t{pose.y} * area.columns + pose.x].bits >> 2) & 7;
         return wilderness_field(files_, area.header[header_zone_sets + zone], dice);
     }
-    if ((event[8] & 0x20) != 0)
+    if (outdoors)
     {
         return wilderness_field(files_, area.header[header_outdoor_set], dice);
     }

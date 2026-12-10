@@ -497,7 +497,7 @@ class UaSession final : public ExplorationSession
     void password_event(const EventRecord &event);
     void ask_password(const EventRecord &event);
     void begin_combat(const EventRecord &event, bool pick_one);
-    [[nodiscard]] FightField fight_field(const EventRecord &event);
+    [[nodiscard]] FightField fight_field(bool outdoors);
     [[nodiscard]] unsigned fight_distance(const EventRecord &event) const;
 
     // The step forward the party takes, and its square's events.
