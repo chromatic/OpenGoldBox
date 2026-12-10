@@ -903,6 +903,28 @@ if(OPENGOLD_BUILD_TESTS)
         set_tests_properties("opengold_godot_${name}" PROPERTIES
             FIXTURES_REQUIRED godot_project TIMEOUT 320 LABELS godot
             SKIP_REGULAR_EXPRESSION "Skipped: ")
+        if(NOT earlier STREQUAL "POOLRAD")
+            set(dos_cases "dos_${name}")
+            if(earlier STREQUAL "SECRET")
+                list(APPEND dos_cases "dos_${name}_empty")
+            endif()
+            foreach(dos_case IN LISTS dos_cases)
+                set(empty OFF)
+                if(dos_case MATCHES "_empty$")
+                    set(empty ON)
+                endif()
+                add_test(NAME "opengold_godot_${dos_case}" COMMAND "${CMAKE_COMMAND}"
+                    "-DGODOT=${OPENGOLDBOX_CHECK_GODOT}" "-DPROJECT=${game_project}"
+                    "-DFIXTURE_WRITER=$<TARGET_FILE:opengold_dos_transfer_tests>"
+                    "-DWORK=${CMAKE_BINARY_DIR}/settings-checks/${dos_case}"
+                    "-DEARLIER=${earlier}" "-DSEQUEL=${sequel}" "-DSTART_EMPTY=${empty}"
+                    "-DBUTTON=${button}" "-DTITLE=${title}" "-DGAME_FINDER=$<TARGET_FILE:opengold_census>"
+                    -P "${PROJECT_SOURCE_DIR}/tests/dos_transfer.cmake")
+                set_tests_properties("opengold_godot_${dos_case}" PROPERTIES
+                    FIXTURES_REQUIRED godot_project TIMEOUT 260 LABELS godot
+                    SKIP_REGULAR_EXPRESSION "Skipped: ")
+            endforeach()
+        endif()
     endfunction()
     opengold_winner_bank_check(secret_from_curse CURSE SECRET "Add from Curse"
         "Add character from Curse of the Azure Bonds" -DNPC=ON)

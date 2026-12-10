@@ -565,6 +565,9 @@ if(OPENGOLD_BUILD_TESTS)
     add_test(NAME opengold_buck_rogers_solar_map_tests COMMAND opengold_buck_rogers_solar_map_tests)
     # The winner bank: each game's party banked at its win, brought into the
     # series' next game (docs/SAVES.md, The winning party).
+    add_executable(opengold_dos_transfer_tests tests/dos_transfer_tests.cpp)
+    target_link_libraries(opengold_dos_transfer_tests PRIVATE opengold_core opengold_rules_original)
+    add_test(NAME opengold_dos_transfer_tests COMMAND opengold_dos_transfer_tests)
     add_executable(opengold_winner_bank_tests tests/winner_bank_tests.cpp)
     target_link_libraries(opengold_winner_bank_tests PRIVATE opengold_core
         opengold_rules_original)

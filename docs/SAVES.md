@@ -28,6 +28,29 @@ position, facing, visited map and script state. A save made before first enterin
 town resumes before Rolf's tour. Unfinished character-creator drafts are not part
 of a campaign save; add completed characters to the party first.
 
+## Bringing DOS characters into a sequel
+
+On the Original party screen, **Add from …** reads the predecessor's `SAVE` directory.
+Choose **Removed DOS characters**, select a character, and use **Add to party**.
+For the five games that can transfer an entire DOS party, select **DOS saved party A**
+through **J** to preview the members in their saved order. **Load party** replaces
+the current roster after confirmation. An empty roster loads immediately.
+
+| Destination | Earlier game | Removed character | Party header | Character sidecars |
+| --- | --- | --- | --- | --- |
+| Secret of the Silver Blades | Curse of the Azure Bonds | `.GUY` | Individual only | Character file alone |
+| Pools of Darkness | Secret of the Silver Blades | `.WHO` | `.DAT` | `.STF` equipment and `.SFX` effects |
+| Treasures of the Savage Frontier | Gateway to the Savage Frontier | `.GUY` | `.DAT` | `.SWG` equipment and `.FX` effects |
+| Death Knights of Krynn | Champions of Krynn | `.WHO` | `.DAT` | `.STF` equipment and `.SFX` effects |
+| The Dark Queen of Krynn | Death Knights of Krynn | `.PC` | `.PTY` | `.JNK` equipment, `.EFF` effects and `.WIZ` spells |
+| Matrix Cubed | Countdown to Doomsday | `.WHO` | `.DAT` | `.STF` equipment, `.HID` alternate equipment when `.STF` is absent, and `.SFX` effects |
+
+The AD&D games take eligible PCs. Matrix also accepts companions in a saved
+party. The sequel applies its usual rules for a transferred character's levels,
+condition, wealth and equipment. Death Knights also receives the Champions
+party's bank when loading a group. The source files are opened for reading.
+Curse has its own *Add from Pool or Curse* individual-character options.
+
 ## The winning party
 
 The user decided on 2026-11-24 that every winning player character and
@@ -177,8 +200,9 @@ in the campaign.
 Town controls are disabled while dialogue, input, shopping or services are pending.
 Combat must finish and return to the roster first. The core also rejects saving
 during combat or an unfinished town event. A completed Short Rest spending window
-may be saved at the idle boundary. No autosaves, unfinished-script-request saves,
-mid-combat campaign saves or original DOS saves are implemented. The standalone tour and combat research demos retain their existing
+may be saved at the idle boundary. Autosaves, unfinished-script-request saves and mid-combat campaign saves are unsupported.
+Campaign progress uses the OpenGoldBox save format. DOS files support character
+and party transfer. The standalone tour and combat research demos retain their existing
 behavior; these campaign controls belong to the shared party flow.
 
 A campaign save stores:
