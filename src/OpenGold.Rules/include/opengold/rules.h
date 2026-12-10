@@ -772,6 +772,7 @@ struct Participant
     // The rules' own record of a character, which a fight works its numbers
     // out from again as it readies an item (CharacterProfile::record).
     std::string character_record;
+    bool summoning_reserve{}; // Native status 9, waiting outside normal placement.
 };
 
 // Treasures of the Savage Frontier's romance (its romance.pas): the party
@@ -843,6 +844,8 @@ struct Encounter
     bool zero_gravity{};
     // Native environmental context; the selected rules decide its effects.
     bool underwater{};
+    // The native spell requires a specific floor tile on an otherwise free square.
+    std::vector<bool> summoning_ground;
 };
 
 // A weapon attack as the rules resolve it: the attack roll's bonus and the

@@ -5108,7 +5108,8 @@ bool CampaignParty::fights_for_party(const rules::CombatantView &actor) const
     // A creature charmed to the party's side fights for it but is not one of
     // it: the original frees it when the fight ends. Its definition names its
     // record (por::CreatureId::key, "MON1CHA.DAX:33").
-    if (actor.definition.find("CHA.DAX:") != std::string::npos)
+    if (actor.definition.find("CHA.DAX:") != std::string::npos ||
+        actor.definition.starts_with("UA:MONST:"))
     {
         return false;
     }

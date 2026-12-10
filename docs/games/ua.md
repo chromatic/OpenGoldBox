@@ -455,6 +455,10 @@ does it (`ua_combat`, `ua_session`; the reconstruction's `cmbsetup.c`,
   Memorized slots 57 and 59–64 carry the seven class-3 spells. Charged items
   with those same codes use the separate item powers at 127–133
   (`charview.c`, `spellfx.c`). Existing saved profiles retain both meanings.
+- **Monster Summoning.** Area header +106h names the wandering monster held
+  for this spell. Combat fields up to ten copies off-map. Each cast brings in
+  at most two on empty native floor squares, at full HP on the caster's side.
+  A zero header supplies none. The caster exhausts the encounter's roster.
 - **Where they stand.** The event's distance (byte 0Eh's bits 60h), cut
   short by a wall ahead in a dungeon. With a quarter set (byte 10h's top
   bits north, east and south, byte 12h's bit 20h west) the enemies are dealt
@@ -648,10 +652,6 @@ playing each event and fight; it fails on any event the session cannot play.
   - An NPC's spell book (+153h, a bit a spell from 1): a magic-user NPC
     joins knowing only what the rules give it, and memorizes at its first
     rest rather than with the spells its record holds.
-  - The area's wandering monster (+106h): the kit fields ten of it out of
-    sight, for a Monster Summoning to gate in beside its caster; the
-    original rules have no summoning, so it waits for them. (The kit's other
-    wandering monsters, its step events and rest encounters, play.)
   - An icon over two squares a side stands as two.
 
 Next (2026-11-15): monsters' spells, items' special effects, Appraise, the

@@ -4543,9 +4543,7 @@ void Session::cast_darkness_spell(Fighter &caster, int number, int level,
         cast_power_word_kill(targets);
         break;
     case monster_summoning:
-        // It gates in creatures that wait off the field for it, which no
-        // fight of OpenGoldBox's keeps (SpellMonsterSummoning).
-        log({"{name}'s summons is not answered.", {{"name", caster.name}}});
+        summon_reserves(caster);
         break;
     default:
         break;
@@ -6316,6 +6314,8 @@ void Session::combat_start()
     bool feared = false;
     for (auto &f : fighters_)
     {
+        if (!summoning_ground_.empty() && f.arrival_round == gated_reserve_round)
+            continue;
         // Native raw151 has a registered handler but no resident trigger;
         // keep its inherent metadata instead of starting the older game's counter.
         if (champions() && game_of(identity_) != GoldBoxGame::dark_queen_of_krynn)
@@ -6623,6 +6623,58 @@ void Session::went_down(Fighter &f, int element)
     {
         f.numbers.effects.push_back({effect::troll_return, roll(6) + roll(6) + roll(6), 0, true});
     }
+}
+
+// magic.pas and spellfx.c walk the roster from its head, looking north then
+// clockwise around each anchor. At the end they try the caster once more.
+void Session::summon_reserves(Fighter &caster)
+{
+    auto reserve = std::ranges::find(fighters_, gated_reserve_round, &Fighter::arrival_round);
+    int placed = 0;
+    const auto try_anchor = [&](Cell anchor)
+    {
+        for (unsigned dir = 0; dir < 8 && placed < 2 && reserve != fighters_.end() &&
+                               reserve->arrival_round == gated_reserve_round;
+             ++dir)
+        {
+            const Cell cell{anchor.x + step_x[dir], anchor.y + step_y[dir]};
+            if (!board_.contains(cell) ||
+                !summoning_ground_[static_cast<std::size_t>(cell.y * board_.width + cell.x)])
+                continue;
+            const auto before = reserve->cell;
+            reserve->cell = cell;
+            const bool fits = std::ranges::all_of(
+                squares_of(*reserve),
+                [&](Cell square)
+                {
+                    return board_.contains(square) && !rules::blocks_movement(board_.at(square));
+                });
+            if (!fits || !cell_free(*reserve))
+            {
+                reserve->cell = before;
+                continue;
+            }
+            reserve->side = reserve->own_side = caster.side;
+            reserve->arrival_round = 0;
+            stand_up(*reserve, reserve->numbers.max_hit_points, "{name} gates in.");
+            ++reserve;
+            ++placed;
+        }
+    };
+    if (!summoning_ground_.empty() && reserve != fighters_.end())
+    {
+        for (const auto &anchor : fighters_)
+        {
+            if (anchor.arrival_round == gated_reserve_round || placed == 2 ||
+                reserve == fighters_.end() || reserve->arrival_round != gated_reserve_round)
+                break;
+            try_anchor(anchor.cell);
+        }
+        if (placed < 2)
+            try_anchor(caster.cell);
+    }
+    if (!placed)
+        log({"{name}'s summons is not answered.", {{"name", caster.name}}});
 }
 
 bool Session::cell_free(const Fighter &f) const
@@ -7342,7 +7394,7 @@ void Session::update_hostile_hit_points()
     int left = 0, whole = 0;
     for (const auto &f : fighters_)
     {
-        if (f.side != Side::opposition)
+        if (f.side != Side::opposition || f.arrival_round == gated_reserve_round)
         {
             continue;
         }
@@ -8706,6 +8758,12 @@ std::unique_ptr<rules::CombatSession> create_session(rules::Identity identity,
             f.condition = Condition::unconscious;
             f.hit_points = 0;
         }
+        else if (p.summoning_reserve)
+        {
+            f.condition = Condition::fled;
+            f.arrival_round = gated_reserve_round;
+            f.numbers.morale |= 0x32;
+        }
         else if (p.arrival_round > 0)
         {
             f.condition = Condition::fled;
@@ -8751,7 +8809,8 @@ std::unique_ptr<rules::CombatSession> create_session(rules::Identity identity,
         encounter.turning_tries, encounter.turning_penalty, encounter.time_minutes,
         encounter.zero_gravity,
         content.game == GoldBoxGame::dark_queen_of_krynn && encounter.underwater,
-        content.game == GoldBoxGame::gateway_to_the_savage_frontier && encounter.underwater);
+        content.game == GoldBoxGame::gateway_to_the_savage_frontier && encounter.underwater,
+        std::move(encounter.summoning_ground));
     session->know_item_types(content.item_types);
     session->know_item_words(content.buck_rogers_item_words);
     session->play_gazes(gazes_played);

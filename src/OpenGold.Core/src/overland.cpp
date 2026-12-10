@@ -521,6 +521,7 @@ class FieldBuilder
             std::vector<std::uint8_t>(grid_.size())};
         for (std::size_t n = 0; n < grid_.size(); ++n)
         {
+            result.summoning_ground.push_back(grid_[n] == ground);
             const auto &tile = tiles_[grid_[n]];
             result.tiles[n] = tile.frame;
             result.geometry.terrain[n] =
