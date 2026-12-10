@@ -2193,6 +2193,77 @@ void CampaignParty::drop(MemberId id, std::uint64_t item)
     edit(id) = std::move(holder);
 }
 
+std::uint64_t CampaignParty::halve_item(MemberId id, std::uint64_t item)
+{
+    editable();
+    auto &member = edit(id);
+    auto holder = member;
+    auto inventory = holder.character.inventory();
+    const auto found = inventory.find(item);
+    const auto source = holder.item_sources.find(item);
+    if (!rules_->plays_original_records() || !found || source == holder.item_sources.end() ||
+        !source->second.stored.stack_size || source->second.stored.stack_size == 1 ||
+        inventory.items().size() >= pack_records)
+    {
+        throw std::runtime_error("Cannot halve that item.");
+    }
+    const auto entry = found->get();
+    const auto half = entry.quantity / 2;
+    auto other = source->second;
+    other.stored.readied_raw = 0;
+    other.stored.raw[52] = 0;
+    const auto added =
+        inventory.add_after(item, {entry.definition_id, entry.name, half, entry.original_type});
+    holder.item_sources.emplace(added, std::move(other));
+    set_stack_size(holder, inventory, item, entry.quantity - half);
+    set_stack_size(holder, inventory, added, half);
+    holder.character.replace_inventory(std::move(inventory));
+    member = std::move(holder);
+    return added;
+}
+
+bool CampaignParty::can_trade_item(MemberId donor, std::uint64_t item) const
+{
+    if (!rules_->plays_original_records() ||
+        std::ranges::find(state_.slots, donor) == state_.slots.end())
+        return false;
+    const auto &from = member(donor);
+    // The DOS menu permits an NPC's gear only while disabled or animated.
+    return from.item_sources.contains(item) &&
+           std::ranges::find(from.equipped, item) == from.equipped.end() &&
+           (from.npc_source.empty() || !original::enabled_for_battle_experience(
+                                           from.vitals, original::game_of(rules_->identity())));
+}
+
+bool CampaignParty::trade_loses_scribing(MemberId donor, std::uint64_t item) const
+{
+    const auto &from = member(donor);
+    const auto entry = from.character.inventory().find(item);
+    return entry &&
+           !rules_->pending_scribing(from.character.sheet(), rules_definition(from, entry->get()))
+                .empty();
+}
+
+void CampaignParty::trade_item(MemberId donor, std::uint64_t item, MemberId recipient)
+{
+    editable();
+    if (!donor || !recipient || donor == recipient || !can_trade_item(donor, item) ||
+        std::ranges::find(state_.slots, recipient) == state_.slots.end())
+    {
+        throw std::runtime_error("Cannot trade that item.");
+    }
+    // Finish preparing removal before committing the recipient. Moving the
+    // donor's remaining state into place after take_item succeeds cannot throw.
+    auto &from = edit(donor);
+    auto next = from;
+    auto transferred = next.item_sources.at(item);
+    transferred.stored.readied_raw = 0;
+    transferred.stored.raw[52] = 0;
+    remove_item(next, item);
+    take_item(recipient, transferred, ItemAcquisition::separate);
+    from = std::move(next);
+}
+
 void CampaignParty::join_like_items(MemberId id, std::uint64_t item)
 {
     editable();

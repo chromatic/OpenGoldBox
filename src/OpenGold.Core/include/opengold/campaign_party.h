@@ -483,6 +483,10 @@ class CampaignParty
     // rest staying in the last stack touched. Throws for an item that is
     // not such a stack.
     void join_like_items(MemberId id, std::uint64_t item);
+    std::uint64_t halve_item(MemberId id, std::uint64_t item);
+    [[nodiscard]] bool can_trade_item(MemberId donor, std::uint64_t item) const;
+    [[nodiscard]] bool trade_loses_scribing(MemberId donor, std::uint64_t item) const;
+    void trade_item(MemberId donor, std::uint64_t item, MemberId recipient);
     // The party's coins' rates, by its rules, and what its purse is worth in
     // gold at them.
     [[nodiscard]] CoinRates coin_rates() const;
