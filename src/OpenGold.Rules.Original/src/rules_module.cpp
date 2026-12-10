@@ -3137,6 +3137,15 @@ RestPolicy OriginalModule::short_rest_policy() const
     return {hour_minutes, 0};
 }
 
+namespace
+{
+bool is_full_krynn_elf(const CharacterSheet &sheet)
+{
+    const auto race = static_cast<Race>(original_numbers(sheet).race);
+    return race == Race::silvanesti_elf || race == Race::qualinesti_elf;
+}
+} // namespace
+
 // The original's temple (temple.pas): Cure Light, Serious and Critical
 // Wounds heal 1d8, 2d8+1 and 3d8+3, and Raise Dead brings the dead back with 1
 // Hit Point, its poison gone. Cure Blindness, Cure Disease, Neutralize Poison
@@ -3187,6 +3196,14 @@ bool OriginalModule::temple_service_helps(const CharacterSheet &sheet, const Vit
                state.description != stoned_description;
     }
     case TempleService::raise_dead:
+        if (krynn_game(game))
+        {
+            // Champions applies its own temple cure. The sequels delegate to
+            // the spell, which also requires positive base Constitution.
+            return state.dead && !is_full_krynn_elf(sheet) &&
+                   (game == GoldBoxGame::champions_of_krynn ||
+                    sheet.base[Ability::constitution] > 0);
+        }
         return state.dead;
     case TempleService::cure_blindness:
         return !state.dead && has_any(sheet, state, std::array{blind});
@@ -3507,9 +3524,13 @@ void check_camp_target(const CharacterSheet &target, const VitalState &target_st
     }
     const bool raising = number == raise_dead || number == resurrection;
     const bool unpoisoning = number == neutralize_poison || number == druid_neutralize_poison;
-    constexpr int elf = static_cast<int>(Race::elf);
-    if (raising && (!target_state.dead || original_numbers(target).race == elf ||
-                    target.scores[Ability::constitution] <= 0))
+    const bool later_krynn =
+        game == GoldBoxGame::death_knights_of_krynn || game == GoldBoxGame::dark_queen_of_krynn;
+    const bool elf = later_krynn ? is_full_krynn_elf(target)
+                                 : original_numbers(target).race == static_cast<int>(Race::elf);
+    const int constitution =
+        later_krynn ? target.base[Ability::constitution] : target.scores[Ability::constitution];
+    if (raising && (!target_state.dead || elf || constitution <= 0))
     {
         throw std::runtime_error("Raise Dead cannot bring this member back");
     }

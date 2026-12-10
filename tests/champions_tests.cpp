@@ -972,6 +972,96 @@ void krynn_temple_heal_conditions(opengold::GoldBoxGame title, opengold::Campaig
     }
 }
 
+void krynn_temple_raising(opengold::GoldBoxGame title, opengold::CampaignParty &party,
+                          opengold::por::RolfTourSession &temple,
+                          const opengold::PartyState &healthy)
+{
+    using namespace opengold;
+    const auto &module = party.rule_module();
+    for (const auto &race : {"silvanesti_elf", "qualinesti_elf", "krynn_half_elf", "krynn_human"})
+    {
+        party.restore(healthy);
+        CharacterCreator creator(party.character_rules(), 88);
+        creator.select(rules::CreationField::race, race);
+        creator.select(rules::CreationField::character_class, "fighter");
+        creator.name("Recipient");
+        test::walk_original_creation(creator);
+        const auto id = party.add_pc(creator.create_character());
+        auto state = party.checkpoint();
+        state.roster.back().vitals.dead = true;
+        state.roster.back().vitals.hit_points = 0;
+        party.restore(std::move(state));
+        const auto sheet = party.member(id).character.sheet();
+        const bool elf =
+            original::record_race(static_cast<original::Race>(sheet.original->race), title) < 2;
+        const unsigned fee = title == game ? 2750 : 0;
+        party.set_wealth({0, 0, 0, 0, fee, 0, 0});
+        choose_at_temple(temple, fee ? "Raise Dead (2,750 steel)" : "Raise Dead (0 steel)");
+        // The other party member is alive: rejecting the attempt costs nothing.
+        choose_at_temple(temple, "Patient");
+        check(temple.snapshot().dialogue == "Raise Dead cannot help Patient. Try anyway?",
+              "Living characters get the ineffective-cure warning");
+        choose_at_temple(temple, "No");
+        choose_at_temple(temple, "Recipient");
+        if (elf)
+        {
+            check(temple.snapshot().dialogue == "Raise Dead cannot help Recipient. Try anyway?",
+                  "The temple warns before an ineffective raising");
+            choose_at_temple(temple, "No");
+            check(party.member(id).vitals.dead && party.purse_gold() == fee,
+                  "Declining the ineffective ritual leaves the patient and purse alone");
+            choose_at_temple(temple, "Recipient");
+            choose_at_temple(temple, "Yes");
+        }
+        if (!elf || fee)
+        {
+            choose_at_temple(temple, "Pay");
+        }
+        const auto bytes = encode_campaign(party, nullptr, "Temple Raise Dead", title);
+        auto saved =
+            decode_campaign(bytes, *party.character_rules(), module, "Temple Raise Dead", nullptr);
+        party.restore(std::move(saved.party));
+        check(
+            party.member(id).vitals.dead == elf &&
+                party.member(id).vitals.hit_points == (elf ? 0 : 1) &&
+                party.member(id).character.sheet().original->race == sheet.original->race &&
+                party.purse_gold() == 0,
+            "Only half-elves and humans are raised; an explicitly accepted Champions fee is paid");
+
+        if (title == game)
+        {
+            continue;
+        }
+        auto cleric = sheet;
+        cleric.prepared_spells = {"cleric:raise_dead"};
+        for (const bool zero_con : {false, true})
+        {
+            auto target = sheet;
+            if (zero_con)
+            {
+                target.base[rules::Ability::constitution] = 0;
+            }
+            rules::VitalState caster{cleric.hit_points}, dead{0, true};
+            RandomState random{57};
+            bool refused = false;
+            try
+            {
+                module.use_camp_action(cleric, caster, target, dead, "cast:cleric:raise_dead",
+                                       random);
+            }
+            catch (const std::runtime_error &)
+            {
+                refused = true;
+            }
+            check(
+                refused == (elf || zero_con) && dead.dead == refused &&
+                    dead.hit_points == (refused ? 0 : 1),
+                "A prepared Raise Dead observes native elven races and positive base Constitution");
+        }
+    }
+    party.restore(healthy);
+}
+
 // Exercise the DOS temple entry (set its service cell, then COMBAT without
 // monsters) through its actual list, patient, confirmation and payment menus.
 void krynn_temples_charge_their_native_fees(opengold::GoldBoxGame title)
@@ -1123,6 +1213,7 @@ void krynn_temples_charge_their_native_fees(opengold::GoldBoxGame title)
         }
     }
     krynn_temple_heal_conditions(title, *party, patient, temple, healthy);
+    krynn_temple_raising(title, *party, temple, healthy);
     if (title == game)
     {
         auto wounded = healthy;

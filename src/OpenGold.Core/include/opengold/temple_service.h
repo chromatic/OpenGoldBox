@@ -63,6 +63,8 @@ class TempleService
         {
             service,
             member,
+            ineffective_member,
+            try_anyway,
             beyond_raising, // dead too long or turned to dust, on Hard and above
             confirm,
             back,
@@ -81,6 +83,7 @@ class TempleService
         std::optional<opengold::TempleOffering> chosen; // the service whose members are listed
         opengold::MemberId member{};                    // whose purchase awaits confirmation
         std::vector<TempleChoice> choices;
+        bool asking_anyway{};
     };
 
     std::vector<opengold::TempleSite> temples_;
