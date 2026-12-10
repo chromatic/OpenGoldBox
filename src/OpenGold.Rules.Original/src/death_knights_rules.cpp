@@ -172,15 +172,24 @@ std::uint64_t krynn_calendar_day(std::uint64_t minutes) noexcept
     return minutes / 1440 + (minutes % 1440 + 720) / 1440;
 }
 
-void krynn_calendar(rules::CharacterSheet::Original &numbers, std::uint64_t days)
+KrynnMoons krynn_moons(std::uint64_t days) noexcept
 {
     static constexpr std::array<unsigned, 3> periods{9, 2, 7};
-    numbers.krynn_calendar_days = days;
-    for (std::size_t moon = 0; moon < periods.size(); ++moon)
+    KrynnMoons moons;
+    for (std::size_t i = 0; i < periods.size(); ++i)
     {
-        numbers.krynn_moon_phases[moon] = static_cast<int>((2 + (days / periods[moon]) % 4) % 4);
-        numbers.krynn_moon_counters[moon] = static_cast<int>(days % periods[moon]);
+        moons.phases[i] = static_cast<int>((2 + days / periods[i] % 4) % 4);
+        moons.counters[i] = static_cast<int>(days % periods[i]);
     }
+    return moons;
+}
+
+void krynn_calendar(rules::CharacterSheet::Original &numbers, std::uint64_t days)
+{
+    const auto moons = krynn_moons(days);
+    numbers.krynn_calendar_days = days;
+    numbers.krynn_moon_phases = moons.phases;
+    numbers.krynn_moon_counters = moons.counters;
 }
 
 int krynn_moon_allowance(const rules::CharacterSheet::Original &numbers)

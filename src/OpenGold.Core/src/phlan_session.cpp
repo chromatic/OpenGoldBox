@@ -3,6 +3,7 @@
 #include "dark_queen_campaign.h"
 #include "host_services.h"
 #include "opengold/original_spells.h"
+#include "opengold/krynn_calendar.h"
 #include "opengold/original_game.h"
 #include "opengold/original_rules.h"
 #include "opengold/original_combat.h"
@@ -650,6 +651,44 @@ GameClock RolfTourSession::game_clock() const
             static_cast<unsigned>(minute_of_day % 60)};
 }
 
+std::string RolfTourSession::adventure_time() const
+{
+    if (!campaign_ || campaign_->identity().module != "opengold.original" ||
+        is_buck_rogers(game()) || game() == GoldBoxGame::unlimited_adventures)
+    {
+        return {};
+    }
+    const bool native = game() == GoldBoxGame::dark_queen_of_krynn;
+    if (game() != GoldBoxGame::pool_of_radiance &&
+        game() != GoldBoxGame::gateway_to_the_savage_frontier &&
+        (native ? vga_area_map() : machine_.variable(game_cell(ecl_in_3d_area)) == 0))
+    {
+        return {};
+    }
+    const auto clock = game_clock();
+    const auto two_digits = [](unsigned n)
+    {
+        return (n < 10 ? "0" : "") + std::to_string(n);
+    };
+    if (native)
+    {
+        const unsigned hour = clock.hour % 12;
+        return std::to_string(hour == 0 ? 12 : hour) + ":" + two_digits(clock.minute) +
+               (clock.hour < 12 ? " AM" : " PM");
+    }
+    return two_digits(clock.hour) + ":" + two_digits(clock.minute);
+}
+
+std::optional<std::array<int, 3>> RolfTourSession::moon_phases() const
+{
+    if (!campaign_ || !krynn_game(game()))
+    {
+        return std::nullopt;
+    }
+    return original::krynn_moons(original::krynn_calendar_day(campaign_->state().time_minutes))
+        .phases;
+}
+
 EclHostReply RolfTourSession::clock_reply() const
 {
     EclHostReply reply;
@@ -665,25 +704,17 @@ EclHostReply RolfTourSession::clock_reply() const
         {game_cell(ecl_clock_day), static_cast<std::uint16_t>(clock.day)},
         {game_cell(ecl_clock_month), static_cast<std::uint16_t>(clock.month)},
         {game_cell(ecl_clock_year), static_cast<std::uint16_t>(clock.year)}};
-    if (game() == GoldBoxGame::champions_of_krynn || game() == GoldBoxGame::death_knights_of_krynn)
+    if (krynn_game(game()))
     {
-        for (const auto id : campaign_->state().slots)
+        const auto moons =
+            original::krynn_moons(original::krynn_calendar_day(campaign_->state().time_minutes));
+        const unsigned first_phase = game() == GoldBoxGame::dark_queen_of_krynn ? 0x1FA : 0x4CF9;
+        for (unsigned i = 0; i < moons.phases.size(); ++i)
         {
-            if (!id || !campaign_->member(id).character.sheet().original)
-            {
-                continue;
-            }
-            const auto &numbers = *campaign_->member(id).character.sheet().original;
-            for (std::size_t moon = 0; moon < 3; ++moon)
-            {
-                reply.writes.push_back(
-                    {EclAddress{static_cast<std::uint16_t>(0x4CF9 + moon)},
-                     static_cast<std::uint16_t>(numbers.krynn_moon_phases[moon])});
-                reply.writes.push_back(
-                    {EclAddress{static_cast<std::uint16_t>(0x4CFC + moon)},
-                     static_cast<std::uint16_t>(numbers.krynn_moon_counters[moon])});
-            }
-            break;
+            reply.writes.push_back({EclAddress{static_cast<std::uint16_t>(first_phase + i)},
+                                    static_cast<std::uint16_t>(moons.phases[i])});
+            reply.writes.push_back({EclAddress{static_cast<std::uint16_t>(first_phase + 3 + i)},
+                                    static_cast<std::uint16_t>(moons.counters[i])});
         }
     }
     return reply;

@@ -5,6 +5,7 @@
 #include "application_settings.h"
 #include "game_lifecycle.h"
 #include "character_text.h"
+#include "character_sheet_text.h"
 #include "localization.h"
 #include "game_resources.h"
 #include "shop_data_files.h"
@@ -2901,7 +2902,22 @@ void RolfTourView::refresh()
     {
         coordinates += String("   ") + i18n::text(N_("Searching"));
     }
+    if (dax())
+    {
+        const auto time = dax()->adventure_time();
+        if (!time.empty())
+        {
+            coordinates += String("   ") + String::utf8(time.c_str());
+        }
+    }
     required_node<Label>(*this, "%Coordinates").set_text(coordinates);
+    const auto phases = dax() ? dax()->moon_phases() : std::nullopt;
+    auto &moons = required_node<Label>(*this, "%Moons");
+    moons.set_visible(phases.has_value());
+    if (phases)
+    {
+        moons.set_text(String::utf8(presentation::krynn_moons_text(*phases).c_str()));
+    }
     required_node<Label>(*this, "%Speaker")
         .set_text(faulted           ? i18n::text(N_("Unable to continue"))
                   : shopping        ? i18n::text(N_("Shop / select an item"))
