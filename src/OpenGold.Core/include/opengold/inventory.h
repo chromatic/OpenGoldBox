@@ -60,6 +60,8 @@ class Inventory
     void redefine(std::uint64_t id, std::string definition_id);
     // A new count for an item, such as a recharged wand's charges.
     void set_quantity(std::uint64_t id, std::uint32_t quantity);
+    // A linked scroll promoted to an independent item keeps the bundle's row and ID.
+    void replace(std::uint64_t id, NewItem item);
 
   private:
     template <bool Reading> friend struct opengold::SaveCodec;

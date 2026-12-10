@@ -1885,6 +1885,14 @@ void CampaignParty::take_item(MemberId id, const por::Equipment &item, ItemAcqui
     editable();
     const auto game = original::game_of(rules_->identity());
     const bool original_pack = rules_->plays_original_records() && !is_buck_rogers(game);
+    if (!item.bundle_scrolls.empty() &&
+        (item.stored.type != 73 || item.bundle_scrolls.size() != item.stored.stack_size ||
+         std::ranges::any_of(item.bundle_scrolls,
+                             [](const auto &child)
+                             {
+                                 return child.stored.type != 39 && child.stored.type != 40;
+                             })))
+        throw std::runtime_error("Invalid scroll bundle");
     const bool auto_join = original_pack && acquisition == ItemAcquisition::shop_or_loot &&
                            item.stored.stack_size && shop_joins_stacks(game);
     auto &member = edit(id);
@@ -2209,6 +2217,56 @@ std::uint64_t CampaignParty::halve_item(MemberId id, std::uint64_t item)
     }
     const auto entry = found->get();
     const auto half = entry.quantity / 2;
+    if (!source->second.bundle_scrolls.empty())
+    {
+        auto &bundle = source->second;
+        if (bundle.stored.type != 73 || bundle.bundle_scrolls.size() != entry.quantity)
+            throw std::runtime_error("Invalid scroll bundle count");
+        const auto split = [&](std::span<const por::ScrollRecord> children)
+        {
+            por::Equipment result;
+            if (children.size() == 1)
+            {
+                const auto &child = children.front();
+                result.stored = child.stored;
+                result.base = child.base;
+                result.bonuses = por::equipment_bonuses(result.stored, result.base);
+                result.decoded_name = child.decoded_name;
+                result.unidentified_name = child.unidentified_name;
+            }
+            else
+            {
+                result = bundle;
+                result.bundle_scrolls.assign(children.begin(), children.end());
+                result.stored.stack_size = static_cast<std::uint8_t>(children.size());
+                result.stored.weight = result.stored.name_components[1] = result.stored.stack_size;
+                result.stored.value = 0;
+                for (const auto &child : children)
+                    result.stored.value += child.stored.value;
+                result.stored.stored_name =
+                    "Bundle of " + std::to_string(children.size()) + " Scrolls";
+            }
+            result.stored.write_item_fields();
+            return result;
+        };
+        const auto children = std::span<const por::ScrollRecord>(bundle.bundle_scrolls);
+        auto detached = split(children.first(half));
+        auto retained = split(children.subspan(half));
+        detached.stored.readied_raw = detached.stored.raw[52] = 0;
+        const auto row = [&](const por::Equipment &record)
+        {
+            // An individual scroll can hold three spell numbers; none is a charge.
+            return NewItem{item_definition(*rules_, record), record.label(),
+                           std::max<unsigned>(1, record.stored.stack_size), record.stored.type};
+        };
+        inventory.replace(item, row(retained));
+        const auto added = inventory.add_after(item, row(detached));
+        bundle = std::move(retained);
+        holder.item_sources.emplace(added, std::move(detached));
+        holder.character.replace_inventory(std::move(inventory));
+        member = std::move(holder);
+        return added;
+    }
     auto other = source->second;
     other.stored.readied_raw = 0;
     other.stored.raw[52] = 0;
