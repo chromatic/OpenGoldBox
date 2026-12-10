@@ -892,6 +892,8 @@ class CampaignParty
     void editable() const;
     void outside_combat() const;
     void require_rest_ticket(RestTicket ticket) const;
+    void elapse_rest(PartyState &state, std::span<const MemberId> members, std::uint64_t rested,
+                     std::uint64_t remaining) const;
     void short_rest_benefits(PartyState &state, const std::vector<MemberId> &members) const;
     // The spells marked on a member's scrolls to be scribed at its next rest
     // (the original rules' scribing), by the scroll's inventory ID; and those

@@ -3715,6 +3715,76 @@ void time_passes_between_rests()
     check(dead.dead, "The poison kills as the spell runs out on the road");
 }
 
+// Pool's RestoreHitPoints and the kit's fx_heal check the ten-day prevention
+// after the cure dice have rolled, at the instant the healing is attempted.
+void mummy_rot_blocks_ordinary_healing()
+{
+    for (const auto game : {GoldBoxGame::pool_of_radiance, GoldBoxGame::unlimited_adventures,
+                            GoldBoxGame::curse_of_the_azure_bonds})
+    {
+        const bool blocked = game != GoldBoxGame::curse_of_the_azure_bonds;
+        const std::shared_ptr<const rules::CharacterRules> creation =
+            original::character_rules(original::default_aging, game);
+        CampaignParty party(original::rules_module({{}, {}, game}), creation);
+        const auto cleric = member_with(party, creation, "cleric", "Tobin");
+        const auto fighter = member_with(party, creation, "fighter", "Gareth");
+        check(party.rest(), "The cleric rests before preparing a cure");
+        party.choose_spells(cleric, {{}, std::vector<std::string>{"cleric:cure_light_wounds"}});
+        auto initial = party.checkpoint();
+        auto &patient = *std::ranges::find(initial.roster, fighter, &PartyMember::id);
+        auto combatant = *original::Combatant::decode(
+            party.rule_module().character_profile(patient.character.sheet(), {}).data);
+        combatant.effects.push_back({50, 14400, 255, true});
+        patient.vitals.resources = combatant.encode();
+        patient.vitals.hit_points = 1;
+        party.restore(initial);
+        const DesignSave design{"ROT.DSN", {}};
+        const auto bytes =
+            encode_campaign(party, nullptr, "rot", game,
+                            game == GoldBoxGame::unlimited_adventures ? &design : nullptr);
+        party.restore(decode_campaign(bytes, *creation, party.rule_module(), "rot", nullptr).party);
+        check(!blocked || carries(party.member(fighter).character.sheet(),
+                                  party.member(fighter).vitals, 50),
+              "The rot prevention from combat survives reloading");
+        const auto cast = [&]
+        {
+            party.use_camp_action(cleric, fighter, "cast:cleric:cure_light_wounds");
+            check(party.camp_actions(cleric).empty(), "Cure Light Wounds spends its slot");
+        };
+        cast();
+        const auto rolled = party.state().random_state;
+        check((party.member(fighter).vitals.hit_points == 1) == blocked,
+              "Only Pool and the kit block the wound cure for condition 50");
+        party.restore(initial);
+        if (blocked)
+        {
+            auto &vitals = patient.vitals;
+            const auto &sheet = patient.character.sheet();
+            RandomState die{1};
+            party.rule_module().temple_service(vitals, sheet,
+                                               rules::TempleService::cure_light_wounds, die);
+            check(vitals.hit_points == 1, "A paid wound cure also observes the prevention");
+            party.rule_module().temple_service(vitals, sheet, rules::TempleService::cure_disease,
+                                               die);
+            party.restore(initial);
+            cast();
+            check(party.member(fighter).vitals.hit_points > 1 &&
+                      party.state().random_state == rolled,
+                  "Curing disease enables healing with the same dice as a blocked cure");
+            patient.vitals.resources = combatant.encode();
+            patient.vitals.hit_points = 1;
+            party.restore(initial);
+            check(party.rest(std::chrono::minutes{9 * 1440}).has_value() &&
+                      party.member(fighter).vitals.hit_points == 1,
+                  "Rot prevents nine daily heals");
+            party.restore(initial);
+            check(party.rest(std::chrono::minutes{11 * 1440}).has_value() &&
+                      party.member(fighter).vitals.hit_points == std::min(3, sheet.hit_points),
+                  "The tenth and eleventh daily heals take effect when one rest spans expiry");
+        }
+    }
+}
+
 // Unlimited Adventures' rot as the clock passes (effects.c, fx_rotting):
 // each month takes 2 Charisma, never below 3, which the clock's change takes
 // off the sheet, and the last month leaves the member dead; a cure takes the
@@ -4864,6 +4934,7 @@ int main()
         items_are_readied_mid_fight();
         a_black_pudding_eats_armor();
         time_passes_between_rests();
+        mummy_rot_blocks_ordinary_healing();
         the_kits_rot_takes_charisma_month_by_month();
         curse_clerics_heal_and_raise_in_camp();
         secret_clerics_heal_in_camp();
