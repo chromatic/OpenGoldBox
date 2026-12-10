@@ -6738,10 +6738,68 @@ void curse_conditions_take_hold()
     hidden.effects.push_back({269, 0, 0, false});
     auto animals = arrange({{"Wolf", rules::Side::party, {2, 3}, wolf},
                             {"Ranger", rules::Side::opposition, {3, 3}, hidden}},
-                           237);
+                           237, {}, 100, GoldBoxGame::curse_of_the_azure_bonds);
     until_turn_of(*animals.session, "Wolf");
     check(!offered(*animals.session, "melee", "Ranger"),
           "An animal cannot single out one invisible to animals");
+}
+
+// Each DOS handler independently chooses whose creature flags and sight to check.
+void animal_invisibility_observes_native_targeting()
+{
+    using enum GoldBoxGame;
+    const auto strike = [](GoldBoxGame game, int attacker_type, unsigned subject_flags,
+                           bool attacker_sees, bool subject_sees, bool ward, unsigned seed)
+    {
+        auto attacker = creature(100);
+        attacker.creature_type = attacker_type;
+        attacker.thac0 = 14;
+        if (attacker_sees)
+            attacker.effects.push_back({24, 20, 1, false});
+        auto record = kobold_record();
+        record.game = game;
+        record.creature_type_flags = subject_flags;
+        auto defender = original::combatant_from_record(record);
+        if (ward)
+            defender.effects.push_back({269, 20, 1, false});
+        if (subject_sees)
+            defender.effects.push_back({24, 20, 1, false});
+        auto fight = arrange({{"Attacker", rules::Side::party, {2, 3}, attacker},
+                              {"Target", rules::Side::opposition, {3, 3}, defender}},
+                             seed, {}, 100, game);
+        until_turn_of(*fight.session, "Attacker");
+        const auto swing = offered(*fight.session, "melee", "Target");
+        if (!swing)
+            return -1;
+        fight.session->submit(*swing);
+        return logged(*fight.session, "{attacker} hits {name} for {damage}.", "Attacker") ? 1 : 0;
+    };
+    for (const auto game : {curse_of_the_azure_bonds, gateway_to_the_savage_frontier})
+    {
+        check(strike(game, 19, 0, false, false, true, 237) == -1 &&
+                  strike(game, 19, 0, true, false, true, 237) >= 0 &&
+                  strike(game, 2, 1, false, false, true, 237) >= 0,
+              "The early animal test uses the attacker's type and sight");
+    }
+    check(strike(secret_of_the_silver_blades, 2, 4, true, false, true, 237) == -1 &&
+              strike(secret_of_the_silver_blades, 19, 0, false, false, true, 237) >= 0 &&
+              strike(secret_of_the_silver_blades, 2, 4, false, true, true, 237) >= 0,
+          "Secret checks the protected subject's flags and sight when choosing a target");
+    for (const auto game : {pools_of_darkness, treasures_of_the_savage_frontier,
+                            dark_queen_of_krynn, unlimited_adventures})
+    {
+        bool a_blow_missed = false;
+        for (unsigned seed = 1; seed <= 32; ++seed)
+        {
+            const int plain = strike(game, 2, 0x40, false, false, false, seed);
+            const int warded = strike(game, 2, 0x40, false, false, true, seed);
+            check(warded >= 0 && warded <= plain &&
+                      strike(game, 2, 0x40, false, true, true, seed) == plain,
+                  "The ward changes the attack roll only, unless its subject sees invisible");
+            a_blow_missed |= plain > warded;
+        }
+        check(a_blow_missed, "The native roll penalty turns hits into misses");
+    }
 }
 
 constexpr auto secret_game = GoldBoxGame::secret_of_the_silver_blades;
@@ -6839,7 +6897,7 @@ void secret_records_fight()
           "A hell hound breathes fire and Dispel Evil sends it away");
     check(has(creature_at(33), 458) && has(creature_at(33), 127) && has(creature_at(33), 464),
           "A medusa's gaze stones, a mirror turns it back, and her bite poisons");
-    check(creature_at(50).race == 7 && creature_at(43).traits == original::trait::snake,
+    check(creature_at(50).race == 7 && creature_at(43).traits == (original::trait::snake | original::trait::animal_invisibility_mask),
           "Sieglinda is human, and a giant snake a snake");
 
     const auto module = original::rules_module(std::move(content));
@@ -11549,6 +11607,7 @@ int main()
         curse_touches_and_engulfs();
         curse_monsters_breathe();
         curse_conditions_take_hold();
+        animal_invisibility_observes_native_targeting();
         a_cloud_sickens();
         cloudkill_poisons();
         secret_ai_shuns_clouds();

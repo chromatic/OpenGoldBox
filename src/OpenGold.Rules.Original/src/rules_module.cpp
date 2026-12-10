@@ -3842,7 +3842,8 @@ bool listed(std::span<const int> numbers, int number)
 bool effect_spell(int number, GoldBoxGame game)
 {
     const auto *known = spell(number, game);
-    return known && listed(camp_effect_spells, number) && casts_effect_in_camp(*known, game);
+    return known && (number != 180 || game != GoldBoxGame::pool_of_radiance) &&
+           listed(camp_effect_spells, number) && casts_effect_in_camp(*known, game);
 }
 
 // Whether a camp action casts the spell on one member (the party's spells
@@ -4130,7 +4131,7 @@ std::vector<CampAction> OriginalModule::camp_actions(const CharacterSheet &sheet
     for (const int number : camp_effect_spells)
     {
         const auto *known = spell(number, game);
-        if (std::ranges::find(left, number) != left.end() && casts_effect_in_camp(*known, game))
+        if (std::ranges::find(left, number) != left.end() && effect_spell(number, game))
         {
             actions.push_back({std::string(cast_prefix) + spell_id(number),
                                {"Cast {spell}", {{"spell", std::string(known->name), true}}},

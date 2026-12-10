@@ -339,6 +339,8 @@ inline constexpr int beheading_proof = 128;
 // Proof against poison: Pools of Darkness's AI steps into a cloud unafraid
 // (its immunity bit 10h).
 inline constexpr int poison_proof = 256;
+// Native creature-type byte bits 0, 2 or 6, used by the later animal-invisibility handlers.
+inline constexpr int animal_invisibility_mask = 0x10000;
 // Gateway to the Savage Frontier's ghoul and stone golem, by their records'
 // names, which its two options change (Content::ghouls_spare_elves and
 // Content::stone_golem_needs_plus_two): the ghoul's paralyzing hit is its
