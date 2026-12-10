@@ -134,9 +134,20 @@ void RolfTourSession::enable_party_commands()
     }
 }
 
+void RolfTourSession::bind_campaign_party(std::shared_ptr<opengold::CampaignParty> party)
+{
+    const bool previous_pool_rules = uses_original_pool_rules();
+    campaign_ = std::move(party);
+    if (previous_pool_rules != uses_original_pool_rules() && !shops().empty())
+    {
+        shop_service_.shops(town_.get(), shops(), shop_service_.configured_stock(),
+                            uses_original_pool_rules());
+    }
+}
+
 void RolfTourSession::campaign_party(std::shared_ptr<opengold::CampaignParty> party)
 {
-    campaign_ = std::move(party);
+    bind_campaign_party(std::move(party));
     restart();
     // A Champions save's bank, brought with its characters, is the new
     // game's vault's steel.
@@ -148,7 +159,7 @@ void RolfTourSession::campaign_party(std::shared_ptr<opengold::CampaignParty> pa
 
 void RolfTourSession::attach_restored_party(std::shared_ptr<opengold::CampaignParty> party)
 {
-    campaign_ = std::move(party);
+    bind_campaign_party(std::move(party));
     if (campaign_)
     {
         enable_party_commands();
@@ -3412,11 +3423,12 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         {
             throw EclError("Unsupported town treasure list");
         }
+        // The town script can supply the shop directly from ITEM3.DAX.
         std::ranges::copy_if(found->second, std::back_inserter(shop_service_.shop_stock()),
-                             [game = game()](const auto &item)
+                             [this](const auto &item)
                              {
-                                 return game == GoldBoxGame::dark_queen_of_krynn ||
-                                        !opengold::original_item::is_ammunition(game,
+                                 return keeps_native_ammunition() ||
+                                        !opengold::original_item::is_ammunition(game(),
                                                                                 item.stored.type);
                              });
         break;

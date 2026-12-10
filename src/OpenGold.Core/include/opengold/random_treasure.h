@@ -19,7 +19,7 @@ using DieRoller = std::function<unsigned(unsigned sides)>;
 // 63-byte item with an empty stored name.
 [[nodiscard]] std::vector<ItemRecord>
 random_treasure_items(unsigned count, const DieRoller &roll,
-                      GoldBoxGame game = GoldBoxGame::pool_of_radiance);
+                      GoldBoxGame game = GoldBoxGame::pool_of_radiance, bool include_ammunition = false);
 
 // The same treasure as the party finds it: each item with its type's template
 // (none when `templates` is empty) and, in a game that renumbers its item
@@ -27,6 +27,6 @@ random_treasure_items(unsigned count, const DieRoller &roll,
 [[nodiscard]] std::vector<Equipment> random_treasure(GoldBoxGame game, unsigned count,
                                                      const DieRoller &roll,
                                                      std::span<const ItemTemplate> templates,
-                                                     std::span<const std::string> words);
+                                                     std::span<const std::string> words, bool include_ammunition = false);
 } // namespace opengold::por
 #endif
