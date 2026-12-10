@@ -6314,6 +6314,65 @@ void a_monster_casts()
           "The shaman's missiles strike the fighter");
 }
 
+// The original early-game AI samples a prepared spell three times at each decreasing
+// minimum. Exercise the comparison at the first enemy turn, then replay from that exact turn.
+bool first_enemy_spell(GoldBoxGame game, std::uint64_t seed, std::vector<int> spells,
+                       const std::function<void(original::Combatant &)> &adjust = {})
+{
+    auto shaman = caster(original::ClassSlot::magic_user, 5, spells);
+    shaman.morale = 0x80 + 50;
+    shaman.hit_points = 2; // Cure Light Wounds has a qualifying wounded patient.
+    if (adjust)
+        adjust(shaman);
+    auto battle = arrange({{"Fighter", rules::Side::party, {0, 3}, creature(60)},
+                           {"Shaman", rules::Side::opposition, {5, 3}, shaman}},
+                          seed, {}, 100, game);
+    auto &session = *battle.session;
+    until_turn_of(session, "Shaman");
+    const auto replay = battle.module->restore(session.save());
+    const auto quick = order(session, "quick");
+    check(session.submit(quick) && replay->submit(quick) && session.save() == replay->save(),
+          "A reloaded enemy turn makes the same spell decision and consumes the same dice");
+    return logged(session, "{name} casts {spell}.") ||
+           logged(session, "{name} begins casting {spell}.");
+}
+
+void early_spell_priorities()
+{
+    using G = GoldBoxGame;
+    // FNV-1a of the priority column in the native tables, in ID order.
+    for (const auto [game, count, expected] :
+         {std::tuple{G::curse_of_the_azure_bonds, 100, 0x3eac3e0eU},
+          {G::gateway_to_the_savage_frontier, 100, 0x3eac3e0eU},
+          {G::secret_of_the_silver_blades, 117, 0xb44302f8U},
+          {G::champions_of_krynn, 107, 0xb0362559U}})
+    {
+        std::uint32_t digest = 2166136261U;
+        for (int native = 1; native <= count; ++native)
+        {
+            const auto *row = original::spell(original::canonical_spell(native, game), game);
+            check(row != nullptr, "Every native spell ID in its priority table resolves");
+            digest = (digest ^ static_cast<unsigned>(row->ai_priority)) * 16777619U;
+        }
+        check(digest == expected,
+              "Every original spell priority including zeroes and deity gifts matches DOS");
+    }
+    for (const auto game : {G::curse_of_the_azure_bonds, G::gateway_to_the_savage_frontier})
+    {
+        check(!first_enemy_spell(game, 1, {21}) && first_enemy_spell(game, 2, {21}),
+              "Sleep reaches the early chooser's minimum on the second seed only");
+    }
+    check(first_enemy_spell(G::pool_of_radiance, 1, {21}),
+          "Pool still considers Sleep at the first seed's higher minimum");
+    for (const auto [game, seed] :
+         {std::pair{G::secret_of_the_silver_blades, 4}, {G::champions_of_krynn, 6}})
+    {
+        check(!first_enemy_spell(game, seed, {3}) && first_enemy_spell(game, seed, {25}) &&
+                  first_enemy_spell(game, seed, {3, 25}),
+              "A zero-weight cure cannot be selected; the legal Silence can follow it");
+    }
+}
+
 // The 256-color engine's computer (Treasures' and Pools of Darkness's) casts
 // its spell of highest AI weight that has a target: Lightning Bolt (7) before
 // Charm Person and Magic Missile (5), which it memorized first (their
@@ -12460,6 +12519,7 @@ int main()
         scrolls_are_read();
         the_ai_fights_to_the_end();
         a_lone_mage_stays();
+        early_spell_priorities();
         a_monster_casts();
         a_fireball_outlook_weighs_each_save();
         cone_and_bolt_outlooks_reach_friends();
