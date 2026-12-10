@@ -184,7 +184,7 @@ bool acquire_combat_target(const rules::Battlefield &board, std::span<const Figh
     const bool dark_queen = game == GoldBoxGame::dark_queen_of_krynn;
     if (const auto locked = std::ranges::find(fighters, f.lock, &Fighter::id);
         locked != fighters.end() && !force_new && locked->side != f.side && locked->able() &&
-        can_target(f, *locked))
+        can_target(f, *locked, game))
     {
         return true;
     }
@@ -214,7 +214,7 @@ bool acquire_combat_target(const rules::Battlefield &board, std::span<const Figh
             {
                 continue;
             }
-            if (can_target(f, *std::ranges::find(fighters, pick, &Fighter::id)) ||
+            if (can_target(f, *std::ranges::find(fighters, pick, &Fighter::id), game) ||
                 (through_walls && relaxed))
             {
                 f.lock = pick;
