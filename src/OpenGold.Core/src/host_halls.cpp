@@ -241,6 +241,19 @@ bool HallService::choose_at_hall(TownServiceHost &host, std::size_t choice)
                           {{"name", name}, {"experience", amount(offer.experience)}}}});
         return true;
     }
+    case HallChoice::Kind::petition:
+    {
+        const auto options = host.campaign()->hall_lessons(picked.member, visit.class_mask).options;
+        const auto grant = std::ranges::find(options, picked.grant, &opengold::rules::CreationChoice::id);
+        if (grant == options.end())
+        {
+            show_hall(host, {});
+            return true;
+        }
+        visit.choices = {{HallChoice::Kind::lesson, picked.member, grant->id}, {HallChoice::Kind::back}};
+        host.show_host_menu({{grant->description, {{"name", name}}}}, {{"Change", {}}, {"Exit", {}}});
+        return true;
+    }
     case HallChoice::Kind::lesson:
     {
         if (host.campaign()->rule_module().trains_at_halls())
@@ -357,7 +370,9 @@ void HallService::show_original_hall(TownServiceHost &host, std::vector<Message>
                     add({"{name}: {lesson}",
                          {{"name", host.campaign()->member(id).character.sheet().name},
                           {"lesson", lesson.label, true}}},
-                        {HallChoice::Kind::lesson, id, lesson.id});
+                        {host.game() == GoldBoxGame::death_knights_of_krynn ? HallChoice::Kind::petition
+                                                                           : HallChoice::Kind::lesson,
+                         id, lesson.id});
                 }
             }
         }

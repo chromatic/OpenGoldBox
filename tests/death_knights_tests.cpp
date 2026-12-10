@@ -914,6 +914,89 @@ void a_saved_fight_advances_the_native_campaign_calendar()
     party->end_combat();
 }
 
+void death_knights_petitions_offer_change_after_native_advice()
+{
+    using namespace opengold;
+    using namespace original;
+    const std::shared_ptr<const rules::CharacterRules> creation = character_rules(Aging::original, game);
+    Content content;
+    content.game = game;
+    auto party = std::make_shared<CampaignParty>(rules_module(content), creation);
+    CharacterCreator creator(creation, 641);
+    creator.select(rules::CreationField::race, "krynn_human");
+    creator.select(rules::CreationField::character_class, "knight");
+    creator.name("Knight");
+    test::walk_original_creation(creator);
+    const auto id = party->add_pc(creator.create_character());
+    auto before = party->checkpoint();
+    before.roster.front().experience = 0;
+    party->restore(before);
+    const auto &module = party->rule_module();
+    const auto mask = std::array<std::string, 1>{"fighter"};
+    for (const int order : {1, 2})
+    {
+        for (const int cause : {0, 1, 2, 3})
+        {
+            auto hero = party->member(id).character.sheet();
+            hero.original->knight_order = order;
+            hero.original->class_levels[7] = cause == 0 ? 2 : 6;
+            hero.original->experience = cause == 1 ? 0 : 100000;
+            for (const auto stat : rules::all_abilities)
+                hero.base[stat] = 18;
+            if (cause == 2)
+                hero.base[rules::Ability::wisdom] = 8;
+            const auto grants = module.hall_training_options(hero, mask).options;
+            check(grants.size() == 1 &&
+                      grants[0].description.find(cause <= 1 ? "too inexperienced" : cause == 2 ? "does not qualify" : "may become") != std::string::npos,
+                  "Each native objection is advice and permits Change for Crown and Sword");
+            module.train_at_hall(hero, grants[0].id);
+            check(hero.original->knight_order == order + 1, "Change applies the next order despite the warning");
+        }
+    }
+    auto excluded = party->member(id).character.sheet();
+    check(module.hall_training_options(excluded, {}).options.empty(), "A zero mask offers no petition");
+    excluded.original->knight_order = 3;
+    check(module.hall_training_options(excluded, mask).options.empty(), "Rose is already the highest order");
+    excluded.original->knight_order = 1;
+    excluded.original->class_levels[7] = 0;
+    check(module.hall_training_options(excluded, mask).options.empty(), "A nonknight has no petition");
+
+    // A nonzero mask admits Petition even in a hall that only trains fighters.
+    const auto cell = por::game_address(por::ecl_training_class_mask, game).location;
+    std::vector<std::uint8_t> bytes(por::ecl_memory(game).record_header_size);
+    for (unsigned entry = 0; entry < 5; ++entry)
+        bytes.insert(bytes.end(), {1, 1, 0x14, 0x80});
+    bytes.insert(bytes.end(), {9, 0, 4, 1, static_cast<std::uint8_t>(cell), static_cast<std::uint8_t>(cell >> 8), 56, 0, 0, 0});
+    auto program = std::make_shared<const por::EclProgram>(por::EclProgram::decode(bytes, "Petition", game));
+    auto resources = std::make_shared<por::PhlanResources>();
+    resources->opening_script = 1;
+    por::RolfTourSession hall({}, program, {}, 0x8014, {}, resources);
+    hall.campaign_party(party);
+    hall.advance(1);
+    const auto choose = [&](std::string_view label)
+    {
+        const auto state = hall.snapshot();
+        const auto row = std::ranges::find(state.choices, label);
+        check(row != state.choices.end() && hall.choose(state.continue_ticket, row - state.choices.begin()),
+              "The native petition menu offers " + std::string(label));
+    };
+    const auto original = encode_campaign(*party, nullptr, "petition", game);
+    choose("Knight: Petition for the Order of the Sword");
+    check(hall.snapshot().dialogue.find("too inexperienced") != std::string::npos, "The hall explains the printed experience requirement");
+    choose("Exit");
+    check(encode_campaign(*party, nullptr, "petition", game) == original, "Exit changes no HP, level or order");
+    choose("Knight: Petition for the Order of the Sword");
+    choose("Change");
+    const auto &trained = party->member(id).character.sheet();
+    check(trained.original->knight_order == 2 && trained.original->class_levels[7] ==
+              before.roster.front().character.sheet().original->class_levels[7] - 1 &&
+              trained.hit_points < before.roster.front().character.sheet().hit_points, "Change deducts the unaffordable level and its HP");
+    const auto saved = encode_campaign(*party, nullptr, "petition", game);
+    auto restored = decode_campaign(saved, *creation, module, "petition", nullptr);
+    party->restore(std::move(restored.party));
+    check(encode_campaign(*party, nullptr, "petition", game) == saved, "A below-threshold order change replays through an ordinary save");
+}
+
 void knight_petitions_use_death_knights_high_level_progression()
 {
     using namespace opengold;
@@ -1378,6 +1461,7 @@ int main()
         moon_allowances_follow_the_native_calendar();
         native_monster_effects_and_casting_survive_combat();
         a_saved_fight_advances_the_native_campaign_calendar();
+        death_knights_petitions_offer_change_after_native_advice();
         knight_petitions_use_death_knights_high_level_progression();
         actual_champions_winners_keep_their_earned_state();
         gargaths_bank_opens_the_original_vault();

@@ -1556,30 +1556,49 @@ OriginalModule::hall_training_options(const CharacterSheet &sheet,
                                       std::span<const std::string> classes) const
 {
     TrainingChoiceGroup options;
-    if (!krynn_game(game_of(sheet.identity)) || !sheet.original ||
-        std::ranges::find(classes, "knight") == classes.end())
+    const auto game = game_of(sheet.identity);
+    const bool death_knights = game == GoldBoxGame::death_knights_of_krynn;
+    // Death Knights enables Petition whenever the hall's training mask is nonzero.
+    if (!krynn_game(game) || !sheet.original || classes.empty() ||
+        (!death_knights && std::ranges::find(classes, "knight") == classes.end()))
     {
         return options;
     }
     const auto &numbers = *sheet.original;
     const auto order = numbers.knight_order;
     const auto level = level_in(numbers.class_levels, ClassSlot::monk);
-    if ((order != 1 && order != 2) || level < (order == 1 ? 3 : 4) ||
-        numbers.experience < (order == 1 ? 12000 : 27000))
+    if ((order != 1 && order != 2) || level <= 0)
     {
         return options;
     }
     static constexpr std::array<std::array<int, 6>, 2> requirements{
         {{12, 9, 13, 9, 10, 3}, {15, 10, 13, 12, 15, 3}}};
-    static constexpr std::array abilities{Ability::strength,     Ability::intelligence,
-                                          Ability::wisdom,       Ability::dexterity,
-                                          Ability::constitution, Ability::charisma};
-    for (std::size_t at = 0; at < abilities.size(); ++at)
+    static constexpr std::array abilities{Ability::strength, Ability::intelligence, Ability::wisdom,
+                                         Ability::dexterity, Ability::constitution, Ability::charisma};
+    std::string advice;
+    if (level < (order == 1 ? 3 : 4) || numbers.experience < (order == 1 ? 12000 : 27000))
     {
-        if (sheet.base[abilities[at]] < requirements[static_cast<std::size_t>(order - 1)][at])
+        advice = "{name} is too inexperienced.";
+    }
+    else
+    {
+        for (std::size_t at = 0; at < abilities.size(); ++at)
         {
-            return options;
+            if (sheet.base[abilities[at]] < requirements[static_cast<std::size_t>(order - 1)][at])
+            {
+                advice = "{name} does not qualify.";
+                break;
+            }
         }
+    }
+    if (!advice.empty() && !death_knights)
+    {
+        return options;
+    }
+    if (death_knights && advice.empty())
+    {
+        advice = order == 1 ? "{name} may become a Knight of the Sword."
+                            : "{name} may become a Knight of the Rose.";
     }
     options.id = "knight_order";
     options.label = "Knightly order";
@@ -1587,7 +1606,7 @@ OriginalModule::hall_training_options(const CharacterSheet &sheet,
     options.options.push_back(
         {"boon:knight:" + std::to_string(order + 1) + ":" + std::to_string(numbers.experience),
          order == 1 ? "Petition for the Order of the Sword" : "Petition for the Order of the Rose",
-         {}});
+         std::move(advice)});
     return options;
 }
 

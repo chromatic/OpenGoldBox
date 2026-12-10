@@ -59,6 +59,7 @@ class HallService
         {
             session,
             lessons,
+            petition,
             lesson,
             back,
             leave,
