@@ -5758,6 +5758,79 @@ void original_inventory_scrolls_use_each_games_table()
     }
 }
 
+void combat_reads_linked_scrolls(CampaignParty &party, MemberId reader, std::uint64_t bundle)
+{
+    const auto before = party.checkpoint();
+    rules::Encounter encounter;
+    encounter.battlefield = {8, 5, std::vector<rules::Terrain>(40, rules::Terrain::open)};
+    encounter.participants = party.participants();
+    original::Combatant numbers;
+    numbers.hit_points = numbers.max_hit_points = 75;
+    rules::Participant foe;
+    foe.id = 1000;
+    foe.definition = "monster";
+    foe.name = "Ogre";
+    foe.side = rules::Side::opposition;
+    foe.cell = {6, 3};
+    foe.character_profile = numbers.encode();
+    encounter.participants.push_back(foe);
+    party.begin_combat();
+    auto fight = party.rule_module().create(encounter, 7);
+    for (unsigned count = 1; count <= 2; ++count)
+    {
+        bool selected = false;
+        for (int turn = 0; turn < 100 && !selected; ++turn)
+        {
+            const auto offered = fight->legal_commands();
+            const auto use = std::ranges::find_if(offered,
+                                                  [&](const auto &c)
+                                                  {
+                                                      return c.actor == reader && c.verb == "use" &&
+                                                             c.item % 256 == 3;
+                                                  });
+            if (use != offered.end())
+            {
+                check(fight->submit(*use), "Read the bundled Cure Light Wounds in combat");
+                selected = true;
+            }
+            else
+            {
+                const auto end = std::ranges::find(offered, "end", &rules::Command::verb);
+                check(end != offered.end() && fight->submit(*end), "Advance to the readied bundle");
+            }
+        }
+        check(selected, "A readied bundle offers its child spells in combat");
+        const auto saved = fight->save();
+        check(saved.find("OGORIGINALCOMBAT 40") < 8,
+              "Aiming with a linked bundle uses the migrated checkpoint");
+        fight = party.rule_module().restore(saved);
+        const auto offered = fight->legal_commands();
+        const auto aim = std::ranges::find_if(offered,
+                                              [&](const auto &c)
+                                              {
+                                                  return c.verb == "aim" && c.target == reader;
+                                              });
+        check(aim != offered.end() && fight->submit(*aim), "The restored spell aims at its reader");
+        const auto used = fight->save();
+        fight = party.rule_module().restore(used);
+        const auto snapshot = fight->snapshot();
+        party.apply_combat(snapshot);
+        party.apply_combat(snapshot);
+        const auto &source = party.member(reader).item_sources.at(bundle);
+        if (count == 1)
+            check(source.bundle_scrolls.size() == 2 &&
+                      source.bundle_scrolls[0].stored.effect_codes[1] == 0 &&
+                      source.bundle_scrolls[0].stored.effect_codes[0] != 0,
+                  "Repeated synchronization spends the last matching slot exactly once");
+        else
+            check(source.stored.type == 40 && source.bundle_scrolls.empty() &&
+                      source.stored.effect_codes[0] != 0 && source.stored.effect_codes[1] != 0,
+                  "The next cast promotes the untouched scroll during combat");
+    }
+    party.end_combat();
+    party.restore(before);
+}
+
 void original_linked_scrolls_spend_in_native_order()
 {
     for (const auto game : {GoldBoxGame::secret_of_the_silver_blades,
@@ -5817,6 +5890,7 @@ void original_linked_scrolls_spend_in_native_order()
         }
         check(party.scroll_actions(reader, id).empty(), "A packed bundle cannot be read");
         party.equip(reader, id, rules::EquipmentOperation::equip);
+        combat_reads_linked_scrolls(party, reader, id);
         const auto options = party.scroll_actions(reader, id);
         const std::string chosen = "1/0:cast:cleric:cure_light_wounds";
         check(options.size() == 4 && options[2].id == chosen,
