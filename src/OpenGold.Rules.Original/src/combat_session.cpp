@@ -8136,7 +8136,7 @@ std::optional<rules::Command> Session::own_ai_command(bool magic) const
     }
 
     // Only a party member's turn may be played with its spells.
-    if (magic && (frenzied(*actor) || actor->numbers.morale >= non_player))
+    if (magic && (forced_quick(*actor) || actor->numbers.morale >= non_player))
     {
         return std::nullopt;
     }
