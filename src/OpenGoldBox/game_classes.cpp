@@ -7,6 +7,7 @@
 #include "earlier_game_dialog.h"
 #include "modify_character_dialog.h"
 #include "portrait_dialog.h"
+#include "cheat_dialog.h"
 #include "town_sheet_dialog.h"
 #include "equipment_choice_dialog.h"
 #include "level_up_dialog.h"
@@ -33,6 +34,7 @@ void register_game_classes()
     godot::ClassDB::register_class<EarlierGameDialog>();
     godot::ClassDB::register_class<ModifyCharacterDialog>();
     godot::ClassDB::register_class<TownSheetDialog>();
+    godot::ClassDB::register_class<CheatDialog>();
     godot::ClassDB::register_class<PortraitDialog>();
     godot::ClassDB::register_class<SaveSlots>();
     godot::ClassDB::register_class<EngineErrors>();
