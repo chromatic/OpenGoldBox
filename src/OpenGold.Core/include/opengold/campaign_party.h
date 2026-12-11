@@ -336,6 +336,16 @@ class CampaignParty
     // keeps its race, gender, class and alignment.
     void modify(MemberId id, rules::CharacterDraft draft);
 
+    // Cheats (the cheat dialog, OPENGOLD_CHEATS=1): the member's experience
+    // set to `experience`, up or down. Its level changes only through the
+    // normal level-up, which the new experience may allow.
+    void set_experience(MemberId id, unsigned experience);
+    // Cheats: the member's rolled ability scores set to `base`, each from 3 to
+    // 18, before the background bonus and the level-ups already taken, which
+    // stay. Only for rules whose creation assigns totals (the SRD's). Throws,
+    // changing nothing, for a score out of range or a result above 20.
+    void set_base_scores(MemberId id, rules::AbilityArray<int> base);
+
     // Developer tools only (dev_tools/party_tester): player characters may
     // also take the two NPC positions, so up to eight of them fight. A game
     // party never allows it, and no save holds such a party.

@@ -51,6 +51,7 @@ Both work in every window. Neither passes a title.
 | Escape | First closes what is open on top: the inventory or the spell list while exploring, or, in a fight, the area or creatures being aimed at. With nothing open it brings up the in-game menu, on the party screen, while exploring and in a fight: Return to game, Save game, Load game, Quick save (F5), Quick load (F9), Options, Exit to main menu (the party screen) and Exit to desktop. The game waits while it is open. Escape again closes it; over Options, Escape goes back to the menu. The Menu button at the top of the exploring screen opens it too. |
 | F5 | Quick save: save the game to its quick save at once, replacing the last one. Also on the party screen; only where Save game is allowed; elsewhere, in a fight too, the screen says the game cannot be saved now. |
 | F9 | Quick load: load the game's quick save, after asking. Also on the party screen; only where Load game is allowed; elsewhere, in a fight too, the screen says the game cannot be loaded now. |
+| F12 | Cheats: opens the cheat dialog, only when the game was started with `OPENGOLD_CHEATS=1` and only where Save game is allowed. See [CONFIGURATION.md](CONFIGURATION.md#cheats). |
 | C | Camp: rest, and use Cast / Use. |
 | M | Cast menu: cast a spell or use a feature outside combat (the original's Magic menu). |
 | Enter | The bottom-right button: Continue, Choose, Submit, Buy or Leave temple. |

@@ -902,6 +902,49 @@ void CampaignParty::modify(MemberId id, rules::CharacterDraft draft)
     m.character = std::move(changed);
 }
 
+void CampaignParty::set_experience(MemberId id, unsigned experience)
+{
+    editable();
+    edit(id).experience = experience;
+}
+
+namespace
+{
+// A 4d6 roll, one die dropped, that totals `total` (3 to 18): the three kept
+// dice share it as evenly as they can and the dropped die is a 1, the least.
+rules::AbilityRoll roll_totalling(int total)
+{
+    if (total < 3 || total > 18)
+    {
+        throw std::invalid_argument("A base score is from 3 to 18");
+    }
+    rules::AbilityRoll roll;
+    roll.dice = {total / 3, (total + 1) / 3, (total + 2) / 3, 1};
+    roll.discarded = 3;
+    return roll;
+}
+} // namespace
+
+void CampaignParty::set_base_scores(MemberId id, rules::AbilityArray<int> base)
+{
+    editable();
+    auto &m = edit(id);
+    auto draft = m.character.creation_data();
+    if (character_rules()->ability_generation() != rules::AbilityGeneration::assigned_totals)
+    {
+        throw std::logic_error("These rules roll each ability in place");
+    }
+    // Each ability keeps its own roll, whatever roll it was assigned.
+    for (const auto ability : rules::all_abilities)
+    {
+        draft.rolls[draft.assignment[ability]] = roll_totalling(base[ability]);
+    }
+    m.character = m.character.recreated(*character_rules(), *rules_, std::move(draft));
+    // As Modify Character does: a new Constitution changes the Hit Points, and
+    // the member starts from the full amount.
+    m.vitals.hit_points = m.character.sheet().hit_points;
+}
+
 MemberId CampaignParty::recruit(std::string source, Character converted, unsigned morale,
                                 std::optional<RecordedStanding> standing)
 {

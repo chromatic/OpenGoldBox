@@ -1,6 +1,7 @@
 // The creation scene's in-game menu: Escape that nothing else used opens it
 // over the party screen, the exploration screen or a fight.
 #include "character_creation_view.h"
+#include "cheat_dialog.h"
 #include "game_rules.h"
 #include "application_settings.h"
 #include "combat_view.h"
@@ -12,6 +13,7 @@
 #include "rolf_tour_view.h"
 #include "town_sheet_dialog.h"
 #include <godot_cpp/classes/input_event_key.hpp>
+#include <godot_cpp/classes/os.hpp>
 #include <godot_cpp/classes/viewport.hpp>
 #include <godot_cpp/classes/window.hpp>
 
@@ -28,6 +30,10 @@ Node *CharacterCreationView::made_dialog(const String &name)
     if (name == String("LevelUp"))
     {
         return &level_up_dialog();
+    }
+    if (name == String("Cheats"))
+    {
+        return &cheat_dialog();
     }
     if (name == String("FolderQuestions"))
     {
@@ -67,6 +73,62 @@ GameMenuView &CharacterCreationView::game_menu()
     return *static_cast<GameMenuView *>(presentation::attach_child(*this, std::move(owned)));
 }
 
+bool CharacterCreationView::cheats_enabled()
+{
+    return OS::get_singleton()->get_environment("OPENGOLD_CHEATS").strip_edges() == String("1");
+}
+
+CheatDialog &CharacterCreationView::cheat_dialog()
+{
+    if (auto *made = Object::cast_to<CheatDialog>(get_node_or_null("Cheats")))
+    {
+        return *made;
+    }
+    auto *dialog = memnew(CheatDialog);
+    dialog->set_name("Cheats");
+    dialog->connect_host(
+        [this]() -> CampaignParty &
+        {
+            return *campaign_;
+        },
+        [this]
+        {
+            cheats_applied();
+        },
+        [this](const std::exception &failure)
+        {
+            report_failure(failure);
+        });
+    add_child(dialog);
+    return *dialog;
+}
+
+void CharacterCreationView::open_cheats()
+{
+    if (may_save())
+    {
+        cheat_dialog().open(game_rules_of(*campaign_).set == GameRules::Set::srd);
+    }
+}
+
+// The party's change reaches every screen the way a new art folder does: the
+// game is built again from its own encoding.
+void CharacterCreationView::cheats_applied()
+{
+    auto *town = Object::cast_to<RolfTourView>(get_node_or_null("CampaignTown"));
+    const bool exploring = town && town->is_visible();
+    reload_in_memory();
+    error_ = String();
+    if (exploring)
+    {
+        party_action(PartyAction::explore);
+    }
+    else
+    {
+        show_leader_change();
+    }
+}
+
 void CharacterCreationView::_unhandled_input(const Ref<InputEvent> &event)
 {
     presentation::run_guarded(*this,
@@ -86,7 +148,9 @@ void CharacterCreationView::respond_to_unhandled_key(const Ref<InputEvent> &even
         return;
     }
     const auto keycode = key->get_keycode();
-    if (keycode != Key::KEY_ESCAPE && keycode != Key::KEY_F5 && keycode != Key::KEY_F9)
+    const bool cheat_key = keycode == Key::KEY_F12 && cheats_enabled();
+    if (keycode != Key::KEY_ESCAPE && keycode != Key::KEY_F5 && keycode != Key::KEY_F9 &&
+        !cheat_key)
     {
         return;
     }
@@ -112,6 +176,9 @@ void CharacterCreationView::respond_to_unhandled_key(const Ref<InputEvent> &even
         break;
     case Key::KEY_F9:
         quick_load();
+        break;
+    case Key::KEY_F12:
+        open_cheats();
         break;
     default:
         open_game_menu();

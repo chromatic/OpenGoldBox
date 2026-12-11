@@ -33,6 +33,7 @@ struct BuckRogersTraining;
 } // namespace opengold::por
 
 class GameFolderQuestions;
+class CheatDialog;
 class GameMenuView;
 class LevelUpDialog;
 
@@ -371,6 +372,13 @@ class CharacterCreationView : public godot::Control
     [[nodiscard]] GameMenuView &game_menu();
     void respond_to_unhandled_key(const godot::Ref<godot::InputEvent> &event);
     void open_game_menu();
+    // The cheat dialog (cheat_dialog.h), only with OPENGOLD_CHEATS=1: F12 opens
+    // it where the game may be saved, and the party is loaded again from its
+    // own encoding after a change so every screen shows it.
+    [[nodiscard]] static bool cheats_enabled();
+    [[nodiscard]] CheatDialog &cheat_dialog();
+    void open_cheats();
+    void cheats_applied();
     // The in-game menu opened on its Options, as the solar map's Change asks.
     void open_game_options();
 

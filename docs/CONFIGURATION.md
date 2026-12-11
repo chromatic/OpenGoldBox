@@ -578,3 +578,18 @@ skipped without *Pool of Radiance*'s files), which gives each check a `settings.
 its own in its work folder, so the development config is never touched.
 
 See [LOCALIZATION.md](LOCALIZATION.md) for catalogs and translated splash assets.
+
+## Cheats
+
+Start the game with `OPENGOLD_CHEATS=1` in its environment and F12 opens a
+cheat dialog wherever Save game is allowed. It sets a member's name,
+experience and rolled ability scores, and the party's gold. The scores are
+the rolls before the background bonus (3 to 18) and only for the SRD's rules;
+the original rules' games leave them as they are. Changing experience does not
+change the level: the member takes the level-up through the game's own
+dialog. Applying a change builds the game again from its own encoding, as a
+save and load would.
+
+```bash
+OPENGOLD_CHEATS=1 ./linux-package/opengoldbox.x86_64
+```

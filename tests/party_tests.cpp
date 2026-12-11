@@ -1812,6 +1812,52 @@ void combat_ownership()
     party->select(PartySlot{0});
 }
 
+// Cheat edits: the dev dialog's changes go through the rules, not around them.
+void cheat_edits()
+{
+    CampaignParty party(module(), srd5::character_rules());
+    const auto pc = party.add_pc(character("fighter", "Cheater"));
+    const auto old_scores = party.member(pc).character.sheet().scores;
+
+    party.set_experience(pc, 900);
+    check(party.member(pc).experience == 900 && party.can_advance(pc),
+          "Set experience lets the member advance through the normal level-up");
+
+    party.set_experience(pc, 0);
+    check(party.member(pc).experience == 0, "Experience can be set back down");
+
+    // The base score is the roll before the background bonus.
+    auto bases = party.member(pc).character.sheet().base;
+    const auto strength = rules::Ability::strength;
+    const auto bonus = old_scores[strength] - bases[strength];
+    bases[strength] = 17;
+    party.set_base_scores(pc, bases);
+    const auto &sheet = party.member(pc).character.sheet();
+    check(sheet.base[strength] == 17 && sheet.scores[strength] == 17 + bonus,
+          "Set base scores changes the roll and keeps the background bonus");
+    check(sheet.scores[rules::Ability::dexterity] == old_scores[rules::Ability::dexterity],
+          "Set base scores leaves the other abilities alone");
+
+    // Leveled characters keep their level-ups when their scores change.
+    party.set_experience(pc, 300);
+    party.advance(pc, party.default_advancement(pc));
+    bases = party.member(pc).character.sheet().base;
+    bases[strength] = 18;
+    party.set_base_scores(pc, bases);
+    check(party.member(pc).character.sheet().level == 2 &&
+              party.member(pc).character.sheet().base[strength] == 18,
+          "Set base scores keeps the level-ups already taken");
+
+    bases[strength] = 19;
+    rejects(
+        [&]
+        {
+            party.set_base_scores(pc, bases);
+        });
+    check(party.member(pc).character.sheet().base[strength] == 18,
+          "A refused score changes nothing");
+}
+
 void progression_and_services()
 {
     CampaignParty party(module());
@@ -3725,6 +3771,7 @@ int main()
         standalone_checkpoints();
         combat_ownership();
         progression_and_services();
+        cheat_edits();
         caster_advancement();
         temple_party_purse();
         dynamic_checkpoint();
