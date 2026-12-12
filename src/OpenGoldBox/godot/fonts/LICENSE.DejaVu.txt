@@ -1,5 +1,6 @@
 ui_symbols.ttf is a subset of DejaVu Sans Bold 2.37 (https://dejavu-fonts.github.io/)
-holding only the arrows, triangles, diamond, circle, and star the interface draws.
+holding only the arrows, triangles, diamond, circle, and star the interface draws,
+and the narrow no-break space.
 
 Fonts are (c) Bitstream (see below). DejaVu changes are in public domain. Glyphs imported from Arev fonts are (c) Tavmjung Bah (see below)
 

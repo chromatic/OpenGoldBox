@@ -26,12 +26,13 @@ using presentation::required_node;
 namespace
 {
 // Godot's own font lacks the arrows, triangles, diamond, circle, and star the
-// interface draws. Without a fallback that has them, Godot asks the operating
+// interface draws, and the narrow no-break space the French text sets before
+// its punctuation. Without a fallback that has them, Godot asks the operating
 // system for a font each time it shapes one. The bundled font holds only those
 // characters, so every other one is drawn as before. It is a subset of DejaVu
 // Sans Bold (see fonts/LICENSE.DejaVu.txt):
 //   python3 -m fontTools.subset DejaVuSans-Bold.ttf --name-IDs=* --output-file=ui_symbols.ttf
-//       --unicodes=U+2190-2193,U+2196-2199,U+25B6,U+25C0,U+25C6,U+25CB,U+2605
+//       --unicodes=U+2190-2193,U+2196-2199,U+25B6,U+25C0,U+25C6,U+25CB,U+2605,U+202F
 void add_symbol_font()
 {
     constexpr const char *path = "res://fonts/ui_symbols.ttf";
