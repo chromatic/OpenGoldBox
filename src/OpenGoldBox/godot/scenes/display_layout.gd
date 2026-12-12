@@ -12,8 +12,6 @@ var _distance_field_font := _make_distance_field_font()
 
 func _ready() -> void:
     percent = GameLifecycle.text_size_percent()
-    active = authored.duplicate()
-    get_tree().root.theme = active
     get_tree().root.size_changed.connect(_apply)
     get_tree().root.size_changed.connect(update_aspect, CONNECT_DEFERRED)
     update_aspect()
@@ -49,15 +47,20 @@ func set_text_size(value: int) -> bool:
 func _apply() -> void:
     var ratios := Vector2(get_tree().root.size) / REFERENCE
     var scale_factor := maxf(1120.0 / REFERENCE.x, minf(ratios.x, ratios.y))
-    _use_distance_field_font(minf(ratios.x, ratios.y) < 1.0)
-    active.default_font_size = _size(18, scale_factor)
+    # Each change to a theme in use walks every control, so the font and sizes are
+    # set on a theme nothing uses yet and the window gets it in one step.
+    var scaled := authored.duplicate()
+    _use_distance_field_font(scaled, minf(ratios.x, ratios.y) < 1.0)
+    scaled.default_font_size = _size(18, scale_factor)
     for type in authored.get_font_size_type_list():
         for key in authored.get_font_size_list(type):
-            active.set_font_size(key, type, _size(authored.get_font_size(key, type), scale_factor))
+            scaled.set_font_size(key, type, _size(authored.get_font_size(key, type), scale_factor))
     for key in authored.get_constant_list("OpenGoldMetrics"):
         if key.ends_with("_font_size") or key == "tour_solar_name_size":
-            active.set_constant(key, "OpenGoldMetrics",
+            scaled.set_constant(key, "OpenGoldMetrics",
                 _size(authored.get_constant(key, "OpenGoldMetrics"), scale_factor))
+    active = scaled
+    get_tree().root.theme = active
 
 
 # A canvas scaled below 1 draws each letter snapped to the screen's pixels but
@@ -66,10 +69,8 @@ func _apply() -> void:
 # scale 1 and above, so the theme swaps between the default font and a
 # distance-field copy of it, and neither font's glyph cache is ever cleared.
 # Bold text keeps the default font: emboldened distance fields show holes.
-func _use_distance_field_font(enabled: bool) -> void:
-    var font: Font = _distance_field_font if enabled else authored.default_font
-    if active.default_font != font:
-        active.default_font = font
+func _use_distance_field_font(theme: Theme, enabled: bool) -> void:
+    theme.default_font = _distance_field_font if enabled else authored.default_font
 
 
 # A theme size is in pixels at the reference window. In a larger window the
