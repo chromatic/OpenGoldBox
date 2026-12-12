@@ -18,7 +18,7 @@ Work from the active checkout. Follow [contributor guidance](../../../AGENTS.md)
 
 Reuse decisions within their approved scope. Before choosing unresolved layout or control behavior, ask visible questions numbered from 1 each round. Give a recommendation and tradeoff, retain stable decision ledger IDs and wait for answers.
 
-## Apply five checks before recommending a change
+## Before choosing a layout
 
 Use the [screen worksheet](../../../docs/UI-DESIGN.md#screen-worksheet) for the player’s or tool operator’s task. Report the decisive evidence concisely.
 
@@ -26,17 +26,25 @@ Use the [screen worksheet](../../../docs/UI-DESIGN.md#screen-worksheet) for the 
 
 2. **Establish cause.** Trace each claimed effect to its inputs. Hold other inputs fixed and vary the supposed cause. Separate independent rolls, modifiers, totals and thresholds. Identify what stays unchanged. Label hypothetical comparisons. Only call rolls consecutive when the session history confirms it.
 
-   In Pool of Radiance under Original rules, a dwarf’s Strength rising from 15 to 16 leaves the Fighter limit at 7. Reaching 17 raises it to 8. Starting gold uses a separate class-based roll. A gold increase between rolls tells us nothing about Strength.
+   In Pool of Radiance under Original rules, a dwarf’s Strength rising from 15 to 16 leaves the Fighter limit at 7. Reaching 17 raises it to 8. Starting gold uses a separate class-based roll.
 
 3. **Justify each component.** Identify the decision, the facts needed together and how the component helps the player act or verify the result. For a bonus, connect the source, signed contribution and affected value in one readable group. A skill list alone leaves the contribution unexplained. Remove additions that only fill space.
 
-4. **Challenge the design.** Look for a plausible wrong reading. Try a case where the input changes but the result stays fixed. Compare against a matched baseline for lost information, misleading emphasis, clutter, clipping and extra work. Trace mouse and keyboard separately through focus, scrolling, selection, confirmation, cancellation and return. Apply the [display and interaction checks](../../../docs/UI-DESIGN.md#opengoldbox-review), including long translations and 200% text at 1120 × 800.
+4. **Design for the most demanding valid states first.** Trace which choices and thresholds change the information or controls a player needs. Identify the most facts needed together, the widest values and the longest labels. Verify which combinations can actually occur. Check separate cases when the extremes cannot coexist.
 
-5. **Verify the outcome.** Hide the explanation. Read the actual screen or sketch at playing size. State the answer the player needs and point to the visible evidence for each part. Can they tell what changed, why, and what the next action does? If the answer depends on the designer’s explanation, revise or withhold the proposal. For implementation, verify fit with matched renders and behavior with direct input. Report checks performed and remaining gaps.
+   In Pool of Radiance under Original rules, a human thief with Dexterity 18 gets bonuses to five thief skills. At 16 only Open Locks gets a bonus. At 15 none do. Plan for all five, then check the simpler rolls. A dwarf’s starting Dexterity is capped at 17.
+
+## Challenge the proposal
+
+Compare dense, typical and sparse states, including empty states where possible. Walk transitions such as rerolls. Can the player compare values in place and repeat an action without chasing a moving button? Keep labels, columns, actions and focus stable when their purpose stays the same. Check that simpler states still look balanced, without empty panels or oversized content.
+
+Look for a plausible wrong reading. Try a case where the input changes but the result stays fixed. Compare against a matched baseline for lost information, misleading emphasis, clutter, clipping and extra work. Trace mouse and keyboard separately through focus, scrolling, selection, confirmation, cancellation and return. Apply the [display and interaction checks](../../../docs/UI-DESIGN.md#opengoldbox-review), including long translations and 200% text at 1120 × 800.
+
+**Verify the outcome.** Hide the explanation. Read the actual screen or sketch at playing size. State the answer the player needs and point to the visible evidence for each part. Can they tell what changed, why, and what the next action does? If the answer depends on the designer’s explanation, revise or withhold the proposal. For implementation, verify fit with matched renders and behavior with direct input. Report which states were checked and any remaining gaps.
 
 ## Judge the composition
 
-Check the focal point, grouping and path to the next action. Preserve the game’s visual language. Space should separate groups or stabilize changing content.
+Check the focal point, grouping and path to the next action. Preserve the game’s visual language. Give comparable facts consistent type size, weight, alignment and spacing across groups. Reserve emphasis for what matters most to the decision. A longer calculation may need more room without deserving a larger font.
 
 - **Summary** — Align scores in a readable column. Dim button shapes make read-only values look disabled.
 - **Wizard** — Emphasize the current choice. Keep Back and Next predictable and reset away from routine navigation.
