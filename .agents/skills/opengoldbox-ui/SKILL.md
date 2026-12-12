@@ -18,21 +18,31 @@ Work from the active checkout. Follow [contributor guidance](../../../AGENTS.md)
 
 Reuse decisions within their approved scope. Before choosing unresolved layout or control behavior, ask visible questions numbered from 1 each round. Give a recommendation and tradeoff, retain stable decision ledger IDs and wait for answers.
 
-## Before choosing a layout
+## Derive the design in order
 
-Use the [screen worksheet](../../../docs/UI-DESIGN.md#screen-worksheet) for the player’s or tool operator’s task. Report the decisive evidence concisely.
+Use the [screen worksheet](../../../docs/UI-DESIGN.md#screen-worksheet). Complete the first two stages before using any layout as a reference. If a screenshot is already in view, set its contents aside. Keep the rationale brief and inspectable.
 
-1. **Understand the mechanics.** Start with the existing screen, campaign, ruleset, actor and state. Enumerate legal actions, including shortcuts, implicit actions and cancellation. Trace their targets, costs, results and return path. Verify every gameplay claim, including sample numbers and relationships implied by grouping, against the rules source and current handlers. For [Original rules](../../../docs/CAMPAIGN-GUIDE.md#docs-original-rules), compare the title’s source under `~/GoldBox/original_src` with OpenGoldBox and check approved differences. Flag unresolved discrepancies. Omit unverified effects from mockups.
+### 1. Establish the task
 
-2. **Establish cause.** Trace each claimed effect to its inputs. Hold other inputs fixed and vary the supposed cause. Separate independent rolls, modifiers, totals and thresholds. Identify what stays unchanged. Label hypothetical comparisons. Only call rolls consecutive when the session history confirms it.
+State the player's or operator's objective and decision in one sentence without naming widgets. Identify the campaign, ruleset, actor and state. Trace legal actions through their handlers, including shortcuts, implicit actions, cancellation and return. Check each action’s target, cost, result and what it replaces or preserves.
 
-   In Pool of Radiance under Original rules, a dwarf’s Strength rising from 15 to 16 leaves the Fighter limit at 7. Reaching 17 raises it to 8. Starting gold uses a separate class-based roll.
+Verify gameplay claims against the rules source and current implementation. For [Original rules](../../../docs/CAMPAIGN-GUIDE.md#docs-original-rules), compare the title’s source under `~/GoldBox/original_src` with OpenGoldBox and check approved differences. Flag discrepancies. Omit unverified effects from mockups.
 
-3. **Justify each component.** Identify the decision, the facts needed together and how the component helps the player act or verify the result. For a bonus, connect the source, signed contribution and affected value in one readable group. A skill list alone leaves the contribution unexplained. Remove additions that only fill space.
+### 2. Establish information requirements
 
-4. **Design for the most demanding valid states first.** Trace which choices and thresholds change the information or controls a player needs. Identify the most facts needed together, the widest values and the longest labels. Verify which combinations can actually occur. Check separate cases when the extremes cannot coexist.
+For each decision, record the facts needed together and the specific choice, error check or feedback lost if each fact disappears. Distinguish what must be visible now, what can wait and what serves no current purpose. Test whether two valid cases differing in that fact could reasonably change the decision. Include orientation, monitoring and recovery where needed.
 
-   In Pool of Radiance under Original rules, a human thief with Dexterity 18 gets bonuses to five thief skills. At 16 only Open Locks gets a bonus. At 15 none do. Plan for all five, then check the simpler rolls. A dwarf’s starting Dexterity is capped at 17.
+Separate relevance from causation. A reroll may replace an independent result. Decide whether losing it matters to this choice. Trace each claimed effect to its inputs, vary one input at a time and distinguish modifiers, totals and thresholds. For example, a Pool of Radiance dwarf's Fighter limit stays at 7 from Strength 15 to 16 and rises to 8 at 17.
+
+### 3. Compare and design
+
+Now compare the current screen with those requirements. Look for missing facts. Apply the same removal test to inherited fields, repeated labels and new additions. Omit anything justified only by its prior presence, available space or symmetry. If the screen reveals a missed action, revisit the requirements. Report the main inclusion or omission and its tradeoff.
+
+Verify sample numbers and relationships implied by grouping. Connect a bonus to its source, signed contribution and affected value. Label hypothetical comparisons. Only call rolls consecutive when the session history confirms it.
+
+**Design for the most demanding valid states first.** Identify the most facts needed together, the widest values and the longest labels. Verify which combinations can actually occur. Check separate cases when the extremes cannot coexist.
+
+In Pool of Radiance under Original rules, a human thief with Dexterity 18 gets bonuses to five thief skills. At 16 only Open Locks gets a bonus. At 15 none do. Plan for all five, then check the simpler rolls. A dwarf’s starting Dexterity is capped at 17.
 
 ## Challenge the proposal
 
