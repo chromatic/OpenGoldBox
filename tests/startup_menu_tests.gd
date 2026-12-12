@@ -111,16 +111,14 @@ func check_options_layout(options: Control) -> void:
 	root.size = original_size
 	await settle()
 
-# The new game's first question (docs/CAMPAIGN-GUIDE.md): the rules it plays
-# by, the SRD's offered first for now; Begin starts the game with them.
+# Select the rules explicitly for tests that need a particular campaign.
 func answer_rules(original := false) -> void:
 	await settle()
 	var dialog: Window = current_scene.get_node_or_null("RulesDialog") if current_scene else null
 	if dialog and dialog.visible:
-		if original:
-			var rules: OptionButton = dialog.get_node("Rows/Rules")
-			rules.select(0)
-			rules.item_selected.emit(0)
+		var rules: OptionButton = dialog.get_node("Rows/Rules")
+		rules.select(0 if original else 1)
+		rules.item_selected.emit(rules.selected)
 		dialog.get_node("Rows/Begin").pressed.emit()
 		await settle()
 		await settle()
@@ -284,6 +282,9 @@ func run_checks() -> void:
 	# Pool of Radiance, the game until another is chosen, shows its own and
 	# the other games' options, not the Buck Rogers games' ship combat.
 	var gameplay: Control = options.get_node("Options/Gameplay/Scroll/Page")
+	require(gameplay.get_node("Choices/OriginalMovement").visible
+		and not gameplay.get_node("Choices/Challenge").visible and not gameplay.get_node("Abilities").visible,
+		"Pregame Options show Original movement and hide SRD balance settings")
 	require(gameplay.get_node("Choices/OriginalShops").visible and gameplay.get_node("Choices/DarknessGazes").visible
 		and gameplay.get_node("Choices/SecretMines").visible and gameplay.get_node("Choices/GatewayGhouls").visible
 		and gameplay.get_node("Choices/GatewayGolem").visible

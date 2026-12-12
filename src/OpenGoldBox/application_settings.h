@@ -260,8 +260,7 @@ class Settings
     // The game chosen on the startup menu: Pool of Radiance until another is chosen.
     [[nodiscard]] opengold::GoldBoxGame chosen_game() const;
     void choose_game(opengold::GoldBoxGame game);
-    // The rules the new game's question chose (docs/CAMPAIGN-GUIDE.md): what a new
-    // game plays by until it is asked.
+    // Startup sets the player's choice before opening a new party.
     [[nodiscard]] GameRules chosen_rules() const;
     void choose_rules(GameRules rules);
     [[nodiscard]] GameStart chosen_game_start() const;
@@ -291,7 +290,8 @@ class Settings
 
     std::optional<godot::String> confirmed_path_, confirmed_language_;
     opengold::GoldBoxGame current_game_{opengold::GoldBoxGame::pool_of_radiance};
-    GameRules current_rules_{new_game_rules};
+    // Standalone scene checks bypass startup and use SRD unless run with --original-rules.
+    GameRules current_rules_{GameRules::Set::srd};
     GameStart current_start_;
     std::map<opengold::GoldBoxGame, godot::String> confirmed_folders_;
     std::optional<godot::String> confirmed_design_;
