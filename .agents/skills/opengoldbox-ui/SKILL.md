@@ -27,6 +27,20 @@ Before making independent layout or control decisions, check existing approvals 
 
 Walk the flow locally. Keep private project materials local unless authorized to share them. Use approved art and the project's current image rules. A text wireframe works for structural review. Label generated concepts and keep exact labels and behavior in the written spec. Use matched game captures to judge text fit, dimensions and input behavior, with direct input checks for interaction. Generated concepts cannot establish those results.
 
+## Practice visual judgment before proposing a layout
+
+At a glance, identify the focal point, the groups and the path to the next action. Then read at the player's actual scale. If the eye goes first to an empty panel, a divider cuts through text or the player must hunt for related values, explain which decision suffers. Space earns its place when it separates groups or keeps changing content stable.
+
+Choose a familiar pattern for the task. These examples illustrate the principle without prescribing a layout.
+
+| Pattern | Poor example | Good example and why |
+|---|---|---|
+| Read-only summary | On Original Pool's Attributes screen, each score starts where its label ends. Dim button shapes suggest unavailable actions. | Align all six scores in one column beside legible labels. Keep the character's class, HP, age and gold with the roll. Players can scan straight down and judge the whole result before rerolling. |
+| Wizard navigation | A seven-step progress list dominates the page. Start over competes with Next. | Give the current step visual priority. Keep Back and Next predictable, make the effect of Next clear and separate reset from routine navigation. This reduces the risk of losing a draft. |
+| List and details | A selected item and its description are separated by a large empty region. The description gives no item name. | Keep the selected row visible and repeat its name beside the effect and cost. The player can verify which item a purchase would affect. |
+
+For a short critique, name one feature to preserve, the most consequential failure and a concrete check for success. If the player can already make the decision comfortably, leave the layout alone.
+
 ## Review deliverable
 
 Keep the proposal as small as the change permits. Include a labeled static sketch with realistic content, a compact view or reflow notes, and the interaction details that a picture cannot show. Distinguish existing behavior, proposed changes and open decisions. For ambiguous controls a useful table is:
