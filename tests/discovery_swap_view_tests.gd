@@ -16,6 +16,7 @@ func press(path: String) -> void:
     require(not b.disabled, "Disabled control: " + path)
     b.pressed.emit(); await settle()
 func capture(name: String, window: Window) -> void:
+    if captures.is_empty(): return  # Each resize rebuilds the theme of every control: over a second.
     for size in [Vector2i(1120,800), Vector2i(1920,1080)]:
         root.size = size; await settle(); window.popup_centered(); await settle()
         if not captures.is_empty():
