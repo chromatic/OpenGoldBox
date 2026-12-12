@@ -23,7 +23,7 @@ func check_form_rows() -> bool:
         [[], "no form rows"],
         [["Name", " "], "row 2 is empty"],
         [["Name", "Absent"], "row 2 is missing 'Absent'"],
-        [["Name FolderQuestions"], "field 'FolderQuestions' is not a Control"],
+        [["Name ModifiersModal"], "field 'ModifiersModal' is not a Control"],
         [["Name Name"], "row 1 repeats 'Name' from row 1"],
         [["Name", "Name"], "row 2 repeats 'Name' from row 1"],
     ]
