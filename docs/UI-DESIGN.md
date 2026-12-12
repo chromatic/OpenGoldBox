@@ -1,6 +1,6 @@
 # UI design for PC software and games
 
-[Documentation index](../README.md#documentation) · [Screen worksheet](#screen-worksheet) · [Examples](#lessons-from-existing-interfaces) · [Evaluation](#evaluate-a-change) · [OpenGoldBox](#opengoldbox-review)
+[Documentation index](../README.md#documentation) · [UI style guide](UI-STYLE-GUIDE.md) · [Screen worksheet](#screen-worksheet) · [Examples](#lessons-from-existing-interfaces) · [Evaluation](#evaluate-a-change) · [OpenGoldBox](#opengoldbox-review)
 
 **Design standard for review.** Start with what people do. List the actions on each screen, then the information people need to choose and carry out each action. Only then consider the layout. A review can conclude that the existing screen works well.
 
