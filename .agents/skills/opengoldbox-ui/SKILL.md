@@ -5,6 +5,8 @@ description: Design, critique, implement, or visually verify OpenGoldBox Godot i
 
 # OpenGoldBox UI
 
+**Required reading for every UI task.** Read the [OpenGoldBox UI style guide](../../../docs/UI-STYLE-GUIDE.md) in the active checkout before starting. Once you establish the task and information needs, apply the relevant patterns and check the result against the guide’s anti-patterns.
+
 **Gameplay correctness → Decision support → Readability → Visual quality.**
 Reject a gain that compromises a higher priority. An unreadable fact cannot support a decision.
 
