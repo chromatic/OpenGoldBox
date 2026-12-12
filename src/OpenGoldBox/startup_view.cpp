@@ -1026,7 +1026,6 @@ void StartupView::ask_rules()
         {
             rules.add_item(i18n::text(name));
         }
-        rules.select(new_game_rules.set == GameRules::Set::original ? 0 : 1);
         rules.connect("item_selected", presentation::guarded(this, &StartupView::show_rules_notes));
         auto &aging = required_node<OptionButton>(*dialog, "Rows/Aging");
         for (const auto *name : aging_names)
@@ -1046,10 +1045,8 @@ void StartupView::ask_rules()
                                opengold::is_buck_rogers(game) ||
                                game == opengold::GoldBoxGame::dark_queen_of_krynn;
     rules.set_item_disabled(1, original_only);
-    if (original_only)
-    {
-        rules.select(0);
-    }
+    // The dialog is reused. A cancelled selection must not carry into a new game.
+    rules.select(original_only || new_game_rules.set == GameRules::Set::original ? 0 : 1);
     show_rules_notes(0);
     dialog->popup_centered();
     required_node<Button>(*dialog, "Rows/Begin").grab_focus();

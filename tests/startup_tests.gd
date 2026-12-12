@@ -216,20 +216,26 @@ func run_checks() -> void:
 	await settle()
 	var dialog: Window = current_scene.get_node("RulesDialog")
 	var rules: OptionButton = dialog.get_node("Rows/Rules")
-	if not require(dialog.visible and rules.item_count == 2 and rules.selected == 1 and not dialog.get_node("Rows/Aging").visible, "A new game asks its rules first, the SRD's offered first"): return
-	rules.select(0)
-	rules.item_selected.emit(0)
-	await settle()
+	if not require(dialog.visible and rules.item_count == 2 and rules.selected == 0 and not rules.is_item_disabled(1), "Pool defaults to Original and still offers SRD"): return
 	if not require(dialog.get_node("Rows/Aging").visible and dialog.get_node("Rows/Aging").selected == 0, "Under the original rules the question asks the aging, the original's first"): return
+	await capture("pool-rules.png")
 	rules.select(1)
 	rules.item_selected.emit(1)
+	await settle()
+	if not require(not dialog.get_node("Rows/Aging").visible, "Choosing SRD hides Original aging options"): return
 	await escape_in(dialog)
 	if not require(game_menu.visible and not dialog.visible, "Escape goes back from the rules to the game's menu"): return
+	game_menu.get_node("Buttons/DefaultParty").pressed.emit()
+	await settle()
+	if not require(dialog.visible and rules.selected == 0 and dialog.get_node("Rows/Aging").visible, "Default party starts with Original after cancelling SRD"): return
+	await escape_in(dialog)
 	game_menu.get_node("Buttons/NewParty").pressed.emit()
 	await settle()
+	if not require(dialog.visible and rules.selected == 0, "New party still defaults to Original"): return
 	dialog.get_node("Rows/Begin").pressed.emit()
 	await settle()
 	await settle()
 	if not require(current_scene != null and current_scene.name == "CharacterCreation", "Create new party opens character creation"): return
+	if not require(current_scene.get_node("Steps").text.contains("2. Class"), "Begin without changing rules opens Original creation"): return
 	print("Startup check passed: OpenGoldBox's title, the main menu, the games, Pool of Radiance's title and menu, keys, clicks and Escape")
 	quit(0)

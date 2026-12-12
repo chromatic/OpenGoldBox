@@ -38,9 +38,8 @@ struct RulesFiles
     std::filesystem::path design;
 };
 
-// What the new game's question offers first: the SRD rules, until the
-// original rules play from start to end and become the default.
-inline constexpr GameRules new_game_rules{};
+// Both new-party choices start with Original. SRD requires an explicit selection.
+inline constexpr GameRules new_game_rules{GameRules::Set::original};
 
 // The rules module of a game under these rules.
 [[nodiscard]] std::unique_ptr<opengold::rules::RulesModule>
