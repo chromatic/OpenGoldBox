@@ -203,6 +203,10 @@ message is a comment on it.
 
 ## UI controls
 
+- Before any UI work, including advice, audits, mockups, implementation and
+  verification, read and apply the [OpenGoldBox UI style guide](docs/UI-STYLE-GUIDE.md).
+  When using the UI skill, use the [repository copy](.agents/skills/opengoldbox-ui/SKILL.md)
+  even if a personal copy has the same name.
 - Make interactive elements visibly recognizable as controls. Buttons must look
   like buttons, and selectable rows must visibly communicate that they can be
   selected; do not present actions as indistinguishable plain text.
