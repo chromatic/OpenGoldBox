@@ -97,6 +97,25 @@ func check_status_by_next() -> void:
 	root.size = Vector2i(1120, 800)
 	await settle()
 
+# In French, the effects' Modifier heading ("Modificateur") and an aside such
+# as "(lb)" are never narrower than their longest word, so no word breaks.
+func check_whole_words(page: Node, path: String) -> void:
+	TranslationServer.set_locale("fr")
+	for attempt in 300:
+		await press(path + "Budget/Roll")
+		if page._data.effects.any(func(effect: Array) -> bool: return str(effect[1]).ends_with(")")):
+			break
+	require(page._whole_words.size() >= 2 and page._whole_words[0].text == "Modificateur",
+		"French effects with an aside: " + str(page._data.effects))
+	for label: Label in page._whole_words:
+		var font := label.get_theme_font("font")
+		var font_size := label.get_theme_font_size("font_size")
+		for word in label.text.split(" ", false):
+			require(label.get_combined_minimum_size().x + 1 >= font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x,
+				"The column keeps room for '%s': at least %d px" % [word, label.get_combined_minimum_size().x])
+	TranslationServer.set_locale("en")
+	await press(path + "Budget/Roll")
+
 func run_checks() -> void:
 	change_scene_to_file("res://scenes/character_creation.tscn")
 	await settle()
@@ -154,6 +173,7 @@ func run_checks() -> void:
 	await press(path + "Budget/Roll")
 	require(page._data.remaining == "3", "Reroll restores the budget")
 	await check_status_by_next()
+	await check_whole_words(page, path)
 	await capture("roll")
 	if not captures.is_empty():
 		root.size = Vector2i(1920,1080)
