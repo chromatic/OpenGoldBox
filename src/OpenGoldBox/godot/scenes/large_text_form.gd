@@ -73,6 +73,7 @@ func _ready() -> void:
                 "longest": control.fit_to_longest_item if control is OptionButton else false,
                 "clip": control.clip_text if control is Button else false,
                 "wrap": control.autowrap_mode if control is Label else 0,
+                "align": control.horizontal_alignment if control is Label else 0,
                 "reference": control.get_meta("layout_reference", control.get_rect()).size,
             }
             control.visibility_changed.connect(_queue)
@@ -126,6 +127,7 @@ func _layout() -> void:
                 control.set_offset(side, field.offsets[side])
             if control is Label:
                 control.autowrap_mode = field.wrap
+                control.horizontal_alignment = field.align
             if control is OptionButton:
                 control.fit_to_longest_item = field.longest
                 control.clip_text = field.clip
@@ -165,6 +167,11 @@ func _layout() -> void:
             control.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
             if control is Label:
                 control.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+                # Rows read from the left edge here, so a label set against a
+                # control at the right edge, as a status sits by Next, starts
+                # at the left instead.
+                if item.align == HORIZONTAL_ALIGNMENT_RIGHT:
+                    control.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
             if control is OptionButton:
                 control.fit_to_longest_item = false
                 control.clip_text = true

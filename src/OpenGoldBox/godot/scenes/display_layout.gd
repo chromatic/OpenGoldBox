@@ -52,5 +52,10 @@ func _apply() -> void:
                 _size(authored.get_constant(key, "OpenGoldMetrics"), scale_factor))
 
 
+# A theme size is in pixels at the reference window. In a larger window the
+# canvas, text included, grows with it. In a smaller one every size keeps its
+# reference pixels on screen, so the sizes keep their ratios and a title stays
+# bigger than its instruction. No size is drawn under MIN_TEXT pixels.
 func _size(reference: int, scale_factor: float) -> int:
-    return roundi(maxf(reference, MIN_TEXT / scale_factor) * percent / 100.0)
+    var on_screen := maxf(reference * maxf(scale_factor, 1.0), MIN_TEXT)
+    return roundi(on_screen / scale_factor * percent / 100.0)
