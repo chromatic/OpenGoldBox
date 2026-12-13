@@ -46,6 +46,8 @@ var armor_hovers := 0
 # Rich parties buy their first item with a double click.
 var double_click_buys := 0
 var sale_line_pattern := RegEx.new()
+# Pool of Radiance's quarrels and arrows (original_item::is_ammunition).
+const POOL_AMMUNITION := [28, 73]
 
 func _initialize() -> void:
 	hp_pattern.compile("HP (-?\\d+)/(\\d+)")
@@ -262,9 +264,13 @@ func check_shop(x: int, y: int, party: String) -> void:
 	if record.is_empty():
 		bug("a shop door has no shop record", "(" + str(x) + "," + str(y) + ") sells the original list of " + str(stock.size()))
 	else:
+		# The fixtures' parties play SRD rules, which have no ammunition: the
+		# shop leaves out the arrows and quarrels its record keeps for the
+		# original rules (AMMO-UNLIMITED, ShopService::shops).
 		var expected := []
 		for offering in record["offerings"]:
-			if int(offering["quantity"]) != 0: expected.append(offering)
+			if int(offering["quantity"]) != 0 and not int(offering["item_type"]) in POOL_AMMUNITION:
+				expected.append(offering)
 		if stock.size() != expected.size():
 			bug("the shop lists other stock than its record", record["id"] + ": " + str(stock.size()) + " listed, " + str(expected.size()) + " in the record")
 		# The list is the record's stock in alphabetical order.
