@@ -72,6 +72,15 @@ func check_stacked_panel() -> void:
 			"The stacked page's panel encloses its " + text)
 	require_placed_in_page("RacePortraitBounds")
 
+# At 1120 wide the title stays as much bigger than the instruction as at
+# 1920 x 1080 (25 and 16 px), and the instruction is not under 16 px.
+func check_stacked_text_sizes() -> void:
+	var title_size: int = current_scene.get_node("PageTitle").get_theme_font_size("font_size")
+	var instruction_size: int = current_scene.get_node("Instructions").get_theme_font_size("font_size")
+	var scale := root.get_final_transform().get_scale().x
+	require(absf(float(title_size) / instruction_size - 25.0 / 16.0) < 0.05 and instruction_size * scale >= 15.5,
+		"Text keeps its ratios at 1120 wide: title %d, instruction %d at scale %.3f" % [title_size, instruction_size, scale])
+
 # In the stacked layout the forward button (Next, or Add to party on the
 # sheet) follows Back on its row, and Start over is set apart, after the steps.
 func check_stacked_buttons(forward: String) -> void:
@@ -126,6 +135,7 @@ func run_checks() -> void:
 	var choices: ItemList = current_scene.get_node("Choices")
 	require(choices.item_count == 6 and item("Half-Elf") >= 0, "The original's six races")
 	check_stacked_panel()
+	check_stacked_text_sizes()
 	check_stacked_buttons("Next")
 	var name: LineEdit = current_scene.get_node("Name")
 	name.text = "Tordek"
