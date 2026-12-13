@@ -93,6 +93,17 @@ func run_checks() -> void:
 	require(page._data.effect_header[1] == "Effect", "The effects cover more than combat")
 	for entry in page._data.effects:
 		require(entry[2] != "0" and entry[2] != "+0", "Only modifiers that change something are listed: " + str(entry))
+	# The selected score is marked on its whole row, as a chosen list row is;
+	# keyboard focus is a ring on the focused control only (#821).
+	var strength_row: Control = page._rows[0].get_parent()
+	page._buttons.Roll.grab_focus()
+	await settle()
+	require(strength_row.get_meta("selected") and not strength.has_focus(), "Strength stays selected while Roll again has focus")
+	require(strength.get_node("Field").theme_type_variation == "AttributeField", "The selected field looks like any other field")
+	require(strength.get_node("Field").show_behind_parent and strength.get_node("Buttons").show_behind_parent, "The focus ring shows over the field and arrows")
+	page._rows[1].get_child(3).grab_focus()
+	await settle()
+	require(page._rows[1].get_parent().get_meta("selected") and not strength_row.get_meta("selected"), "Focusing Dexterity selects its row")
 	var up: Button = strength.get_node("Buttons/Raise")
 	require(not up.disabled, "A fighter can spend a point on Strength")
 	up.pressed.emit()
