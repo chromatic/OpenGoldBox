@@ -118,6 +118,22 @@ func shows_rows(scroll_path: String, prefix: String, least: int) -> void:
 			whole += 1
 	require(whole >= least, "%s shows %d whole rows, fewer than %d, in %s" % [scroll_path, whole, least, str(area)])
 
+# The question about unspent points opens in the game's dialog surface, wide
+# enough to read, with its text and both answers inside it and the dialog
+# inside the window (issue #835).
+func asks_on_screen(question: Window) -> void:
+	var window := root.get_visible_rect()
+	var bounds := Rect2(Vector2(question.position), Vector2(question.size))
+	require(window.encloses(bounds), "The question leaves the window: " + str(bounds))
+	var inside := Rect2(Vector2.ZERO, Vector2(question.size))
+	require((question.get_node("Background") as Panel).theme_type_variation == &"DialogSurface",
+		"The question uses the game's dialog surface")
+	for path in ["Rows/Text", "Rows/Buttons/Stay", "Rows/Buttons/Leave"]:
+		var control: Control = question.get_node(path)
+		require(inside.encloses(control.get_global_rect()), "UnspentSkills/" + path + " leaves the question: " + str(control.get_global_rect()))
+	var text: Label = question.get_node("Rows/Text")
+	require(text.size.x >= 400, "The question's text is %d wide" % text.size.x)
+
 func game_files_here() -> bool:
 	var here := StartupView.game_folder(folder)
 	return not here.is_empty() and FileAccess.file_exists(here.path_join("CHARS.DAX"))
@@ -221,9 +237,22 @@ func countdown() -> void:
 	await press("Next")
 	var question: Window = node("UnspentSkills")
 	require(question.visible and node("Skills").visible, "Unspent points are asked about")
-	question.emit_signal("confirmed")
-	question.hide()
 	await settle()
+	asks_on_screen(question)
+	await shot("04c-unspent")
+	await press("UnspentSkills/Rows/Buttons/Stay")
+	require(not question.visible and node("Skills").visible, "Stay keeps the skill screen")
+	await press("Next")
+	require(question.visible, "Leaving asks again")
+	var escape := InputEventKey.new()
+	escape.keycode = KEY_ESCAPE
+	escape.pressed = true
+	question.window_input.emit(escape)
+	await settle()
+	require(not question.visible and node("Skills").visible, "Escape answers Stay")
+	await press("Next")
+	await press("UnspentSkills/Rows/Buttons/Leave")
+	require(not question.visible, "Leave closes the question")
 
 	# The body icon: the 36 of CHARS.DAX.
 	require(node("BodyIcons").visible, "The body icon page follows the skills")
