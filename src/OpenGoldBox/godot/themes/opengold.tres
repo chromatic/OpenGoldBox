@@ -1,4 +1,7 @@
-[gd_resource type="Theme" load_steps=27 format=3]
+[gd_resource type="Theme" load_steps=28 format=3]
+
+[sub_resource type="FontVariation" id="bold_font"]
+variation_embolden = 0.6
 
 [sub_resource type="StyleBoxFlat" id="normal"]
 content_margin_left = 6.0
@@ -844,7 +847,18 @@ AttributeAction/font_sizes/font_size = 24
 AttributeHeading/base_type = &"Label"
 AttributeHeading/font_sizes/font_size = 36
 AttributeBonus/base_type = &"Label"
-AttributeBonus/font_sizes/font_size = 25
+AttributeBonus/font_sizes/font_size = 18
 AttributeBonus/colors/font_color = Color(0.475, 0.839, 0.831, 1)
 AttributeLines/base_type = &"VBoxContainer"
 AttributeLines/constants/separation = 2
+AttributeColumn/base_type = &"Label"
+AttributeColumn/font_sizes/font_size = 18
+AttributeColumn/fonts/font = SubResource("bold_font")
+CreationStepsTitle/base_type = &"Label"
+CreationStepsTitle/font_sizes/font_size = 25
+CreationStepsTitle/fonts/font = SubResource("bold_font")
+CreationStepsRules/base_type = &"Label"
+CreationStepsRules/font_sizes/font_size = 18
+CreationStepsRules/colors/font_color = Color(0.690, 0.741, 0.765, 1)
+CreationStep/base_type = &"Label"
+CreationStep/font_sizes/font_size = 19

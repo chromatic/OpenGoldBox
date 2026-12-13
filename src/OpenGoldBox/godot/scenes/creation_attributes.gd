@@ -1,28 +1,45 @@
 extends ColorRect
 
-# The rules supply both results of each step. Keep the six fields alive so
-# a repeated click, keyboard focus and the scroll position survive refreshes.
+# The Attributes step fills only the content area of the creation page. The
+# page itself supplies the frame, title, instruction, step list, Back, Next and
+# credit line, so this step looks like the steps beside it. The rules supply
+# both results of each step. Keep the six fields alive so a repeated click,
+# keyboard focus and the scroll position survive refreshes.
 signal adjust(index: int, raise_score: bool)
 
 const STEPPER := preload("res://scenes/control_templates/attribute_stepper.tscn")
-const LEVEL := "LabelText24"
-const TITLE := "LabelGoldText27"
-const HEADER := "LabelText22"
+const LEVEL := "LabelText18"
+const HEADER := "AttributeColumn"
+const STRONG := "AttributeColumn"
 const BONUS := "AttributeBonus"
+const NOTE := "LabelMuted"
+const ASIDE := "LabelMutedText14"
 const LEFT := HORIZONTAL_ALIGNMENT_LEFT
 const CENTER := HORIZONTAL_ALIGNMENT_CENTER
 const RIGHT := HORIZONTAL_ALIGNMENT_RIGHT
+const HEADER_HEIGHT := 40
+const ROW_HEIGHT := 72
+const EFFECT_HEIGHT := 40
+const DETAIL_HEIGHT := 40
+# The page's own controls stay in view: they are this step's chrome.
+const CHROME := ["PageTitle", "Instructions", "AttributesArea", "Status", "Back", "Next",
+    "Restart", "Party", "StepList", "Footer"]
 
 var _form: Array[Control] = []
 var _covered: Array[Control] = []
 var _rows: Array[HBoxContainer] = []
-var _sources: Array[Control] = []
+var _groups: Array[Control] = []
 var _active := 0
 var _data: Dictionary
 var _buttons := {}
 var _compact := false
 var _budget_spacer := Control.new()
 var _prompt: Label
+var _shown_prompt := ""
+var _roll_note: Label
+var _score_header: HBoxContainer
+var _area: Control
+var _layout: Control
 
 
 func _label(parent: Control, value: String, style := LEVEL, align := LEFT, weight := 0.0) -> Label:
@@ -40,103 +57,137 @@ func _label(parent: Control, value: String, style := LEVEL, align := LEFT, weigh
     return label
 
 
-func _action(parent: Control, source: String) -> Button:
-    var button := Button.new()
-    button.name = source
-    button.theme_type_variation = "AttributeAction"
-    button.custom_minimum_size = Vector2(184, 60)
-    button.size_flags_vertical = SIZE_SHRINK_CENTER
-    button.text = get_parent().get_node(source).text
-    button.pressed.connect(func(): get_parent().get_node(source).pressed.emit())
-    parent.add_child(button)
-    _buttons[source] = button
-    return button
-
-
 func _palette(key: String) -> Color:
     return get_theme_color(key, "OpenGoldPalette")
 
 
-func _band(parent: Control, height: int, header := false) -> HBoxContainer:
-    var strip := ColorRect.new()
-    strip.color = get_theme_stylebox("normal", "Button").bg_color if header else _palette("panel")
-    strip.custom_minimum_size.y = height
+# A row of a table, with the list's guide line under it. A selected row is
+# drawn with the list's selection, like a chosen alignment.
+func _strip(parent: Control, height: int, header := false) -> Control:
+    var strip := MarginContainer.new()
     strip.mouse_filter = MOUSE_FILTER_IGNORE
+    strip.custom_minimum_size.y = height
+    for side in ["left", "right"]:
+        strip.add_theme_constant_override("margin_" + side, 16)
+    strip.set_meta("header", header)
+    strip.set_meta("selected", false)
+    strip.draw.connect(_draw_strip.bind(strip))
+    parent.add_child(strip)
+    return strip
+
+
+func _draw_strip(strip: Control) -> void:
+    if strip.get_meta("selected"):
+        strip.draw_style_box(get_theme_stylebox("selected", "ItemList"), Rect2(Vector2.ZERO, strip.size))
+    elif strip.get_index() < strip.get_parent().get_child_count() - 1:
+        strip.draw_line(Vector2(0, strip.size.y - 0.5), Vector2(strip.size.x, strip.size.y - 0.5),
+            get_theme_color("guide_color", "ItemList"), 1)
+
+
+func _mark(strip: Control, selected: bool) -> void:
+    strip.set_meta("selected", selected)
+    strip.queue_redraw()
+
+
+func _line(strip: Control) -> HBoxContainer:
     var line := HBoxContainer.new()
     line.theme_type_variation = "HBoxContainerGap16"
     strip.add_child(line)
-    line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    line.offset_left = 18
-    line.offset_right = -18
-    line.offset_top = 3
-    line.offset_bottom = -3
-    # ColorRect has no intrinsic minimum size. Forward the row height after
-    # translated labels reflow or the player changes text scale.
-    var fit := func():
-        strip.custom_minimum_size.y = maxf(height, line.get_combined_minimum_size().y + 6)
-    line.minimum_size_changed.connect(fit)
-    parent.add_child(strip)
     return line
 
 
 func _ready() -> void:
-    color = _palette("background")
-    var form = get_parent().get_node("LargeTextForm")
-    _form.append(form)
-    _form.append(get_parent().get_node("CreationCanvas"))
-    for fields in form.rows:
+    color = _palette("panel")
+    var host := get_parent()
+    _layout = host.get_node("LargeTextForm")
+    _area = host.get_node("AttributesArea")
+    for fields in _layout.rows:
         for path in fields.split(" ", false):
-            _form.append(get_parent().get_node(path))
-    _label(%Sidebar, "", TITLE, LEFT, 1)
-    _label(%Sidebar, "", HEADER, LEFT, 1)
-    %Sidebar.add_child(HSeparator.new())
-    var steps := VBoxContainer.new()
-    steps.size_flags_vertical = SIZE_EXPAND_FILL
-    %Sidebar.add_child(steps)
-    _action(%Sidebar, "Party")
-    _action(%Sidebar, "Restart")
-    _label(%Identity, "", "AttributeHeading")
-    _label(%Identity, "", LEVEL, LEFT, 1)
-    _label(%Identity, "", LEVEL, RIGHT)
-    _label(%Identity, "", TITLE)
-    var top := _band(%Scores, 46, true)
-    for weight in [1.55, 0.85, 0.75]:
-        _label(top, "", HEADER, LEFT if top.get_child_count() == 0 else CENTER, weight)
-    _label(top, "", "LabelText28Gold", CENTER).custom_minimum_size.x = 190
+            if not path in CHROME:
+                _form.append(host.get_node(path))
+    _area.item_rect_changed.connect(_follow_area)
+    _buttons.Back = host.get_node("Back")
+    _buttons.Next = host.get_node("Next")
+    _prompt = host.get_node("Status")
+    _score_header = _line(_strip(%Scores, HEADER_HEIGHT, true))
+    for weight in [1.5, 0.8, 0.8]:
+        _label(_score_header, "", HEADER, LEFT if _score_header.get_child_count() == 0 else CENTER, weight)
+    _label(_score_header, "", HEADER, CENTER)
     for index in 6:
-        var row := _band(%Scores, 72)
+        var row := _line(_strip(%Scores, ROW_HEIGHT))
         _rows.append(row)
-        _label(row, "", LEVEL, LEFT, 1.55)
-        _label(row, "", LEVEL, CENTER, 0.85)
-        _label(row, "", LEVEL, CENTER, 0.75)
+        _label(row, "", LEVEL, LEFT, 1.5)
+        _label(row, "", LEVEL, CENTER, 0.8)
+        _label(row, "", LEVEL, CENTER, 0.8)
         var field: Control = STEPPER.instantiate()
+        field.size_flags_vertical = SIZE_SHRINK_CENTER
         row.add_child(field)
         field.name = "Score" + str(index)
+        field.get_node("Field/Value").theme_type_variation = LEVEL
+        field.draw.connect(_draw_focus.bind(field))
         field.focus_entered.connect(_select.bind(index))
-        field.focus_exited.connect(_focus.bind(index, false))
+        field.focus_exited.connect(field.queue_redraw)
         field.gui_input.connect(_key.bind(index))
         for up in [true, false]:
             var button := _arrow(index, up)
             button.pressed.connect(_change.bind(index, up))
-    _action(%Budget, "Roll")
+    # The totals come first so they stay in place as Roll again's note
+    # changes length; the note says what a reroll discards.
+    _label(%Budget, "", LEVEL)
+    _label(%Budget, "", STRONG)
     %Budget.add_child(VSeparator.new())
-    _label(%Budget, "", LEVEL, LEFT, 1)
-    _label(%Budget, "", TITLE)
-    %Budget.add_child(VSeparator.new())
-    _label(%Budget, "", LEVEL, LEFT, 1)
-    _label(%Budget, "", TITLE)
+    _label(%Budget, "", LEVEL)
+    var remaining := HBoxContainer.new()
+    remaining.theme_type_variation = "HBoxContainerGap6"
+    %Budget.add_child(remaining)
+    _label(remaining, "", STRONG)
+    _label(remaining, "", LEVEL)
     %Budget.add_child(_budget_spacer)
-    _budget_spacer.size_flags_horizontal = SIZE_EXPAND_FILL
-    _budget_spacer.size_flags_stretch_ratio = 2.0
-    _action(%Actions, "Back")
-    # Compact actions stay in the tree. Reparenting a button on every
-    # text-size change would register its native sound handler again.
-    _action(%Actions, "Party")
-    _action(%Actions, "Restart")
-    _prompt = _label(%Actions, "", HEADER, RIGHT, 1)
-    _action(%Actions, "Next")
+    _budget_spacer.custom_minimum_size.x = 8
+    var roll := Button.new()
+    roll.name = "Roll"
+    roll.size_flags_vertical = SIZE_SHRINK_CENTER
+    roll.pressed.connect(func(): host.get_node("Roll").pressed.emit())
+    %Budget.add_child(roll)
+    _buttons.Roll = roll
+    _roll_note = _label(%Budget, "", NOTE, LEFT, 1)
+    for panel in [%Scores.get_parent(), %EffectsPanel]:
+        _keep_fitted(panel)
+    %Body.minimum_size_changed.connect(_fit_area)
+    $Main.minimum_size_changed.connect(_fit_area)
     resized.connect(_reflow)
     get_node("/root/DisplayLayout").text_size_changed.connect(func(_value): _reflow())
+
+
+# This step occupies the page's content area wherever the page puts it.
+func _follow_area() -> void:
+    position = _area.position
+    size = _area.size
+    # On the stacked large-text page this step scrolls with the area.
+    if _area.has_meta("scrollable_form_field"):
+        set_meta("scrollable_form_field", true)
+    else:
+        remove_meta("scrollable_form_field")
+
+
+# When the page stacks its rows for large text, the whole page scrolls, so the
+# area takes the full height of this step instead of scrolling a second time.
+func _fit_area() -> void:
+    if not visible:
+        return
+    var needed := 0.0
+    if _layout.handles_layout():
+        # The scroll adds nothing to the page's minimum, so add what it holds.
+        needed = $Main.get_combined_minimum_size().y + %Body.get_combined_minimum_size().y
+    if not is_equal_approx(_area.custom_minimum_size.y, needed):
+        _area.custom_minimum_size.y = needed
+
+
+# The chosen attribute's field shows the list's selection; keyboard focus is
+# drawn over it, as on a button.
+func _draw_focus(field: Control) -> void:
+    if field.has_focus():
+        field.draw_style_box(get_theme_stylebox("focus", "Button"), Rect2(Vector2.ZERO, field.size))
 
 
 func _arrow(index: int, up: bool) -> Button:
@@ -156,23 +207,19 @@ func _change(index: int, up: bool) -> void:
     adjust.emit(index, up)
 
 
-func _focus(index: int, focused: bool) -> void:
-    _rows[index].get_child(3).get_node("Field").theme_type_variation = "AttributeFocus" if focused else "AttributeField"
-
-
 func _select(index: int) -> void:
     _active = index
-    _focus(index, true)
+    _rows[index].get_child(3).queue_redraw()
     _highlight()
 
 
+# The chosen attribute's field and its effects are drawn as the list's selection.
 func _highlight() -> void:
-    var normal := _palette("panel")
-    var selected := normal.lerp(_palette("party"), 0.13)
     for i in _rows.size():
-        _rows[i].get_parent().color = selected if i == _active else normal
-    for row in _sources:
-        row.get_parent().color = selected if row.get_meta("ability") == _active else normal
+        _rows[i].get_child(3).get_node("Field").theme_type_variation = \
+            "AttributeFocus" if i == _active and _data.rolled else "AttributeField"
+    for group in _groups:
+        _mark(group, group.get_meta("ability") == _active)
 
 
 func _clear(parent: Control) -> void:
@@ -181,83 +228,141 @@ func _clear(parent: Control) -> void:
         child.queue_free()
 
 
+# Each ability with an effect names itself once, beside its effects. A long
+# list scrolls: rows never shrink to fit.
 func _effects() -> void:
-    _sources.clear()
+    _groups.clear()
     _clear(%Effects)
-    var header := _band(%Effects, 46, true)
-    _label(header, _data.effect_header[0], HEADER, LEFT, 1.2)
-    _label(header, _data.effect_header[1], HEADER, LEFT, 1.7)
-    _label(header, _data.effect_header[2], HEADER, RIGHT, 0.7)
-    var last := -1
+    var header := _line(_strip(%Effects, HEADER_HEIGHT, true))
+    _label(header, _data.effect_header[0], HEADER, LEFT, 1.15)
+    _label(header, _data.effect_header[1], HEADER, LEFT, 1.65)
+    _label(header, _data.effect_header[2], HEADER, RIGHT, 0.6)
+    var by_ability := {}
     for entry in _data.effects:
-        var row := _band(%Effects, 72)
-        row.get_parent().size_flags_vertical = SIZE_EXPAND_FILL
-        row.set_meta("ability", entry[0])
-        _sources.append(row)
-        var source: Array = _data.rows[entry[0]]
-        _label(row, "" if last == entry[0] else source[0] + " " + source[3], LEVEL, LEFT, 1.2)
-        _label(row, entry[1], LEVEL, LEFT, 1.7)
-        _label(row, entry[2], BONUS, RIGHT, 0.7)
-        last = entry[0]
+        if not by_ability.has(entry[0]):
+            by_ability[entry[0]] = []
+        by_ability[entry[0]].append(entry)
+    for ability in by_ability:
+        var group := _strip(%Effects, EFFECT_HEIGHT)
+        group.set_meta("ability", ability)
+        var line := _line(group)
+        var row: Array = _data.rows[ability]
+        _label(line, row[0] + " " + row[3], LEVEL, LEFT, 1.15)
+        var effects := VBoxContainer.new()
+        effects.add_theme_constant_override("separation", 0)
+        effects.size_flags_horizontal = SIZE_EXPAND_FILL
+        effects.size_flags_stretch_ratio = 2.25
+        line.add_child(effects)
+        for entry in by_ability[ability]:
+            var effect := HBoxContainer.new()
+            effect.theme_type_variation = "HBoxContainerGap16"
+            effect.custom_minimum_size.y = EFFECT_HEIGHT
+            effects.add_child(effect)
+            _effect_name(effect, entry[1])
+            _label(effect, entry[2], BONUS, RIGHT, 0.6)
+        _groups.append(group)
+    if by_ability.is_empty():
+        _label(_line(_strip(%Effects, EFFECT_HEIGHT)), _data.no_effects, NOTE, LEFT, 1)
 
 
-func _detail(headers: Array, values: Array) -> void:
-    for entry in [headers] + values:
-        var header: bool = entry == headers
-        var current: bool = entry[0] == tr("Current")
-        var line := _band(%Details, 40, header)
+# A closing parenthetical, such as "(lower is better)", is a smaller muted aside.
+func _effect_name(parent: Control, value: String) -> void:
+    var aside := value.rfind(" (")
+    if not value.ends_with(")") or aside < 0:
+        _label(parent, value, LEVEL, LEFT, 1.65)
+        return
+    var name := HBoxContainer.new()
+    name.theme_type_variation = "HBoxContainerGap6"
+    name.size_flags_horizontal = SIZE_EXPAND_FILL
+    name.size_flags_stretch_ratio = 1.65
+    parent.add_child(name)
+    _label(name, value.left(aside), LEVEL)
+    _label(name, value.substr(aside + 1), ASIDE, LEFT, 1.0)
+
+
+# A new wrapped label is first measured with no width, many lines tall. Its
+# row of panels lays out with that height, and does not lay out again when the
+# label shrinks, since the row's own size has not changed. So a panel left
+# taller than its row allows asks the row to lay out again.
+func _keep_fitted(panel: Control) -> void:
+    panel.resized.connect(func():
+        var row: BoxContainer = panel.get_parent()
+        var height := panel.get_combined_minimum_size().y if row.vertical else row.size.y
+        if panel.size.y > height + 0.5:
+            row.queue_sort())
+
+
+func _number(value: String) -> int:
+    return int(value.replace("+", ""))
+
+
+# A comparison table in the list's panel. The current row is bold; elsewhere a
+# result better than the current one is teal, as a bonus is.
+func _detail(headers: Array, values: Array, note := "") -> void:
+    var panel := PanelContainer.new()
+    panel.theme_type_variation = "CreationChoices"
+    _keep_fitted(panel)
+    %Details.add_child(panel)
+    var lines := VBoxContainer.new()
+    lines.add_theme_constant_override("separation", 0)
+    panel.add_child(lines)
+    var current_row: Array = []
+    for entry in values:
+        if entry[0] == tr("Current"):
+            current_row = entry
+    var header := _line(_strip(lines, DETAIL_HEIGHT, true))
+    for i in headers.size():
+        _label(header, headers[i], HEADER, LEFT if i == 0 else CENTER, 1.65 if i == 0 else 1.0)
+    for entry in values:
+        var current: bool = entry == current_row
+        var line := _line(_strip(lines, DETAIL_HEIGHT))
         for i in entry.size():
-            var style := HEADER if header else ("LabelText28Gold" if current else LEVEL)
-            _label(line, entry[i], style, LEFT if i == 0 else CENTER, 1.65 if i == 0 else 1.0)
+            var better: bool = not current and not current_row.is_empty() and i >= 3 \
+                and _number(entry[i]) > _number(current_row[i])
+            _label(line, entry[i], BONUS if better else STRONG if current else LEVEL,
+                LEFT if i == 0 else CENTER, 1.65 if i == 0 else 1.0)
+    if not note.is_empty():
+        _label(_line(_strip(lines, DETAIL_HEIGHT)), note, NOTE, LEFT, 1)
 
 
 func _reflow() -> void:
     if not is_inside_tree() or _data.is_empty():
         return
     var font_size := get_theme_font_size("font_size", LEVEL)
-    _compact = font_size > 28
+    _compact = font_size > 30
     %Tables.vertical = _compact
-    %Sidebar.visible = not _compact
-    $Columns/Divider.visible = not _compact
-    for key in ["Party", "Restart"]:
-        %Actions.get_node(key).visible = _compact
     _budget_spacer.visible = not _compact
-    for i in [2,5]:
+    # With large text the note gets its own line under the budget, so it does
+    # not take the height the scores need.
+    var note_home: Control = $Main if _compact else %Budget
+    if _roll_note.get_parent() != note_home:
+        _roll_note.reparent(note_home, false)
+        note_home.move_child(_roll_note, %Budget.get_index() + 1 if _compact else -1)
+    for i in [0, 3]:
         %Budget.get_child(i).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if _compact else TextServer.AUTOWRAP_OFF
         %Budget.get_child(i).size_flags_horizontal = SIZE_EXPAND_FILL if _compact else SIZE_SHRINK_BEGIN
-    %Identity.get_child(0).visible = not _compact
-    %Identity.get_child(1).text = (_data.name + " · " if _compact else "") + _data.identity
-    var field_width := maxf(190.0, font_size * 6.5)
-    %Scores.get_child(0).get_child(0).get_child(3).custom_minimum_size.x = field_width
+    var field_width := maxf(190.0, font_size * 7.0)
+    _score_header.get_child(3).custom_minimum_size.x = field_width
     for row in _rows:
         row.get_child(3).custom_minimum_size.x = field_width
+    _fit_area.call_deferred()
 
 
 func present(data: Dictionary) -> void:
     var entering := not visible
-    # This page owns its own scrolling and footer. Remove the old form's
-    # controls from focus traversal while leaving its signal handlers intact.
+    # The old form's fields leave focus traversal; their signal handlers stay.
     for child in _form:
         if child.visible:
             if not _covered.has(child):
                 _covered.append(child)
             child.hide()
     _data = data
+    _area.show()
+    _follow_area()
     show()
-    %Sidebar.get_child(0).text = data.title
-    %Sidebar.get_child(1).text = data.rules
-    var steps := %Sidebar.get_child(3)
-    _clear(steps)
-    for step in data.steps.split("\n", false):
-        var selected: bool = step.begins_with(">")
-        var row := _band(steps, 58, selected)
-        _label(row, step.trim_prefix(">").strip_edges(), TITLE if selected else HEADER, LEFT, 1)
-    %Identity.get_child(0).text = data.name
-    %Identity.get_child(2).text = data.hp_label if data.hp else ""
-    %Identity.get_child(3).text = data.hp
-    %Effects.visible = data.rolled
+    %EffectsPanel.visible = data.rolled
     for i in 4:
-        %Scores.get_child(0).get_child(0).get_child(i).text = data.header[i]
+        _score_header.get_child(i).text = data.header[i]
     for i in _rows.size():
         var row := _rows[i]
         var values: Array = data.rows[i]
@@ -274,21 +379,21 @@ func present(data: Dictionary) -> void:
     _effects()
     _clear(%Details)
     if not data.compare.is_empty():
-        _detail(data.compare_header, data.compare)
-        _label(%Details, data.note, HEADER, LEFT, 1)
+        _detail(data.compare_header, data.compare, data.note)
     if not data.skills.is_empty():
         _detail(data.skill_header, data.skills)
-    for group in [%Sidebar, %Actions]:
-        for button in group.get_children():
-            if button is Button:
-                button.text = tr(get_parent().get_node(NodePath(button.name)).text)
     _buttons.Roll.text = data.roll
-    %Budget.get_child(2).text = data.total_label
-    %Budget.get_child(3).text = data.total
-    %Budget.get_child(5).text = data.budget_label
-    %Budget.get_child(6).text = data.remaining
-    _buttons.Next.disabled = not data.complete
-    _prompt.text = data.prompt
+    %Budget.get_child(0).text = data.total_label
+    %Budget.get_child(1).text = data.total
+    %Budget.get_child(3).text = data.budget_label
+    %Budget.get_child(4).get_child(0).text = data.remaining
+    %Budget.get_child(4).get_child(1).text = data.remaining_of
+    _roll_note.text = data.roll_note
+    # The page's status line, between Back and Next, says what Next will do.
+    # An error the page reports there takes precedence.
+    if _prompt.text.is_empty() or _prompt.text == _shown_prompt:
+        _prompt.text = data.prompt
+        _shown_prompt = data.prompt
     _highlight()
     _reflow()
     if entering:
@@ -301,6 +406,11 @@ func present(data: Dictionary) -> void:
 
 func leave() -> void:
     hide()
+    _area.hide()
+    _area.custom_minimum_size.y = 0
+    if _prompt.text == _shown_prompt:
+        _prompt.text = ""
+    _shown_prompt = ""
     for control in _covered:
         control.show()
     _covered.clear()
