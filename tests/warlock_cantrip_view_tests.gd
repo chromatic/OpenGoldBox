@@ -163,7 +163,7 @@ func run_checks() -> void:
 	require(not pending.visible, "No starting choice remains pending")
 	await complete_initiate()
 	await press("Next")
-	require(current_scene.get_node("PageTitle").text == "Combat appearance", "Combat appearance follows choices")
+	require(current_scene.get_node("PageTitle").text == "Combat icon", "Combat icon follows choices")
 	await press("Back")
 	require(blast.button_pressed, "Back retains choice")
 	for locale in ["en", "es"]:

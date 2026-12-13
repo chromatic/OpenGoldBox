@@ -149,7 +149,7 @@ func run_checks() -> void:
 	await press("Back")
 	await press("Next")
 	await press("Next")
-	require(current_scene.get_node("PageTitle").text == "Combat appearance", "Combat appearance follows Spell Choices")
+	require(current_scene.get_node("PageTitle").text == "Combat icon", "Combat icon follows Spell Choices")
 	await press("Back")
 	require(sacred.button_pressed, "Back retains selection")
 	await press("Back")

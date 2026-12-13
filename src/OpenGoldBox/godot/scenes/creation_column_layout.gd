@@ -62,9 +62,10 @@ func apply_layout() -> void:
 
 
 # The portrait page: the filters follow the title on its row when they fit
-# before the preview at the top right, and otherwise take the next line,
-# their lists narrowed to fit. The character's identity takes the line after
-# them, wrapping before the preview, and the contact sheet starts below it.
+# before the preview at the top right, and otherwise take the line after the
+# instruction, their lists narrowed to fit. The character's identity takes the
+# next line, wrapping before the preview, and the contact sheet or the
+# original's head and body start below it.
 func _place_portrait_rows(view: Control, identity: Label) -> void:
     var lists := ["PortraitGender", "PortraitClass", "PortraitRace"]
     var label: Control = view.get_node("PortraitFilters")
@@ -76,14 +77,18 @@ func _place_portrait_rows(view: Control, identity: Label) -> void:
     var title: Label = view.get_node("PageTitle")
     var title_end := title.position.x + title.get_theme_font("font").get_string_size(title.text,
         HORIZONTAL_ALIGNMENT_LEFT, -1, title.get_theme_font_size("font_size")).x
+    var instructions: Label = view.get_node("Instructions")
+    var below_instructions := instructions.position.y + _text_height(instructions) + 12
     var right: float = (view.get_node("PortraitPreview") as Control).position.x - 16
     var list_width: float = _authored_portrait_rows["list_width"]
     var filters_width := label.size.x + gap + 3 * list_width + 2 * gap
     var x := title_end + 32
     var y := title.position.y
-    if x + filters_width > right:
+    var next_line := below_instructions
+    if label.visible and x + filters_width > right:
         x = title.position.x
-        y += row
+        y = below_instructions
+        next_line = y + row
         list_width = minf(list_width, (right - x - label.size.x - 3 * gap) / 3)
     label.position = Vector2(x, y)
     x += label.size.x + gap
@@ -92,9 +97,14 @@ func _place_portrait_rows(view: Control, identity: Label) -> void:
         list.position = Vector2(x, y)
         list.size.x = list_width
         x += list_width + gap
-    identity.position.y = y + row
-    # Measured from the font: the label re-wraps only on its next frame.
-    identity.size.y = identity.get_theme_font("font").get_multiline_string_size(identity.text,
-        HORIZONTAL_ALIGNMENT_LEFT, identity.size.x, identity.get_theme_font_size("font_size")).y
-    (view.get_node("PortraitScroll") as Control).offset_top = identity.position.y \
-        + identity.size.y + 12
+    identity.position.y = next_line
+    identity.size.y = _text_height(identity)
+    var below_identity := identity.position.y + identity.size.y + 12
+    (view.get_node("PortraitScroll") as Control).offset_top = below_identity
+    (view.get_node("OriginalParts") as Control).position.y = below_identity
+
+
+# Measured from the font: a label re-wraps only on its next frame.
+func _text_height(label: Label) -> float:
+    return label.get_theme_font("font").get_multiline_string_size(label.text,
+        HORIZONTAL_ALIGNMENT_LEFT, label.size.x, label.get_theme_font_size("font_size")).y

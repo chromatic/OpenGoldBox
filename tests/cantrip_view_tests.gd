@@ -183,7 +183,7 @@ func run_checks() -> void:
 	require(not current_scene.get_node("SpellChoices/Rows/Pending").visible, "No missing starting cantrip remains")
 	await capture("cantrip-choices-1120")
 	await press("Next")
-	require(current_scene.get_node("PageTitle").text == "Combat appearance", "Combat appearance follows Spell Choices")
+	require(current_scene.get_node("PageTitle").text == "Combat icon", "Combat icon follows Spell Choices")
 	await press("Back")
 	require(fire.button_pressed and poison.button_pressed and frost.button_pressed, "Back retains all three selections")
 	await press("Back")
