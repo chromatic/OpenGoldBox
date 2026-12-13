@@ -78,7 +78,7 @@ Cross-check both ways. Every action should have the information it needs. Every 
 
 **Keep the same color for the same job across screens.** Players learn what they can click, where focus is and which choice is active. Moving to the next step should preserve those cues.
 
-Use the [shared Godot theme](../src/OpenGoldBox/godot/themes/opengold.tres) and the [style guide’s visual standards](UI-STYLE-GUIDE.md#visual-standards). Reuse the control style and its states together. Even an existing theme color can mislead when used for a different purpose. For example, filling a read-only heading with the normal button face makes it look clickable.
+Use the [shared Godot theme](../src/OpenGoldBox/godot/themes/opengold.tres) and the [style guide’s color list](UI-STYLE-GUIDE.md#colors). Reuse the control style and its states together. Even an existing theme color can mislead when used for a different purpose. For example, filling a read-only heading with the normal button face makes it look clickable.
 
 | Compare | What should stay consistent |
 |---|---|
