@@ -20061,6 +20061,30 @@ bool CensusWalk::run(GoldBoxGame game) const
         }
         return weapons;
     };
+    const auto is_readied = [&](opengold::MemberId id, std::uint64_t item)
+    {
+        return std::ranges::find(party->member(id).equipped, item) !=
+               party->member(id).equipped.end();
+    };
+    // An unreadied item the member carries of the offered item's type and at
+    // least its enchantment.
+    const auto carried_spare =
+        [&](opengold::MemberId id,
+            const opengold::por::ItemRecord &offered) -> std::optional<std::uint64_t>
+    {
+        const auto &holder = party->member(id);
+        for (const auto &item : holder.character.inventory().items())
+        {
+            const auto source = holder.item_sources.find(item.id);
+            if (item.original_type == offered.type && source != holder.item_sources.end() &&
+                source->second.stored.magic_bonus >= offered.magic_bonus &&
+                !is_readied(id, item.id))
+            {
+                return item.id;
+            }
+        }
+        return std::nullopt;
+    };
     // A shield readied over a two-handed weapon leaves the member's hands
     // without one: a player then draws the best one-handed melee weapon the
     // member carries, or, carrying none, takes up the old weapon again.
@@ -20157,6 +20181,15 @@ bool CensusWalk::run(GoldBoxGame game) const
                 {
                     continue;
                 }
+                // The game refuses an item its taker cannot carry; offer it to
+                // a member who can, as a player reads its weight first.
+                if ((earned_champions || earned_death_knights || earned_dark_queen) &&
+                    std::uint64_t{party->carried_weight(id)} +
+                            party->preview(id, pile[at]).weight_hundredths >
+                        std::uint64_t{party->carrying_capacity(id)} * 100u)
+                {
+                    continue;
+                }
                 int best = -1;
                 for (const auto &item : holder.character.inventory().items())
                 {
@@ -20197,6 +20230,30 @@ bool CensusWalk::run(GoldBoxGame game) const
             {
                 const auto id = members[*taker];
                 const auto label = pile[at].label();
+                if (found_defense && (earned_champions || earned_death_knights || earned_dark_queen))
+                {
+                    // A member who put away its shield for a two-handed weapon
+                    // readies that shield again rather than hoarding another
+                    // as good, which would fill its pack.
+                    const auto spare = carried_spare(id, offered);
+                    const auto held_weapons = readied_melee_weapons(id);
+                    if (spare)
+                    {
+                        ready_in_place(id, *spare);
+                    }
+                    if (spare && is_readied(id, *spare))
+                    {
+                        std::cout << "  " << party->member(id).character.sheet().name
+                                  << " readies its carried "
+                                  << party->member(id).character.inventory().find(*spare)->get().name
+                                  << " instead of taking " << label << "\n";
+                        if (!held_weapons.empty() && readied_melee_weapons(id).empty())
+                        {
+                            keep_a_weapon_in_hand(id, held_weapons.front());
+                        }
+                        return true;
+                    }
+                }
                 party->select(opengold::PartySlot{static_cast<unsigned>(*taker)});
                 if (session.take_treasure(session.snapshot().continue_ticket, at))
                 {
