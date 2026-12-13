@@ -17,11 +17,13 @@ extends SceneTree
 # with its preset skills, a point moved from Notice to Jury Rig.
 #
 # --shots=DIR saves each page in a windowed run; --size=WxH sets another
-# window size.
+# window size and --text-size=PERCENT another text size. At every size the
+# specialization and skill lists show their rows (issue #817).
 
 var folder := ""
 var shots := ""
 var window_size := Vector2i(1120, 800)
+var text_size := 100
 
 func _initialize() -> void:
 	for arg in OS.get_cmdline_user_args():
@@ -30,6 +32,7 @@ func _initialize() -> void:
 		if arg.begins_with("--size="):
 			var parts := arg.trim_prefix("--size=").split("x")
 			window_size = Vector2i(int(parts[0]), int(parts[1]))
+		if arg.begins_with("--text-size="): text_size = int(arg.trim_prefix("--text-size="))
 	call_deferred("run_checks")
 
 func require(condition: bool, message: String) -> void:
@@ -100,6 +103,21 @@ func fits(page: String) -> void:
 		require(preload("ui_audit_checks.gd").reachable_bounds(c, window).encloses(c.get_global_rect().grow(-1)),
 			page + ": " + str(c.get_path()) + " leaves the window: " + str(c.get_global_rect()))
 
+# A list the player picks from shows several whole rows inside its scroll
+# area, which itself is on screen: in the stacked layout of a smaller window
+# or larger text it once had no height at all.
+func shows_rows(scroll_path: String, prefix: String, least: int) -> void:
+	var scroll: ScrollContainer = node(scroll_path)
+	var area := scroll.get_global_rect()
+	var window := root.get_visible_rect()
+	require(preload("ui_audit_checks.gd").reachable_bounds(scroll, window).encloses(area),
+		scroll_path + " leaves the window: " + str(area))
+	var whole := 0
+	for row in node(scroll_path + "/Rows").get_children():
+		if row.name.begins_with(prefix) and area.encloses((row as Control).get_global_rect()):
+			whole += 1
+	require(whole >= least, "%s shows %d whole rows, fewer than %d, in %s" % [scroll_path, whole, least, str(area)])
+
 func game_files_here() -> bool:
 	var here := StartupView.game_folder(folder)
 	return not here.is_empty() and FileAccess.file_exists(here.path_join("CHARS.DAX"))
@@ -154,6 +172,7 @@ func countdown() -> void:
 
 	# A Warrior's weapon specialization (SpecializationMenu): one in Countdown.
 	require(node("Specializations").visible and (node("Next") as Button).disabled, "The Warrior's page waits for a choice")
+	shows_rows("Specializations/Scroll", "Raise", 5)
 	var raise: Button = null
 	for child in node("Specializations/Scroll/Rows").get_children():
 		if child.name.begins_with("Raise") and not child.disabled:
@@ -170,6 +189,7 @@ func countdown() -> void:
 
 	# The skill screen: a career skill to its cap of 30.
 	require(node("Skills").visible, "The skill screen follows")
+	shows_rows("Skills/Scroll", "Raise", 5)
 	for point in range(40):
 		if (node("Skills/Scroll/Rows/Raise83") as Button).disabled: break
 		await press("Skills/Scroll/Rows/Raise83")
@@ -229,6 +249,7 @@ func matrix_cubed() -> void:
 	require(text_of("BuckRogersRoll/RollRow/Rolled").contains("Level 7"), "Matrix Cubed starts at level 7")
 	await press("Next")
 	require(node("Skills").visible, "An Engineer goes from the roll to the skills")
+	shows_rows("Skills/Scroll", "Raise", 5)
 	require(text_of("Skills/Scroll/Rows/Points6") == "20" and (node("Skills/Scroll/Rows/Raise6") as Button).disabled,
 		"Jury Rig starts at its preset 20, with no points to spend")
 	require(text_of("Skills/Needs").contains(TranslationServer.translate("First Aid")), "The presets outside the career's group are listed")
@@ -255,6 +276,8 @@ func run_checks() -> void:
 	await settle()
 	await reach_creation()
 	root.size = window_size
+	if text_size != 100:
+		require(root.get_node("DisplayLayout").set_text_size(text_size), "The text size is set")
 	await settle()
 	if folder == "buck-rogers-matrix-cubed":
 		await matrix_cubed()
