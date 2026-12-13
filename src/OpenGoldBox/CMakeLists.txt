@@ -536,6 +536,8 @@ if(OPENGOLD_BUILD_TESTS)
         -DCHECK_FLAG=--expedition-check -DARGS=--original-rules)
     opengold_creation_check(reincarnate "Godot reincarnation passed" -DCHECK_FLAG=--reincarnate-check)
     opengold_creation_check(training "Training UI checks passed" -DSCRIPT=training_view_tests)
+    # The SRD dice and Adjust scores pages: frame, keyboard assignment, Tab order.
+    opengold_creation_check(srd_scores "SRD creation view passed" -DSCRIPT=srd_creation_view_tests)
     # A character made under the original rules, page by page.
     opengold_creation_check(original "Original creation view passed"
         -DSCRIPT=original_creation_view_tests -DARGS=--original-rules)
