@@ -117,7 +117,183 @@ Use the [shared Godot theme](../src/OpenGoldBox/godot/themes/opengold.tres) and 
 
 ![Theme examples of a normal, hovered, pressed, keyboard-focused and disabled button.](ui-examples/button-states.svg)
 
+### Colors
+
+Every color below is defined in [`opengold.tres`](../src/OpenGoldBox/godot/themes/opengold.tres). Refer to a color by its theme name, never by its hex value. Use each color only for the job listed. Do not add a color, change one or give one a new job without the project owner's approval. Hex values are sRGB. "@" gives the alpha when it is below 1.
+
 Check contrast over the actual background, including the busiest artwork. Use a solid backing where text loses definition. Pair color with a sign, label, icon or shape. Reserve muted text for secondary information. A disabled action can be muted while its explanation stays readable.
+
+#### Surfaces
+
+| Color | Theme name | Used for |
+|---|---|---|
+| `#121A20` | `OpenGoldPalette/background`, `DialogSurface`, `StartupDialogSurface` | Screen and dialog background. |
+| `#1C272E` | `OpenGoldPalette/panel` | Panel that contains a group. |
+| `#1C262E`, border `#D7B479` 1 px | `PanelInventory` | Inventory, spell casting, game menu and ship combat panels. |
+| `#202D34`, border `#405058` | `CreationChoices` | Character creation choice lists. |
+| `#10171C`, border `#687D88` | `TargetPanel` | The `Targets` list in `character_creation.tscn`. |
+| `#0C1217` | `LabBackdrop` | Level-up lab backdrop. |
+| `#000000` | `BlackSurface` | Startup background and title screen, ship combat picture backing. |
+| `#0F171F@0.97`, border `#7AA8AD` | `CombatHover` | Hover information on the combat screen. |
+| `#0A0D14@0.96`, border `#B29966` | `ScreenshotNotice` | Screenshot notice. |
+| `#000000@0.55` | `game_menu.tscn` (scene override) | Dimming behind the game menu. |
+| `#415058` | `OpenGoldPalette/line` | Separator lines. |
+| `#405058` | `OpenGoldPalette/creation_panel_border` | Creation panel borders. |
+| `#10171C` | `OpenGoldPalette/creation_field` | Creation field background. Portrait backing in combat party rows. |
+| `#687D88` | `OpenGoldPalette/creation_border` | Creation field border. |
+
+#### Text
+
+| Color | Theme name | Used for |
+|---|---|---|
+| `#FFFFFF` | Godot default `Label` and `RichTextLabel` color (the theme sets none) | Body text: `LabelText16`, `LabelText18` and other plain labels. |
+| `#E7E6DA` | `RichTextLabelDialogueText18` | Dialogue and narration text. |
+| `#EEF4F7` | `Button`, `OptionButton`, `MenuButton`, `LineEdit` font color | Control text. |
+| `#FFFFFF` | `Button` hover, pressed and focus font colors | Control text while hovered, pressed or focused. |
+| `#8C9DA6` | `Button`, `OptionButton`, `MenuButton` disabled font color | Disabled control text. |
+| `#A1B4C0` | `LineEdit` placeholder color | Placeholder text in a field. |
+| `#E2ECF1` | `ItemList` font color | List item text. |
+| `#B0BDC3` | `LabelMuted`, `LabelMutedText14` | Secondary text. |
+| `#D7B479` | `OpenGoldPalette/gold`, `LabelGoldText16`, `LabelGoldText19`, `LabelGoldText27`, `LabelText28Gold` | Headings and emphasized values. The party leader's name in party rows. |
+| `#E7C477` | `LabelHighlightText24`, `PickerWorldHeading` | Language and New game dialog titles on the startup screen. World headings in the game picker. |
+| `#79D6D4` | `OpenGoldPalette/party`, `LabelTealText18`, `AttributeBonus` | The party: its map arrow and combat markers. Map coordinates in exploration, the turn line in combat. Attribute bonuses in character creation. |
+| `#FFFF55` | `OpenGoldPalette/hostile` | Name of a party member who will fight for the monsters. |
+
+#### Controls
+
+All buttons, option buttons and menu buttons share one set of states. Corner radius is 4 px.
+
+| State | Background | Border | Theme name |
+|---|---|---|---|
+| Normal | `#293D48` | `#718C99`, 2 px | `normal` |
+| Hover | `#365563` | `#B9DCE8`, 2 px | `hover` |
+| Pressed | `#18313D` | `#E7C477`, 2 px | `pressed` |
+| Disabled | `#1C2930` | `#42545F`, 1 px | `disabled` |
+| Keyboard focus | none (drawn over the state) | `#F3D58B`, 2 px | `focus` |
+| Selected (list row, `SelectedMemberRow`, `AttributeFocus`) | `#355363` | `#E7C477`, 2 px | `selected` |
+| Field (`LineEdit`, `ItemList`, `PopupMenu`, `AttributeField`, scroll track) | `#14242C` | `#718C99`, 1 px | `field` |
+| List row hover | `#2B424F` | `#8CADBD`, 1 px | `list_hover` |
+
+`ItemList` guide lines are `#435965`. `LineEdit` read-only uses `disabled`. Scroll bar grabbers use `normal`, `hover` and `pressed`.
+
+Level-up choices (`LevelUpChoice`) have their own states. Corner radius is 3 px.
+
+| State | Background | Border |
+|---|---|---|
+| Normal | `#19262E` | `#506570`, 1 px |
+| Hover | `#19262E` | `#B0C5CC`, 1 px |
+| Pressed | `#304851` | `#506570`, 1 px |
+| Disabled | `#141C21` | `#3C4A50`, 1 px |
+| Keyboard focus | none | `#EBCB80`, 2 px |
+
+#### Scores and hit points
+
+| Color | Theme name | Used for |
+|---|---|---|
+| `#F3D55B` | `OpenGoldPalette/score_positive` | A positive score change. Hit points below maximum and above one fifth. |
+| `#F08080` | `OpenGoldPalette/score_negative` | A negative score change. Hit points at or below one fifth of maximum, or at 0 or below. |
+| `#E0E0E0` | `OpenGoldPalette/score_neutral` | A score change of 0. |
+| `#80D99A` | `OpenGoldPalette/hp_full` | Hit points at maximum. |
+| `#F3D55B` | `OpenGoldPalette/hp_low` | Exploration: hit points below one fifth of maximum. |
+| `#F08080` | `OpenGoldPalette/hp_critical` | Exploration: hit points below one tenth of maximum. |
+| `#10171C`, border `#687D88` | `ScoreNormal` | A score field that meets its requirement. |
+| `#10171C`, border `#E6C28A` | `ScoreNormal` hover and pressed | The active score field. |
+| `#651F27`, border `#687D88` | `ScoreUnmet`, `OpenGoldPalette/score_unmet_bg` | A score below the class requirement. |
+| `#651F27`, border `#E6C28A` | `ScoreUnmet` hover and pressed | The active score below the class requirement. |
+| `#E6C28A` | `OpenGoldPalette/score_active_border` | Active border on swatches and portraits. |
+
+#### Shops
+
+| Color | Theme name | Used for |
+|---|---|---|
+| `#C73838` | `OpenGoldPalette/shop_item_unusable` | An item the chosen member cannot use fully. |
+| `#FFDB4C` | `OpenGoldPalette/shop_item_unaffordable` | An item the party cannot afford. |
+| `#8C8C8C` | `OpenGoldPalette/shop_item_no_gain` | Armor or a shield that would not improve the member's Armor Class. |
+
+#### Map
+
+| Color | Theme name | Used for |
+|---|---|---|
+| `#000000` | `OpenGoldPalette/map_black` | Cells not yet seen. Backing behind the map and the solar map. |
+| `#253038` | `OpenGoldPalette/map_seen` | Seen cells. |
+| `#304747` | `OpenGoldPalette/map_visited` | Visited cells. |
+| `#1B252B` | `OpenGoldPalette/map_grid` | Grid lines. |
+| `#9CA8A7` | `OpenGoldPalette/map_wall` | Walls. |
+| `#D7B479` | `OpenGoldPalette/gold` | Doors on the area map. The course and planet names on the solar map. |
+| `#79D6D4` | `OpenGoldPalette/party` | The party arrow, on a `background` disc. |
+
+#### Combat
+
+| Color | Theme name | Used for |
+|---|---|---|
+| `#202D33` | `OpenGoldPalette/combat_board` | Battlefield backdrop. |
+| `#253137`, `#29373C` | `OpenGoldPalette/terrain_even`, `terrain_odd` | Open ground, alternating cells. |
+| `#64716D` | `OpenGoldPalette/terrain_obstacle` | Obstacles. |
+| `#665238` | `OpenGoldPalette/terrain_difficult` | Difficult ground. |
+| `#38662E` | `OpenGoldPalette/terrain_overgrown` | Overgrown ground. |
+| `#172228` | `OpenGoldPalette/terrain_missing` | Cells off the map. |
+| `#79D6D4` | `OpenGoldPalette/combat_party` | Number marker of a party figure without a sprite. |
+| `#DD9874` | `OpenGoldPalette/combat_enemy` | Number marker of an enemy figure without a sprite. |
+| `#E7C484` | `OpenGoldPalette/combat_selected` | The selected figure. |
+| `#FFFFFF` | `OpenGoldPalette/combat_reachable` | Sprite tint of a conscious figure (no change). |
+| `#A6A6A6` | `OpenGoldPalette/combat_unconscious` | Sprite tint of an unconscious figure. |
+| `#1B282E`, `#344950` | `OpenGoldPalette/combat_row`, `combat_row_selected` | Party rows, normal and selected. |
+| `#37191D` | `OpenGoldPalette/combat_hp_track` | The empty part of a party row's HP bar. |
+| `#E2EDF0` | `OpenGoldPalette/combat_name` | Names in party rows. |
+| `#A8C1C7` | `OpenGoldPalette/combat_detail` | Details in party rows. |
+
+Battlefield overlays are drawn over cells:
+
+| Color | Theme name |
+|---|---|
+| `#FFFFFF@0.18` | `combat_reachable_overlay` |
+| `#66CCBF@0.23` | `combat_target_overlay` |
+| `#66CCBF@0.60` | `combat_target_focus_overlay` |
+| `#66CCBF@0.65` | `combat_effect_focus_overlay` |
+| `#7380D9@0.25` | `combat_silence_overlay` |
+| `#99BFFF@0.25` | `combat_circle_overlay` |
+| `#8CD98C@0.30` | `combat_spirits_overlay` |
+| `#D9F2FF@0.40` | `combat_wall_overlay` |
+| `#409933@0.35` | `combat_overgrowth_overlay` |
+| `#F2D966@0.70` | `combat_spiritual_overlay` |
+| `#FF731A@0.80` | `combat_flame_overlay` |
+| `#FFFAD9@0.75` | `combat_guardian_overlay` |
+| `#D9E6FF@0.30` | `combat_moonbeam_overlay` |
+| `#C7CCD1@0.35` | `combat_obscured_overlay` |
+| `#8CCC59@0.38` | `combat_area_overlay` |
+
+The palette also defines `combat_target` `#66CCBF`, `combat_silence` `#7380D9`, `combat_spiritual` `#F2D966`, `combat_flame` `#FF731A`, `combat_moonbeam` `#D9E6FF`, `combat_obscured` `#C7CCD1`, `combat_area` `#8CCC59`, `combat_quick_bg` `#3A2F12`, `combat_quick_border` `#D8B24A` and `combat_quick_text` `#F0CF6A`. No scene or script reads them by name.
+
+#### Character creation swatches
+
+The 16 `OpenGoldPalette/character_palette_0` to `_15` entries are the EGA palette, in order: `#000000`, `#0000AA`, `#00AA00`, `#00AAAA`, `#AA0000`, `#AA00AA`, `#AA5500`, `#AAAAAA`, `#555555`, `#5555FF`, `#55FF55`, `#55FFFF`, `#FF5555`, `#FF55FF`, `#FFFF55`, `#FFFFFF`. They are for appearance swatches only.
+
+| Color | Theme name | Used for |
+|---|---|---|
+| `#667680` | `OpenGoldPalette/swatch_border` | Swatch border. |
+| `#F1D29C` | `OpenGoldPalette/swatch_selected` | Selected swatch border. |
+| `#FFFFFF` | `OpenGoldPalette/swatch_hover` | Hovered swatch border. |
+| `#000000@0` | `OpenGoldPalette/swatch_focus_bg` | Focused swatch background (transparent). |
+| `#253038`, border `#405058` | `OpenGoldPalette/swatch_disabled_bg`, `swatch_disabled_border` | Disabled swatch. |
+| `#101820`, `#FFFFFF` | `OpenGoldPalette/swatch_dark_text`, `swatch_light_text` | Text on light and dark swatches. |
+
+#### Other
+
+| Color | Theme name | Used for |
+|---|---|---|
+| `#FFFFFF@0.80` | `OpenGoldPalette/drag_preview` | Tint of a dragged portrait. |
+| `#FFFFFF` | `OpenGoldPalette/startup_fade_tint` | Startup fade. |
+
+#### Colors set outside the theme
+
+These do not follow the rule above. Leave them until the owner decides otherwise.
+
+| Color | Where | Used for |
+|---|---|---|
+| `#FF5555` | `ship_combat.tscn`: `Maneuver`, `Range`, `SensorsOut` | Buck Rogers ship combat status text (EGA light red). |
+| `#FFFF55` | `ship_combat.tscn`: `ShipName`, `Name` | Buck Rogers ship names (EGA yellow). |
+| `#000000` | `rolf_tour_ending.cpp` | Ending screen backing. |
+| Various | `spell_effects.gd` | Spell animation drawing. |
 
 ## Interaction and feedback
 
