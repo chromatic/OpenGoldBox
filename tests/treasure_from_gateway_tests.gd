@@ -171,7 +171,9 @@ func run_checks() -> void:
 	var title: Label = dialog.get_node("Margin/Rows/Title")
 	require(title.text == "Add character from Gateway to the Savage Frontier", "The dialog names Gateway: " + title.text)
 	var saves: ItemList = dialog.get_node("Margin/Rows/Lists/SaveColumn/Saves")
-	require(rows(saves) == [SAVE_NAME], "The dialog lists the Gateway save: " + str(rows(saves)))
+	# After the OpenGoldBox saves, the dialog offers the characters removed
+	# from Gateway's own DOS party (earlier_game_dialog.cpp).
+	require(rows(saves) == [SAVE_NAME, "Removed DOS characters"], "The dialog lists the Gateway save: " + str(rows(saves)))
 	if found_import.is_empty():
 		await pick(saves, 0)
 	else:
