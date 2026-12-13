@@ -1001,7 +1001,8 @@ void CharacterCreationView::refresh()
     {
         instructions = N_("Review your character before adding it to the party.");
         required_node<RichTextLabel>(*this, "Description")
-            .call("render", presentation::sheet_text(application_settings(*this), *completed_));
+            .call("render", presentation::sheet_text(application_settings(*this),
+                                                      campaign_->rule_module(), *completed_));
     }
     required_node<Label>(*this, "Instructions").set_text(i18n::text(instructions));
     // The party waits while a new body is made.
