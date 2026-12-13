@@ -23,6 +23,7 @@
 #include <godot_cpp/classes/label.hpp>
 #include <godot_cpp/classes/line_edit.hpp>
 #include <godot_cpp/classes/rich_text_label.hpp>
+#include <godot_cpp/classes/style_box.hpp>
 #include <godot_cpp/classes/button_group.hpp>
 #include <godot_cpp/classes/h_box_container.hpp>
 #include <godot_cpp/classes/window.hpp>
@@ -153,6 +154,18 @@ void color(Control &control, const Control &theme_owner, const char *palette_col
                               "font_hover_pressed_color", "font_focus_color"})
     {
         control.add_theme_color_override(state, shade);
+    }
+}
+
+// The selected skill's row drawn as the creation lists draw their selection
+// (the theme's selected row); the others stay flat.
+void show_selected(Button &row, const Control &theme_owner)
+{
+    const auto selected = theme_owner.get_theme_stylebox("normal", "SelectedMemberRow");
+    row.set_flat(false);
+    for (const char *state : {"normal", "hover", "pressed", "hover_pressed"})
+    {
+        row.add_theme_stylebox_override(state, selected);
     }
 }
 
@@ -608,7 +621,8 @@ void CharacterCreationView::show_buck_rogers_skills()
     }
     auto &rows = required_node<GridContainer>(*this, "Skills/Scroll/Rows");
     clear_rows(rows);
-    for (const auto *header : {N_("Skill"), N_("Points"), N_("Bonus"), N_("Total"), "", "", ""})
+    for (const auto *header :
+         {N_("Skill"), N_("Points"), N_("Ability score"), N_("Total"), "", "", ""})
     {
         add_label(rows, gs(std::string("Header") + header),
                   *header ? i18n::text(header) : String());
@@ -626,6 +640,10 @@ void CharacterCreationView::show_buck_rogers_skills()
                                 "res://scenes/control_templates/buck_rogers_skill.tscn");
         name->set_toggle_mode(true);
         name->set_pressed_no_signal(static_cast<int>(skill) == selected_skill_);
+        if (name->is_pressed())
+        {
+            show_selected(*name, *this);
+        }
         name->connect("pressed", presentation::guarded(this, &CharacterCreationView::skill_selected)
                                      .bind(static_cast<int>(skill)));
         std::array<Label *, 3> numbers{

@@ -201,6 +201,8 @@ func countdown() -> void:
 	require(text_of("Skills/Scroll/Rows/Note6") == TranslationServer.translate("locked") and (node("Skills/Scroll/Rows/Raise6") as Button).disabled,
 		"Jury Rig is locked")
 	await press("Skills/Scroll/Rows/Skill6")
+	require(not (node("Skills/Scroll/Rows/Skill6") as Button).flat and (node("Skills/Scroll/Rows/Skill1") as Button).flat,
+		"The selected skill's row is highlighted, and only it")
 	require(text_of("Skills/Needs").contains(TranslationServer.translate("Repair Electrical")), "The screen says what Jury Rig needs: " + text_of("Skills/Needs"))
 	await shot("04-skills")
 	fits("Skills")
