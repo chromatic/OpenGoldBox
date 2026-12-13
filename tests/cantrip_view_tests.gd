@@ -212,5 +212,6 @@ func run_checks() -> void:
 	require(sheet.contains("Poison Spray") and sheet.contains("Fire Bolt") and sheet.contains("Ray of Frost"), "Created character sheet shows all three choices")
 	for label in ["Arcana", "History", "Sage background", "Nature +", "Wizard class"]:
 		require(current_scene.get_node("Description").get_parsed_text().contains(label), "Created character sheet retains Sage training: " + label)
+	require(RegEx.create_from_string("\\bAC \\d+").search(current_scene.get_node("Description").get_parsed_text()) != null, "Created character sheet shows the Armor Class")
 	print("Cantrip creator checks passed")
 	quit(0)

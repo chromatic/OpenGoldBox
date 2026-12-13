@@ -51,6 +51,11 @@ func choose(text: String) -> void:
 	list.item_selected.emit(found)
 	await settle()
 
+# The sheet's "AC <n>", or "" when it shows none.
+func armor_class(sheet: String) -> String:
+	var found := RegEx.create_from_string("\\bAC (-?\\d+)").search(sheet)
+	return "" if found == null else found.get_string(1)
+
 func page_title() -> String:
 	return current_scene.get_node("PageTitle").text
 
@@ -127,8 +132,14 @@ func run_checks() -> void:
 	var sheet: String = current_scene.get_node("Description").get_parsed_text()
 	for shown in ["Tordek", "Fighter/Thief", "THAC0", "Saving throws", "Breath weapon", "Thief skills", "Age"]:
 		require(sheet.contains(shown), "The sheet shows the original's " + shown + ":\n" + sheet)
+	require(not sheet.contains("Training"), "The original rules have no training:\n" + sheet)
+	var created_ac := armor_class(sheet)
+	require(not created_ac.is_empty(), "The sheet shows the Armor Class:\n" + sheet)
 	await press("AddParty")
 	var roster: ItemList = current_scene.get_node("PartyPanel/Roster")
 	require(roster.item_count == 1, "The character joins the party")
+	var party_sheet: String = current_scene.get_node("PartyPanel/Sheet").get_parsed_text()
+	require(armor_class(party_sheet) == created_ac, "The party counts the Armor Class the sheet showed: " + created_ac + "\n" + party_sheet)
+	require(not party_sheet.contains("Training"), "The party's sheet has no training either:\n" + party_sheet)
 	print("Original creation view passed")
 	quit(0)
