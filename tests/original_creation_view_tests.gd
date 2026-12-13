@@ -83,6 +83,20 @@ func check_stacked_buttons(forward: String) -> void:
 	require(restart.position.y > (current_scene.get_node("StepList") as Control).position.y,
 		"Start over is set apart from Back and " + forward + ", after the steps")
 
+# The status line explains Next: in the wide layout it ends by Next; stacked, it
+# starts its own row, above Back and Next.
+func check_status_by_next() -> void:
+	var status: Label = current_scene.get_node("Status")
+	var next: Control = current_scene.get_node("Next")
+	require(not status.text.is_empty() and status.horizontal_alignment == HORIZONTAL_ALIGNMENT_LEFT,
+		"The stacked status starts its row")
+	root.size = Vector2i(1920, 1080)
+	await settle()
+	require(status.horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT and status.get_rect().end.x <= next.position.x \
+		and next.position.x - status.get_rect().end.x <= 24, "The status ends by Next")
+	root.size = Vector2i(1120, 800)
+	await settle()
+
 func run_checks() -> void:
 	change_scene_to_file("res://scenes/character_creation.tscn")
 	await settle()
@@ -139,6 +153,7 @@ func run_checks() -> void:
 	up.pressed.emit()
 	await press(path + "Budget/Roll")
 	require(page._data.remaining == "3", "Reroll restores the budget")
+	await check_status_by_next()
 	await capture("roll")
 	if not captures.is_empty():
 		root.size = Vector2i(1920,1080)
