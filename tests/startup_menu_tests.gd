@@ -232,8 +232,13 @@ func activate(button: Button, by_keyboard: bool) -> void:
 			event.pressed = down
 			viewport.push_input(event, true)
 	else:
-		if button.get_window().has_node("LargeTextForm"):
-			button.get_window().get_node("LargeTextForm").reveal(button)
+		# A player scrolls a stacked form to a button below the window's edge
+		# before clicking it; the form may belong to a dialog or to the screen.
+		var form_host: Node = button.get_parent()
+		while form_host and not form_host.has_node("LargeTextForm"):
+			form_host = form_host.get_parent()
+		if form_host:
+			form_host.get_node("LargeTextForm").reveal(button)
 		var point := Vector2(button.get_window().position) + button.get_global_rect().get_center()
 		var motion := InputEventMouseMotion.new()
 		motion.position = point
