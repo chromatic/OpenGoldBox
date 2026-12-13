@@ -109,7 +109,8 @@ struct CharacterDraft
     std::optional<SpellChoices> spells;
     // What a module's creation rolled that the fields above do not hold, in
     // the module's own encoding: the original rules keep each ability's roll,
-    // the starting age, the first Hit Dice and the gold here. Empty for SRD.
+    // the starting age, the first Hit Dice and the gold here. SRD stores only
+    // optional creation point changes here, preserving the assigned dice.
     std::string rules_data;
 };
 
@@ -346,6 +347,11 @@ class CharacterRules
     adjustments(std::string_view background) const = 0;
     [[nodiscard]] virtual std::array<AbilityRoll, 6> roll(RandomState &random_state) const = 0;
     [[nodiscard]] virtual AbilityGeneration ability_generation() const = 0;
+
+    // Apply net creation points to the unadjusted roll. Rebuilding from that
+    // roll makes a refund exact even when the last step hit a percentile cap.
+    [[nodiscard]] virtual std::optional<CharacterDraft>
+    allocate_points(const CharacterDraft &roll, const AbilityArray<int> &points) const = 0;
 
     // Rules decide which choices invalidate numbers rolled at creation.
     [[nodiscard]] virtual bool choices_require_reroll(const CharacterDraft &before,

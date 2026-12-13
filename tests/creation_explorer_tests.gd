@@ -112,6 +112,13 @@ func press(path: String) -> bool:
 	trail.append("[" + path + "]")
 	button.pressed.emit()
 	await settle()
+	var allocation = node("Attributes")
+	if allocation.visible:
+		if path == "Back":
+			allocation._buttons.Back.pressed.emit()
+		elif path == "Next":
+			await preload("creation_points.gd").finish(self)
+		await settle()
 	return true
 
 func list_items(path: String) -> Array:

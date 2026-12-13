@@ -716,8 +716,8 @@ AbilityCheckModifier check_modifier(std::span<const FeatureGrant> grants,
     require(ability_index(ability) < scores.size() && std::all_of(scores.begin(), scores.end(),
                                                                   [](int score)
                                                                   {
-                                                                      return score >= 3 &&
-                                                                             score <= 20;
+                                                                      return score >= 1 &&
+                                                                             score <= 30;
                                                                   }));
     const auto pb = proficiency(level);
     require(skill.empty() || std::any_of(skills.begin(), skills.end(),

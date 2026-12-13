@@ -1690,7 +1690,13 @@ Both work in every window. Neither passes a title.
 | Esc | Close the full-size portrait (opened by double-clicking one). |
 
 <a id="docs-keyboard-modify-character-the-original-rules"></a>
-#### Modify character (the original rules)
+#### D&D Attributes
+
+Focus the final score and use Up or Down, or click the arrows beside it.
+Use **Roll again** to discard the adjustments and roll a fresh set.
+Under SRD rules, assign the new rolls before adjusting them.
+
+#### Legacy Modify character controls
 
 | Key | Does |
 | --- | --- |
@@ -1877,14 +1883,34 @@ lines in all:
 
 
 <a id="docs-original-rules-modify-character"></a>
-### Modify Character
+### Adjusting D&D attributes
+
+The Original rules roll scores in place. With SRD rules, assign the rolled
+totals and choose the background bonuses first, then select **Adjust scores**.
+
+| Difficulty | Starting points | Adjustments |
+|---|---|---|
+| Easy | 6 | Spend or transfer |
+| Normal | 3 | Spend or transfer |
+| Hard | 0 | Lower one score to raise another |
+| Nightmare | −3 | Deduct 3 across the six scores |
+| Infernal | −6 | Deduct 6 across the six scores |
+
+Spend or deduct the required points before continuing. If no legal change
+remains in the required direction, the unused balance expires. Original
+exceptional Strength changes by up to 20 percentile ranks per point, subject
+to the character’s limits. For example, 18/76 becomes 18/96, then 18/00.
+The total counts all three as 18. Eligible Krynn clerics select their deity
+on Alignment. Buck Rogers creation is unchanged.
+
+#### Legacy Modify Character
 
 Every Forgotten Realms game lets the player change a new character's rolled
 ability scores and Hit Points, to play a favourite character as it was
 written up, until the character begins adventuring (each game's
 `chargen.pas`, `ModifyCharacterMenu`; the kit's `modify.c`, `modify_hero`;
-the manuals say the same). OpenGoldBox offers it under the original rules
-as each game does (2026-11-16):
+the manuals say the same). OpenGoldBox now uses the creation budget above
+for D&D. The following notes describe the former editor and its rules.
 
 - **Where.** The party screen's **Modify character** button, for the member
   chosen in the roster: the original's party menu, the M of Create, Drop,

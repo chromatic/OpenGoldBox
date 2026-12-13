@@ -48,6 +48,40 @@ concept SwapsScores = requires (CharacterCreator &creator, Ability first, Abilit
 };
 static_assert(SwapsScores<rules::Ability> && !SwapsScores<unsigned>);
 
+void assigned_points()
+{
+    using namespace rules;
+    CharacterCreator c(srd5::character_rules(), 42);
+    c.enable_attribute_points(Difficulty::easy);
+    c.name("Mira");
+    c.next();
+    c.next();
+    c.roll();
+    const auto str = Ability::strength;
+    check(!c.preview_point(str, ModifyStep::raise), "Assign all six rolls first");
+    for (unsigned i = 0; i < 6; ++i)
+        c.assign_roll(i, all_abilities[i]);
+    const auto dice = c.draft().rolls;
+    const auto base = c.sheet().scores[str];
+    for (int i = 0; i < 6; ++i)
+        c.adjust_point(str, ModifyStep::raise);
+    check(c.sheet().scores[str] == base + 6 && c.draft().rolls == dice && c.allocation_complete(),
+          "Assigned totals keep the dice and add the budget");
+    auto hand = c.unadjusted_roll();
+    hand.rolls[0].dice = {6, 6, 6, 6};
+    const auto adjusted = c.rules().allocate_points(hand, {6, 0, 0, 0, 0, 0});
+    check(adjusted &&
+              c.rules().evaluate(*adjusted, NameRequirement::required).scores[str] == 24,
+          "SRD can spend all six on 18");
+    c.next();
+    c.back();
+    check(c.points_left() == 0 && c.sheet().scores[str] == base + 6,
+          "Back preserves the allocation");
+    c.swap_scores(str, Ability::dexterity);
+    check(c.points_left() == 6 && c.draft().rules_data.empty(),
+          "Reassignment starts from the new scores");
+}
+
 void creation_tests()
 {
     using namespace rules;
@@ -1472,6 +1506,7 @@ int main()
 {
     try
     {
+        assigned_points();
         creation_tests();
         starting_gold_tests();
         inventory_tests();

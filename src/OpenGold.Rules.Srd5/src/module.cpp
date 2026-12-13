@@ -1971,7 +1971,9 @@ class Module final : public RulesModule, public RestResourceRules
         {
             next.scores[ability] += choice.abilities[ability];
             next.bonuses[ability] += choice.abilities[ability];
-            if (next.scores[ability] > 20)
+            // An improvement cannot raise a score above 20. Preserve higher
+            // starting scores on levels that leave that ability alone.
+            if (choice.abilities[ability] && next.scores[ability] > 20)
             {
                 throw std::runtime_error("Ability scores cannot exceed 20");
             }

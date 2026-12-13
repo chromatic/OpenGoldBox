@@ -1,6 +1,7 @@
 #ifndef OPENGOLD_CHARACTER_CREATOR_H
 #define OPENGOLD_CHARACTER_CREATOR_H
 #include "opengold/character.h"
+#include "opengold/difficulty.h"
 #include <optional>
 #include <set>
 
@@ -121,6 +122,32 @@ class CharacterCreator
     // scores, Hit Points, age and gold, replacing any earlier roll.
     void roll();
 
+    // Interactive D&D creation. Prebuilt parties and imports keep their numbers.
+    void enable_attribute_points(Difficulty difficulty);
+
+    [[nodiscard]] bool uses_attribute_points() const
+    {
+        return budget_.has_value();
+    }
+
+    [[nodiscard]] int point_budget() const
+    {
+        return budget_.value_or(0);
+    }
+
+    [[nodiscard]] int points_left() const;
+
+    [[nodiscard]] int points_on(rules::Ability ability) const
+    {
+        return points_[ability];
+    }
+
+    [[nodiscard]] rules::CharacterDraft unadjusted_roll() const;
+    [[nodiscard]] std::optional<rules::CharacterDraft> preview_point(rules::Ability ability,
+                                                                     rules::ModifyStep step) const;
+    void adjust_point(rules::Ability ability, rules::ModifyStep step);
+    [[nodiscard]] bool allocation_complete() const;
+
     // Gold the character joins the party with: under the SRD 3d6 x 10 gp, the
     // original game's 30 to 180 gp for buying equipment; under the original
     // rules what its classes rolled. Zero until the first roll.
@@ -172,6 +199,10 @@ class CharacterCreator
     // Gold has its own stream so the seeded ability rolls are the same with it.
     RandomState gold_random_;
     rules::CharacterDraft draft_;
+    std::optional<int> budget_;
+    rules::AbilityArray<int> points_{};
+    std::string unadjusted_data_;
+    void reset_points();
     // The picks of species choices that went away (a High Elf's cantrip when
     // the lineage changes, Skilled's skills when Versatile does), for when
     // they come back.

@@ -1028,6 +1028,74 @@ class OriginalCharacterRules final : public rules::CharacterRules
         throw std::logic_error("The original rules roll each ability in place");
     }
 
+    [[nodiscard]] std::optional<CharacterDraft>
+    allocate_points(const CharacterDraft &roll,
+                    const rules::AbilityArray<int> &points) const override
+    {
+        if (is_buck_rogers(game_) || !roll.rolled)
+            return std::nullopt;
+        if (points == rules::AbilityArray<int>{})
+            return roll;
+        const auto sheet = evaluate(roll, rules::NameRequirement::optional);
+        const auto character = modified_character(roll, sheet);
+        const auto rolled = decode(roll.rules_data, game_);
+        ModifiedNumbers values{sheet.scores, sheet.original->exceptional_strength,
+                               sheet.hit_points};
+        for (const auto ability : rules::all_abilities)
+        {
+            const auto change = points[ability];
+            const auto step = change > 0 ? rules::ModifyStep::raise : rules::ModifyStep::lower;
+            for (int i = 0; i != change; i += change > 0 ? 1 : -1)
+            {
+                auto next = modify_step(values, character, static_cast<rules::ModifyRow>(ability),
+                                        step, game_);
+                // A clamp to the same score cannot yield a point, even if
+                // the legacy editor also clamped Hit Points.
+                if (next.exceptional_strength == values.exceptional_strength &&
+                    (change > 0 ? next.scores[ability] <= values.scores[ability]
+                                : next.scores[ability] >= values.scores[ability]))
+                    return std::nullopt;
+                if (ability == Ability::strength)
+                {
+                    if (next.exceptional_strength != values.exceptional_strength)
+                    {
+                        // Modify steps percentiles by one. A point steps by 20.
+                        const auto max = ability_limits(character.race, character.gender, game_)
+                                             .exceptional_strength_maximum;
+                        next.exceptional_strength = std::clamp(
+                            values.exceptional_strength + (change > 0 ? 20 : -20), 0, max);
+                    }
+                    else if (next.scores[ability] == 18)
+                        next.exceptional_strength =
+                            exceptional_strength(character.race, character.gender,
+                                                 character.profession, rolled, 18, game_);
+                }
+                values = next;
+            }
+        }
+        if (points[Ability::constitution] != 0)
+        {
+            // Reuse the actual Hit Dice, including titles that start trained.
+            const auto chosen = read_choices(roll, game_);
+            const auto alignment = require_id(alignments, roll.alignment, "alignment");
+            const int deity = static_cast<int>(find_id(deities, roll.background).value_or(0));
+            auto scores = sheet.scores;
+            scores[Ability::constitution] = values.scores[Ability::constitution];
+            const auto trained =
+                starting_training(chosen.race, chosen.profession, scores, rolled, game_,
+                                  experience_of(chosen.profession, roll.alignment),
+                                  {deity, static_cast<int>(alignment) % 3 == 0 ? 1 : 2,
+                                   chosen.profession == Profession::knight ? 1 : 0});
+            values.hit_points =
+                first_level_hit_points(chosen.profession, rolled, scores[Ability::constitution],
+                                       game_, {deity, 0, 0}) +
+                trained.hit_points;
+        }
+        auto draft = roll;
+        draft.rules_data = with_modified(roll.rules_data, values);
+        return draft;
+    }
+
     [[nodiscard]] rules::AbilityGeneration ability_generation() const override
     {
         return rules::AbilityGeneration::rolled_in_place;

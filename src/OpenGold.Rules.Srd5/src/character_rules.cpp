@@ -9,6 +9,7 @@
 #include <cstdlib>
 #include <iterator>
 #include <set>
+#include <sstream>
 #include <stdexcept>
 
 namespace opengold::srd5
@@ -144,6 +145,25 @@ class CreatorRules final : public CharacterRules
     std::vector<ScoreAdjustment> adjustments(std::string_view background) const override;
     std::array<AbilityRoll, 6> roll(RandomState &state) const override;
 
+    std::optional<CharacterDraft> allocate_points(const CharacterDraft &roll,
+                                                  const AbilityArray<int> &points) const override
+    {
+        auto draft = roll;
+        draft.rules_data.clear();
+        std::ostringstream out;
+        out << "attributes-v1";
+        for (const auto ability : all_abilities)
+        {
+            const auto score = ability_score(draft, ability);
+            if (!score || points[ability] < 1 - *score || points[ability] > 30 - *score)
+                return std::nullopt;
+            out << ' ' << points[ability];
+        }
+        if (points != AbilityArray<int>{})
+            draft.rules_data = out.str();
+        return draft;
+    }
+
     AbilityGeneration ability_generation() const override
     {
         return AbilityGeneration::assigned_totals;
@@ -158,6 +178,7 @@ class CreatorRules final : public CharacterRules
     {
         return true;
     }
+
     std::optional<int> ability_score(const CharacterDraft &draft, Ability ability) const override;
     CharacterSheet evaluate(const CharacterDraft &draft, NameRequirement name) const override;
 
@@ -467,7 +488,20 @@ std::optional<int> CreatorRules::ability_score(const CharacterDraft &d, Ability 
     {
         throw std::runtime_error("Background bonuses cannot raise a score above 20");
     }
-    return score;
+    // Optional creation points change the starting score after background
+    // selection. Leave the six dice and their one-to-one assignment intact.
+    if (d.rules_data.empty())
+        return score;
+    std::istringstream in(d.rules_data);
+    std::string tag, extra;
+    AbilityArray<int> points;
+    in >> tag;
+    for (int &change : points)
+        in >> change;
+    if (!in || tag != "attributes-v1" || (in >> extra) || points[ability] < 1 - score ||
+        points[ability] > 30 - score)
+        throw std::runtime_error("Invalid creation points");
+    return score + points[ability];
 }
 
 CharacterSheet CreatorRules::evaluate(const CharacterDraft &d, NameRequirement name) const
@@ -534,8 +568,8 @@ CharacterSheet CreatorRules::evaluate(const CharacterDraft &d, NameRequirement n
         {
             throw std::runtime_error("Each roll must be assigned exactly once");
         }
-        s.base[ability] = d.rolls[d.assignment[ability]].total();
         s.scores[ability] = *ability_score(d, ability);
+        s.base[ability] = s.scores[ability] - s.bonuses[ability];
         s.modifiers[ability] = ability_modifier(s.scores[ability]);
     }
     const auto c = std::find_if(classes.begin(), classes.end(),

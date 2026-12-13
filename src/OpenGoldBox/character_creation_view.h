@@ -76,6 +76,10 @@ class CharacterCreationView : public godot::Control
     // original's), not assigned from six rolls.
     [[nodiscard]] bool rolls_in_place() const;
     void show_rolled_character(const opengold::rules::CharacterSheet *sheet);
+    bool adjusting_assigned_{};
+    opengold::Difficulty creation_difficulty_{};
+    void adjust_attribute(std::int64_t index, bool raise);
+    void show_attributes(const opengold::rules::CharacterSheet *sheet);
     void refresh_art();
     void recommend_portrait();
     // The original portrait's head or body, `direction` places on.
