@@ -141,10 +141,9 @@ func run_checks() -> void:
 	var items := rows(screen.get_node("PartyPanel/Inventory"))
 	require(items.size() == 1 and items[0].contains(" / ") and items[0].to_lower().contains("sword"),
 		"The fighter brings its long sword, readied: " + str(items))
-	# Its 2,001 experience is none Curse's creation gives, so Modify is off
-	# (docs/CAMPAIGN-GUIDE.md, Modify Character).
+	# Imports cannot bypass the D&D creation budget through Modify.
 	var modify: Button = screen.get_node("PartyPanel/ActionRow1/Modify")
-	require(modify.visible and modify.disabled, "A character with experience cannot be modified")
+	require(not modify.visible, "Imported characters cannot be freely edited")
 
 	# The original Pool of Radiance saved six characters alone and three
 	# games (its saved game A's NPC left out): saved game A's Dramene comes

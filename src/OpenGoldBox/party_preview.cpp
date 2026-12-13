@@ -421,6 +421,8 @@ void CharacterCreationView::show_earlier_game()
 
 void CharacterCreationView::show_modify()
 {
+    if (!buck_rogers())
+        return;
     const auto &roster = campaign_->state().roster;
     if (roster_index_ >= roster.size())
     {
@@ -764,10 +766,9 @@ void CharacterCreationView::refresh_party()
                                                               : N_("Add from Pool or Curse")));
     // Only an active member who is not already the leader can be made leader.
     const auto chosen = state.roster.empty() ? MemberId{} : state.roster[roster_index_].id;
-    // The original games' party menu offers Modify for a character before
-    // its first experience; the SRD's creation has none.
+    // D&D characters now adjust their scores only during creation.
     auto &modify = required_node<Button>(*this, "PartyPanel/ActionRow1/Modify");
-    modify.set_visible(game_rules_of(*campaign_).set == GameRules::Set::original);
+    modify.set_visible(buck_rogers() && game_rules_of(*campaign_).set == GameRules::Set::original);
     modify.set_disabled(!chosen || !campaign_->modifiable(chosen));
     modify.set_tooltip_text(i18n::text(N_(
         "Change a character's ability scores and Hit Points before it gains its first experience.")));

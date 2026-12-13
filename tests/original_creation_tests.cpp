@@ -32,6 +32,85 @@ using rules::CreationField;
 
 namespace
 {
+void creation_points()
+{
+    using rules::Ability;
+    using rules::ModifyStep;
+    const auto raise = ModifyStep::raise, lower = ModifyStep::lower;
+    const auto str = Ability::strength, con = Ability::constitution;
+    for (const auto difficulty : {Difficulty::easy, Difficulty::normal, Difficulty::hard,
+                                  Difficulty::nightmare, Difficulty::infernal})
+    {
+        CharacterCreator creator(original::character_rules(), 72);
+        creator.enable_attribute_points(difficulty);
+        creator.name("Rowan");
+        creator.select(CreationField::race, "human");
+        creator.select(CreationField::gender, "male");
+        creator.select(CreationField::character_class, "fighter");
+        for (int i = 0; i < 3; ++i)
+            creator.next();
+        creator.roll();
+        const int budget = 6 - 3 * static_cast<int>(difficulty);
+        check(creator.points_left() == budget, "The difficulty sets the total pool");
+        if (budget != 0)
+            check(throws(
+                      [&]
+                      {
+                          creator.next();
+                      }),
+                  "A legal adjustment remains");
+        if (budget < 0)
+        {
+            check(!creator.preview_point(str, raise), "Penalties can only lower scores");
+            for (int i = 0; i < -budget; ++i)
+            {
+                for (auto a : rules::all_abilities)
+                    if (creator.preview_point(a, lower))
+                    {
+                        creator.adjust_point(a, lower);
+                        break;
+                    }
+            }
+            check(creator.points_left() == 0 && !creator.preview_point(con, lower) &&
+                      !creator.preview_point(con, raise),
+                  "The deduction stops at three or six total");
+            creator.next();
+            continue;
+        }
+        if (budget == 0)
+        {
+            check(creator.allocation_complete() && !creator.preview_point(con, raise),
+                  "Hard starts at zero");
+            const auto before = creator.sheet();
+            creator.adjust_point(con, lower);
+            check(creator.points_left() == 1, "Lowering releases a point on Hard");
+            creator.adjust_point(con, raise);
+            check(creator.sheet().scores == before.scores &&
+                      creator.sheet().hit_points == before.hit_points,
+                  "Undo restores Constitution and HP");
+            continue;
+        }
+        for (int i = 0; i < 10000 && creator.sheet().original->exceptional_strength != 76; ++i)
+            creator.roll();
+        check(creator.sheet().original->exceptional_strength == 76,
+              "Seeded human Fighter reaches 18/76");
+        creator.adjust_point(str, raise);
+        check(creator.sheet().original->exceptional_strength == 96,
+              "A point buys twenty percentile ranks");
+        creator.adjust_point(str, raise);
+        check(creator.sheet().original->exceptional_strength == 100 &&
+                  !creator.preview_point(str, raise),
+              "00 is the cap");
+        creator.adjust_point(str, lower);
+        check(creator.sheet().original->exceptional_strength == 96 &&
+                  creator.points_left() == budget - 1,
+              "Undo exactly refunds a capped step");
+        creator.roll();
+        check(creator.points_left() == budget && creator.points_on(str) == 0,
+              "A reroll resets all allocations");
+    }
+}
+
 // The original's creation, as its pages ask it: race and gender with the
 // name, class, alignment, the roll kept or rolled again, the icon, the
 // portrait and the sheet.
@@ -6333,6 +6412,7 @@ int main(int argc, char **argv)
             original_inventory_scrolls_use_each_games_table(argv[2], argv[3]);
             return 0;
         }
+        creation_points();
         the_original_pages_in_their_order();
         a_fighter_trains_and_keeps_the_level();
         ua_fixed_hit_points_survive_replay();

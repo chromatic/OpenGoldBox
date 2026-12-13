@@ -166,6 +166,11 @@ func creation_pages() -> void:
         if not seen.has(page):
             seen[page] = true
             await audit("creation-%d" % seen.size())
+        if current_scene.get_node("Attributes").visible:
+            await audit("creation-points")
+            await preload("creation_points.gd").finish(self)
+            await settle()
+            continue
         # The first page needs a name before Next.
         var name_edit: LineEdit = current_scene.get_node("Name")
         if name_edit.is_visible_in_tree() and name_edit.text.is_empty():

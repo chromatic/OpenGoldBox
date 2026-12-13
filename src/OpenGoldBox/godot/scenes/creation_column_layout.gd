@@ -13,6 +13,12 @@ func apply_layout() -> void:
     var design: Rect2 = page.get_meta("layout_reference")
     choices.fixed_column_width = _authored_column_width + int(
         (page.size.x - design.size.x) / maxi(1, choices.max_columns))
+    # Eligible Krynn clerics choose a deity alongside alignment.
+    var background: OptionButton = view.get_node("Background")
+    if choices.visible and background.visible:
+        # Retain the normal frame without replaying its list offset.
+        view.get_node("CreationLayout").stop(true)
+        choices.offset_top = background.position.y + background.size.y + 12
     # The race text starts beside the race portrait, which is square and as
     # tall as the page allows, so narrower in a short window. Elsewhere the
     # text starts at the page's left margin, like the race list.

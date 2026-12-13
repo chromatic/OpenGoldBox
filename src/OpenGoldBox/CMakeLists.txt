@@ -70,7 +70,7 @@ endif()
 configure_file("${export_config}" "${game_project}/export_presets.cfg" @ONLY)
 
 add_library(opengoldbox_game SHARED rolf_tour_view.cpp rolf_tour_solar_map.cpp rolf_tour_ending.cpp rolf_tour_rest.cpp
-    rolf_tour_rest_checks.cpp rolf_tour_checks.cpp combat_view.cpp combat_nick.cpp character_creation_view.cpp
+    rolf_tour_rest_checks.cpp rolf_tour_checks.cpp combat_view.cpp combat_nick.cpp character_creation_view.cpp creation_attributes.cpp
     portrait_picker.cpp portrait_catalog.cpp party_preview.cpp equipment_choice_dialog.cpp level_up_view.cpp level_up_dialog.cpp level_up_lab_view.cpp campaign_save_view.cpp save_slots.cpp
     character_pool_dialog.cpp earlier_game_dialog.cpp modify_character_dialog.cpp town_sheet_dialog.cpp portrait_dialog.cpp original_portrait_parts.cpp character_sheet_view.cpp character_sheet_text.cpp class_text.cpp godot_sound_output.cpp register_types.cpp old_user_folder.cpp game_classes.cpp campaign_combat.cpp ship_combat_view.cpp startup_view.cpp game_folder_questions.cpp game_lifecycle.cpp crash_reports.cpp game_log.cpp game_menu_view.cpp game_menu_host.cpp screenshot_service.cpp localization.cpp application_settings.cpp game_rules.cpp buck_rogers_icons.cpp buck_rogers_creation_pages.cpp
     training_control.cpp spell_choice_controls.cpp training_replacement_controls.cpp cantrip_control.cpp
@@ -738,9 +738,8 @@ if(OPENGOLD_BUILD_TESTS)
         "-DARGS=--ua\;--ua-design=${OPENGOLD_UA_DESIGN_FIXTURE}")
     set_property(TEST opengold_godot_startup_menu_ua APPEND PROPERTY
         FIXTURES_REQUIRED ua_design_fixture)
-    # Each later game's Modify Character (original_modify_view_tests), with its
-    # name and, in Treasures, a magic-user's spell book; the kit's on its roll
-    # too. Skipped without a game's files.
+    # Each later game's creation uses the budget instead of Modify Character.
+    # Skipped without a game's files.
     foreach(folder CURSE SECRET GATEWAY DARKNESS TREASURE COK DKK)
         string(TOLOWER "${folder}" lower)
         opengold_settings_check(original_modify_${lower} original_modify_view_tests
@@ -750,6 +749,8 @@ if(OPENGOLD_BUILD_TESTS)
         "Modify view passed: COK" "-DARGS=--game=COK\;--rules=original\;--cleric-deity-check")
     opengold_settings_check(death_knights_cleric original_modify_view_tests
         "Modify view passed: DKK" "-DARGS=--game=DKK\;--rules=original\;--cleric-deity-check")
+    opengold_settings_check(dark_queen_cleric original_modify_view_tests
+        "Modify view passed: DQK" "-DARGS=--game=DQK\;--rules=original\;--cleric-deity-check")
     opengold_settings_check(original_modify_ua original_modify_view_tests
         "Modify view passed: UA"
         "-DARGS=--game=UA\;--rules=original\;--ua-design=${OPENGOLD_UA_DESIGN_FIXTURE}")

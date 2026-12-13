@@ -117,6 +117,8 @@ func run_checks() -> void:
 	for i in range(6):
 		await drag(current_scene.get_node("Dice" + str(i)).get_global_rect().get_center(), current_scene.get_node("Score" + str(i)).get_global_rect().get_center())
 	await press("Next")
+	await preload("creation_points.gd").finish(self)
+	await settle()
 	var choices: ItemList = current_scene.get_node("Choices")
 	var eligible := -1
 	for i in range(choices.item_count):

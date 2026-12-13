@@ -147,6 +147,8 @@ void CharacterCreationView::_ready()
     i18n::prepare_ui(*this);
     attach_game_menu();
     ready_ = true;
+    required_node<Control>(*this, "Attributes")
+        .connect("adjust", presentation::guarded(this, &CharacterCreationView::adjust_attribute));
     // All node pointers here and below are borrowed from the owning scene tree.
     required_node<Button>(*this, "Next")
         .connect("pressed", presentation::guarded(this, &CharacterCreationView::next));
@@ -513,6 +515,11 @@ void CharacterCreationView::refresh()
         keep_spending_current();
     }
     const auto step = creator_->step();
+    const bool point_page = step == CreationStep::attributes && !buck_rogers() &&
+                            (rolls_in_place() || adjusting_assigned_);
+    auto &attributes = required_node<Control>(*this, "Attributes");
+    if (!point_page && attributes.is_visible())
+        attributes.call("leave");
     const auto &d = creator_->draft();
     const auto &a = creator_->appearance();
     const auto show = [&](const String &node, bool visible)
@@ -553,7 +560,7 @@ void CharacterCreationView::refresh()
     }
     const auto faith_choices = creator_->rules().choices(CreationField::background);
     const bool choosing_deity =
-        stats && in_place &&
+        step == CreationStep::alignment && in_place &&
         std::ranges::any_of(faith_choices,
                             [&](const auto &choice)
                             {
@@ -585,8 +592,8 @@ void CharacterCreationView::refresh()
         required_node<Label>(*this, "BackgroundLabel").set_text(i18n::text(N_("Background")));
     }
     show("Instructions", !stats || in_place);
-    // Unlimited Adventures' roll offers Modify beside Reroll (create.c).
-    show("ModifyRoll", stats && in_place && creator_->rules().modify_while_made() && d.rolled);
+    show("ModifyRoll", buck_rogers() && stats && in_place &&
+                           creator_->rules().modify_while_made() && d.rolled);
     for (unsigned i = 0; i < 6; ++i)
     {
         show(gs("Warning" + std::to_string(i)),
@@ -841,6 +848,8 @@ void CharacterCreationView::refresh()
     }
     if (stats && !in_place)
     {
+        // The assignment page shows only the dice and background adjustment.
+        const auto assigned = creator_->unadjusted_roll();
         for (unsigned i = 0; i < 6; ++i)
         {
             const auto ability = rules::all_abilities[i];
@@ -856,10 +865,10 @@ void CharacterCreationView::refresh()
             }
             required_node<RichTextLabel>(*this, gs("Dice" + std::to_string(i)))
                 .set_text(gs("[center]" + dice + "[/center]"));
-            const auto score = creator_->rules().ability_score(d, static_cast<rules::Ability>(i));
+            const auto score = creator_->rules().ability_score(assigned, ability);
             auto *score_box = &required_node<Button>(*this, gs("Score" + std::to_string(i)));
             score_box->set_text(score ? gs(std::to_string(*score)) : String());
-            const bool unmet = rules::unmet_targets(creator_->rules(), d)[ability];
+            const bool unmet = rules::unmet_targets(creator_->rules(), assigned)[ability];
             const int change = score ? *score - d.rolls[d.assignment[ability]].total() : 0;
             score_box->call("configure_score", unmet, change);
             std::string modifier;
@@ -1051,6 +1060,17 @@ void CharacterCreationView::refresh()
                                {{"race", chosen_label(CreationField::race)},
                                 {"gender", chosen_label(CreationField::gender)},
                                 {"class", chosen_label(CreationField::character_class)}}));
+    if (stats && !in_place && !point_page)
+    {
+        required_node<Button>(*this, "Next").set_text(i18n::text(N_("Adjust scores")));
+    }
+    if (point_page)
+    {
+        if (!d.rolled)
+            creation_difficulty_ = settings::difficulty();
+        required_node<Button>(*this, "Next").set_disabled(!creator_->allocation_complete());
+        show_attributes(s);
+    }
     refresh_buck_rogers(step);
     refresh_art();
     layout();
@@ -1059,7 +1079,8 @@ void CharacterCreationView::refresh()
 
 void CharacterCreationView::modify_on_roll()
 {
-    if (!creator_ || !creator_->rules().modify_while_made() || !creator_->draft().rolled)
+    if (!creator_ || !buck_rogers() || !creator_->rules().modify_while_made() ||
+        !creator_->draft().rolled)
     {
         return;
     }
@@ -1276,7 +1297,15 @@ void CharacterCreationView::next()
     perform(
         [&]
         {
+            if (creator_->step() == CreationStep::attributes && !rolls_in_place() &&
+                !adjusting_assigned_ && creator_->uses_attribute_points() &&
+                creator_->scores_assigned())
+            {
+                adjusting_assigned_ = true;
+                return;
+            }
             creator_->next();
+            adjusting_assigned_ = false;
             if (creator_->step() == CreationStep::sheet)
             {
                 completed_ = creator_->create_character();
@@ -1295,7 +1324,15 @@ void CharacterCreationView::back()
                 training_on_skills_ = false;
                 return;
             }
+            if (adjusting_assigned_)
+            {
+                adjusting_assigned_ = false;
+                return;
+            }
             creator_->back();
+            adjusting_assigned_ = !rolls_in_place() &&
+                                  creator_->step() == CreationStep::attributes &&
+                                  creator_->uses_attribute_points();
             completed_.reset();
             selected_score_ = -1;
         });
@@ -1317,6 +1354,7 @@ void CharacterCreationView::restart()
         [&]
         {
             creator_->restart();
+            adjusting_assigned_ = false;
             completed_.reset();
             added_to_party_ = false;
             portrait_chosen_ = false;
@@ -1399,7 +1437,13 @@ void CharacterCreationView::roll()
     perform(
         [&]
         {
+            if (!buck_rogers() && !creator_->draft().rolled)
+            {
+                creation_difficulty_ = settings::difficulty();
+                creator_->enable_attribute_points(creation_difficulty_);
+            }
             creator_->roll();
+            adjusting_assigned_ = false;
             selected_score_ = -1;
         });
 }
@@ -2099,6 +2143,14 @@ void CharacterCreationView::check_run()
             checking_ = false;
             get_tree()->quit(0);
         }
+        return;
+    }
+    if (check_stage_ == 9 && adjusting_assigned_)
+    {
+        if (!creator_->allocation_complete())
+            adjust_attribute(0, true);
+        else
+            press("Attributes/Columns/Main/Actions/Next");
         return;
     }
     switch (check_stage_++)

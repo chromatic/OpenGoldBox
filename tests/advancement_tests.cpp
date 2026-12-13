@@ -299,6 +299,22 @@ void progression()
     {
         roll = {{6, 6, 6, 1}, 3};
     }
+    const auto creation = srd5::character_rules();
+    const auto easy = creation->allocate_points(high, {6, 0, 0, 0, 0, 0});
+    check(easy.has_value(), "An 18 can take six starting points");
+    CampaignParty boosted(module());
+    const auto strong = boosted.add_pc(Character(*creation, *easy, {}));
+    boosted.award_experience(2700, "starting-points");
+    for (unsigned level = 2; level <= 4; ++level)
+        boosted.advance(strong, boosted.default_advancement(strong));
+    const auto bytes = saved(boosted);
+    auto loaded = decode_campaign(bytes, *creation, *module(), "advancement-fixture", nullptr);
+    CampaignParty restored(module());
+    restored.restore(std::move(loaded.party));
+    check(restored.member(strong).character.sheet().scores[Ability::strength] == 24 &&
+              saved(restored) == bytes,
+          "Starting Strength 24 survives training, advancement and a save round trip");
+
     const auto cap = capped.add_pc(Character(*srd5::character_rules(), high, {}));
     capped.award_experience(2700, "cap");
     for (unsigned level = 2; level <= 3; ++level)
