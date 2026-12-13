@@ -264,7 +264,9 @@ void CharacterCreationView::show_attributes(const CharacterSheet *sheet)
     data["name"] = presentation::gs(creator.draft().name);
     data["identity"] = String();
     data["deduct"] = creator.point_budget() < 0;
-    data["hp"] = String();
+    // Only the Original rules roll hit points with the scores; they show
+    // beside the attribute total and change with Constitution.
+    data["hp"] = original ? String::utf8("—") : String();
     data["header"] =
         Array::make(text(N_("Attribute")), text(original ? N_("Rolled") : N_("Assigned")),
                     text(N_("Points")), text(N_("Final score")));

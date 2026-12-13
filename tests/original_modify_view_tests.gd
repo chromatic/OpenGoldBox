@@ -146,7 +146,7 @@ func make_character(class_name_shown: String) -> void:
 		var retained: OptionButton = current_scene.get_node("Background")
 		require(retained.is_visible_in_tree() and retained.get_item_text(retained.selected) == "Mishakal", "Back preserves the cleric's deity on Alignment")
 		await press(current_scene, "Next")
-	await press(current_scene, "Attributes/Main/Budget/Roll")
+	await press(current_scene, "Attributes/Main/Scroll/Body/Tables/ScoresColumn/Budget/Roll")
 	if folder in ["COK", "DKK"]:
 		require(current_scene.get_node("SwapHint").text.contains("Steel"), "Champions creation shows starting steel")
 	var on_roll: Button = current_scene.get_node("ModifyRoll")

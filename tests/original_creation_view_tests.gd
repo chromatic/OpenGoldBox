@@ -95,6 +95,42 @@ func check_moved_point(page) -> void:
 	require(page._data.remaining_of == "of 3", "Raising it again uses the freed point")
 	require_tint(page._rows[lowered].get_child(2), 0, "No points")
 
+func hit_point_bonus(page) -> int:
+	for entry in page._data.effects:
+		if entry[1] == "Hit point bonus":
+			return int(entry[2])
+	return 0
+
+# The budget row sits under the scores, before the effects even when the
+# tables stack, and shows the hit points, which follow Constitution (#825).
+func check_budget_row(page) -> void:
+	var budget: Control = page.get_node("%Budget")
+	var charisma: Control = page._rows[5].get_parent()
+	require(page._hit_points.visible and page._hit_points.get_child(1).text == page._data.hp and page._data.hp.is_valid_int(), "The hit points show beside the budget: " + page._data.hp)
+	for percent in [100, 200]:
+		root.get_node("DisplayLayout").set_text_size(percent)
+		await settle()
+		var below := charisma.get_global_rect().end.y
+		require(budget.get_global_rect().position.y >= below and budget.get_global_rect().position.y - below < 40, "The budget row follows Charisma at %d%%" % percent)
+		require(is_equal_approx(budget.get_global_rect().position.x, page.get_node("%ScoresColumn").get_global_rect().position.x), "The budget row starts under the scores")
+		require(page._roll_note.get_global_rect().position.y >= budget.get_global_rect().end.y, "Roll again's note is under its row")
+		require(page.get_node("%EffectsPanel").get_global_rect().position.y >= page._roll_note.get_global_rect().end.y or percent == 100, "The effects follow the budget when the tables stack")
+	root.get_node("DisplayLayout").set_text_size(100)
+	await settle()
+	for tries in 400:
+		if page._data.rows[2][3] == "15" and not page._arrow(2, true).disabled:
+			break
+		page._buttons.Roll.pressed.emit()
+	require(page._data.rows[2][3] == "15", "No Constitution 15 rolled")
+	var hit_points := int(page._data.hp)
+	var bonus := hit_point_bonus(page)
+	page._arrow(2, true).pressed.emit()
+	await settle()
+	require(hit_point_bonus(page) != bonus, "Constitution 16 changes the hit point bonus")
+	require(int(page._data.hp) - hit_points == hit_point_bonus(page) - bonus and page._hit_points.get_child(1).text == page._data.hp, "The hit points follow Constitution")
+	page._arrow(2, false).pressed.emit()
+	await settle()
+
 func set_difficulty(value: String) -> void:
 	var path := OS.get_environment("OPENGOLD_SETTINGS_FILE")
 	var settings := ConfigFile.new()
@@ -117,7 +153,7 @@ func roll_fighter(difficulty: String):
 	await choose("Lawful Good")
 	await press("Next")
 	var page = current_scene.get_node("Attributes")
-	await press("Attributes/Main/Budget/Roll")
+	await press("Attributes/Main/Scroll/Body/Tables/ScoresColumn/Budget/Roll")
 	return page
 
 # Hard gives no points: the budget says how to free one (#822).
@@ -185,7 +221,7 @@ func run_checks() -> void:
 	# The Final score column keeps its place and width through the first roll (#837).
 	var final_header: Control = page._score_header.get_child(3)
 	var final_before := final_header.get_global_rect()
-	await press(path + "Budget/Roll")
+	await press(path + "Scroll/Body/Tables/ScoresColumn/Budget/Roll")
 	require(final_header.get_global_rect().is_equal_approx(final_before), "The Final score column moved on the first roll: %s, then %s" % [final_before, final_header.get_global_rect()])
 	var strength: Control = page._rows[0].get_child(3)
 	require(strength.get_node("Field/Value").text != "—", "The roll shows a final score")
@@ -220,8 +256,9 @@ func run_checks() -> void:
 	await settle()
 	require(page._data.remaining == "3", "Down returns the point")
 	up.pressed.emit()
-	await press(path + "Budget/Roll")
+	await press(path + "Scroll/Body/Tables/ScoresColumn/Budget/Roll")
 	require(page._data.remaining == "3", "Reroll restores the budget")
+	await check_budget_row(page)
 	await capture("roll")
 	if not captures.is_empty():
 		root.size = Vector2i(1920,1080)

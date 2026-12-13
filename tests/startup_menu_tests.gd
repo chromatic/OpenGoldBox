@@ -367,7 +367,7 @@ func run_checks() -> void:
 	await press("Next")
 	await choose("Neutral Good")
 	await press("Next")
-	await press("Attributes/Main/Budget/Roll")
+	await press("Attributes/Main/Scroll/Body/Tables/ScoresColumn/Budget/Roll")
 	var rolled: String = current_scene.get_node("SwapHint").text
 	require(rolled.contains("Platinum 300"), "A Curse character starts with 300 platinum: " + rolled)
 	# The exploration screen plays the chosen game's campaign: Curse's opening.
@@ -404,7 +404,7 @@ func explore_with_one_member(profession := "Fighter") -> Control:
 	await press("Next")
 	await choose("Lawful Good")
 	await press("Next")
-	await press("Attributes/Main/Budget/Roll")
+	await press("Attributes/Main/Scroll/Body/Tables/ScoresColumn/Budget/Roll")
 	await preload("creation_points.gd").finish(self)
 	await settle()
 	for page in range(2): await press("Next")
