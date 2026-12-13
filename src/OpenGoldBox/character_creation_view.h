@@ -63,7 +63,10 @@ class CharacterCreationView : public godot::Control
     godot::Ref<godot::ImageTexture> race_portrait_;
     std::string race_portrait_of_, race_portrait_gender_, race_portrait_file_;
     godot::String error_;
-    int selected_score_{-1}, color_bank_{}, color_part_{};
+    // An attribute chosen to swap scores with the next one chosen, and a rolled
+    // result chosen to assign to the next attribute chosen: the ways to assign
+    // and swap without dragging. -1 when none is chosen.
+    int selected_score_{-1}, selected_roll_{-1}, color_bank_{}, color_part_{};
     unsigned check_stage_{}, check_frames_{}, check_head_{}, check_default_{};
     unsigned drag_check_stage_{}, modal_check_stage_{};
     bool ready_{}, refreshing_{}, checking_{}, portrait_check_{}, capture_{}, fatal_{},
@@ -143,6 +146,8 @@ class CharacterCreationView : public godot::Control
     void training_toggled(bool selected, godot::String group, godot::String option);
     void roll();
     void score_selected(int index);
+    void dice_input(const godot::Ref<godot::InputEvent> &event, int index);
+    void roll_selected(int index);
     godot::Variant drag_roll(godot::Vector2 position, int index);
     bool can_drop_roll(godot::Vector2 position, const godot::Variant &data, int index);
     void drop_roll(godot::Vector2 position, const godot::Variant &data, int index);
