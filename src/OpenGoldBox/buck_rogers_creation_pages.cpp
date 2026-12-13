@@ -7,6 +7,7 @@
 #include "character_creation_view.h"
 #include "character_text.h"
 #include "game_resources.h"
+#include "godot_keys.h"
 #include "godot_nodes.h"
 #include "godot_text.h"
 #include "guarded_handlers.h"
@@ -25,7 +26,7 @@
 #include <godot_cpp/classes/rich_text_label.hpp>
 #include <godot_cpp/classes/style_box.hpp>
 #include <godot_cpp/classes/button_group.hpp>
-#include <godot_cpp/classes/h_box_container.hpp>
+#include <godot_cpp/classes/container.hpp>
 #include <godot_cpp/classes/window.hpp>
 #include <godot_cpp/classes/texture_rect.hpp>
 #include <algorithm>
@@ -247,7 +248,7 @@ void CharacterCreationView::setup_buck_rogers()
         .connect("pressed", presentation::guarded(this, &CharacterCreationView::roll));
     // The groups as tabs, where the original pages through them with Prev
     // and Next (the user's choice, 2026-11-20).
-    auto &tabs = required_node<HBoxContainer>(*this, "Skills/Groups");
+    auto &tabs = required_node<Container>(*this, "Skills/Groups");
     const Ref<ButtonGroup> group(memnew(ButtonGroup));
     for (std::size_t tab = 0; tab < skill_tabs.size(); ++tab)
     {
@@ -259,10 +260,15 @@ void CharacterCreationView::setup_buck_rogers()
                         presentation::guarded(this, &CharacterCreationView::skill_tab_selected)
                             .bind(static_cast<std::int64_t>(tab)));
     }
-    // A ConfirmationDialog, reached as a Window: the game's Godot class list
-    // leaves that class out.
-    required_node<Window>(*this, "UnspentSkills")
-        .connect("confirmed", presentation::guarded(this, &CharacterCreationView::leave_skills));
+    auto &question = required_node<Window>(*this, "UnspentSkills");
+    required_node<Button>(question, "Rows/Buttons/Leave")
+        .connect("pressed", presentation::guarded(this, &CharacterCreationView::leave_skills));
+    required_node<Button>(question, "Rows/Buttons/Stay")
+        .connect("pressed", presentation::guarded(this, &CharacterCreationView::stay_on_skills));
+    question.connect("close_requested",
+                     presentation::guarded(this, &CharacterCreationView::stay_on_skills));
+    question.connect("window_input",
+                     presentation::guarded(this, &CharacterCreationView::unspent_skills_input));
     auto &icons = required_node<GridContainer>(*this, "BodyIcons/Grid");
     for (unsigned icon = 0; icon < presentation::buck_rogers_body_icon_count; ++icon)
     {
@@ -870,8 +876,36 @@ bool CharacterCreationView::skill_points_unspent() const
            spending_->career_points() + spending_->general_points() > 0;
 }
 
+void CharacterCreationView::ask_to_leave_skills()
+{
+    auto &question = required_node<Window>(*this, "UnspentSkills");
+    required_node<Label>(question, "Rows/Text")
+        .set_text(i18n::text(
+            training_open_
+                ? N_("Some skill points are unspent. They are lost once you leave the skills. Leave the skills?")
+                : N_("Some skill points are unspent. They are lost once the character is finished. Leave the skills?")));
+    question.popup_centered();
+    required_node<Button>(question, "Rows/Buttons/Leave").grab_focus();
+}
+
+void CharacterCreationView::stay_on_skills()
+{
+    required_node<Window>(*this, "UnspentSkills").hide();
+}
+
+// Escape answers Stay, as the dialog's close button does.
+void CharacterCreationView::unspent_skills_input(const Ref<InputEvent> &event)
+{
+    if (presentation::escape_pressed(event))
+    {
+        required_node<Window>(*this, "UnspentSkills").set_input_as_handled();
+        stay_on_skills();
+    }
+}
+
 void CharacterCreationView::leave_skills()
 {
+    stay_on_skills();
     perform(
         [&]
         {
