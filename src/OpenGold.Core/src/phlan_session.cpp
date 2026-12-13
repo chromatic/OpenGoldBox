@@ -3333,9 +3333,14 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
                                                                       original->stored.current
                                                                           .hit_points_raw}}
                 : std::nullopt;
+        const auto roster_before = campaign_->state().roster.size();
         const auto joined =
             campaign_->recruit("por:MON" + std::to_string(bank) + "CHA:" + std::to_string(arg(0)),
                                std::move(*companion), arg(1), standing);
+        // An NPC who has been with the party before rejoins with what he
+        // carries. The original builds him afresh from his record each time
+        // (mon_add), so he never holds his record's gear twice.
+        const bool first_join = campaign_->state().roster.size() > roster_before;
         // Under the original rules it brings its record's own gear, with what
         // the record has readied in use.
         std::vector<std::uint64_t> readied;
@@ -3348,7 +3353,7 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
             }
             return ids;
         };
-        if (original)
+        if (original && first_join)
         {
             for (const auto &item : original->equipment)
             {
