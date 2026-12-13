@@ -2503,6 +2503,7 @@ autowrap_mode = 2
 auto_translate_mode = 2
 
 [node name="Scroll" type="ScrollContainer" parent="Specializations"]
+custom_minimum_size = Vector2(0, 540)
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
@@ -2531,6 +2532,7 @@ auto_translate_mode = 2
 theme_override_constants/separation = 6
 
 [node name="Scroll" type="ScrollContainer" parent="Skills"]
+custom_minimum_size = Vector2(0, 540)
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 follow_focus = true

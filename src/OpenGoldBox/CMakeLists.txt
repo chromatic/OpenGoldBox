@@ -765,6 +765,15 @@ if(OPENGOLD_BUILD_TESTS)
         opengold_settings_check(buck_rogers_creation_${short} buck_rogers_creation_view_tests
             "Buck Rogers creation passed" "-DARGS=--game=${folder}\;--rules=original")
     endforeach()
+    # The same Warrior at 1600 x 1000 and at 200% text in the smallest window,
+    # where the stacked layout once left the specialization and skill lists
+    # empty (issue #817).
+    opengold_settings_check(buck_rogers_creation_countdown_1600 buck_rogers_creation_view_tests
+        "Buck Rogers creation passed"
+        "-DARGS=--game=buck-rogers-countdown-to-doomsday\;--rules=original\;--size=1600x1000")
+    opengold_settings_check(buck_rogers_creation_countdown_large_text
+        buck_rogers_creation_view_tests "Buck Rogers creation passed"
+        "-DARGS=--game=buck-rogers-countdown-to-doomsday\;--rules=original\;--text-size=200")
     # Each game's save and load screens list its own saves, and a save of
     # another game starts that game. Skipped without Curse's files.
     opengold_settings_check(saves_by_game saves_by_game_tests "Saves by game passed")
