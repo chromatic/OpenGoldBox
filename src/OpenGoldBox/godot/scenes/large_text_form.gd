@@ -109,7 +109,7 @@ func _queue() -> void:
 
 func _layout() -> void:
     _queued = false
-    if not visible or not is_inside_tree() or not _scroll.is_inside_tree():
+    if not is_inside_tree() or not _scroll.is_inside_tree():
         return
     var host := get_parent()
     if (host is Control and not host.is_visible_in_tree()) or (host is Window and not host.visible):
