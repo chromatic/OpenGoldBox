@@ -515,8 +515,8 @@ void CharacterCreationView::refresh()
         keep_spending_current();
     }
     const auto step = creator_->step();
-    const bool point_page = step == CreationStep::attributes && !buck_rogers() &&
-                            (rolls_in_place() || adjusting_assigned_);
+    // Original games use the existing roll-in-place form. Only SRD assigns rolls.
+    const bool point_page = step == CreationStep::attributes && adjusting_assigned_;
     auto &attributes = required_node<Control>(*this, "Attributes");
     if (!point_page && attributes.is_visible())
         attributes.call("leave");
@@ -1437,7 +1437,7 @@ void CharacterCreationView::roll()
     perform(
         [&]
         {
-            if (!buck_rogers() && !creator_->draft().rolled)
+            if (!rolls_in_place() && !creator_->draft().rolled)
             {
                 creation_difficulty_ = settings::difficulty();
                 creator_->enable_attribute_points(creation_difficulty_);
