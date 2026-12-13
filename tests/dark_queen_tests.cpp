@@ -1308,6 +1308,58 @@ void native_scripts_spend_one_flagged_prepared_copy()
     }
 }
 
+// ADD NPC of a companion already known to the party brings his record's gear
+// once: the original builds him afresh from his record (mon_add). Captain
+// Daenor (record 112) joins the earned route three times.
+void a_companion_added_again_carries_his_record_gear_once()
+{
+    using namespace opengold;
+    using namespace original;
+    using namespace por;
+    const auto folder = test::installed_game_folder(game);
+    if (folder.empty())
+        return;
+    const auto content = load_original_content(folder, game);
+    const std::shared_ptr<const rules::CharacterRules> creation =
+        character_rules(default_aging, game);
+    auto party = std::make_shared<CampaignParty>(rules_module(content), creation);
+    CharacterCreator creator(creation, 112);
+    creator.select(rules::CreationField::race, "krynn_human");
+    creator.select(rules::CreationField::character_class, "fighter");
+    creator.name("Host");
+    test::walk_original_creation(creator);
+    (void)party->add_pc(creator.create_character());
+    const auto world = load_campaign(folder, game);
+    const auto daenor = world.resources()->creatures->find({1, 112});
+    check(daenor && !daenor->get().equipment.empty(), "Captain Daenor's record carries gear");
+    // LOAD CHARACTER 0; ADD NPC 112 with morale 70, twice; EXIT.
+    Bytes bytes;
+    for (unsigned entry = 0; entry < 5; ++entry)
+    {
+        bytes.insert(bytes.end(), {1, 1, 0x14, 0x80});
+    }
+    bytes.insert(bytes.end(), {10, 0, 0, 54, 0, 112, 0, 70, 54, 0, 112, 0, 70, 0});
+    const auto program = std::make_shared<const EclProgram>(
+        EclProgram::decode(bytes, "Native companion added twice", game));
+    auto resources = std::make_shared<PhlanResources>();
+    resources->opening_script = 4;
+    resources->programs.emplace(4, program);
+    resources->script_banks.emplace(4, 1);
+    resources->bank = 1;
+    resources->map = GeoMap{};
+    resources->creatures = world.resources()->creatures;
+    resources->item_definitions = world.resources()->item_definitions;
+    RolfTourSession session(*resources->map, program, {}, program->entries()[4], {}, resources);
+    session.campaign_party(party);
+    session.advance(1);
+    const auto joined = party->state().slots[6];
+    check(session.snapshot().diagnostic.empty() && joined &&
+              party->member(joined).character.inventory().items().size() ==
+                  daenor->get().equipment.size(),
+          "Daenor joins once with one copy of his record's gear: " +
+              session.snapshot().diagnostic);
+}
+
 void native_scripted_transfer_records_the_settled_previous_square()
 {
     using namespace opengold;
@@ -3368,6 +3420,7 @@ int main()
         native_calendar_history_survives_long_campaign_saves();
         native_camps_respect_disabled_encounter_checks();
         native_scripts_spend_one_flagged_prepared_copy();
+        a_companion_added_again_carries_his_record_gear_once();
         native_scripted_transfer_records_the_settled_previous_square();
         native_square_flags_follow_redraw_scripted_and_player_moves();
         native_quest_inventory_reads_live_campaign_flags();
