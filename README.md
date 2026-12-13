@@ -43,7 +43,7 @@ folder. See [first-run configuration](docs/CAMPAIGN-GUIDE.md#docs-configuration)
 - [Campaign guide](docs/CAMPAIGN-GUIDE.md): games, setup, controls, exploration, party flow and saves.
 - [Feats and characters](docs/FEATS-GUIDE.md): classes, advancement, equipment and combat features.
 - [Project reference](docs/PROJECT-REFERENCE.md): architecture, building, tools and contributor workflow.
-- [UI design](docs/UI-DESIGN.md) covers PC software and game design goals, screen analysis and comparison criteria.
+- [UI style guide](docs/UI-STYLE-GUIDE.md): design goals, screen analysis, OpenGoldBox patterns, colors and review criteria.
 - [Recovery guide](docs/RECOVERY-GUIDE.md): rest, resources, conditions and verification records.
 - [Spellcasting guide](docs/SPELLCASTING-GUIDE.md): spell behavior, preparation and casting.
 - [SRD content reference](docs/SRD-CONTENT-REFERENCE.md): content inventories and approved decisions.
@@ -54,7 +54,7 @@ Read [contributor guidance](AGENTS.md), [development installation](docs/PROJECT-
 and [coding style](docs/PROJECT-REFERENCE.md#docs-coding_style). The game, developer tools and reference
 demos use the established C++20, Godot 4.x and GDExtension architecture.
 
-For interface reviews, use the [screen worksheet](docs/UI-DESIGN.md#screen-worksheet)
+For interface reviews, use the [screen worksheet](docs/UI-STYLE-GUIDE.md#3-screen-worksheet)
 directly or ask Codex to use the [OpenGoldBox UI skill](.agents/skills/opengoldbox-ui/SKILL.md).
 For example, “Use `$opengoldbox-ui` to audit the actions and information needed
 when a party enters a training hall under Original rules. Report findings only.”
