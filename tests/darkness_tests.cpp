@@ -705,7 +705,7 @@ bool play_won_script(
                 break;
             }
             const auto &encounter = *session.pending_encounter();
-            constexpr std::array<unsigned, 5> wanderers{59, 6, 2, 8, 59};
+            static constexpr std::array<unsigned, 5> wanderers{59, 6, 2, 8, 59};
             const auto tileset = session.script_variable(opengold::por::EclAddress{0x39});
             check(tileset < wanderers.size() && encounter.summoning_reserves.size() == 10 &&
                       encounter.summoning_reserves.front().definition.ends_with(

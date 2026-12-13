@@ -1277,7 +1277,7 @@ void UaSession::begin_combat(const EventRecord &event, bool pick_one)
     encounter.no_magic = (event[0xE] & 0x80) != 0;
     // event_combat stores this sum in a byte. monster_add grants one
     // attempt per undead group loaded, before it clones the rest of the group.
-    constexpr std::array<unsigned, 4> turning_modifiers{0, 2, 10, 41};
+    static constexpr std::array<unsigned, 4> turning_modifiers{0, 2, 10, 41};
     encounter.turning_penalty =
         static_cast<std::uint8_t>(area_.area.header[0x107] + turning_modifiers[event[0x12] >> 6]);
     encounter.turning_tries = 0;

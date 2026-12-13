@@ -9246,7 +9246,7 @@ void native_summoning_reserves()
                     play(*replay);
                     check(session.save() == replay->save(),
                           "The saved reserve roster and eligible terrain replay identically");
-                    constexpr std::array<rules::Cell, 3> expected{{{1, 0}, {1, 1}, {0, 1}}};
+                    static constexpr std::array<rules::Cell, 3> expected{{{1, 0}, {1, 1}, {0, 1}}};
                     for (unsigned n = 0; n < count; ++n)
                     {
                         const auto current = session.snapshot();
