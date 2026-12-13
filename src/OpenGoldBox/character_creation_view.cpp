@@ -1273,16 +1273,7 @@ void CharacterCreationView::next()
 {
     if (skill_points_unspent())
     {
-        // A ConfirmationDialog, reached as a Window: the game's Godot class
-        // list leaves that class out.
-        auto &question = required_node<Window>(*this, "UnspentSkills");
-        question.set(
-            "dialog_text",
-            i18n::text(
-                training_open_
-                    ? N_("Some skill points are unspent. They are lost once you leave the skills. Leave the skills?")
-                    : N_("Some skill points are unspent. They are lost once the character is finished. Leave the skills?")));
-        question.popup_centered();
+        ask_to_leave_skills();
         return;
     }
     if (training_open_)

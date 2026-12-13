@@ -187,6 +187,9 @@ class CharacterCreationView : public godot::Control
     // Leaving the skill screen with points unspent asks first, as the
     // original does (skills.pas EditSkills).
     [[nodiscard]] bool skill_points_unspent() const;
+    void ask_to_leave_skills();
+    void stay_on_skills();
+    void unspent_skills_input(const godot::Ref<godot::InputEvent> &event);
     void leave_skills();
     // A Buck Rogers training's choices on the same pages (TourPhase::training):
     // the town's session holds them; the specialization page comes first when
