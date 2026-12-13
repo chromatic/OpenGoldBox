@@ -997,6 +997,10 @@ void CharacterCreationView::refresh()
             }
         }
     }
+    // Stacked, the page scrolls, so the sheet shows all its rows rather than
+    // scrolling in a box of its own (large_text_form.gd).
+    required_node<RichTextLabel>(*this, "Description")
+        .set_meta("form_full_height", step == CreationStep::sheet);
     if (step == CreationStep::sheet)
     {
         instructions = N_("Review your character before adding it to the party.");

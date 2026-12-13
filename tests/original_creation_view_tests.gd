@@ -135,6 +135,22 @@ func run_checks() -> void:
 	require(not sheet.contains("Training"), "The original rules have no training:\n" + sheet)
 	var created_ac := armor_class(sheet)
 	require(not created_ac.is_empty(), "The sheet shows the Armor Class:\n" + sheet)
+	# A window made smaller lays the sheet's tables out again with the larger
+	# text, as a fresh sheet would, so no number breaks across lines.
+	var description: RichTextLabel = current_scene.get_node("Description")
+	for size in [Vector2i(1920, 1080), Vector2i(1600, 1000)]:
+		root.size = size
+		await settle()
+	var resized_height := description.get_content_height()
+	var source := description.text
+	description.text = ""
+	description.text = source
+	await settle()
+	require(resized_height == description.get_content_height(), "The resized sheet is laid out as a fresh one: %d, not %d" % [resized_height, description.get_content_height()])
+	# Stacked, the page scrolls: the sheet cuts no rows off in a box of its own.
+	require(description.size.y >= description.get_content_height() and not description.get_v_scroll_bar().visible, "The stacked sheet shows all its rows: %d of %d" % [description.size.y, description.get_content_height()])
+	root.size = Vector2i(1120, 800)
+	await settle()
 	await press("AddParty")
 	var roster: ItemList = current_scene.get_node("PartyPanel/Roster")
 	require(roster.item_count == 1, "The character joins the party")

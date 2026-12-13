@@ -182,7 +182,10 @@ func _layout() -> void:
                 line_height = 0
             control.size.x = field_width
             var height := control.get_combined_minimum_size().y
-            if control is RichTextLabel:
+            if control is RichTextLabel and control.get_meta("form_full_height", false):
+                # The page scrolls, so this text shows every line.
+                height = maxf(height, control.get_content_height() + 8)
+            elif control is RichTextLabel:
                 height = maxf(height, minf(extent.y * 0.55,
                     maxf(control.get_content_height() + 8, control.get_theme_font("normal_font").get_height(
                         control.get_theme_font_size("normal_font_size")) * 2)))
