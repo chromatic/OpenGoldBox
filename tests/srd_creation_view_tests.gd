@@ -25,8 +25,30 @@ func press(path: String) -> void:
 	button.pressed.emit()
 	await settle()
 
+func key(code: Key) -> void:
+	for down in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = code
+		event.pressed = down
+		Input.parse_input_event(event)
+		await settle(2)
+
+func click(control: Control) -> void:
+	var at := control.get_global_rect().get_center()
+	for down in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = down
+		event.position = at
+		event.global_position = at
+		root.push_input(event, true)
+		await settle(2)
+
 func rect(path: String) -> Rect2:
 	return (node(path) as Control).get_global_rect()
+
+func dice_value(index: int) -> String:
+	return (node("Dice%d" % index) as RichTextLabel).get_parsed_text().strip_edges()
 
 # At 1920 x 1080 and 100% text the dice page keeps the frame of the steps
 # beside it: the step list, title, instruction, and Back and Next in place.
@@ -56,6 +78,51 @@ func check_frame(alignment: Dictionary) -> void:
 	root.get_node("DisplayLayout").set_text_size(100)
 	await settle()
 
+# A die is chosen with Enter (or a click), then the attribute with Enter (or a
+# click): the same result as dragging it there.
+func check_keyboard_assignment() -> void:
+	var values := []
+	for i in 6:
+		values.append(dice_value(i))
+	var die: RichTextLabel = node("Dice2")
+	require(die.focus_mode == Control.FOCUS_ALL, "A rolled die cannot take keyboard focus")
+	die.grab_focus()
+	await key(KEY_ENTER)
+	require(dice_value(2) == "> " + values[2], "Enter does not mark the chosen die")
+	await key(KEY_ENTER)
+	require(dice_value(2) == values[2], "Enter again does not put the die back")
+	await key(KEY_ENTER)
+	var target: Button = node("Ability4")
+	target.grab_focus()
+	await key(KEY_ENTER)
+	require((node("Score4") as Button).text.to_int() >= values[2].to_int(), "Enter on an attribute does not assign the chosen die")
+	require(dice_value(2).is_empty() and die.focus_mode == Control.FOCUS_NONE, "An assigned die stays available")
+	node("Dice0").grab_focus()
+	await key(KEY_SPACE)
+	node("Score0").grab_focus()
+	await key(KEY_SPACE)
+	require(dice_value(0).is_empty() and not (node("Score0") as Button).text.is_empty(), "Space on a score box does not assign the chosen die")
+	# The mouse can do the same without dragging.
+	await click(node("Dice1"))
+	require(dice_value(1).begins_with("> "), "Clicking a die does not choose it")
+	await click(node("Score1"))
+	require(dice_value(1).is_empty() and not (node("Score1") as Button).text.is_empty(), "Clicking a score box does not assign the chosen die")
+	for pair in [[3, 3], [4, 2], [5, 5]]:
+		node("Dice%d" % pair[0]).grab_focus()
+		await key(KEY_ENTER)
+		node("Ability%d" % pair[1]).grab_focus()
+		await key(KEY_ENTER)
+	require(not (node("Next") as Button).disabled, "Keyboard assignment of all six dice does not allow Next")
+	# Two attributes chosen in turn still swap their scores.
+	var first: String = (node("Score0") as Button).text
+	var second: String = (node("Score1") as Button).text
+	node("Ability0").grab_focus()
+	await key(KEY_ENTER)
+	node("Ability1").grab_focus()
+	await key(KEY_ENTER)
+	# Strength and Dexterity take no background bonus, so the scores trade places.
+	require((node("Score0") as Button).text == second and (node("Score1") as Button).text == first, "Choosing two attributes in turn no longer swaps their scores")
+
 func run_checks() -> void:
 	change_scene_to_file("res://scenes/character_creation.tscn")
 	await settle()
@@ -72,5 +139,7 @@ func run_checks() -> void:
 	await press("Next")
 	require(node("DiceHint").is_visible_in_tree(), "The dice page did not open")
 	await check_frame(alignment)
+	await press("Roll")
+	await check_keyboard_assignment()
 	print("SRD creation view passed")
 	quit(0)

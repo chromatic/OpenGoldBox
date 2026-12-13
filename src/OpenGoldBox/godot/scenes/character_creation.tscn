@@ -482,7 +482,7 @@ offset_right = -44
 offset_top = 268
 offset_bottom = 305
 metadata/layout_reference = Rect2(1824, 268, 52, 37)
-theme_type_variation = &"RichTextLabelText16"
+theme_type_variation = &"CreationDie"
 bbcode_enabled = true
 scroll_active = false
 
@@ -511,7 +511,7 @@ offset_right = -44
 offset_top = 315
 offset_bottom = 352
 metadata/layout_reference = Rect2(1824, 315, 52, 37)
-theme_type_variation = &"RichTextLabelText16"
+theme_type_variation = &"CreationDie"
 bbcode_enabled = true
 scroll_active = false
 
@@ -540,7 +540,7 @@ offset_right = -44
 offset_top = 362
 offset_bottom = 399
 metadata/layout_reference = Rect2(1824, 362, 52, 37)
-theme_type_variation = &"RichTextLabelText16"
+theme_type_variation = &"CreationDie"
 bbcode_enabled = true
 scroll_active = false
 
@@ -569,7 +569,7 @@ offset_right = -44
 offset_top = 409
 offset_bottom = 446
 metadata/layout_reference = Rect2(1824, 409, 52, 37)
-theme_type_variation = &"RichTextLabelText16"
+theme_type_variation = &"CreationDie"
 bbcode_enabled = true
 scroll_active = false
 
@@ -598,7 +598,7 @@ offset_right = -44
 offset_top = 456
 offset_bottom = 493
 metadata/layout_reference = Rect2(1824, 456, 52, 37)
-theme_type_variation = &"RichTextLabelText16"
+theme_type_variation = &"CreationDie"
 bbcode_enabled = true
 scroll_active = false
 
@@ -627,7 +627,7 @@ offset_right = -44
 offset_top = 503
 offset_bottom = 540
 metadata/layout_reference = Rect2(1824, 503, 52, 37)
-theme_type_variation = &"RichTextLabelText16"
+theme_type_variation = &"CreationDie"
 bbcode_enabled = true
 scroll_active = false
 
@@ -1021,7 +1021,7 @@ offset_top = 232
 offset_bottom = 389
 metadata/layout_reference = Rect2(514, 232, 1362, 157)
 theme_type_variation = &"CreationHint"
-text = "Drag to the attribute of your choice."
+text = "Drag a roll to an attribute, or choose a roll and then the attribute."
 autowrap_mode = 2
 
 [node name="BaseHeader" type="Label" parent="."]
