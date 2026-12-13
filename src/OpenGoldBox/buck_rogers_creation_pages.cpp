@@ -223,6 +223,26 @@ String refusal_note(og::SkillRefusal refusal, int max_per_skill)
     }
     return {};
 }
+// A list the player picks from keeps room for several whole rows, its header
+// included, whatever the text size: never less than the 540 px it has at the
+// reference size, and taller once larger text makes its rows taller.
+void keep_rows_in_view(GridContainer &rows, int whole_rows)
+{
+    auto *scroll = Object::cast_to<Control>(rows.get_parent());
+    const int columns = std::max(1, rows.get_columns());
+    real_t row_height = 0;
+    for (int n = 0; n < std::min(rows.get_child_count(), columns * 2); ++n)
+    {
+        if (const auto *cell = Object::cast_to<Control>(rows.get_child(n)))
+        {
+            row_height = std::max(row_height, cell->get_combined_minimum_size().y);
+        }
+    }
+    const real_t separation = rows.get_theme_constant("v_separation");
+    const real_t needed = (row_height + separation) * static_cast<real_t>(whole_rows + 1) + row_height / 2;
+    scroll->set_custom_minimum_size({0, std::max<real_t>(540, needed)});
+}
+
 } // namespace
 
 bool CharacterCreationView::buck_rogers() const
@@ -526,6 +546,7 @@ void CharacterCreationView::show_buck_rogers_specializations()
                          asked.specializations, {{"count", asked.specializations}}));
     required_node<Button>(*this, "Next")
         .set_disabled(asked.chosen_specializations < asked.specializations);
+    keep_rows_in_view(rows, 5);
 }
 
 // The spending begins from the roll, and starts over with another.
@@ -731,6 +752,7 @@ void CharacterCreationView::show_buck_rogers_skills()
             : matrix
                 ? N_("A new Matrix Cubed character starts with its career's skills set. You can move points from one skill to another of the same kind; there are no new points to spend.")
                 : N_("Spend career points on career skills and general points on general skills. Points can be taken back until the character is finished.")));
+    keep_rows_in_view(rows, 5);
 }
 
 // The body icon (chargen.pas CustomizeIcon): the 36 icons, the chosen one's
