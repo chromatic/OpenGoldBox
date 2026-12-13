@@ -79,6 +79,8 @@ class CharacterCreationView : public godot::Control
     bool adjusting_assigned_{};
     opengold::Difficulty creation_difficulty_{};
     void adjust_attribute(std::int64_t index, bool raise);
+    void show_original_choices(const godot::String &race_name, const godot::String &gender_name,
+                               const godot::String &class_name);
     void show_attributes(const opengold::rules::CharacterSheet *sheet);
     void refresh_art();
     void recommend_portrait();
