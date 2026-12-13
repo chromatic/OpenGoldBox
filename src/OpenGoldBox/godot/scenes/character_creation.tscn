@@ -2455,22 +2455,22 @@ theme_override_constants/h_separation = 24
 theme_override_constants/v_separation = 6
 
 [node name="AttributeHeader" type="Label" parent="BuckRogersRoll/Table"]
-theme_type_variation = &"LabelText16"
+theme_type_variation = &"AttributeColumn"
 text = "Attribute"
 
 [node name="ScoreHeader" type="Label" parent="BuckRogersRoll/Table"]
-theme_type_variation = &"LabelText16"
+theme_type_variation = &"AttributeColumn"
 text = "Score"
 horizontal_alignment = 1
 
 [node name="RaceHeader" type="Label" parent="BuckRogersRoll/Table"]
-theme_type_variation = &"LabelText14"
+theme_type_variation = &"AttributeColumn"
 text = "Race (included)"
 horizontal_alignment = 1
 auto_translate_mode = 2
 
 [node name="MinimumHeader" type="Label" parent="BuckRogersRoll/Table"]
-theme_type_variation = &"LabelText14"
+theme_type_variation = &"AttributeColumn"
 horizontal_alignment = 1
 auto_translate_mode = 2
 
