@@ -49,8 +49,10 @@ int spell_slot_total(const original::SpellSlots &slots)
 }
 
 // Each ability's effects on this character in its game, grouped by ability
-// in the attribute order. A modifier of 0 is left out, and so is an ability
-// with no effect.
+// in the attribute order: the ability, the effect, the signed modifier and
+// whether it helps (1) or hurts (-1) the character, since a lower Armor
+// Class is better. A modifier of 0 is left out, and so is an ability with no
+// effect.
 Array original_effect_rows(const CharacterSheet &sheet)
 {
     using namespace opengold::original;
@@ -71,10 +73,12 @@ Array original_effect_rows(const CharacterSheet &sheet)
     for (const auto a : all_abilities)
     {
         const int index = static_cast<int>(ability_index(a));
-        const auto add = [&](const char *label, int modifier)
+        const auto add = [&](const char *label, int modifier, bool lower_is_better = false)
         {
+            const int benefit = lower_is_better ? -modifier : modifier;
             if (modifier != 0)
-                rows.push_back(Array::make(index, text(label), delta(modifier)));
+                rows.push_back(
+                    Array::make(index, text(label), delta(modifier), benefit > 0 ? 1 : -1));
         };
         switch (a)
         {
@@ -87,7 +91,7 @@ Array original_effect_rows(const CharacterSheet &sheet)
             break;
         case Ability::dexterity:
             add(N_("Missile attack roll"), dexterity_missile_bonus(dex));
-            add(N_("Armor Class (lower is better)"), -dexterity_armor_class_bonus(dex));
+            add(N_("Armor Class (lower is better)"), -dexterity_armor_class_bonus(dex), true);
             add(N_("Initiative"), dexterity_missile_bonus(dex));
             break;
         case Ability::constitution:
@@ -162,8 +166,11 @@ void original_effects(Dictionary &data, const CharacterSheet &sheet,
             text(N_("Exceptional Strength")),
             text(creator.point_budget() < 0 ? N_("Points to deduct") : N_("Points left")),
             text(N_("Strength")), text(N_("Melee attack roll")), text(N_("Melee damage")));
+        // Under a deduction budget, raising a score only restores a deduction.
         if (higher)
-            preview(text(N_("After spending 1 point")), *higher, creator.points_left() - 1);
+            preview(text(creator.point_budget() < 0 ? N_("After restoring 1 point")
+                                                    : N_("After spending 1 point")),
+                    *higher, creator.points_left() - 1);
         preview(text(N_("Current")), sheet, creator.points_left());
         if (const auto lower = projected(ModifyStep::lower))
             preview(text(creator.point_budget() < 0 ? N_("After deducting 1 point")
@@ -195,6 +202,27 @@ void original_effects(Dictionary &data, const CharacterSheet &sheet,
                         text(N_("Dexterity")) + " " + number(dex), text(N_("Total")));
         data["skills"] = skills;
     }
+}
+// Where the points left come from, beside their number: the difficulty's
+// budget, and any points freed by lowering a score below its roll. With
+// nothing to spend yet, it says how to free a point.
+String budget_source(const CharacterCreator &creator)
+{
+    if (!creator.uses_attribute_points())
+        return String();
+    const int budget = creator.point_budget();
+    if (budget < 0)
+        return i18n::format("of {budget}", {{"budget", -budget}});
+    int reclaimed = 0;
+    for (const auto a : all_abilities)
+        reclaimed += std::max(0, -creator.points_on(a));
+    if (reclaimed == 0)
+        return budget > 0 ? i18n::format("of {budget}", {{"budget", budget}})
+                          : text(N_("(lower a score to free a point)"));
+    if (budget == 0)
+        return i18n::plural("of {count} reclaimed", "of {count} reclaimed", reclaimed);
+    return i18n::plural("of {budget} + {count} reclaimed", "of {budget} + {count} reclaimed",
+                        reclaimed, {{"budget", budget}});
 }
 } // namespace
 
@@ -236,7 +264,9 @@ void CharacterCreationView::show_attributes(const CharacterSheet *sheet)
     data["name"] = presentation::gs(creator.draft().name);
     data["identity"] = String();
     data["deduct"] = creator.point_budget() < 0;
-    data["hp"] = String();
+    // Only the Original rules roll hit points with the scores; they show
+    // beside the attribute total and change with Constitution.
+    data["hp"] = original ? String::utf8("—") : String();
     data["header"] =
         Array::make(text(N_("Attribute")), text(original ? N_("Rolled") : N_("Assigned")),
                     text(N_("Points")), text(N_("Final score")));
@@ -252,7 +282,10 @@ void CharacterCreationView::show_attributes(const CharacterSheet *sheet)
     data["rolled"] = sheet != nullptr;
     data["prompt"] = String();
     data["effects"] = Array();
-    data["no_effects"] = text(N_("No ability score modifies this character."));
+    // The effects table is there before the roll too, so the scores table
+    // keeps its width and its columns stay put when the first roll arrives.
+    data["no_effects"] = sheet ? text(N_("No ability score modifies this character."))
+                               : text(N_("Roll to see what each score changes."));
     data["compare"] = Array();
     data["skills"] = Array();
     data["raise"] = text(N_("Spend 1 point"));
@@ -273,8 +306,7 @@ void CharacterCreationView::show_attributes(const CharacterSheet *sheet)
         before = creator.rules().evaluate(creator.unadjusted_roll(), NameRequirement::optional);
         data["total"] = number(std::accumulate(sheet->scores.begin(), sheet->scores.end(), 0));
         data["remaining"] = number(std::abs(left));
-        if (creator.point_budget() > 0 && left <= creator.point_budget())
-            data["remaining_of"] = i18n::format("of {budget}", {{"budget", creator.point_budget()}});
+        data["remaining_of"] = budget_source(creator);
         data["identity"] = text(sheet->race) + String::utf8(" · ") + text(sheet->gender);
         if (creator.point_budget() < 0)
         {
@@ -306,10 +338,9 @@ void CharacterCreationView::show_attributes(const CharacterSheet *sheet)
             for (const auto a : all_abilities)
             {
                 const int modifier = sheet->modifiers[a];
-                effects.push_back(Array::make(static_cast<int>(a),
-                                              text(sheet->background) + " " +
-                                                  delta(sheet->bonuses[a]),
-                                              delta(modifier)));
+                effects.push_back(Array::make(
+                    static_cast<int>(a), text(sheet->background) + " " + delta(sheet->bonuses[a]),
+                    delta(modifier), modifier > 0 ? 1 : modifier < 0 ? -1 : 0));
             }
             data["effects"] = effects;
         }
