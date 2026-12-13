@@ -536,9 +536,10 @@ if(OPENGOLD_BUILD_TESTS)
         -DCHECK_FLAG=--expedition-check -DARGS=--original-rules)
     opengold_creation_check(reincarnate "Godot reincarnation passed" -DCHECK_FLAG=--reincarnate-check)
     opengold_creation_check(training "Training UI checks passed" -DSCRIPT=training_view_tests)
-    # A character made under the original rules, page by page.
-    opengold_creation_check(original "Original creation view passed"
-        -DSCRIPT=original_creation_view_tests -DARGS=--original-rules)
+    # The Original creation check spends three points on Strength after a
+    # reroll. Use a repeatable roll with room below its legal maximum.
+    opengold_original_check(creation_original "Original creation view passed"
+        -DSCRIPT=original_creation_view_tests "-DARGS=--original-rules\\;--fixed-seed")
     # Modify Character on the party screen, by keyboard and mouse: Pool of
     # Radiance's here, the other games' below (with their files); the SRD's
     # party screen offers none.
