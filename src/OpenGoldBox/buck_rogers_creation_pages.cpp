@@ -147,9 +147,10 @@ Button *add_button(Node &rows, const String &name, const String &text,
     return button;
 }
 
-void color(Control &control, const Control &theme_owner, const char *palette_color)
+// A locked skill's row in the theme's disabled control text, as its + is.
+void show_locked(Control &control, const Control &theme_owner)
 {
-    const auto shade = theme_owner.get_theme_color(palette_color, "OpenGoldPalette");
+    const auto shade = theme_owner.get_theme_color("font_disabled_color", "Button");
     for (const char *state : {"font_color", "font_pressed_color", "font_hover_color",
                               "font_hover_pressed_color", "font_focus_color"})
     {
@@ -596,7 +597,6 @@ void CharacterCreationView::show_buck_rogers_skills()
              {"known", spending.known_general_skills()},
              {"limit", spending.general_skills_allowed()}}));
     }
-    color(points, *this, "score_positive");
     for (std::size_t n = 0; n < skill_tabs.size(); ++n)
     {
         required_node<Button>(*this, gs("Skills/Groups/Tab" + std::to_string(n)))
@@ -624,8 +624,8 @@ void CharacterCreationView::show_buck_rogers_skills()
     for (const auto *header :
          {N_("Skill"), N_("Points"), N_("Ability score"), N_("Total"), "", "", ""})
     {
-        add_label(rows, gs(std::string("Header") + header),
-                  *header ? i18n::text(header) : String());
+        add_label(rows, gs(std::string("Header") + header), *header ? i18n::text(header) : String())
+            ->set_theme_type_variation("AttributeColumn");
     }
     auto shown = character;
     spending.apply_to(shown);
@@ -660,20 +660,14 @@ void CharacterCreationView::show_buck_rogers_skills()
         raise->set_disabled(refusal != og::SkillRefusal::none);
         raise->connect("pressed", presentation::guarded(this, &CharacterCreationView::skill_raised)
                                       .bind(static_cast<int>(skill)));
-        auto *note =
-            add_label(rows, gs("Note" + n), refusal_note(refusal, spending.max_per_skill()));
+        add_label(rows, gs("Note" + n), refusal_note(refusal, spending.max_per_skill()));
         if (locked)
         {
-            color(*name, *this, "score_negative");
+            show_locked(*name, *this);
             for (auto *number : numbers)
             {
-                color(*number, *this, "score_negative");
+                show_locked(*number, *this);
             }
-            color(*note, *this, "score_negative");
-        }
-        else if (refusal != og::SkillRefusal::none)
-        {
-            color(*note, *this, "score_positive");
         }
     }
     // What the selected skill needs (SkillScreen's "Needs N points in"), and
