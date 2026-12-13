@@ -54,6 +54,24 @@ func choose(text: String) -> void:
 func page_title() -> String:
 	return current_scene.get_node("PageTitle").text
 
+func canvas_page() -> Rect2:
+	return current_scene.get_node("CreationCanvas")._page()
+
+# The stacked page (used at 1600 wide and narrower) places this art in its own
+# row, inside the page's panel, where the canvas draws it.
+func require_placed_in_page(bounds: String) -> void:
+	var control: Control = current_scene.get_node(bounds)
+	require(control.visible and control.has_meta("scrollable_form_field") and canvas_page().encloses(control.get_rect()),
+		"The stacked page places " + bounds + " inside its panel: " + str(control.get_rect()) + " in " + str(canvas_page()))
+
+# At 1120 wide the page stacks its rows. Its panel encloses the title and
+# instruction, and the race's portrait has a row of its own inside it.
+func check_stacked_panel() -> void:
+	for text in ["PageTitle", "Instructions"]:
+		require(canvas_page().encloses(current_scene.get_node(text).get_rect()),
+			"The stacked page's panel encloses its " + text)
+	require_placed_in_page("RacePortraitBounds")
+
 func run_checks() -> void:
 	change_scene_to_file("res://scenes/character_creation.tscn")
 	await settle()
@@ -63,6 +81,7 @@ func run_checks() -> void:
 	require(steps.find("2. Class") >= 0 and steps.find("3. Alignment") >= 0 and steps.find("4. Attributes") >= 0 and steps.find("Training") < 0, "The original's pages in its order: " + steps)
 	var choices: ItemList = current_scene.get_node("Choices")
 	require(choices.item_count == 6 and item("Half-Elf") >= 0, "The original's six races")
+	check_stacked_panel()
 	var name: LineEdit = current_scene.get_node("Name")
 	name.text = "Tordek"
 	name.text_changed.emit(name.text)
@@ -121,6 +140,8 @@ func run_checks() -> void:
 	require(not page._buttons.Next.disabled and up.disabled, "Normal uses three points")
 	await press("Next")
 	require(page_title() == "Combat appearance", "No training or spells: the icon follows the roll, not " + page_title())
+	for bounds in ["ReadyBounds", "ActionBounds"]:
+		require_placed_in_page(bounds)
 	await press("Next")
 	await press("Next")
 	await capture("sheet")
