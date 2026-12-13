@@ -313,58 +313,60 @@ tooltip_text = "Portrait race"
 
 [node name="CombatHeadPrevious" type="Button" parent="."]
 offset_left = 288
-offset_right = 376
+offset_right = 408
 offset_top = 150
-offset_bottom = 186
-metadata/layout_reference = Rect2(288, 150, 88, 36)
-text = "< Head"
+offset_bottom = 190
+metadata/layout_reference = Rect2(288, 150, 120, 40)
+text = "◀ Head"
 
 [node name="CombatHeadNext" type="Button" parent="."]
-offset_left = 444
-offset_right = 532
+offset_left = 616
+offset_right = 736
 offset_top = 150
-offset_bottom = 186
-metadata/layout_reference = Rect2(444, 150, 88, 36)
-text = "Head >"
+offset_bottom = 190
+metadata/layout_reference = Rect2(616, 150, 120, 40)
+text = "Head ▶"
 
 [node name="CombatHeadLabel" type="Label" parent="."]
 horizontal_alignment = 1
-offset_left = 382
-offset_right = 438
-offset_top = 154
-offset_bottom = 184
-metadata/layout_reference = Rect2(382, 154, 56, 30)
+vertical_alignment = 1
+offset_left = 412
+offset_right = 612
+offset_top = 150
+offset_bottom = 190
+metadata/layout_reference = Rect2(412, 150, 200, 40)
 
 [node name="BodyPrevious" type="Button" parent="."]
-offset_left = 556
-offset_right = 644
+offset_left = 760
+offset_right = 880
 offset_top = 150
-offset_bottom = 186
-metadata/layout_reference = Rect2(556, 150, 88, 36)
-text = "< Body"
+offset_bottom = 190
+metadata/layout_reference = Rect2(760, 150, 120, 40)
+text = "◀ Body"
 
 [node name="BodyNext" type="Button" parent="."]
-offset_left = 712
-offset_right = 800
+offset_left = 1088
+offset_right = 1208
 offset_top = 150
-offset_bottom = 186
-metadata/layout_reference = Rect2(712, 150, 88, 36)
-text = "Body >"
+offset_bottom = 190
+metadata/layout_reference = Rect2(1088, 150, 120, 40)
+text = "Body ▶"
 
 [node name="BodyLabel" type="Label" parent="."]
 horizontal_alignment = 1
-offset_left = 650
-offset_right = 706
-offset_top = 154
-offset_bottom = 184
-metadata/layout_reference = Rect2(650, 154, 56, 30)
+vertical_alignment = 1
+offset_left = 884
+offset_right = 1084
+offset_top = 150
+offset_bottom = 190
+metadata/layout_reference = Rect2(884, 150, 200, 40)
 
 [node name="Size" type="OptionButton" parent="."]
-offset_left = 824
-offset_right = 994
+offset_left = 1232
+offset_right = 1402
 offset_top = 150
-offset_bottom = 186
-metadata/layout_reference = Rect2(824, 150, 170, 36)
+offset_bottom = 190
+metadata/layout_reference = Rect2(1232, 150, 170, 40)
 
 [node name="ColorTitle" type="Label" parent="."]
 anchor_right = 1
@@ -405,6 +407,7 @@ offset_right = -24
 offset_top = -64
 offset_bottom = -26
 metadata/layout_reference = Rect2(1706, 1016, 190, 38)
+grow_horizontal = 0
 text = "Next"
 
 [node name="Restart" type="Button" parent="."]
