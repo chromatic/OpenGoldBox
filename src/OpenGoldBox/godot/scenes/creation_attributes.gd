@@ -125,6 +125,9 @@ func _ready() -> void:
         field.name = "Score" + str(index)
         field.get_node("Field/Value").theme_type_variation = LEVEL
         field.draw.connect(_draw_focus.bind(field))
+        # The stepper draws its focus ring over its field and arrows.
+        for part in ["Field", "Buttons"]:
+            field.get_node(part).show_behind_parent = true
         field.focus_entered.connect(_select.bind(index))
         field.focus_exited.connect(field.queue_redraw)
         field.gui_input.connect(_key.bind(index))
@@ -183,8 +186,8 @@ func _fit_area() -> void:
         _area.custom_minimum_size.y = needed
 
 
-# The chosen attribute's field shows the list's selection; keyboard focus is
-# drawn over it, as on a button.
+# The chosen attribute's row shows the list's selection; keyboard focus is a
+# ring around the stepper itself, as on a button, so the two never look alike.
 func _draw_focus(field: Control) -> void:
     if field.has_focus():
         field.draw_style_box(get_theme_stylebox("focus", "Button"), Rect2(Vector2.ZERO, field.size))
@@ -213,11 +216,10 @@ func _select(index: int) -> void:
     _highlight()
 
 
-# The chosen attribute's field and its effects are drawn as the list's selection.
+# The chosen attribute's row and its effects are drawn as the list's selection.
 func _highlight() -> void:
     for i in _rows.size():
-        _rows[i].get_child(3).get_node("Field").theme_type_variation = \
-            "AttributeFocus" if i == _active and _data.rolled else "AttributeField"
+        _mark(_rows[i].get_parent(), i == _active and _data.rolled)
     for group in _groups:
         _mark(group, group.get_meta("ability") == _active)
 

@@ -257,7 +257,7 @@ All buttons, option buttons and menu buttons share one set of states. Corner rad
 | Pressed | `#18313D` | `#E7C477`, 2 px | `pressed` |
 | Disabled | `#1C2930` | `#42545F`, 1 px | `disabled` |
 | Keyboard focus | none (drawn over the state) | `#F3D58B`, 2 px | `focus` |
-| Selected (list row, `SelectedMemberRow`, `AttributeFocus`) | `#355363` | `#E7C477`, 2 px | `selected` |
+| Selected (list row, `SelectedMemberRow`) | `#355363` | `#E7C477`, 2 px | `selected` |
 | Field (`LineEdit`, `ItemList`, `PopupMenu`, `AttributeField`, scroll track) | `#14242C` | `#718C99`, 1 px | `field` |
 | List row hover | `#2B424F` | `#8CADBD`, 1 px | `list_hover` |
 
