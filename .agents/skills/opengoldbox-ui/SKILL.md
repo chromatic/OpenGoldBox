@@ -22,7 +22,7 @@ Reuse decisions within their approved scope. Before choosing unresolved layout o
 
 ## Derive the design in order
 
-Use the [screen worksheet](../../../docs/UI-DESIGN.md#screen-worksheet). Complete the first two stages before using any layout as a reference. If a screenshot is already in view, set its contents aside. Keep the rationale brief and inspectable.
+Use the [screen worksheet](../../../docs/UI-STYLE-GUIDE.md#3-screen-worksheet). Complete the first two stages before using any layout as a reference. If a screenshot is already in view, set its contents aside. Keep the rationale brief and inspectable.
 
 ### 1. Establish the task
 
@@ -50,7 +50,7 @@ In Pool of Radiance under Original rules, a human thief with Dexterity 18 gets b
 
 Compare dense, typical and sparse states, including empty states where possible. Walk transitions such as rerolls. Can the player compare values in place and repeat an action without chasing a moving button? Keep labels, columns, actions and focus stable when their purpose stays the same. Check that simpler states still look balanced, without empty panels or oversized content.
 
-Look for a plausible wrong reading. Try a case where the input changes but the result stays fixed. Compare against a matched baseline for lost information, misleading emphasis, clutter, clipping and extra work. Trace mouse and keyboard separately through focus, scrolling, selection, confirmation, cancellation and return. Apply the [display and interaction checks](../../../docs/UI-DESIGN.md#opengoldbox-review), including long translations and 200% text at 1120 × 800.
+Look for a plausible wrong reading. Try a case where the input changes but the result stays fixed. Compare against a matched baseline for lost information, misleading emphasis, clutter, clipping and extra work. Trace mouse and keyboard separately through focus, scrolling, selection, confirmation, cancellation and return. Apply the [display and interaction checks](../../../docs/UI-STYLE-GUIDE.md#14-opengoldbox-review), including long translations and 200% text at 1120 × 800.
 
 **Verify the outcome.** Hide the explanation. Read the actual screen or sketch at playing size. State the answer the player needs and point to the visible evidence for each part. Can they tell what changed, why, and what the next action does? If the answer depends on the designer’s explanation, revise or withhold the proposal. For implementation, verify fit with matched renders and behavior with direct input. Report which states were checked and any remaining gaps.
 
@@ -64,4 +64,4 @@ Check the focal point, grouping and path to the next action. Preserve the game�
 
 Make controls recognizable at rest with boundaries, contrast and padding. Distinguish focus from selection without relying on color. Explain unavailable actions without requiring hover.
 
-[Compare with keeping the current screen](../../../docs/UI-DESIGN.md#evaluate-a-change). Name what works, the most consequential failure, the smallest useful correction and a concrete test. Keep the current design when no gain is evident.
+[Compare with keeping the current screen](../../../docs/UI-STYLE-GUIDE.md#12-evaluate-a-change). Name what works, the most consequential failure, the smallest useful correction and a concrete test. Keep the current design when no gain is evident.
