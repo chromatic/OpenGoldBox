@@ -152,6 +152,8 @@ A player deciding whether to keep a human thief's Dexterity roll needs to see **
 
 Design the comparison for **five** affected skills, then check one and zero. In OpenGoldBox's Pool of Radiance Original rules, Dexterity 16 gives only Open Locks +5 percentage points. At 15 there is no Dexterity adjustment. Keep the same type size and column positions. Collapse unused detail without moving the repeat action. A dwarf's starting Dexterity stops at 17, so use a human for the 18 example.
 
+**Color a modifier by what it does to the character.** In character creation, show every ability modifier or effect in `score_positive` when it helps the character and in `score_negative` when it hurts. This covers a score's points, a bonus or penalty a score gives and a skill adjustment. Judge by the game effect, not the arithmetic sign. Armor Class is better lower in the Original rules, so Armor Class −1 is a bonus and shows in `score_positive`. In a comparison of outcomes, color a value better than the current one `score_positive` and a worse one `score_negative`, and leave the current row plain. Always show the + or − sign so color is never the only cue. Show 0, and a value equal to the current one, in plain text.
+
 Check the [adjustment table](../src/OpenGold.Rules.Original/src/original_rules.cpp), [skill order](../src/OpenGold.Rules.Original/include/opengold/original_rules.h) and [documented correction at 16](CAMPAIGN-GUIDE.md#docs-original-rules-bugs-in-the-original). Isolate one input when checking causation. Omit age and starting gold from the attribute comparison. Grouping them with bonuses suggests a relationship the scores do not establish.
 
 ## 7. Layout patterns
@@ -243,7 +245,7 @@ Check contrast over the actual background, including the busiest artwork. Use a 
 | `#B0BDC3` | `LabelMuted`, `LabelMutedText14` | Secondary text. |
 | `#D7B479` | `OpenGoldPalette/gold`, `LabelGoldText16`, `LabelGoldText19`, `LabelGoldText27`, `LabelText28Gold` | Headings and emphasized values. The party leader's name in party rows. |
 | `#E7C477` | `LabelHighlightText24`, `PickerWorldHeading` | Language and New game dialog titles on the startup screen. World headings in the game picker. |
-| `#79D6D4` | `OpenGoldPalette/party`, `LabelTealText18`, `AttributeBonus` | The party: its map arrow and combat markers. Map coordinates in exploration, the turn line in combat. Attribute bonuses in character creation. |
+| `#79D6D4` | `OpenGoldPalette/party`, `LabelTealText18` | The party: its map arrow and combat markers. Map coordinates in exploration, the turn line in combat. |
 | `#FFFF55` | `OpenGoldPalette/hostile` | Name of a party member who will fight for the monsters. |
 
 #### Controls
@@ -277,8 +279,8 @@ Level-up choices (`LevelUpChoice`) have their own states. Corner radius is 3 px.
 
 | Color | Theme name | Used for |
 |---|---|---|
-| `#F3D55B` | `OpenGoldPalette/score_positive` | A positive score change. Hit points below maximum and above one fifth. |
-| `#F08080` | `OpenGoldPalette/score_negative` | A negative score change. Hit points at or below one fifth of maximum, or at 0 or below. |
+| `#F3D55B` | `OpenGoldPalette/score_positive` | A positive score change. In character creation, a modifier or effect that helps the character ([§6.2](#62-make-the-effect-legible)). Hit points below maximum and above one fifth. |
+| `#F08080` | `OpenGoldPalette/score_negative` | A negative score change. In character creation, a modifier or effect that hurts the character ([§6.2](#62-make-the-effect-legible)). Hit points at or below one fifth of maximum, or at 0 or below. |
 | `#E0E0E0` | `OpenGoldPalette/score_neutral` | A score change of 0. |
 | `#80D99A` | `OpenGoldPalette/hp_full` | Hit points at maximum. |
 | `#F3D55B` | `OpenGoldPalette/hp_low` | Exploration: hit points below one fifth of maximum. |

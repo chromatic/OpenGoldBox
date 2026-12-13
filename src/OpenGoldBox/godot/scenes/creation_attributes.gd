@@ -11,7 +11,6 @@ const STEPPER := preload("res://scenes/control_templates/attribute_stepper.tscn"
 const LEVEL := "LabelText18"
 const HEADER := "AttributeColumn"
 const STRONG := "AttributeColumn"
-const BONUS := "AttributeBonus"
 const NOTE := "LabelMuted"
 const ASIDE := "LabelMutedText14"
 const LEFT := HORIZONTAL_ALIGNMENT_LEFT
@@ -59,6 +58,17 @@ func _label(parent: Control, value: String, style := LEVEL, align := LEFT, weigh
 
 func _palette(key: String) -> Color:
     return get_theme_color(key, "OpenGoldPalette")
+
+
+# A modifier is coloured by whether it helps (benefit > 0) or hurts the
+# character, and keeps its sign, so colour is never the only cue; no change
+# stays plain (UI style guide, 6.2).
+func _tint(label: Label, benefit: int) -> void:
+    if benefit == 0:
+        label.remove_theme_color_override("font_color")
+    else:
+        label.add_theme_color_override("font_color",
+            _palette("score_positive" if benefit > 0 else "score_negative"))
 
 
 # A row of a table, with the list's guide line under it. A selected row is
@@ -261,7 +271,7 @@ func _effects() -> void:
             effect.custom_minimum_size.y = EFFECT_HEIGHT
             effects.add_child(effect)
             _effect_name(effect, entry[1])
-            _label(effect, entry[2], BONUS, RIGHT, 0.6)
+            _tint(_label(effect, entry[2], LEVEL, RIGHT, 0.6), entry[3])
         _groups.append(group)
     if by_ability.is_empty():
         _label(_line(_strip(%Effects, EFFECT_HEIGHT)), _data.no_effects, NOTE, LEFT, 1)
@@ -298,8 +308,18 @@ func _number(value: String) -> int:
     return int(value.replace("+", ""))
 
 
+# How a cell of a detail table helps the character: in a comparison, against
+# the current row; elsewhere a signed modifier by its sign.
+func _benefit(value: String, column: int, current_row: Array, current: bool) -> int:
+    if current_row.is_empty():
+        return signi(_number(value)) if value.begins_with("+") or value.begins_with("-") else 0
+    if current or column < 3:
+        return 0
+    return signi(_number(value) - _number(current_row[column]))
+
+
 # A comparison table in the list's panel. The current row is bold; elsewhere a
-# result better than the current one is teal, as a bonus is.
+# result better or worse than the current one is coloured as a modifier is.
 func _detail(headers: Array, values: Array, note := "") -> void:
     var panel := PanelContainer.new()
     panel.theme_type_variation = "CreationChoices"
@@ -319,10 +339,9 @@ func _detail(headers: Array, values: Array, note := "") -> void:
         var current: bool = entry == current_row
         var line := _line(_strip(lines, DETAIL_HEIGHT))
         for i in entry.size():
-            var better: bool = not current and not current_row.is_empty() and i >= 3 \
-                and _number(entry[i]) > _number(current_row[i])
-            _label(line, entry[i], BONUS if better else STRONG if current else LEVEL,
+            var cell := _label(line, entry[i], STRONG if current else LEVEL,
                 LEFT if i == 0 else CENTER, 1.65 if i == 0 else 1.0)
+            _tint(cell, _benefit(entry[i], i, current_row, current))
     if not note.is_empty():
         _label(_line(_strip(lines, DETAIL_HEIGHT)), note, NOTE, LEFT, 1)
 
@@ -369,7 +388,7 @@ func present(data: Dictionary) -> void:
         var values: Array = data.rows[i]
         for j in 3:
             row.get_child(j).text = values[j]
-        row.get_child(2).theme_type_variation = BONUS if values[2] != "0" else LEVEL
+        _tint(row.get_child(2), signi(_number(values[2])))
         var field: Control = row.get_child(3)
         field.get_node("Field/Value").text = values[3]
         field.focus_mode = FOCUS_ALL if data.rolled else FOCUS_NONE
