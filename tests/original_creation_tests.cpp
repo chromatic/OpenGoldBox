@@ -18,6 +18,7 @@
 #include "installed_games.h"
 #include "original_creation_support.h"
 #include "test_support.h"
+#include <algorithm>
 #include <chrono>
 #include <cstdlib>
 #include <fstream>
@@ -52,7 +53,8 @@ void creation_points()
         creator.roll();
         const int budget = 6 - 3 * static_cast<int>(difficulty);
         check(creator.points_left() == budget, "The difficulty sets the total pool");
-        if (budget != 0)
+        check(creator.allocation_complete() == (budget >= 0), "Only deductions are required");
+        if (budget < 0)
             check(throws(
                       [&]
                       {
@@ -71,9 +73,23 @@ void creation_points()
                         break;
                     }
             }
-            check(creator.points_left() == 0 && !creator.preview_point(con, lower) &&
-                      !creator.preview_point(con, raise),
+            check(creator.points_left() == 0 && !creator.preview_point(con, lower),
                   "The deduction stops at three or six total");
+            const auto deducted = std::ranges::find_if(rules::all_abilities,
+                                                       [&](auto a)
+                                                       {
+                                                           return creator.points_on(a) < 0;
+                                                       });
+            const auto untouched = std::ranges::find_if(rules::all_abilities,
+                                                        [&](auto a)
+                                                        {
+                                                            return creator.points_on(a) == 0;
+                                                        });
+            check(!creator.preview_point(*untouched, raise), "No score rises above its roll");
+            creator.adjust_point(*deducted, raise);
+            check(creator.points_left() == -1 && !creator.allocation_complete(),
+                  "Raising undoes a deduction, which is owed again");
+            creator.adjust_point(*deducted, lower);
             creator.next();
             continue;
         }

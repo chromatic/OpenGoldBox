@@ -3,89 +3,62 @@
 [ext_resource type="Script" path="res://scenes/creation_attributes.gd" id="page"]
 
 [node name="Attributes" type="ColorRect"]
+script = ExtResource("page")
+
+[node name="Main" type="VBoxContainer" parent="."]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-script = ExtResource("page")
+theme_type_variation = &"VBoxContainerGap8"
 
-[node name="Columns" type="HBoxContainer" parent="."]
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 24.0
-offset_top = 20.0
-offset_right = -24.0
-offset_bottom = -20.0
-theme_type_variation = &"HBoxContainerGap24"
-
-[node name="Sidebar" type="VBoxContainer" parent="Columns"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(264,0)
-layout_mode = 2
-theme_type_variation = &"VBoxContainerGap10"
-
-[node name="Divider" type="VSeparator" parent="Columns"]
-layout_mode = 2
-
-[node name="Main" type="VBoxContainer" parent="Columns"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_type_variation = &"VBoxContainerGap10"
-
-[node name="Identity" type="HBoxContainer" parent="Columns/Main"]
-unique_name_in_owner = true
-layout_mode = 2
-custom_minimum_size = Vector2(0,66)
-theme_type_variation = &"HBoxContainerGap24"
-
-[node name="Scroll" type="ScrollContainer" parent="Columns/Main"]
+[node name="Scroll" type="ScrollContainer" parent="Main"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 follow_focus = true
 horizontal_scroll_mode = 0
 
-[node name="Body" type="VBoxContainer" parent="Columns/Main/Scroll"]
+[node name="Body" type="VBoxContainer" parent="Main/Scroll"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_type_variation = &"VBoxContainerGap10"
+theme_override_constants/separation = 16
 
-[node name="Tables" type="BoxContainer" parent="Columns/Main/Scroll/Body"]
+[node name="Tables" type="BoxContainer" parent="Main/Scroll/Body"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"HBoxContainerGap16"
 
-[node name="Scores" type="VBoxContainer" parent="Columns/Main/Scroll/Body/Tables"]
-unique_name_in_owner = true
-theme_type_variation = &"AttributeLines"
+[node name="ScoresPanel" type="PanelContainer" parent="Main/Scroll/Body/Tables"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_type_variation = &"CreationChoices"
 
-[node name="Effects" type="VBoxContainer" parent="Columns/Main/Scroll/Body/Tables"]
+[node name="Scores" type="VBoxContainer" parent="Main/Scroll/Body/Tables/ScoresPanel"]
 unique_name_in_owner = true
-theme_type_variation = &"AttributeLines"
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="EffectsPanel" type="PanelContainer" parent="Main/Scroll/Body/Tables"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
+theme_type_variation = &"CreationChoices"
 
-[node name="Details" type="VBoxContainer" parent="Columns/Main/Scroll/Body"]
-unique_name_in_owner = true
-theme_type_variation = &"AttributeLines"
-layout_mode = 2
-
-[node name="Budget" type="HBoxContainer" parent="Columns/Main"]
+[node name="Effects" type="VBoxContainer" parent="Main/Scroll/Body/Tables/EffectsPanel"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(0,80)
-theme_type_variation = &"HBoxContainerGap24"
+theme_override_constants/separation = 0
 
-[node name="Line" type="HSeparator" parent="Columns/Main"]
-layout_mode = 2
-
-[node name="Actions" type="HBoxContainer" parent="Columns/Main"]
+[node name="Details" type="VBoxContainer" parent="Main/Scroll/Body"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(0,70)
+theme_override_constants/separation = 16
+
+[node name="Budget" type="HBoxContainer" parent="Main"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 56)
 theme_type_variation = &"HBoxContainerGap16"

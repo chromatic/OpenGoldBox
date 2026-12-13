@@ -107,7 +107,7 @@ These are observations from existing captures at **1120 × 800**. Links lead to 
 | [Game picker](../src/OpenGoldBox/godot/scenes/control_templates/game_picker_button.tscn) · Spanish, 200% · choose a game | Gold series headings distinguish groups from the full-width game buttons. The outline makes keyboard focus visible on **Atrás**. | The title meets the first button at the top edge. Reserve title space using the scaled line height and scroll the choices inside it. |
 | [Slums exploration](../src/OpenGoldBox/godot/scenes/rolf_tour.tscn) · English · orient the party | The map marker shows direction. Portraits tie character identity to HP and AC. Commands show their keys. | “Slums” appears in several regions while a class ends at “Figh”. Keep one reliable location reference and give essential roster text enough width. |
 | [Slums encounter](../src/OpenGoldBox/godot/scenes/tour_dialogue_box.gd) · Spanish, 200% · read and continue | Movement is visibly paused. **Continue** has an explicit Enter shortcut. A small encounter image supplies context. | The visible passage ends after “SOME HOBGOBLINS ARE”. Give the passage room to convey the situation before the player advances. |
-| [Original Attributes](../tests/original_creation_view_tests.gd) · English · keep or reroll | All six scores and **Roll again** are available together. | Avoid a thin strip of staggered values beside an empty panel. Align the scores and use adjacent space for verified effects. |
+| [Original Attributes](../tests/original_creation_view_tests.gd) · English · adjust or reroll | All six scores and **Roll again** are available together. | Avoid a thin strip of staggered values beside an empty panel. Align the scores and use adjacent space for verified effects. |
 | [SRD Class](../src/OpenGoldBox/godot/scenes/character_creation.tscn) · English · select a starting class | Eligible choices stand out. The explanation identifies **Back** as the way to change earlier choices. | A general explanation below a deep list leaves the reason for a particular class unclear. Show the unmet requirement by the choice when the rules provide it. |
 | [Campaign combat](../src/OpenGoldBox/godot/scenes/combat_demo.tscn) · Spanish, 200% · choose the next move | The battlefield remains prominent. The selected square is outlined and the instruction identifies the current mode. | A party description splits “Femenino” across lines. Separators occupy whole lines and the next command row is partly visible. Prioritize tactical facts and scroll complete, reachable controls into view. |
 | [Empty party](../src/OpenGoldBox/godot/scenes/party_panel.tscn) · English · get started | The text explains creation and adding a character as separate steps. | An empty roster separates the guidance from the start of the task. Put the first available action with the guidance where the first row would appear. |
@@ -138,11 +138,11 @@ For an adjustable score, **attach ▲ above ▼ to the right edge of the final v
 
 ![Detached arrows leave two plausible targets. The preferred row attaches the stacked arrows directly to Final.](ui-examples/score-control.svg)
 
-This illustrates the **proposed point-spending interaction** for a male human Fighter in Pool of Radiance. One step adds 20 percentile points to 18/76, producing 18/96. The next reaches 18/00. Keep exceptional Strength together as one formatted value. A standard decimal input cannot express that rule. Use the familiar stepper appearance while leaving legal changes and formatting to the game.
+This illustrates the **point-spending interaction** for a male human Fighter in Pool of Radiance. One step adds 20 percentile points to 18/76, producing 18/96. The next reaches 18/00. Keep exceptional Strength together as one formatted value. A standard decimal input cannot express that rule. Use the familiar stepper appearance while leaving legal changes and formatting to the game.
 
 - **Local change.** Clicking an arrow or using Up/Down on the focused control takes one legal step. Keep the row and focus steady. Disable unavailable directions. A stepper does not imply unrestricted typing.
-- **Shared budget.** Place **Roll again** at the far left of its row, followed by the attribute total and points left. The button needs no explanatory label. Distinguish points available to spend from points still required to deduct. Update the score, budget and affected results together.
-- **Scope.** The [current Original flow](../src/OpenGold.Core/src/character_creator.cpp) rolls in place. A player can keep the roll or roll again. The [SRD flow](../src/OpenGoldBox/character_creation_view.cpp) supports assigning and swapping rolled totals. Preserve each flow and its own limits. The illustration adds no controls to Buck Rogers.
+- **Shared budget.** Put the attribute total and points left first in their row, followed by **Roll again** and a short note saying what a reroll replaces and resets. Distinguish points available to spend from points still required to deduct. Update the score, budget and affected results together.
+- **Scope.** The [Original flow](../src/OpenGold.Core/src/character_creator.cpp) rolls in place, then spends the budget on the rolled scores. The [SRD flow](../src/OpenGoldBox/character_creation_view.cpp) supports assigning and swapping rolled totals. Preserve each flow and its own limits. The illustration adds no controls to Buck Rogers.
 
 ### 6.2 Make the effect legible
 
@@ -381,6 +381,24 @@ These do not follow the rule above. Leave them until the owner decides otherwise
 | `#FFFF55` | `ship_combat.tscn`: `ShipName`, `Name` | Buck Rogers ship names (EGA yellow). |
 | `#000000` | `rolf_tour_ending.cpp` | Ending screen backing. |
 | Various | `spell_effects.gd` | Spell animation drawing. |
+
+### 8.2 Text sizes
+
+**Use the size the neighbouring screens use for the same role.** Sizes are in pixels at the 1920 × 1080 reference. Use the theme name, never a size override.
+
+| Role | Size | Theme name | Example |
+|---|---|---|---|
+| Step or screen title | 25 | `LabelText25` | "Alignment", "Attributes" |
+| Instruction under the title | 16 | `LabelText16` | "Choose an alignment." |
+| Body text, table cells, values and buttons | 18 | Theme default, `LabelText18` | Ability names, scores, **Back** |
+| Table column headings | 18 bold | `AttributeColumn` | "Attribute", "Final score" |
+| Choices in a list | 20 | `CreationChoices` | Alignment names |
+| Aside after a value | 14, muted | `LabelMutedText14` | "(lower is better)" |
+| Credit line | 14 | `LabelText14` | "Game art from the original…" |
+
+**Never shrink text or rows to make content fit.** Small text is hard to read for players with poor eyesight. When content is taller than its area, let the area scroll.
+
+**Text grows with the window.** The game lays out every screen at 1920 × 1080 and scales the whole canvas, text included, to the window ([`project.godot`](../src/OpenGoldBox/godot/project.godot): stretch mode `canvas_items`, aspect `expand`). Measured on the Attributes title: 19 px tall at 1920 × 1080, 25 px at 2560 × 1440 and 38 px at 3840 × 2160. In a smaller window, [`display_layout.gd`](../src/OpenGoldBox/godot/scenes/display_layout.gd) keeps every theme font at least 16 px on screen. The player's text size setting multiplies every size. So set sizes once, at the reference, and never per resolution.
 
 ## 9. Color scheme and consistency
 

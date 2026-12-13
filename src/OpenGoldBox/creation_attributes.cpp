@@ -1,9 +1,11 @@
+#include "application_settings.h"
 #include "character_creation_view.h"
 #include "character_text.h"
 #include "game_lifecycle.h"
 #include "godot_nodes.h"
 #include "godot_text.h"
 #include "monster_ability_options.h"
+#include "opengold/ecl_party_host.h"
 #include "opengold/original.h"
 #include "opengold/original_rules.h"
 #include <godot_cpp/classes/label.hpp>
@@ -29,6 +31,103 @@ String delta(int value)
     return (value > 0 ? String("+") : String()) + number(value);
 }
 
+
+// Whether a single-class character's experience bonus depends on `ability`:
+// with every other score at 18, dropping it to 3 loses the bonus.
+bool earns_experience_bonus(original::Profession profession, Ability ability, GoldBoxGame game)
+{
+    constexpr int award = 1000;
+    rules::AbilityArray<int> scores{18, 18, 18, 18, 18, 18};
+    const int best = original::experience_share(profession, scores, award, game);
+    scores[ability] = 3;
+    return best > original::experience_share(profession, scores, award, game);
+}
+
+int spell_slot_total(const original::SpellSlots &slots)
+{
+    return std::accumulate(slots.begin(), slots.end(), 0);
+}
+
+// Each ability's effects on this character in its game, grouped by ability
+// in the attribute order. A modifier of 0 is left out, and so is an ability
+// with no effect.
+Array original_effect_rows(const CharacterSheet &sheet)
+{
+    using namespace opengold::original;
+    const auto &o = *sheet.original;
+    const auto game = game_of(sheet.identity);
+    const auto profession = static_cast<Profession>(o.profession);
+    const auto score = [&](Ability a)
+    {
+        return sheet.scores[a];
+    };
+    const int strength = score(Ability::strength), dex = score(Ability::dexterity);
+    const int percentile = o.exceptional_strength;
+    // Wisdom 12 and Charisma 8 to 12 are the scores with no bonus.
+    constexpr int plain_wisdom = 12;
+    constexpr int plain_charisma = 10;
+
+    Array rows;
+    for (const auto a : all_abilities)
+    {
+        const int index = static_cast<int>(ability_index(a));
+        const auto add = [&](const char *label, int modifier)
+        {
+            if (modifier != 0)
+                rows.push_back(Array::make(index, text(label), delta(modifier)));
+        };
+        switch (a)
+        {
+        case Ability::strength:
+            add(N_("Melee attack roll"), strength_to_hit_bonus(strength, percentile));
+            add(N_("Melee damage"), strength_damage_bonus(strength, percentile));
+            // The allowance is in coins; ten weigh a pound.
+            add(N_("Load before slowing (lb)"),
+                weight_allowance(strength, percentile) / 10);
+            break;
+        case Ability::dexterity:
+            add(N_("Missile attack roll"), dexterity_missile_bonus(dex));
+            add(N_("Armor Class (lower is better)"), -dexterity_armor_class_bonus(dex));
+            add(N_("Initiative"), dexterity_missile_bonus(dex));
+            break;
+        case Ability::constitution:
+            add(N_("Hit point bonus"), sheet.hit_points - o.rolled_hit_points);
+            break;
+        case Ability::wisdom:
+            if (const int level = level_in(o.class_levels, ClassSlot::cleric))
+            {
+                const int intelligence = score(Ability::intelligence);
+                add(N_("Bonus cleric spells"),
+                    spell_slot_total(spell_slots(ClassSlot::cleric, level, score(a), intelligence,
+                                                 game)) -
+                        spell_slot_total(spell_slots(ClassSlot::cleric, level, plain_wisdom,
+                                                     intelligence, game)));
+            }
+            break;
+        case Ability::charisma:
+            // Only these games' parley scripts read the leader's reaction.
+            if (game == GoldBoxGame::pool_of_radiance ||
+                game == GoldBoxGame::curse_of_the_azure_bonds ||
+                game == GoldBoxGame::secret_of_the_silver_blades ||
+                game == GoldBoxGame::gateway_to_the_savage_frontier ||
+                game == GoldBoxGame::champions_of_krynn)
+                add(N_("Parley reaction as leader"),
+                    static_cast<int>(por::reaction_score(score(a))) -
+                        static_cast<int>(por::reaction_score(plain_charisma)));
+            break;
+        default:
+            break;
+        }
+        if (earns_experience_bonus(profession, a, game))
+        {
+            const int award = 100;
+            add(N_("Experience earned (%)"),
+                experience_share(profession, sheet.scores, award, game) - award);
+        }
+    }
+    return rows;
+}
+
 void original_effects(Dictionary &data, const CharacterSheet &sheet,
                       const CharacterCreator &creator)
 {
@@ -38,16 +137,7 @@ void original_effects(Dictionary &data, const CharacterSheet &sheet,
     const auto strength = sheet.scores[Ability::strength], dex = sheet.scores[Ability::dexterity];
     const auto percentile = o.exceptional_strength;
     const auto race = static_cast<Race>(o.race);
-    data["effects"] = Array::make(
-        Array::make(0, text(N_("Melee attack roll")),
-                    delta(strength_to_hit_bonus(strength, percentile))),
-        Array::make(0, text(N_("Melee damage")),
-                    delta(strength_damage_bonus(strength, percentile))),
-        Array::make(1, text(N_("Missile attack roll")), delta(dexterity_missile_bonus(dex))),
-        Array::make(1, text(N_("Armor Class (lower is better)")),
-                    delta(-dexterity_armor_class_bonus(dex))),
-        Array::make(1, text(N_("Initiative")), delta(dexterity_missile_bonus(dex))),
-        Array::make(2, text(N_("Hit point bonus")), delta(sheet.hit_points - o.rolled_hit_points)));
+    data["effects"] = original_effect_rows(sheet);
 
     Array comparisons;
     const auto preview = [&](const String &label, const CharacterSheet &result, int left)
@@ -84,7 +174,7 @@ void original_effects(Dictionary &data, const CharacterSheet &sheet,
                 ? text(N_(
                       "Each point removes up to 20 percentile ranks. Strength counts as 18 in the attribute total."))
                 : text(N_(
-                      "Each point raises the percentile by up to 20. Strength counts as 18 in the attribute total."));
+                      "Each point raises the percentile by 20, up to the maximum of 18/00. Strength still counts as 18 toward the attribute total."));
     }
     data["compare"] = comparisons;
     const int thief = level_in(o.class_levels, ClassSlot::thief);
@@ -121,15 +211,27 @@ void CharacterCreationView::adjust_attribute(std::int64_t index, bool raise)
         });
 }
 
+String CharacterCreationView::steps_title() const
+{
+    return text(game_title(application_settings(*this).chosen_game()));
+}
+
+String CharacterCreationView::steps_rules() const
+{
+    // A rolled character keeps the difficulty it was rolled under.
+    const auto difficulty = creator_->draft().rolled ? creation_difficulty_ : settings::difficulty();
+    return (rolls_in_place() ? text(N_("Original rules")) : String("SRD")) +
+           String::utf8(" · ") + text(i18n::ability_from_names[static_cast<std::size_t>(difficulty)]);
+}
+
 void CharacterCreationView::show_attributes(const CharacterSheet *sheet)
 {
     const bool original = rolls_in_place();
     const auto &creator = *creator_;
     Dictionary data;
     data["original"] = original;
-    data["title"] = text(game_title(application_settings(*this).chosen_game()));
-    data["rules"] = (original ? text(N_("Original rules")) : String("SRD")) + String::utf8(" · ") +
-                    text(i18n::ability_from_names[static_cast<std::size_t>(creation_difficulty_)]);
+    data["title"] = steps_title();
+    data["rules"] = steps_rules();
     data["steps"] = required_node<Label>(*this, "Steps").get_text();
     data["name"] = presentation::gs(creator.draft().name);
     data["identity"] = String();
@@ -139,21 +241,29 @@ void CharacterCreationView::show_attributes(const CharacterSheet *sheet)
         Array::make(text(N_("Attribute")), text(original ? N_("Rolled") : N_("Assigned")),
                     text(N_("Points")), text(N_("Final score")));
     data["effect_header"] =
-        Array::make(text(N_("Source")), text(original ? N_("Combat effect") : N_("Background")),
+        Array::make(text(N_("Source")), text(original ? N_("Effect") : N_("Background")),
                     text(N_("Modifier")));
     data["total_label"] = text(N_("Attribute total"));
     data["hp_label"] = text(N_("Hit points"));
     data["total"] = String::utf8("—");
     data["remaining"] = String::utf8("—");
+    data["remaining_of"] = String();
     data["complete"] = creator.allocation_complete();
     data["rolled"] = sheet != nullptr;
     data["prompt"] = String();
     data["effects"] = Array();
+    data["no_effects"] = text(N_("No ability score modifies this character."));
     data["compare"] = Array();
     data["skills"] = Array();
     data["raise"] = text(N_("Spend 1 point"));
     data["lower"] = text(N_("Reclaim 1 point"));
     data["roll"] = text(sheet ? N_("Roll again") : N_("Roll"));
+    data["roll_note"] =
+        !sheet ? String()
+        : original
+            ? text(N_(
+                  "Rerolls all six scores, hit points, age and starting money. Resets your point budget."))
+            : text(N_("Rolls new scores and starting gold to assign again. Resets your point budget."));
     const int left = creator.points_left();
     data["budget_label"] = text(left < 0 || creator.point_budget() < 0 ? N_("Points to deduct")
                                                                        : N_("Points to spend"));
@@ -162,16 +272,23 @@ void CharacterCreationView::show_attributes(const CharacterSheet *sheet)
     {
         before = creator.rules().evaluate(creator.unadjusted_roll(), NameRequirement::optional);
         data["total"] = number(std::accumulate(sheet->scores.begin(), sheet->scores.end(), 0));
-        data["remaining"] = creator.point_budget() > 0 && left <= creator.point_budget()
-                                ? i18n::format("{left} of {budget}",
-                                               {{"left", left}, {"budget", creator.point_budget()}})
-                                : number(std::abs(left));
+        data["remaining"] = number(std::abs(left));
+        if (creator.point_budget() > 0 && left <= creator.point_budget())
+            data["remaining_of"] = i18n::format("of {budget}", {{"budget", creator.point_budget()}});
         data["identity"] = text(sheet->race) + String::utf8(" · ") + text(sheet->gender);
         if (creator.point_budget() < 0)
+        {
+            data["raise"] = text(N_("Restore 1 point"));
             data["lower"] = text(N_("Deduct 1 point"));
+        }
+        // Unspent points are forfeit; a deduction must be made.
         if (!creator.allocation_complete())
-            data["prompt"] = text(left < 0 ? N_("Deduct the remaining points to continue.")
-                                           : N_("Spend the remaining points to continue."));
+            data["prompt"] = i18n::plural("Deduct the remaining point to continue.",
+                                          "Deduct the remaining {count} points to continue.",
+                                          -left);
+        else if (left > 0)
+            data["prompt"] = i18n::plural("{count} unspent point will be lost.",
+                                          "{count} unspent points will be lost.", left);
         if (original)
         {
             String levels;
@@ -187,9 +304,13 @@ void CharacterCreationView::show_attributes(const CharacterSheet *sheet)
         {
             Array effects;
             for (const auto a : all_abilities)
-                effects.push_back(Array::make(
-                    static_cast<int>(a), text(sheet->background) + " " + delta(sheet->bonuses[a]),
-                    delta(sheet->modifiers[a])));
+            {
+                const int modifier = sheet->modifiers[a];
+                effects.push_back(Array::make(static_cast<int>(a),
+                                              text(sheet->background) + " " +
+                                                  delta(sheet->bonuses[a]),
+                                              delta(modifier)));
+            }
             data["effects"] = effects;
         }
     }

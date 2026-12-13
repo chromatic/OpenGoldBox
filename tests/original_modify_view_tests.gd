@@ -1,7 +1,7 @@
 extends SceneTree
 
-# Original creation keeps the roll or rolls again. The unrestricted
-# character editor and Unlimited Adventures' per-roll override stay hidden.
+# D&D creation now uses a limited point budget. Neither the old character
+# editor nor Unlimited Adventures' per-roll override may bypass that budget.
 # Pool of Radiance opens the creation scene with --original-rules. Another
 # game starts from the startup scene with --game=FOLDER and --rules=original
 # (Unlimited Adventures with --ua-design=FOLDER too), run by
@@ -146,13 +146,14 @@ func make_character(class_name_shown: String) -> void:
 		var retained: OptionButton = current_scene.get_node("Background")
 		require(retained.is_visible_in_tree() and retained.get_item_text(retained.selected) == "Mishakal", "Back preserves the cleric's deity on Alignment")
 		await press(current_scene, "Next")
-	await press(current_scene, "Roll")
+	await press(current_scene, "Attributes/Main/Budget/Roll")
 	if folder in ["COK", "DKK"]:
 		require(current_scene.get_node("SwapHint").text.contains("Steel"), "Champions creation shows starting steel")
 	var on_roll: Button = current_scene.get_node("ModifyRoll")
 	require(not on_roll.visible, "No unrestricted editing on the roll")
 	await shot("attributes")
-	await press(current_scene, "Next")
+	await preload("creation_points.gd").finish(self)
+	await settle()
 	for page in range(6):
 		if current_scene.get_node("AddParty").is_visible_in_tree(): break
 		if current_scene.get_node("Training").is_visible_in_tree():

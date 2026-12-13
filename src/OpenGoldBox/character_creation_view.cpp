@@ -515,8 +515,8 @@ void CharacterCreationView::refresh()
         keep_spending_current();
     }
     const auto step = creator_->step();
-    // Original games use the existing roll-in-place form. Only SRD assigns rolls.
-    const bool point_page = step == CreationStep::attributes && adjusting_assigned_;
+    const bool point_page = step == CreationStep::attributes && !buck_rogers() &&
+                            (rolls_in_place() || adjusting_assigned_);
     auto &attributes = required_node<Control>(*this, "Attributes");
     if (!point_page && attributes.is_visible())
         attributes.call("leave");
@@ -680,6 +680,11 @@ void CharacterCreationView::refresh()
                     "\n\n";
     }
     required_node<Label>(*this, "Steps").set_text(gs(progress));
+    // Buck Rogers keeps its plain list; the D&D games number the steps on a line.
+    required_node<Label>(*this, "Steps").set_visible(buck_rogers());
+    auto &step_list = required_node<Control>(*this, "StepList");
+    step_list.set_visible(!buck_rogers());
+    step_list.call("show_steps", steps_title(), steps_rules(), gs(progress));
     // A character in the party is no longer the one these pages edit.
     required_node<Button>(*this, "Back")
         .set_disabled(step == CreationStep::race || added_to_party_);
@@ -1437,7 +1442,7 @@ void CharacterCreationView::roll()
     perform(
         [&]
         {
-            if (!rolls_in_place() && !creator_->draft().rolled)
+            if (!buck_rogers() && !creator_->draft().rolled)
             {
                 creation_difficulty_ = settings::difficulty();
                 creator_->enable_attribute_points(creation_difficulty_);
@@ -2150,7 +2155,7 @@ void CharacterCreationView::check_run()
         if (!creator_->allocation_complete())
             adjust_attribute(0, true);
         else
-            press("Attributes/Columns/Main/Actions/Next");
+            press("Next");
         return;
     }
     switch (check_stage_++)

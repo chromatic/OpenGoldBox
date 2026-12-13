@@ -1694,12 +1694,11 @@ Both work in every window. Neither passes a title.
 <a id="docs-keyboard-modify-character-the-original-rules"></a>
 #### D&D Attributes
 
-Under Original rules, use **Roll** to generate the scores, **Roll again**
-to replace them or **Next** to keep them.
-
-Under SRD rules, assign the rolls first. On **Adjust scores**, focus the
-final score and use Up or Down, or click the arrows beside it. **Roll again**
-discards the adjustments and returns to assignment.
+Focus the final score and use Up or Down, or click the arrows beside it.
+Under Original rules, **Roll again** replaces the scores, Hit Points, age and
+starting money and discards the adjustments. Under SRD rules, assign the rolls
+first and then select **Adjust scores**. **Roll again** discards the
+adjustments and returns to assignment.
 
 #### Legacy Modify character controls
 
@@ -1890,11 +1889,11 @@ lines in all:
 <a id="docs-original-rules-modify-character"></a>
 ### Adjusting D&D attributes
 
-Under Original rules, the game rolls each score in place. Keep the roll
-or roll again. Eligible Krynn clerics select their deity on Alignment.
-
-The following point budgets apply to SRD creation. Assign the rolled totals
-and choose the background bonuses first, then select **Adjust scores**.
+Under Original rules, the game rolls each score in place, then adjusts the
+roll with the point budget below. The Attributes screen shows each score's
+effects in the current game beside it. With SRD rules, assign the rolled
+totals and choose the background bonuses first, then select **Adjust scores**.
+Buck Rogers creation is unchanged.
 
 | Difficulty | Starting points | Adjustments |
 |---|---|---|
@@ -1904,8 +1903,15 @@ and choose the background bonuses first, then select **Adjust scores**.
 | Nightmare | −3 | Deduct 3 across the six scores |
 | Infernal | −6 | Deduct 6 across the six scores |
 
-Spend or deduct the required points before continuing. If no legal change
-remains in the required direction, the unused balance expires.
+On Easy, Normal and Hard, lowering a score below its roll frees a point to
+spend on another. Points left unspent are lost when you continue. On
+Nightmare and Infernal, deduct the full amount before continuing, unless no
+score can go lower. Raising a score there only restores a deduction, never
+above the roll. Race and class limits apply throughout. Original exceptional
+Strength changes by up to 20 percentile ranks per point, within the
+character's limits: 18/76 becomes 18/96, then 18/00. The attribute total
+counts all three as 18. Eligible Krynn clerics select their deity on
+Alignment.
 
 #### Legacy Modify Character
 

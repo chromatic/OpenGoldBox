@@ -1013,7 +1013,11 @@ std::optional<CharacterDraft> CharacterCreator::preview_point(Ability ability,
         ability_index(ability) >= points_.size())
         return std::nullopt;
     const bool up = step == ModifyStep::raise;
-    if ((up && points_left() <= 0) || (*budget_ < 0 && points_left() == 0))
+    // A deduction budget only lowers scores; raising one there undoes its own
+    // deduction and never lifts it above the roll.
+    const bool allowed = up ? (*budget_ < 0 ? points_[ability] < 0 : points_left() > 0)
+                            : (*budget_ >= 0 || points_left() < 0);
+    if (!allowed)
         return std::nullopt;
     auto next = points_;
     next[ability] += up ? 1 : -1;
@@ -1034,14 +1038,14 @@ bool CharacterCreator::allocation_complete() const
 {
     if (!scores_assigned())
         return false;
-    if (!budget_ || points_left() == 0)
+    // Unspent points are forfeit. A deduction may be left only when no
+    // score can go any lower.
+    if (!budget_ || points_left() >= 0)
         return true;
-    // Excess points may be left only when no legal step remains.
-    const auto direction = points_left() > 0 ? ModifyStep::raise : ModifyStep::lower;
     return std::none_of(all_abilities.begin(), all_abilities.end(),
                         [&](Ability a)
                         {
-                            return preview_point(a, direction).has_value();
+                            return preview_point(a, ModifyStep::lower).has_value();
                         });
 }
 
