@@ -659,6 +659,10 @@ msgstr "Aberrations, Celestials, Elementals, Fey, Fiends and Undead have Disadva
 msgid "Ability"
 msgstr "Ability"
 
+#: src/OpenGoldBox/creation_attributes.cpp:245
+msgid "Ability modifier"
+msgstr "Ability modifier"
+
 #: src/OpenGold.Rules.Srd5/src/module.cpp:1405
 msgid "Ability points"
 msgstr "Ability points"
