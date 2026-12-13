@@ -120,10 +120,8 @@ func make_character(class_name_shown: String) -> void:
 	await press(current_scene, "Next")
 	await choose("Neutral Good" if class_name_shown != "Paladin" else "Lawful Good")
 	if krynn_cleric:
-		var alignments: Control = current_scene.get_node("OriginalChoices/Page/Body/List")
-		require(alignments.is_visible_in_tree(), "Alignment choices are visible")
 		var faith: OptionButton = current_scene.get_node("Background")
-		require(not faith.get_global_rect().intersects(alignments.get_global_rect()), "Deity and alignment must not overlap")
+		require(not faith.get_global_rect().intersects(current_scene.get_node("Choices").get_global_rect()), "Deity and alignment must not overlap")
 		require(faith.is_visible_in_tree() and current_scene.get_node("BackgroundLabel").text == "Deity", "The native cleric exposes the existing deity selector")
 		var selected := false
 		for i in range(faith.item_count):
@@ -137,7 +135,7 @@ func make_character(class_name_shown: String) -> void:
 		require(selected and faith.get_item_text(faith.selected) == "Mishakal", "The cleric keeps the selected deity")
 		root.size = Vector2i(1920, 1080)
 		await settle()
-		require(not faith.get_global_rect().intersects(alignments.get_global_rect()), "Wide alignment list leaves room for the deity")
+		require(not faith.get_global_rect().intersects(current_scene.get_node("Choices").get_global_rect()), "Wide alignment list leaves room for the deity")
 		await shot("krynn-cleric-deity")
 		root.size = Vector2i(1120, 800)
 		await settle()

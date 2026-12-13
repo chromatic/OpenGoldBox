@@ -1816,16 +1816,6 @@ class OriginalCharacterRules final : public rules::CharacterRules
 };
 } // namespace
 
-rules::AbilityArray<int> creation_adjustments(std::string_view race_id)
-{
-    return racial_adjustments(require_id(races, race_id, "race"));
-}
-
-std::span<const ClassSlot> creation_classes(std::string_view profession_id)
-{
-    return classes_of(require_id(professions, profession_id, "class"));
-}
-
 std::unique_ptr<rules::CharacterRules> character_rules(Aging aging, GoldBoxGame game)
 {
     return std::make_unique<OriginalCharacterRules>(aging, game);

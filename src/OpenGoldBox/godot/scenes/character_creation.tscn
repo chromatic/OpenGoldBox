@@ -1,6 +1,4 @@
-[gd_scene load_steps=17 format=3]
-
-[ext_resource type="PackedScene" path="res://scenes/original_creation_choices.tscn" id="original_choices"]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/creation_attributes.tscn" id="attributes"]
 
@@ -44,9 +42,6 @@ grow_vertical = 2
 [node name="WindowMinimum" type="Node" parent="."]
 script = ExtResource("99_window_minimum")
 metric_prefix = "creation"
-
-[node name="OriginalChoices" parent="." instance=ExtResource("original_choices")]
-visible = false
 
 [node name="CreationCanvas" type="Control" parent="."]
 anchors_preset = 15

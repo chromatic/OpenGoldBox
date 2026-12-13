@@ -331,13 +331,7 @@ void CharacterCreationView::_ready()
 void CharacterCreationView::layout()
 {
     auto &form = required_node<Node>(*this, "LargeTextForm");
-    auto &original = required_node<Control>(*this, "OriginalChoices");
-    if (original.is_visible())
-    {
-        required_node<Node>(*this, "CreationLayout").call("stop", true);
-        original.call("arrange");
-    }
-    else if (bool(form.call("handles_layout")))
+    if (bool(form.call("handles_layout")))
     {
         required_node<Node>(*this, "CreationLayout").call("stop", true);
         form.call("request_layout");
@@ -523,14 +517,6 @@ void CharacterCreationView::refresh()
     const auto step = creator_->step();
     const bool point_page = step == CreationStep::attributes && !buck_rogers() &&
                             (rolls_in_place() || adjusting_assigned_);
-    const bool original_choice = rolls_in_place() && !buck_rogers() &&
-                                 (step == CreationStep::race || step == CreationStep::alignment ||
-                                  step == CreationStep::character_class);
-    auto &original = required_node<Control>(*this, "OriginalChoices");
-    if (!original_choice && original.is_visible())
-    {
-        original.call("leave");
-    }
     auto &attributes = required_node<Control>(*this, "Attributes");
     if (!point_page && attributes.is_visible())
         attributes.call("leave");
@@ -1069,20 +1055,14 @@ void CharacterCreationView::refresh()
         }
         return String();
     };
-    const auto race_name = chosen_label(CreationField::race);
-    const auto gender_name = chosen_label(CreationField::gender);
-    const auto class_name = chosen_label(CreationField::character_class);
     required_node<Label>(*this, "PortraitIdentity")
-        .set_text(
-            i18n::format("Your character: {race} / {gender} / {class}",
-                         {{"race", race_name}, {"gender", gender_name}, {"class", class_name}}));
+        .set_text(i18n::format("Your character: {race} / {gender} / {class}",
+                               {{"race", chosen_label(CreationField::race)},
+                                {"gender", chosen_label(CreationField::gender)},
+                                {"class", chosen_label(CreationField::character_class)}}));
     if (stats && !in_place && !point_page)
     {
         required_node<Button>(*this, "Next").set_text(i18n::text(N_("Adjust scores")));
-    }
-    if (original_choice)
-    {
-        show_original_choices(race_name, gender_name, class_name);
     }
     if (point_page)
     {
@@ -1095,157 +1075,6 @@ void CharacterCreationView::refresh()
     refresh_art();
     layout();
     queue_redraw();
-}
-
-// All availability comes from the current campaign. Looking ahead never
-// selects a class, changes the character's roll or consumes random numbers.
-void CharacterCreationView::show_original_choices(const String &race_name,
-                                                  const String &gender_name,
-                                                  const String &class_name)
-{
-    const auto &draft = creator_->draft();
-    const auto &rules = creator_->rules();
-    const auto field = choice_field(creator_->step());
-    const auto available = [&](CreationField f)
-    {
-        Dictionary preview;
-        for (const auto &option : rules.choices(f))
-        {
-            if (rules.allows(draft, f, option.id))
-            {
-                preview[i18n::text(option.label)] = i18n::text(option.description);
-            }
-        }
-        return preview;
-    };
-    Dictionary data;
-    const bool race = field == CreationField::race;
-    const bool profession = field == CreationField::character_class;
-    data["page"] = race ? "race" : profession ? "class" : "alignment";
-    data["name"] = gs(draft.name);
-    data["identity"] = race_name + String::utf8(" · ") + gender_name;
-    data["profession"] = class_name;
-    // The catalog falls back to unrelated races when it has no match
-    // (for example Half-Elf). Do not illustrate a race with that fallback.
-    const bool matching_portrait =
-        race && (settings::original_portraits() || portraits_->entries().empty() ||
-                 std::ranges::any_of(portraits_->entries(),
-                                     [&](const auto &entry)
-                                     {
-                                         return entry.filename == race_portrait_file_ &&
-                                                PortraitCatalog::same(entry.race, draft.race) &&
-                                                PortraitCatalog::same(entry.gender, draft.gender);
-                                     }));
-    data["portrait"] = matching_portrait ? race_portrait_ : Ref<ImageTexture>();
-    // The alignment filter can depend on class, race and faith, in a
-    // different order in each Krynn game. Do not imply a single cause.
-    data["blocked"] = profession
-                          ? i18n::format(N_("Unavailable for {choice}"), {{"choice", race_name}})
-                          : i18n::text(N_("Unavailable alignments"));
-    data["selection"] = String();
-    data["heading"] = i18n::text(race ? N_("Race") : profession ? N_("Class") : N_("Alignment"));
-    data["preview"] = Dictionary();
-    data["deity"] = String();
-    data["components"] = Array();
-    data["eligible"] = i18n::text(N_("Eligible races"));
-    if (race)
-    {
-        data["preview_title"] = i18n::text(N_("Available classes"));
-        data["preview"] = available(CreationField::character_class);
-    }
-    else if (profession)
-    {
-        data["preview_title"] = i18n::text(N_("Available alignments"));
-        const auto classes = original::creation_classes(draft.character_class);
-        if (classes.size() > 1)
-        {
-            Array components;
-            const auto offerings = rules.choices(CreationField::character_class);
-            for (const auto slot : classes)
-            {
-                const auto id = original::class_slot_id(slot, original::game_of(rules.identity()));
-                for (const auto &entry : offerings)
-                {
-                    if (entry.id == id)
-                    {
-                        components.push_back(
-                            Array::make(i18n::text(entry.label), i18n::text(entry.description)));
-                        break;
-                    }
-                }
-            }
-            data["components"] = components;
-            data["sharing"] = i18n::text(N_(
-                "Experience is split evenly between classes. Hit points are averaged across them."));
-        }
-        // A cleric may still change faith on the next page. Never describe
-        // the default faith's restrictions as a property of the class.
-        if (draft.background.empty())
-        {
-            data["preview"] = available(CreationField::alignment);
-        }
-    }
-    else if (required_node<Control>(*this, "Background").is_visible())
-    {
-        for (const auto &option : rules.choices(CreationField::background))
-        {
-            if (option.id == draft.background)
-            {
-                data["deity"] = i18n::text(option.description);
-                break;
-            }
-        }
-    }
-    const auto &list = required_node<ItemList>(*this, "Choices");
-    Array options;
-    int index = 0;
-    for (const auto &option : rules.choices(field))
-    {
-        const bool locked = list.is_item_disabled(index);
-        PackedStringArray alternatives;
-        if (profession && locked)
-        {
-            auto candidate = draft;
-            for (const auto &other : rules.choices(CreationField::race))
-            {
-                candidate.race = other.id;
-                if (rules.allows(candidate, field, option.id))
-                {
-                    alternatives.push_back(i18n::text(other.label));
-                }
-            }
-        }
-        Dictionary row;
-        row["title"] = list.get_item_text(index);
-        row["description"] = i18n::text(option.description);
-        row["locked"] = locked;
-        row["alternatives"] = alternatives;
-        if (race)
-        {
-            const auto adjustments = original::creation_adjustments(option.id);
-            PackedStringArray changes;
-            for (const auto ability : all_abilities)
-            {
-                const int value = adjustments[ability];
-                if (value != 0)
-                {
-                    changes.push_back(i18n::text(i18n::ability_short.at(ability_index(ability))) +
-                                      " " + gs(signed_number(value)));
-                }
-            }
-            row["adjustment"] = changes.is_empty() ? i18n::text(N_("No racial adjustments"))
-                                                   : String("     ").join(changes);
-        }
-        if (list.is_selected(index))
-        {
-            data["current"] = index;
-            data["selection"] = list.get_item_text(index);
-        }
-        options.push_back(row);
-        ++index;
-    }
-    data["options"] = options;
-    required_node<Control>(*this, "OriginalChoices").call("present", data);
 }
 
 void CharacterCreationView::modify_on_roll()
