@@ -242,7 +242,7 @@ void CharacterCreationView::show_attributes(const CharacterSheet *sheet)
                     text(N_("Points")), text(N_("Final score")));
     data["effect_header"] =
         Array::make(text(N_("Source")), text(original ? N_("Effect") : N_("Background")),
-                    text(N_("Modifier")));
+                    text(original ? N_("Modifier") : N_("Ability modifier")));
     data["total_label"] = text(N_("Attribute total"));
     data["hp_label"] = text(N_("Hit points"));
     data["total"] = String::utf8("—");
@@ -302,14 +302,16 @@ void CharacterCreationView::show_attributes(const CharacterSheet *sheet)
         }
         else
         {
+            // The background is named only beside the scores it raises.
             Array effects;
             for (const auto a : all_abilities)
             {
                 const int modifier = sheet->modifiers[a];
-                effects.push_back(Array::make(static_cast<int>(a),
-                                              text(sheet->background) + " " +
-                                                  delta(sheet->bonuses[a]),
-                                              delta(modifier)));
+                const int bonus = sheet->bonuses[a];
+                effects.push_back(Array::make(
+                    static_cast<int>(a),
+                    bonus ? text(sheet->background) + " " + delta(bonus) : String(),
+                    delta(modifier)));
             }
             data["effects"] = effects;
         }

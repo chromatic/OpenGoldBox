@@ -147,6 +147,14 @@ func check_adjust_page() -> void:
 		if at >= 0: first_chrome = mini(first_chrome, at)
 	for i in 6:
 		require(order.find("Score%d" % i) >= 0 and order.find("Score%d" % i) < first_chrome, "Tab reaches Back, Next or Start over before the scores: %s" % [order])
+	# The effects table names the ability modifier and the background only
+	# beside the scores it raises.
+	require(page._data.effect_header[2] == "Ability modifier", "The modifier column does not say it is the ability modifier")
+	var named := 0
+	for entry in page._data.effects:
+		require(not String(entry[1]).ends_with(" 0"), "A row repeats a background bonus of 0: " + str(entry))
+		if not String(entry[1]).is_empty(): named += 1
+	require(named >= 1 and named <= 3, "The background is not named beside the scores it raises")
 
 func run_checks() -> void:
 	change_scene_to_file("res://scenes/character_creation.tscn")

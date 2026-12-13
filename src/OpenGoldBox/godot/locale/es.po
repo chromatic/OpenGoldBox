@@ -659,6 +659,10 @@ msgstr "Las aberraciones, celestiales, elementales, feéricos, infernales y muer
 msgid "Ability"
 msgstr "Habilidad"
 
+#: src/OpenGoldBox/creation_attributes.cpp:245
+msgid "Ability modifier"
+msgstr "Modificador de característica"
+
 #: src/OpenGold.Rules.Srd5/src/module.cpp:1405
 msgid "Ability points"
 msgstr "Puntos de característica"

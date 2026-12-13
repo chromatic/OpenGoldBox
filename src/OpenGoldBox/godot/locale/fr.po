@@ -659,6 +659,10 @@ msgstr "Les aberrations, célestes, élémentaires, fées, fiélons et morts-viv
 msgid "Ability"
 msgstr "Caractéristique"
 
+#: src/OpenGoldBox/creation_attributes.cpp:245
+msgid "Ability modifier"
+msgstr "Modificateur de caractéristique"
+
 #: src/OpenGold.Rules.Srd5/src/module.cpp:1405
 msgid "Ability points"
 msgstr "Points de caractéristique"
