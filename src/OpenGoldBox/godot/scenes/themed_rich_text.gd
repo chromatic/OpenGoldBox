@@ -54,6 +54,9 @@ func _refresh_text() -> void:
     if not portrait_sections.is_empty():
         lay_out_portrait()
     elif not _plain_source.is_empty():
+        # Parsed again from empty: a table otherwise keeps the column widths
+        # of the old font size and breaks its numbers across lines.
+        text = ""
         text = themed(_plain_source)
 
 
