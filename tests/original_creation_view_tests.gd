@@ -72,6 +72,17 @@ func check_stacked_panel() -> void:
 			"The stacked page's panel encloses its " + text)
 	require_placed_in_page("RacePortraitBounds")
 
+# In the stacked layout the forward button (Next, or Add to party on the
+# sheet) follows Back on its row, and Start over is set apart, after the steps.
+func check_stacked_buttons(forward: String) -> void:
+	var back: Control = current_scene.get_node("Back")
+	var next: Control = current_scene.get_node(forward)
+	require(is_equal_approx(next.position.y, back.position.y) and next.position.x > back.position.x \
+		and next.position.x - back.get_rect().end.x <= 12.5, forward + " follows Back")
+	var restart: Control = current_scene.get_node("Restart")
+	require(restart.position.y > (current_scene.get_node("StepList") as Control).position.y,
+		"Start over is set apart from Back and " + forward + ", after the steps")
+
 func run_checks() -> void:
 	change_scene_to_file("res://scenes/character_creation.tscn")
 	await settle()
@@ -82,6 +93,7 @@ func run_checks() -> void:
 	var choices: ItemList = current_scene.get_node("Choices")
 	require(choices.item_count == 6 and item("Half-Elf") >= 0, "The original's six races")
 	check_stacked_panel()
+	check_stacked_buttons("Next")
 	var name: LineEdit = current_scene.get_node("Name")
 	name.text = "Tordek"
 	name.text_changed.emit(name.text)
@@ -145,6 +157,7 @@ func run_checks() -> void:
 	await press("Next")
 	await press("Next")
 	await capture("sheet")
+	check_stacked_buttons("AddParty")
 	var sheet: String = current_scene.get_node("Description").get_parsed_text()
 	for shown in ["Tordek", "Fighter/Thief", "THAC0", "Saving throws", "Breath weapon", "Thief skills", "Age"]:
 		require(sheet.contains(shown), "The sheet shows the original's " + shown + ":\n" + sheet)
