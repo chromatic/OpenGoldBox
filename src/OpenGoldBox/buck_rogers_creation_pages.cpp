@@ -11,6 +11,7 @@
 #include "godot_text.h"
 #include "guarded_handlers.h"
 #include "localization.h"
+#include "opengold/buck_rogers_combat.h"
 #include "opengold/buck_rogers_creation.h"
 #include "opengold/original.h"
 #include "opengold/original_content.h"
@@ -447,7 +448,9 @@ void CharacterCreationView::show_buck_rogers_roll()
 }
 
 // A Warrior's weapon specializations (viewchar.pas SpecializationMenu): the
-// weapons of item templates 1 to 15, at most three in one.
+// weapons of item templates 1 to 15, at most three in one. Each adds to hit
+// and to damage, but only to hit with the Sonic Stunner, whose hit stuns
+// (charhlp.pas WeaponAdjust).
 void CharacterCreationView::show_buck_rogers_specializations()
 {
     const auto *training = buck_rogers_training();
@@ -461,10 +464,15 @@ void CharacterCreationView::show_buck_rogers_specializations()
     }
     const auto files = game_rules_files(application_settings(*this));
     const auto &stock = buck_rogers_stock(files);
+    const auto stunner =
+        std::ranges::find(stock.templates, og::ground_item::sonic_stunner,
+                          &opengold::buck_rogers::Item::type);
     required_node<Label>(*this, "Specializations/Count")
         .set_text(i18n::format(
-            N_("Chosen {chosen} of {count}. Each adds one to hit and to damage with its weapon, at most three in one."),
-            {{"chosen", asked.chosen_specializations}, {"count", asked.specializations}}));
+            N_("Chosen {chosen} of {count}. Each adds one to hit and to damage with its weapon, at most three in one. The {stunner} gets only the bonus to hit."),
+            {{"chosen", asked.chosen_specializations},
+             {"count", asked.specializations},
+             {"stunner", gs(opengold::buck_rogers_item_name(*stunner, stock.item_words))}}));
     auto &rows = required_node<GridContainer>(*this, "Specializations/Scroll/Rows");
     clear_rows(rows);
     for (const auto type : og::specializable_weapon_types(stock.templates))
