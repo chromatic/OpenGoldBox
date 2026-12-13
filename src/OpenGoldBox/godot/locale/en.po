@@ -1421,7 +1421,7 @@ msgstr "Ashabenford Dungeon"
 msgid "Ask Amanitas, through his crown, for the luck"
 msgstr "Ask Amanitas, through his crown, for the luck"
 
-#: src/OpenGoldBox/creation_attributes.cpp:269
+#: src/OpenGoldBox/creation_attributes.cpp:271
 msgid "Assigned"
 msgstr "Assigned"
 
@@ -1478,7 +1478,7 @@ msgstr "Attack twice with your pact weapon when you take the Attack action."
 msgid "Attack {name}, an ally? Your allies will turn on you."
 msgstr "Attack {name}, an ally? Your allies will turn on you."
 
-#: src/OpenGoldBox/creation_attributes.cpp:269 src/OpenGoldBox/godot/scenes/character_creation.tscn:192 src/OpenGoldBox/godot/scenes/character_creation.tscn:2459
+#: src/OpenGoldBox/creation_attributes.cpp:271 src/OpenGoldBox/godot/scenes/character_creation.tscn:192 src/OpenGoldBox/godot/scenes/character_creation.tscn:2459
 msgid "Attribute"
 msgstr "Attribute"
 
@@ -1498,7 +1498,7 @@ msgstr "Attribute bonuses: Intelligence, Wisdom, Charisma.\nSkills: Insight, Rel
 msgid "Attribute bonuses: Strength, Dexterity, Constitution.\nSkills: Athletics, Intimidation.\nFeat: Savage Attacker."
 msgstr "Attribute bonuses: Strength, Dexterity, Constitution.\nSkills: Athletics, Intimidation.\nFeat: Savage Attacker."
 
-#: src/OpenGoldBox/creation_attributes.cpp:274
+#: src/OpenGoldBox/creation_attributes.cpp:276
 msgid "Attribute total"
 msgstr "Attribute total"
 
@@ -1546,7 +1546,7 @@ msgstr "Automatically equip items better than currently equipped items"
 msgid "Back"
 msgstr "Back"
 
-#: src/OpenGoldBox/character_creation_view.cpp:592 src/OpenGoldBox/creation_attributes.cpp:272 src/OpenGoldBox/godot/scenes/character_creation.tscn:159
+#: src/OpenGoldBox/character_creation_view.cpp:592 src/OpenGoldBox/creation_attributes.cpp:274 src/OpenGoldBox/godot/scenes/character_creation.tscn:159
 msgid "Background"
 msgstr "Background"
 
@@ -4021,11 +4021,11 @@ msgstr "Decrease battlefield zoom by 10 percentage points"
 msgid "Decrease battlefield zoom by 100 percentage points"
 msgstr "Decrease battlefield zoom by 100 percentage points"
 
-#: src/OpenGoldBox/creation_attributes.cpp:312
+#: src/OpenGoldBox/creation_attributes.cpp:314
 msgid "Deduct 1 point"
 msgstr "Deduct 1 point"
 
-#: src/OpenGoldBox/creation_attributes.cpp:316
+#: src/OpenGoldBox/creation_attributes.cpp:318
 msgid "Deduct the remaining point to continue."
 msgid_plural "Deduct the remaining {count} points to continue."
 msgstr[0] "Deduct the remaining point to continue."
@@ -4720,7 +4720,7 @@ msgstr "Easy"
 msgid "Economics"
 msgstr "Economics"
 
-#: src/OpenGoldBox/creation_attributes.cpp:272
+#: src/OpenGoldBox/creation_attributes.cpp:274
 msgid "Effect"
 msgstr "Effect"
 
@@ -5446,7 +5446,7 @@ msgstr "Filter"
 msgid "Filter by"
 msgstr "Filter by"
 
-#: src/OpenGoldBox/creation_attributes.cpp:270
+#: src/OpenGoldBox/creation_attributes.cpp:272
 msgid "Final score"
 msgstr "Final score"
 
@@ -6756,7 +6756,7 @@ msgstr "Hit Points {hp}   Age {age}   Steel {pp}"
 msgid "Hit point bonus"
 msgstr "Hit point bonus"
 
-#: src/OpenGoldBox/creation_attributes.cpp:275
+#: src/OpenGoldBox/creation_attributes.cpp:277
 msgid "Hit points"
 msgstr "Hit points"
 
@@ -8842,7 +8842,7 @@ msgstr "Missing or unreadable game files:"
 msgid "Misty Step"
 msgstr "Misty Step"
 
-#: src/OpenGoldBox/creation_attributes.cpp:273
+#: src/OpenGoldBox/creation_attributes.cpp:275
 msgid "Modifier"
 msgstr "Modifier"
 
@@ -9289,7 +9289,7 @@ msgstr "No Pool of Radiance game saved under the original rules was found."
 msgid "No Secret of the Silver Blades game saved under the original rules was found."
 msgstr "No Secret of the Silver Blades game saved under the original rules was found."
 
-#: src/OpenGoldBox/creation_attributes.cpp:285
+#: src/OpenGoldBox/creation_attributes.cpp:287
 msgid "No ability score modifies this character."
 msgstr "No ability score modifies this character."
 
@@ -10237,7 +10237,7 @@ msgstr "Play with default party"
 msgid "Podol Plaza"
 msgstr "Podol Plaza"
 
-#: src/OpenGoldBox/buck_rogers_creation_pages.cpp:603 src/OpenGoldBox/creation_attributes.cpp:270
+#: src/OpenGoldBox/buck_rogers_creation_pages.cpp:603 src/OpenGoldBox/creation_attributes.cpp:272
 msgid "Points"
 msgstr "Points"
 
@@ -10245,11 +10245,11 @@ msgstr "Points"
 msgid "Points left"
 msgstr "Points left"
 
-#: src/OpenGoldBox/creation_attributes.cpp:167 src/OpenGoldBox/creation_attributes.cpp:299
+#: src/OpenGoldBox/creation_attributes.cpp:167 src/OpenGoldBox/creation_attributes.cpp:301
 msgid "Points to deduct"
 msgstr "Points to deduct"
 
-#: src/OpenGoldBox/creation_attributes.cpp:300
+#: src/OpenGoldBox/creation_attributes.cpp:302
 msgid "Points to spend"
 msgstr "Points to spend"
 
@@ -11146,7 +11146,7 @@ msgstr "Reckless Attack"
 msgid "Reckless attack"
 msgstr "Reckless attack"
 
-#: src/OpenGoldBox/creation_attributes.cpp:290
+#: src/OpenGoldBox/creation_attributes.cpp:292
 msgid "Reclaim 1 point"
 msgstr "Reclaim 1 point"
 
@@ -11406,7 +11406,7 @@ msgstr "Requires {requirements}"
 msgid "Reroll all six"
 msgstr "Reroll all six"
 
-#: src/OpenGoldBox/creation_attributes.cpp:295
+#: src/OpenGoldBox/creation_attributes.cpp:297
 msgid "Rerolls all six scores, hit points, age and starting money. Resets your point budget."
 msgstr "Rerolls all six scores, hit points, age and starting money. Resets your point budget."
 
@@ -11629,7 +11629,7 @@ msgstr "Restart with --reset-game-path to choose your Pool of Radiance data fold
 msgid "Restoration"
 msgstr "Restoration"
 
-#: src/OpenGoldBox/creation_attributes.cpp:311
+#: src/OpenGoldBox/creation_attributes.cpp:313
 msgid "Restore 1 point"
 msgstr "Restore 1 point"
 
@@ -11850,7 +11850,7 @@ msgstr "Rogue's Shop"
 msgid "Rolf  /  Council guide"
 msgstr "Rolf  /  Council guide"
 
-#: src/OpenGoldBox/buck_rogers_creation_pages.cpp:431 src/OpenGoldBox/character_creation_view.cpp:791 src/OpenGoldBox/creation_attributes.cpp:291 src/OpenGoldBox/godot/scenes/character_creation.tscn:2482
+#: src/OpenGoldBox/buck_rogers_creation_pages.cpp:431 src/OpenGoldBox/character_creation_view.cpp:791 src/OpenGoldBox/creation_attributes.cpp:293 src/OpenGoldBox/godot/scenes/character_creation.tscn:2482
 msgid "Roll"
 msgstr "Roll"
 
@@ -11863,7 +11863,7 @@ msgstr "Roll Flaming Sphere"
 msgid "Roll a d20 and add the saving throw bonus. Meet or exceed DC {dc} to save.\n\n"
 msgstr "Roll a d20 and add the saving throw bonus. Meet or exceed DC {dc} to save.\n\n"
 
-#: src/OpenGoldBox/buck_rogers_creation_pages.cpp:431 src/OpenGoldBox/character_creation_view.cpp:791 src/OpenGoldBox/creation_attributes.cpp:291
+#: src/OpenGoldBox/buck_rogers_creation_pages.cpp:431 src/OpenGoldBox/character_creation_view.cpp:791 src/OpenGoldBox/creation_attributes.cpp:293
 msgid "Roll again"
 msgstr "Roll again"
 
@@ -11875,7 +11875,7 @@ msgstr "Roll all six"
 msgid "Roll the character. Roll again until you have one to keep, then continue."
 msgstr "Roll the character. Roll again until you have one to keep, then continue."
 
-#: src/OpenGoldBox/creation_attributes.cpp:286
+#: src/OpenGoldBox/creation_attributes.cpp:288
 msgid "Roll to see what each score changes."
 msgstr "Roll to see what each score changes."
 
@@ -11892,7 +11892,7 @@ msgstr "Roll {needed} or higher"
 msgid "Roll:"
 msgstr "Roll:"
 
-#: src/OpenGoldBox/creation_attributes.cpp:269
+#: src/OpenGoldBox/creation_attributes.cpp:271
 msgid "Rolled"
 msgstr "Rolled"
 
@@ -11901,7 +11901,7 @@ msgstr "Rolled"
 msgid "Rolled score: {score}"
 msgstr "Rolled score: {score}"
 
-#: src/OpenGoldBox/creation_attributes.cpp:297
+#: src/OpenGoldBox/creation_attributes.cpp:299
 msgid "Rolls new scores and starting gold to assign again. Resets your point budget."
 msgstr "Rolls new scores and starting gold to assign again. Resets your point budget."
 
@@ -12924,7 +12924,7 @@ msgstr "Sorcery Points"
 msgid "Sound effects"
 msgstr "Sound effects"
 
-#: src/OpenGoldBox/creation_attributes.cpp:272
+#: src/OpenGoldBox/creation_attributes.cpp:274
 msgid "Source"
 msgstr "Source"
 
@@ -13189,7 +13189,7 @@ msgstr "Spells"
 msgid "Spells known"
 msgstr "Spells known"
 
-#: src/OpenGoldBox/creation_attributes.cpp:289
+#: src/OpenGoldBox/creation_attributes.cpp:291
 msgid "Spend 1 point"
 msgstr "Spend 1 point"
 
@@ -16962,7 +16962,7 @@ msgstr "{count} sp"
 msgid "{count} steel"
 msgstr "{count} steel"
 
-#: src/OpenGoldBox/creation_attributes.cpp:320
+#: src/OpenGoldBox/creation_attributes.cpp:322
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{count} unspent point will be lost."
 msgid_plural "{count} unspent points will be lost."

@@ -32,7 +32,9 @@ var _active := 0
 var _data: Dictionary
 var _buttons := {}
 var _compact := false
-var _budget_spacer := Control.new()
+var _total: HBoxContainer
+var _points: HBoxContainer
+var _hit_points: HBoxContainer
 var _prompt: Label
 var _shown_prompt := ""
 var _roll_note: Label
@@ -144,32 +146,37 @@ func _ready() -> void:
         for up in [true, false]:
             var button := _arrow(index, up)
             button.pressed.connect(_change.bind(index, up))
-    # The totals come first so they stay in place as Roll again's note
-    # changes length; the note says what a reroll discards.
-    _label(%Budget, "", LEVEL)
-    _label(%Budget, "", STRONG)
-    %Budget.add_child(VSeparator.new())
-    _label(%Budget, "", LEVEL)
-    var remaining := HBoxContainer.new()
-    remaining.theme_type_variation = "HBoxContainerGap6"
-    %Budget.add_child(remaining)
-    _label(remaining, "", STRONG)
-    _label(remaining, "", LEVEL)
-    %Budget.add_child(_budget_spacer)
-    _budget_spacer.custom_minimum_size.x = 8
+    # Under the scores, the totals and hit points come first, then Roll
+    # again; its note, on the line below, says what a reroll discards. A
+    # narrow column wraps the row between facts, never inside one.
+    _total = _fact()
+    _points = _fact()
+    _label(_points, "", LEVEL)
+    _hit_points = _fact()
     var roll := Button.new()
     roll.name = "Roll"
     roll.size_flags_vertical = SIZE_SHRINK_CENTER
     roll.pressed.connect(func(): host.get_node("Roll").pressed.emit())
     %Budget.add_child(roll)
     _buttons.Roll = roll
-    _roll_note = _label(%Budget, "", NOTE, LEFT, 1)
-    for panel in [%Scores.get_parent(), %EffectsPanel]:
+    _roll_note = _label(%ScoresColumn, "", NOTE, LEFT, 1)
+    for panel in [%ScoresColumn, %EffectsPanel]:
         _keep_fitted(panel)
     %Body.minimum_size_changed.connect(_fit_area)
     $Main.minimum_size_changed.connect(_fit_area)
     resized.connect(_reflow)
     get_node("/root/DisplayLayout").text_size_changed.connect(func(_value): _reflow())
+
+
+# A fact of the budget row: its label, then its value in bold.
+func _fact() -> HBoxContainer:
+    var fact := HBoxContainer.new()
+    fact.theme_type_variation = "HBoxContainerGap6"
+    fact.size_flags_vertical = SIZE_SHRINK_CENTER
+    %Budget.add_child(fact)
+    _label(fact, "", LEVEL)
+    _label(fact, "", STRONG)
+    return fact
 
 
 # This step occupies the page's content area wherever the page puts it.
@@ -352,16 +359,6 @@ func _reflow() -> void:
     var font_size := get_theme_font_size("font_size", LEVEL)
     _compact = font_size > 30
     %Tables.vertical = _compact
-    _budget_spacer.visible = not _compact
-    # With large text the note gets its own line under the budget, so it does
-    # not take the height the scores need.
-    var note_home: Control = $Main if _compact else %Budget
-    if _roll_note.get_parent() != note_home:
-        _roll_note.reparent(note_home, false)
-        note_home.move_child(_roll_note, %Budget.get_index() + 1 if _compact else -1)
-    for i in [0, 3]:
-        %Budget.get_child(i).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if _compact else TextServer.AUTOWRAP_OFF
-        %Budget.get_child(i).size_flags_horizontal = SIZE_EXPAND_FILL if _compact else SIZE_SHRINK_BEGIN
     var field_width := maxf(190.0, font_size * 7.0)
     _score_header.get_child(3).custom_minimum_size.x = field_width
     for row in _rows:
@@ -403,12 +400,15 @@ func present(data: Dictionary) -> void:
     if not data.skills.is_empty():
         _detail(data.skill_header, data.skills)
     _buttons.Roll.text = data.roll
-    %Budget.get_child(0).text = data.total_label
-    %Budget.get_child(1).text = data.total
-    %Budget.get_child(3).text = data.budget_label
-    %Budget.get_child(4).get_child(0).text = data.remaining
-    %Budget.get_child(4).get_child(1).text = data.remaining_of
+    for fact in [[_total, data.total_label, data.total], [_points, data.budget_label, data.remaining],
+            [_hit_points, data.hp_label, data.hp]]:
+        fact[0].get_child(0).text = fact[1]
+        fact[0].get_child(1).text = fact[2]
+    _points.get_child(2).text = data.remaining_of
+    # Only the Original rules roll hit points with the scores.
+    _hit_points.visible = not data.hp.is_empty()
     _roll_note.text = data.roll_note
+    _roll_note.visible = not data.roll_note.is_empty()
     # The page's status line, between Back and Next, says what Next will do.
     # An error the page reports there takes precedence.
     if _prompt.text.is_empty() or _prompt.text == _shown_prompt:
