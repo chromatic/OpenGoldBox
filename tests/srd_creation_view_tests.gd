@@ -123,6 +123,31 @@ func check_keyboard_assignment() -> void:
 	# Strength and Dexterity take no background bonus, so the scores trade places.
 	require((node("Score0") as Button).text == second and (node("Score1") as Button).text == first, "Choosing two attributes in turn no longer swaps their scores")
 
+func focused_name() -> String:
+	var owner := root.gui_get_focus_owner()
+	return owner.name if owner else ""
+
+# The Adjust scores page says what to do, like the steps beside it, and Tab
+# reaches the scores before Back, Next and Start over.
+func check_adjust_page() -> void:
+	var page = node("Attributes")
+	require(page.is_visible_in_tree(), "Adjust scores did not open")
+	require((node("Instructions") as Label).is_visible_in_tree() and not (node("Instructions") as Label).text.is_empty(), "The Adjust scores page has no instruction")
+	# Tab from nothing focused, as after a closed dialog, starts at the scores.
+	root.gui_release_focus()
+	await settle()
+	var order := []
+	for step in 10:
+		await key(KEY_TAB)
+		order.append(focused_name())
+	print("Adjust page Tab order: ", order)
+	var first_chrome := 99
+	for name in ["Back", "Next", "Restart"]:
+		var at := order.find(name)
+		if at >= 0: first_chrome = mini(first_chrome, at)
+	for i in 6:
+		require(order.find("Score%d" % i) >= 0 and order.find("Score%d" % i) < first_chrome, "Tab reaches Back, Next or Start over before the scores: %s" % [order])
+
 func run_checks() -> void:
 	change_scene_to_file("res://scenes/character_creation.tscn")
 	await settle()
@@ -141,5 +166,7 @@ func run_checks() -> void:
 	await check_frame(alignment)
 	await press("Roll")
 	await check_keyboard_assignment()
+	await press("Next")
+	await check_adjust_page()
 	print("SRD creation view passed")
 	quit(0)

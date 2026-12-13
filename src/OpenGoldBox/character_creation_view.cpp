@@ -841,7 +841,9 @@ void CharacterCreationView::refresh()
             .set_text(i18n::text(
                 N_("Fill all six boxes to continue.\nAssigned scores include bonuses.")));
         instructions =
-            N_("Choose a background and its bonuses, then assign each roll to an attribute.");
+            point_page
+                ? N_("Adjust your scores within the point budget, then continue.")
+                : N_("Choose a background and its bonuses, then assign each roll to an attribute.");
     }
     // The finished character's sheet, or one worked out from the draft.
     std::optional<CharacterSheet> drafted;
