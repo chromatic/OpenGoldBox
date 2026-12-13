@@ -12373,8 +12373,27 @@ void walk_earned_campaign(opengold::por::RolfTourSession &session, unsigned tx, 
         {
             return;
         }
+        const auto stood = session.snapshot().pose;
         check(session.explore(C::forward), "The earned party can attempt its next step");
         settle();
+        constexpr std::uint8_t wizard_locked_door = 3;
+        const auto after_step = session.snapshot();
+        if (session.game() == opengold::GoldBoxGame::champions_of_krynn &&
+            after_step.phase != opengold::por::TourPhase::defeated &&
+            after_step.script_id == script && after_step.pose == stood &&
+            session.map().at(stood.x, stood.y).doors[facing] == wizard_locked_door)
+        {
+            // A member too weak to force a wizard lock takes Bash away until
+            // the party steps again (explore.pas, BashDoor and
+            // MovePartyForward3D). Step back so the next approach may Bash.
+            for (unsigned turns = 0; turns < 2; ++turns)
+            {
+                check(session.explore(C::turn_right), "The earned party can turn back");
+                settle();
+            }
+            check(session.explore(C::forward), "The earned party can step back");
+            settle();
+        }
         if ((session.game() == opengold::GoldBoxGame::dark_queen_of_krynn ||
              session.game() == opengold::GoldBoxGame::treasures_of_the_savage_frontier ||
              (session.game() == opengold::GoldBoxGame::death_knights_of_krynn && script == 33 &&
@@ -13786,7 +13805,9 @@ std::vector<RouteBeat> champions_earned_route(ChampionsProgress progress)
         report.area_steps = {C::southeast, C::southeast};
         beats.push_back(report);
         RouteBeat maya{64, 15, 7, D::west, {"YES", "COMMANDANT", "YES"}};
-        maya.area_steps = {C::look};
+        // The wilderness has no stationary Look (explore.pas offers only
+        // Move and Encamp), so step off the outpost and back to enter again.
+        maya.area_steps = {C::northwest, C::southeast};
         maya.reload_event = true;
         maya.cure_first = true;
         maya.expect_cell = script_cell(0x4C8B, 1);
