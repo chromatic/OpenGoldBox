@@ -51,6 +51,11 @@ func choose(text: String) -> void:
 	list.item_selected.emit(found)
 	await settle()
 
+# The sheet's "AC <n>", or "" when it shows none.
+func armor_class(sheet: String) -> String:
+	var found := RegEx.create_from_string("\\bAC (-?\\d+)").search(sheet)
+	return "" if found == null else found.get_string(1)
+
 func page_title() -> String:
 	return current_scene.get_node("PageTitle").text
 
@@ -120,15 +125,58 @@ func run_checks() -> void:
 		await settle()
 	require(not page._buttons.Next.disabled and up.disabled, "Normal uses three points")
 	await press("Next")
-	require(page_title() == "Combat appearance", "No training or spells: the icon follows the roll, not " + page_title())
+	require(page_title() == "Combat icon", "No training or spells: the icon follows the roll, not " + page_title())
+	require(current_scene.get_node("Steps").text.contains("> 5. Combat icon"), "The step list names the step as its title does")
+	var parts: Control = current_scene.get_node("OriginalParts")
+	for pager in [["CombatHeadPrevious", "HeadPrevious"], ["CombatHeadNext", "HeadNext"], ["BodyPrevious", "BodyPrevious"], ["BodyNext", "BodyNext"]]:
+		require(current_scene.get_node(pager[0]).text == parts.get_node(pager[1]).text, "The icon's pager matches the portrait's: " + pager[0])
+	require(current_scene.get_node("CombatHeadLabel").text == "Head 1 of 14", "The icon counts heads as the portrait does: " + current_scene.get_node("CombatHeadLabel").text)
 	await press("Next")
+	require(page_title() == "Portrait", "The portrait follows the icon")
+	root.size = Vector2i(1920, 1080)
+	await settle()
+	var instructions: Label = current_scene.get_node("Instructions")
+	var original_parts: bool = parts.visible
+	var instruction := "Choose a head and a body for your portrait." if original_parts else "Choose a portrait. Change a filter to see others."
+	require(instructions.visible and instructions.text == instruction, "The portrait has an instruction: " + instructions.text)
+	var identity: Control = current_scene.get_node("PortraitIdentity")
+	var below: float = instructions.position.y + instructions.get_minimum_size().y
+	var portrait_choices: Control = parts if original_parts else current_scene.get_node("PortraitScroll")
+	require(identity.position.y >= below and portrait_choices.position.y >= identity.position.y + identity.size.y, "The identity and the choices follow the instruction")
+	var panel: Rect2 = (current_scene.get_node("PageBounds") as Control).get_rect()
+	var next_rect: Rect2 = (current_scene.get_node("Next") as Control).get_rect()
+	require(next_rect.end.x <= panel.end.x + 1, "Show character sheet stays within the panel: %s past %s" % [next_rect.end.x, panel.end.x])
+	root.size = Vector2i(1120, 800)
+	await settle()
 	await press("Next")
 	await capture("sheet")
 	var sheet: String = current_scene.get_node("Description").get_parsed_text()
 	for shown in ["Tordek", "Fighter/Thief", "THAC0", "Saving throws", "Breath weapon", "Thief skills", "Age"]:
 		require(sheet.contains(shown), "The sheet shows the original's " + shown + ":\n" + sheet)
+	require(not sheet.contains("Training"), "The original rules have no training:\n" + sheet)
+	var created_ac := armor_class(sheet)
+	require(not created_ac.is_empty(), "The sheet shows the Armor Class:\n" + sheet)
+	# A window made smaller lays the sheet's tables out again with the larger
+	# text, as a fresh sheet would, so no number breaks across lines.
+	var description: RichTextLabel = current_scene.get_node("Description")
+	for size in [Vector2i(1920, 1080), Vector2i(1600, 1000)]:
+		root.size = size
+		await settle()
+	var resized_height := description.get_content_height()
+	var source := description.text
+	description.text = ""
+	description.text = source
+	await settle()
+	require(resized_height == description.get_content_height(), "The resized sheet is laid out as a fresh one: %d, not %d" % [resized_height, description.get_content_height()])
+	# Stacked, the page scrolls: the sheet cuts no rows off in a box of its own.
+	require(description.size.y >= description.get_content_height() and not description.get_v_scroll_bar().visible, "The stacked sheet shows all its rows: %d of %d" % [description.size.y, description.get_content_height()])
+	root.size = Vector2i(1120, 800)
+	await settle()
 	await press("AddParty")
 	var roster: ItemList = current_scene.get_node("PartyPanel/Roster")
 	require(roster.item_count == 1, "The character joins the party")
+	var party_sheet: String = current_scene.get_node("PartyPanel/Sheet").get_parsed_text()
+	require(armor_class(party_sheet) == created_ac, "The party counts the Armor Class the sheet showed: " + created_ac + "\n" + party_sheet)
+	require(not party_sheet.contains("Training"), "The party's sheet has no training either:\n" + party_sheet)
 	print("Original creation view passed")
 	quit(0)
