@@ -20,6 +20,17 @@ namespace
 {
 const AbilityArray<std::string> ability_names{"STR", "DEX", "CON", "INT", "WIS", "CHA"};
 
+// Creation points keep a score within what SRD creation can produce: no
+// method gives less than 3, and no starting score exceeds 20 (SRD 5.2.1,
+// pages 5 and 20).
+constexpr int lowest_created_score = 3;
+constexpr int highest_created_score = 20;
+
+[[nodiscard]] constexpr bool created_score_in_range(int score, int change)
+{
+    return score + change >= lowest_created_score && score + change <= highest_created_score;
+}
+
 // Whether another learning group of the draft than `group` has chosen the spell.
 bool picked_elsewhere(const CharacterDraft &draft, std::string_view group, std::string_view spell)
 {
@@ -155,7 +166,7 @@ class CreatorRules final : public CharacterRules
         for (const auto ability : all_abilities)
         {
             const auto score = ability_score(draft, ability);
-            if (!score || points[ability] < 1 - *score || points[ability] > 30 - *score)
+            if (!score || !created_score_in_range(*score, points[ability]))
                 return std::nullopt;
             out << ' ' << points[ability];
         }
@@ -498,6 +509,8 @@ std::optional<int> CreatorRules::ability_score(const CharacterDraft &d, Ability 
     in >> tag;
     for (int &change : points)
         in >> change;
+    // Characters saved before the 3 to 20 limit could have points taking a
+    // score from 1 to 30; they still load as they were saved.
     if (!in || tag != "attributes-v1" || (in >> extra) || points[ability] < 1 - score ||
         points[ability] > 30 - score)
         throw std::runtime_error("Invalid creation points");
