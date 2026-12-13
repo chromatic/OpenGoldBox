@@ -447,9 +447,11 @@ std::string identity_and_attributes(const Character &character, const PartyMembe
 }
 
 // AC, status effects, features, inventory and training: what the town's sheet
-// shows below the portrait.
-std::string details(const settings::Settings &settings, const Character &character,
-                    const PartyMember *member, const CampaignParty *party)
+// shows below the portrait. A character on its own has its Armor Class from
+// `rules` with nothing readied, as the party will count it.
+std::string details(const settings::Settings &settings, const rules::RulesModule &rules,
+                    const Character &character, const PartyMember *member,
+                    const CampaignParty *party)
 {
     const auto &s = character.sheet();
     if (const auto record = buck_rogers_record(character, member, party))
@@ -457,22 +459,19 @@ std::string details(const settings::Settings &settings, const Character &charact
         return buck_rogers_details(settings, *record);
     }
     std::string text;
-    if (member)
+    try
     {
-        try
-        {
-            const auto p = party->profile(member->id);
-            text += "\n\n" + i18n::formatted("AC {ac}   Speed {speed} ft",
-                                             {{"ac", p.armor_class}, {"speed", p.movement_feet}});
-        }
-        catch (const std::exception &e)
-        {
-            text += "\n\n" + rich_text_literal(e.what());
-        }
-        if (!member->vitals.description.empty())
-        {
-            text += "\n" + rich_text_literal(member->vitals.description);
-        }
+        const auto p = member ? party->profile(member->id) : rules.character_profile(s, {});
+        text += "\n\n" + i18n::formatted("AC {ac}   Speed {speed} ft",
+                                         {{"ac", p.armor_class}, {"speed", p.movement_feet}});
+    }
+    catch (const std::exception &e)
+    {
+        text += "\n\n" + rich_text_literal(e.what());
+    }
+    if (member && !member->vitals.description.empty())
+    {
+        text += "\n" + rich_text_literal(member->vitals.description);
     }
     if (member)
     {
@@ -536,7 +535,11 @@ std::string details(const settings::Settings &settings, const Character &charact
             }
         }
     }
-    text += presentation::training_summary(s.training).utf8().get_data();
+    // The original rules have no training (CAMPAIGN-GUIDE.md, Original rules).
+    if (!s.original)
+    {
+        text += presentation::training_summary(s.training).utf8().get_data();
+    }
     return text;
 }
 } // namespace
@@ -552,10 +555,11 @@ std::string krynn_moons_text(const std::array<int, 3> &phases)
                             {"black", i18n::text(names.at(phases[2]))}});
 }
 
-String sheet_text(const settings::Settings &settings, const Character &character)
+String sheet_text(const settings::Settings &settings, const rules::RulesModule &rules,
+                  const Character &character)
 {
     return gs(identity_and_attributes(character, nullptr, nullptr) +
-              details(settings, character, nullptr, nullptr));
+              details(settings, rules, character, nullptr, nullptr));
 }
 
 String sheet_text(const settings::Settings &settings, const CampaignParty &party,
@@ -569,6 +573,6 @@ SheetSections sheet_sections(const settings::Settings &settings, const CampaignP
                              const PartyMember &member)
 {
     return {gs(identity_and_attributes(member.character, &member, &party)),
-            gs(details(settings, member.character, &member, &party))};
+            gs(details(settings, party.rule_module(), member.character, &member, &party))};
 }
 } // namespace presentation

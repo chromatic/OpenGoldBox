@@ -413,7 +413,7 @@ Use the [shared Godot theme](../src/OpenGoldBox/godot/themes/opengold.tres) and 
 | Controls | Preserve the normal, hover, pressed, disabled and keyboard focus treatments. A selection must remain identifiable when focus moves away. |
 | Game feedback | Use the established colors for gains, losses and warnings. Pair them with a sign, label or symbol so the meaning survives without color. |
 
-**Review the transition.** Capture the previous, changed and following screens at the same size, text scale and theme. Compare them side by side, then move through them in the game. In character creation, compare Alignment, Attributes and Combat appearance. Check whether the background changes brightness, a new accent dominates the screen or **Back** and **Next** appear to change state without a reason. Check text contrast on the actual surfaces.
+**Review the transition.** Capture the previous, changed and following screens at the same size, text scale and theme. Compare them side by side, then move through them in the game. In character creation, compare Alignment, Attributes and Combat icon. Check whether the background changes brightness, a new accent dominates the screen or **Back** and **Next** appear to change state without a reason. Check text contrast on the actual surfaces.
 
 Treat an unexplained difference as a regression. If a new distinction is necessary, document what the player needs to recognize and define it in the shared theme for every equivalent use.
 

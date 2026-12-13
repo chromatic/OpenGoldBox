@@ -62,7 +62,7 @@ constexpr std::array<const char *, 11> steps{N_("Name, Race & Gender"),
                                              N_("Class"),
                                              N_("Training"),
                                              N_("Spell Choices"),
-                                             N_("Combat appearance"),
+                                             N_("Combat icon"),
                                              N_("Portrait"),
                                              N_("Character sheet"),
                                              N_("Skills"),
@@ -673,8 +673,7 @@ void CharacterCreationView::refresh()
     for (const auto page : creator_->pages())
     {
         progress += (page == step ? "> " : "  ") + std::to_string(++ordinal) + ". " +
-                    i18n::utf8(page == CreationStep::combat_icon ? N_("Combat icon")
-                               : page == CreationStep::character_class && buck_rogers()
+                    i18n::utf8(page == CreationStep::character_class && buck_rogers()
                                    ? N_("Career")
                                    : steps[static_cast<unsigned>(page)]) +
                     "\n\n";
@@ -935,13 +934,19 @@ void CharacterCreationView::refresh()
         instructions = N_(
             "Select a part's Color-1 or Color-2, then a swatch. Watch both poses change. Absent parts are disabled.");
     }
+    if (portrait)
+    {
+        instructions = new_portraits ? N_("Choose a portrait. Change a filter to see others.")
+                                     : N_("Choose a head and a body for your portrait.");
+    }
     refresh_portraits();
+    // Counted as the portrait page counts its heads and bodies.
     required_node<Label>(*this, "CombatHeadLabel")
-        .set_text(
-            i18n::format("{number} / {count}", {{"number", a.combat_head + 1}, {"count", 14}}));
+        .set_text(i18n::format(N_("Head {number} of {count}"),
+                               {{"number", a.combat_head + 1}, {"count", 14}}));
     const auto body_group = combat_body_group(a.combat_body);
     required_node<Label>(*this, "BodyLabel")
-        .set_text(i18n::format("{number} / {count}",
+        .set_text(i18n::format(N_("Body {number} of {count}"),
                                {{"number", static_cast<std::uint64_t>(body_group + 1)},
                                 {"count", static_cast<std::uint64_t>(body_groups_.size())}}));
     auto *size = &required_node<OptionButton>(*this, "Size");
@@ -997,11 +1002,16 @@ void CharacterCreationView::refresh()
             }
         }
     }
+    // Stacked, the page scrolls, so the sheet shows all its rows rather than
+    // scrolling in a box of its own (large_text_form.gd).
+    required_node<RichTextLabel>(*this, "Description")
+        .set_meta("form_full_height", step == CreationStep::sheet);
     if (step == CreationStep::sheet)
     {
         instructions = N_("Review your character before adding it to the party.");
         required_node<RichTextLabel>(*this, "Description")
-            .call("render", presentation::sheet_text(application_settings(*this), *completed_));
+            .call("render", presentation::sheet_text(application_settings(*this),
+                                                      campaign_->rule_module(), *completed_));
     }
     required_node<Label>(*this, "Instructions").set_text(i18n::text(instructions));
     // The party waits while a new body is made.
@@ -2349,7 +2359,7 @@ void CharacterCreationView::check_run()
         }
         if (creator_->appearance().combat_body != body_groups_.at(4).front() ||
             required_node<Label>(*this, "BodyLabel").get_text() !=
-                String("5 / ") + String::num_uint64(body_groups_.size()))
+                String("Body 5 of ") + String::num_uint64(body_groups_.size()))
         {
             throw std::runtime_error("Body buttons must step through the bodies without weapons");
         }
