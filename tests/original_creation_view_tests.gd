@@ -104,7 +104,9 @@ func hit_point_bonus(page) -> int:
 # The budget row sits under the scores, before the effects even when the
 # tables stack, and shows the hit points, which follow Constitution (#825).
 func check_budget_row(page) -> void:
-	var budget: Control = page.get_node("%Budget")
+	page._buttons.Roll.grab_focus()
+	await settle()
+	var budget: Control = page._budget
 	var charisma: Control = page._rows[5].get_parent()
 	require(page._hit_points.visible and page._hit_points.get_child(1).text == page._data.hp and page._data.hp.is_valid_int(), "The hit points show beside the budget: " + page._data.hp)
 	for percent in [100, 200]:
@@ -129,6 +131,32 @@ func check_budget_row(page) -> void:
 	require(hit_point_bonus(page) != bonus, "Constitution 16 changes the hit point bonus")
 	require(int(page._data.hp) - hit_points == hit_point_bonus(page) - bonus and page._hit_points.get_child(1).text == page._data.hp, "The hit points follow Constitution")
 	page._arrow(2, false).pressed.emit()
+	await settle()
+
+# On the stacked page at 200% text, adjusting a score pins the budget row and
+# that score's effects to the bottom of the window, below the score (#824).
+func check_pinned_strip(page) -> void:
+	root.get_node("DisplayLayout").set_text_size(200)
+	await settle()
+	var strength: Control = page._rows[0].get_child(3)
+	strength.grab_focus()
+	await settle()
+	var strip: Control = page._pinned
+	var window: Rect2 = current_scene.get_global_rect()
+	require(strip.visible and strip.is_ancestor_of(page._budget), "Adjusting Strength pins the budget row")
+	require(is_equal_approx(strip.get_global_rect().end.y, window.end.y), "The strip sits at the bottom of the window")
+	require(strength.get_global_rect().end.y <= strip.get_global_rect().position.y and strength.get_global_rect().position.y >= window.position.y, "The score being adjusted stays in view above the strip")
+	var effects: Array = page._effects_by_ability().get(0, [])
+	require(page._pinned_effects.get_parent().visible == not effects.is_empty(), "The strip shows Strength's effects when it has any")
+	if not effects.is_empty():
+		require(page._pinned_effects.get_child(1).get_meta("ability") == 0, "The strip's effects are Strength's")
+	page._buttons.Roll.grab_focus()
+	await settle()
+	require(strip.visible, "Roll again in the strip keeps it pinned")
+	page._buttons.Back.grab_focus()
+	await settle()
+	require(not strip.visible and page._budget.get_parent() == page.get_node("%ScoresColumn") and page._budget.get_index() == 1, "Leaving the scores puts the budget row back under them")
+	root.get_node("DisplayLayout").set_text_size(100)
 	await settle()
 
 func set_difficulty(value: String) -> void:
@@ -221,7 +249,7 @@ func run_checks() -> void:
 	# The Final score column keeps its place and width through the first roll (#837).
 	var final_header: Control = page._score_header.get_child(3)
 	var final_before := final_header.get_global_rect()
-	await press(path + "Scroll/Body/Tables/ScoresColumn/Budget/Roll")
+	await press(str(current_scene.get_path_to(page._buttons.Roll)))
 	require(final_header.get_global_rect().is_equal_approx(final_before), "The Final score column moved on the first roll: %s, then %s" % [final_before, final_header.get_global_rect()])
 	var strength: Control = page._rows[0].get_child(3)
 	require(strength.get_node("Field/Value").text != "—", "The roll shows a final score")
@@ -256,9 +284,10 @@ func run_checks() -> void:
 	await settle()
 	require(page._data.remaining == "3", "Down returns the point")
 	up.pressed.emit()
-	await press(path + "Scroll/Body/Tables/ScoresColumn/Budget/Roll")
+	await press(str(current_scene.get_path_to(page._buttons.Roll)))
 	require(page._data.remaining == "3", "Reroll restores the budget")
 	await check_budget_row(page)
+	await check_pinned_strip(page)
 	await capture("roll")
 	if not captures.is_empty():
 		root.size = Vector2i(1920,1080)
