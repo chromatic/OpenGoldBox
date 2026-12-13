@@ -32,6 +32,7 @@ var _active := 0
 var _data: Dictionary
 var _buttons := {}
 var _compact := false
+var _budget: HFlowContainer
 var _total: HBoxContainer
 var _points: HBoxContainer
 var _hit_points: HBoxContainer
@@ -41,6 +42,16 @@ var _roll_note: Label
 var _score_header: HBoxContainer
 var _area: Control
 var _layout: Control
+# The strip pinned to the bottom of the window on the stacked page, and the
+# space the budget row leaves in its own place while it is pinned.
+var _pinned := MarginContainer.new()
+var _pinned_lines := VBoxContainer.new()
+var _pinned_effects := VBoxContainer.new()
+var _budget_place := Control.new()
+var _placing_strip := false
+# Set by a change of focus or score: the page then scrolls the focused score
+# clear of the strip once. Scrolling by the player alone never moves it back.
+var _reveal_focus := false
 
 
 func _label(parent: Control, value: String, style := LEVEL, align := LEFT, weight := 0.0) -> Label:
@@ -146,6 +157,7 @@ func _ready() -> void:
         for up in [true, false]:
             var button := _arrow(index, up)
             button.pressed.connect(_change.bind(index, up))
+    _budget = %Budget
     # Under the scores, the totals and hit points come first, then Roll
     # again; its note, on the line below, says what a reroll discards. A
     # narrow column wraps the row between facts, never inside one.
@@ -157,7 +169,7 @@ func _ready() -> void:
     roll.name = "Roll"
     roll.size_flags_vertical = SIZE_SHRINK_CENTER
     roll.pressed.connect(func(): host.get_node("Roll").pressed.emit())
-    %Budget.add_child(roll)
+    _budget.add_child(roll)
     _buttons.Roll = roll
     _roll_note = _label(%ScoresColumn, "", NOTE, LEFT, 1)
     for panel in [%ScoresColumn, %EffectsPanel]:
@@ -166,6 +178,30 @@ func _ready() -> void:
     $Main.minimum_size_changed.connect(_fit_area)
     resized.connect(_reflow)
     get_node("/root/DisplayLayout").text_size_changed.connect(func(_value): _reflow())
+    _make_strip()
+    get_viewport().gui_focus_changed.connect(func(_control): _reveal())
+
+
+# The pinned strip: the budget row over the selected score's effects, on the
+# page's own surface, drawn over the page with a line along its top.
+func _make_strip() -> void:
+    _pinned.top_level = true
+    _pinned.mouse_filter = MOUSE_FILTER_STOP
+    _pinned.hide()
+    for side in ["top", "bottom"]:
+        _pinned.add_theme_constant_override("margin_" + side, 8)
+    _pinned.draw.connect(func():
+        _pinned.draw_rect(Rect2(Vector2.ZERO, _pinned.size), _palette("panel"))
+        _pinned.draw_line(Vector2.ZERO, Vector2(_pinned.size.x, 0), _palette("line"), 1))
+    add_child(_pinned)
+    _pinned_lines.theme_type_variation = "VBoxContainerGap8"
+    _pinned.add_child(_pinned_lines)
+    var panel := PanelContainer.new()
+    panel.theme_type_variation = "CreationChoices"
+    _pinned_lines.add_child(panel)
+    _pinned_effects.add_theme_constant_override("separation", 0)
+    panel.add_child(_pinned_effects)
+    _pinned.minimum_size_changed.connect(_queue_strip)
 
 
 # A fact of the budget row: its label, then its value in bold.
@@ -173,7 +209,7 @@ func _fact() -> HBoxContainer:
     var fact := HBoxContainer.new()
     fact.theme_type_variation = "HBoxContainerGap6"
     fact.size_flags_vertical = SIZE_SHRINK_CENTER
-    %Budget.add_child(fact)
+    _budget.add_child(fact)
     _label(fact, "", LEVEL)
     _label(fact, "", STRONG)
     return fact
@@ -183,6 +219,7 @@ func _fact() -> HBoxContainer:
 func _follow_area() -> void:
     position = _area.position
     size = _area.size
+    _queue_strip()
     # On the stacked large-text page this step scrolls with the area.
     if _area.has_meta("scrollable_form_field"):
         set_meta("scrollable_form_field", true)
@@ -231,6 +268,8 @@ func _select(index: int) -> void:
     _active = index
     _rows[index].get_child(3).queue_redraw()
     _highlight()
+    if _pinned.visible:
+        _strip_effects()
 
 
 # The chosen attribute's row and its effects are drawn as the list's selection.
@@ -252,36 +291,150 @@ func _clear(parent: Control) -> void:
 func _effects() -> void:
     _groups.clear()
     _clear(%Effects)
-    var header := _line(_strip(%Effects, HEADER_HEIGHT, true))
-    _label(header, _data.effect_header[0], HEADER, LEFT, 1.15)
-    _label(header, _data.effect_header[1], HEADER, LEFT, 1.65)
-    _label(header, _data.effect_header[2], HEADER, RIGHT, 0.6)
+    _effect_header(%Effects)
+    var by_ability := _effects_by_ability()
+    for ability in by_ability:
+        _groups.append(_effect_group(%Effects, ability, by_ability[ability]))
+    if by_ability.is_empty():
+        _label(_line(_strip(%Effects, EFFECT_HEIGHT)), _data.no_effects, NOTE, LEFT, 1)
+
+
+func _effects_by_ability() -> Dictionary:
     var by_ability := {}
     for entry in _data.effects:
         if not by_ability.has(entry[0]):
             by_ability[entry[0]] = []
         by_ability[entry[0]].append(entry)
-    for ability in by_ability:
-        var group := _strip(%Effects, EFFECT_HEIGHT)
-        group.set_meta("ability", ability)
-        var line := _line(group)
-        var row: Array = _data.rows[ability]
-        _label(line, row[0] + " " + row[3], LEVEL, LEFT, 1.15)
-        var effects := VBoxContainer.new()
-        effects.add_theme_constant_override("separation", 0)
-        effects.size_flags_horizontal = SIZE_EXPAND_FILL
-        effects.size_flags_stretch_ratio = 2.25
-        line.add_child(effects)
-        for entry in by_ability[ability]:
-            var effect := HBoxContainer.new()
-            effect.theme_type_variation = "HBoxContainerGap16"
-            effect.custom_minimum_size.y = EFFECT_HEIGHT
-            effects.add_child(effect)
-            _effect_name(effect, entry[1])
-            _tint(_label(effect, entry[2], LEVEL, RIGHT, 0.6), entry[3])
-        _groups.append(group)
-    if by_ability.is_empty():
-        _label(_line(_strip(%Effects, EFFECT_HEIGHT)), _data.no_effects, NOTE, LEFT, 1)
+    return by_ability
+
+
+func _effect_header(parent: Control) -> void:
+    var header := _line(_strip(parent, HEADER_HEIGHT, true))
+    _label(header, _data.effect_header[0], HEADER, LEFT, 1.15)
+    _label(header, _data.effect_header[1], HEADER, LEFT, 1.65)
+    _label(header, _data.effect_header[2], HEADER, RIGHT, 0.6)
+
+
+func _effect_group(parent: Control, ability: int, entries: Array) -> Control:
+    var group := _strip(parent, EFFECT_HEIGHT)
+    group.set_meta("ability", ability)
+    var line := _line(group)
+    var row: Array = _data.rows[ability]
+    _label(line, row[0] + " " + row[3], LEVEL, LEFT, 1.15)
+    var effects := VBoxContainer.new()
+    effects.add_theme_constant_override("separation", 0)
+    effects.size_flags_horizontal = SIZE_EXPAND_FILL
+    effects.size_flags_stretch_ratio = 2.25
+    line.add_child(effects)
+    for entry in entries:
+        var effect := HBoxContainer.new()
+        effect.theme_type_variation = "HBoxContainerGap16"
+        effect.custom_minimum_size.y = EFFECT_HEIGHT
+        effects.add_child(effect)
+        _effect_name(effect, entry[1])
+        _tint(_label(effect, entry[2], LEVEL, RIGHT, 0.6), entry[3])
+    return group
+
+
+# The selected score's effects, for the pinned strip; none, no table.
+func _strip_effects() -> void:
+    _clear(_pinned_effects)
+    var entries: Array = _effects_by_ability().get(_active, [])
+    _pinned_effects.get_parent().visible = not entries.is_empty()
+    if not entries.is_empty():
+        _effect_header(_pinned_effects)
+        _effect_group(_pinned_effects, _active, entries)
+
+
+func _steppers() -> Array[Control]:
+    var steppers: Array[Control] = []
+    for row in _rows:
+        steppers.append(row.get_child(3))
+    return steppers
+
+
+func _reveal() -> void:
+    _reveal_focus = true
+    _queue_strip()
+
+
+# Placed once a frame, after the page has laid itself out.
+func _queue_strip() -> void:
+    if not _placing_strip and is_inside_tree():
+        _placing_strip = true
+        get_tree().process_frame.connect(_place_strip, CONNECT_ONE_SHOT)
+
+
+# On the stacked page the whole page scrolls, so a score being adjusted can be
+# a window away from the budget row and its effects. While a score has focus,
+# or a control in the strip does, a strip pinned to the bottom of the window
+# holds both, until the page is scrolled to where they are (#824).
+func _place_strip() -> void:
+    _placing_strip = false
+    var focus := get_viewport().gui_get_focus_owner()
+    var adjusting := focus != null and (_steppers().has(focus)
+        or (_pinned.visible and _pinned.is_ancestor_of(focus)))
+    var pin: bool = is_visible_in_tree() and adjusting and _layout.handles_layout() and not _in_view()
+    if pin != _pinned.visible:
+        _pin(pin)
+    if pin:
+        _fit_strip(focus)
+
+
+# Whether the budget row and the selected score's effects are wholly in the
+# window where the page puts them.
+func _in_view() -> bool:
+    var window: Rect2 = get_parent().get_global_rect()
+    var shown: Array[Control] = [_budget_place if _pinned.visible else _budget]
+    for group in _groups:
+        if group.get_meta("ability") == _active:
+            shown.append(group)
+    for control in shown:
+        if not window.encloses(control.get_global_rect()):
+            return false
+    return true
+
+
+# The budget row moves into the strip and back; a space of its size keeps
+# the page from moving under it.
+func _pin(pin: bool) -> void:
+    if pin:
+        _budget_place.custom_minimum_size.y = _budget.size.y
+        %ScoresColumn.add_child(_budget_place)
+        %ScoresColumn.move_child(_budget_place, _budget.get_index())
+        _budget.reparent(_pinned_lines, false)
+        _pinned_lines.move_child(_budget, 0)
+        _strip_effects()
+    else:
+        _budget.reparent(%ScoresColumn, false)
+        %ScoresColumn.move_child(_budget, _budget_place.get_index())
+        %ScoresColumn.remove_child(_budget_place)
+    _pinned.visible = pin
+
+
+# The strip spans this step at the bottom of the window, and the page scrolls
+# so the score being adjusted stays in view above it.
+func _fit_strip(focus: Control) -> void:
+    var window: Rect2 = get_parent().get_global_rect()
+    if not is_equal_approx(_pinned.size.x, size.x):
+        _pinned.size = Vector2(size.x, 0)
+    var height := _pinned.get_combined_minimum_size().y
+    var place := Rect2(global_position.x, window.end.y - height, size.x, height)
+    if not place.is_equal_approx(_pinned.get_global_rect()):
+        _pinned.size = place.size
+        _pinned.global_position = place.position
+        _pinned.queue_redraw()
+        # Its wrapped rows settle at the new width by the next frame.
+        _queue_strip()
+        return
+    if not _reveal_focus or not _steppers().has(focus) or not _layout._scroll.visible:
+        return
+    _reveal_focus = false
+    var shown := focus.get_global_rect()
+    if shown.end.y + 8 > place.position.y:
+        _layout._scroll.value += shown.end.y + 8 - place.position.y
+    elif shown.position.y < window.position.y + 8:
+        _layout._scroll.value -= window.position.y + 8 - shown.position.y
 
 
 # A closing parenthetical, such as "(lower is better)", is a smaller muted aside.
@@ -415,7 +568,10 @@ func present(data: Dictionary) -> void:
         _prompt.text = data.prompt
         _shown_prompt = data.prompt
     _highlight()
+    if _pinned.visible:
+        _strip_effects()
     _reflow()
+    _reveal()
     if entering:
         %Scroll.scroll_vertical = 0
         if data.rolled:
@@ -425,6 +581,8 @@ func present(data: Dictionary) -> void:
 
 
 func leave() -> void:
+    if _pinned.visible:
+        _pin(false)
     hide()
     _area.hide()
     _area.custom_minimum_size.y = 0
