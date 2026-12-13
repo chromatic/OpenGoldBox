@@ -40,6 +40,7 @@ var _roll_note: Label
 var _score_header: HBoxContainer
 var _area: Control
 var _layout: Control
+var _whole_words: Array[Label] = []
 
 
 func _label(parent: Control, value: String, style := LEVEL, align := LEFT, weight := 0.0) -> Label:
@@ -232,11 +233,12 @@ func _clear(parent: Control) -> void:
 # list scrolls: rows never shrink to fit.
 func _effects() -> void:
     _groups.clear()
+    _whole_words.clear()
     _clear(%Effects)
     var header := _line(_strip(%Effects, HEADER_HEIGHT, true))
     _label(header, _data.effect_header[0], HEADER, LEFT, 1.15)
     _label(header, _data.effect_header[1], HEADER, LEFT, 1.65)
-    _label(header, _data.effect_header[2], HEADER, RIGHT, 0.6)
+    _whole_words.append(_label(header, _data.effect_header[2], HEADER, RIGHT, 0.6))
     var by_ability := {}
     for entry in _data.effects:
         if not by_ability.has(entry[0]):
@@ -277,7 +279,18 @@ func _effect_name(parent: Control, value: String) -> void:
     name.size_flags_stretch_ratio = 1.65
     parent.add_child(name)
     _label(name, value.left(aside), LEVEL)
-    _label(name, value.substr(aside + 1), ASIDE, LEFT, 1.0)
+    _whole_words.append(_label(name, value.substr(aside + 1), ASIDE, LEFT, 1.0))
+
+
+# A narrow wrapped column is at least as wide as its longest word, so a word
+# such as the French "Modificateur" or the aside "(lb)" never breaks inside.
+func _keep_whole_words(label: Label) -> void:
+    var font := label.get_theme_font("font")
+    var font_size := label.get_theme_font_size("font_size")
+    var widest := 0.0
+    for word in label.text.split(" ", false):
+        widest = maxf(widest, font.get_string_size(word, LEFT, -1, font_size).x)
+    label.custom_minimum_size.x = ceilf(widest)
 
 
 # A new wrapped label is first measured with no width, many lines tall. Its
@@ -345,6 +358,8 @@ func _reflow() -> void:
     _score_header.get_child(3).custom_minimum_size.x = field_width
     for row in _rows:
         row.get_child(3).custom_minimum_size.x = field_width
+    for label in _whole_words:
+        _keep_whole_words(label)
     _fit_area.call_deferred()
 
 

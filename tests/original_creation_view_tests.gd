@@ -59,6 +59,77 @@ func armor_class(sheet: String) -> String:
 func page_title() -> String:
 	return current_scene.get_node("PageTitle").text
 
+func canvas_page() -> Rect2:
+	return current_scene.get_node("CreationCanvas")._page()
+
+# The stacked page (used at 1600 wide and narrower) places this art in its own
+# row, inside the page's panel, where the canvas draws it.
+func require_placed_in_page(bounds: String) -> void:
+	var control: Control = current_scene.get_node(bounds)
+	require(control.visible and control.has_meta("scrollable_form_field") and canvas_page().encloses(control.get_rect()),
+		"The stacked page places " + bounds + " inside its panel: " + str(control.get_rect()) + " in " + str(canvas_page()))
+
+# At 1120 wide the page stacks its rows. Its panel encloses the title and
+# instruction, and the race's portrait has a row of its own inside it.
+func check_stacked_panel() -> void:
+	for text in ["PageTitle", "Instructions"]:
+		require(canvas_page().encloses(current_scene.get_node(text).get_rect()),
+			"The stacked page's panel encloses its " + text)
+	require_placed_in_page("RacePortraitBounds")
+
+# At 1120 wide the title stays as much bigger than the instruction as at
+# 1920 x 1080 (25 and 16 px), and the instruction is not under 16 px.
+func check_stacked_text_sizes() -> void:
+	var title_size: int = current_scene.get_node("PageTitle").get_theme_font_size("font_size")
+	var instruction_size: int = current_scene.get_node("Instructions").get_theme_font_size("font_size")
+	var scale := root.get_final_transform().get_scale().x
+	require(absf(float(title_size) / instruction_size - 25.0 / 16.0) < 0.05 and instruction_size * scale >= 15.5,
+		"Text keeps its ratios at 1120 wide: title %d, instruction %d at scale %.3f" % [title_size, instruction_size, scale])
+
+# In the stacked layout the forward button (Next, or Add to party on the
+# sheet) follows Back on its row, and Start over is set apart, after the steps.
+func check_stacked_buttons(forward: String) -> void:
+	var back: Control = current_scene.get_node("Back")
+	var next: Control = current_scene.get_node(forward)
+	require(is_equal_approx(next.position.y, back.position.y) and next.position.x > back.position.x \
+		and next.position.x - back.get_rect().end.x <= 12.5, forward + " follows Back")
+	var restart: Control = current_scene.get_node("Restart")
+	require(restart.position.y > (current_scene.get_node("StepList") as Control).position.y,
+		"Start over is set apart from Back and " + forward + ", after the steps")
+
+# The status line explains Next: in the wide layout it ends by Next; stacked, it
+# starts its own row, above Back and Next.
+func check_status_by_next() -> void:
+	var status: Label = current_scene.get_node("Status")
+	var next: Control = current_scene.get_node("Next")
+	require(not status.text.is_empty() and status.horizontal_alignment == HORIZONTAL_ALIGNMENT_LEFT,
+		"The stacked status starts its row")
+	root.size = Vector2i(1920, 1080)
+	await settle()
+	require(status.horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT and status.get_rect().end.x <= next.position.x \
+		and next.position.x - status.get_rect().end.x <= 24, "The status ends by Next")
+	root.size = Vector2i(1120, 800)
+	await settle()
+
+# In French, the effects' Modifier heading ("Modificateur") and an aside such
+# as "(lb)" are never narrower than their longest word, so no word breaks.
+func check_whole_words(page: Node, path: String) -> void:
+	TranslationServer.set_locale("fr")
+	for attempt in 300:
+		await press(path + "Budget/Roll")
+		if page._data.effects.any(func(effect: Array) -> bool: return str(effect[1]).ends_with(")")):
+			break
+	require(page._whole_words.size() >= 2 and page._whole_words[0].text == "Modificateur",
+		"French effects with an aside: " + str(page._data.effects))
+	for label: Label in page._whole_words:
+		var font := label.get_theme_font("font")
+		var font_size := label.get_theme_font_size("font_size")
+		for word in label.text.split(" ", false):
+			require(label.get_combined_minimum_size().x + 1 >= font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x,
+				"The column keeps room for '%s': at least %d px" % [word, label.get_combined_minimum_size().x])
+	TranslationServer.set_locale("en")
+	await press(path + "Budget/Roll")
+
 func run_checks() -> void:
 	change_scene_to_file("res://scenes/character_creation.tscn")
 	await settle()
@@ -68,6 +139,9 @@ func run_checks() -> void:
 	require(steps.find("2. Class") >= 0 and steps.find("3. Alignment") >= 0 and steps.find("4. Attributes") >= 0 and steps.find("Training") < 0, "The original's pages in its order: " + steps)
 	var choices: ItemList = current_scene.get_node("Choices")
 	require(choices.item_count == 6 and item("Half-Elf") >= 0, "The original's six races")
+	check_stacked_panel()
+	check_stacked_text_sizes()
+	check_stacked_buttons("Next")
 	var name: LineEdit = current_scene.get_node("Name")
 	name.text = "Tordek"
 	name.text_changed.emit(name.text)
@@ -113,6 +187,8 @@ func run_checks() -> void:
 	up.pressed.emit()
 	await press(path + "Budget/Roll")
 	require(page._data.remaining == "3", "Reroll restores the budget")
+	await check_status_by_next()
+	await check_whole_words(page, path)
 	await capture("roll")
 	if not captures.is_empty():
 		root.size = Vector2i(1920,1080)
@@ -131,6 +207,8 @@ func run_checks() -> void:
 	for pager in [["CombatHeadPrevious", "HeadPrevious"], ["CombatHeadNext", "HeadNext"], ["BodyPrevious", "BodyPrevious"], ["BodyNext", "BodyNext"]]:
 		require(current_scene.get_node(pager[0]).text == parts.get_node(pager[1]).text, "The icon's pager matches the portrait's: " + pager[0])
 	require(current_scene.get_node("CombatHeadLabel").text == "Head 1 of 14", "The icon counts heads as the portrait does: " + current_scene.get_node("CombatHeadLabel").text)
+	for bounds in ["ReadyBounds", "ActionBounds"]:
+		require_placed_in_page(bounds)
 	await press("Next")
 	require(page_title() == "Portrait", "The portrait follows the icon")
 	root.size = Vector2i(1920, 1080)
@@ -150,6 +228,7 @@ func run_checks() -> void:
 	await settle()
 	await press("Next")
 	await capture("sheet")
+	check_stacked_buttons("AddParty")
 	var sheet: String = current_scene.get_node("Description").get_parsed_text()
 	for shown in ["Tordek", "Fighter/Thief", "THAC0", "Saving throws", "Breath weapon", "Thief skills", "Age"]:
 		require(sheet.contains(shown), "The sheet shows the original's " + shown + ":\n" + sheet)

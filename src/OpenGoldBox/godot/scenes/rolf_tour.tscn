@@ -64,11 +64,13 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"LabelGoldText27"
 text = "OPENGOLDBOX  /  Rolf's welcome"
+autowrap_mode = 3
 
 [node name="Menu" type="Button" parent="Layout/Page/Header"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(140, 36)
 layout_mode = 2
+size_flags_vertical = 0
 tooltip_text = "Save game, Load game, Options and Exit (Escape)."
 text = "Menu"
 
@@ -100,6 +102,7 @@ theme_type_variation = &"VBoxContainerGap10"
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"LabelText19"
+autowrap_mode = 3
 
 [node name="Top" type="Container" parent="Layout/Page/Body/Main"]
 layout_mode = 2
@@ -601,6 +604,7 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"LabelMutedText14"
 text = "Arrow keys: move / turn   •   L: look   •   S: search   •   M: cast"
+autowrap_mode = 3
 
 [node name="InventoryPanel" parent="." instance=ExtResource("8_inventory_panel")]
 visible = false
