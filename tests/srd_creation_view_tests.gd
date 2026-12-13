@@ -156,6 +156,52 @@ func check_adjust_page() -> void:
 		if not String(entry[1]).is_empty(): named += 1
 	require(named >= 1 and named <= 3, "The background is not named beside the scores it raises")
 
+# A choice is as wide as its whole name, and a group's title spans the group
+# instead of wrapping inside the choices' column (#816).
+func require_readable_choices(container: String, context: String) -> void:
+	var shown := 0
+	for group in node(container + "/Rows").get_children():
+		if not group.visible: continue
+		var title: Label = group.get_node("TitleSlot/Title")
+		require(title.get_line_count() == 1 or title.size.x >= group.size.x - 1, "Group title squeezed into the choices' column: %s %s" % [context, title.text])
+		for child in group.get_children():
+			if not (child is CheckBox and child.visible): continue
+			var font: Font = child.get_theme_font("font")
+			var name_width := font.get_string_size(child.text, HORIZONTAL_ALIGNMENT_LEFT, -1, child.get_theme_font_size("font_size")).x
+			require(child.size.x >= name_width + child.get_theme_icon("unchecked").get_width(), "Choice collapsed below its name: %s %s (%d px)" % [context, child.text, child.size.x])
+			shown += 1
+	require(shown > 0, "No choices to check: " + context)
+
+func require_readable_choices_at_every_size(container: String, context: String) -> void:
+	for setting in [[Vector2i(1920, 1080), 100], [Vector2i(1600, 1000), 100], [Vector2i(1120, 800), 100], [Vector2i(1120, 800), 200]]:
+		root.size = setting[0]
+		root.get_node("DisplayLayout").set_text_size(setting[1])
+		await settle()
+		require_readable_choices(container, "%s %dx%d %d%%" % [context, setting[0].x, setting[0].y, setting[1]])
+	root.get_node("DisplayLayout").set_text_size(100)
+	root.size = Vector2i(1920, 1080)
+	await settle()
+
+func choose(text: String) -> void:
+	var list: ItemList = node("Choices")
+	for i in list.item_count:
+		if list.get_item_text(i) == text:
+			list.select(i)
+			list.item_selected.emit(i)
+			await settle()
+			return
+	require(false, "Missing choice: " + text)
+
+func choose_first_eligible() -> void:
+	var list: ItemList = node("Choices")
+	for i in list.item_count:
+		if not list.is_item_disabled(i):
+			list.select(i)
+			list.item_selected.emit(i)
+			await settle()
+			return
+	require(false, "No eligible choice")
+
 func run_checks() -> void:
 	change_scene_to_file("res://scenes/character_creation.tscn")
 	await settle()
@@ -165,6 +211,9 @@ func run_checks() -> void:
 	name.text = "Dicey"
 	name.text_changed.emit(name.text)
 	await settle()
+	for species in ["Elf", "Human"]:
+		await choose(species)
+		await require_readable_choices_at_every_size("SpeciesChoices", species)
 	await press("Next")
 	var alignment := {}
 	for path in ["StepList", "PageTitle", "Instructions", "Back", "Next"]:
@@ -176,5 +225,11 @@ func run_checks() -> void:
 	await check_keyboard_assignment()
 	await press("Next")
 	await check_adjust_page()
+	await preload("creation_points.gd").finish(self)
+	await settle()
+	await choose_first_eligible()
+	await press("Next")
+	require((node("Training") as Control).is_visible_in_tree(), "Training did not follow Class")
+	await require_readable_choices_at_every_size("Training", "Training")
 	print("SRD creation view passed")
 	quit(0)
