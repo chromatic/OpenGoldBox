@@ -2460,6 +2460,38 @@ std::vector<RouteBeat> secret_earned_route(SecretProgress progress)
                 hasten_for_gem.waiting = true;
                 hasten_for_gem.cast_after = {"haste"};
                 beats.insert(gem, hasten_for_gem);
+                // The Dreadlord's legion arrayed across the corridor at 14,6
+                // must be fought through, before this party has trained for
+                // the crevasses. Its wizards' Hold Monster and Disintegrate
+                // (their native AI priorities) overwhelm an unprepared party,
+                // and the magic-user's own Quick turns spend its Haste on the
+                // way. A player camps short of the legion for Haste, Prayer
+                // and Bless and casts them before stepping into its corridor.
+                const auto legion = std::find_if(beats.begin() + first_ending_beat, beats.end(),
+                                                 [](const RouteBeat &beat)
+                                                 {
+                                                     return beat.map == 82 && beat.x == 14 &&
+                                                            beat.y == 6;
+                                                 });
+                check(legion != beats.end(), "The earned route meets the legion at 14,6");
+                RouteBeat legion_camp{82, 13, 6, D::east, {}};
+                legion_camp.arrive_only = true;
+                legion_camp.searching = false;
+                legion_camp.rest_first = true;
+                legion_camp.rest_for_spells = true;
+                // The second Haste is the magic-user's own in the fight.
+                legion_camp.memorize_first_of = {"haste", "haste", "prayer", "bless"};
+                std::vector<RouteBeat> legion_preparation{legion_camp};
+                for (const char *spell : {"haste", "prayer", "bless"})
+                {
+                    RouteBeat buff{82, 13, 6, D::east, {}};
+                    buff.waiting = true;
+                    buff.camp_broken = true;
+                    buff.searching = false;
+                    buff.cast_after = {spell};
+                    legion_preparation.push_back(std::move(buff));
+                }
+                beats.insert(legion, legion_preparation.begin(), legion_preparation.end());
                 for (auto at = first_ending_beat; at < beats.size(); ++at)
                 {
                     auto &beat = beats[at];
@@ -3407,7 +3439,9 @@ const std::vector<RouteBeat> &secret_route()
         sanctum_rest.rest_for_spells = true;
         sanctum_rest.ward_memorized = "globe_of_invulnerability";
         sanctum_rest.ward_members = {"magic_user 6"};
-        sanctum_rest.memorize_first_of = {"mass_invisibility", "mirror_image", "haste"};
+        // A second Haste: the magic-user's own Quick turns may spend one
+        // against the hydras before the Dreadlord's door.
+        sanctum_rest.memorize_first_of = {"mass_invisibility", "mirror_image", "haste", "haste"};
         sanctum_rest.keep_preparation = true;
         route.push_back(sanctum_rest);
         // The lightning across the door at 13,9 is an illusion a member
