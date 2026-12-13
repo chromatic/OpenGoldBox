@@ -54,6 +54,104 @@ func choose(text: String) -> void:
 func page_title() -> String:
 	return current_scene.get_node("PageTitle").text
 
+func palette(key: String) -> Color:
+	return current_scene.get_theme_color(key, "OpenGoldPalette")
+
+# A modifier is yellow when it helps the character and red when it hurts,
+# signed either way; no change stays plain (#822, UI style guide 6.2).
+func require_tint(label: Label, benefit: int, what: String) -> void:
+	if benefit == 0:
+		require(not label.has_theme_color_override("font_color"), what + " is plain")
+	else:
+		require(label.get_theme_color("font_color") == palette("score_positive" if benefit > 0 else "score_negative"), what + " shows whether it helps")
+		require(label.text.begins_with("+") or label.text.begins_with("-"), what + " keeps its sign")
+
+func require_effect_tints(page) -> void:
+	for entry in page._data.effects:
+		var helps: int = -1 if entry[2].begins_with("-") else 1
+		if String(entry[1]).begins_with("Armor Class"):
+			helps = -helps
+		require(entry[3] == helps, "An effect helps by what it does, not its sign: " + str(entry))
+	for label in page.get_node("%Effects").find_children("*", "Label", true, false):
+		if label.text.begins_with("+") or (label.text.begins_with("-") and label.text.length() > 1):
+			require(label.has_theme_color_override("font_color"), "Every modifier is coloured: " + label.text)
+
+# Lowering a score frees a point, counted beside the budget (#822).
+func check_moved_point(page) -> void:
+	require_tint(page._rows[0].get_child(2), 1, "A spent point")
+	require_effect_tints(page)
+	var lowered := -1
+	for i in [4, 3, 5]:
+		if not page._arrow(i, false).disabled:
+			lowered = i
+			break
+	require(lowered >= 0, "A score can be lowered")
+	page._arrow(lowered, false).pressed.emit()
+	await settle()
+	require(page._data.remaining == "3" and page._data.remaining_of == "of 3 + 1 reclaimed", "A freed point is counted beside the budget: " + page._data.remaining_of)
+	require_tint(page._rows[lowered].get_child(2), -1, "A reclaimed point")
+	page._arrow(lowered, true).pressed.emit()
+	await settle()
+	require(page._data.remaining_of == "of 3", "Raising it again uses the freed point")
+	require_tint(page._rows[lowered].get_child(2), 0, "No points")
+
+func set_difficulty(value: String) -> void:
+	var path := OS.get_environment("OPENGOLD_SETTINGS_FILE")
+	var settings := ConfigFile.new()
+	settings.load(path)
+	settings.set_value("game", "difficulty", value)
+	require(settings.save(path) == OK, "Cannot set the difficulty")
+
+# A human fighter on a fresh creation screen, rolled at a difficulty.
+func roll_fighter(difficulty: String):
+	set_difficulty(difficulty)
+	change_scene_to_file("res://scenes/character_creation.tscn")
+	await settle()
+	var name: LineEdit = current_scene.get_node("Name")
+	name.text = "Rowan"
+	name.text_changed.emit(name.text)
+	await choose("Human")
+	await press("Next")
+	await choose("Fighter")
+	await press("Next")
+	await choose("Lawful Good")
+	await press("Next")
+	var page = current_scene.get_node("Attributes")
+	await press("Attributes/Main/Budget/Roll")
+	return page
+
+# Hard gives no points: the budget says how to free one (#822).
+func check_hard() -> void:
+	var page = await roll_fighter("hard")
+	require(page._data.remaining == "0" and page._data.remaining_of == "(lower a score to free a point)", "Hard says how to get a point: " + page._data.remaining_of)
+	var lowered := -1
+	for i in 6:
+		require(page._arrow(i, true).disabled, "Nothing to spend on Hard yet")
+		if lowered < 0 and not page._arrow(i, false).disabled:
+			lowered = i
+	page._arrow(lowered, false).pressed.emit()
+	await settle()
+	require(page._data.remaining == "1" and page._data.remaining_of == "of 1 reclaimed", "The freed point can be spent: " + page._data.remaining_of)
+
+# Nightmare deducts: raising Strength restores a deduction (#822).
+func check_nightmare() -> void:
+	var page = await roll_fighter("nightmare")
+	require(page._data.remaining == "3" and page._data.remaining_of == "of 3", "Three points to deduct, of three")
+	for tries in 3000:
+		var strength: String = page._data.rows[0][3]
+		if strength.begins_with("18/") and (strength == "18/00" or int(strength.split("/")[1]) > 20):
+			break
+		page._buttons.Roll.pressed.emit()
+	require(String(page._data.rows[0][3]).begins_with("18/"), "No exceptional Strength rolled")
+	page._arrow(0, false).pressed.emit()
+	await settle()
+	require(page._data.remaining_of == "of 3" and page._data.compare[0][0] == "After restoring 1 point", "Raising a deducted score restores it: " + str(page._data.compare))
+	require_tint(page._rows[0].get_child(2), -1, "A deducted point")
+	var better: Label = page.get_node("%Details").get_child(0).get_child(0).get_child(1).get_child(0).get_child(4)
+	require(better.text == page._data.compare[0][4], "The comparison's damage cell")
+	var current_damage := int(page._data.compare[1][4])
+	require_tint(better, signi(int(better.text) - current_damage), "A better or worse result than the current one")
+
 func run_checks() -> void:
 	change_scene_to_file("res://scenes/character_creation.tscn")
 	await settle()
@@ -113,6 +211,7 @@ func run_checks() -> void:
 	up.pressed.emit()
 	await settle()
 	require(page._data.remaining == "2" and page._data.remaining_of == "of 3", "One point spent")
+	await check_moved_point(page)
 	strength.grab_focus()
 	var down := InputEventKey.new()
 	down.keycode = KEY_DOWN
@@ -145,5 +244,7 @@ func run_checks() -> void:
 	await press("AddParty")
 	var roster: ItemList = current_scene.get_node("PartyPanel/Roster")
 	require(roster.item_count == 1, "The character joins the party")
+	await check_hard()
+	await check_nightmare()
 	print("Original creation view passed")
 	quit(0)
