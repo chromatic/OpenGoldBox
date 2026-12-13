@@ -1744,7 +1744,9 @@ void fight(por::RolfTourSession &town, const std::shared_ptr<CampaignParty> &par
         // for Original movement (the default): from the Slums' first
         // roaming orcs on, its fights play out differently from the earlier
         // movement's. Since the original rules' inn opens the camp
-        // (2026-11-30), 42: no stage needs more than 9 of its 40 reloads.
+        // (2026-11-30), 42. With Pool's ammunition restored and plate mail
+        // bought before the Temple of Bane (2026-12-13), no stage needs more
+        // than 10 of its 40 reloads.
         constexpr std::uint64_t earned_fight_seed = 42;
         combat.encounter(*town.pending_encounter(),
                          earned_campaign ? earned_fight_seed : 42 + fight_seed_offset() + attempt);
@@ -8966,6 +8968,9 @@ void original_campaign(const std::filesystem::path &directory, const std::filesy
         {"temple",
          [&]
          {
+             // Like a player facing the temple's horde of orcs, the party
+             // first spends its gold on plate mail for every armored member.
+             buy_earned_gear(trip, true);
              play_temple_of_bane(trip, directory);
              home();
          }},
@@ -8977,7 +8982,6 @@ void original_campaign(const std::filesystem::path &directory, const std::filesy
          }},
         {"castle", [&]
          {
-             buy_earned_gear(trip, true);
              stay_at_inn(trip);
              std::string heard;
              drive_through_stojanow_gate(trip, heard);
