@@ -2,9 +2,10 @@ extends SceneTree
 
 # Audits the game's screens for broken layout (tests/ui_audit_checks.gd) at
 # three window sizes in English, Spanish and French, plus Spanish at 200% text in
-# the smallest window. It fails on any finding. Screens covered include the
-# startup screen and the combat screen in the play-test fights; with the
-# original files (OPENGOLD_GAME_DIR), character creation and the party; with
+# the smallest window (and the Slums town, story and fight in French there).
+# It fails on any finding. Screens covered include the startup screen and the
+# combat screen in the play-test fights; with the original files
+# (OPENGOLD_GAME_DIR), character creation and the party; with
 # Slums saves (--slums-fixtures or OPENGOLD_SLUMS_FIXTURES, written by
 # opengold_expedition_tests), the town, a story choice and a campaign fight.
 # --audit-out=DIR also writes each screen's control tree as JSON there;
@@ -294,6 +295,10 @@ func large_spanish_text() -> void:
     else:
         await screens()
         await keyboard_game_picker()
+        # French runs longest on the town's commands and footer.
+        if not slums.is_empty():
+            locale = "fr"
+            await campaign()
         display.set_text_size(previous_percent)
     if had_path: OS.set_environment("OPENGOLD_SETTINGS_FILE", previous_path)
     else: OS.unset_environment("OPENGOLD_SETTINGS_FILE")
