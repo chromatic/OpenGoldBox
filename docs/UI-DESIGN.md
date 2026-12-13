@@ -1,6 +1,6 @@
 # UI design for PC software and games
 
-[Documentation index](../README.md#documentation) · [UI style guide](UI-STYLE-GUIDE.md) · [Screen worksheet](#screen-worksheet) · [Examples](#lessons-from-existing-interfaces) · [Evaluation](#evaluate-a-change) · [OpenGoldBox](#opengoldbox-review)
+[Documentation index](../README.md#documentation) · [UI style guide](UI-STYLE-GUIDE.md) · [Screen worksheet](#screen-worksheet) · [Color scheme](#color-scheme-and-consistency) · [Examples](#lessons-from-existing-interfaces) · [Evaluation](#evaluate-a-change) · [OpenGoldBox](#opengoldbox-review)
 
 **Design standard for review.** Start with what people do. List the actions on each screen, then the information people need to choose and carry out each action. Only then consider the layout. A review can conclude that the existing screen works well.
 
@@ -74,6 +74,23 @@ Record how often the action occurs, the cost of a mistake and the urgency of the
 
 Cross-check both ways. Every action should have the information it needs. Every visible element should support a decision, orientation, monitoring, learning or atmosphere. Identify competing demands before moving anything. For instance, replacing exact HP with a bar helps a quick scan but a healing decision may require the exact deficit.
 
+## Color scheme and consistency
+
+**Keep the same color for the same job across screens.** Players learn what they can click, where focus is and which choice is active. Moving to the next step should preserve those cues.
+
+Use the [shared Godot theme](../src/OpenGoldBox/godot/themes/opengold.tres) and the [style guide’s visual standards](UI-STYLE-GUIDE.md#visual-standards). Reuse the control style and its states together. Even an existing theme color can mislead when used for a different purpose. For example, filling a read-only heading with the normal button face makes it look clickable.
+
+| Compare | What should stay consistent |
+|---|---|
+| Backgrounds and panels | Use the same base surface, panel contrast and separators as adjacent screens. Keep large areas neutral so a small accent still stands out. |
+| Text and emphasis | Match the heading, body and secondary text styles used for equivalent information. Reserve gold for the established hierarchy. |
+| Controls | Preserve the normal, hover, pressed, disabled and keyboard focus treatments. A selection must remain identifiable when focus moves away. |
+| Game feedback | Use the established colors for gains, losses and warnings. Pair them with a sign, label or symbol so the meaning survives without color. |
+
+**Review the transition.** Capture the previous, changed and following screens at the same size, text scale and theme. Compare them side by side, then move through them in the game. In character creation, compare Alignment, Attributes and Combat appearance. Check whether the background changes brightness, a new accent dominates the screen or **Back** and **Next** appear to change state without a reason. Check text contrast on the actual surfaces.
+
+Treat an unexplained difference as a regression. If a new distinction is necessary, document what the player needs to recognize and define it in the shared theme for every equivalent use.
+
 ## Lessons from existing interfaces
 
 **Civilization V** is a useful example of density. To decide whether to move a citizen from one tile to another, the player can examine worked tiles, population growth and current production on the [city screen](https://downloads.2kgames.com/civ5/site13/community/feature_manual/Civ_V_Manual_English_v1.0.pdf#page=67). Showing these together lets the player weigh growth against completing a project. Splitting them across tidy tabs would force the player to remember one value while inspecting another. A comparable OpenGoldBox decision is whether a particular party member should buy an item given current equipment, carrying capacity and the shared purse.
@@ -111,6 +128,7 @@ For example, in a desktop editor, try switching records with unsaved changes. Tr
 2. **Compare equivalent states.** Record revision, save or fixture, rules, party, art, event, selection, client size, language, text scaling and input path. Match these across versions. A test scene may use a different surrounding layout. A generated concept can convey appearance but cannot prove text fit or input behavior.
 3. **Stress the layout.** Follow the [display baseline](PROJECT-REFERENCE.md#docs-tech-display-baseline) and [localization guidance](PROJECT-REFERENCE.md#docs-localization). Inspect 1920 × 1080, 1600 × 1000 and 1120 × 800, including 200% text at the smallest size. Check English, Spanish and French, intermediate wrap points, empty and full lists, long names and the largest relevant party. For a developer tool use its own supported sizes and data.
 4. **Check the interaction.** Trace entry focus, selection, commitment, cancellation and return with each supported device. Verify enabled, disabled, hovered, pressed, selected and keyboard focus states. Inspect actual renders. A test that emits a button signal can bypass an unreachable control. See [Godot checks](../.agents/skills/opengoldbox-ui/references/godot.md) and the [theme guide](PROJECT-REFERENCE.md#docs-ui_godot_themes).
+5. **Compare colors across screens.** Follow the [color consistency review](#color-scheme-and-consistency) and record any intentional differences.
 
 ### Worked evaluation · Slums encounter
 
