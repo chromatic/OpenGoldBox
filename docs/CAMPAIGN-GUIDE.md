@@ -323,10 +323,10 @@ character designs.
 
 | Shop | Map position | `ITEM3.DAX` record | Stock entries | Portrait basename |
 | --- | --- | ---: | ---: | --- |
-| Arms and armor | (13,8) | 53 | 55 | `phlan-arms-13-08.png` |
-| Arms and armor | (8,11) | 53 | 55 | `phlan-arms-08-11.png` |
-| Arms and armor | (11,12) | 53 | 55 | `phlan-arms-11-12.png` |
-| Arms and armor | (9,13), (8,13) | 53 | 55 | `phlan-arms-09-13.png` |
+| Arms and armor | (13,8) | 53 | 57 | `phlan-arms-13-08.png` |
+| Arms and armor | (8,11) | 53 | 57 | `phlan-arms-08-11.png` |
+| Arms and armor | (11,12) | 53 | 57 | `phlan-arms-11-12.png` |
+| Arms and armor | (9,13), (8,13) | 53 | 57 | `phlan-arms-09-13.png` |
 | General items | (15,8) | 54 | 18 | `phlan-general-15-08.png` |
 | General items | (9,10) | 54 | 18 | `phlan-general-09-10.png` |
 | General items | (12,10) | 54 | 18 | `phlan-general-12-10.png` |
@@ -337,9 +337,11 @@ character designs.
 | Jewelry | (8,10) | 52 | 11 | `phlan-jeweler-08-10.png` |
 
 A general store's 18 entries are the original list's 7 and the 11 the game
-adds (below). The arms and silver shops leave out the original's arrows and
-quarrels, as the game has no ammunition
-([AMMO-UNLIMITED](SRD-CONTENT-REFERENCE.md#docs-srd-decisions-unlimited-ranged-ammunition--approved-exception)). The portrait files are under `new-art-pack/portraits/NPCs/`; a record may
+adds (below). An arms shop's 57 entries include the original's 10 arrows
+and 20 quarrels, which it sells only under the original Pool rules; under SRD
+rules it offers the other 55, as that game has no ammunition
+([AMMO-UNLIMITED](SRD-CONTENT-REFERENCE.md#docs-srd-decisions-unlimited-ranged-ammunition--approved-exception)).
+The silver shops leave out the original's arrows and quarrels. The portrait files are under `new-art-pack/portraits/NPCs/`; a record may
 also name `shops/<file>`, a portrait made for the manager that it exports to
 `new-art-pack/portraits/shops/`, part of the new art download. The shopkeeper fills the
 existing view window for the shop's greeting and throughout the shopping phase,
