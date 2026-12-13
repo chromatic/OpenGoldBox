@@ -7705,6 +7705,12 @@ std::vector<RouteBeat> gateway_earned_route()
             beat.answers = {"YES",       "cleric 4", "cleric 5", "magic_user 6", "paladin 1",
                             "paladin 2", "ranger 3", "Krevish",  "Leave"};
         }
+        else if (beat.map == 11 && beat.x == 13 && beat.y == 10)
+        {
+            // Training leaves too little for the sailor's 300 gold pieces.
+            // Turning away makes him offer 150 (ECL4:11 0x85EA, 0x8608).
+            beat.answers = {"NEVERWINTER", "LEAVE", "PAY"};
+        }
         else if (beat.map == 11 && beat.x == 10 && beat.y == 3)
         {
             beat.y = 2;
