@@ -5,6 +5,10 @@ gameplay guides. The project reference separates current contributor instruction
 from the historical implementation plan.
 Do not blindly read all the documents, just search for relevant documents by name or keywords in the contents.
 
+Before any UI work, including advice, audits, mockups, implementation and verification,
+read and apply [the OpenGoldBox UI style guide](docs/UI-STYLE-GUIDE.md) and use the
+`opengoldbox-ui` skill.
+
 ## 1. Think Before Coding
 
 **Don't assume. Don't hide confusion. Surface tradeoffs.**

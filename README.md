@@ -58,6 +58,7 @@ For interface reviews, use the [screen worksheet](docs/UI-DESIGN.md#screen-works
 directly or ask Codex to use the [OpenGoldBox UI skill](.agents/skills/opengoldbox-ui/SKILL.md).
 For example, “Use `$opengoldbox-ui` to audit the actions and information needed
 when a party enters a training hall under Original rules. Report findings only.”
+In Claude Code, invoke the same skill as `/opengoldbox-ui`.
 
 OpenGoldBox was previously named OpenGold. Technical identifiers and save-folder
 names retain that name; see [configuration](docs/CAMPAIGN-GUIDE.md#docs-configuration) and
