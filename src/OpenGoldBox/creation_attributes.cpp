@@ -252,7 +252,10 @@ void CharacterCreationView::show_attributes(const CharacterSheet *sheet)
     data["rolled"] = sheet != nullptr;
     data["prompt"] = String();
     data["effects"] = Array();
-    data["no_effects"] = text(N_("No ability score modifies this character."));
+    // The effects table is there before the roll too, so the scores table
+    // keeps its width and its columns stay put when the first roll arrives.
+    data["no_effects"] = sheet ? text(N_("No ability score modifies this character."))
+                               : text(N_("Roll to see what each score changes."));
     data["compare"] = Array();
     data["skills"] = Array();
     data["raise"] = text(N_("Spend 1 point"));

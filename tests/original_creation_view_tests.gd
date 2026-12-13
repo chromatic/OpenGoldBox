@@ -84,7 +84,11 @@ func run_checks() -> void:
 	require(not current_scene.get_node("Background").visible and not current_scene.get_node("Dice0").visible, "No background or dice to assign")
 	var page = current_scene.get_node("Attributes")
 	var path := "Attributes/Main/"
+	# The Final score column keeps its place and width through the first roll (#837).
+	var final_header: Control = page._score_header.get_child(3)
+	var final_before := final_header.get_global_rect()
 	await press(path + "Budget/Roll")
+	require(final_header.get_global_rect().is_equal_approx(final_before), "The Final score column moved on the first roll: %s, then %s" % [final_before, final_header.get_global_rect()])
 	var strength: Control = page._rows[0].get_child(3)
 	require(strength.get_node("Field/Value").text != "—", "The roll shows a final score")
 	require(page._buttons.Roll.text == "Roll again", "The character can be rolled again")
