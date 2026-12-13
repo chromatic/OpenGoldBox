@@ -427,6 +427,7 @@ offset_top = -66
 offset_bottom = -26
 metadata/layout_reference = Rect2(428, 1014, 1268, 40)
 autowrap_mode = 2
+horizontal_alignment = 2
 
 [node name="ReadyLabel" type="Label" parent="."]
 vertical_alignment = 1
