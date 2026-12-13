@@ -16,8 +16,9 @@ func check_form_rows() -> bool:
     var creation := load("res://scenes/character_creation.tscn").instantiate() as Control
     var form: Control = creation.get_node("LargeTextForm")
     var valid: String = form.row_configuration_error()
-    var ok: bool = valid.is_empty() and form.reflow_when_visible == creation.get_node("DiceHint")
-    if not ok: push_error("Character creation must declare valid rows and its visible reflow trigger: " + valid)
+    # The dice page stacks its rows only when every other step does.
+    var ok: bool = valid.is_empty() and form.reflow_when_visible == null
+    if not ok: push_error("Character creation must declare valid rows and no page of its own that always reflows: " + valid)
     var cases := [
         [[], "no form rows"],
         [["Name", " "], "row 2 is empty"],

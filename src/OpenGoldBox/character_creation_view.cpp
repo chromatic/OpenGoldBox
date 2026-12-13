@@ -591,7 +591,7 @@ void CharacterCreationView::refresh()
     {
         required_node<Label>(*this, "BackgroundLabel").set_text(i18n::text(N_("Background")));
     }
-    show("Instructions", !stats || in_place);
+    show("Instructions", true);
     show("ModifyRoll", buck_rogers() && stats && in_place &&
                            creator_->rules().modify_while_made() && d.rolled);
     for (unsigned i = 0; i < 6; ++i)
@@ -835,6 +835,8 @@ void CharacterCreationView::refresh()
         required_node<Label>(*this, "SwapHint")
             .set_text(i18n::text(
                 N_("Fill all six boxes to continue.\nAssigned scores include bonuses.")));
+        instructions =
+            N_("Choose a background and its bonuses, then assign each roll to an attribute.");
     }
     // The finished character's sheet, or one worked out from the draft.
     std::optional<CharacterSheet> drafted;
