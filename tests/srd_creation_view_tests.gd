@@ -156,6 +156,26 @@ func check_adjust_page() -> void:
 		if not String(entry[1]).is_empty(): named += 1
 	require(named >= 1 and named <= 3, "The background is not named beside the scores it raises")
 
+# A score stops at 3 and at 20 (#815), and the page shows it: that arrow
+# is disabled.
+func check_score_limits() -> void:
+	var page = node("Attributes")
+	var lowest: Button = page._arrow(0, false)
+	for step in 30:
+		if lowest.disabled: break
+		lowest.pressed.emit()
+		await settle(2)
+	require(lowest.disabled and str(page._data.rows[0][3]) == "3", "Strength did not stop at 3: " + str(page._data.rows[0]))
+	var best := 1
+	for i in range(1, 6):
+		if int(page._data.rows[i][3]) > int(page._data.rows[best][3]): best = i
+	var highest: Button = page._arrow(best, true)
+	for step in 30:
+		if highest.disabled: break
+		highest.pressed.emit()
+		await settle(2)
+	require(highest.disabled and str(page._data.rows[best][3]) == "20", "The best score did not stop at 20: " + str(page._data.rows[best]))
+
 # A choice is as wide as its whole name, and a group's title spans the group
 # instead of wrapping inside the choices' column (#816).
 func require_readable_choices(container: String, context: String) -> void:
@@ -225,6 +245,7 @@ func run_checks() -> void:
 	await check_keyboard_assignment()
 	await press("Next")
 	await check_adjust_page()
+	await check_score_limits()
 	await preload("creation_points.gd").finish(self)
 	await settle()
 	await choose_first_eligible()
