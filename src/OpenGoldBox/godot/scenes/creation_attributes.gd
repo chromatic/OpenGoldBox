@@ -362,7 +362,6 @@ func present(data: Dictionary) -> void:
     _area.show()
     _follow_area()
     show()
-    %EffectsPanel.visible = data.rolled
     for i in 4:
         _score_header.get_child(i).text = data.header[i]
     for i in _rows.size():

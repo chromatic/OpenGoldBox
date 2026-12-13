@@ -4013,11 +4013,11 @@ msgstr ""
 msgid "Decrease battlefield zoom by 100 percentage points"
 msgstr ""
 
-#: src/OpenGoldBox/creation_attributes.cpp:282
+#: src/OpenGoldBox/creation_attributes.cpp:285
 msgid "Deduct 1 point"
 msgstr ""
 
-#: src/OpenGoldBox/creation_attributes.cpp:286
+#: src/OpenGoldBox/creation_attributes.cpp:289
 msgid "Deduct the remaining point to continue."
 msgid_plural "Deduct the remaining {count} points to continue."
 msgstr[0] ""
@@ -9281,7 +9281,7 @@ msgstr ""
 msgid "No Secret of the Silver Blades game saved under the original rules was found."
 msgstr ""
 
-#: src/OpenGoldBox/creation_attributes.cpp:255
+#: src/OpenGoldBox/creation_attributes.cpp:257
 msgid "No ability score modifies this character."
 msgstr ""
 
@@ -10237,11 +10237,11 @@ msgstr ""
 msgid "Points left"
 msgstr ""
 
-#: src/OpenGoldBox/creation_attributes.cpp:163 src/OpenGoldBox/creation_attributes.cpp:268
+#: src/OpenGoldBox/creation_attributes.cpp:163 src/OpenGoldBox/creation_attributes.cpp:271
 msgid "Points to deduct"
 msgstr ""
 
-#: src/OpenGoldBox/creation_attributes.cpp:269
+#: src/OpenGoldBox/creation_attributes.cpp:272
 msgid "Points to spend"
 msgstr ""
 
@@ -11138,7 +11138,7 @@ msgstr ""
 msgid "Reckless attack"
 msgstr ""
 
-#: src/OpenGoldBox/creation_attributes.cpp:259
+#: src/OpenGoldBox/creation_attributes.cpp:262
 msgid "Reclaim 1 point"
 msgstr ""
 
@@ -11398,7 +11398,7 @@ msgstr ""
 msgid "Reroll all six"
 msgstr ""
 
-#: src/OpenGoldBox/creation_attributes.cpp:264
+#: src/OpenGoldBox/creation_attributes.cpp:267
 msgid "Rerolls all six scores, hit points, age and starting money. Resets your point budget."
 msgstr ""
 
@@ -11621,7 +11621,7 @@ msgstr ""
 msgid "Restoration"
 msgstr ""
 
-#: src/OpenGoldBox/creation_attributes.cpp:281
+#: src/OpenGoldBox/creation_attributes.cpp:284
 msgid "Restore 1 point"
 msgstr ""
 
@@ -11842,7 +11842,7 @@ msgstr ""
 msgid "Rolf  /  Council guide"
 msgstr ""
 
-#: src/OpenGoldBox/buck_rogers_creation_pages.cpp:431 src/OpenGoldBox/character_creation_view.cpp:791 src/OpenGoldBox/creation_attributes.cpp:260 src/OpenGoldBox/godot/scenes/character_creation.tscn:2482
+#: src/OpenGoldBox/buck_rogers_creation_pages.cpp:431 src/OpenGoldBox/character_creation_view.cpp:791 src/OpenGoldBox/creation_attributes.cpp:263 src/OpenGoldBox/godot/scenes/character_creation.tscn:2482
 msgid "Roll"
 msgstr ""
 
@@ -11855,7 +11855,7 @@ msgstr ""
 msgid "Roll a d20 and add the saving throw bonus. Meet or exceed DC {dc} to save.\n\n"
 msgstr ""
 
-#: src/OpenGoldBox/buck_rogers_creation_pages.cpp:431 src/OpenGoldBox/character_creation_view.cpp:791 src/OpenGoldBox/creation_attributes.cpp:260
+#: src/OpenGoldBox/buck_rogers_creation_pages.cpp:431 src/OpenGoldBox/character_creation_view.cpp:791 src/OpenGoldBox/creation_attributes.cpp:263
 msgid "Roll again"
 msgstr ""
 
@@ -11865,6 +11865,10 @@ msgstr ""
 
 #: src/OpenGoldBox/buck_rogers_creation_pages.cpp:446 src/OpenGoldBox/character_creation_view.cpp:793
 msgid "Roll the character. Roll again until you have one to keep, then continue."
+msgstr ""
+
+#: src/OpenGoldBox/creation_attributes.cpp:258
+msgid "Roll to see what each score changes."
 msgstr ""
 
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
@@ -11889,7 +11893,7 @@ msgstr ""
 msgid "Rolled score: {score}"
 msgstr ""
 
-#: src/OpenGoldBox/creation_attributes.cpp:266
+#: src/OpenGoldBox/creation_attributes.cpp:269
 msgid "Rolls new scores and starting gold to assign again. Resets your point budget."
 msgstr ""
 
@@ -13177,7 +13181,7 @@ msgstr ""
 msgid "Spells known"
 msgstr ""
 
-#: src/OpenGoldBox/creation_attributes.cpp:258
+#: src/OpenGoldBox/creation_attributes.cpp:261
 msgid "Spend 1 point"
 msgstr ""
 
@@ -16500,7 +16504,7 @@ msgstr ""
 msgid "northwest"
 msgstr ""
 
-#: src/OpenGoldBox/creation_attributes.cpp:277
+#: src/OpenGoldBox/creation_attributes.cpp:280
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "of {budget}"
 msgstr ""
@@ -16936,7 +16940,7 @@ msgstr ""
 msgid "{count} steel"
 msgstr ""
 
-#: src/OpenGoldBox/creation_attributes.cpp:290
+#: src/OpenGoldBox/creation_attributes.cpp:293
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{count} unspent point will be lost."
 msgid_plural "{count} unspent points will be lost."
