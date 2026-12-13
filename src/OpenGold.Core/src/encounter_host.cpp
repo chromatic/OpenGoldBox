@@ -1582,8 +1582,8 @@ bool EncounterHost::fight(TourHost &tour, const EclRequest &request)
         const bool queen = tour.game() == GoldBoxGame::dark_queen_of_krynn;
         if (tour.plays_original_records() && (pools || queen))
         {
-            constexpr std::array<unsigned, 5> pools_ids{59, 6, 2, 8, 59};
-            constexpr std::array<unsigned, 7> queen_ids{20, 20, 42, 17, 61, 21, 7};
+            static constexpr std::array<unsigned, 5> pools_ids{59, 6, 2, 8, 59};
+            static constexpr std::array<unsigned, 7> queen_ids{20, 20, 42, 17, 61, 21, 7};
             const auto ids =
                 pools ? std::span<const unsigned>(pools_ids) : std::span<const unsigned>(queen_ids);
             const unsigned realm =

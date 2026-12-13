@@ -589,7 +589,7 @@ void Session::ground_blast_terrain(Cell cell)
         }
         else
         {
-            constexpr std::array<std::uint8_t, 3> residue{152, 149, 150};
+            static constexpr std::array<std::uint8_t, 3> residue{152, 149, 150};
             kind = residue[kind - 250]; // Both shipped tables use 250 through 252.
         }
     }

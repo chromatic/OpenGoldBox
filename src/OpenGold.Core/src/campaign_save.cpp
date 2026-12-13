@@ -1523,9 +1523,9 @@ por::Equipment dark_queen_legacy_missiles(bool arrows)
     item.value = arrows ? 1500 : 500;
     item.stack_size = 40;
     item.write_item_fields();
-    constexpr std::array<std::uint8_t, 16> arrow_type{10, 0, 1, 6, 0,  2,   0,  1,
+    static constexpr std::array<std::uint8_t, 16> arrow_type{10, 0, 1, 6, 0,  2,   0,  1,
                                                       0,  1, 6, 0, 22, 252, 18, 0};
-    constexpr std::array<std::uint8_t, 16> bolt_type{10,  0, 1, 4, 0, 1,   0,  1,
+    static constexpr std::array<std::uint8_t, 16> bolt_type{10,  0, 1, 4, 0, 1,   0,  1,
                                                      128, 1, 4, 0, 0, 248, 18, 0};
     equipment.base = por::decode_item_templates(arrows ? arrow_type : bolt_type,
                                                 GoldBoxGame::dark_queen_of_krynn)

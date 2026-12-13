@@ -5167,7 +5167,7 @@ void Session::lay_cloud(Fighter &caster, int level, Cell aim, CloudKind kind)
     std::vector<EntityId> occupants;
     // patchDirections starts at the center, then walks clockwise from east.
     // Keep the stored coverage indices compatible with existing checkpoints.
-    constexpr std::array<std::size_t, 9> clockwise{0, 5, 8, 7, 6, 4, 1, 2, 3};
+    static constexpr std::array<std::size_t, 9> clockwise{0, 5, 8, 7, 6, 4, 1, 2, 3};
     for (std::size_t n = 0; n < squares.size(); ++n)
     {
         const auto at = later_spell_clouds() && kind == CloudKind::deadly ? clockwise[n] : n;
