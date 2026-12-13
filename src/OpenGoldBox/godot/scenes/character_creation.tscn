@@ -2455,22 +2455,22 @@ theme_override_constants/h_separation = 24
 theme_override_constants/v_separation = 6
 
 [node name="AttributeHeader" type="Label" parent="BuckRogersRoll/Table"]
-theme_type_variation = &"LabelText16"
+theme_type_variation = &"AttributeColumn"
 text = "Attribute"
 
 [node name="ScoreHeader" type="Label" parent="BuckRogersRoll/Table"]
-theme_type_variation = &"LabelText16"
+theme_type_variation = &"AttributeColumn"
 text = "Score"
 horizontal_alignment = 1
 
 [node name="RaceHeader" type="Label" parent="BuckRogersRoll/Table"]
-theme_type_variation = &"LabelText14"
-text = "Race"
+theme_type_variation = &"AttributeColumn"
+text = "Race (included)"
 horizontal_alignment = 1
 auto_translate_mode = 2
 
 [node name="MinimumHeader" type="Label" parent="BuckRogersRoll/Table"]
-theme_type_variation = &"LabelText14"
+theme_type_variation = &"AttributeColumn"
 horizontal_alignment = 1
 auto_translate_mode = 2
 
@@ -2503,6 +2503,7 @@ autowrap_mode = 2
 auto_translate_mode = 2
 
 [node name="Scroll" type="ScrollContainer" parent="Specializations"]
+custom_minimum_size = Vector2(0, 540)
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
@@ -2527,12 +2528,13 @@ theme_type_variation = &"LabelText16"
 autowrap_mode = 2
 auto_translate_mode = 2
 
-[node name="Groups" type="HBoxContainer" parent="Skills"]
-theme_override_constants/separation = 6
+[node name="Groups" type="HFlowContainer" parent="Skills"]
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
 
 [node name="Scroll" type="ScrollContainer" parent="Skills"]
+custom_minimum_size = Vector2(0, 540)
 size_flags_vertical = 3
-horizontal_scroll_mode = 0
 follow_focus = true
 
 [node name="Rows" type="GridContainer" parent="Skills/Scroll"]
@@ -2546,12 +2548,58 @@ theme_type_variation = &"LabelText16"
 autowrap_mode = 2
 auto_translate_mode = 2
 
-[node name="UnspentSkills" type="ConfirmationDialog" parent="."]
+[node name="UnspentSkills" type="Window" parent="."]
 title = "Skills"
-initial_position = 2
-dialog_autowrap = true
-ok_button_text = "Leave"
-cancel_button_text = "Stay"
+visible = false
+transient = true
+exclusive = true
+unresizable = true
+size = Vector2i(560, 160)
+min_size = Vector2i(560, 120)
+
+[node name="Background" type="Panel" parent="UnspentSkills"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"DialogSurface"
+
+[node name="Rows" type="VBoxContainer" parent="UnspentSkills"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 32.0
+offset_top = 28.0
+offset_right = -32.0
+offset_bottom = -28.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 16
+
+[node name="Text" type="Label" parent="UnspentSkills/Rows"]
+autowrap_mode = 3
+auto_translate_mode = 2
+
+[node name="Buttons" type="HBoxContainer" parent="UnspentSkills/Rows"]
+size_flags_vertical = 10
+alignment = 2
+theme_type_variation = &"HBoxContainerGap16"
+
+[node name="Stay" type="Button" parent="UnspentSkills/Rows/Buttons"]
+custom_minimum_size = Vector2(130, 36)
+text = "Stay"
+
+[node name="Leave" type="Button" parent="UnspentSkills/Rows/Buttons"]
+custom_minimum_size = Vector2(130, 36)
+text = "Leave"
+
+[node name="LargeTextForm" type="Control" parent="UnspentSkills"]
+script = ExtResource("large_text")
+always_reflow = true
+fit_dialog = true
+rows = PackedStringArray("Rows")
 
 [node name="BodyIcons" type="HBoxContainer" parent="."]
 visible = false
