@@ -204,8 +204,11 @@ void CharacterCreationView::_ready()
         required_node<Control>(*this, gs("Dice" + std::to_string(i)))
             .set_default_cursor_shape(Control::CURSOR_DRAG);
         required_node<Control>(*this, gs("Dice" + std::to_string(i)))
-            .set_tooltip_text(
-                i18n::text(N_("Drag this rolled result onto an attribute to assign it.")));
+            .set_tooltip_text(i18n::text(
+                N_("Drag this rolled result onto an attribute, or choose it and then the attribute.")));
+        required_node<Control>(*this, gs("Dice" + std::to_string(i)))
+            .connect("gui_input",
+                     presentation::guarded(this, &CharacterCreationView::dice_input).bind(i));
         for (const char *stem : {"Ability", "Score", "BonusScore", "TotalScore"})
         {
             required_node<Control>(*this, gs(std::string(stem) + std::to_string(i)))
@@ -220,6 +223,8 @@ void CharacterCreationView::_ready()
             presentation::guarded(this, &CharacterCreationView::can_drop_roll).bind(i),
             presentation::guarded(this, &CharacterCreationView::drop_roll).bind(i));
         score->set_default_cursor_shape(Control::CURSOR_DRAG);
+        score->connect("pressed",
+                       presentation::guarded(this, &CharacterCreationView::score_selected).bind(i));
         score->set_tooltip_text(
             i18n::text(N_("Drop a roll here. Drag a filled box onto another ability to swap.")));
     }
@@ -591,7 +596,7 @@ void CharacterCreationView::refresh()
     {
         required_node<Label>(*this, "BackgroundLabel").set_text(i18n::text(N_("Background")));
     }
-    show("Instructions", !stats || in_place);
+    show("Instructions", true);
     show("ModifyRoll", buck_rogers() && stats && in_place &&
                            creator_->rules().modify_while_made() && d.rolled);
     for (unsigned i = 0; i < 6; ++i)
@@ -834,6 +839,10 @@ void CharacterCreationView::refresh()
         required_node<Label>(*this, "SwapHint")
             .set_text(i18n::text(
                 N_("Fill all six boxes to continue.\nAssigned scores include bonuses.")));
+        instructions =
+            point_page
+                ? N_("Adjust your scores within the point budget, then continue.")
+                : N_("Choose a background and its bonuses, then assign each roll to an attribute.");
     }
     // The finished character's sheet, or one worked out from the draft.
     std::optional<CharacterSheet> drafted;
@@ -862,13 +871,19 @@ void CharacterCreationView::refresh()
                         i18n::text(i18n::ability_names[i]));
             b->set_disabled(!d.rolled);
             std::string dice;
-            if (d.rolled &&
-                std::find(d.assignment.begin(), d.assignment.end(), i) == d.assignment.end())
+            const bool unassigned =
+                d.rolled &&
+                std::find(d.assignment.begin(), d.assignment.end(), i) == d.assignment.end();
+            if (unassigned)
             {
-                dice = std::to_string(d.rolls[i].total());
+                // A chosen result is marked as a chosen attribute is.
+                dice = (std::cmp_equal(selected_roll_, i) ? "> " : "") +
+                       std::to_string(d.rolls[i].total());
             }
-            required_node<RichTextLabel>(*this, gs("Dice" + std::to_string(i)))
-                .set_text(gs("[center]" + dice + "[/center]"));
+            auto &die = required_node<RichTextLabel>(*this, gs("Dice" + std::to_string(i)));
+            die.set_text(gs("[center]" + dice + "[/center]"));
+            // Only a result still to assign can be chosen with the keyboard.
+            die.set_focus_mode(unassigned ? Control::FOCUS_ALL : Control::FOCUS_NONE);
             const auto score = creator_->rules().ability_score(assigned, ability);
             auto *score_box = &required_node<Button>(*this, gs("Score" + std::to_string(i)));
             score_box->set_text(score ? gs(std::to_string(*score)) : String());
@@ -1317,6 +1332,7 @@ void CharacterCreationView::next()
                 completed_ = creator_->create_character();
             }
             selected_score_ = -1;
+            selected_roll_ = -1;
         });
 }
 
@@ -1341,6 +1357,7 @@ void CharacterCreationView::back()
                                   creator_->uses_attribute_points();
             completed_.reset();
             selected_score_ = -1;
+            selected_roll_ = -1;
         });
 }
 
@@ -1369,6 +1386,7 @@ void CharacterCreationView::restart()
             recommend_portrait();
             required_node<LineEdit>(*this, "Name").set_text("");
             selected_score_ = -1;
+            selected_roll_ = -1;
         });
 }
 
@@ -1451,20 +1469,28 @@ void CharacterCreationView::roll()
             creator_->roll();
             adjusting_assigned_ = false;
             selected_score_ = -1;
+            selected_roll_ = -1;
         });
 }
 
 void CharacterCreationView::score_selected(int index)
 {
-    // The original rules keep each roll in its place.
-    if (rolls_in_place())
+    // The original rules keep each roll in its place; nothing is placed before the roll.
+    if (rolls_in_place() || !creator_->draft().rolled)
     {
         return;
     }
     perform(
         [&]
         {
-            if (selected_score_ < 0)
+            if (selected_roll_ >= 0)
+            {
+                creator_->assign_roll(static_cast<unsigned>(selected_roll_),
+                                      static_cast<rules::Ability>(index));
+                selected_roll_ = -1;
+                selected_score_ = -1;
+            }
+            else if (selected_score_ < 0)
             {
                 selected_score_ = index;
             }
@@ -1474,6 +1500,38 @@ void CharacterCreationView::score_selected(int index)
                                       static_cast<rules::Ability>(index));
                 selected_score_ = -1;
             }
+        });
+}
+
+// A rolled result is chosen by clicking it, or with Enter or Space while it
+// has focus; a drag that starts on it is not a click.
+void CharacterCreationView::dice_input(const Ref<InputEvent> &event, int index)
+{
+    const Ref<InputEventMouseButton> click = event;
+    const bool clicked = click.is_valid() &&
+                         click->get_button_index() == MouseButton::MOUSE_BUTTON_LEFT &&
+                         !click->is_pressed();
+    if (!clicked && !event->is_action_pressed("ui_accept"))
+    {
+        return;
+    }
+    required_node<Control>(*this, gs("Dice" + std::to_string(index))).accept_event();
+    roll_selected(index);
+}
+
+// Choosing a result readies it for the next attribute chosen; choosing it
+// again puts it back.
+void CharacterCreationView::roll_selected(int index)
+{
+    if (rolls_in_place() || !creator_->draft().rolled)
+    {
+        return;
+    }
+    perform(
+        [&]
+        {
+            selected_roll_ = selected_roll_ == index ? -1 : index;
+            selected_score_ = -1;
         });
 }
 
