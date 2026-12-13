@@ -31,15 +31,26 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"HBoxContainerGap16"
 
-[node name="ScoresPanel" type="PanelContainer" parent="Main/Scroll/Body/Tables"]
+[node name="ScoresColumn" type="VBoxContainer" parent="Main/Scroll/Body/Tables"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
+theme_type_variation = &"VBoxContainerGap8"
+
+[node name="ScoresPanel" type="PanelContainer" parent="Main/Scroll/Body/Tables/ScoresColumn"]
+layout_mode = 2
 theme_type_variation = &"CreationChoices"
 
-[node name="Scores" type="VBoxContainer" parent="Main/Scroll/Body/Tables/ScoresPanel"]
+[node name="Scores" type="VBoxContainer" parent="Main/Scroll/Body/Tables/ScoresColumn/ScoresPanel"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 0
+
+[node name="Budget" type="HFlowContainer" parent="Main/Scroll/Body/Tables/ScoresColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 24
+theme_override_constants/v_separation = 8
 
 [node name="EffectsPanel" type="PanelContainer" parent="Main/Scroll/Body/Tables"]
 unique_name_in_owner = true
@@ -56,9 +67,3 @@ theme_override_constants/separation = 0
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 16
-
-[node name="Budget" type="HBoxContainer" parent="Main"]
-unique_name_in_owner = true
-layout_mode = 2
-custom_minimum_size = Vector2(0, 56)
-theme_type_variation = &"HBoxContainerGap16"

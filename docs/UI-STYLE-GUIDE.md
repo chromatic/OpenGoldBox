@@ -141,7 +141,7 @@ For an adjustable score, **attach ▲ above ▼ to the right edge of the final v
 This illustrates the **point-spending interaction** for a male human Fighter in Pool of Radiance. One step adds 20 percentile points to 18/76, producing 18/96. The next reaches 18/00. Keep exceptional Strength together as one formatted value. A standard decimal input cannot express that rule. Use the familiar stepper appearance while leaving legal changes and formatting to the game.
 
 - **Local change.** Clicking an arrow or using Up/Down on the focused control takes one legal step. Keep the row and focus steady. Disable unavailable directions. A stepper does not imply unrestricted typing.
-- **Shared budget.** Put the attribute total and points left first in their row, followed by **Roll again** and a short note saying what a reroll replaces and resets. Distinguish points available to spend from points still required to deduct. Update the score, budget and affected results together.
+- **Shared budget.** Put the budget row directly under the scores table, as wide as it. Put the attribute total, points left and, where the roll sets them, hit points first, followed by **Roll again**. Put a short note on the next line saying what a reroll replaces and resets. When the tables stack, the row follows the last score. On a stacked page that scrolls, while a score is being adjusted, pin the budget row and that score's effects to the bottom of the window, with the score kept in view above them, until the page is scrolled to where they are. Distinguish points available to spend from points still required to deduct. Update the score, budget and affected results together.
 - **Scope.** The [Original flow](../src/OpenGold.Core/src/character_creator.cpp) rolls in place, then spends the budget on the rolled scores. The [SRD flow](../src/OpenGoldBox/character_creation_view.cpp) supports assigning and swapping rolled totals. Preserve each flow and its own limits. The illustration adds no controls to Buck Rogers.
 
 ### 6.2 Make the effect legible
@@ -151,6 +151,8 @@ A player deciding whether to keep a human thief's Dexterity roll needs to see **
 ![Dexterity 18 adds 10 points to Pick Pockets, 15 to Open Locks, 5 to Find/Remove Traps, 10 to Move Silently and 10 to Hide in Shadows.](ui-examples/dexterity-effects.svg)
 
 Design the comparison for **five** affected skills, then check one and zero. In OpenGoldBox's Pool of Radiance Original rules, Dexterity 16 gives only Open Locks +5 percentage points. At 15 there is no Dexterity adjustment. Keep the same type size and column positions. Collapse unused detail without moving the repeat action. A dwarf's starting Dexterity stops at 17, so use a human for the 18 example.
+
+**Color a modifier by what it does to the character.** In character creation, show every ability modifier or effect in `score_positive` when it helps the character and in `score_negative` when it hurts. This covers a score's points, a bonus or penalty a score gives and a skill adjustment. Judge by the game effect, not the arithmetic sign. Armor Class is better lower in the Original rules, so Armor Class −1 is a bonus and shows in `score_positive`. In a comparison of outcomes, color a value better than the current one `score_positive` and a worse one `score_negative`, and leave the current row plain. Always show the + or − sign so color is never the only cue. Show 0, and a value equal to the current one, in plain text.
 
 Check the [adjustment table](../src/OpenGold.Rules.Original/src/original_rules.cpp), [skill order](../src/OpenGold.Rules.Original/include/opengold/original_rules.h) and [documented correction at 16](CAMPAIGN-GUIDE.md#docs-original-rules-bugs-in-the-original). Isolate one input when checking causation. Omit age and starting gold from the attribute comparison. Grouping them with bonuses suggests a relationship the scores do not establish.
 
@@ -243,7 +245,7 @@ Check contrast over the actual background, including the busiest artwork. Use a 
 | `#B0BDC3` | `LabelMuted`, `LabelMutedText14` | Secondary text. |
 | `#D7B479` | `OpenGoldPalette/gold`, `LabelGoldText16`, `LabelGoldText19`, `LabelGoldText27`, `LabelText28Gold` | Headings and emphasized values. The party leader's name in party rows. |
 | `#E7C477` | `LabelHighlightText24`, `PickerWorldHeading` | Language and New game dialog titles on the startup screen. World headings in the game picker. |
-| `#79D6D4` | `OpenGoldPalette/party`, `LabelTealText18`, `AttributeBonus` | The party: its map arrow and combat markers. Map coordinates in exploration, the turn line in combat. Attribute bonuses in character creation. |
+| `#79D6D4` | `OpenGoldPalette/party`, `LabelTealText18` | The party: its map arrow and combat markers. Map coordinates in exploration, the turn line in combat. |
 | `#FFFF55` | `OpenGoldPalette/hostile` | Name of a party member who will fight for the monsters. |
 
 #### Controls
@@ -257,7 +259,7 @@ All buttons, option buttons and menu buttons share one set of states. Corner rad
 | Pressed | `#18313D` | `#E7C477`, 2 px | `pressed` |
 | Disabled | `#1C2930` | `#42545F`, 1 px | `disabled` |
 | Keyboard focus | none (drawn over the state) | `#F3D58B`, 2 px | `focus` |
-| Selected (list row, `SelectedMemberRow`, `AttributeFocus`) | `#355363` | `#E7C477`, 2 px | `selected` |
+| Selected (list row, `SelectedMemberRow`) | `#355363` | `#E7C477`, 2 px | `selected` |
 | Field (`LineEdit`, `ItemList`, `PopupMenu`, `AttributeField`, scroll track) | `#14242C` | `#718C99`, 1 px | `field` |
 | List row hover | `#2B424F` | `#8CADBD`, 1 px | `list_hover` |
 
@@ -277,8 +279,8 @@ Level-up choices (`LevelUpChoice`) have their own states. Corner radius is 3 px.
 
 | Color | Theme name | Used for |
 |---|---|---|
-| `#F3D55B` | `OpenGoldPalette/score_positive` | A positive score change. Hit points below maximum and above one fifth. |
-| `#F08080` | `OpenGoldPalette/score_negative` | A negative score change. Hit points at or below one fifth of maximum, or at 0 or below. |
+| `#F3D55B` | `OpenGoldPalette/score_positive` | A positive score change. In character creation, a modifier or effect that helps the character ([§6.2](#62-make-the-effect-legible)). Hit points below maximum and above one fifth. |
+| `#F08080` | `OpenGoldPalette/score_negative` | A negative score change. In character creation, a modifier or effect that hurts the character ([§6.2](#62-make-the-effect-legible)). Hit points at or below one fifth of maximum, or at 0 or below. |
 | `#E0E0E0` | `OpenGoldPalette/score_neutral` | A score change of 0. |
 | `#80D99A` | `OpenGoldPalette/hp_full` | Hit points at maximum. |
 | `#F3D55B` | `OpenGoldPalette/hp_low` | Exploration: hit points below one fifth of maximum. |
