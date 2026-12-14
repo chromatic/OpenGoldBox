@@ -367,6 +367,11 @@ ability_scores(Race race, Gender gender, Profession profession, const RolledChar
 [[nodiscard]] int constitution_hit_point_bonus(Profession profession, int constitution,
                                                GoldBoxGame game = GoldBoxGame::pool_of_radiance,
                                                bool first_level = false);
+// Each class's share of that bonus at a level past the first, in classes_of
+// order: the Hit Point adjustment a character sheet lists for each class.
+// They add up to constitution_hit_point_bonus without first_level.
+[[nodiscard]] std::vector<int> constitution_hit_point_adjustments(
+    Profession profession, int constitution, GoldBoxGame game = GoldBoxGame::pool_of_radiance);
 
 // How many points better (or, below zero, worse) Dexterity makes Armor Class.
 // It is lost against an attack from behind.

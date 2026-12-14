@@ -1725,20 +1725,20 @@ int starting_age(Race race, Profession profession, RandomState &random, GoldBoxG
     return rule_set(game).starting_age(race, profession, random, game);
 }
 
-int constitution_hit_point_bonus(Profession profession, int constitution, GoldBoxGame game,
-                                 bool first_level)
+namespace
 {
-    const int score = std::clamp(constitution, 3, 25);
+// One class's share of Constitution's Hit Points at a level past the first:
+// every class's ordinary bonus, and the extra a fighter (paladin, ranger)
+// takes from 17 up. Pool of Radiance gives the extra only to a fighter alone;
+// Curse to a lone fighter, paladin or ranger; Secret and the games after it
+// to each such class of a multi-class character too.
+int class_constitution_bonus(Profession profession, ClassSlot slot, int score, GoldBoxGame game)
+{
     const int per_class = score == 3 ? -2 : score <= 6 ? -1 : score <= 14 ? 0 : score == 15 ? 1 : 2;
-    const auto classes = classes_of(profession);
     if (game == GoldBoxGame::pool_of_radiance)
     {
-        int bonus = per_class * static_cast<int>(classes.size());
-        if (profession == P::fighter)
-        {
-            bonus += (score > 16 ? 1 : 0) + (score > 17 ? 1 : 0);
-        }
-        return bonus;
+        return per_class +
+               (profession == P::fighter ? (score > 16 ? 1 : 0) + (score > 17 ? 1 : 0) : 0);
     }
     const int warrior_extra = score < 17    ? 0
                               : score == 17 ? 1
@@ -1746,14 +1746,27 @@ int constitution_hit_point_bonus(Profession profession, int constitution, GoldBo
                               : score <= 20 ? 3
                               : score <= 23 ? 4
                                             : 5;
-    const auto warrior = [game](ClassSlot slot)
-    {
-        return slot == C::fighter || slot == C::paladin || slot == C::ranger ||
-               (slot == C::monk && krynn_game(game));
-    };
+    const bool warrior = slot == C::fighter || slot == C::paladin || slot == C::ranger ||
+                         (slot == C::monk && krynn_game(game));
+    const bool takes_extra =
+        warrior && (secret_hit_points(game) || classes_of(profession).size() == 1);
+    return per_class + (takes_extra ? warrior_extra : 0);
+}
+} // namespace
+
+int constitution_hit_point_bonus(Profession profession, int constitution, GoldBoxGame game,
+                                 bool first_level)
+{
+    const int score = std::clamp(constitution, 3, 25);
     int bonus = 0;
-    for (const auto slot : classes)
+    for (const auto slot : classes_of(profession))
     {
+        const int share = class_constitution_bonus(profession, slot, score, game);
+        if (game == GoldBoxGame::pool_of_radiance)
+        {
+            bonus += share;
+            continue;
+        }
         if (secret_hit_points(game))
         {
             // Each class's own bonus, once for each of the level's dice: a
@@ -1763,19 +1776,29 @@ int constitution_hit_point_bonus(Profession profession, int constitution, GoldBo
                 (slot == C::cleric && (game == GoldBoxGame::secret_of_the_silver_blades ||
                                        game == GoldBoxGame::champions_of_krynn ||
                                        game == GoldBoxGame::death_knights_of_krynn));
-            const int dice = first_level && two_dice ? 2 : 1;
-            bonus += (per_class + (warrior(slot) ? warrior_extra : 0)) * dice;
+            bonus += share * (first_level && two_dice ? 2 : 1);
             continue;
         }
-        // Curse's extra goes to a single fighter, paladin or ranger; its
-        // first-level ranger's two dice double the bonus so far.
-        bonus += per_class + (classes.size() == 1 && warrior(slot) ? warrior_extra : 0);
+        // Curse's first-level ranger's two dice double the bonus so far.
+        bonus += share;
         if (first_level && slot == C::ranger)
         {
             bonus *= 2;
         }
     }
     return bonus;
+}
+
+std::vector<int> constitution_hit_point_adjustments(Profession profession, int constitution,
+                                                    GoldBoxGame game)
+{
+    const int score = std::clamp(constitution, 3, 25);
+    std::vector<int> shares;
+    for (const auto slot : classes_of(profession))
+    {
+        shares.push_back(class_constitution_bonus(profession, slot, score, game));
+    }
+    return shares;
 }
 
 // Above 18 each step comes two points sooner than in the original, so an elf's
