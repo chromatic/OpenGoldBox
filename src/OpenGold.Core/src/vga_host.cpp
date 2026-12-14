@@ -480,7 +480,8 @@ void VgaHost::add_vga_record(const TourHost &tour, PartySlot slot, EclHostReply 
                 }
             }
         }
-        record[field::gender] = member.character.creation_data().gender == "female" ? 1 : 0;
+        record[field::gender] = static_cast<std::uint16_t>(
+            original::gender_from_id(member.character.creation_data().gender));
         record[field::npc] = member.npc_source.empty() ? 0 : 0x80;
         // Every member shows the party's platinum, gems and jewelry: the party
         // owns them all.
@@ -2366,10 +2367,11 @@ std::string VgaHost::romance_text(TourHost &tour, unsigned entry)
     };
     const auto pronoun = [&](MemberId id)
     {
-        return in_party(id) &&
-                       tour.campaign()->member(id).character.creation_data().gender == "female"
-                   ? std::string("HER")
-                   : std::string("HIS");
+        const auto gender =
+            in_party(id) ? original::gender_from_id(
+                               tour.campaign()->member(id).character.creation_data().gender)
+                         : original::Gender::male;
+        return std::string(original::possessive_pronoun(gender));
     };
     // A third member: the first standing one neither of the pair nor named
     // last time; else the one named last, if it stands; else the leader

@@ -2615,7 +2615,7 @@ void OriginalModule::age_character(CharacterSheet &sheet, int years) const
     if (numbers.aging_changes_scores)
     {
         const auto race = static_cast<Race>(numbers.race);
-        const auto gender = next.gender == "Female" ? Gender::female : Gender::male;
+        const auto gender = gender_from_label(next.gender);
         const auto limits = ability_limits(race, gender, game_of(next.identity));
         const auto then = age_changes(Aging::add, race, before);
         const auto now = age_changes(Aging::add, race, numbers.age);
