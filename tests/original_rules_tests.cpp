@@ -1,5 +1,6 @@
 // The original rules' tables and creation (docs/CAMPAIGN-GUIDE.md).
 #include "opengold/original.h"
+#include "opengold/ability_tables.h"
 #include "opengold/original_spells.h"
 #include "game_rule_sets.h"
 #include "forwarding_module.h"
@@ -877,6 +878,153 @@ void constitution_and_age()
         });
 }
 
+// Each class's Constitution adjustment adds up to the bonus the game gives a
+// level, in every game, for every profession and Constitution.
+void constitution_adjustments_by_class()
+{
+    for (const auto game : opengold::gold_box_games)
+    {
+        for (unsigned number = 0; number <= static_cast<unsigned>(Profession::knight); ++number)
+        {
+            const auto profession = static_cast<Profession>(number);
+            for (int constitution = 3; constitution <= 25; ++constitution)
+            {
+                const auto shares =
+                    constitution_hit_point_adjustments(profession, constitution, game);
+                int total = 0;
+                for (const int share : shares)
+                {
+                    total += share;
+                }
+                check(shares.size() == classes_of(profession).size() &&
+                          total == constitution_hit_point_bonus(profession, constitution, game),
+                      std::string(opengold::game_title(game)) + ": profession " +
+                          std::to_string(number) + " at Constitution " +
+                          std::to_string(constitution) + " shares its bonus by class");
+            }
+        }
+    }
+    check(constitution_hit_point_adjustments(Profession::fighter, 17) == std::vector<int>{3} &&
+              constitution_hit_point_adjustments(Profession::fighter, 18) == std::vector<int>{4} &&
+              constitution_hit_point_adjustments(Profession::thief, 18) == std::vector<int>{2} &&
+              constitution_hit_point_adjustments(Profession::cleric, 3) == std::vector<int>{-2},
+          "A fighter's adjustment is the Players Handbook's: +3 at 17 and +4 at 18");
+    check(constitution_hit_point_adjustments(Profession::fighter_thief, 18, curse) ==
+                  std::vector<int>{2, 2} &&
+              constitution_hit_point_adjustments(Profession::fighter_thief, 18,
+                                                 opengold::GoldBoxGame::secret_of_the_silver_blades) ==
+                  std::vector<int>{4, 2},
+          "Curse keeps the fighter's extra for a fighter alone; Secret gives it to a "
+          "fighter/thief's fighter class");
+}
+
+// The Players Handbook's columns the games never read, row by row as OSRIC
+// 2.2 restates them (chapter I).
+void classic_ability_tables()
+{
+    const std::array<std::array<int, 4>, 15> strength{{{3, 0, 1, 0},
+                                                       {5, 0, 1, 0},
+                                                       {7, 0, 1, 0},
+                                                       {8, 0, 2, 1},
+                                                       {11, 0, 2, 2},
+                                                       {12, 0, 2, 4},
+                                                       {15, 0, 2, 7},
+                                                       {16, 0, 3, 10},
+                                                       {17, 0, 3, 13},
+                                                       {18, 0, 3, 16},
+                                                       {18, 50, 3, 20},
+                                                       {18, 51, 4, 25},
+                                                       {18, 90, 4, 30},
+                                                       {18, 99, 4, 35},
+                                                       {18, 100, 5, 40}}};
+    for (const auto &[score, exceptional, doors, bars] : strength)
+    {
+        check(strength_feats(score, exceptional) == StrengthFeats{doors, bars},
+              "Strength " + std::to_string(score) + "/" + std::to_string(exceptional) +
+                  " opens doors and bends bars as the Players Handbook says");
+    }
+    check(!strength_feats(19, 0) && !strength_feats(2, 0),
+          "The Players Handbook's Strength table runs from 3 to 18/00");
+    const std::array<int, 17> languages{0, 0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 6, 7, 8};
+    const std::array<int, 17> magic_defense{-3, -2, -1, -1, -1, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 5};
+    const std::array<Survival, 17> survival{{{35, 40},
+                                             {40, 45},
+                                             {45, 50},
+                                             {50, 55},
+                                             {55, 60},
+                                             {60, 65},
+                                             {65, 70},
+                                             {70, 75},
+                                             {75, 80},
+                                             {80, 85},
+                                             {85, 90},
+                                             {88, 92},
+                                             {91, 94},
+                                             {95, 96},
+                                             {97, 98},
+                                             {99, 100},
+                                             {99, 100}}};
+    const std::array<Following, 17> following{{{1, -30},
+                                               {1, -25},
+                                               {2, -20},
+                                               {2, -15},
+                                               {3, -10},
+                                               {3, -5},
+                                               {4, 0},
+                                               {4, 0},
+                                               {4, 0},
+                                               {5, 0},
+                                               {5, 0},
+                                               {6, 5},
+                                               {7, 15},
+                                               {8, 20},
+                                               {10, 30},
+                                               {15, 40},
+                                               {20, 50}}};
+    for (int score = 3; score <= 19; ++score)
+    {
+        const auto row = static_cast<std::size_t>(score - 3);
+        check(additional_languages(score) == languages[row] &&
+                  magic_defense_adjustment(score) == magic_defense[row] &&
+                  constitution_survival(score) == survival[row] &&
+                  charisma_following(score) == following[row],
+              "Score " + std::to_string(score) + " has the Players Handbook's languages, magic "
+                                                 "defense, survival and following");
+    }
+    check(!additional_languages(2) && !additional_languages(20) && !constitution_survival(20) &&
+              !charisma_following(20),
+          "The tables end at 19");
+    check(!spell_learning(8) && spell_learning(9) == SpellLearning{35, 4, 6} &&
+              spell_learning(12) == SpellLearning{45, 5, 7} &&
+              spell_learning(14) == SpellLearning{55, 6, 9} &&
+              spell_learning(16) == SpellLearning{65, 7, 11} &&
+              spell_learning(17) == SpellLearning{75, 8, 14} &&
+              spell_learning(18) == SpellLearning{85, 9, 18} && !spell_learning(19),
+          "A magic-user's Intelligence sets the chance to know a spell and how many it knows");
+    check(!spell_failure_percent(12) && spell_failure_percent(13) == 0 &&
+              spell_failure_percent(18) == 0,
+          "A cleric's spells never fail from Wisdom 13");
+    check(wisdom_bonus_spells(12) == std::array<int, 4>{} &&
+              wisdom_bonus_spells(13) == std::array<int, 4>{1, 0, 0, 0} &&
+              wisdom_bonus_spells(15) == std::array<int, 4>{2, 1, 0, 0} &&
+              wisdom_bonus_spells(18) == std::array<int, 4>{2, 2, 1, 1},
+          "Wisdom's bonus spells add up as the Players Handbook's table does");
+    // A twelfth-level cleric casts spells of levels 1 to 4 in the Realms
+    // games, so its slots show the whole of Wisdom's bonus.
+    const auto plain = spell_slots(ClassSlot::cleric, 12, 12, 9, pool);
+    for (int wisdom = 3; wisdom <= 18; ++wisdom)
+    {
+        const auto slots = spell_slots(ClassSlot::cleric, 12, wisdom, 9, pool);
+        const auto bonus = wisdom_bonus_spells(wisdom);
+        for (std::size_t level = 0; level < bonus.size(); ++level)
+        {
+            check(slots[level] - plain[level] == bonus[level],
+                  "The game's slots for Wisdom " + std::to_string(wisdom) +
+                      " match the bonus spells at level " + std::to_string(level + 1));
+        }
+    }
+}
+
 opengold::rules::CharacterDraft draft(std::string race, std::string profession,
                                       std::string alignment)
 {
@@ -1286,6 +1434,8 @@ int main()
         spell_lookup_preserves_original_order();
         dexterity_bonuses();
         constitution_and_age();
+        constitution_adjustments_by_class();
+        classic_ability_tables();
         creation_behind_the_rules_interface();
         curse_tables_and_creation();
         combat_tables();

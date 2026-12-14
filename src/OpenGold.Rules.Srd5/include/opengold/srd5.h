@@ -39,6 +39,13 @@ struct SheetDetail
 // Secrets (SECRET-1).
 [[nodiscard]] bool usable_outside_combat(std::string_view item) noexcept;
 [[nodiscard]] int ability_modifier(int score) noexcept;
+// What a character adds to its Initiative roll, from the profile its rules
+// give it (rules::RulesModule::character_profile): Dexterity's modifier, with
+// Alert's Proficiency Bonus or half of it for a Bard's Jack of All Trades.
+[[nodiscard]] int initiative_bonus(const rules::CharacterProfile &profile);
+// The Proficiency Bonus at a character level (SRD 5.2.1 p. 23): +2 at 1 to 4,
+// +3 at 5 to 8, up to +6 at 17 to 20.
+[[nodiscard]] int proficiency_bonus(int level) noexcept;
 // A character's Hit Point Dice by size, largest first, as SRD 5.2.1 (p. 25)
 // keeps a multiclass character's: each class's die once per level in it.
 struct HitDice
