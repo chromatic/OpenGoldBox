@@ -81,6 +81,25 @@ func check_stacked_text_sizes() -> void:
 	require(absf(float(title_size) / instruction_size - 25.0 / 16.0) < 0.05 and instruction_size * scale >= 15.5,
 		"Text keeps its ratios at 1120 wide: title %d, instruction %d at scale %.3f" % [title_size, instruction_size, scale])
 
+# Below 1920 x 1080 text, rich text included, draws with a distance-field copy
+# of the default font, so the scaled-down canvas opens no gaps inside words;
+# at 1920 x 1080 it keeps the default font. The theme's bold text always keeps
+# the default font, as emboldened distance fields show holes.
+func check_distance_field_text() -> void:
+	var title: Control = current_scene.get_node("PageTitle")
+	var description: Control = current_scene.get_node("Description")
+	var bold := title.get_theme_font("font", "CreationStepsTitle") as FontVariation
+	for font: Font in [title.get_theme_font("font"), description.get_theme_font("bold_font")]:
+		require(font is FontFile and (font as FontFile).multichannel_signed_distance_field,
+			"Text draws as distance fields at 1120 wide: " + str(font))
+	require(bold.base_font == null, "Bold text keeps the default font at 1120 wide")
+	root.size = Vector2i(1920, 1080)
+	await settle()
+	require(title.get_theme_font("font") == ThemeDB.fallback_font and description.get_theme_font("bold_font") == ThemeDB.fallback_font
+		and not ThemeDB.fallback_font.multichannel_signed_distance_field, "Text keeps the default font at 1920 x 1080")
+	root.size = Vector2i(1120, 800)
+	await settle()
+
 # In the stacked layout the forward button (Next, or Add to party on the
 # sheet) follows Back on its row, and Start over is set apart, after the steps.
 func check_stacked_buttons(forward: String) -> void:
@@ -136,6 +155,7 @@ func run_checks() -> void:
 	require(choices.item_count == 6 and item("Half-Elf") >= 0, "The original's six races")
 	check_stacked_panel()
 	check_stacked_text_sizes()
+	await check_distance_field_text()
 	check_stacked_buttons("Next")
 	var name: LineEdit = current_scene.get_node("Name")
 	name.text = "Tordek"
