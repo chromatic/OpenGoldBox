@@ -195,7 +195,7 @@ void original_columns_come_from_the_rules()
                                          std::to_string(percentile % 100),
           "Exceptional Strength shows as 18/xx");
     const auto feats = strength_feats(18, percentile);
-    check(strength.columns.size() == 5 &&
+    check(strength.columns.size() == 6 &&
               value_of(strength.columns, "Hit probability") ==
                   signed_text(strength_to_hit_bonus(18, percentile)) &&
               value_of(strength.columns, "Damage adjustment") ==
@@ -205,8 +205,11 @@ void original_columns_come_from_the_rules()
               value_of(strength.columns, "Open doors") ==
                   std::to_string(feats->open_doors) + " in 6" &&
               value_of(strength.columns, "Bend bars/lift gates") ==
-                  std::to_string(feats->bend_bars_percent) + "%",
-          "Strength's five columns");
+                  std::to_string(feats->bend_bars_percent) + "%" &&
+              value_of(strength.columns, "Experience bonus") == "+10%",
+          "Strength's five columns, then a fighter's experience bonus");
+    check(strength.columns[5].effect == presentation::creation_sheet::Effect::helps,
+          "Strength 18 earns a fighter a tenth more experience");
     check(strength.columns[0].effect == presentation::creation_sheet::Effect::helps, "Exceptional Strength's to-hit helps");
 
     const int dexterity = s.scores[Ability::dexterity];
@@ -313,6 +316,21 @@ void original_side_column()
               signed_text(shares[0]) + "/" + signed_text(shares[1]),
           "A fighter/thief lists each class's Hit Point adjustment");
     check(value_of(dual_sheet.identity, "Level") == "1/1", "Its levels read 1/1");
+    for (const auto &row : dual_sheet.abilities)
+    {
+        check(value_of(row.columns, "Experience bonus").empty(),
+              "A multi-class character earns no experience bonus");
+    }
+
+    const auto weak = original_character("human", "fighter", "lawful_good",
+                                         [](const auto &sheet)
+                                         {
+                                             return sheet.scores[Ability::strength] <= 15;
+                                         });
+    const auto weak_sheet = creation_sheet(weak.party->rule_module(), weak.character);
+    check(value_of(row_of(weak_sheet, "Strength").columns, "Experience bonus") == "0%" &&
+              value_of(row_of(weak_sheet, "Wisdom").columns, "Experience bonus").empty(),
+          "A fighter's Strength of 15 or less shows no bonus, and only Strength is prime");
 }
 
 // The SRD sheet holds what sheet_text shows a created character, and the
