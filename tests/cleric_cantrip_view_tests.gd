@@ -193,6 +193,6 @@ func run_checks() -> void:
 	await press("Modifiers")
 	var sheet: String = current_scene.get_node("ModifiersModal/Text").text
 	require(sheet.contains("Sacred Flame") and sheet.contains("Guidance") and sheet.contains("Pending Cleric choices: 0 cantrips, 0 prepared spells."), "Created character sheet shows all four choices and nothing pending")
-	require(current_scene.get_node("Description").get_parsed_text().contains("Cleric class"), "Created sheet shows the class skill source")
+	require(current_scene.get_node("Sheet").sheet_text().contains("Cleric class"), "Created sheet shows the class skill source")
 	print("Cleric cantrip creator checks passed")
 	quit(0)

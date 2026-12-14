@@ -363,10 +363,10 @@ void srd_sheet()
             perception = skill.bonus;
         }
     }
-    check(value_of(sheet.centre.front().rows, "Hit Point Dice") == "1d10" &&
+    check(value_of(sheet.centre.front().rows, "Hit Dice") == "1d10" &&
               value_of(sheet.centre.front().rows, "Passive Perception") ==
                   std::to_string(10 + perception),
-          "Hit Point Dice and Passive Perception (10 + Perception)");
+          "Hit Dice and Passive Perception (10 + Perception)");
     const auto *features = group_titled(sheet.details, "Features and choices");
     const auto details = opengold::srd5::sheet_details(s, made.character.creation_data());
     check(features && features->rows.size() == details.size() &&

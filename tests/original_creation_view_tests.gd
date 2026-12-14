@@ -51,9 +51,9 @@ func choose(text: String) -> void:
 	list.item_selected.emit(found)
 	await settle()
 
-# The sheet's "AC <n>", or "" when it shows none.
+# The sheet's "AC <n>" or "Armor Class <n>", or "" when it shows none.
 func armor_class(sheet: String) -> String:
-	var found := RegEx.create_from_string("\\bAC (-?\\d+)").search(sheet)
+	var found := RegEx.create_from_string("\\b(?:AC|Armor Class) (-?\\d+)").search(sheet)
 	return "" if found == null else found.get_string(1)
 
 func page_title() -> String:
@@ -103,6 +103,92 @@ func check_distance_field_text() -> void:
 	require(title.get_theme_font("font") == ThemeDB.fallback_font and description.get_theme_font("bold_font") == ThemeDB.fallback_font
 		and not ThemeDB.fallback_font.multichannel_signed_distance_field, "Text keeps the default font at 1920 x 1080")
 	root.size = Vector2i(1120, 800)
+	await settle()
+
+# The classic sheet: the header's labelled fields, the large boxes, and every
+# classic column of all six abilities, each on the ability's own row; wide,
+# the sheet scrolls by keyboard in its area beside the portrait; at 1120 x 800
+# and 200% text it stacks, fits the window's width and the page scrolls.
+func check_classic_sheet(page: Control) -> void:
+	var sheet: String = page.sheet_text()
+	for field in ["Race Dwarf", "Class Fighter/Thief", "Level 1/1", "Alignment ", "Age ", "Gender Male",
+			"Experience 0", "Gold ", "Hit points ", "Speed ", "THAC0 "]:
+		require(sheet.contains(field), "The sheet shows " + field + ":\n" + sheet)
+	var columns := {
+		"Strength": ["Hit probability", "Damage adjustment", "Weight allowance (lb)", "Open doors", "Bend bars/lift gates"],
+		"Dexterity": ["Reaction/attacking adjustment", "Defensive adjustment"],
+		"Constitution": ["Hit point adjustment", "System shock survival", "Resurrection survival"],
+		"Intelligence": ["Additional languages", "Chance to know a spell", "Minimum spells per level", "Maximum spells per level"],
+		"Wisdom": ["Magic defense adjustment", "Cleric bonus spells (by level)", "Spell failure"],
+		"Charisma": ["Maximum henchmen", "Loyalty base", "Reaction adjustment"]}
+	var lines := sheet.split("\n")
+	for ability in columns:
+		var at := -1
+		for i in lines.size():
+			if lines[i].begins_with(ability + " "):
+				at = i
+				break
+		require(at >= 0, "The sheet has a row for " + ability)
+		for i in columns[ability].size():
+			var column: String = columns[ability][i]
+			require(lines[at + 1 + i].begins_with(column + " "), ability + "'s row shows " + column + ":\n" + sheet)
+	# A fighter/thief's Constitution adjustment is each class's.
+	require(RegEx.create_from_string("Hit point adjustment [+-]?\\d+/[+-]?\\d+").search(sheet) != null,
+		"A fighter/thief's Hit Point adjustment is by class:\n" + sheet)
+	# Wide, the sheet is beside the portrait and scrolls by keyboard.
+	root.size = Vector2i(1920, 1080)
+	await settle()
+	var portrait: Control = current_scene.get_node("PortraitPreview")
+	var side: Control = page.get_node("%Side")
+	require(page.get_node("%Main").get_global_rect().end.x <= portrait.global_position.x,
+		"The header and columns sit left of the portrait")
+	require(absf(side.global_position.x - portrait.global_position.x) <= 1
+		and side.get_node("BelowPortrait").get_global_rect().end.y >= portrait.get_global_rect().end.y,
+		"The thief skills start under the portrait")
+	var bar: VScrollBar = page.get_node("%ScrollBar")
+	require(bar.visible and bar.focus_mode == Control.FOCUS_ALL, "The wide sheet scrolls, and its bar takes keyboard focus")
+	bar.grab_focus()
+	var bottom: float = bar.max_value - bar.page
+	for step in [[KEY_DOWN, minf(page.ROW_HEIGHT, bottom)], [KEY_HOME, 0.0], [KEY_PAGEDOWN, minf(bar.page * 0.9, bottom)],
+			[KEY_END, bottom], [KEY_HOME, 0.0]]:
+		await tap(step[0])
+		require(is_equal_approx(bar.value, step[1]) and page.get_node("%Scroll").scroll_vertical == int(bar.value)
+			and bar.has_focus(), "%s scrolls the wide sheet to %d: at %d of %d, page %d" % [
+			OS.get_keycode_string(step[0]), step[1], bar.value, bar.max_value, bar.page])
+	# Stacked at 200% text, the sheet fits the window's width and shows every
+	# row; the page scrolls as a whole, by keyboard too.
+	root.size = Vector2i(1120, 800)
+	root.get_node("DisplayLayout").set_text_size(200)
+	await settle()
+	await settle()
+	var area: Rect2 = page.get_global_rect()
+	require(area.end.x <= current_scene.get_node("PageBounds").get_global_rect().end.x + 1, "The stacked sheet fits the page's width")
+	for label: Label in page.find_children("*", "Label", true, false):
+		if label.is_visible_in_tree():
+			require(label.get_global_rect().end.x <= area.end.x + 1, "A label runs past the stacked sheet: " + label.text)
+	var inner: ScrollContainer = page.get_node("%Scroll")
+	require(inner.get_v_scroll_bar().max_value <= inner.size.y + 1 and not bar.visible,
+		"The stacked sheet shows every row instead of scrolling in a box: %d of %d" % [inner.size.y, inner.get_v_scroll_bar().max_value])
+	var form_bar: VScrollBar = current_scene.get_node("LargeTextForm/FormScrollBar")
+	require(form_bar.visible, "The stacked page scrolls")
+	form_bar.grab_focus()
+	var top: float = form_bar.value
+	for step in [KEY_DOWN, KEY_PAGEDOWN]:
+		await tap(step)
+		require(form_bar.value > top and form_bar.has_focus(), "%s scrolls the stacked page and keeps focus on its bar" % OS.get_keycode_string(step))
+		top = form_bar.value
+	await capture("sheet-stacked-200")
+	root.get_node("DisplayLayout").set_text_size(100)
+	await settle()
+
+func tap(key: Key) -> void:
+	for pressed in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = key
+		event.physical_keycode = key
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		await process_frame
 	await settle()
 
 # In the stacked layout the forward button (Next, or Add to party on the
@@ -428,26 +514,15 @@ func run_checks() -> void:
 	await press("Next")
 	await capture("sheet")
 	check_stacked_buttons("AddParty")
-	var sheet: String = current_scene.get_node("Description").get_parsed_text()
+	var sheet_page: Control = current_scene.get_node("Sheet")
+	require(sheet_page.visible and not current_scene.get_node("Description").visible, "The sheet is the classic sheet, not the text")
+	var sheet: String = sheet_page.sheet_text()
 	for shown in ["Tordek", "Fighter/Thief", "THAC0", "Saving throws", "Breath weapon", "Thief skills", "Age"]:
 		require(sheet.contains(shown), "The sheet shows the original's " + shown + ":\n" + sheet)
 	require(not sheet.contains("Training"), "The original rules have no training:\n" + sheet)
 	var created_ac := armor_class(sheet)
 	require(not created_ac.is_empty(), "The sheet shows the Armor Class:\n" + sheet)
-	# A window made smaller lays the sheet's tables out again with the larger
-	# text, as a fresh sheet would, so no number breaks across lines.
-	var description: RichTextLabel = current_scene.get_node("Description")
-	for size in [Vector2i(1920, 1080), Vector2i(1600, 1000)]:
-		root.size = size
-		await settle()
-	var resized_height := description.get_content_height()
-	var source := description.text
-	description.text = ""
-	description.text = source
-	await settle()
-	require(resized_height == description.get_content_height(), "The resized sheet is laid out as a fresh one: %d, not %d" % [resized_height, description.get_content_height()])
-	# Stacked, the page scrolls: the sheet cuts no rows off in a box of its own.
-	require(description.size.y >= description.get_content_height() and not description.get_v_scroll_bar().visible, "The stacked sheet shows all its rows: %d of %d" % [description.size.y, description.get_content_height()])
+	await check_classic_sheet(sheet_page)
 	root.size = Vector2i(1120, 800)
 	await settle()
 	await press("AddParty")
