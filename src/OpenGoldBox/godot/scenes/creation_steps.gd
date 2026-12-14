@@ -1,23 +1,29 @@
 extends VBoxContainer
 
 # The creation steps beside every D&D creation page: the game and its rules,
-# then each step numbered on a line, the current one marked in gold. The
+# under the original rules the character's name, race and class as far as
+# they are chosen, then each step numbered on a line, the current one marked
+# in gold. The
 # native view supplies the steps as lines like "> 2. Class" for the current
 # step and "  1. Name" for the others.
 
 var _title := Label.new()
 var _rules := Label.new()
+var _name := Label.new()
+var _identity := Label.new()
 var _steps := VBoxContainer.new()
 
 
 func _ready() -> void:
     theme_type_variation = "VBoxContainerGap8"
-    for label in [_title, _rules]:
+    for label in [_title, _rules, _name, _identity]:
         label.auto_translate_mode = AUTO_TRANSLATE_MODE_DISABLED
         label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
         add_child(label)
     _title.theme_type_variation = "CreationStepsTitle"
     _rules.theme_type_variation = "CreationStepsRules"
+    _name.theme_type_variation = "CreationStep"
+    _identity.theme_type_variation = "CreationStepsRules"
     add_child(HSeparator.new())
     _steps.add_theme_constant_override("separation", 0)
     add_child(_steps)
@@ -39,9 +45,14 @@ func _shrink_to_frame() -> void:
         offset_bottom = bottom
 
 
-func show_steps(title: String, rules: String, steps: String) -> void:
+func show_steps(title: String, rules: String, steps: String, name := "",
+        identity := "") -> void:
     _title.text = title
     _rules.text = rules
+    _name.text = name
+    _name.visible = not name.is_empty()
+    _identity.text = identity
+    _identity.visible = not identity.is_empty()
     for child in _steps.get_children():
         _steps.remove_child(child)
         child.queue_free()

@@ -82,10 +82,15 @@ class CharacterCreationView : public godot::Control
     bool adjusting_assigned_{};
     opengold::Difficulty creation_difficulty_{};
     void adjust_attribute(std::int64_t index, bool raise);
+    void text_size_changed(std::int64_t percent);
     void show_attributes(const opengold::rules::CharacterSheet *sheet);
     // The game and rules line above the creation steps.
     [[nodiscard]] godot::String steps_title() const;
     [[nodiscard]] godot::String steps_rules() const;
+    [[nodiscard]] godot::String steps_name() const;
+    [[nodiscard]] godot::String steps_identity() const;
+    [[nodiscard]] bool original_dnd() const;
+    [[nodiscard]] godot::String chosen_label(opengold::rules::CreationField field) const;
     void refresh_art();
     void recommend_portrait();
     // The original portrait's head or body, `direction` places on.
