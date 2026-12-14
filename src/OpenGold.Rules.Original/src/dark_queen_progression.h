@@ -101,6 +101,8 @@ roll_native_drain(const NativeProgression &progression, const ClassLevels &level
                                                 {
                                                     return level > 0;
                                                 });
+    // The Hit Point bounds below never read the gender, so a non-binary
+    // character, saved as not female, loses no more and no less.
     const ModifiedCharacter remaining{
         static_cast<Race>(race), progression.female ? Gender::female : Gender::male,
         static_cast<Profession>(progression.profession), after, native_orders(progression)};
