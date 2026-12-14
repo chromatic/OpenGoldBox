@@ -65,9 +65,11 @@ constexpr std::array<Named<Race>, 13> races{{
     {Race::krynn_human, "krynn_human", "Human", "A human of Krynn."},
 }};
 
-constexpr std::array<Named<Gender>, 2> genders{{
+constexpr std::array<Named<Gender>, 3> genders{{
     {Gender::male, "male", "Male", "A female's Strength may be lower than a male's."},
     {Gender::female, "female", "Female", "A female's Strength may be lower than a male's."},
+    {Gender::nonbinary, "nonbinary", "Nonbinary",
+     "Uses the higher of the male and female Strength limits."},
 }};
 
 constexpr std::array<Named<Profession>, 16> professions{{
@@ -736,7 +738,7 @@ class OriginalCharacterRules final : public rules::CharacterRules
         }
         const auto &o = *from.original;
         const auto race = static_cast<Race>(o.race);
-        const auto gender = from.gender == "Female" ? Gender::female : Gender::male;
+        const auto gender = gender_from_label(from.gender);
         const auto limits = ability_limits(race, gender, game_);
         const auto earlier = game_of(from.identity);
         const bool from_pool = earlier == GoldBoxGame::pool_of_radiance &&
@@ -1549,7 +1551,7 @@ class OriginalCharacterRules final : public rules::CharacterRules
     {
         const auto &numbers = *sheet.original;
         return {static_cast<Race>(numbers.race),
-                draft.gender == "female" ? Gender::female : Gender::male,
+                gender_from_id(draft.gender),
                 static_cast<Profession>(numbers.profession),
                 numbers.class_levels,
                 {numbers.deity, numbers.robe_order, numbers.knight_order}};
@@ -1578,7 +1580,7 @@ class OriginalCharacterRules final : public rules::CharacterRules
         sheet.identity = identity();
         sheet.name = draft.name;
         sheet.race = std::string(named(races, race).label);
-        sheet.gender = draft.gender == "female" ? "Female" : "Male";
+        sheet.gender = std::string(named(genders, gender_from_id(draft.gender)).label);
         sheet.character_class = std::string(named(professions, profession).label);
         sheet.alignment =
             std::string(named(alignments, static_cast<Alignment>(from.alignment)).label);
@@ -1680,7 +1682,7 @@ class OriginalCharacterRules final : public rules::CharacterRules
         sheet.identity = identity();
         sheet.name = draft.name;
         sheet.race = std::string(named(races, race).label);
-        sheet.gender = draft.gender == "female" ? "Female" : "Male";
+        sheet.gender = std::string(named(genders, gender_from_id(draft.gender)).label);
         sheet.character_class = std::string(named(professions, profession).label);
         sheet.alignment = std::string(named(alignments, alignment).label);
         sheet.base = record_scores(record.abilities);

@@ -48,11 +48,23 @@ enum class Race : unsigned
     lowlander
 };
 
+// Each value is the gender byte OpenGoldBox writes into the original's
+// records for its scripts. The originals themselves know only male and female.
 enum class Gender : unsigned
 {
     male,
-    female
+    female,
+    nonbinary
 };
+
+// The gender a creation choice's id names ("male", "female" or "nonbinary"),
+// and the gender a character sheet shows ("Male", "Female" or "Nonbinary").
+// Any other text is male.
+[[nodiscard]] Gender gender_from_id(std::string_view id) noexcept;
+[[nodiscard]] Gender gender_from_label(std::string_view label) noexcept;
+
+// The possessive the original's texts print for a character: HIS, HER or THEIR.
+[[nodiscard]] std::string_view possessive_pronoun(Gender gender) noexcept;
 
 // The classes a character can hold levels in, in the original's order.
 enum class ClassSlot : unsigned
@@ -174,7 +186,8 @@ void recalculate_champions_numbers(rules::CharacterSheet::Original &numbers,
 [[nodiscard]] std::span<const Alignment> alignments_for(Profession profession);
 
 // The lowest and highest score a race may have. Strength, and the exceptional
-// Strength an 18 may carry, depend on gender.
+// Strength an 18 may carry, depend on gender: a non-binary character takes
+// the better of the male and female limits, each limit on its own.
 struct AbilityLimits
 {
     rules::AbilityArray<int> minimum, maximum;
