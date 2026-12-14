@@ -32,17 +32,6 @@ String delta(int value)
 }
 
 
-// Whether a single-class character's experience bonus depends on `ability`:
-// with every other score at 18, dropping it to 3 loses the bonus.
-bool earns_experience_bonus(original::Profession profession, Ability ability, GoldBoxGame game)
-{
-    constexpr int award = 1000;
-    rules::AbilityArray<int> scores{18, 18, 18, 18, 18, 18};
-    const int best = original::experience_share(profession, scores, award, game);
-    scores[ability] = 3;
-    return best > original::experience_share(profession, scores, award, game);
-}
-
 int spell_slot_total(const original::SpellSlots &slots)
 {
     return std::accumulate(slots.begin(), slots.end(), 0);
@@ -122,7 +111,7 @@ Array original_effect_rows(const CharacterSheet &sheet)
         default:
             break;
         }
-        if (earns_experience_bonus(profession, a, game))
+        if (experience_bonus_ability(profession, a, game))
         {
             const int award = 100;
             add(N_("Experience earned (%)"),

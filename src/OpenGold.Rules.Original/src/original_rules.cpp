@@ -2317,6 +2317,15 @@ int experience_share(Profession profession, const AbilityArray<int> &scores, int
     }
 }
 
+bool experience_bonus_ability(Profession profession, Ability ability, GoldBoxGame game)
+{
+    constexpr int award = 1000;
+    AbilityArray<int> scores{18, 18, 18, 18, 18, 18};
+    const int best = experience_share(profession, scores, award, game);
+    scores[ability] = 3;
+    return best > experience_share(profession, scores, award, game);
+}
+
 namespace
 {
 std::optional<int> champions_racial_level_limit(Race race, ClassSlot slot,

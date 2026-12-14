@@ -442,6 +442,16 @@ void add_original(CreationSheet &result, const rules::RulesModule &rules,
             row.columns = charisma_columns(score);
             break;
         }
+        // A single-class character's prime abilities also carry its
+        // experience bonus, as on the Attributes step.
+        if (original::experience_bonus_ability(profession, ability, game))
+        {
+            constexpr int award = 100;
+            const int bonus =
+                original::experience_share(profession, sheet.scores, award, game) - award;
+            row.columns.push_back(
+                fact(N_("Experience bonus"), signed_percent(bonus), effect_of(bonus)));
+        }
         result.abilities.push_back(std::move(row));
     }
     result.combat = {hit_points(sheet), fact(N_("THAC0"), number(original.thac0))};

@@ -541,6 +541,12 @@ struct ModifiedCharacter
 [[nodiscard]] int experience_share(Profession profession, const rules::AbilityArray<int> &scores,
                                    int award, GoldBoxGame game = GoldBoxGame::pool_of_radiance);
 
+// Whether a single-class character's experience bonus rests on `ability`,
+// one of its prime abilities: with every other score at 18, dropping it to 3
+// loses the bonus. A multi-class character's never does.
+[[nodiscard]] bool experience_bonus_ability(Profession profession, rules::Ability ability,
+                                            GoldBoxGame game);
+
 // The spells a character knows (chargen.pas, CreateCharacterMenu): a cleric
 // every cleric spell of a level it has slots for, and so a paladin from level
 // 9; a ranger from level 8 every druid spell of a level it has slots for, and
