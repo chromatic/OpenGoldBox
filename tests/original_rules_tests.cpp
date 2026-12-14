@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <initializer_list>
 #include <iostream>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -1107,6 +1108,128 @@ void creation_behind_the_rules_interface()
             rules->roll_in_place(forbidden, random);
         });
 }
+
+// A non-binary character takes, limit by limit, the better of the male and
+// female limits in every game: the lower minimum, the higher maximum.
+void nonbinary_takes_the_better_limits()
+{
+    using opengold::GoldBoxGame;
+    constexpr std::array<Race, 7> krynn_races{Race::silvanesti_elf, Race::qualinesti_elf,
+                                              Race::krynn_half_elf, Race::mountain_dwarf,
+                                              Race::hill_dwarf,     Race::kender,
+                                              Race::krynn_human};
+    for (const auto game : {GoldBoxGame::pool_of_radiance, GoldBoxGame::curse_of_the_azure_bonds,
+                            GoldBoxGame::secret_of_the_silver_blades,
+                            GoldBoxGame::gateway_to_the_savage_frontier,
+                            GoldBoxGame::pools_of_darkness,
+                            GoldBoxGame::treasures_of_the_savage_frontier,
+                            GoldBoxGame::unlimited_adventures, GoldBoxGame::champions_of_krynn,
+                            GoldBoxGame::death_knights_of_krynn, GoldBoxGame::dark_queen_of_krynn})
+    {
+        const auto game_name = " in game " + std::to_string(static_cast<unsigned>(game));
+        const std::span<const Race> races =
+            opengold::krynn_game(game) ? std::span<const Race>(krynn_races) : every_race;
+        bool above_female = false;
+        for (const auto race : races)
+        {
+            const auto male = ability_limits(race, Gender::male, game);
+            const auto female = ability_limits(race, Gender::female, game);
+            const auto nonbinary = ability_limits(race, Gender::nonbinary, game);
+            for (const auto ability : every_ability)
+            {
+                check(nonbinary.minimum[ability] ==
+                              std::min(male.minimum[ability], female.minimum[ability]) &&
+                          nonbinary.maximum[ability] ==
+                              std::max(male.maximum[ability], female.maximum[ability]),
+                      "A non-binary character has the better limit of each score" + game_name);
+            }
+            check(nonbinary.exceptional_strength_maximum ==
+                      std::max(male.exceptional_strength_maximum,
+                               female.exceptional_strength_maximum),
+                  "A non-binary character has the higher exceptional Strength limit" + game_name);
+            above_female = above_female ||
+                           nonbinary.maximum[Ability::strength] >
+                               female.maximum[Ability::strength] ||
+                           nonbinary.exceptional_strength_maximum >
+                               female.exceptional_strength_maximum;
+        }
+        check(above_female,
+              "Some race's non-binary Strength limit is above the female one" + game_name);
+    }
+    const auto base = ability_limits(Race::half_orc, Gender::nonbinary);
+    check(base.maximum[Ability::strength] == 18 && base.exceptional_strength_maximum == 99,
+          "Without a game, a non-binary half-orc may reach 18/99 as a male does");
+
+    RolledCharacter rolled;
+    rolled.strength_percentile = 90;
+    const auto percentile = [&](Gender gender)
+    {
+        return exceptional_strength(Race::half_orc, gender, Profession::fighter, rolled, 18);
+    };
+    check(percentile(Gender::female) == 75 && percentile(Gender::nonbinary) == 90,
+          "A non-binary half-orc fighter keeps an 18/90 a female's limit would cut to 18/75");
+}
+
+// Creation offers a third gender under the original D&D rules, whose
+// character shows as Nonbinary, but not in the Buck Rogers games.
+void nonbinary_creation()
+{
+    using opengold::GoldBoxGame;
+    using opengold::rules::CreationField;
+    for (const auto game : {GoldBoxGame::pool_of_radiance, GoldBoxGame::champions_of_krynn,
+                            GoldBoxGame::dark_queen_of_krynn, GoldBoxGame::unlimited_adventures})
+    {
+        const auto genders = character_rules(default_aging, game)->choices(CreationField::gender);
+        check(genders.size() == 3 && genders[2].id == "nonbinary" &&
+                  genders[2].label == "Nonbinary" &&
+                  genders[2].description ==
+                      "Uses the higher of the male and female Strength limits.",
+              "The original D&D rules offer a non-binary gender in game " +
+                  std::to_string(static_cast<unsigned>(game)));
+    }
+    for (const auto game : {GoldBoxGame::countdown_to_doomsday, GoldBoxGame::matrix_cubed})
+    {
+        const auto rules = character_rules(default_aging, game);
+        const auto genders = rules->choices(CreationField::gender);
+        check(genders.size() == 2 && std::ranges::none_of(genders,
+                                                          [](const auto &gender)
+                                                          {
+                                                              return gender.id == "nonbinary";
+                                                          }),
+              "The Buck Rogers games keep their two genders");
+        check(!rules->allows({}, CreationField::gender, "nonbinary"),
+              "The Buck Rogers games refuse a non-binary character");
+    }
+
+    const auto rules = character_rules();
+    auto fighter = draft("human", "fighter", "neutral");
+    check(rules->allows(fighter, CreationField::gender, "nonbinary"),
+          "The original rules accept a non-binary character");
+    fighter.gender = "nonbinary";
+    RandomState random{3};
+    rules->roll_in_place(fighter, random);
+    check(rules->evaluate(fighter, opengold::rules::NameRequirement::required).gender ==
+              "Nonbinary",
+          "A non-binary character's sheet shows Nonbinary");
+}
+
+// The gender byte OpenGoldBox writes into the original's records for its
+// scripts, and the possessive its texts print.
+void gender_in_the_original_records()
+{
+    check(static_cast<unsigned>(gender_from_id("male")) == 0 &&
+              static_cast<unsigned>(gender_from_id("female")) == 1 &&
+              static_cast<unsigned>(gender_from_id("nonbinary")) == 2,
+          "The records hold 0 for male, 1 for female and 2 for non-binary");
+    check(gender_from_label("Male") == Gender::male &&
+              gender_from_label("Female") == Gender::female &&
+              gender_from_label("Nonbinary") == Gender::nonbinary,
+          "A sheet's gender names its gender");
+    check(possessive_pronoun(Gender::male) == "HIS" &&
+              possessive_pronoun(Gender::female) == "HER" &&
+              possessive_pronoun(Gender::nonbinary) == "THEIR",
+          "The original's texts say THEIR for a non-binary character");
+}
 } // namespace
 
 // Combat's tables (docs/CAMPAIGN-GUIDE.md, plan step 4), from the original's.
@@ -1287,6 +1410,9 @@ int main()
         dexterity_bonuses();
         constitution_and_age();
         creation_behind_the_rules_interface();
+        nonbinary_takes_the_better_limits();
+        nonbinary_creation();
+        gender_in_the_original_records();
         curse_tables_and_creation();
         combat_tables();
         every_game_has_a_rule_set();

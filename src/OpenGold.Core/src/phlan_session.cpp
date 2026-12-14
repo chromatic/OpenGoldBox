@@ -905,7 +905,8 @@ EclHostReply RolfTourSession::character_reply(PartySlot slot) const
                 };
                 at(0x15) = static_cast<std::uint16_t>(
                     member.character.sheet().scores[rules::Ability::intelligence]);
-                at(0xD6) = member.character.creation_data().gender == "female" ? 1 : 0;
+                at(0xD6) = static_cast<std::uint16_t>(
+                    original::gender_from_id(member.character.creation_data().gender));
                 if (game() == GoldBoxGame::curse_of_the_azure_bonds &&
                     member.character.sheet().original)
                 {

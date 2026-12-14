@@ -977,8 +977,31 @@ std::span<const Alignment> alignments_for(Profession profession)
     }
 }
 
+namespace
+{
+// Limit by limit, the better of a male's and a female's: the lower minimum
+// and the higher maximum.
+AbilityLimits better_limits(const AbilityLimits &male, const AbilityLimits &female)
+{
+    AbilityLimits better;
+    for (const auto ability : original_ability_order)
+    {
+        better.minimum[ability] = std::min(male.minimum[ability], female.minimum[ability]);
+        better.maximum[ability] = std::max(male.maximum[ability], female.maximum[ability]);
+    }
+    better.exceptional_strength_maximum =
+        std::max(male.exceptional_strength_maximum, female.exceptional_strength_maximum);
+    return better;
+}
+} // namespace
+
 AbilityLimits ability_limits(Race race, Gender gender)
 {
+    if (gender == Gender::nonbinary)
+    {
+        return better_limits(ability_limits(race, Gender::male),
+                             ability_limits(race, Gender::female));
+    }
     if (champions_race(race))
     {
         return champions_ability_limits(race, gender);
@@ -1059,6 +1082,11 @@ AbilityArray<int> realms_class_minimums(Profession profession, GoldBoxGame game)
 
 AbilityLimits ability_limits(Race race, Gender gender, GoldBoxGame game)
 {
+    if (gender == Gender::nonbinary)
+    {
+        return better_limits(ability_limits(race, Gender::male, game),
+                             ability_limits(race, Gender::female, game));
+    }
     return rule_set(game).ability_limits(race, gender, game);
 }
 
@@ -1097,6 +1125,38 @@ std::optional<Aging> aging_named(std::string_view name) noexcept
         return std::nullopt;
     }
     return static_cast<Aging>(found - aging_names.begin());
+}
+
+Gender gender_from_id(std::string_view id) noexcept
+{
+    if (id == "female")
+    {
+        return Gender::female;
+    }
+    return id == "nonbinary" ? Gender::nonbinary : Gender::male;
+}
+
+Gender gender_from_label(std::string_view label) noexcept
+{
+    if (label == "Female")
+    {
+        return Gender::female;
+    }
+    return label == "Nonbinary" ? Gender::nonbinary : Gender::male;
+}
+
+std::string_view possessive_pronoun(Gender gender) noexcept
+{
+    switch (gender)
+    {
+    case Gender::female:
+        return "HER";
+    case Gender::nonbinary:
+        return "THEIR";
+    case Gender::male:
+        break;
+    }
+    return "HIS";
 }
 
 AbilityArray<int> age_changes(Aging aging, Race race, int age)
