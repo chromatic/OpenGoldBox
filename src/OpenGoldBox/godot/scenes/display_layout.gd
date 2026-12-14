@@ -7,6 +7,7 @@ const MIN_TEXT := 16.0
 var percent := 100
 var authored: Theme = preload("res://themes/opengold.tres")
 var active: Theme
+var _distance_field_font := _make_distance_field_font()
 
 
 func _ready() -> void:
@@ -17,6 +18,12 @@ func _ready() -> void:
     get_tree().root.size_changed.connect(update_aspect, CONNECT_DEFERRED)
     update_aspect()
     _apply()
+
+
+static func _make_distance_field_font() -> FontFile:
+    var font := ThemeDB.fallback_font.duplicate() as FontFile
+    font.multichannel_signed_distance_field = true
+    return font
 
 
 func update_aspect() -> void:
@@ -42,6 +49,7 @@ func set_text_size(value: int) -> bool:
 func _apply() -> void:
     var ratios := Vector2(get_tree().root.size) / REFERENCE
     var scale_factor := maxf(1120.0 / REFERENCE.x, minf(ratios.x, ratios.y))
+    _use_distance_field_font(minf(ratios.x, ratios.y) < 1.0)
     active.default_font_size = _size(18, scale_factor)
     for type in authored.get_font_size_type_list():
         for key in authored.get_font_size_list(type):
@@ -50,6 +58,18 @@ func _apply() -> void:
         if key.ends_with("_font_size") or key == "tour_solar_name_size":
             active.set_constant(key, "OpenGoldMetrics",
                 _size(authored.get_constant(key, "OpenGoldMetrics"), scale_factor))
+
+
+# A canvas scaled below 1 draws each letter snapped to the screen's pixels but
+# places it at the unscaled size, so rounding opens gaps inside words (#839).
+# Distance-field letters scale smoothly. The default rendering is sharper at
+# scale 1 and above, so the theme swaps between the default font and a
+# distance-field copy of it, and neither font's glyph cache is ever cleared.
+# Bold text keeps the default font: emboldened distance fields show holes.
+func _use_distance_field_font(enabled: bool) -> void:
+    var font: Font = _distance_field_font if enabled else authored.default_font
+    if active.default_font != font:
+        active.default_font = font
 
 
 # A theme size is in pixels at the reference window. In a larger window the
