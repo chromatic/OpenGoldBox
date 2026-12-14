@@ -9,6 +9,7 @@
 #include <godot_cpp/classes/texture_rect.hpp>
 #include "character_creation_view.h"
 #include "character_sheet_text.h"
+#include "creation_sheet.h"
 #include "character_text.h"
 #include "modify_character_dialog.h"
 #include "opengold/srd5.h"
@@ -525,6 +526,12 @@ void CharacterCreationView::refresh()
     auto &attributes = required_node<Control>(*this, "Attributes");
     if (!point_page && attributes.is_visible())
         attributes.call("leave");
+    // The D&D games' sheet is a classic character sheet; Buck Rogers keeps
+    // its text sheet.
+    const bool classic_sheet = step == CreationStep::sheet && !buck_rogers();
+    auto &sheet_page = required_node<Control>(*this, "Sheet");
+    if (!classic_sheet && sheet_page.is_visible())
+        sheet_page.call("leave");
     const auto &d = creator_->draft();
     const auto &a = creator_->appearance();
     const auto show = [&](const String &node, bool visible)
@@ -544,7 +551,7 @@ void CharacterCreationView::refresh()
     }
     show("GenderLabel", step == CreationStep::race);
     show("Gender", step == CreationStep::race);
-    show("Description", choosing || step == CreationStep::sheet);
+    show("Description", choosing || (step == CreationStep::sheet && !classic_sheet));
     // The SRD's modifiers and ability saves; the original's sheet shows its own.
     show("Modifiers", step == CreationStep::sheet && !in_place);
     show("SavingThrows", step == CreationStep::sheet && !in_place);
@@ -1024,9 +1031,17 @@ void CharacterCreationView::refresh()
     if (step == CreationStep::sheet)
     {
         instructions = N_("Review your character before adding it to the party.");
-        required_node<RichTextLabel>(*this, "Description")
-            .call("render", presentation::sheet_text(application_settings(*this),
-                                                      campaign_->rule_module(), *completed_));
+        if (classic_sheet)
+        {
+            sheet_page.call("present", presentation::creation_sheet_data(campaign_->rule_module(),
+                                                                         *completed_));
+        }
+        else
+        {
+            required_node<RichTextLabel>(*this, "Description")
+                .call("render", presentation::sheet_text(application_settings(*this),
+                                                          campaign_->rule_module(), *completed_));
+        }
     }
     required_node<Label>(*this, "Instructions").set_text(i18n::text(instructions));
     // The party waits while a new body is made.

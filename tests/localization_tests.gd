@@ -169,9 +169,9 @@ func run_checks() -> void:
 	await press("Next")
 	await press("Next")
 	await press("Next")
-	var sheet: String = current_scene.get_node("Description").text
-	require(sheet.contains("Mira {level} [lb]b]"), "Name braces or BBCode were interpreted")
-	require(sheet.contains("Nivel 1") and sheet.contains("Dados de Golpe") and sheet.contains("Salvación"), "Character sheet not translated")
+	var sheet: String = current_scene.get_node("Sheet").sheet_text()
+	require(sheet.contains("Mira {level} [b]"), "Name braces or BBCode were interpreted")
+	require(sheet.contains("Nivel 1") and sheet.contains("Dados de golpe") and sheet.contains("Salvación"), "Character sheet not translated")
 	require(sheet.contains("Entrenamiento") and sheet.contains("Acrobacias"), "Sheet training not translated")
 	await capture("spanish-sheet")
 	await press("Modifiers")

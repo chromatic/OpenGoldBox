@@ -62,11 +62,12 @@ struct Skill
 struct CreationSheet
 {
     std::string name;
-    // Race, class, level, alignment, age or background, and gender.
+    // Race, class, level, alignment, age or background, gender and, under
+    // the SRD, the classes the character aims for.
     std::vector<Fact> identity;
     // Experience and money, at the header's right.
     std::vector<Fact> standing;
-    // Lines under the header: Krynn's moons and orders, future class goals.
+    // Lines under the header: Krynn's moons, orders and deity.
     std::vector<Message> remarks;
     std::vector<AbilityRow> abilities;
     std::vector<Message> ability_notes;

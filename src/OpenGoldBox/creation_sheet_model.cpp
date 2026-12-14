@@ -541,10 +541,7 @@ void add_srd(CreationSheet &result, const rules::RulesModule &rules,
     }
     if (!goals.empty())
     {
-        auto remark = joined(goals, ", ");
-        remark.source = "{label}: " + remark.source;
-        remark.arguments.push_back({"label", N_("Future class goals"), true});
-        result.remarks.push_back(std::move(remark));
+        result.identity.push_back({text(N_("Future class goals")), joined(goals, ", "), {}, {}});
     }
     for (std::size_t at = 0; at < rules::all_abilities.size(); ++at)
     {
@@ -590,7 +587,7 @@ void add_srd(CreationSheet &result, const rules::RulesModule &rules,
     constexpr int passive_base = 10;
     result.centre.push_back(
         {{},
-         {fact(N_("Hit Point Dice"), literal(dice)),
+         {fact(N_("Hit Dice"), literal(dice)),
           fact(N_("Passive Perception"), number(passive_base + perception))}});
     // The species' and class's features and choices, feats, cantrips and spells.
     Group features{text(N_("Features and choices")), {}};

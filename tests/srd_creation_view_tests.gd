@@ -222,6 +222,67 @@ func choose_first_eligible() -> void:
 			return
 	require(false, "No eligible choice")
 
+# Every choice still open on the Training and spell pages, then on to the
+# Character sheet.
+func to_sheet() -> void:
+	for attempt in 10:
+		if node("PageTitle").text == "Character sheet":
+			return
+		for path in ["Training/Rows", "SpellChoices/Rows"]:
+			for entry in node(path).find_children("*", "CheckBox", true, false):
+				if node("Next").disabled and entry.is_visible_in_tree() and not entry.disabled and not entry.button_pressed:
+					entry.set_pressed(true)
+					await settle()
+		await press("Next")
+	require(false, "The Character sheet did not follow: " + node("PageTitle").text)
+
+# The classic SRD sheet: each ability's score, modifier and saving throw,
+# proficiency marked; the large boxes; every skill with its modifier; Hit
+# Dice and Passive Perception. At 1120 x 800 and 200% text it stacks, fits
+# the width and the page scrolls by keyboard.
+func check_classic_sheet() -> void:
+	var page: Control = node("Sheet")
+	require(page.visible and not (node("Description") as Control).visible, "The sheet is the classic sheet")
+	var sheet: String = page.sheet_text()
+	var lines := sheet.split("\n")
+	for ability in ["Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma"]:
+		var at := -1
+		for i in lines.size():
+			if lines[i].begins_with(ability + " "):
+				at = i
+		require(at >= 0 and lines[at + 1].begins_with("Modifier ") and lines[at + 2].begins_with("Saving throw "),
+			ability + "'s row shows its modifier and saving throw:\n" + sheet)
+	require(RegEx.create_from_string("Saving throw [+-]\\d+ \\*").search(sheet) != null and sheet.contains("* Proficient saving throw"),
+		"Proficient saving throws are marked:\n" + sheet)
+	for field in ["Race Human", "Class ", "Level 1", "Background ", "Armor Class ", "Hit points ", "Initiative ",
+			"Speed 30 ft", "Proficiency bonus +2", "Hit Dice 1d", "Passive Perception ", "Skills", "Inventory"]:
+		require(sheet.contains(field), "The SRD sheet shows " + field + ":\n" + sheet)
+	for skill in ["Acrobatics", "Animal Handling", "Arcana", "Athletics", "Deception", "History", "Insight",
+			"Intimidation", "Investigation", "Medicine", "Nature", "Perception", "Performance", "Persuasion",
+			"Religion", "Sleight of Hand", "Stealth", "Survival"]:
+		require(RegEx.create_from_string("(?m)^" + skill + " [+-]?\\d+").search(sheet) != null, "The sheet lists " + skill + ":\n" + sheet)
+	require(RegEx.create_from_string("(?m)^\\w[\\w ]* [+-]?\\d+ (Proficient|Expertise)").search(sheet) != null,
+		"A proficient skill is marked:\n" + sheet)
+	root.size = Vector2i(1120, 800)
+	root.get_node("DisplayLayout").set_text_size(200)
+	await settle()
+	await settle()
+	var area: Rect2 = page.get_global_rect()
+	for label: Label in page.find_children("*", "Label", true, false):
+		if label.is_visible_in_tree():
+			require(label.get_global_rect().end.x <= area.end.x + 1, "A label runs past the stacked sheet: " + label.text)
+	var inner: ScrollContainer = page.get_node("%Scroll")
+	require(inner.get_v_scroll_bar().max_value <= inner.size.y + 1, "The stacked sheet shows every row")
+	var form_bar: VScrollBar = node("LargeTextForm/FormScrollBar")
+	require(form_bar.visible, "The stacked page scrolls")
+	form_bar.grab_focus()
+	var top: float = form_bar.value
+	await key(KEY_DOWN)
+	require(form_bar.value > top and form_bar.has_focus(), "The stacked page scrolls by keyboard and keeps focus on its bar")
+	root.get_node("DisplayLayout").set_text_size(100)
+	root.size = Vector2i(1920, 1080)
+	await settle()
+
 func run_checks() -> void:
 	change_scene_to_file("res://scenes/character_creation.tscn")
 	await settle()
@@ -252,5 +313,7 @@ func run_checks() -> void:
 	await press("Next")
 	require((node("Training") as Control).is_visible_in_tree(), "Training did not follow Class")
 	await require_readable_choices_at_every_size("Training", "Training")
+	await to_sheet()
+	await check_classic_sheet()
 	print("SRD creation view passed")
 	quit(0)

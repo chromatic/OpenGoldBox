@@ -345,7 +345,7 @@ func run_checks() -> void:
 	await press("Next")
 	await press("Next")
 	await press("Next")
-	var sheet: String = current_scene.get_node("Description").get_parsed_text()
+	var sheet: String = current_scene.get_node("Sheet").sheet_text()
 	require(sheet.contains("Supported training choices complete") and sheet.contains("Perception +") and sheet.contains("Rogue Expertise") and sheet.contains("Soldier background") and sheet.contains("Athletics +") and sheet.contains("Intimidation +"), "Sheet lacks bonuses or sources")
 	await press("AddParty")
 	require(current_scene.get_node("PartyPanel/Sheet").get_parsed_text().contains("Supported training choices complete"), "Adding to party lost training")
