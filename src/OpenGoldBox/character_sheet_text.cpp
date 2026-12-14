@@ -2,6 +2,7 @@
 #include "class_text.h"
 #include "godot_text.h"
 #include "character_sheet_text.h"
+#include "krynn_sheet_names.h"
 #include "inventory_label.h"
 #include "character_text.h"
 #include "hp_presentation.h"
@@ -86,19 +87,6 @@ std::string original_identity_and_attributes(const Character &character, const P
     }
     if (original::game_of(s.identity) == GoldBoxGame::dark_queen_of_krynn)
     {
-        // Stored Native identities, including imported and replayed petitions.
-        // These are display names, never orders inferred from alignment.
-        static constexpr std::array knight_orders{"", N_("Crown"), N_("Sword"), N_("Rose")};
-        static constexpr std::array robe_orders{"", N_("White"), N_("Red"), N_("Black")};
-        // The same numbered deities offered by Original's creation choices.
-        static constexpr std::array deities{"",
-                                            N_("Paladine"),
-                                            N_("Majere"),
-                                            N_("Kiri-Jolith"),
-                                            N_("Mishakal"),
-                                            N_("Sirrion"),
-                                            N_("Reorx"),
-                                            N_("Shinare")};
         bool shown = false;
         const auto row = [&](const char *label, int value, const auto &names)
         {
@@ -111,9 +99,9 @@ std::string original_identity_and_attributes(const Character &character, const P
                 shown = true;
             }
         };
-        row(N_("Knight order"), original.knight_order, knight_orders);
-        row(N_("Robe order"), original.robe_order, robe_orders);
-        row(N_("Deity"), original.deity, deities);
+        row(N_("Knight order"), original.knight_order, presentation::knight_orders);
+        row(N_("Robe order"), original.robe_order, presentation::robe_orders);
+        row(N_("Deity"), original.deity, presentation::deities);
         if (shown)
         {
             text += '\n';
@@ -548,11 +536,10 @@ namespace presentation
 {
 std::string krynn_moons_text(const std::array<int, 3> &phases)
 {
-    static constexpr std::array names{N_("New moon"), N_("Waxing moon"), N_("Full moon"), N_("Waning moon")};
     return i18n::formatted(N_("Solinari: {white}   Lunitari: {red}   Nuitari: {black}"),
-                           {{"white", i18n::text(names.at(phases[0]))},
-                            {"red", i18n::text(names.at(phases[1]))},
-                            {"black", i18n::text(names.at(phases[2]))}});
+                           {{"white", i18n::text(krynn_moon_names.at(phases[0]))},
+                            {"red", i18n::text(krynn_moon_names.at(phases[1]))},
+                            {"black", i18n::text(krynn_moon_names.at(phases[2]))}});
 }
 
 String sheet_text(const settings::Settings &settings, const rules::RulesModule &rules,
