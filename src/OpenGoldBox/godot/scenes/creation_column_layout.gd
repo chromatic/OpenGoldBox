@@ -23,8 +23,8 @@ func apply_layout() -> void:
     # tall as the page allows, so narrower in a short window. Elsewhere the
     # text starts at the page's left margin, like the race list.
     var description: Control = view.get_node("Description")
-    if view.get_node("RaceSelection").visible:
-        var portrait: Control = view.get_node("RacePortraitBounds")
+    var portrait: Control = view.get_node("RacePortraitBounds")
+    if view.get_node("RaceSelection").visible and portrait.visible:
         description.offset_left = portrait.position.x + minf(portrait.size.x, portrait.size.y) + 16
     else:
         description.offset_left = choices.offset_left
@@ -57,7 +57,8 @@ func apply_layout() -> void:
             modify.size = roll.size
             modify.position = Vector2(roll.position.x, roll.position.y + roll.size.y + 10)
     var identity: Label = view.get_node("PortraitIdentity")
-    if identity.visible:
+    if (view.get_node("PortraitPreview") as Control).visible and (identity.visible
+            or (view.get_node("OriginalParts") as Control).visible):
         _place_portrait_rows(view, identity)
 
 
@@ -97,9 +98,12 @@ func _place_portrait_rows(view: Control, identity: Label) -> void:
         list.position = Vector2(x, y)
         list.size.x = list_width
         x += list_width + gap
-    identity.position.y = next_line
-    identity.size.y = _text_height(identity)
-    var below_identity := identity.position.y + identity.size.y + 12
+    # The original D&D games name the character in the step list instead.
+    var below_identity := next_line
+    if identity.visible:
+        identity.position.y = next_line
+        identity.size.y = _text_height(identity)
+        below_identity = identity.position.y + identity.size.y + 12
     (view.get_node("PortraitScroll") as Control).offset_top = below_identity
     (view.get_node("OriginalParts") as Control).position.y = below_identity
 
