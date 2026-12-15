@@ -90,7 +90,11 @@ func run_checks() -> void:
                 var control: Control = current_scene.get_node(shown[i])
                 require(control.is_visible_in_tree(), "Shown for this Fighter: " + shown[i])
                 require(control.get_global_rect().end.x <= edge, shown[i] + " stays within the battlefield's width at " + str(size.x))
-                current_scene.get_node("CommandScroll").ensure_control_visible(control)
+                # The command rows scroll; the pane moves them only on its next layout.
+                var commands: ScrollContainer = current_scene.get_node("CommandScroll")
+                commands.ensure_control_visible(control)
+                await settle()
+                require(commands.get_global_rect().grow(1).encloses(control.get_global_rect()), shown[i] + " scrolls fully into its command pane")
                 require(control.get_global_rect().end.y <= log_top, "Log does not overlap " + shown[i])
                 for other in shown.slice(i + 1):
                     require(not control.get_global_rect().intersects(current_scene.get_node(other).get_global_rect()), shown[i] + " does not overlap " + other)

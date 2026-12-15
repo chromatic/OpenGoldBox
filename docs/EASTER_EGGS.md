@@ -6,7 +6,6 @@ The best places to look are the stocks in Cerberus, the Three Rivers Festhall
 in Yartar and the walls of a Venusian base. In *Pool of Radiance* you also
 need luck. A potted flower can turn up in the middle of a fight.
 
-These findings come from the [local DOS source reconstructions and game files](CAMPAIGN-GUIDE.md#docs-games-where-the-developers-copies-live).
 The executable code determines how events run. The shipped ECL scripts, GEO
 maps and artwork supply the individual encounters, locations and pictures.
 Online reports provided leads. Where they disagree with the game, the DOS
