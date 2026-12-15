@@ -70,12 +70,29 @@ func require_placed_in_page(bounds: String) -> void:
 		"The stacked page places " + bounds + " inside its panel: " + str(control.get_rect()) + " in " + str(canvas_page()))
 
 # At 1120 wide the page stacks its rows. Its panel encloses the title and
-# instruction, and the race's portrait has a row of its own inside it.
+# instruction. The original D&D games show no portrait beside the races.
 func check_stacked_panel() -> void:
 	for text in ["PageTitle", "Instructions"]:
 		require(canvas_page().encloses(current_scene.get_node(text).get_rect()),
 			"The stacked page's panel encloses its " + text)
-	require_placed_in_page("RacePortraitBounds")
+	require(not current_scene.get_node("RacePortraitBounds").visible, "No race portrait under the original rules")
+
+# The character's name, race and class as far as they are chosen: in the step
+# list, and, stacked, where the step list falls below the page, also at the
+# top of the page above the step's title.
+func check_identity(name: String, identity: String) -> void:
+	var list = current_scene.get_node("StepList")
+	require(list._name.text == name and list._identity.text == identity,
+		"The step list names the character: %s / %s" % [list._name.text, list._identity.text])
+	var heading: Label = current_scene.get_node("CharacterName")
+	var line: Label = current_scene.get_node("CharacterIdentity")
+	var stacked: bool = current_scene.get_node("LargeTextForm").handles_layout()
+	require(heading.visible == stacked and line.visible == stacked and heading.text == name and line.text == identity,
+		"Stacked, the page is headed by the character: %s %s / %s" % [stacked, heading.text, line.text])
+	if stacked:
+		var title: Control = current_scene.get_node("PageTitle")
+		require(heading.get_global_rect().end.y <= title.get_global_rect().position.y + 1,
+			"The character's name comes before the step's title")
 
 # At 1120 wide the title stays as much bigger than the instruction as at
 # 1920 x 1080 (25 and 16 px), and the instruction is not under 16 px.
@@ -414,6 +431,13 @@ func run_checks() -> void:
 	name.text_changed.emit(name.text)
 	await settle()
 	await choose("Dwarf")
+	check_identity("Tordek", "Dwarf")
+	root.size = Vector2i(1920, 1080)
+	await settle()
+	require(not current_scene.get_node("RacePortraitBounds").visible, "No race portrait at 1920 either")
+	check_identity("Tordek", "Dwarf")
+	root.size = Vector2i(1120, 800)
+	await settle()
 	await press("Next")
 	require(page_title() == "Class", "The class follows the race")
 	await capture("class")
@@ -423,6 +447,7 @@ func run_checks() -> void:
 	require(page_title() == "Alignment", "The alignment follows the class")
 	require(choices.is_item_disabled(item("Lawful Good")) and choices.is_item_disabled(item("Chaotic Good")), "A thief is never lawful or chaotic good")
 	await choose("Chaotic Neutral")
+	check_identity("Tordek", "Dwarf Fighter/Thief")
 	await press("Next")
 	require(page_title() == "Attributes", "The roll follows the alignment")
 	var next: Button = current_scene.get_node("Next")
@@ -502,10 +527,12 @@ func run_checks() -> void:
 	var original_parts: bool = parts.visible
 	var instruction := "Choose a head and a body for your portrait." if original_parts else "Choose a portrait. Change a filter to see others."
 	require(instructions.visible and instructions.text == instruction, "The portrait has an instruction: " + instructions.text)
-	var identity: Control = current_scene.get_node("PortraitIdentity")
+	# The step list names the character, so the page has no identity line.
+	require(not current_scene.get_node("PortraitIdentity").visible, "No identity line on the original's portrait page")
+	check_identity("Tordek", "Dwarf Fighter/Thief")
 	var below: float = instructions.position.y + instructions.get_minimum_size().y
 	var portrait_choices: Control = parts if original_parts else current_scene.get_node("PortraitScroll")
-	require(identity.position.y >= below and portrait_choices.position.y >= identity.position.y + identity.size.y, "The identity and the choices follow the instruction")
+	require(portrait_choices.position.y >= below, "The choices follow the instruction")
 	var panel: Rect2 = (current_scene.get_node("PageBounds") as Control).get_rect()
 	var next_rect: Rect2 = (current_scene.get_node("Next") as Control).get_rect()
 	require(next_rect.end.x <= panel.end.x + 1, "Show character sheet stays within the panel: %s past %s" % [next_rect.end.x, panel.end.x])
