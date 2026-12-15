@@ -67,7 +67,7 @@ func reach_party() -> void:
 
 func name_of(text: String) -> String:
 	for name in IMPORT_ROWS:
-		if text.contains(name + "\nLevel "): return name
+		if text.contains(name + "\nLevel ") or text.begins_with(name + "\n"): return name
 	require(false, "An actual imported winner heads its sheet: " + text)
 	return ""
 
@@ -125,7 +125,9 @@ func inspect_loaded(sheets: Dictionary) -> void:
 			await settle()
 			var sheet: Window = current_scene.get_node("TownSheet")
 			require(sheet.visible, "The ordinary exploration member sheet opens")
-			inspect_sheet(sheet.get_node("Text").get_parsed_text(), sheets)
+			# A D&D member's is the character sheet of issue 862; its name heads it.
+			var page: Control = sheet.get_node("Sheet")
+			inspect_sheet(page.sheet_text() if page.visible else sheet.get_node("Text").get_parsed_text(), sheets)
 			await press(sheet.get_node("Close"))
 	else:
 		var roster: ItemList = current_scene.get_node("PartyPanel/Roster")

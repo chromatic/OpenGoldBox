@@ -8,6 +8,8 @@
 #include "game_lifecycle.h"
 #include <godot_cpp/classes/texture_rect.hpp>
 #include "character_creation_view.h"
+#include "character_sheet_data.h"
+#include "character_sheet_model.h"
 #include "character_sheet_text.h"
 #include "creation_race_page.h"
 #include "creation_sheet.h"
@@ -565,10 +567,16 @@ void CharacterCreationView::refresh()
         attributes.call("leave");
     // The D&D games' sheet is a classic character sheet; Buck Rogers keeps
     // its text sheet.
-    const bool classic_sheet = step == CreationStep::sheet && !buck_rogers();
+    // The original D&D games' is the character sheet the party's members have.
+    const bool shows_sheet = step == CreationStep::sheet && !buck_rogers();
+    const bool original_sheet = shows_sheet && original_dnd();
+    const bool classic_sheet = shows_sheet && !original_sheet;
     auto &sheet_page = required_node<Control>(*this, "Sheet");
     if (!classic_sheet && sheet_page.is_visible())
         sheet_page.call("leave");
+    auto &original_sheet_page = required_node<Control>(*this, "OriginalSheet");
+    if (!original_sheet && original_sheet_page.is_visible())
+        original_sheet_page.call("leave");
     const auto &d = creator_->draft();
     const auto &a = creator_->appearance();
     const auto show = [&](const String &node, bool visible)
@@ -592,7 +600,7 @@ void CharacterCreationView::refresh()
     }
     show("GenderLabel", step == CreationStep::race);
     show("Gender", step == CreationStep::race);
-    show("Description", choosing || (step == CreationStep::sheet && !classic_sheet));
+    show("Description", choosing || (step == CreationStep::sheet && !shows_sheet));
     // The SRD's modifiers and ability saves; the original's sheet shows its own.
     show("Modifiers", step == CreationStep::sheet && !in_place);
     show("SavingThrows", step == CreationStep::sheet && !in_place);
@@ -683,7 +691,8 @@ void CharacterCreationView::refresh()
     {
         required_node<Button>(*this, n).set_disabled(added_to_party_);
     }
-    show("PortraitPreview", portrait || step == CreationStep::sheet);
+    // The original rules' sheet shows the portrait itself.
+    show("PortraitPreview", portrait || (step == CreationStep::sheet && !original_sheet));
     if (!portrait)
     {
         show("PortraitZoom", false);
@@ -1079,7 +1088,17 @@ void CharacterCreationView::refresh()
     if (step == CreationStep::sheet)
     {
         instructions = N_("Review your character before adding it to the party.");
-        if (classic_sheet)
+        if (original_sheet)
+        {
+            refresh_art();
+            original_sheet_page.call(
+                "present",
+                presentation::character_sheet_data(
+                    presentation::character_sheet::character_sheet(campaign_->rule_module(),
+                                                                   *completed_),
+                    images_[0], images_[1]));
+        }
+        else if (classic_sheet)
         {
             sheet_page.call("present", presentation::creation_sheet_data(campaign_->rule_module(),
                                                                          *completed_));
