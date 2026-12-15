@@ -383,6 +383,10 @@ void CharacterCreationView::layout()
         }
 
         required_node<Node>(*this, "ColumnLayout").call("apply_layout");
+        if (explains_classes())
+        {
+            required_node<Node>(*this, "ClassLayout").call("apply_layout");
+        }
     }
 
     required_node<Node>(*this, "ModifiersModal/WindowLayout").call("fit", Vector2i(get_size()));
@@ -566,6 +570,10 @@ void CharacterCreationView::refresh()
     {
         show(n, choosing);
     }
+    if (!explains_classes())
+    {
+        required_node<Node>(*this, "ClassLayout").call("leave");
+    }
     show("GenderLabel", step == CreationStep::race);
     show("Gender", step == CreationStep::race);
     show("Description", choosing || (step == CreationStep::sheet && !classic_sheet));
@@ -742,7 +750,7 @@ void CharacterCreationView::refresh()
     if (choosing)
     {
         const auto field = choice_field(step);
-        const auto choices = creator_->rules().choices(field);
+        const auto choices = listed_choices(field);
         auto *list = &required_node<ItemList>(*this, "Choices");
         list->clear();
         required_node<RichTextLabel>(*this, "Description").set_text("");
@@ -773,28 +781,13 @@ void CharacterCreationView::refresh()
                     .set_text(i18n::text(choices[i].description));
             }
         }
-        if (step == CreationStep::character_class && !in_place)
+        if (explains_classes())
         {
-            auto &description = required_node<RichTextLabel>(*this, "Description");
-            description.append_text(
-                (description.get_text().is_empty() ? String() : String("\n\n")) +
-                i18n::text(
-                    "To start in a class, your scores must reach its minimums. Classes in gray do not qualify; go Back to change your scores or bonuses.") +
-                "\n\n" +
-                i18n::text(
-                    "Multiclassing: you start in one class. Each time you gain a level, you may take it in a new class instead, if you have 13 or more in that class's primary ability and in those of every class you already have. Your total level sets your experience needs and Proficiency Bonus. A new class brings its level-1 features and some of its training, but not its saving throws."));
-        }
-        if (step == CreationStep::character_class && in_place && !buck_rogers())
-        {
-            auto &description = required_node<RichTextLabel>(*this, "Description");
-            description.append_text(
-                (description.get_text().is_empty() ? String() : String("\n\n")) +
-                i18n::text(
-                    "Multi-class: a non-human may start in two or three classes at once, such as Fighter/Thief, using the abilities of each. Every experience award is split evenly among the classes, so each rises more slowly than a single class would; Hit Points are averaged over the classes. Your race limits the level each class can reach. The combinations your race allows are in the list."));
+            show_class_step();
         }
         instructions =
             step == CreationStep::character_class && in_place
-                ? N_("Choose a class. Classes in gray are not open to your race.")
+                ? N_("Choose a class. The list shows the classes open to your race.")
             : step == CreationStep::alignment && in_place
                 ? N_("Choose an alignment. Alignments in gray are not open to your class.")
             : step == CreationStep::character_class
@@ -1473,7 +1466,7 @@ void CharacterCreationView::choice_selected(std::int64_t index)
         [&]
         {
             const auto f = choice_field(creator_->step());
-            creator_->select(f, creator_->rules().choices(f).at(index).id);
+            creator_->select(f, listed_choices(f).at(index).id);
             if (f == CreationField::race || f == CreationField::character_class)
             {
                 recommend_portrait();
@@ -2106,7 +2099,7 @@ void CharacterCreationView::check_run()
     };
     const auto choose = [&](CreationField field, const char *id)
     {
-        const auto choices = creator_->rules().choices(field);
+        const auto choices = listed_choices(field);
         if (field == CreationField::gender)
         {
             auto *gender = &required_node<OptionButton>(*this, "Gender");

@@ -1,4 +1,5 @@
 #include "opengold/original.h"
+#include "opengold/original_class_facts.h"
 #include "camp_magic.h"
 #include "opengold/buck_rogers_characters.h"
 #include "opengold/buck_rogers_creation.h"
@@ -1817,6 +1818,16 @@ class OriginalCharacterRules final : public rules::CharacterRules
     std::optional<StartingStock> start_;
 };
 } // namespace
+
+std::optional<Race> creation_race(std::string_view id)
+{
+    return find_id(races, id);
+}
+
+std::optional<Profession> creation_profession(std::string_view id)
+{
+    return find_id(professions, id);
+}
 
 std::unique_ptr<rules::CharacterRules> character_rules(Aging aging, GoldBoxGame game)
 {

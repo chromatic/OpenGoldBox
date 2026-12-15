@@ -1,0 +1,137 @@
+#pragma once
+
+#include "opengold/character_rules.h"
+#include "opengold/original_rules.h"
+#include <array>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
+
+// The numbers behind a class under the original rules, as the engine's own
+// tables and rolls hold them: what the Class step of character creation
+// tells the player. Creation, training and fights read the same functions.
+namespace opengold::original
+{
+struct DiceRoll
+{
+    int count{}, sides{};
+
+    friend bool operator==(const DiceRoll &, const DiceRoll &) = default;
+};
+
+// A class's Hit Dice at its first level. Pool of Radiance rolls them once and
+// keeps at least `least`; every later game rolls them twice and keeps the
+// better roll.
+struct FirstLevelHitDice
+{
+    DiceRoll dice;
+    bool better_of_two{};
+    int least{};
+};
+
+[[nodiscard]] FirstLevelHitDice first_level_hit_dice(ClassSlot slot, GoldBoxGame game,
+                                                     KrynnOrders orders = {});
+
+// A class's Hit Dice at each level it trains for. From `fixed_from_level` on
+// (0: never) no die is rolled and the level brings `fixed_amount` Hit Points.
+struct TrainingHitDice
+{
+    DiceRoll dice;
+    bool better_of_two{};
+    int fixed_from_level{};
+    int fixed_amount{};
+};
+
+[[nodiscard]] TrainingHitDice training_hit_dice(ClassSlot slot, GoldBoxGame game);
+
+// The money a new character of the profession starts with: the dice of each
+// class that rolls any, their total times `multiplier`, divided by the number
+// of classes when `averaged`, with `bonus_percent` of it added; kept as
+// platinum when `dice_are_platinum`, else as gold. `platinum` comes besides.
+struct StartingMoney
+{
+    std::vector<DiceRoll> dice;
+    int multiplier{1};
+    bool averaged{};
+    int bonus_percent{};
+    bool dice_are_platinum{};
+    int platinum{};
+};
+
+[[nodiscard]] StartingMoney starting_money(Profession profession, GoldBoxGame game);
+// Those dice, rolled in class order.
+[[nodiscard]] int roll_starting_money(const StartingMoney &money, std::size_t class_count,
+                                      RandomState &random);
+
+// A character's melee attacks in two rounds by its class levels: 2 is one a
+// round, 3 three in two rounds, 4 two a round.
+[[nodiscard]] int melee_attack_rate(const ClassLevels &levels, GoldBoxGame game);
+
+// The highest level a character of the race reaches in the class with these
+// scores: the least of its race's limit, the game's cap on the class and the
+// end of the class's experience table.
+[[nodiscard]] int highest_level(Race race, ClassSlot slot, const rules::AbilityArray<int> &scores,
+                                GoldBoxGame game);
+
+// A class's experience table and spell slots by its Krynn order: a cleric's
+// deity (good, 1 to 4, or neutral), a magic-user's robe (1 White, 2 Red) and
+// a knight's order (1 Crown, 2 Sword, 3 Rose). The other games have no
+// orders, and theirs are experience_for_level's and caster_slots'.
+[[nodiscard]] std::optional<int> experience_for_level(ClassSlot slot, int level, GoldBoxGame game,
+                                                      KrynnOrders orders);
+[[nodiscard]] CasterSlots caster_slots(const ClassLevels &levels, int wisdom, int intelligence,
+                                       GoldBoxGame game, KrynnOrders orders);
+
+// The race and the class a creation draft names by ID; nothing for an ID
+// creation does not know.
+[[nodiscard]] std::optional<Race> creation_race(std::string_view id);
+[[nodiscard]] std::optional<Profession> creation_profession(std::string_view id);
+
+// Whether the game lets a human change class (class_change_options).
+[[nodiscard]] bool humans_change_class(GoldBoxGame game) noexcept;
+// Whether a multi-class character trains one class a visit to a hall; in the
+// other games it trains every class that is ready at once.
+[[nodiscard]] bool trains_one_class_a_visit(GoldBoxGame game) noexcept;
+// Whether a human in body armor cannot cast a magic-user's spell in a fight
+// (a ranger above level 8 excepted), and only casters and high-level thieves
+// read scrolls. Armor never bars another race, or a spell cast in camp.
+[[nodiscard]] bool armor_bars_human_magic(GoldBoxGame game) noexcept;
+
+// Who turns undead in the game's fights: clerics, and paladins from a level
+// (0: never), who turn as a cleric two levels lower.
+struct TurningUndead
+{
+    bool clerics{};
+    int paladins_from_level{};
+
+    friend bool operator==(const TurningUndead &, const TurningUndead &) = default;
+};
+
+[[nodiscard]] TurningUndead turning_undead(GoldBoxGame game) noexcept;
+// What a thief's backstab multiplies its damage by at a thief level.
+[[nodiscard]] int backstab_multiple(int thief_level, GoldBoxGame game) noexcept;
+
+struct Range
+{
+    int least{}, most{};
+
+    friend bool operator==(const Range &, const Range &) = default;
+};
+
+// What creation gives a new character of the draft's race and class, over
+// every alignment (and Krynn deity) the class may take and the lowest and the
+// highest rolls: the alignments by ID, each class's level, the experience, the
+// platinum and the lowest each score can be. Made by the rules' own creation,
+// so it holds whatever the game or an adventure's design sets.
+struct NewCharacterFacts
+{
+    std::vector<std::string> alignments;
+    std::array<Range, class_slot_count> levels{};
+    Range experience, platinum;
+    rules::AbilityArray<int> lowest_scores{};
+};
+
+[[nodiscard]] NewCharacterFacts new_character_facts(const rules::CharacterRules &rules,
+                                                    rules::CharacterDraft draft);
+} // namespace opengold::original

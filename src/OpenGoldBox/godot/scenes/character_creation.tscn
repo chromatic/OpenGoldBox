@@ -7,6 +7,8 @@
 
 [ext_resource type="Script" path="res://scenes/creation_column_layout.gd" id="2_column_layout"]
 
+[ext_resource type="Script" path="res://scenes/creation_class_layout.gd" id="class_layout"]
+
 [ext_resource type="Script" path="res://scenes/window_layout.gd" id="3_window_layout"]
 
 [ext_resource type="Script" path="res://scenes/creation_swatch.gd" id="4_creation_swatch"]
@@ -55,6 +57,9 @@ script = ExtResource("6_creation_canvas")
 
 [node name="ColumnLayout" type="Node" parent="."]
 script = ExtResource("2_column_layout")
+
+[node name="ClassLayout" type="Node" parent="."]
+script = ExtResource("class_layout")
 
 [node name="Steps" type="Label" parent="."]
 anchor_bottom = 1
