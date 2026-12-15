@@ -199,8 +199,7 @@ Dictionary creation_sheet_data(const opengold::rules::RulesModule &rules,
     data["abilities"] = abilities(sheet);
     data["ability_notes"] = messages(sheet.ability_notes);
     data["combat"] = combat(sheet, rules_sheet);
-    // The original rules explain the Hit Points in the box's hint only.
-    data["combat_notes"] = rules_sheet.original ? Array() : messages(sheet.hit_point_notes);
+    data["combat_notes"] = messages(sheet.hit_point_notes);
     data["centre"] = groups(sheet.centre);
     data["details"] = details(sheet);
     data["side"] = side(sheet);
