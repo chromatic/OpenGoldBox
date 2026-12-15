@@ -380,6 +380,9 @@ class CharacterCreationView : public godot::Control
     // `position` takes, or none when the row there is not one of them.
     [[nodiscard]] std::optional<std::size_t> drop_place(godot::Vector2 position) const;
     void refresh_party();
+    // Shows the chosen member on the original rules' character sheet, or
+    // `text` on the text sheet.
+    void show_party_sheet(bool character_sheet, const godot::String &text);
     void party_layout();
     void party_check();
     // The checks' fight: one Bandit on an open field, begun as exploration begins a

@@ -1,10 +1,11 @@
-[gd_scene load_steps=22 format=3]
+[gd_scene load_steps=23 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/creation_attributes.tscn" id="attributes"]
 [ext_resource type="PackedScene" path="res://scenes/creation_sheet.tscn" id="classic_sheet"]
 [ext_resource type="PackedScene" path="res://scenes/character_sheet.tscn" id="character_sheet"]
 [ext_resource type="Script" path="res://scenes/creation_character_sheet.gd" id="creation_character_sheet"]
 [ext_resource type="Script" path="res://scenes/sheet_dialog_footer.gd" id="sheet_dialog_footer"]
+[ext_resource type="Script" path="res://scenes/pool_sheet_layout.gd" id="pool_sheet_layout"]
 
 [ext_resource type="AnimationLibrary" path="res://scenes/creation_layout.tres" id="1_creation_layout"]
 
@@ -1675,6 +1676,19 @@ metadata/layout_reference = Rect2(400, 270, 88, 88)
 expand_mode = 1
 stretch_mode = 5
 texture_filter = 1
+
+[node name="Sheet" parent="PoolModal" instance=ExtResource("character_sheet")]
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 300
+offset_top = 64
+offset_right = -20
+offset_bottom = -90
+metadata/layout_reference = Rect2(300, 64, 1600, 926)
+
+[node name="SheetLayout" type="Node" parent="PoolModal"]
+script = ExtResource("pool_sheet_layout")
 
 [node name="FromPoolModal" type="EarlierGameDialog" parent="."]
 visible = false

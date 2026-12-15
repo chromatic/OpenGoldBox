@@ -1,9 +1,11 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scenes/themed_rich_text.gd" id="98_rich_text"]
 [ext_resource type="Script" path="res://scenes/party_roster.gd" id="97_party_roster"]
 
 [ext_resource type="Script" path="res://scenes/large_text_form.gd" id="large_text"]
+[ext_resource type="PackedScene" path="res://scenes/character_sheet.tscn" id="character_sheet"]
+[ext_resource type="Script" path="res://scenes/party_character_sheet.gd" id="party_character_sheet"]
 
 [node name="PartyPanel" type="Control"]
 layout_mode = 3
@@ -52,6 +54,17 @@ offset_right = 132
 offset_bottom = -290
 metadata/layout_reference = Rect2(350, 90, 934, 700)
 theme_type_variation = &"RichTextLabelTableGap16Text18"
+
+[node name="CharacterSheet" parent="." instance=ExtResource("character_sheet")]
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 350
+offset_top = 90
+offset_right = -20
+offset_bottom = -290
+metadata/layout_reference = Rect2(350, 90, 1550, 700)
+keys_need_focus = true
 
 [node name="Inventory" type="ItemList" parent="."]
 anchor_right = 0.6
@@ -277,4 +290,7 @@ text = "Make leader"
 
 [node name="LargeTextForm" type="Control" parent="."]
 script = ExtResource("large_text")
-rows = PackedStringArray("Title", "FromPool Pool Save Load", "Roster", "MakeLeader", "Sheet", "Inventory", "Portrait", "ReadyLabel ReadySprite ActionLabel ActionSprite", "Status", "ActionRow1", "ActionRow2")
+rows = PackedStringArray("Title", "FromPool Pool Save Load", "Roster", "MakeLeader", "Sheet", "CharacterSheet", "Inventory", "Portrait", "ReadyLabel ReadySprite ActionLabel ActionSprite", "Status", "ActionRow1", "ActionRow2")
+
+[node name="CharacterSheetHost" type="Node" parent="."]
+script = ExtResource("party_character_sheet")

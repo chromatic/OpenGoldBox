@@ -2,6 +2,8 @@
 #include "game_lifecycle.h"
 #include "class_text.h"
 #include "character_pool_dialog.h"
+#include "character_sheet_data.h"
+#include "character_sheet_model.h"
 #include "character_sheet_text.h"
 #include "godot_images.h"
 #include "godot_nodes.h"
@@ -9,6 +11,8 @@
 #include "localization.h"
 #include "opengold/character_pool.h"
 #include <godot_cpp/classes/button.hpp>
+#include <godot_cpp/classes/control.hpp>
+#include <godot_cpp/classes/viewport.hpp>
 #include <godot_cpp/classes/item_list.hpp>
 #include <godot_cpp/classes/label.hpp>
 #include <godot_cpp/classes/rich_text_label.hpp>
@@ -69,7 +73,22 @@ void CharacterPoolDialog::report_failure(const std::exception &failure)
 
 void CharacterPoolDialog::fit(Vector2 view_size)
 {
+    view_size_ = view_size;
     required_node<Node>(*this, "WindowLayout").call("fit", Vector2i(view_size));
+}
+
+void CharacterPoolDialog::_unhandled_input(const Ref<InputEvent> &event)
+{
+    if (!event->is_action_pressed("ui_cancel"))
+    {
+        return;
+    }
+    presentation::run_guarded(*this,
+                              [&]
+                              {
+                                  set_input_as_handled();
+                                  close();
+                              });
 }
 
 void CharacterPoolDialog::open()
@@ -97,9 +116,15 @@ void CharacterPoolDialog::open()
         list->add_item(i18n::class_summary(character.sheet()) + " / " +
                        gs(character.sheet().name));
     }
+    if (const auto *parent = get_parent())
+    {
+        const auto *focused = parent->get_viewport()->gui_get_focus_owner();
+        opener_ = focused ? ObjectID(focused->get_instance_id()) : ObjectID();
+    }
     list->select(pool_index_);
     select(pool_index_);
     popup_centered();
+    list->grab_focus();
 }
 
 void CharacterPoolDialog::mark_added(const CampaignParty &campaign)
@@ -125,11 +150,6 @@ void CharacterPoolDialog::select(std::int64_t index)
     }
     pool_index_ = static_cast<unsigned>(index);
     const auto &character = pool_[pool_index_];
-    required_node<RichTextLabel>(*this, "Text")
-        .call("render", presentation::sheet_text(application_settings(*this),
-                                                      campaign_().rule_module(), character));
-    required_node<TextureRect>(*this, "Portrait")
-        .set_texture(portraits_->texture(character.appearance(), character.creation_data()));
     for (unsigned i = 1; i < 3; ++i)
     {
         const auto source = art_->icon(character.appearance(),
@@ -137,6 +157,7 @@ void CharacterPoolDialog::select(std::int64_t index)
         required_node<TextureRect>(*this, i == 1 ? "Ready" : "Action")
             .set_texture(presentation::image_texture(source));
     }
+    show_character(character);
     const bool added =
         std::find(pool_added_.begin(), pool_added_.end(), pool_index_) != pool_added_.end();
     const auto &slots = campaign_().state().slots;
@@ -151,6 +172,49 @@ void CharacterPoolDialog::select(std::int64_t index)
             added  ? N_("Already added. Use Rejoin party for a reserved member.")
             : full ? N_("All six PC positions are occupied.")
                    : N_("Starts with 3d6 x 10 gp to buy its gear. Preview portraits and both combat poses before adding.")));
+}
+
+void CharacterPoolDialog::show_character(const Character &character)
+{
+    const auto &rules = campaign_().rule_module();
+    const bool character_sheet = presentation::has_character_sheet(
+        rules, character, character.creation_data().rules_data);
+    const auto portrait = portraits_->texture(character.appearance(), character.creation_data());
+    auto &text = required_node<RichTextLabel>(*this, "Text");
+    auto &portrait_beside_text = required_node<TextureRect>(*this, "Portrait");
+    auto &sheet = required_node<Control>(*this, "Sheet");
+    text.set_visible(!character_sheet);
+    portrait_beside_text.set_visible(!character_sheet);
+    sheet.set_visible(character_sheet);
+    // The character sheet takes the view's width, as a party member's does.
+    auto &layout = required_node<Node>(*this, "WindowLayout");
+    const String kind = character_sheet ? "wide_sheet" : "sheet";
+    if (String(layout.get("layout_kind")) != kind)
+    {
+        layout.set("layout_kind", kind);
+        if (view_size_ != Vector2())
+        {
+            layout.call("fit", Vector2i(view_size_));
+            if (is_visible())
+            {
+                move_to_center();
+            }
+        }
+    }
+    if (character_sheet)
+    {
+        sheet.call("present",
+                   presentation::character_sheet_data(
+                       presentation::character_sheet::character_sheet(rules, character), portrait,
+                       required_node<TextureRect>(*this, "Ready").get_texture()));
+    }
+    else
+    {
+        text.call("render",
+                  presentation::sheet_text(application_settings(*this), rules, character));
+        portrait_beside_text.set_texture(portrait);
+    }
+    required_node<Node>(*this, "SheetLayout").call("arrange", character_sheet);
 }
 
 void CharacterPoolDialog::add()
@@ -175,4 +239,9 @@ void CharacterPoolDialog::add()
 void CharacterPoolDialog::close()
 {
     hide();
+    if (auto *opener = Object::cast_to<Control>(ObjectDB::get_instance(opener_));
+        opener && opener->is_visible_in_tree())
+    {
+        opener->grab_focus();
+    }
 }
