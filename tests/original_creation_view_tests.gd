@@ -198,6 +198,52 @@ func check_classic_sheet(page: Control) -> void:
 	root.get_node("DisplayLayout").set_text_size(100)
 	await settle()
 
+# The Alignment step at 1920 x 1080: the list is just large enough for every
+# alignment, the same for every class, and the rest of the page says what the
+# highlighted alignment means and how alignment affects play in this game.
+func check_alignment_step() -> void:
+	root.size = Vector2i(1920, 1080)
+	await settle()
+	var list: ItemList = current_scene.get_node("Choices")
+	var text: RichTextLabel = current_scene.get_node("Description")
+	var box := list.get_global_rect()
+	require(list.item_count == 9 and not list.get_v_scroll_bar().visible, "All nine alignments show without scrolling")
+	for i in list.item_count:
+		require(Rect2(Vector2.ZERO, list.size).encloses(list.get_item_rect(i)), "The list cuts off " + list.get_item_text(i))
+	require(box.size.x < 400 and box.size.y < 500, "The list of alignments is a small box: %s" % box.size)
+	require(list.get_item_rect(8).end.y > list.size.y - 24, "The list is no taller than its rows: %s" % box.size)
+	var page: Rect2 = current_scene.get_node("PageBounds").get_global_rect()
+	var words := text.get_global_rect()
+	require(words.position.x >= box.end.x and page.encloses(words) and words.size.y > box.size.y,
+		"The text fills the page beside the list: %s" % words)
+	require(text.get_parsed_text().contains("How alignment affects play in Pool of Radiance, original rules")
+		and text.get_parsed_text().contains("Alignment has no other effect in this game."), "The page says how alignment affects play: " + text.get_parsed_text())
+	await choose("Chaotic Neutral")
+	var chaotic := text.get_parsed_text()
+	require(chaotic.contains("A chaotic neutral character") and chaotic.contains("never hinder a neutral character")
+		and chaotic.contains("a Fighter/Thief can be Lawful Neutral"), "The text is the highlighted alignment's: " + chaotic)
+	await choose("Lawful Evil")
+	var evil := text.get_parsed_text()
+	require(evil != chaotic and evil.contains("A lawful evil character") and evil.contains("under Protection from Evil"),
+		"The text changes with the highlighted alignment: " + evil)
+	require(not text.get_v_scroll_bar().visible or text.scroll_active, "Text that does not fit scrolls")
+	await press("Back")
+	await choose("Fighter")
+	await press("Next")
+	require(list.get_global_rect() == box, "A fighter's list is the size of a fighter/thief's: %s, %s" % [list.get_global_rect(), box])
+	require(not list.is_item_disabled(item("Lawful Good")), "A fighter may be lawful good")
+	await press("Back")
+	await choose("Fighter/Thief")
+	await press("Next")
+	# Stacked, the list is still as tall as its rows and the text follows it.
+	root.size = Vector2i(1120, 800)
+	await settle()
+	await settle()
+	require(not list.get_v_scroll_bar().visible and text.position.y >= list.position.y + list.size.y,
+		"Stacked, the text follows a list that does not scroll")
+	require(text.size.y + 1 >= text.get_content_height(), "Stacked, the page scrolls, not the text")
+
+
 func tap(key: Key) -> void:
 	for pressed in [true, false]:
 		var event := InputEventKey.new()
@@ -446,6 +492,7 @@ func run_checks() -> void:
 	await press("Next")
 	require(page_title() == "Alignment", "The alignment follows the class")
 	require(choices.is_item_disabled(item("Lawful Good")) and choices.is_item_disabled(item("Chaotic Good")), "A thief is never lawful or chaotic good")
+	await check_alignment_step()
 	await choose("Chaotic Neutral")
 	check_identity("Tordek", "Dwarf Fighter/Thief")
 	await press("Next")

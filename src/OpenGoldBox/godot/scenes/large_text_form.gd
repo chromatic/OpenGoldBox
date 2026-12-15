@@ -196,6 +196,10 @@ func _layout() -> void:
                 height = maxf(height, minf(extent.y * 0.55,
                     maxf(control.get_content_height() + 8, control.get_theme_font("normal_font").get_height(
                         control.get_theme_font_size("normal_font_size")) * 2)))
+            elif control is ItemList and control.auto_height:
+                # As tall as its rows: the page scrolls, not the list.
+                control.force_update_list_size()
+                height = maxf(height, control.get_minimum_size().y)
             elif control is ScrollContainer or control is ItemList:
                 height = maxf(height, minf(extent.y * 0.55, maxf(item.reference.y, 180)))
             elif control is TextureRect or control.get_class() == "Control":
