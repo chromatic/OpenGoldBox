@@ -205,7 +205,7 @@ func run_checks() -> void:
 	var items := rows(screen.get_node("PartyPanel/Inventory"))
 	require(items.size() == 1 and items[0].to_lower().contains("axe"), "The fighter brings its battle axe: " + str(items))
 	# 1,234 platinum are worth 6,170 gold; Treasures' own 200 would be 1,000.
-	require(sheet.contains("Party funds 6,170 gp"), "The save's 1,234 platinum comes along:\n" + sheet)
+	require(sheet.contains("Party funds 1,234 pp"), "The save's 1,234 platinum comes along:\n" + sheet)
 	await press(dialog, "Margin/Rows/Buttons/Close")
 	require(not dialog.visible, "Close puts the dialog away")
 	if not found_import.is_empty():

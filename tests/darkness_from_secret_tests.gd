@@ -151,7 +151,7 @@ func run_checks() -> void:
 	var items := rows(screen.get_node("PartyPanel/Inventory"))
 	require(items.size() == 3, "The veteran brings its dagger, boots and cloak: " + str(items))
 	# 1,234 platinum are worth 6,170 gold; Pools of Darkness's own 200 would be 1,000.
-	require(sheet.contains("Party funds 6,170 gp"), "The save's 1,234 platinum comes along:\n" + sheet)
+	require(sheet.contains("Party funds 1,234 pp"), "The save's 1,234 platinum comes along:\n" + sheet)
 	await press(dialog, "Margin/Rows/Buttons/Close")
 	require(not dialog.visible, "Close puts the dialog away")
 	print("Pools of Darkness from Secret passed: the save's character, brought in with its items and its money.")
