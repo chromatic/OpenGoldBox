@@ -1,6 +1,7 @@
 #include "character_sheet_data.h"
 #include "hp_presentation.h"
 #include "localization.h"
+#include "opengold/buck_rogers_characters.h"
 
 using namespace godot;
 using namespace presentation::character_sheet;
@@ -102,7 +103,9 @@ Dictionary saving_throws(const CharacterSheet &sheet)
     result["title"] = i18n::text(N_("Saving throws"));
     result["note"] = shown(sheet.saving_throw_note);
     result["headers"] = Array::make(i18n::text(N_("Save against")), i18n::text(N_("Base")),
-                                    i18n::text(N_("Modifier")), i18n::text(N_("Target")));
+                                    i18n::text(N_("Modifier")),
+                                    // Not the command that picks a target.
+                                    i18n::in_context("Target", "saving throw"));
     result["lines"] = lines;
     return result;
 }
@@ -245,5 +248,12 @@ Dictionary character_sheet_data(const CharacterSheet &sheet, const Ref<Texture2D
     data["portrait"] = portrait;
     data["combat_icon"] = combat_icon;
     return data;
+}
+
+bool has_character_sheet(const opengold::rules::RulesModule &rules,
+                         const opengold::Character &character, std::string_view game_record)
+{
+    return rules.sheet_display() != nullptr && character.sheet().original.has_value() &&
+           !opengold::original::holds_buck_rogers_record(game_record);
 }
 } // namespace presentation
