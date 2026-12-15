@@ -283,6 +283,24 @@ func check_classic_sheet() -> void:
 	root.size = Vector2i(1920, 1080)
 	await settle()
 
+# The SRD Alignment step: a small list that shows all nine alignments, and
+# beside it what the highlighted one means and what alignment does.
+func check_alignment_step() -> void:
+	var list: ItemList = node("Choices")
+	var text: RichTextLabel = node("Description")
+	require(node("PageTitle").text == "Alignment", "Alignment follows the race")
+	require(list.item_count == 9 and not list.get_v_scroll_bar().visible and list.size.x < 400 and list.size.y < 500,
+		"The list of alignments is a small box without scrolling: %s" % list.size)
+	require(rect("Description").position.x >= rect("Choices").end.x and rect("PageBounds").encloses(rect("Description")),
+		"The text fills the page beside the list")
+	await choose("Lawful Good")
+	var good := text.get_parsed_text()
+	require(good.contains("A lawful good character") and good.contains("SRD rules") and good.contains("no class limits alignment")
+		and good.contains("Alignment has no other effect in this game."), "The SRD page: " + good)
+	await choose("Chaotic Evil")
+	require(text.get_parsed_text() != good and text.get_parsed_text().contains("A chaotic evil character"),
+		"The text changes with the highlighted alignment")
+
 func run_checks() -> void:
 	change_scene_to_file("res://scenes/character_creation.tscn")
 	await settle()
@@ -299,6 +317,7 @@ func run_checks() -> void:
 	var alignment := {}
 	for path in ["StepList", "PageTitle", "Instructions", "Back", "Next"]:
 		alignment[path] = rect(path)
+	await check_alignment_step()
 	await press("Next")
 	require(node("DiceHint").is_visible_in_tree(), "The dice page did not open")
 	await check_frame(alignment)

@@ -354,9 +354,11 @@ void CharacterCreationView::layout()
         .set_visible(heading && !steps_name().is_empty());
     required_node<Label>(*this, "CharacterIdentity")
         .set_visible(heading && !steps_identity().is_empty());
+    const bool on_alignment = creator_ && creator_->step() == CreationStep::alignment;
     if (stacked)
     {
         required_node<Node>(*this, "CreationLayout").call("stop", true);
+        required_node<Node>(*this, "AlignmentLayout").call("apply_layout", on_alignment, true);
         form.call("request_layout");
     }
     else
@@ -383,6 +385,7 @@ void CharacterCreationView::layout()
         }
 
         required_node<Node>(*this, "ColumnLayout").call("apply_layout");
+        required_node<Node>(*this, "AlignmentLayout").call("apply_layout", on_alignment, false);
     }
 
     required_node<Node>(*this, "ModifiersModal/WindowLayout").call("fit", Vector2i(get_size()));
@@ -745,7 +748,9 @@ void CharacterCreationView::refresh()
         const auto choices = creator_->rules().choices(field);
         auto *list = &required_node<ItemList>(*this, "Choices");
         list->clear();
-        required_node<RichTextLabel>(*this, "Description").set_text("");
+        // Rendered empty, so a change of text size does not bring back the
+        // Alignment step's text on another step.
+        required_node<RichTextLabel>(*this, "Description").call("render", String());
         for (unsigned i = 0; i < choices.size(); ++i)
         {
             list->add_item(i18n::text(choices[i].label));
@@ -772,6 +777,11 @@ void CharacterCreationView::refresh()
                 required_node<RichTextLabel>(*this, "Description")
                     .set_text(i18n::text(choices[i].description));
             }
+        }
+        if (step == CreationStep::alignment)
+        {
+            required_node<RichTextLabel>(*this, "Description")
+                .call("render", alignment_page_text());
         }
         if (step == CreationStep::character_class && !in_place)
         {
@@ -1048,7 +1058,8 @@ void CharacterCreationView::refresh()
     // Stacked, the page scrolls, so the sheet shows all its rows rather than
     // scrolling in a box of its own (large_text_form.gd).
     required_node<RichTextLabel>(*this, "Description")
-        .set_meta("form_full_height", step == CreationStep::sheet);
+        .set_meta("form_full_height",
+                  step == CreationStep::sheet || step == CreationStep::alignment);
     if (step == CreationStep::sheet)
     {
         instructions = N_("Review your character before adding it to the party.");

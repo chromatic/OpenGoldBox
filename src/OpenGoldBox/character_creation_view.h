@@ -91,6 +91,9 @@ class CharacterCreationView : public godot::Control
     [[nodiscard]] godot::String steps_identity() const;
     [[nodiscard]] bool original_dnd() const;
     [[nodiscard]] godot::String chosen_label(opengold::rules::CreationField field) const;
+    // The Alignment step's text: what the highlighted alignment means and how
+    // alignment affects play in this game (creation_alignment_page.cpp).
+    [[nodiscard]] godot::String alignment_page_text() const;
     void refresh_art();
     void recommend_portrait();
     // The original portrait's head or body, `direction` places on.
