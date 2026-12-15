@@ -108,7 +108,7 @@ func inspect_import(sheets: Dictionary) -> void:
 		await press(dialog.get_node("Margin/Rows/Buttons/Add"))
 		var roster: ItemList = screen.get_node("PartyPanel/Roster")
 		await pick(roster, roster.item_count - 1)
-		inspect_sheet(screen.get_node("PartyPanel/Sheet").get_parsed_text(), sheets)
+		inspect_sheet(party_sheet(screen), sheets)
 
 func inspect_loaded(sheets: Dictionary) -> void:
 	await settle()
@@ -135,7 +135,13 @@ func inspect_loaded(sheets: Dictionary) -> void:
 		require(roster.is_visible_in_tree() and roster.item_count >= 6, "The loaded source shows its ordinary party roster")
 		for row in range(6):
 			await pick(roster, row)
-			inspect_sheet(current_scene.get_node("PartyPanel/Sheet").get_parsed_text(), sheets)
+			inspect_sheet(party_sheet(current_scene), sheets)
+
+# The party screen's sheet: the character sheet of issue 862 for a D&D member
+# under the original rules, the text sheet otherwise.
+func party_sheet(screen: Node) -> String:
+	var page: Control = screen.get_node("PartyPanel/CharacterSheet")
+	return page.sheet_text() if page.visible else screen.get_node("PartyPanel/Sheet").get_parsed_text()
 
 func run_checks() -> void:
 	if StartupView.game_folder("DKK").is_empty() or (not non_native and StartupView.game_folder("DQK").is_empty()):
