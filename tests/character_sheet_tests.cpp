@@ -10,6 +10,7 @@
 #include "opengold/sheet_display.h"
 #include "sheet_fixture.h"
 #include "test_support.h"
+#include <cstdlib>
 #include <fstream>
 #include <iostream>
 #include <iterator>
@@ -555,6 +556,35 @@ void the_display_agrees_with_the_engine()
         }
     }
 }
+
+// A save for the view checks and captures (OPENGOLD_SHEET_FIXTURES names
+// the folder): Mira, hurt for 4, leading a human fighter with a shield and a
+// long name, with 42 gold in the party's purse.
+void write_view_fixture(const std::filesystem::path &folder)
+{
+    auto party = pool_party();
+    const auto types = pool_items();
+    const auto mira = test::add_mira(*party, types);
+    rules::HazardAttack blow;
+    blow.automatic = true;
+    blow.damage_bonus = 4;
+    (void)party->hazard_attack(mira, blow);
+    auto wanted = fighter(original::Race::human, 3, 4'001);
+    wanted.name = "Bartholomew Ironhand of Phlan";
+    wanted.gender = "Male";
+    wanted.scores = {18, 12, 15, 10, 9, 11};
+    wanted.hit_points = 27;
+    const auto second = party->add_pc(test::sheet_character(*party, wanted));
+    const auto shield = test::give(*party, second, test::sheet_item(types, test::pool_shield));
+    const auto sword = test::give(*party, second, test::sheet_item(types, test::pool_long_sword));
+    party->equip(second, shield, rules::EquipmentOperation::equip);
+    party->equip(second, sword, rules::EquipmentOperation::equip);
+    party->add_coins(Coin::gold, 42);
+    std::filesystem::create_directories(folder);
+    write_campaign_file(
+        folder / "sheet.ogs",
+        encode_campaign(*party, nullptr, campaign_asset_identity(pool_files.original_game)));
+}
 } // namespace
 
 int main()
@@ -566,6 +596,12 @@ int main()
     }
     try
     {
+        if (const char *fixtures = std::getenv("OPENGOLD_SHEET_FIXTURES"))
+        {
+            write_view_fixture(fixtures);
+            std::cout << "Character sheet fixtures written\n";
+            return 0;
+        }
         the_illustrated_character();
         reading_a_sheet_changes_nothing();
         saving_throws_by_meaning();
