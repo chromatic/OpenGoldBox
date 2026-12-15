@@ -4603,6 +4603,14 @@ ctest --test-dir build --output-on-failure -R '^<one_target>$'
 suite. Running only that and reporting "all checks passed" hides every Godot
 runtime check — the failure mode is silence, not an error.
 
+Before a push to main, run the game's suite with `tools/prepush_tests.py`. The
+playthrough tests carry the CTest label `playthrough`: the campaign routes, the
+walks of every map and the earned endings, about 65 native tests that take most
+of a full run's time. They depend only on the campaign and rules code and the
+game data, so the script leaves them out (`ctest --label-exclude playthrough`)
+when a change touches none of that, and runs every test otherwise. `--full`
+runs everything; `CLAUDE.md`, section 5, lists the paths that count.
+
 For the demos' Godot checks, configure a second build directory with them enabled:
 
 ```

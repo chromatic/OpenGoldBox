@@ -1438,4 +1438,19 @@ if(OPENGOLD_BUILD_TESTS)
     set_tests_properties(opengold_posture_tests PROPERTIES FIXTURES_SETUP posture_fixtures)
 endif()
 
+if(OPENGOLD_BUILD_TESTS)
+    # The playthrough tests play a campaign, or a long part of one, through the
+    # native engine alone: the routes, the walks of every map and the earned
+    # endings. They depend only on the campaign and rules code and the game
+    # data, and take most of a full run's time, so tools/prepush_tests.py
+    # leaves them out when a change touches none of that (CLAUDE.md, 5).
+    get_property(opengold_tests DIRECTORY PROPERTY TESTS)
+    foreach(test IN LISTS opengold_tests)
+        if(test MATCHES "_(walk|route)$" OR test MATCHES "_earned_" OR
+                test MATCHES "^opengold_curse_(sewers|first_bond|hap|second_bond|third_bond|moander_recovery|fourth_bond)$")
+            set_property(TEST ${test} APPEND PROPERTY LABELS playthrough)
+        endif()
+    endforeach()
+endif()
+
 opengold_enable_warnings("${CMAKE_CURRENT_SOURCE_DIR}")
