@@ -118,12 +118,14 @@ func _section_in_view() -> Dictionary:
 
 
 func _rebuild() -> void:
-    if _data.is_empty() or size.x <= 0:
+    if _data.is_empty():
         _clear()
         return
     _font_size = get_theme_font_size("font_size", BODY)
     _unit = _font_size * 100.0 / (18.0 * get_node("/root/DisplayLayout").percent)
-    _available = size.x - _bar_room()
+    # A window with no size yet (a headless run has none at all) still gets
+    # its sheet, stacked, so sheet_text() never depends on the layout.
+    _available = size.x - _bar_room() if size.x > 0 else 0.0
     _built_for = Vector3(size.x, _font_size, 1.0 if host_scrolls else 0.0)
     %Body.add_theme_constant_override("separation", _px(16))
     add_theme_constant_override("margin_bottom", 0 if host_scrolls else _px(12))
