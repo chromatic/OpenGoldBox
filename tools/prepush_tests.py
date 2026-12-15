@@ -21,9 +21,6 @@ PLAYTHROUGH_INPUTS = (
     "src/OpenGold.Rules.Original/",
     "src/OpenGold.Rules.Srd5/",
     "data/",
-    "cmake/",
-    "CMakeLists.txt",
-    "CMakePresets.json",
 )
 # Native test sources: the playthrough tests' own code is among them.
 NATIVE_TEST_SUFFIXES = (".cpp", ".h")
