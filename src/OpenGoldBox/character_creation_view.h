@@ -91,6 +91,13 @@ class CharacterCreationView : public godot::Control
     [[nodiscard]] godot::String steps_identity() const;
     [[nodiscard]] bool original_dnd() const;
     [[nodiscard]] godot::String chosen_label(opengold::rules::CreationField field) const;
+    // The Class step (creation_class_page.cpp): the choices a step lists,
+    // which under the original D&D rules are only the classes open to the
+    // race; the list's size; and the explanation of the classes below it.
+    [[nodiscard]] std::vector<opengold::rules::CreationChoice>
+    listed_choices(opengold::rules::CreationField field) const;
+    [[nodiscard]] bool explains_classes() const;
+    void show_class_step();
     void refresh_art();
     void recommend_portrait();
     // The original portrait's head or body, `direction` places on.

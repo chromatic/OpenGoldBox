@@ -283,6 +283,26 @@ func check_classic_sheet() -> void:
 	root.size = Vector2i(1920, 1080)
 	await settle()
 
+# The Class step at 1920 x 1080: every class shows without scrolling in a
+# list no taller than its rows, the same for every species since the SRD
+# offers each the same twelve, and the chosen class is explained below it.
+func check_class_page(alignment: Dictionary) -> void:
+	var choices: ItemList = node("Choices")
+	var description: RichTextLabel = node("Description")
+	require(choices.item_count == 12, "The SRD's twelve classes: " + str(choices.item_count))
+	require(not choices.get_v_scroll_bar().visible, "The classes show without scrolling")
+	var last := choices.get_item_rect(choices.item_count - 1)
+	require(last.end.y <= choices.size.y and choices.size.y - last.end.y < last.size.y, "The class list is as tall as its rows: %s, the last class %s" % [choices.size, last])
+	require(description.get_global_rect().position.y >= choices.get_global_rect().end.y and description.size.y > choices.size.y, "The explanation takes the page under the list")
+	for path in ["PageTitle", "Instructions", "Back", "Next"]:
+		require(rect(path).position.is_equal_approx(alignment[path].position), "%s keeps its place on the Class step: %s, on Alignment %s" % [path, rect(path), alignment[path]])
+	var text := description.get_parsed_text()
+	for fact in ["Hit Die", "Saving throw proficiencies", "Armor training", "Weapon training", "Later levels", "Multiclassing: you start in one class."]:
+		require(text.contains(fact), "The class page says \"%s\": %s" % [fact, text.left(400)])
+	var index := choices.get_selected_items()[0]
+	require(text.begins_with(choices.get_item_text(index)), "The explanation is the chosen class's: " + text.left(80))
+
+
 func run_checks() -> void:
 	change_scene_to_file("res://scenes/character_creation.tscn")
 	await settle()
@@ -310,6 +330,7 @@ func run_checks() -> void:
 	await preload("creation_points.gd").finish(self)
 	await settle()
 	await choose_first_eligible()
+	await check_class_page(alignment)
 	await press("Next")
 	require((node("Training") as Control).is_visible_in_tree(), "Training did not follow Class")
 	await require_readable_choices_at_every_size("Training", "Training")
