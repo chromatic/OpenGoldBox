@@ -82,8 +82,8 @@ struct WeaponLine
 
 struct Weapons
 {
-    // "Melee weapons", or "Weapons" when one of them only shoots, which
-    // also shows each weapon's range.
+    // "Melee weapons", or "Weapons" when one of them only shoots. The range
+    // shows when any of them is shot or thrown.
     Message title, note;
     bool shows_range{};
     std::vector<WeaponLine> lines;
@@ -95,6 +95,8 @@ struct SpellLine
     bool empty{}; // A level with slots and nothing memorized.
 };
 
+// A spell level, a Krynn cleric's "Deity's gifts", or the "Moon bonus" a
+// Krynn mage may memorize beyond its slots.
 struct SpellLevel
 {
     Message level, slots;
@@ -107,6 +109,14 @@ struct SpellList
     std::vector<SpellLevel> levels;
 };
 
+// Whose money it is, and each kind held: the coins as the purse stores them,
+// the largest first, then gems and jewelry.
+struct MoneyLine
+{
+    Message label;
+    std::vector<Message> holdings;
+};
+
 struct CharacterSheet
 {
     std::string name;
@@ -115,12 +125,15 @@ struct CharacterSheet
     // Death and the conditions the member is under.
     std::vector<Message> conditions;
     HitPoints hit_points;
-    // After the Hit Points: Armor Class, THAC0, movement and money.
+    // After the Hit Points: Armor Class, THAC0 and movement, then the money.
     std::vector<Fact> glance;
+    std::vector<MoneyLine> money;
     Advancement advancement;
     std::vector<AbilityRow> abilities;
     std::vector<SavingThrowLine> saving_throws;
     Message saving_throw_note;
+    // What the modifiers come from, each cause a line; empty with none.
+    std::vector<Message> saving_throw_causes;
     Defense defense;
     AttackChart attack;
     Weapons weapons;

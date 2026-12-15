@@ -9,7 +9,6 @@
 #include "opengold/sheet_display.h"
 #include <algorithm>
 #include <array>
-#include <numeric>
 #include <stdexcept>
 #include <utility>
 
@@ -145,17 +144,85 @@ std::vector<Message> identity_of(const rules::CharacterSheet &sheet)
             translated(sheet.alignment)};
 }
 
-Message money(long long amount, GoldBoxGame game)
+// The coin a title's money is kept in, which an empty purse shows none of:
+// Krynn's steel, which its records keep where the others keep platinum; the
+// platinum that is the only coin of the 256-color games and the kit; gold.
+Coin main_coin(GoldBoxGame game)
 {
-    return {krynn_game(game) ? N_("{amount} steel") : N_("{amount} gp"),
-            {{"amount", grouped_text(amount), false}},
-            {},
-            {}};
+    return krynn_game(game) || vga_engine(game) || game == GoldBoxGame::unlimited_adventures
+               ? Coin::platinum
+               : Coin::gold;
 }
 
-int spell_slot_total(const original::SpellSlots &slots)
+// Each kind of money held, as the purse stores it and under the name its
+// game gives that place (gdconsts.pas, moneyNames): the largest coin first,
+// then gems and jewelry. No worth is worked out.
+std::vector<Message> holdings_of(const Purse &purse, GoldBoxGame game)
 {
-    return std::accumulate(slots.begin(), slots.end(), 0);
+    static constexpr std::array<const char *, 7> realms{
+        N_("{count} cp"), N_("{count} sp"),   N_("{count} ep"),     N_("{count} gp"),
+        N_("{count} pp"), N_("Gems {count}"), N_("Jewelry {count}")};
+    static constexpr std::array<const char *, 7> krynn{
+        N_("{count} silver"), N_("{count} copper"), N_("{count} bronze"), N_("{count} platinum"),
+        N_("{count} steel"),  N_("Gems {count}"),   N_("Jewelry {count}")};
+    const auto &names = krynn_game(game) ? krynn : realms;
+    const auto held = [&](std::size_t kind) -> Message
+    {
+        return {names[kind], {{"count", grouped_text(purse[kind]), false}}, {}, {}};
+    };
+    constexpr std::size_t coin_kinds = 5;
+    std::vector<Message> holdings;
+    for (std::size_t kind = coin_kinds; kind-- > 0;)
+    {
+        if (purse[kind] > 0)
+        {
+            holdings.push_back(held(kind));
+        }
+    }
+    if (holdings.empty())
+    {
+        holdings.push_back(held(static_cast<std::size_t>(main_coin(game))));
+    }
+    for (std::size_t kind = coin_kinds; kind < purse.size(); ++kind)
+    {
+        if (purse[kind] > 0)
+        {
+            holdings.push_back(held(kind));
+        }
+    }
+    return holdings;
+}
+
+// The spell levels a score too low bars a caster from: those it has slots
+// for with a score of 18, which opens every level, and none with its own.
+int barred_spell_levels(const original::SpellSlots &with_score, const original::SpellSlots &with_18)
+{
+    int barred = 0;
+    for (std::size_t at = 0; at < with_score.size(); ++at)
+    {
+        barred += with_18[at] > 0 && with_score[at] == 0 ? 1 : 0;
+    }
+    return barred;
+}
+
+void add_barred_levels(std::vector<Fact> &effects, int barred)
+{
+    if (barred > 0)
+    {
+        effects.push_back({text(N_("Spell levels barred")), number(barred), Effect::hurts, {}});
+    }
+}
+
+// The slots a score adds at the spell levels the caster has with the plain
+// score too; a level the score opens is no bonus (barred_spell_levels).
+int bonus_slots(const original::SpellSlots &with_score, const original::SpellSlots &plain)
+{
+    int bonus = 0;
+    for (std::size_t at = 0; at < plain.size(); ++at)
+    {
+        bonus += plain[at] > 0 ? with_score[at] - plain[at] : 0;
+    }
+    return bonus;
 }
 
 // The effects of a score the game applies to this character, as the
@@ -167,8 +234,11 @@ std::vector<Fact> ability_effects(const rules::CharacterSheet &sheet, Ability ab
     const auto game = game_of(sheet.identity);
     const auto profession = static_cast<Profession>(numbers.profession);
     const int score = sheet.scores[ability];
-    // Wisdom 12 and Charisma 10 are the scores with no bonus.
-    constexpr int plain_wisdom = 12, plain_charisma = 10;
+    // Wisdom 12 and Charisma 10 are the scores with no bonus; 18 opens
+    // every spell level.
+    constexpr int plain_wisdom = 12, plain_charisma = 10, opening_score = 18;
+    // A dual-class human's earlier class counts once the new one passes it.
+    const auto levels = active_class_levels(numbers);
     std::vector<Fact> effects;
     switch (ability)
     {
@@ -195,15 +265,28 @@ std::vector<Fact> ability_effects(const rules::CharacterSheet &sheet, Ability ab
         effects.push_back(
             signed_fact(N_("Hit point bonus"), sheet.hit_points - numbers.rolled_hit_points));
         break;
+    case Ability::intelligence:
+        if (const int level = level_in(levels, ClassSlot::magic_user))
+        {
+            const int wisdom = sheet.scores[Ability::wisdom];
+            const auto slots = [&](int intelligence)
+            {
+                return spell_slots(ClassSlot::magic_user, level, wisdom, intelligence, game);
+            };
+            add_barred_levels(effects, barred_spell_levels(slots(score), slots(opening_score)));
+        }
+        break;
     case Ability::wisdom:
-        if (const int level = level_in(numbers.class_levels, ClassSlot::cleric))
+        if (const int level = level_in(levels, ClassSlot::cleric))
         {
             const int intelligence = sheet.scores[Ability::intelligence];
-            effects.push_back(signed_fact(
-                N_("Cleric bonus spells"),
-                spell_slot_total(spell_slots(ClassSlot::cleric, level, score, intelligence, game)) -
-                    spell_slot_total(
-                        spell_slots(ClassSlot::cleric, level, plain_wisdom, intelligence, game))));
+            const auto slots = [&](int wisdom)
+            {
+                return spell_slots(ClassSlot::cleric, level, wisdom, intelligence, game);
+            };
+            effects.push_back(signed_fact(N_("Cleric bonus spells"),
+                                          bonus_slots(slots(score), slots(plain_wisdom))));
+            add_barred_levels(effects, barred_spell_levels(slots(score), slots(opening_score)));
         }
         break;
     case Ability::charisma:
@@ -260,7 +343,8 @@ Advancement advancement_of(const Subject &subject)
         std::ranges::count_if(rows,
                               [](const rules::AdvancementRow &row)
                               {
-                                  return row.state != AdvancementState::earlier_class;
+                                  return row.state != AdvancementState::earlier_class_dormant &&
+                                         row.state != AdvancementState::earlier_class_counting;
                               }) > 1;
     Advancement advancement;
     advancement.experience = {shared ? N_("{experience} XP per class") : N_("{experience} XP"),
@@ -292,8 +376,14 @@ Advancement advancement_of(const Subject &subject)
         case AdvancementState::table_end:
             line.experience_needed = text(N_("Highest level"));
             break;
-        case AdvancementState::earlier_class:
-            line.experience_needed = text(N_("Earlier class"));
+        case AdvancementState::order_limit:
+            line.experience_needed = text(N_("Order's limit reached"));
+            break;
+        case AdvancementState::earlier_class_dormant:
+            line.experience_needed = text(N_("Earlier class, dormant"));
+            break;
+        case AdvancementState::earlier_class_counting:
+            line.experience_needed = text(N_("Earlier class, counting"));
             break;
         }
         advancement.lines.push_back(std::move(line));
@@ -301,15 +391,55 @@ Advancement advancement_of(const Subject &subject)
     return advancement;
 }
 
-std::vector<SavingThrowLine> saving_throws_of(const Subject &subject)
+// What the saving throws' modifiers come from, each cause once. The moon's
+// is the same on every save, so it is named with its amount, as the
+// modifier column reads: -1 helps.
+std::vector<Message> saving_throw_causes(const std::array<rules::SavingThrowDisplay, 5> &rows)
+{
+    using Source = rules::SaveBonusSource;
+    std::vector<Message> causes;
+    for (const auto source :
+         {Source::constitution, Source::items, Source::conditions, Source::moon})
+    {
+        for (const auto &row : rows)
+        {
+            const auto part = std::ranges::find(row.sources, source, &rules::SaveBonus::source);
+            if (part == row.sources.end())
+            {
+                continue;
+            }
+            switch (source)
+            {
+            case Source::constitution:
+                causes.push_back(text(N_("Modifiers include the race's Constitution bonus")));
+                break;
+            case Source::items:
+                causes.push_back(text(N_("Modifiers include readied items")));
+                break;
+            case Source::conditions:
+                causes.push_back(text(N_("Modifiers include lasting conditions")));
+                break;
+            case Source::moon:
+                causes.push_back({N_("Modifiers include {amount} for the moon of the robe"),
+                                  {{"amount", signed_text(-part->amount), false}},
+                                  {},
+                                  {}});
+                break;
+            }
+            break;
+        }
+    }
+    return causes;
+}
+
+std::vector<SavingThrowLine> saving_throws_of(const std::array<rules::SavingThrowDisplay, 5> &rows)
 {
     // In the order of rules::SavingThrow.
     static constexpr std::array<const char *, 5> names{
         N_("Paralysis, poison or death"), N_("Rod, staff or wand"),
         N_("Petrification or polymorph"), N_("Breath weapon"), N_("Spells")};
     std::vector<SavingThrowLine> lines;
-    for (const auto &row :
-         subject.display.saving_throws(subject.sheet, subject.gear, subject.vitals))
+    for (const auto &row : rows)
     {
         // The target falls by what is added to the die, so the modifier
         // reads as what it does to the target: -1 helps.
@@ -454,15 +584,16 @@ void add_attacks(CharacterSheet &result, const Subject &subject)
     const auto readied = subject.display.attack_display(subject.sheet, subject.gear);
     const auto name = gear_name(subject, readied.weapon, N_("Unarmed"));
     result.attack = chart_of(readied, name);
-    bool shoots = readied.missile_only;
+    bool shoots = readied.missile_only, reaches = readied.range.has_value();
     result.weapons.lines.push_back(weapon_line(readied, name, true));
     for (const auto &carried : subject.carried_weapons)
     {
         const auto attack = subject.display.attack_display(subject.sheet, carried.gear);
         shoots = shoots || attack.missile_only;
+        reaches = reaches || attack.range.has_value();
         result.weapons.lines.push_back(weapon_line(attack, carried.name, false));
     }
-    result.weapons.shows_range = shoots;
+    result.weapons.shows_range = reaches;
     result.weapons.title = text(shoots ? N_("Weapons") : N_("Melee weapons"));
     const int strength = strength_damage(readied);
     result.weapons.note =
@@ -507,7 +638,10 @@ std::vector<SpellList> spells_of(const Subject &subject)
                         {}};
         for (const auto &level : list.levels)
         {
-            SpellLevel row{text(ordinals.at(static_cast<std::size_t>(level.level - 1))),
+            // Level 0 is a Krynn cleric's deity's gifts.
+            SpellLevel row{text(level.level == 0
+                                    ? N_("Deity's gifts")
+                                    : ordinals.at(static_cast<std::size_t>(level.level - 1))),
                            {N_("{used} / {capacity}"),
                             {{"used", std::to_string(level.used), false},
                              {"capacity", std::to_string(level.capacity), false}},
@@ -523,6 +657,15 @@ std::vector<SpellList> spells_of(const Subject &subject)
                 row.spells.push_back({text(N_("None memorized")), literal(no_value), true});
             }
             shown.levels.push_back(std::move(row));
+        }
+        // Beside the slots, not in any level's: the moon's spells may be of
+        // any of the levels.
+        if (list.bonus_spells > 0)
+        {
+            shown.levels.push_back(
+                {text(N_("Moon bonus")),
+                 {N_("+{count}"), {{"count", std::to_string(list.bonus_spells), false}}, {}, {}},
+                 {{text(N_("Extra spells of any level")), literal(no_value), true}}});
         }
         lists.push_back(std::move(shown));
     }
@@ -543,30 +686,35 @@ void add_named(std::vector<Message> &lines, const char *label, int value,
     }
 }
 
-// Krynn's moons at these phases, and in Dark Queen of Krynn the orders and
-// the deity the character's record names; nothing in the other games.
+// In a Krynn game the moons at the calendar's phases, where the character is
+// under a calendar, and the orders and the deity its record names, as each
+// of the three originals' sheets has them (viewchar.pas, charview.c);
+// nothing in the other games.
 std::vector<Message> campaign_details(const rules::CharacterSheet &sheet,
-                                      const std::array<int, 3> &moon_phases)
+                                      const std::optional<std::array<int, 3>> &moon_phases)
 {
     const auto &numbers = numbers_of(sheet);
     const auto game = original::game_of(sheet.identity);
     std::vector<Message> lines;
-    if (krynn_game(game))
+    if (!krynn_game(game))
     {
+        return lines;
+    }
+    if (moon_phases)
+    {
+        const auto phase = [&](std::size_t moon)
+        {
+            return krynn_moon_names.at(static_cast<std::size_t>((*moon_phases)[moon]));
+        };
         lines.push_back(
             {N_("Solinari: {white}   Lunitari: {red}   Nuitari: {black}"),
-             {{"white", krynn_moon_names.at(static_cast<std::size_t>(moon_phases[0])), true},
-              {"red", krynn_moon_names.at(static_cast<std::size_t>(moon_phases[1])), true},
-              {"black", krynn_moon_names.at(static_cast<std::size_t>(moon_phases[2])), true}},
+             {{"white", phase(0), true}, {"red", phase(1), true}, {"black", phase(2), true}},
              {},
              {}});
     }
-    if (game == GoldBoxGame::dark_queen_of_krynn)
-    {
-        add_named(lines, N_("Knight order"), numbers.knight_order, knight_orders);
-        add_named(lines, N_("Robe order"), numbers.robe_order, robe_orders);
-        add_named(lines, N_("Deity"), numbers.deity, deities);
-    }
+    add_named(lines, N_("Knight order"), numbers.knight_order, knight_orders);
+    add_named(lines, N_("Robe order"), numbers.robe_order, robe_orders);
+    add_named(lines, N_("Deity"), numbers.deity, deities);
     return lines;
 }
 
@@ -582,10 +730,13 @@ CharacterSheet sections(const Subject &subject)
         fact(N_("Armor Class"),
              number(subject.display.armor_class_parts(subject.sheet, subject.gear).armor_class)),
         fact(N_("THAC0"), number(readied.thac0)),
-        fact(N_("Movement"), number(subject.display.movement(subject.sheet, subject.gear)))};
+        fact(N_("Movement"),
+             number(subject.display.movement(subject.sheet, subject.gear, subject.vitals)))};
     result.advancement = advancement_of(subject);
     result.abilities = abilities_of(subject.worn);
-    result.saving_throws = saving_throws_of(subject);
+    const auto saves = subject.display.saving_throws(subject.sheet, subject.gear, subject.vitals);
+    result.saving_throws = saving_throws_of(saves);
+    result.saving_throw_causes = saving_throw_causes(saves);
     result.saving_throw_note = text(N_("Roll the target or higher on a d20"));
     result.defense = defense_of(subject);
     add_attacks(result, subject);
@@ -654,18 +805,15 @@ CharacterSheet member_sheet(const CampaignParty &party, const PartyMember &membe
     {
         result.conditions.push_back(effect.name);
     }
-    result.glance.push_back(fact(N_("Party funds"), money(party.purse_gold(), game)));
+    result.money.push_back({text(N_("Party funds")), holdings_of(party.state().wealth, game)});
     if (party.uses_personal_wealth())
     {
-        result.glance.push_back(
-            fact(N_("Personal money"),
-                 money(gold_value(member.personal_wealth, party.coin_rates()), game)));
+        result.money.push_back(
+            {text(N_("Personal money")), holdings_of(member.personal_wealth, game)});
     }
-    const auto phases =
-        krynn_game(game)
-            ? original::krynn_moons(original::krynn_calendar_day(party.state().time_minutes)).phases
-            : numbers_of(sheet).krynn_moon_phases;
-    result.campaign = campaign_details(sheet, phases);
+    result.campaign = campaign_details(
+        sheet,
+        original::krynn_moons(original::krynn_calendar_day(party.state().time_minutes)).phases);
     return result;
 }
 
@@ -695,12 +843,13 @@ CharacterSheet character_sheet(const rules::RulesModule &rules, const Character 
     }
     auto result = sections(subject);
     result.hit_points = {sheet.hit_points, sheet.hit_points, false};
-    result.glance.push_back(fact(N_("Money"), money(numbers.gold, game)));
-    if (numbers.platinum > 0)
-    {
-        result.glance.push_back(fact(N_("Platinum"), grouped(numbers.platinum)));
-    }
-    result.campaign = campaign_details(sheet, numbers.krynn_moon_phases);
+    // Its record keeps gold and, where a Krynn game keeps its steel, platinum.
+    Purse own{};
+    coins(own, Coin::gold) = static_cast<std::uint32_t>(std::max(numbers.gold, 0));
+    coins(own, Coin::platinum) = static_cast<std::uint32_t>(std::max(numbers.platinum, 0));
+    result.money.push_back({text(N_("Money")), holdings_of(own, game)});
+    // A character in no party is under no calendar, so no moon is shown.
+    result.campaign = campaign_details(sheet, std::nullopt);
     return result;
 }
 } // namespace presentation::character_sheet

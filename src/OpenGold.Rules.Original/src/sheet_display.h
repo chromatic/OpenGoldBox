@@ -21,6 +21,9 @@ namespace opengold::original
                                                              std::span<const CarriedItem> carried);
 [[nodiscard]] rules::AttackDisplay sheet_attack(const rules::CharacterSheet &sheet,
                                                 std::span<const CarriedItem> carried);
+[[nodiscard]] int sheet_movement(const rules::CharacterSheet &sheet,
+                                 std::span<const CarriedItem> carried,
+                                 const rules::VitalState &state);
 [[nodiscard]] std::array<rules::SavingThrowDisplay, 5>
 sheet_saving_throws(const rules::CharacterSheet &sheet, std::span<const CarriedItem> carried,
                     const rules::VitalState &state);

@@ -78,11 +78,12 @@ func inspect_sheet(text: String, sheets: Dictionary) -> void:
 	var expected: String = IMPORT_ROWS[name]
 	if promoted and name in ["knight 2", "knight 3"]:
 		expected = "Knight order: Sword"
+	# Death Knights' own sheet names the order, robe and deity too
+	# (viewchar.pas), from the same stored record (issue 862).
 	for label in ["Knight order:", "Robe order:", "Deity:"]:
-		require(text.contains(label) == (not non_native and expected.begins_with(label)),
-			name + " shows only its relevant stored Native identity: expected " + expected + "\n" + text)
-	if not non_native:
-		require(text.contains(expected), name + " shows its current stored identity: " + expected + "\n" + text)
+		require(text.contains(label) == expected.begins_with(label),
+			name + " shows only its relevant stored identity: expected " + expected + "\n" + text)
+	require(text.contains(expected), name + " shows its current stored identity: " + expected + "\n" + text)
 	sheets[name] = text
 
 func inspect_import(sheets: Dictionary) -> void:

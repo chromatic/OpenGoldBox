@@ -93,6 +93,30 @@ std::string joined(const std::vector<Message> &messages)
     return text;
 }
 
+// The money under a label, each kind held: "5 pp 42 gp Gems 3".
+std::string money_of(const CharacterSheet &sheet, std::string_view label)
+{
+    for (const auto &line : sheet.money)
+    {
+        if (english(line.label) == label)
+        {
+            return joined(line.holdings);
+        }
+    }
+    return {};
+}
+
+// A count as the sheet writes it: 1,000.
+std::string grouped(std::uint32_t count)
+{
+    auto digits = std::to_string(count);
+    for (auto at = static_cast<std::ptrdiff_t>(digits.size()) - 3; at > 0; at -= 3)
+    {
+        digits.insert(static_cast<std::size_t>(at), ",");
+    }
+    return digits;
+}
+
 std::string weapon_text(const WeaponLine &line)
 {
     return joined({line.name, line.status, line.attacks, line.to_hit, line.damage_bonus, line.thac0,
@@ -258,7 +282,7 @@ void the_illustrated_character()
           "Mirror Image and Stinking Cloud fill the two second-level slots");
     check(sheet.hit_points.current == 24 && sheet.hit_points.maximum == 24 &&
               value_of(sheet.glance, "Movement") == "12" &&
-              value_of(sheet.glance, "Party funds") == "0 gp" && sheet.conditions.empty() &&
+              money_of(sheet, "Party funds") == "0 gp" && sheet.conditions.empty() &&
               sheet.campaign.empty(),
           "Hit Points, movement and the party's funds; no campaign details in Pool of Radiance");
 }
@@ -445,8 +469,8 @@ void other_states()
     const auto &own = character.sheet();
     check(alone.hit_points.current == own.hit_points &&
               alone.hit_points.maximum == own.hit_points &&
-              value_of(alone.glance, "Money") == std::to_string(own.original->gold) + " gp" &&
-              value_of(alone.glance, "Party funds").empty() && alone.conditions.empty(),
+              money_of(alone, "Money") == std::to_string(own.original->gold) + " gp" &&
+              money_of(alone, "Party funds").empty() && alone.conditions.empty(),
           "A character in no party shows its own Hit Points and money, and no party funds");
     check(value_of(alone.glance, "Armor Class") ==
                   std::to_string(party->rule_module().character_profile(own, {}).armor_class) &&
@@ -477,8 +501,7 @@ void other_states()
           "A shield takes 1 off and the parts still sum to the profile's Armor Class");
     check(english(armed.defense.shield_state) == "Shield readied" &&
               english(armed.attack.attack_name) == "Unarmed" &&
-              value_of(armed.glance, "Party funds") == "42 gp" &&
-              value_of(armed.glance, "Money").empty(),
+              money_of(armed, "Party funds") == "42 gp" && money_of(armed, "Money").empty(),
           "The sheet says the shield is readied, no weapon is, and names the party's funds");
 
     rules::HazardAttack blow;
@@ -557,6 +580,423 @@ void the_display_agrees_with_the_engine()
     }
 }
 
+// A game's party, or none where the game's files are not here.
+std::shared_ptr<CampaignParty> party_of(GoldBoxGame game, std::string_view name)
+{
+    const auto files = files_of(game);
+    if (files.original_game.empty())
+    {
+        std::cout << name << "'s files are not here; its sheet is not checked.\n";
+        return nullptr;
+    }
+    return new_campaign_party(original_rules, files);
+}
+
+std::string needed(const CharacterSheet &sheet, std::size_t line = 0)
+{
+    return english(sheet.advancement.lines.at(line).experience_needed);
+}
+
+// Money reads as the purse holds it: each coin under its own name, never a
+// worth in another coin, with the gems and the jewelry.
+void money_as_held()
+{
+    auto pool = pool_party();
+    const auto pool_member =
+        pool->add_pc(test::sheet_character(*pool, fighter(original::Race::human, 1, 0)));
+    pool->add_coins(Coin::gold, 42);
+    pool->add_coins(Coin::platinum, 5);
+    pool->add_coins(Coin::gems, 3);
+    const auto mixed = money_of(member_sheet(*pool, pool->member(pool_member)), "Party funds");
+    check(mixed == "5 pp 42 gp Gems 3", "Each coin held shows as held, then the gems: " + mixed);
+
+    if (auto darkness = party_of(GoldBoxGame::pools_of_darkness, "Pools of Darkness"))
+    {
+        const auto character =
+            test::sheet_character(*darkness, fighter(original::Race::human, 1, 0));
+        const auto &own = *character.sheet().original;
+        const auto alone = money_of(character_sheet(darkness->rule_module(), character), "Money");
+        check(own.gold == 0 && own.platinum > 0 && alone == std::to_string(own.platinum) + " pp",
+              "A Pools of Darkness character's platinum is not gold: " + alone);
+        const auto id = darkness->add_pc(character);
+        const auto banked = darkness->state().wealth;
+        const auto funds = money_of(member_sheet(*darkness, darkness->member(id)), "Party funds");
+        check(funds == std::to_string(coins(banked, Coin::platinum)) + " pp",
+              "The party's platinum reads as platinum: " + funds);
+        darkness->add_coins(Coin::jewelry, 2);
+        check(money_of(member_sheet(*darkness, darkness->member(id)), "Party funds") ==
+                  funds + " Jewelry 2",
+              "Jewelry the purse holds is shown");
+    }
+    if (auto curse = party_of(GoldBoxGame::curse_of_the_azure_bonds, "Curse"))
+    {
+        const auto character = test::sheet_character(*curse, fighter(original::Race::human, 1, 0));
+        const auto &own = *character.sheet().original;
+        const auto alone = money_of(character_sheet(curse->rule_module(), character), "Money");
+        check(own.gold == 0 && alone == std::to_string(own.platinum) + " pp",
+              "A Curse character with platinum only shows no 0 gp: " + alone);
+    }
+    if (auto knights = party_of(GoldBoxGame::death_knights_of_krynn, "Death Knights"))
+    {
+        auto wanted = fighter(original::Race::krynn_human, 1, 0);
+        const auto character = test::sheet_character(*knights, wanted);
+        const auto &own = *character.sheet().original;
+        const auto sheet = character_sheet(knights->rule_module(), character);
+        const auto alone = money_of(sheet, "Money");
+        check(own.gold == 0 && alone == std::to_string(own.platinum) + " steel" &&
+                  sheet.money.size() == 1 && sheet.money[0].holdings.size() == 1,
+              "Krynn's steel reads as steel, once: " + alone);
+        auto empty = party_of(GoldBoxGame::death_knights_of_krynn, "Death Knights");
+        const auto id = empty->add_pc(character);
+        empty->add_coins(Coin::platinum, 500);
+        const auto funds = money_of(member_sheet(*empty, empty->member(id)), "Party funds");
+        check(coins(empty->state().wealth, Coin::platinum) >= 500 &&
+                  funds == grouped(coins(empty->state().wealth, Coin::platinum)) + " steel",
+              "The party's steel: " + funds);
+    }
+}
+
+// A weapon that is thrown as well as swung attacks at its rate of fire, as
+// the fight has it, and shows how far it reaches.
+void a_thrown_melee_weapon()
+{
+    auto party = party_of(GoldBoxGame::curse_of_the_azure_bonds, "Curse");
+    if (!party)
+    {
+        return;
+    }
+    std::ifstream file(files_of(GoldBoxGame::curse_of_the_azure_bonds).original_game / "ITEMS",
+                       std::ios::binary);
+    const std::vector<std::uint8_t> bytes{std::istreambuf_iterator<char>(file), {}};
+    const auto types = *por::decode_item_templates(bytes);
+    // Curse's fighter of level 7 strikes three times in two rounds.
+    const auto id =
+        party->add_pc(test::sheet_character(*party, fighter(original::Race::human, 7, 70'000)));
+    constexpr std::uint8_t curse_dagger = 7;
+    const auto dagger = test::give(*party, id, test::sheet_item(types, curse_dagger));
+    const auto &own = party->member(id).character.sheet();
+    const auto bare = display(*party).attack_display(own, party->readied_gear(id));
+    check(bare.attacks_per_two_rounds == 3 && !bare.range,
+          "Bare-handed, the fighter has its class's three attacks in two rounds");
+    party->equip(id, dagger, rules::EquipmentOperation::equip);
+    const auto fought = original::Combatant::decode(party->profile(id).data);
+    check(fought && fought->missile && fought->missile->throwable && fought->missile->loaded,
+          "The fight throws the dagger readied");
+    const auto attack = display(*party).attack_display(own, party->readied_gear(id));
+    check(attack.attacks_per_two_rounds == fought->missile->rate_per_two_rounds &&
+              attack.attacks_per_two_rounds != fought->attacks[0].rate_per_two_rounds &&
+              !attack.missile_only && attack.range == fought->missile->range,
+          "Its attacks are the fight's rate of fire, not the class's melee rate: " +
+              std::to_string(attack.attacks_per_two_rounds));
+    const auto sheet = member_sheet(*party, party->member(id));
+    check(sheet.weapons.shows_range && english(sheet.weapons.title) == "Melee weapons" &&
+              english(sheet.weapons.lines.at(0).range) == std::to_string(*attack.range) &&
+              english(sheet.weapons.lines.at(0).attacks) == "1",
+          "The sheet shows the thrown weapon's range and one attack a round");
+}
+
+// Why a class goes no higher names the real cause: the game's cap before a
+// race's limit it equals, a knightly order's limit, and the last level.
+void advancement_causes()
+{
+    using original::ClassSlot;
+    using original::Race;
+    if (auto gateway = party_of(GoldBoxGame::gateway_to_the_savage_frontier, "Gateway"))
+    {
+        // A half-elf fighter of Strength 18 may reach 8, which is Gateway's cap.
+        auto at_both = fighter(Race::half_elf, 8, 1'000'000);
+        at_both.scores[0] = 18;
+        const auto both = gateway->add_pc(test::sheet_character(*gateway, at_both));
+        check(needed(member_sheet(*gateway, gateway->member(both))) == "Level cap reached",
+              "At the game's cap and the race's limit alike, the cap is named");
+        // An elf fighter of Strength 16 stops at 5, below the cap.
+        const auto elf =
+            gateway->add_pc(test::sheet_character(*gateway, fighter(Race::elf, 5, 1'000'000)));
+        check(needed(member_sheet(*gateway, gateway->member(elf))) == "Race limit reached",
+              "Below the cap, the race's limit is named");
+    }
+    if (auto queen = party_of(GoldBoxGame::dark_queen_of_krynn, "Dark Queen"))
+    {
+        test::SheetCharacter knight;
+        knight.race = Race::krynn_human;
+        knight.profession = original::Profession::knight;
+        knight.levels[static_cast<std::size_t>(ClassSlot::monk)] = 18;
+        knight.scores = {16, 12, 12, 12, 13, 12};
+        knight.experience = 100'000'000;
+        knight.knight_order = 2;
+        const auto sword = queen->add_pc(test::sheet_character(*queen, knight));
+        const auto sword_sheet = member_sheet(*queen, queen->member(sword));
+        check(needed(sword_sheet) == "Order's limit reached" &&
+                  english(sword_sheet.advancement.lines.at(0).class_name) == "Knight",
+              "A Sword knight of level 18 is at its order's limit: " + needed(sword_sheet));
+        knight.knight_order = 3;
+        knight.levels[static_cast<std::size_t>(ClassSlot::monk)] = 40;
+        const auto rose = queen->add_pc(test::sheet_character(*queen, knight));
+        check(needed(member_sheet(*queen, queen->member(rose))) == "Highest level",
+              "Level 40 is the highest level, not a race's limit");
+    }
+}
+
+// A dual-class human's earlier class is dormant until the new class passes
+// it and counts after; an earlier cleric that counts has its Wisdom row.
+void a_dual_class_human()
+{
+    auto party = party_of(GoldBoxGame::curse_of_the_azure_bonds, "Curse");
+    if (!party)
+    {
+        return;
+    }
+    using original::ClassSlot;
+    const auto cleric = static_cast<std::size_t>(ClassSlot::cleric);
+    auto wanted = fighter(original::Race::human, 3, 5'000);
+    wanted.scores = {17, 12, 12, 10, 17, 10};
+    wanted.earlier_levels[cleric] = 5;
+    wanted.level_at_class_change = 5;
+    const auto dormant =
+        character_sheet(party->rule_module(), test::sheet_character(*party, wanted));
+    check(dormant.advancement.lines.size() == 2 && needed(dormant, 0) == "Earlier class, dormant" &&
+              english(dormant.advancement.lines[0].class_name) == "Cleric" &&
+              english(dormant.advancement.experience) == "5,000 XP" &&
+              ability(dormant, "Wisdom").columns.empty(),
+          "An earlier class the new one has not passed is dormant, its Wisdom idle: " +
+              needed(dormant, 0));
+    wanted.levels[static_cast<std::size_t>(ClassSlot::fighter)] = 6;
+    wanted.experience = 40'000;
+    const auto counting =
+        character_sheet(party->rule_module(), test::sheet_character(*party, wanted));
+    check(needed(counting, 0) == "Earlier class, counting" &&
+              value_of(ability(counting, "Wisdom").columns, "Cleric bonus spells") == "+5",
+          "Once passed it counts again, and Wisdom 17 gives its five bonus spells: " +
+              value_of(ability(counting, "Wisdom").columns, "Cleric bonus spells"));
+}
+
+// Secret of the Silver Blades bars a magic-user's sixth and seventh spell
+// levels and a cleric's sixth below a score, which is not a bonus of the
+// score that opens them.
+void secret_spell_level_gates()
+{
+    auto party = party_of(GoldBoxGame::secret_of_the_silver_blades, "Secret");
+    if (!party)
+    {
+        return;
+    }
+    using original::ClassSlot;
+    const auto sheet_with =
+        [&](ClassSlot slot, original::Profession profession, int intelligence, int wisdom)
+    {
+        test::SheetCharacter wanted;
+        wanted.profession = profession;
+        wanted.levels[static_cast<std::size_t>(slot)] = 14;
+        wanted.scores = {10, 10, 10, intelligence, wisdom, 10};
+        return character_sheet(party->rule_module(), test::sheet_character(*party, wanted));
+    };
+    using original::Profession;
+    const auto slots = [](ClassSlot slot, int wisdom, int intelligence)
+    {
+        return original::spell_slots(slot, 14, wisdom, intelligence,
+                                     GoldBoxGame::secret_of_the_silver_blades);
+    };
+    check(slots(ClassSlot::magic_user, 10, 11)[5] == 0 &&
+              slots(ClassSlot::magic_user, 10, 12)[5] > 0 &&
+              slots(ClassSlot::magic_user, 10, 13)[6] == 0 &&
+              slots(ClassSlot::magic_user, 10, 14)[6] > 0,
+          "The rules give a mage of 14 sixth-level slots from Intelligence 12 and seventh from 14");
+    const auto dull = sheet_with(ClassSlot::magic_user, Profession::magic_user, 11, 10);
+    const auto fair = sheet_with(ClassSlot::magic_user, Profession::magic_user, 13, 10);
+    const auto keen = sheet_with(ClassSlot::magic_user, Profession::magic_user, 14, 10);
+    check(value_of(ability(dull, "Intelligence").columns, "Spell levels barred") == "2" &&
+              value_of(ability(fair, "Intelligence").columns, "Spell levels barred") == "1" &&
+              value_of(ability(keen, "Intelligence").columns, "Spell levels barred").empty(),
+          "Intelligence 11 bars two spell levels, 13 one and 14 none");
+
+    const auto bonus = [&](int wisdom)
+    {
+        return ability(sheet_with(ClassSlot::cleric, Profession::cleric, 10, wisdom), "Wisdom");
+    };
+    const auto plain = slots(ClassSlot::cleric, 12, 10), wise = slots(ClassSlot::cleric, 18, 10);
+    int added = 0;
+    for (std::size_t at = 0; at < 5; ++at)
+    {
+        added += wise[at] - plain[at];
+    }
+    check(plain[5] == 0 && slots(ClassSlot::cleric, 16, 10)[5] == 0 && wise[5] > 0,
+          "The rules give a cleric of 14 sixth-level slots only from Wisdom 17");
+    check(value_of(bonus(18).columns, "Cleric bonus spells") == "+" + std::to_string(added) &&
+              value_of(bonus(18).columns, "Spell levels barred").empty() &&
+              value_of(bonus(16).columns, "Spell levels barred") == "1" &&
+              value_of(bonus(17).columns, "Spell levels barred").empty(),
+          "Wisdom's bonus spells leave out the levels it opens, which a lower Wisdom bars: " +
+              value_of(bonus(18).columns, "Cleric bonus spells"));
+}
+
+// Death Knights of Krynn: the knight's row and order, a cleric's deity and
+// its gift spells, a mage's robe, the moon's bonus spells and its part in
+// the saves, steel, and no moons for a character under no calendar.
+void a_krynn_party()
+{
+    const auto game = GoldBoxGame::death_knights_of_krynn;
+    auto party = party_of(game, "Death Knights");
+    if (!party)
+    {
+        return;
+    }
+    using original::ClassSlot;
+    using original::Race;
+    test::SheetCharacter knight;
+    knight.name = "Sturm";
+    knight.race = Race::krynn_human;
+    knight.profession = original::Profession::knight;
+    knight.levels[static_cast<std::size_t>(ClassSlot::monk)] = 3;
+    knight.scores = {16, 12, 12, 12, 13, 12};
+    knight.knight_order = 1;
+    const auto knight_character = test::sheet_character(*party, knight);
+    const auto alone = character_sheet(party->rule_module(), knight_character);
+    check(joined(alone.campaign) == "Knight order: Crown",
+          "A character under no calendar shows its order and no moons: " + joined(alone.campaign));
+    const auto knight_id = party->add_pc(knight_character);
+    const auto knight_sheet = member_sheet(*party, party->member(knight_id));
+    check(english(knight_sheet.advancement.lines.at(0).class_name) == "Knight" &&
+              joined(knight_sheet.campaign) ==
+                  "Solinari: Full moon   Lunitari: Full moon   Nuitari: Full moon "
+                  "Knight order: Crown" &&
+              knight_sheet.saving_throw_causes.empty(),
+          "A knight in a party shows the calendar's moons and its order: " +
+              joined(knight_sheet.campaign));
+
+    // Mishakal gives her clerics three gifts, which have slots of their own.
+    test::SheetCharacter cleric;
+    cleric.race = Race::krynn_human;
+    cleric.profession = original::Profession::cleric;
+    cleric.levels[static_cast<std::size_t>(ClassSlot::cleric)] = 3;
+    cleric.scores = {12, 12, 12, 12, 16, 12};
+    cleric.deity = 4;
+    const auto cleric_character = test::sheet_character(*party, cleric);
+    const auto &cleric_own = cleric_character.sheet();
+    const auto gift = original::spell_id(504);
+    check(cleric_own.original->deity_spell_slots[0] == 3 && original::spell(504, game)->level == 0,
+          "A cleric of Mishakal has three slots for her gifts, spells of level 0");
+    const std::vector<std::string> memorized{gift};
+    const auto lists = display(*party).spell_lists(cleric_own, {}, memorized);
+    check(!lists.empty() && lists[0].class_id == "cleric" && lists[0].levels.at(0).level == 0 &&
+              lists[0].levels[0].capacity == 3 && lists[0].levels[0].used == 1 &&
+              lists[0].levels[0].spells.size() == 1 && lists[0].bonus_spells == 0,
+          "The gift memorized is listed in the gifts' own slots");
+    const auto cleric_sheet = character_sheet(party->rule_module(), cleric_character);
+    check(!cleric_sheet.spells.empty() &&
+              english(cleric_sheet.spells[0].levels.at(0).level) == "Deity's gifts" &&
+              english(cleric_sheet.spells[0].levels[0].slots) == "0 / 3" &&
+              english(cleric_sheet.spells[0].levels.at(1).level) == "1st" &&
+              joined(cleric_sheet.campaign) == "Deity: Mishakal",
+          "The sheet lists the deity's gifts before the first level and names the deity");
+
+    // A White mage under a full Solinari: two bonus spells and saves 1 better.
+    test::SheetCharacter mage;
+    mage.race = Race::krynn_human;
+    mage.profession = original::Profession::magic_user;
+    mage.levels[static_cast<std::size_t>(ClassSlot::magic_user)] = 3;
+    mage.scores = {10, 12, 12, 16, 12, 12};
+    mage.robe_order = 1;
+    const auto mage_id = party->add_pc(test::sheet_character(*party, mage));
+    const auto &mage_member = party->member(mage_id);
+    const auto &mage_own = mage_member.character.sheet();
+    const auto mage_lists = display(*party).spell_lists(mage_own, {}, {});
+    check(mage_own.original->krynn_moon_phases[0] == 2 && mage_lists.size() == 1 &&
+              mage_lists[0].bonus_spells == 2,
+          "The rules allow the mage two more spells under its full moon");
+    const auto saves = display(*party).saving_throws(mage_own, {}, mage_member.vitals);
+    for (const auto &row : saves)
+    {
+        check(row.roll_bonus == 1 && row.sources.size() == 1 &&
+                  row.sources[0].source == rules::SaveBonusSource::moon &&
+                  row.sources[0].amount == 1 && row.target == row.base - 1,
+              "The full moon's 1 on each save is named as the moon's");
+    }
+    const auto mage_sheet = member_sheet(*party, mage_member);
+    check(mage_sheet.saving_throw_causes.size() == 1 &&
+              english(mage_sheet.saving_throw_causes[0]) ==
+                  "Modifiers include -1 for the moon of the robe",
+          "The sheet names the moon as the modifier's cause");
+    check(mage_sheet.spells.size() == 1 &&
+              english(mage_sheet.spells[0].title) == "Magic-user spells" &&
+              english(mage_sheet.spells[0].levels.back().level) == "Moon bonus" &&
+              english(mage_sheet.spells[0].levels.back().slots) == "+2" &&
+              english(mage_sheet.spells[0].levels.front().level) == "1st" &&
+              english(mage_sheet.advancement.lines.at(0).class_name) == "Magic-User",
+          "The moon's two bonus spells show beside the slots, not in a level's capacity");
+    check(joined(mage_sheet.campaign).ends_with("Robe order: White") &&
+              !money_of(mage_sheet, "Party funds").empty() &&
+              money_of(mage_sheet, "Party funds").ends_with(" steel"),
+          "The mage's robe and the party's steel: " + money_of(mage_sheet, "Party funds"));
+}
+
+// A member's state with these lasting conditions and nothing else.
+rules::VitalState with_conditions(std::initializer_list<original::Effect> conditions)
+{
+    rules::VitalState state;
+    state.hit_points = 10;
+    state.resources = original::rested_state(std::vector<original::Effect>(conditions));
+    return state;
+}
+
+// Shield's 1 on every save is named as a condition's; Barkskin's, which
+// helps only against what is not magic, is in no general modifier.
+void save_modifiers_from_conditions()
+{
+    auto party = party_of(GoldBoxGame::pools_of_darkness, "Pools of Darkness");
+    if (!party)
+    {
+        return;
+    }
+    const auto game = GoldBoxGame::pools_of_darkness;
+    const auto id =
+        party->add_pc(test::sheet_character(*party, fighter(original::Race::human, 3, 5'000)));
+    const auto &own = party->member(id).character.sheet();
+    const int barkskin = original::barkskin_spell_effect(game);
+    constexpr int shield = 17, lasting = 255;
+    check(barkskin != 0 && original::lasting_condition({barkskin, 60, lasting, false}, game),
+          "Pools of Darkness's Barkskin is a condition that outlasts a fight");
+    const auto barked =
+        display(*party).saving_throws(own, {}, with_conditions({{barkskin, 60, lasting, false}}));
+    for (const auto &row : barked)
+    {
+        check(row.roll_bonus == 0 && row.sources.empty(),
+              "Barkskin alone changes no general saving throw modifier");
+    }
+    const auto shielded = display(*party).saving_throws(
+        own, {}, with_conditions({{shield, 60, lasting, false}, {barkskin, 60, lasting, false}}));
+    for (const auto &row : shielded)
+    {
+        check(row.roll_bonus == 1 && row.sources.size() == 1 &&
+                  row.sources[0].source == rules::SaveBonusSource::conditions &&
+                  row.target == row.base - 1,
+              "Shield's 1 is a lasting condition's");
+    }
+}
+
+// The movement is the fight's: Haste doubles it, and Secret's boots of
+// speed, whose effect means nothing in Pool of Radiance.
+void movement_as_the_fight_has_it()
+{
+    constexpr int hasted = 39, boots_of_speed = 474, lasting = 255;
+    auto pool = pool_party();
+    const auto walker = test::sheet_character(*pool, fighter(original::Race::human, 1, 0));
+    const auto &own = walker.sheet();
+    check(display(*pool).movement(own, {}, {}) == 12 &&
+              display(*pool).movement(own, {}, with_conditions({{hasted, 30, 12, false}})) == 24 &&
+              display(*pool).movement(own, {},
+                                      with_conditions({{boots_of_speed, 0, lasting, false}})) == 12,
+          "Unburdened it moves 12, and 24 hasted");
+    if (auto secret = party_of(GoldBoxGame::secret_of_the_silver_blades, "Secret"))
+    {
+        const auto runner = test::sheet_character(*secret, fighter(original::Race::human, 1, 0));
+        const auto &sheet = runner.sheet();
+        check(display(*secret).movement(sheet, {}, {}) == 12 &&
+                  display(*secret).movement(
+                      sheet, {}, with_conditions({{boots_of_speed, 0, lasting, false}})) == 24,
+              "Secret's boots of speed double the movement");
+    }
+}
+
 // A save for the view checks and captures (OPENGOLD_SHEET_FIXTURES names
 // the folder): Mira, hurt for 4, leading a human fighter with a shield and a
 // long name, with 42 gold in the party's purse.
@@ -610,6 +1050,14 @@ int main()
         a_game_cap();
         other_states();
         the_display_agrees_with_the_engine();
+        money_as_held();
+        a_thrown_melee_weapon();
+        advancement_causes();
+        a_dual_class_human();
+        secret_spell_level_gates();
+        a_krynn_party();
+        save_modifiers_from_conditions();
+        movement_as_the_fight_has_it();
     }
     catch (const std::exception &error)
     {

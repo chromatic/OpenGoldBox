@@ -32,6 +32,11 @@ struct SheetCharacter
     int hit_points{10}, age{20};
     unsigned experience{};
     std::vector<int> known_spells;
+    // A dual-class human's earlier class, and the level it changed at.
+    std::array<int, 8> earlier_levels{};
+    int level_at_class_change{};
+    // Krynn's deity, robe and knightly order, by the record's numbers.
+    int deity{}, robe_order{}, knight_order{};
 };
 
 // The character as its party's creation rules make it from a saved sheet.
@@ -57,6 +62,11 @@ struct SheetCharacter
     numbers.age = wanted.age;
     numbers.rolled_hit_points = wanted.hit_points;
     numbers.known_spells = wanted.known_spells;
+    numbers.earlier_class_levels = wanted.earlier_levels;
+    numbers.level_at_class_change = wanted.level_at_class_change;
+    numbers.deity = wanted.deity;
+    numbers.robe_order = wanted.robe_order;
+    numbers.knight_order = wanted.knight_order;
     const auto draft = party.character_rules()->imported_draft(source, wanted.experience);
     if (!draft)
     {
