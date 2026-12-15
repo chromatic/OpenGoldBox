@@ -413,6 +413,57 @@ func check_nightmare() -> void:
 	var current_damage := int(page._data.compare[1][4])
 	require_tint(better, signi(int(better.text) - current_damage), "A better or worse result than the current one")
 
+# The first page says what the game's rules give the highlighted race: its
+# ability modifiers and limits, classes and level limits, saving throws and
+# resistances, what it does in a fight, its thief skills, and how age works.
+# Stacked, the page scrolls and the text shows every line; wide, the text is
+# as wide as the race list and scrolls in its own box.
+func check_race_facts() -> void:
+	var description: RichTextLabel = current_scene.get_node("Description")
+	await choose("Elf")
+	# A table cell ends in two spaces.
+	var elf := description.get_parsed_text().replace("  ", "")
+	for fact in ["Dexterity+1719", "Constitution-1618", "Strength0318/75", "5; 6 with Strength 17; 7 with Strength 18",
+			"Magic-UserNo limit", "Sleep and charm magic fails against this race 90 times in 100.",
+			"+1 to hit with a long sword, a short sword or a bow.", "Fighter/Magic-User/Thief180"]:
+		require(elf.contains(fact), "An elf's page shows: " + fact + "\n" + elf)
+	await choose("Dwarf")
+	var dwarf := description.get_parsed_text().replace("  ", "")
+	for fact in ["Ability scores", "Constitution+11219", "Charisma-1316", "Strength0818/99",
+			"Only a fighter, paladin or ranger rolls a Strength above 18.",
+			"Fighter7; 8 with Strength 17; No limit with Strength 18", "ThiefNo limit",
+			"This race may be: Fighter, Thief, Fighter/Thief.",
+			"Saving throws and resistances", "12 to 13+3+3+3", "18 to 19+5+5+5",
+			"+1 to hit orcs, goblins and hobgoblins.", "Ogres, trolls and giants hit this race 4 worse.",
+			"Movement is 12 for every race", "this game has no infravision",
+			"Thief skills", "Open locks+10%", "Climb walls-10%",
+			"Fighter45 to 60", "Fighter/Thief60", "As in the original, the starting age changes the scores once",
+			"51 to 150+100000", "Each Haste spell or Potion of Speed", "The days of the adventure do not age the character.",
+			"No character dies of old age."]:
+		require(dwarf.contains(fact), "A dwarf's page shows: " + fact + "\n" + dwarf)
+	require(not dwarf.contains("Sleep and charm") and not dwarf.contains("long sword"), "A dwarf's page shows no elf's benefit")
+	require(description.text.contains("[color=#" + description.get_theme_color("score_positive", "OpenGoldPalette").to_html(false) + "]+1[/color]")
+		and description.text.contains("[color=#" + description.get_theme_color("score_negative", "OpenGoldPalette").to_html(false) + "]-1[/color]"),
+		"A bonus and a penalty take the theme's two score colors")
+	require(description.size.y >= description.get_content_height() and not description.get_v_scroll_bar().visible,
+		"Stacked, the race's text shows every line: %s of %s" % [description.size.y, description.get_content_height()])
+	var body_size := description.get_theme_font_size("normal_font_size")
+	root.get_node("DisplayLayout").set_text_size(200)
+	await settle()
+	require(description.get_theme_font_size("normal_font_size") >= body_size * 2 - 1
+		and description.size.y >= description.get_content_height(), "At 200% the text doubles and still shows every line")
+	root.get_node("DisplayLayout").set_text_size(100)
+	root.size = Vector2i(1920, 1080)
+	await settle()
+	var list: Control = current_scene.get_node("Choices")
+	require(absf(description.get_global_rect().end.x - list.get_global_rect().end.x) <= 1
+		and absf(description.global_position.x - list.global_position.x) <= 1,
+		"Wide, the race's text is as wide as the race list: %s, %s" % [description.get_global_rect(), list.get_global_rect()])
+	require(description.get_v_scroll_bar().visible and description.get_global_rect().end.y <= current_scene.get_node("Next").global_position.y,
+		"Wide, the race's text scrolls above Next")
+	root.size = Vector2i(1120, 800)
+	await settle()
+
 func run_checks() -> void:
 	change_scene_to_file("res://scenes/character_creation.tscn")
 	await settle()
@@ -430,7 +481,7 @@ func run_checks() -> void:
 	name.text = "Tordek"
 	name.text_changed.emit(name.text)
 	await settle()
-	await choose("Dwarf")
+	await check_race_facts()
 	check_identity("Tordek", "Dwarf")
 	root.size = Vector2i(1920, 1080)
 	await settle()

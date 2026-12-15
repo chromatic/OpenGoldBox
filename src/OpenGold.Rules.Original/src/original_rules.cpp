@@ -1733,12 +1733,12 @@ int first_level_rolled_hit_points(Profession profession, const RolledCharacter &
 
 namespace
 {
-// Champions' and Death Knights' ages are their races' (champions_starting_age).
-int realms_starting_age(Race race, Profession profession, RandomState &random, GoldBoxGame game)
+// Champions' and Death Knights' ages are their races' (champions_starting_age_dice).
+StartingAgeDice realms_starting_age_dice(Race race, Profession profession, GoldBoxGame game)
 {
     if (champions_race(race))
     {
-        return champions_starting_age(race, profession, random);
+        return champions_starting_age_dice(race, profession);
     }
     const auto &ages = starting_ages[index(race)];
     const auto classes = classes_of(profession);
@@ -1757,9 +1757,8 @@ int realms_starting_age(Race race, Profession profession, RandomState &random, G
         if (game == GoldBoxGame::gateway_to_the_savage_frontier && race == Race::half_elf &&
             classes.front() == C::ranger)
         {
-            return gateway_half_elf_ranger.base +
-                   roll_dice(random,
-                             {gateway_half_elf_ranger.count, gateway_half_elf_ranger.sides});
+            return {gateway_half_elf_ranger.base, gateway_half_elf_ranger.count,
+                    gateway_half_elf_ranger.sides, true};
         }
         const auto &row = ages[index(classes.front())];
         const auto dice = row.base > 0 ? row
@@ -1768,7 +1767,7 @@ int realms_starting_age(Race race, Profession profession, RandomState &random, G
         // Pools of Darkness makes a single class ten years older (its
         // CreateCharacterMenu).
         const int older = darkness ? 10 : 0;
-        return dice.base + roll_dice(random, {dice.count, dice.sides}) + older;
+        return {dice.base + older, dice.count, dice.sides, true};
     }
     // A multi-class character is as old as one of its classes allows at most:
     // its cleric's, else its magic-user's, else its fighter's.
@@ -1776,13 +1775,24 @@ int realms_starting_age(Race race, Profession profession, RandomState &random, G
                         : has_class(profession, C::magic_user) ? C::magic_user
                                                                : C::fighter;
     const auto dice = ages[index(oldest)];
-    return dice.base + dice.count * dice.sides;
+    return {dice.base, dice.count, dice.sides, false};
 }
 } // namespace
 
+StartingAgeDice starting_age_dice(Race race, Profession profession, GoldBoxGame game)
+{
+    return rule_set(game).starting_age_dice(race, profession, game);
+}
+
 int starting_age(Race race, Profession profession, RandomState &random, GoldBoxGame game)
 {
-    return rule_set(game).starting_age(race, profession, random, game);
+    const auto dice = starting_age_dice(race, profession, game);
+    int age = dice.base;
+    for (int die = 0; die < dice.count; ++die)
+    {
+        age += dice.rolled ? roll_die(random, dice.sides) : dice.sides;
+    }
+    return age;
 }
 
 namespace
@@ -1905,6 +1915,12 @@ int dexterity_missile_bonus(int dexterity) noexcept
     return dexterity <= 21 ? 4 : 5;
 }
 
+std::array<int, 8> thief_race_adjustments_of(Race race)
+{
+    return champions_race(race) ? champions_thief_adjustments(race)
+                                : thief_race_adjustments[index(race)];
+}
+
 namespace
 {
 // One thief skill's chance at a level, with an item's bonus (classcal.pas,
@@ -1919,8 +1935,7 @@ int thief_skill(Race race, int thief_level, int dexterity, GoldBoxGame game, std
     {
         base[7] += 5;
     }
-    const auto racial = champions_race(race) ? champions_thief_adjustments(race)
-                                             : thief_race_adjustments[index(race)];
+    const auto racial = thief_race_adjustments_of(race);
     const auto &nimble =
         thief_dexterity_adjustments[static_cast<std::size_t>(std::clamp(dexterity, 9, 19) - 9)];
     // A racial penalty larger than the chance leaves none at all, as in the
@@ -2910,7 +2925,7 @@ constexpr GameRuleSet realms_rule_set{
     .ability_limits = realms_ability_limits,
     .class_minimums = realms_class_minimums,
     .starting_items = realms_starting_items,
-    .starting_age = realms_starting_age,
+    .starting_age_dice = realms_starting_age_dice,
     .thac0 = realms_thac0,
     .saving_throws = realms_saving_throws,
     .experience_for_level = realms_experience_for_level,
@@ -3007,9 +3022,9 @@ constexpr GameRuleSet dark_queen_rule_set = []
     {
         return dark_queen_class_minimums(profession);
     };
-    rules.starting_age = [](Race race, Profession profession, RandomState &random, GoldBoxGame)
+    rules.starting_age_dice = [](Race race, Profession profession, GoldBoxGame)
     {
-        return dark_queen_starting_age(race, profession, random);
+        return dark_queen_starting_age_dice(race, profession);
     };
     rules.thac0 = [](const ClassLevels &levels, GoldBoxGame)
     {
