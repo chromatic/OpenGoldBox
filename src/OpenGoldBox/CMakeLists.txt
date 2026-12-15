@@ -203,6 +203,14 @@ if(OPENGOLD_BUILD_TESTS)
     target_compile_definitions(opengold_creation_sheet_tests PRIVATE OPENGOLD_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
     add_test(NAME opengold_creation_sheet_tests COMMAND opengold_creation_sheet_tests)
     set_tests_properties(opengold_creation_sheet_tests PROPERTIES SKIP_REGULAR_EXPRESSION "Skipped: ")
+    add_executable(opengold_character_sheet_tests "${PROJECT_SOURCE_DIR}/tests/character_sheet_tests.cpp"
+        game_rules.cpp character_sheet_model.cpp creation_sheet_model.cpp)
+    target_include_directories(opengold_character_sheet_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_link_libraries(opengold_character_sheet_tests PRIVATE opengold_core opengold_rules_srd5
+        opengold_rules_original)
+    target_compile_definitions(opengold_character_sheet_tests PRIVATE OPENGOLD_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+    add_test(NAME opengold_character_sheet_tests COMMAND opengold_character_sheet_tests)
+    set_tests_properties(opengold_character_sheet_tests PROPERTIES SKIP_REGULAR_EXPRESSION "Skipped: ")
     add_executable(opengold_creation_alignment_tests "${PROJECT_SOURCE_DIR}/tests/creation_alignment_tests.cpp"
         creation_alignment_model.cpp)
     target_include_directories(opengold_creation_alignment_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
