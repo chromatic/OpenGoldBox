@@ -1,4 +1,5 @@
 #include "opengold/original.h"
+#include "opengold/original_race_facts.h"
 #include "camp_magic.h"
 #include "opengold/buck_rogers_characters.h"
 #include "opengold/buck_rogers_creation.h"
@@ -39,29 +40,23 @@ template <class Enum> struct Named
 // The six races the original's creation offers; it skips the half-orc.
 constexpr std::array<Named<Race>, 13> races{{
     {Race::dwarf, "dwarf", "Dwarf",
-     "Stout, hardy folk who resist poison and magic and fight giants and goblins well. A dwarf "
-     "may be a fighter, a thief or both."},
+     "Stout, hardy folk of the mountains and hills."},
     {Race::elf, "elf", "Elf",
-     "Graceful, long-lived folk who shrug off sleep and charm magic and are deadly with bows and "
-     "swords. An elf may combine fighter, magic-user and thief."},
+     "Graceful, long-lived folk."},
     {Race::gnome, "gnome", "Gnome",
-     "Small, clever folk who resist magic and fight kobolds and goblins well. A gnome may be a "
-     "fighter, a thief or both."},
+     "Small, clever folk of the hills."},
     {Race::half_elf, "half_elf", "Half-Elf",
-     "Folk of both human and elven blood, partly proof against sleep and charm magic, with the "
-     "widest choice of classes."},
+     "Folk of both human and elven blood."},
     {Race::halfling, "halfling", "Halfling",
-     "Small, nimble folk who resist poison and magic. A halfling may be a fighter, a thief or "
-     "both."},
+     "Small, nimble folk."},
     {Race::human, "human", "Human",
-     "The most common folk of the Realms, who may follow any one class with no limit on their "
-     "levels."},
+     "The most common folk of the Realms."},
     {Race::silvanesti_elf, "silvanesti_elf", "Silvanesti Elf", "An elf of Silvanesti."},
     {Race::qualinesti_elf, "qualinesti_elf", "Qualinesti Elf", "An elf of Qualinesti."},
     {Race::krynn_half_elf, "krynn_half_elf", "Half-Elf", "A half-elf of Krynn."},
     {Race::mountain_dwarf, "mountain_dwarf", "Mountain Dwarf", "A dwarf of the mountain clans."},
     {Race::hill_dwarf, "hill_dwarf", "Hill Dwarf", "A dwarf of the hill clans."},
-    {Race::kender, "kender", "Kender", "Nimble, fearless folk whose taunts provoke enemies."},
+    {Race::kender, "kender", "Kender", "Nimble, fearless folk."},
     {Race::krynn_human, "krynn_human", "Human", "A human of Krynn."},
 }};
 
@@ -1864,6 +1859,16 @@ class OriginalCharacterRules final : public rules::CharacterRules
     std::optional<StartingStock> start_;
 };
 } // namespace
+
+std::optional<Race> race_of_choice(std::string_view id)
+{
+    return find_id(races, id);
+}
+
+std::string_view profession_label(Profession profession)
+{
+    return named(professions, profession).label;
+}
 
 std::unique_ptr<rules::CharacterRules> character_rules(Aging aging, GoldBoxGame game)
 {

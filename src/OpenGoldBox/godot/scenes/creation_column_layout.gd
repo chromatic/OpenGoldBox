@@ -28,6 +28,13 @@ func apply_layout() -> void:
         description.offset_left = portrait.position.x + minf(portrait.size.x, portrait.size.y) + 16
     else:
         description.offset_left = choices.offset_left
+        # With no portrait and no species choices beside it (the original
+        # rules), the race text is as wide as the race list.
+        if view.get_node("RaceSelection").visible and description.get_meta("race_full_width", false):
+            # Retain the race frame without replaying its text's right edge.
+            view.get_node("CreationLayout").stop(true)
+            description.anchor_right = choices.anchor_right
+            description.offset_right = choices.offset_right
     # Reroll and its hint sit under the attributes table, their bottoms level
     # with the bottom of the hint under the desired classes, which is as tall
     # as its text in each language. Reroll's hint fills the space under the

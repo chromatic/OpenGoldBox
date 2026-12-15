@@ -94,6 +94,8 @@ class CharacterCreationView : public godot::Control
     [[nodiscard]] godot::String steps_name() const;
     [[nodiscard]] godot::String steps_identity() const;
     [[nodiscard]] bool original_dnd() const;
+    // The first page's Description for the race it highlights.
+    void show_race_page(const opengold::rules::CreationChoice &race);
     [[nodiscard]] godot::String chosen_label(opengold::rules::CreationField field) const;
     // The Alignment step's text: what the highlighted alignment means and how
     // alignment affects play in this game (creation_alignment_page.cpp).

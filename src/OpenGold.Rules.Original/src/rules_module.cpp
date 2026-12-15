@@ -419,20 +419,8 @@ por::CharacterRecord character_record(const CharacterSheet &sheet)
     record.robe_order = static_cast<std::uint8_t>(original.robe_order);
     record.knight_order = static_cast<std::uint8_t>(original.knight_order);
     record.alignment = static_cast<std::uint8_t>(original.alignment);
-    // Dwarves, gnomes and halflings stand one square short (chargen.pas).
-    const auto race = static_cast<Race>(original.race);
-    const bool short_folk = race == Race::dwarf || race == Race::gnome || race == Race::halfling ||
-                            race == Race::mountain_dwarf || race == Race::hill_dwarf ||
-                            race == Race::kender;
-    record.icon_size_raw = short_folk ? 1 : 2;
-    // The 256-color engine's fights (Pools of Darkness's and Treasures')
-    // stand every character on one square, a tall one too (their
-    // chargen.pas: the icon's height is only drawn), so no weapon strikes
-    // one as large and every size check passes it.
-    if (vga_engine(record.game) || krynn_game(record.game))
-    {
-        record.icon_size_raw = 1;
-    }
+    record.icon_size_raw =
+        stands_two_squares_tall(static_cast<Race>(original.race), record.game) ? 2 : 1;
     for (const auto &id : sheet.prepared_spells)
     {
         if (const auto number = spell_number(id, game_of(sheet.identity)))
@@ -558,6 +546,94 @@ NativeProgression native_progression_of(const CharacterSheet &sheet)
 
 } // namespace
 
+// The Constitution saves against poison (90) and against spells and wands
+// (97), and the elf's and half-elf's resistance to sleep and charm (107,
+// 124). A dwarf's and a gnome's bonus against their foes (26, 18), their
+// defense against giants (47), and a gnome's against bugbears (48).
+// Secret gives no one the save against poison and a gnome no defense
+// against giants (its chargen.pas), nor does Unlimited Adventures (the
+// kit's create.c, race_start), whose gnome strikes its foes (its effect
+// 7) as the gnome's 18 does.
+std::vector<int> innate_race_effects(int race, GoldBoxGame game)
+{
+    constexpr int dwarf = 1, elf = 2, gnome = 3, half_elf = 4, halfling = 5;
+    constexpr int dwarf_attack = 26, gnome_attack = 18, giant_defense = 47, bugbear_defense = 48;
+    std::vector<int> effects;
+    const bool secret_or_kit =
+        game == GoldBoxGame::secret_of_the_silver_blades ||
+        game == GoldBoxGame::unlimited_adventures;
+    if (krynn_game(game))
+    {
+        if (race == dwarf || race == halfling)
+        {
+            effects.push_back(494); // Constitution against poison, spells and wands.
+        }
+        if (race == halfling) // The canonical combat race of a kender.
+        {
+            effects.push_back(492); // Fearless.
+        }
+        if (race == dwarf)
+        {
+            effects.push_back(dwarf_attack);
+            effects.push_back(giant_defense);
+        }
+        if (race == elf)
+        {
+            effects.push_back(107);
+        }
+        if (race == half_elf)
+        {
+            effects.push_back(124);
+        }
+    }
+    else
+    {
+        if (!secret_or_kit && (race == dwarf || race == halfling))
+        {
+            effects.push_back(90);
+        }
+        if (race == dwarf || race == halfling || race == gnome)
+        {
+            effects.push_back(97);
+        }
+        if (race == dwarf)
+        {
+            effects.push_back(dwarf_attack);
+        }
+        if (race == gnome)
+        {
+            effects.push_back(gnome_attack);
+            effects.push_back(bugbear_defense);
+        }
+        if (race == dwarf || (race == gnome && !secret_or_kit))
+        {
+            effects.push_back(giant_defense);
+        }
+        if (race == elf)
+        {
+            effects.push_back(107);
+        }
+        if (race == half_elf)
+        {
+            effects.push_back(124);
+        }
+    }
+    return effects;
+}
+
+bool stands_two_squares_tall(Race race, GoldBoxGame game)
+{
+    // Dwarves, gnomes and halflings stand one square short (chargen.pas).
+    const bool short_folk = race == Race::dwarf || race == Race::gnome || race == Race::halfling ||
+                            race == Race::mountain_dwarf || race == Race::hill_dwarf ||
+                            race == Race::kender;
+    // The 256-color engine's fights (Pools of Darkness's and Treasures')
+    // stand every character on one square, a tall one too (their
+    // chargen.pas: the icon's height is only drawn), so no weapon strikes
+    // one as large and every size check passes it.
+    return !short_folk && !vga_engine(game) && !krynn_game(game);
+}
+
 Combatant character_combatant(const CharacterSheet &sheet, std::span<const CarriedItem> carried)
 {
     // Its own scores, which its items change as the record's (abilities_with_items),
@@ -577,16 +653,6 @@ Combatant character_combatant(const CharacterSheet &sheet, std::span<const Carri
         // charm or hold may take; the sheet keeps no immunities of its own.
         c.traits |= trait::mind_spell_target;
     }
-    // The Constitution saves against poison (90) and against spells and wands
-    // (97), and the elf's and half-elf's resistance to sleep and charm (107,
-    // 124). A dwarf's and a gnome's bonus against their foes (26, 18), their
-    // defense against giants (47), and a gnome's against bugbears (48).
-    // Secret gives no one the save against poison and a gnome no defense
-    // against giants (its chargen.pas), nor does Unlimited Adventures (the
-    // kit's create.c, race_start), whose gnome strikes its foes (its effect
-    // 7) as the gnome's 18 does.
-    constexpr int dwarf = 1, elf = 2, gnome = 3, half_elf = 4, halfling = 5;
-    constexpr int dwarf_attack = 26, gnome_attack = 18, giant_defense = 47, bugbear_defense = 48;
     const auto innate = [&c](int code)
     {
         c.effects.push_back({code, 0, 255, false});
@@ -602,64 +668,9 @@ Combatant character_combatant(const CharacterSheet &sheet, std::span<const Carri
                 4 * n.robe_order + n.krynn_moon_phases[static_cast<std::size_t>(n.robe_order - 1)];
         }
     }
-    const bool secret_or_kit =
-        game_of(sheet.identity) == GoldBoxGame::secret_of_the_silver_blades ||
-        game_of(sheet.identity) == GoldBoxGame::unlimited_adventures;
-    if (krynn_game(game_of(sheet.identity)))
+    for (const int code : innate_race_effects(c.race, game_of(sheet.identity)))
     {
-        if (c.race == dwarf || c.race == halfling)
-        {
-            innate(494); // Constitution against poison, spells and wands.
-        }
-        if (c.race == halfling) // The canonical combat race of a kender.
-        {
-            innate(492); // Fearless.
-        }
-        if (c.race == dwarf)
-        {
-            innate(dwarf_attack);
-            innate(giant_defense);
-        }
-        if (c.race == elf)
-        {
-            innate(107);
-        }
-        if (c.race == half_elf)
-        {
-            innate(124);
-        }
-    }
-    else
-    {
-        if (!secret_or_kit && (c.race == dwarf || c.race == halfling))
-        {
-            innate(90);
-        }
-        if (c.race == dwarf || c.race == halfling || c.race == gnome)
-        {
-            innate(97);
-        }
-        if (c.race == dwarf)
-        {
-            innate(dwarf_attack);
-        }
-        if (c.race == gnome)
-        {
-            innate(gnome_attack);
-            innate(bugbear_defense);
-        }
-        if (c.race == dwarf || (c.race == gnome && !secret_or_kit))
-        {
-            innate(giant_defense);
-        }
-        if (c.race == elf)
-        {
-            innate(107);
-        }
-        if (c.race == half_elf)
-        {
-            innate(124);
-        }
+        innate(code);
     }
     // Curse's paladin is protected from evil, and its ranger strikes giants
     // harder (createPlayer in its reconstruction).
