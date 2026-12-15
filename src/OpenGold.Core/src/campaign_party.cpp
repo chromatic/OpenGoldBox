@@ -2134,8 +2134,13 @@ bool CampaignParty::can_use(MemberId id, const por::Equipment &item) const
 CampaignParty::GearInPlace CampaignParty::gear_in_place(const PartyMember &m,
                                                         const por::Equipment &item) const
 {
+    return gear_in_place(m, rules_key(item_definition(*rules_, item), item));
+}
+
+CampaignParty::GearInPlace CampaignParty::gear_in_place(const PartyMember &m, std::string key) const
+{
     using rules::EquipmentSlot;
-    GearInPlace result{.key = rules_key(item_definition(*rules_, item), item)};
+    GearInPlace result{.key = std::move(key)};
     if (const auto parsed = rules::parse_item_key(result.key); parsed.unidentified)
     {
         result.key = std::string(parsed.base);
@@ -2167,6 +2172,24 @@ CampaignParty::GearInPlace CampaignParty::gear_in_place(const PartyMember &m,
                   });
     result.gear.push_back(result.key);
     return result;
+}
+
+std::vector<std::string> CampaignParty::readied_gear(MemberId id) const
+{
+    return equipped_definitions(member(id));
+}
+
+std::vector<std::string> CampaignParty::gear_with_weapon(MemberId id, std::uint64_t item) const
+{
+    const auto &m = member(id);
+    const auto carried = m.character.inventory().find(item);
+    if (!carried)
+    {
+        throw std::invalid_argument("The member carries no such item");
+    }
+    auto in_place = gear_in_place(m, rules_definition(m, carried->get()));
+    return in_place.slot == rules::EquipmentSlot::weapon ? std::move(in_place.gear)
+                                                         : std::vector<std::string>{};
 }
 
 bool CampaignParty::adds_no_armor_class(MemberId id, const por::Equipment &item) const

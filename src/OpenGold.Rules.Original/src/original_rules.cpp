@@ -851,6 +851,11 @@ int melee_attack_rate(const ClassLevels &l, GoldBoxGame game)
     return attacks;
 }
 
+std::optional<int> class_level_cap(ClassSlot slot, GoldBoxGame game)
+{
+    return game_level_cap(game, index(slot));
+}
+
 int highest_level(Race race, ClassSlot slot, const AbilityArray<int> &scores, GoldBoxGame game)
 {
     int level = 1;

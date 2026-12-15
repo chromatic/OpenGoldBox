@@ -24,6 +24,7 @@
 namespace opengold::rules
 {
 struct CharacterSheet;
+class SheetDisplayRules;
 struct AbilityCheckModifier;
 struct FeatureGrant;
 
@@ -2357,6 +2358,13 @@ class RulesModule : public CombatRules,
     // (the original rules); the campaign tests the pointer instead of catching
     // an exception.
     [[nodiscard]] virtual const RestResourceRules *rest_resources() const
+    {
+        return nullptr;
+    }
+
+    // What a character sheet shows of the module's numbers part by part
+    // (sheet_display.h), or null for rules whose sheets show none.
+    [[nodiscard]] virtual const SheetDisplayRules *sheet_display() const
     {
         return nullptr;
     }

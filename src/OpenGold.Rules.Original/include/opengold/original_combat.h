@@ -365,6 +365,25 @@ struct CarriedItem
     por::ItemTemplate type;
 };
 
+// What combatant_from_record made a character's THAC0, damage and Armor Class
+// of, part by part, for a sheet to explain them (rules::SheetDisplayRules).
+// Each part is what the fight's own number took, noted as it was taken.
+struct CombatantBreakdown
+{
+    int base_thac0{20};
+    // What each lowered the THAC0 by.
+    int strength_to_hit{}, dexterity_to_hit{}, enchantment_to_hit{}, ammunition_to_hit{},
+        race_skill_to_hit{}, hoopak_to_hit{};
+    // What each added to the damage; the weapon type's own modifier is none
+    // of them.
+    int strength_damage{}, enchantment_damage{}, ammunition_damage{};
+    // The Armor Class parts in the original's order and scale, where more is
+    // better: Dexterity, shield, other items, ring, body armor.
+    std::array<int, 5> armor_adjustments{};
+    // The weapon, the body armor and the shield that count, among `carried`.
+    const CarriedItem *weapon{}, *armor{}, *shield{};
+};
+
 // Recalculate current Strength and the attacks it affects after an effect changes.
 void recalculate_combat_strength(Combatant &numbers, GoldBoxGame game);
 
@@ -377,7 +396,8 @@ void recalculate_combat_strength(Combatant &numbers, GoldBoxGame game);
 // current Hit Points included (eclvm.pas, EclLoadMonster).
 [[nodiscard]] Combatant combatant_from_record(const por::CharacterRecord &record,
                                               std::span<const CarriedItem> carried = {},
-                                              std::span<const por::EffectRecord> effects = {});
+                                              std::span<const por::EffectRecord> effects = {},
+                                              CombatantBreakdown *breakdown = nullptr);
 
 // A creature's ability scores as its readied items make them (fxengine.pas,
 // RecalcAbility, as viewchar.pas's ToggleItemEffect calls it), by the item's

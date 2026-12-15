@@ -17,6 +17,7 @@
 #include "camp_magic.h"
 #include "check_dice.h"
 #include "rules_module.h"
+#include "sheet_display.h"
 
 #include <algorithm>
 #include <array>
@@ -152,6 +153,60 @@ std::vector<ClassSlot> ready_classes(const CharacterSheet &sheet, unsigned exper
         ready = {most};
     }
     return ready;
+}
+
+// Each class the character has levels in and why it gains none now, for its
+// sheet: the tests ready_classes makes, one class at a time, so a class reads
+// "ready" here exactly when a hall could train it. Curse, Gateway and
+// Treasures train one ready class a visit; the others stay ready.
+std::vector<AdvancementRow> advancement_rows(const CharacterSheet &sheet, unsigned experience)
+{
+    const auto &numbers = original_numbers(sheet);
+    const auto capped = std::min<unsigned>(experience, std::numeric_limits<int>::max());
+    const auto game = game_of(sheet.identity);
+    const auto race = static_cast<Race>(numbers.race);
+    std::vector<AdvancementRow> rows;
+    for (std::size_t at = 0; at < class_slot_count; ++at)
+    {
+        const auto slot = static_cast<ClassSlot>(at);
+        const int level = numbers.class_levels[at], earlier = numbers.earlier_class_levels[at];
+        if (level == 0 && earlier == 0)
+        {
+            continue;
+        }
+        const std::string label(krynn_game(game) && slot == ClassSlot::monk
+                                    ? std::string_view("Knight")
+                                    : class_slot_label(slot));
+        AdvancementRow row{std::string(class_slot_id(slot, game)),
+                           {"{class}", {{"class", label, true}}, {}, {}},
+                           level > 0 ? level : earlier,
+                           AdvancementState::earlier_class,
+                           {},
+                           {}};
+        if (level > 0)
+        {
+            const auto needed = class_experience(sheet, slot, level + 1);
+            const auto limit =
+                game == GoldBoxGame::dark_queen_of_krynn
+                    ? std::optional<int>{dark_queen_level_limit(race, slot, krynn_orders(sheet))}
+                    : racial_level_limit(race, slot, sheet.scores, game);
+            const auto cap = krynn_game(game) ? std::nullopt : class_level_cap(slot, game);
+            row.state = limit && level >= *limit    ? AdvancementState::race_limit
+                        : cap && level >= *cap      ? AdvancementState::game_cap
+                        : !needed                   ? AdvancementState::table_end
+                        : *needed <= static_cast<int>(capped) ? AdvancementState::ready
+                                                    : AdvancementState::needs_experience;
+            if (needed && (row.state == AdvancementState::ready ||
+                           row.state == AdvancementState::needs_experience))
+            {
+                row.next_level_experience = static_cast<unsigned>(*needed);
+                row.experience_needed =
+                    static_cast<unsigned>(std::max(0, *needed - static_cast<int>(capped)));
+            }
+        }
+        rows.push_back(std::move(row));
+    }
+    return rows;
 }
 
 // Pool of Radiance's choice of the class Restoration raises (magic.pas,
@@ -602,7 +657,8 @@ bool stands_two_squares_tall(Race race, GoldBoxGame game)
     return !short_folk && !vga_engine(game) && !krynn_game(game);
 }
 
-Combatant character_combatant(const CharacterSheet &sheet, std::span<const CarriedItem> carried)
+Combatant character_combatant(const CharacterSheet &sheet, std::span<const CarriedItem> carried,
+                              CombatantBreakdown *breakdown)
 {
     // Its own scores, which its items change as the record's (abilities_with_items),
     // and the spells it has slots for with them.
@@ -610,7 +666,7 @@ Combatant character_combatant(const CharacterSheet &sheet, std::span<const Carri
     const auto worn = worn_sheet(sheet, carried);
     memorizing.prepared_spells = worn.prepared_spells;
     memorizing.original->saving_throws = worn.original->saving_throws;
-    auto c = combatant_from_record(character_record(memorizing), carried);
+    auto c = combatant_from_record(character_record(memorizing), carried, {}, breakdown);
     if (game_of(sheet.identity) == GoldBoxGame::unlimited_adventures)
         c.traits |= trait::mammal | trait::mind_spell_target; // create.c:1641
     if (uses_native_drain(game_of(sheet.identity)))
@@ -658,7 +714,7 @@ Combatant character_combatant(const CharacterSheet &sheet, std::span<const Carri
 namespace
 {
 
-class OriginalModule final : public RulesModule
+class OriginalModule final : public RulesModule, public SheetDisplayRules
 {
   public:
     explicit OriginalModule(Content content) : content_(std::move(content))
@@ -945,6 +1001,48 @@ class OriginalModule final : public RulesModule
                                                   std::string_view) const override;
     void cast_exploration_spell(const CharacterSheet &caster, VitalState &state,
                                 std::string_view spell) const override;
+
+    [[nodiscard]] const SheetDisplayRules *sheet_display() const override
+    {
+        return this;
+    }
+    [[nodiscard]] ArmorClassParts armor_class_parts(const CharacterSheet &sheet,
+                                                    std::span<const std::string> gear) const override
+    {
+        return sheet_armor_class_parts(sheet, readied(gear));
+    }
+    [[nodiscard]] AttackDisplay attack_display(const CharacterSheet &sheet,
+                                               std::span<const std::string> gear) const override
+    {
+        return sheet_attack(sheet, readied(gear));
+    }
+    [[nodiscard]] int movement(const CharacterSheet &sheet,
+                               std::span<const std::string> gear) const override
+    {
+        return character_combatant(sheet, readied(gear)).movement;
+    }
+    [[nodiscard]] std::array<SavingThrowDisplay, 5>
+    saving_throws(const CharacterSheet &sheet, std::span<const std::string> gear,
+                  const VitalState &state) const override
+    {
+        return sheet_saving_throws(sheet, readied(gear), state);
+    }
+    [[nodiscard]] std::vector<AdvancementRow> advancement(const CharacterSheet &sheet,
+                                                          unsigned experience) const override
+    {
+        return advancement_rows(sheet, experience);
+    }
+    [[nodiscard]] std::optional<ThiefSkillDisplay>
+    thief_skills(const CharacterSheet &sheet, std::span<const std::string> gear) const override
+    {
+        return sheet_thief_skills(sheet, readied(gear));
+    }
+    [[nodiscard]] std::vector<SpellListDisplay>
+    spell_lists(const CharacterSheet &sheet, std::span<const std::string> gear,
+                std::span<const std::string> memorized) const override
+    {
+        return sheet_spell_lists(sheet, readied(gear), memorized);
+    }
 
   private:
     // An item of this game, by its key: its record and its type.
