@@ -122,71 +122,80 @@ func check_distance_field_text() -> void:
 	root.size = Vector2i(1120, 800)
 	await settle()
 
-# The classic sheet: the header's labelled fields, the large boxes, and every
-# classic column of all six abilities, each on the ability's own row; wide,
-# the sheet scrolls by keyboard in its area beside the portrait; at 1120 x 800
-# and 200% text it stacks, fits the window's width and the page scrolls.
-func check_classic_sheet(page: Control) -> void:
+# The character sheet (issue 862): the sections in their order, each ability
+# with only the effects the game applies and none of the paper sheet's other
+# columns, the five saving throws by meaning, and the attack chart. Wide, the
+# sections pair up beside each other and the sheet scrolls, by keyboard too,
+# in the one scroll area it has; at 1120 x 800 and 200% text it stacks, fits
+# the page's width, wraps no number, and the page scrolls as a whole.
+func check_character_sheet(page: Control) -> void:
 	var sheet: String = page.sheet_text()
-	for field in ["Race Dwarf", "Class Fighter/Thief", "Level 1/1", "Alignment ", "Age ", "Gender Male",
-			"Experience 0", "Gold ", "Hit points ", "Speed ", "THAC0 "]:
-		require(sheet.contains(field), "The sheet shows " + field + ":\n" + sheet)
-	var columns := {
-		"Strength": ["Hit probability", "Damage adjustment", "Weight allowance (lb)", "Open doors", "Bend bars/lift gates"],
-		"Dexterity": ["Reaction/attacking adjustment", "Defensive adjustment"],
-		"Constitution": ["Hit point adjustment", "System shock survival", "Resurrection survival"],
-		"Intelligence": ["Additional languages", "Chance to know a spell", "Minimum spells per level", "Maximum spells per level"],
-		"Wisdom": ["Magic defense adjustment", "Cleric bonus spells (by level)", "Spell failure"],
-		"Charisma": ["Maximum henchmen", "Loyalty base", "Reaction adjustment"]}
 	var lines := sheet.split("\n")
-	for ability in columns:
-		var at := -1
-		for i in lines.size():
-			if lines[i].begins_with(ability + " "):
-				at = i
-				break
-		require(at >= 0, "The sheet has a row for " + ability)
-		for i in columns[ability].size():
-			var column: String = columns[ability][i]
-			require(lines[at + 1 + i].begins_with(column + " "), ability + "'s row shows " + column + ":\n" + sheet)
-	# A fighter/thief's Constitution adjustment is each class's.
-	require(RegEx.create_from_string("Hit point adjustment [+-]?\\d+/[+-]?\\d+").search(sheet) != null,
-		"A fighter/thief's Hit Point adjustment is by class:\n" + sheet)
-	# Wide, the sheet is beside the portrait and scrolls by keyboard.
+	var at := 0
+	for shown in ["Tordek", "Dwarf · Male · Age ", "Hit points ", "Armor Class ", "THAC0 ", "Movement ", "Money ",
+			"Advancement", "Fighter 1 ", "Thief 1 ", "Ability scores", "Strength ", "Dexterity ", "Constitution ",
+			"Intelligence ", "Wisdom ", "Charisma ", "Saving throws", "Paralysis, poison or death ", "Rod, staff or wand ",
+			"Petrification or polymorph ", "Breath weapon ", "Spells ", "Combat", "No armor 10 ", "No shield", "THAC0 Unarmed",
+			"Base 20 ", "Target AC 10 9 8 7 6 5 4 3 2 1 0 -1 -2 -3 -4 -5 -6 -7 -8 -9 -10", "Roll to hit ",
+			"Unarmed Readied 1 ", "Thief skills", "Pick pockets ", "Read languages "]:
+		while at < lines.size() and not lines[at].begins_with(shown):
+			at += 1
+		require(at < lines.size(), "The sheet shows, in order, " + shown + ":\n" + sheet)
+	for excluded in ["henchmen", "Loyalty", "Magic defense", "System shock", "Resurrection", "Bend bars", "Open doors",
+			"languages:", "Chance to know", "Spell failure", "Training", "Homeland", "Height", "Weight allowance"]:
+		require(not sheet.contains(excluded), "The sheet leaves out the paper sheet's " + excluded + ":\n" + sheet)
+	# The draft's own data: its starting experience, and no party's funds.
+	require(sheet.contains("0 XP per class") and not sheet.contains("Party funds"), "The draft shows its own experience and money:\n" + sheet)
+	# Wide, the sections pair up and the sheet has its own portrait.
 	root.size = Vector2i(1920, 1080)
 	await settle()
-	var portrait: Control = current_scene.get_node("PortraitPreview")
-	var side: Control = page.get_node("%Side")
-	require(page.get_node("%Main").get_global_rect().end.x <= portrait.global_position.x,
-		"The header and columns sit left of the portrait")
-	require(absf(side.global_position.x - portrait.global_position.x) <= 1
-		and side.get_node("BelowPortrait").get_global_rect().end.y >= portrait.get_global_rect().end.y,
-		"The thief skills start under the portrait")
-	var bar: VScrollBar = page.get_node("%ScrollBar")
-	require(bar.visible and bar.focus_mode == Control.FOCUS_ALL, "The wide sheet scrolls, and its bar takes keyboard focus")
-	bar.grab_focus()
+	await settle()
+	var body: Control = page.get_node("Sheet/%Body")
+	var abilities: Control = body.find_child("Abilities", true, false)
+	var saves: Control = body.find_child("SavingThrows", true, false)
+	require(is_equal_approx(abilities.global_position.y, saves.global_position.y)
+		and saves.global_position.x > abilities.get_global_rect().end.x - 1, "Wide, the saving throws sit beside the ability scores")
+	var portrait: Control = body.find_child("Portrait", true, false)
+	var icon: Control = body.find_child("CombatIcon", true, false)
+	require(portrait != null and icon != null and icon.get_global_rect().end.x <= portrait.global_position.x,
+		"The sheet shows the portrait with the combat icon at its left")
+	require(not current_scene.get_node("PortraitPreview").visible, "The page shows no second portrait")
+	var scroll: ScrollContainer = page.get_node("Sheet/%Scroll")
+	var bar := scroll.get_v_scroll_bar()
+	var form_bar: VScrollBar = current_scene.get_node("LargeTextForm/FormScrollBar")
+	require(bar.visible and not form_bar.visible and not scroll.get_h_scroll_bar().visible,
+		"The wide sheet has one scroll bar, its own")
+	require(body.get_combined_minimum_size().x <= scroll.size.x, "The wide sheet never scrolls sideways")
+	current_scene.get_node("AddParty").grab_focus()
 	var bottom: float = bar.max_value - bar.page
-	for step in [[KEY_DOWN, minf(page.ROW_HEIGHT, bottom)], [KEY_HOME, 0.0], [KEY_PAGEDOWN, minf(bar.page * 0.9, bottom)],
-			[KEY_END, bottom], [KEY_HOME, 0.0]]:
+	for step in [[KEY_DOWN, 1.0, bottom], [KEY_HOME, 0.0, 0.0], [KEY_PAGEDOWN, 1.0, bottom], [KEY_END, bottom, bottom],
+			[KEY_PAGEUP, 0.0, bottom - 1.0], [KEY_UP, 0.0, bottom - 1.0], [KEY_HOME, 0.0, 0.0]]:
 		await tap(step[0])
-		require(is_equal_approx(bar.value, step[1]) and page.get_node("%Scroll").scroll_vertical == int(bar.value)
-			and bar.has_focus(), "%s scrolls the wide sheet to %d: at %d of %d, page %d" % [
-			OS.get_keycode_string(step[0]), step[1], bar.value, bar.max_value, bar.page])
+		require(bar.value >= step[1] and bar.value <= step[2] and current_scene.get_node("AddParty").has_focus(),
+			"%s scrolls the wide sheet: at %d of %d" % [OS.get_keycode_string(step[0]), bar.value, bottom])
+	await capture("sheet-wide")
 	# Stacked at 200% text, the sheet fits the window's width and shows every
 	# row; the page scrolls as a whole, by keyboard too.
 	root.size = Vector2i(1120, 800)
 	root.get_node("DisplayLayout").set_text_size(200)
 	await settle()
 	await settle()
+	await settle()
+	abilities = body.find_child("Abilities", true, false)
+	saves = body.find_child("SavingThrows", true, false)
+	require(saves.global_position.y >= abilities.get_global_rect().end.y, "Stacked, the saving throws follow the ability scores")
 	var area: Rect2 = page.get_global_rect()
 	require(area.end.x <= current_scene.get_node("PageBounds").get_global_rect().end.x + 1, "The stacked sheet fits the page's width")
 	for label: Label in page.find_children("*", "Label", true, false):
 		if label.is_visible_in_tree():
 			require(label.get_global_rect().end.x <= area.end.x + 1, "A label runs past the stacked sheet: " + label.text)
-	var inner: ScrollContainer = page.get_node("%Scroll")
-	require(inner.get_v_scroll_bar().max_value <= inner.size.y + 1 and not bar.visible,
-		"The stacked sheet shows every row instead of scrolling in a box: %d of %d" % [inner.size.y, inner.get_v_scroll_bar().max_value])
-	var form_bar: VScrollBar = current_scene.get_node("LargeTextForm/FormScrollBar")
+			# A name or a note wraps between its words; nothing splits inside a number.
+			require(label.autowrap_mode == TextServer.AUTOWRAP_OFF or label.autowrap_mode == TextServer.AUTOWRAP_WORD,
+				"A number could split: " + label.text)
+	require(page.sheet_text().count("Target AC") == 2, "At 200% the attack chart splits in two with its labels repeated:\n" + page.sheet_text())
+	require(scroll.vertical_scroll_mode == ScrollContainer.SCROLL_MODE_DISABLED and not bar.visible
+		and scroll.size.y >= body.get_combined_minimum_size().y,
+		"The stacked sheet shows every row instead of scrolling in a box: %d of %d" % [scroll.size.y, body.get_combined_minimum_size().y])
 	require(form_bar.visible, "The stacked page scrolls")
 	form_bar.grab_focus()
 	var top: float = form_bar.value
@@ -762,15 +771,14 @@ func run_checks() -> void:
 	await press("Next")
 	await capture("sheet")
 	check_stacked_buttons("AddParty")
-	var sheet_page: Control = current_scene.get_node("Sheet")
-	require(sheet_page.visible and not current_scene.get_node("Description").visible, "The sheet is the classic sheet, not the text")
+	var sheet_page: Control = current_scene.get_node("OriginalSheet")
+	require(sheet_page.visible and not current_scene.get_node("Description").visible and not current_scene.get_node("Sheet").visible,
+		"The sheet is the original rules' character sheet, not the text or the SRD's sheet")
 	var sheet: String = sheet_page.sheet_text()
-	for shown in ["Tordek", "Fighter/Thief", "THAC0", "Saving throws", "Breath weapon", "Thief skills", "Age"]:
-		require(sheet.contains(shown), "The sheet shows the original's " + shown + ":\n" + sheet)
 	require(not sheet.contains("Training"), "The original rules have no training:\n" + sheet)
 	var created_ac := armor_class(sheet)
 	require(not created_ac.is_empty(), "The sheet shows the Armor Class:\n" + sheet)
-	await check_classic_sheet(sheet_page)
+	await check_character_sheet(sheet_page)
 	root.size = Vector2i(1120, 800)
 	await settle()
 	await press("AddParty")

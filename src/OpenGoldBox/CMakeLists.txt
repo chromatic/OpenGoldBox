@@ -72,7 +72,7 @@ configure_file("${export_config}" "${game_project}/export_presets.cfg" @ONLY)
 add_library(opengoldbox_game SHARED rolf_tour_view.cpp rolf_tour_solar_map.cpp rolf_tour_ending.cpp rolf_tour_rest.cpp
     rolf_tour_rest_checks.cpp rolf_tour_checks.cpp combat_view.cpp combat_nick.cpp character_creation_view.cpp creation_race_page.cpp creation_attributes.cpp creation_class_page.cpp
     portrait_picker.cpp portrait_catalog.cpp party_preview.cpp equipment_choice_dialog.cpp level_up_view.cpp level_up_dialog.cpp level_up_lab_view.cpp campaign_save_view.cpp save_slots.cpp
-    character_pool_dialog.cpp earlier_game_dialog.cpp modify_character_dialog.cpp town_sheet_dialog.cpp portrait_dialog.cpp original_portrait_parts.cpp character_sheet_view.cpp character_sheet_text.cpp creation_sheet_model.cpp creation_sheet.cpp creation_alignment_model.cpp creation_alignment_page.cpp class_text.cpp godot_sound_output.cpp register_types.cpp old_user_folder.cpp game_classes.cpp campaign_combat.cpp ship_combat_view.cpp startup_view.cpp game_folder_questions.cpp game_lifecycle.cpp crash_reports.cpp game_log.cpp game_menu_view.cpp game_menu_host.cpp screenshot_service.cpp localization.cpp application_settings.cpp game_rules.cpp buck_rogers_icons.cpp buck_rogers_creation_pages.cpp
+    character_pool_dialog.cpp earlier_game_dialog.cpp modify_character_dialog.cpp town_sheet_dialog.cpp portrait_dialog.cpp original_portrait_parts.cpp character_sheet_view.cpp character_sheet_text.cpp character_sheet_model.cpp character_sheet_data.cpp creation_sheet_model.cpp creation_sheet.cpp creation_alignment_model.cpp creation_alignment_page.cpp class_text.cpp godot_sound_output.cpp register_types.cpp old_user_folder.cpp game_classes.cpp campaign_combat.cpp ship_combat_view.cpp startup_view.cpp game_folder_questions.cpp game_lifecycle.cpp crash_reports.cpp game_log.cpp game_menu_view.cpp game_menu_host.cpp screenshot_service.cpp localization.cpp application_settings.cpp game_rules.cpp buck_rogers_icons.cpp buck_rogers_creation_pages.cpp
     training_control.cpp spell_choice_controls.cpp training_replacement_controls.cpp cantrip_control.cpp
     combat_weapon_controls.cpp initiative_controls.cpp optional_effect_controls.cpp nick_controls.cpp
     ally_attack_controls.cpp continue_battle_controls.cpp)
@@ -494,6 +494,15 @@ if(OPENGOLD_BUILD_TESTS)
         TIMEOUT 450 LABELS godot SKIP_REGULAR_EXPRESSION "Skipped: "
         # It adds stand-in troll art to the project's data for a moment, so it runs alone.
         RUN_SERIAL TRUE)
+    # A member's character sheet under the original rules (issue 862).
+    add_test(NAME opengold_godot_town_sheet COMMAND "${CMAKE_COMMAND}"
+        "-DGODOT=${OPENGOLDBOX_CHECK_GODOT}" "-DPROJECT=${game_project}"
+        "-DFIXTURE_WRITER=$<TARGET_FILE:opengold_character_sheet_tests>"
+        "-DWORK=${CMAKE_BINARY_DIR}/town-sheet-view"
+        "-DGAME_FINDER=$<TARGET_FILE:opengold_census>"
+        -P "${PROJECT_SOURCE_DIR}/tests/town_sheet_view.cmake")
+    set_tests_properties(opengold_godot_town_sheet PROPERTIES FIXTURES_REQUIRED godot_project
+        TIMEOUT 240 LABELS godot SKIP_REGULAR_EXPRESSION "Skipped: ")
     add_test(NAME opengold_godot_weapon_sets COMMAND "${CMAKE_COMMAND}"
         "-DGODOT=${OPENGOLDBOX_CHECK_GODOT}" "-DPROJECT=${game_project}"
         "-DFIXTURES=${CMAKE_BINARY_DIR}/expedition-fixtures"

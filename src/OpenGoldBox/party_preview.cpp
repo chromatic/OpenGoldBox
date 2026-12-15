@@ -150,6 +150,17 @@ void CharacterCreationView::setup_party()
                 }
                 return action == Action::gear_available || action == Action::trade_available ||
                        town->open_crew_menu(member, trade, true);
+            },
+            [this](opengold::MemberId member) -> Ref<Texture2D>
+            {
+                if (!art_)
+                {
+                    return {};
+                }
+                return presentation::image_texture(
+                    por::party_combat_icons(campaign_->member(member), *art_,
+                                            looks_or_none(body_catalog_))
+                        .ready);
             });
     required_node<Button>(*this, "PartyPanel/Pool")
         .connect("pressed", presentation::guarded(this, &CharacterCreationView::show_pool));

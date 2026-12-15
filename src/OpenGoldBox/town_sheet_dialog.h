@@ -3,6 +3,8 @@
 #include "dialog_host.h"
 #include "opengold/campaign_party.h"
 #include "portrait_catalog.h"
+#include <godot_cpp/classes/input_event.hpp>
+#include <godot_cpp/classes/texture2d.hpp>
 #include <godot_cpp/classes/window.hpp>
 #include <cstdint>
 #include <exception>
@@ -29,8 +31,12 @@ class TownSheetDialog : public godot::Window
         trade
     };
     using CrewMenu = std::function<bool(opengold::MemberId, CrewAction)>;
+    // A member's combat icon as the party shows it, or null where it has none.
+    using CombatIcon = std::function<godot::Ref<godot::Texture2D>(opengold::MemberId)>;
     void connect_host(CampaignAccess campaign, std::function<void()> party_changed,
-                      FailureReport report, CrewMenu crew_menu);
+                      FailureReport report, CrewMenu crew_menu, CombatIcon combat_icon);
+    // Escape closes the original rules' character sheet.
+    void _unhandled_input(const godot::Ref<godot::InputEvent> &event) override;
     // Shows the member in a party slot; an empty or invalid slot is ignored.
     void show_member(std::int64_t slot);
     // Sizes the window and its controls to the campaign view.
@@ -52,12 +58,20 @@ class TownSheetDialog : public godot::Window
     void open_crew_menu(bool trade_credits);
     std::function<void()> party_changed_;
     FailureReport report_;
+    CombatIcon combat_icon_;
     opengold::MemberId member_{};
+    // The campaign view's size, which the window is fitted to.
+    godot::Vector2 view_size_;
+    // What had keyboard focus when the sheet opened, which gets it back.
+    godot::ObjectID opener_;
     // Loaded when the first sheet opens.
     std::optional<PortraitCatalog> portraits_;
 
     // Draws the shown member's sheet.
     void show_sheet();
+    // A D&D character under the original rules has the character sheet of
+    // character_sheet.tscn; the SRD's and Buck Rogers's keep the text sheet.
+    [[nodiscard]] bool has_character_sheet(const opengold::CampaignParty &campaign) const;
     void make_leader();
     void change_portrait();
     // The member's auto-equip preference (EQUIP-1), shown only while the
