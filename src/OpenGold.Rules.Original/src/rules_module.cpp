@@ -165,6 +165,8 @@ std::vector<AdvancementRow> advancement_rows(const CharacterSheet &sheet, unsign
     const auto capped = std::min<unsigned>(experience, std::numeric_limits<int>::max());
     const auto game = game_of(sheet.identity);
     const auto race = static_cast<Race>(numbers.race);
+    // The levels its fights count: an earlier class's too once it counts again.
+    const auto counting = active_class_levels(numbers);
     std::vector<AdvancementRow> rows;
     for (std::size_t at = 0; at < class_slot_count; ++at)
     {
@@ -180,22 +182,31 @@ std::vector<AdvancementRow> advancement_rows(const CharacterSheet &sheet, unsign
         AdvancementRow row{std::string(class_slot_id(slot, game)),
                            {"{class}", {{"class", label, true}}, {}, {}},
                            level > 0 ? level : earlier,
-                           AdvancementState::earlier_class,
+                           counting[at] > level ? AdvancementState::earlier_class_counting
+                                                : AdvancementState::earlier_class_dormant,
                            {},
                            {}};
         if (level > 0)
         {
             const auto needed = class_experience(sheet, slot, level + 1);
-            const auto limit =
-                game == GoldBoxGame::dark_queen_of_krynn
-                    ? std::optional<int>{dark_queen_level_limit(race, slot, krynn_orders(sheet))}
-                    : racial_level_limit(race, slot, sheet.scores, game);
+            const auto orders = krynn_orders(sheet);
+            const bool native = game == GoldBoxGame::dark_queen_of_krynn;
+            const auto limit = native
+                                   ? std::optional<int>{dark_queen_level_limit(race, slot, orders)}
+                                   : racial_level_limit(race, slot, sheet.scores, game);
             const auto cap = krynn_game(game) ? std::nullopt : class_level_cap(slot, game);
-            row.state = limit && level >= *limit    ? AdvancementState::race_limit
-                        : cap && level >= *cap      ? AdvancementState::game_cap
-                        : !needed                   ? AdvancementState::table_end
+            // Dark Queen's Sword knight stops at its order's level, which the
+            // Rose passes (dark_queen_level_limit); a Rose knight's and an
+            // unlimited class's 40 is the table's end.
+            const bool order_stops = native && slot == ClassSlot::monk && orders.knight == 2;
+            // The first cause that holds names the stop: no further level,
+            // then the game's cap, which no race passes, then the race or order.
+            row.state = !needed                    ? AdvancementState::table_end
+                        : cap && level >= *cap     ? AdvancementState::game_cap
+                        : limit && level >= *limit ? (order_stops ? AdvancementState::order_limit
+                                                                  : AdvancementState::race_limit)
                         : *needed <= static_cast<int>(capped) ? AdvancementState::ready
-                                                    : AdvancementState::needs_experience;
+                                                              : AdvancementState::needs_experience;
             if (needed && (row.state == AdvancementState::ready ||
                            row.state == AdvancementState::needs_experience))
             {
@@ -1016,10 +1027,10 @@ class OriginalModule final : public RulesModule, public SheetDisplayRules
     {
         return sheet_attack(sheet, readied(gear));
     }
-    [[nodiscard]] int movement(const CharacterSheet &sheet,
-                               std::span<const std::string> gear) const override
+    [[nodiscard]] int movement(const CharacterSheet &sheet, std::span<const std::string> gear,
+                               const VitalState &state) const override
     {
-        return character_combatant(sheet, readied(gear)).movement;
+        return sheet_movement(sheet, readied(gear), state);
     }
     [[nodiscard]] std::array<SavingThrowDisplay, 5>
     saving_throws(const CharacterSheet &sheet, std::span<const std::string> gear,

@@ -1629,7 +1629,7 @@ void the_sheet_display_reads_the_engines_numbers()
               minimum_attack_roll(15, -5, 0) == 20 && minimum_attack_roll(15, -10, 0) == 20 &&
               attack_hits(20, 15, -10, 0) && !attack_hits(19, 15, -10, 0),
           "THAC0 15 needs 5, 15 and 20 against AC 10, 0 and -10");
-    check(display->movement(sheet, {}) == 12, "Unburdened it moves 12");
+    check(display->movement(sheet, {}, {}) == 12, "Unburdened it moves 12");
     const auto skills = display->thief_skills(sheet, {});
     check(skills && *skills == numbers.thief_skills && (*skills)[0] == 65 && (*skills)[7] == 25,
           "A thief's chances are the sheet's as worn");

@@ -43,6 +43,17 @@ Array rows(const std::vector<Fact> &facts)
     return result;
 }
 
+// The kinds of money held, as a list: "5 pp, 42 gp, Gems 3".
+String holdings(const std::vector<Message> &held)
+{
+    String list;
+    for (const auto &kind : held)
+    {
+        list += (list.is_empty() ? String() : String(", ")) + shown(kind);
+    }
+    return list;
+}
+
 Dictionary hit_points(const HitPoints &points)
 {
     Dictionary result;
@@ -100,7 +111,13 @@ Dictionary saving_throws(const CharacterSheet &sheet)
     }
     Dictionary result;
     result["title"] = i18n::text(N_("Saving throws"));
-    result["note"] = shown(sheet.saving_throw_note);
+    // The causes of the modifiers follow the note, each on its own line.
+    String note = shown(sheet.saving_throw_note);
+    for (const auto &cause : sheet.saving_throw_causes)
+    {
+        note += String("\n") + shown(cause);
+    }
+    result["note"] = note;
     result["headers"] = Array::make(i18n::text(N_("Save against")), i18n::text(N_("Base")),
                                     i18n::text(N_("Modifier")), i18n::text(N_("Target")));
     result["lines"] = lines;
@@ -232,7 +249,12 @@ Dictionary character_sheet_data(const CharacterSheet &sheet, const Ref<Texture2D
     data["identity"] = shown(sheet.identity);
     data["conditions"] = shown(sheet.conditions);
     data["hit_points"] = hit_points(sheet.hit_points);
-    data["glance"] = rows(sheet.glance);
+    Array glance = rows(sheet.glance);
+    for (const auto &line : sheet.money)
+    {
+        glance.push_back(Array::make(shown(line.label), holdings(line.holdings), 0));
+    }
+    data["glance"] = glance;
     data["advancement"] = advancement(sheet.advancement);
     data["abilities"] = abilities(sheet.abilities);
     data["saving_throws"] = saving_throws(sheet);

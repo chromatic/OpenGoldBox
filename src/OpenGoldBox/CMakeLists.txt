@@ -1008,7 +1008,7 @@ if(OPENGOLD_BUILD_TESTS)
             SKIP_REGULAR_EXPRESSION "Skipped: |Original inventory controls skipped")
     endforeach()
     # The actual earned Death Knights party on ordinary sheets: its Native
-    # import shows recorded orders/deities, while Death Knights is unchanged.
+    # import and Death Knights itself show the recorded orders and deities.
     opengold_settings_check(native_sheet_import native_sheet_view_tests
         "Native sheet view passed: imported"
         "-DARGS=--game=DQK\;--rules=original\;--sheet-source=${PROJECT_BINARY_DIR}/death-knights-earned-winners.ogs")

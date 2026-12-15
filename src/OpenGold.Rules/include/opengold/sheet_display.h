@@ -67,7 +67,9 @@ struct AttackDisplay
     int base_thac0{}, thac0{};
     std::vector<AttackBonus> hit_bonuses, damage_bonuses;
     int damage_bonus{};
-    // 2 is one attack a round, 3 three in two rounds, 4 two a round.
+    // 2 is one attack a round, 3 three in two rounds, 4 two a round. A
+    // weapon with a missile to shoot or throw attacks at its rate of fire,
+    // in melee too, as the fight has it.
     int attacks_per_two_rounds{};
     DamageDice small_medium, large;
     // A weapon that only shoots or is only thrown, such as a bow or a dart.
@@ -87,24 +89,47 @@ enum class SavingThrow
     spell
 };
 
+// Where a part of a saving throw's bonus comes from.
+enum class SaveBonusSource
+{
+    constitution, // A hardy race's Constitution.
+    items,        // What the items readied add.
+    conditions,   // Lasting conditions, such as Shield or blindness.
+    moon          // The moon of a Krynn mage's robe.
+};
+
+// One named part: how much it adds to the saving throw's die.
+struct SaveBonus
+{
+    SaveBonusSource source{};
+    int amount{};
+};
+
 // One saving throw: the number its classes and levels give, what the
 // character's race, readied items and lasting conditions add to the die
 // whatever the harm (above 0 helps), and the lowest natural d20 that saves.
+// `sources` sum to `roll_bonus`. A bonus against one kind of harm only, such
+// as Barkskin's against what is not magic, is in neither.
 struct SavingThrowDisplay
 {
     SavingThrow kind{};
     int base{}, roll_bonus{}, target{};
+    std::vector<SaveBonus> sources;
 };
 
 // Why a class gains no level now.
 enum class AdvancementState
 {
     needs_experience,
-    ready,        // It has the next level's experience and may train.
-    race_limit,   // Its race goes no higher in the class.
-    game_cap,     // The game goes no higher in the class.
-    table_end,    // The class has no further level.
-    earlier_class // A dual-class human's earlier class: it gains no more.
+    ready,       // It has the next level's experience and may train.
+    race_limit,  // Its race goes no higher in the class.
+    order_limit, // Its knightly order goes no higher; a higher order may.
+    game_cap,    // The game goes no higher in the class.
+    table_end,   // The class has no further level.
+    // A dual-class human's earlier class, which gains no more: dormant until
+    // the new class passes its level, and counting again after that.
+    earlier_class_dormant,
+    earlier_class_counting
 };
 
 struct AdvancementRow
@@ -132,7 +157,8 @@ struct MemorizedSpell
 };
 
 // One spell level a caster has slots for: the spells memorized and not yet
-// cast, and how many of its slots they fill.
+// cast, and how many of its slots they fill. Level 0 is a Krynn cleric's
+// deity's gifts, which have slots of their own.
 struct SpellLevelDisplay
 {
     int level{};
@@ -146,6 +172,9 @@ struct SpellListDisplay
     std::string class_id;
     Message label;
     std::vector<SpellLevelDisplay> levels;
+    // Spells the caster may memorize beyond its slots, at any of the levels:
+    // what the moon of a Krynn mage's robe allows now.
+    int bonus_spells{};
 };
 
 class SheetDisplayRules
@@ -159,9 +188,11 @@ class SheetDisplayRules
     armor_class_parts(const CharacterSheet &sheet, std::span<const std::string> gear) const = 0;
     [[nodiscard]] virtual AttackDisplay attack_display(const CharacterSheet &sheet,
                                                        std::span<const std::string> gear) const = 0;
-    // Squares a round, as the gear's weight leaves it.
+    // Squares a round in a fight: as the gear's weight leaves it, with what
+    // the gear and the character's lasting conditions do to it.
     [[nodiscard]] virtual int movement(const CharacterSheet &sheet,
-                                       std::span<const std::string> gear) const = 0;
+                                       std::span<const std::string> gear,
+                                       const VitalState &state) const = 0;
     [[nodiscard]] virtual std::array<SavingThrowDisplay, 5>
     saving_throws(const CharacterSheet &sheet, std::span<const std::string> gear,
                   const VitalState &state) const = 0;
