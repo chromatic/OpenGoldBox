@@ -1,7 +1,9 @@
 // The original rules' tables and creation (docs/CAMPAIGN-GUIDE.md).
 #include "opengold/original.h"
 #include "opengold/ability_tables.h"
+#include "opengold/original_class_facts.h"
 #include "opengold/original_spells.h"
+#include "opengold/sheet_display.h"
 #include "game_rule_sets.h"
 #include "forwarding_module.h"
 #include "test_support.h"
@@ -1529,10 +1531,130 @@ void readied_items_change_scores()
           "Secret's ring doubles fifth-level slots, Death Knights' none");
 }
 
+// What a sheet shows of the module's numbers (rules::SheetDisplayRules), for
+// issue 862's illustrated elf fighter / magic-user / thief of levels 4 / 4 / 5
+// in Pool of Radiance, with nothing readied.
+void the_sheet_display_reads_the_engines_numbers()
+{
+    using opengold::rules::AdvancementState;
+    using opengold::rules::SavingThrow;
+    const auto module = rules_module();
+    const auto *display = module->sheet_display();
+    check(display != nullptr, "The original rules explain a sheet's numbers");
+    const opengold::test::ForwardingModule wrapped(rules_module());
+    check(wrapped.sheet_display() != nullptr, "A wrapped module still explains them");
+
+    opengold::rules::CharacterSheet sheet;
+    sheet.identity = identity(pool);
+    sheet.name = "Mira";
+    sheet.gender = "Female";
+    sheet.hit_points = 24;
+    sheet.base = sheet.scores = {16, 18, 14, 17, 12, 16};
+    sheet.original = opengold::rules::CharacterSheet::Original{};
+    auto &numbers = *sheet.original;
+    numbers.race = static_cast<int>(Race::elf);
+    numbers.profession = static_cast<int>(Profession::fighter_magic_user_thief);
+    numbers.class_levels = {0, 0, 4, 0, 0, 4, 5, 0};
+    numbers.thac0 = thac0(numbers.class_levels, pool);
+    numbers.saving_throws = saving_throws(numbers.class_levels, pool);
+    numbers.thief_skills = thief_skills(Race::elf, 5, 18, pool);
+    numbers.magic_user_slots = spell_slots(ClassSlot::magic_user, 4, 12, 17, pool);
+    numbers.age = 180;
+
+    const auto rows = display->advancement(sheet, 11'250);
+    check(rows.size() == 3 && rows[0].class_id == "fighter" && rows[0].level == 4 &&
+              rows[0].next_level_experience == 18'001U && rows[0].experience_needed == 6'751U &&
+              rows[1].class_id == "magic_user" && rows[1].level == 4 &&
+              rows[1].next_level_experience == 22'501U && rows[1].experience_needed == 11'251U &&
+              rows[2].class_id == "thief" && rows[2].level == 5 &&
+              rows[2].next_level_experience == 20'001U && rows[2].experience_needed == 8'751U,
+          "At 11,250 the fighter, magic-user and thief need 6,751, 11,251 and 8,751");
+    for (const auto &row : rows)
+    {
+        check(row.state == AdvancementState::needs_experience, "None of the three is ready");
+    }
+    check(display->advancement(sheet, 18'001)[0].state == AdvancementState::ready &&
+              display->advancement(sheet, 18'001)[0].experience_needed == 0U &&
+              module->classes_to_train(sheet, 18'001) == std::vector<std::string>{"fighter"},
+          "At 18,001 the fighter is ready, as a hall finds it");
+    // An elf fighter of Strength 16 stops at level 5 (racial_level_limit).
+    numbers.class_levels[2] = 5;
+    check(display->advancement(sheet, 1'000'000)[0].state == AdvancementState::race_limit &&
+              !display->advancement(sheet, 1'000'000)[0].next_level_experience,
+          "At its race's limit the fighter gains no more");
+    numbers.class_levels[2] = 4;
+    check(class_level_cap(ClassSlot::fighter, opengold::GoldBoxGame::gateway_to_the_savage_frontier) == 8 &&
+              !class_level_cap(ClassSlot::fighter, pool),
+          "Gateway caps a fighter at 8; Pool of Radiance has no cap of its own");
+
+    // The stored order is paralysis, petrification, wand, breath, spell; the
+    // sheet lists the wand before petrification.
+    numbers.saving_throws = {11, 12, 13, 14, 15};
+    const auto saves = display->saving_throws(sheet, {}, {});
+    const std::array expected{std::pair{SavingThrow::paralysis_poison_death, 11},
+                              std::pair{SavingThrow::rod_staff_wand, 13},
+                              std::pair{SavingThrow::petrification_polymorph, 12},
+                              std::pair{SavingThrow::breath_weapon, 14},
+                              std::pair{SavingThrow::spell, 15}};
+    for (std::size_t at = 0; at < saves.size(); ++at)
+    {
+        check(saves[at].kind == expected[at].first && saves[at].base == expected[at].second &&
+                  saves[at].roll_bonus == 0 && saves[at].target == expected[at].second,
+              "Each save is matched by its meaning");
+    }
+    auto wise = sheet;
+    wise.base[Ability::wisdom] = wise.scores[Ability::wisdom] = 18;
+    const auto wise_saves = display->saving_throws(wise, {}, {});
+    for (std::size_t at = 0; at < saves.size(); ++at)
+    {
+        check(wise_saves[at].target == saves[at].target &&
+                  wise_saves[at].roll_bonus == saves[at].roll_bonus,
+              "Wisdom alone changes no saving throw");
+    }
+
+    const auto parts = display->armor_class_parts(sheet, {});
+    check(parts.armor == 10 && parts.dexterity == -4 && parts.armor_class == 6 &&
+              !parts.armor_item && !parts.shield_item &&
+              parts.armor_class == module->character_profile(sheet, {}).armor_class,
+          "Unarmored, Dexterity 18 makes Armor Class 6, the profile's");
+    const auto attack = display->attack_display(sheet, {});
+    check(attack.base_thac0 == 17 && attack.thac0 == 17 && attack.hit_bonuses.empty() &&
+              !attack.weapon && attack.attacks_per_two_rounds == 2 &&
+              attack.small_medium.count == 1 && attack.small_medium.sides == 2 &&
+              attack.small_medium.modifier == 1 && attack.damage_bonus == 1 && !attack.range,
+          "Bare-handed it strikes once a round at THAC0 17 for 1d2 + 1");
+    // With two +1 bonuses the THAC0 is 15: 5 against AC 10, 15 against AC 0,
+    // and 20 from AC -5 down, since a natural 20 always hits.
+    check(minimum_attack_roll(15, 10, 0) == 5 && minimum_attack_roll(15, 0, 0) == 15 &&
+              minimum_attack_roll(15, -5, 0) == 20 && minimum_attack_roll(15, -10, 0) == 20 &&
+              attack_hits(20, 15, -10, 0) && !attack_hits(19, 15, -10, 0),
+          "THAC0 15 needs 5, 15 and 20 against AC 10, 0 and -10");
+    check(display->movement(sheet, {}) == 12, "Unburdened it moves 12");
+    const auto skills = display->thief_skills(sheet, {});
+    check(skills && *skills == numbers.thief_skills && (*skills)[0] == 65 && (*skills)[7] == 25,
+          "A thief's chances are the sheet's as worn");
+    const std::vector<std::string> memorized{"magic_user:magic_missile", "magic_user:sleep",
+                                             "magic_user:magic_missile#2"};
+    const auto lists = display->spell_lists(sheet, {}, memorized);
+    check(lists.size() == 1 && lists[0].class_id == "magic_user" && lists[0].levels.size() == 2 &&
+              lists[0].levels[0].used == 3 && lists[0].levels[0].capacity == 3 &&
+              lists[0].levels[0].spells.size() == 2 && lists[0].levels[0].spells[0].copies == 2 &&
+              lists[0].levels[1].level == 2 && lists[0].levels[1].used == 0 &&
+              lists[0].levels[1].capacity == 2 && lists[0].levels[1].spells.empty(),
+          "Memorized spells group by level with copies; an empty level keeps its slots, and the "
+          "third level, which it cannot cast, is left out");
+    numbers.class_levels = {0, 0, 4, 0, 0, 0, 0, 0};
+    numbers.magic_user_slots = {};
+    numbers.thief_skills = {};
+    check(display->spell_lists(sheet, {}, {}).empty() && !display->thief_skills(sheet, {}),
+          "A fighter has no spell list and no thief skills");
+}
+
 int main()
 {
     try
     {
+        the_sheet_display_reads_the_engines_numbers();
         readied_items_change_scores();
         forwarding_preserves_krynn_equipment_rules();
         every_offered_profession_fits_its_race();

@@ -74,6 +74,10 @@ struct StartingMoney
 [[nodiscard]] int highest_level(Race race, ClassSlot slot, const rules::AbilityArray<int> &scores,
                                 GoldBoxGame game);
 
+// The level a game stops a class at whatever the race (Gateway's and
+// Treasures' caps); none in the other games.
+[[nodiscard]] std::optional<int> class_level_cap(ClassSlot slot, GoldBoxGame game);
+
 // A class's experience table and spell slots by its Krynn order: a cleric's
 // deity (good, 1 to 4, or neutral), a magic-user's robe (1 White, 2 Red) and
 // a knight's order (1 Crown, 2 Sword, 3 Rose). The other games have no

@@ -438,6 +438,15 @@ class CampaignParty
     // Unarmored Defense is as good. A shop shows such an item in gray.
     [[nodiscard]] bool adds_no_armor_class(MemberId id, const por::Equipment &item) const;
     [[nodiscard]] ItemPreview preview(MemberId id, const por::Equipment &item) const;
+    // The rules keys of the gear the member has readied, as profile() gives
+    // them to the rules: one for each of PartyMember::equipped, in its order,
+    // then any the party adds. For a sheet that explains the profile's
+    // numbers (rules::SheetDisplayRules).
+    [[nodiscard]] std::vector<std::string> readied_gear(MemberId id) const;
+    // The member's gear as the party knows it with a weapon it carries in
+    // place of the one it holds, the weapon last, as preview() tries an
+    // item: nothing is readied. Empty when the item is no weapon.
+    [[nodiscard]] std::vector<std::string> gear_with_weapon(MemberId id, std::uint64_t item) const;
     // Where the rules put an original item: a weapon, armor, a shield, worn
     // or carried; a shop's filter sorts its stock by it.
     [[nodiscard]] rules::EquipmentSlot equipment_slot(const por::Equipment &item) const;
@@ -887,6 +896,7 @@ class CampaignParty
     };
 
     [[nodiscard]] GearInPlace gear_in_place(const PartyMember &m, const por::Equipment &item) const;
+    [[nodiscard]] GearInPlace gear_in_place(const PartyMember &m, std::string key) const;
     std::optional<rules::HazardAttackResult> refuse_bound_weapon(MemberId id, std::uint64_t item);
     std::unique_ptr<rules::RulesModule> rules_;
     std::shared_ptr<const rules::CharacterRules> creation_;
