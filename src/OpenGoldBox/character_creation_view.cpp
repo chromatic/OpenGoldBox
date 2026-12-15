@@ -143,6 +143,11 @@ void CharacterCreationView::respond_to_notification(int what)
     }
 }
 
+void CharacterCreationView::text_size_changed(std::int64_t)
+{
+    layout();
+}
+
 void CharacterCreationView::_ready()
 {
     i18n::prepare_ui(*this);
@@ -150,6 +155,10 @@ void CharacterCreationView::_ready()
     ready_ = true;
     required_node<Control>(*this, "Attributes")
         .connect("adjust", presentation::guarded(this, &CharacterCreationView::adjust_attribute));
+    // Larger text can stack the page, which moves the step list below it.
+    required_node<Node>(*this, "/root/DisplayLayout")
+        .connect("text_size_changed",
+                 presentation::guarded(this, &CharacterCreationView::text_size_changed));
     // All node pointers here and below are borrowed from the owning scene tree.
     required_node<Button>(*this, "Next")
         .connect("pressed", presentation::guarded(this, &CharacterCreationView::next));
@@ -337,7 +346,15 @@ void CharacterCreationView::_ready()
 void CharacterCreationView::layout()
 {
     auto &form = required_node<Node>(*this, "LargeTextForm");
-    if (bool(form.call("handles_layout")))
+    const bool stacked = bool(form.call("handles_layout"));
+    // Stacked, the step list falls below the page, so the original D&D
+    // games also name the character at the top of the page.
+    const bool heading = stacked && creator_ && original_dnd();
+    required_node<Label>(*this, "CharacterName")
+        .set_visible(heading && !steps_name().is_empty());
+    required_node<Label>(*this, "CharacterIdentity")
+        .set_visible(heading && !steps_identity().is_empty());
+    if (stacked)
     {
         required_node<Node>(*this, "CreationLayout").call("stop", true);
         form.call("request_layout");
@@ -634,7 +651,8 @@ void CharacterCreationView::refresh()
     {
         show(n, portrait && new_portraits);
     }
-    show("PortraitIdentity", portrait);
+    // The original D&D games name the character in the step list instead.
+    show("PortraitIdentity", portrait && !original_dnd());
     show("OriginalParts", portrait && !new_portraits);
     for (const auto *n : {"OriginalParts/HeadPrevious", "OriginalParts/HeadNext",
                           "OriginalParts/BodyPrevious", "OriginalParts/BodyNext"})
@@ -695,7 +713,10 @@ void CharacterCreationView::refresh()
     required_node<Label>(*this, "Steps").set_visible(buck_rogers());
     auto &step_list = required_node<Control>(*this, "StepList");
     step_list.set_visible(!buck_rogers());
-    step_list.call("show_steps", steps_title(), steps_rules(), gs(progress));
+    step_list.call("show_steps", steps_title(), steps_rules(), gs(progress), steps_name(),
+                   steps_identity());
+    required_node<Label>(*this, "CharacterName").set_text(steps_name());
+    required_node<Label>(*this, "CharacterIdentity").set_text(steps_identity());
     // A character in the party is no longer the one these pages edit.
     required_node<Button>(*this, "Back")
         .set_disabled(step == CreationStep::race || added_to_party_);
@@ -1089,17 +1110,6 @@ void CharacterCreationView::refresh()
     }
     // The portrait page names the character's race, gender and class so a
     // matching portrait is easy to find.
-    const auto chosen_label = [&](CreationField field)
-    {
-        for (const auto &choice : creator_->rules().choices(field))
-        {
-            if (choice.id == selection(d, field))
-            {
-                return i18n::text(choice.label);
-            }
-        }
-        return String();
-    };
     required_node<Label>(*this, "PortraitIdentity")
         .set_text(i18n::format("Your character: {race} / {gender} / {class}",
                                {{"race", chosen_label(CreationField::race)},
@@ -1146,6 +1156,53 @@ bool CharacterCreationView::rolls_in_place() const
 {
     return creator_ &&
            creator_->rules().ability_generation() == rules::AbilityGeneration::rolled_in_place;
+}
+
+bool CharacterCreationView::original_dnd() const
+{
+    return rolls_in_place() && !buck_rogers();
+}
+
+String CharacterCreationView::chosen_label(CreationField field) const
+{
+    const auto &d = creator_->draft();
+    for (const auto &choice : creator_->rules().choices(field))
+    {
+        if (choice.id == selection(d, field))
+        {
+            return i18n::text(choice.label);
+        }
+    }
+    return String();
+}
+
+// The original D&D games name the character in the step list on every step:
+// its name, then its race and its class once their steps have come.
+String CharacterCreationView::steps_name() const
+{
+    return original_dnd() ? gs(creator_->draft().name) : String();
+}
+
+String CharacterCreationView::steps_identity() const
+{
+    if (!original_dnd())
+    {
+        return String();
+    }
+    const auto &pages = creator_->pages();
+    const auto reached = [&](CreationStep page)
+    {
+        const auto at = std::ranges::find(pages, page);
+        return at != pages.end() &&
+               at <= std::ranges::find(pages, creator_->step());
+    };
+    const auto race = chosen_label(CreationField::race);
+    if (!reached(CreationStep::character_class))
+    {
+        return race;
+    }
+    return i18n::format(N_("{race} {class}"),
+                        {{"race", race}, {"class", chosen_label(CreationField::character_class)}});
 }
 
 // The original rules' roll: each score where it fell, Strength's percentile
@@ -1204,7 +1261,8 @@ void CharacterCreationView::draw_view()
         .call("set_images", images_[1], images_[2],
               creator_ && step == CreationStep::attributes && !rolls_in_place(),
               creator_ && step == CreationStep::combat_icon && !buck_rogers(),
-              creator_ && step == CreationStep::race ? race_portrait_ : Ref<ImageTexture>(),
+              creator_ && step == CreationStep::race && !original_dnd() ? race_portrait_
+                                                                         : Ref<ImageTexture>(),
               creator_ && creator_->appearance().icon_size == por::IconSize::large);
 }
 
