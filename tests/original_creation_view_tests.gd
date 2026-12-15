@@ -634,6 +634,12 @@ func check_class_explanation() -> void:
 	require(not text.contains("wears no armor"), "The class page claims nothing the rules do not do")
 
 
+# The party screen's sheet: the character sheet of issue 862 for a D&D member
+# under the original rules, the text sheet otherwise.
+func party_sheet(screen: Node) -> String:
+	var page: Control = screen.get_node("PartyPanel/CharacterSheet")
+	return page.sheet_text() if page.visible else screen.get_node("PartyPanel/Sheet").get_parsed_text()
+
 func run_checks() -> void:
 	change_scene_to_file("res://scenes/character_creation.tscn")
 	await settle()
@@ -784,7 +790,7 @@ func run_checks() -> void:
 	await press("AddParty")
 	var roster: ItemList = current_scene.get_node("PartyPanel/Roster")
 	require(roster.item_count == 1, "The character joins the party")
-	var party_sheet: String = current_scene.get_node("PartyPanel/Sheet").get_parsed_text()
+	var party_sheet: String = party_sheet(current_scene)
 	require(armor_class(party_sheet) == created_ac, "The party counts the Armor Class the sheet showed: " + created_ac + "\n" + party_sheet)
 	require(not party_sheet.contains("Training"), "The party's sheet has no training either:\n" + party_sheet)
 	await check_hard()

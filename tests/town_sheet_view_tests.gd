@@ -251,6 +251,16 @@ func run_checks() -> void:
 	# Reading the sheets changed nothing but the leader, put back above.
 	require([roster.get_item_text(0), roster.get_item_text(1)] == order and [member(0).tooltip_text, member(1).tooltip_text] == rows,
 		"Opening the sheets leaves the party as it was")
+
+	# Longer words still fit: the tables' headings and names break between words.
+	await resize(1120, 800, 200)
+	for language in ["es", "fr"]:
+		TranslationServer.set_locale(language)
+		await open(0)
+		check_frame("1120 x 800 at 200% in " + language)
+		await close()
+	TranslationServer.set_locale("en")
+	await resize(1920, 1080)
 	restore_files()
 	print("Town sheet view passed")
 	quit(0)

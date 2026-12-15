@@ -105,6 +105,12 @@ func place_secret_save() -> void:
 	var file := saves.path_join(SAVE_NAME.to_utf8_buffer().hex_encode() + ".ogs")
 	require(DirAccess.copy_absolute(secret_save, file) == OK, "Cannot place the Secret save " + secret_save)
 
+# The party screen's sheet: the character sheet of issue 862 for a D&D member
+# under the original rules, the text sheet otherwise.
+func party_sheet(screen: Node) -> String:
+	var page: Control = screen.get_node("PartyPanel/CharacterSheet")
+	return page.sheet_text() if page.visible else screen.get_node("PartyPanel/Sheet").get_parsed_text()
+
 func run_checks() -> void:
 	place_secret_save()
 	change_scene_to_file("res://scenes/startup.tscn")
@@ -140,12 +146,12 @@ func run_checks() -> void:
 	# the party's purse.
 	var roster: ItemList = screen.get_node("PartyPanel/Roster")
 	require(roster.item_count == 1, "The veteran joins the party")
-	var sheet: String = screen.get_node("PartyPanel/Sheet").get_parsed_text()
+	var sheet: String = party_sheet(screen)
 	require(sheet.contains("Veteran"), "The veteran's sheet shows its name:\n" + sheet)
 	var items := rows(screen.get_node("PartyPanel/Inventory"))
 	require(items.size() == 3, "The veteran brings its dagger, boots and cloak: " + str(items))
 	# 1,234 platinum are worth 6,170 gold; Pools of Darkness's own 200 would be 1,000.
-	require(sheet.contains("Party gold 6170"), "The save's 1,234 platinum comes along:\n" + sheet)
+	require(sheet.contains("Party funds 6,170 gp"), "The save's 1,234 platinum comes along:\n" + sheet)
 	await press(dialog, "Margin/Rows/Buttons/Close")
 	require(not dialog.visible, "Close puts the dialog away")
 	print("Pools of Darkness from Secret passed: the save's character, brought in with its items and its money.")

@@ -7,6 +7,13 @@ if(NOT DEFINED game_folder_POOLRAD)
     message("Skipped: Pool of Radiance's files are not here")
     return()
 endif()
+# SCRIPT and EXPECTED name another host's check of the same party: the
+# party screen's (party_sheet_view_tests) or the character pool's
+# (pool_sheet_view_tests).
+if(NOT DEFINED SCRIPT)
+    set(SCRIPT town_sheet_view_tests)
+    set(EXPECTED "Town sheet view passed")
+endif()
 file(REMOVE_RECURSE "${WORK}")
 file(MAKE_DIRECTORY "${WORK}/home")
 set(ENV{OPENGOLD_SHEET_FIXTURES} "${WORK}/fixtures")
@@ -22,12 +29,12 @@ set(ENV{OPENGOLD_SETTINGS_FILE} "${WORK}/home/settings.cfg")
 set(ENV{OPENGOLD_LANG} en)
 execute_process(
     COMMAND "${CMAKE_COMMAND}" "-DGODOT=${GODOT}" "-DPROJECT=${PROJECT}"
-    "-DSCRIPT=${CMAKE_CURRENT_LIST_DIR}/town_sheet_view_tests.gd"
-    "-DEXPECTED=Town sheet view passed" -DTEST_TIMEOUT=200 -DGRAPHICAL=ON
+    "-DSCRIPT=${CMAKE_CURRENT_LIST_DIR}/${SCRIPT}.gd"
+    "-DEXPECTED=${EXPECTED}" -DTEST_TIMEOUT=200 -DGRAPHICAL=ON
     "-DARGS=--sheet-fixture=${WORK}/fixtures/sheet.ogs"
     -P "${CMAKE_CURRENT_LIST_DIR}/run_godot_test.cmake"
     RESULT_VARIABLE result)
 if(NOT result STREQUAL "0")
-    message(FATAL_ERROR "The town sheet view checks failed")
+    message(FATAL_ERROR "The sheet view checks failed: ${SCRIPT}")
 endif()
 file(REMOVE_RECURSE "${WORK}")

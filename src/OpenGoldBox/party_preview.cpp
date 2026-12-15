@@ -18,6 +18,8 @@
 #include "earlier_game_dialog.h"
 #include "modify_character_dialog.h"
 #include "town_sheet_dialog.h"
+#include "character_sheet_data.h"
+#include "character_sheet_model.h"
 #include "character_sheet_text.h"
 #include "equipment_choice_dialog.h"
 #include "combat_view.h"
@@ -682,6 +684,7 @@ void CharacterCreationView::refresh_party()
     list->call("show_members", members);
     auto *items = &required_node<ItemList>(*this, "PartyPanel/Inventory");
     items->clear();
+    bool character_sheet = false;
     std::string sheet = i18n::utf8(
         "Create a character, finish its sheet, then Add to party.\n\nA party holds six characters, and up to two others may join it on the way. Removed members remain in the roster.");
     if (!state.roster.empty())
@@ -690,8 +693,14 @@ void CharacterCreationView::refresh_party()
         list->select(static_cast<std::int32_t>(std::find(rows.begin(), rows.end(), roster_index_) -
                                                rows.begin()));
         const auto &m = state.roster[roster_index_];
-        sheet =
-            presentation::sheet_text(application_settings(*this), *campaign_, m).utf8().get_data();
+        character_sheet = presentation::has_character_sheet(
+            campaign_->rule_module(), m.character, campaign_->game_record(m.id));
+        if (!character_sheet)
+        {
+            sheet = presentation::sheet_text(application_settings(*this), *campaign_, m)
+                        .utf8()
+                        .get_data();
+        }
         const auto profile = campaign_->profile(m.id);
         for (const auto &item : m.character.inventory().items())
         {
@@ -738,7 +747,7 @@ void CharacterCreationView::refresh_party()
     {
         required_node<Label>(*this, name).set_visible(!state.roster.empty());
     }
-    required_node<RichTextLabel>(*this, "PartyPanel/Sheet").call("render", gs(sheet));
+    show_party_sheet(character_sheet, gs(sheet));
     required_node<Label>(*this, "PartyPanel/Status")
         .set_text(
             error_.is_empty()
@@ -787,6 +796,30 @@ void CharacterCreationView::refresh_party()
         .set_disabled(!chosen || chosen == campaign_->leader() ||
                       std::find(state.slots.begin(), state.slots.end(), chosen) ==
                           state.slots.end());
+}
+
+// A D&D member under the original rules has the character sheet of
+// character_sheet.tscn, which carries its portrait; the SRD's and Buck
+// Rogers's members, and an empty roster's guidance, keep the text sheet
+// beside the panel's own portrait.
+void CharacterCreationView::show_party_sheet(bool character_sheet, const String &text)
+{
+    auto &text_sheet = required_node<RichTextLabel>(*this, "PartyPanel/Sheet");
+    auto &sheet = required_node<Control>(*this, "PartyPanel/CharacterSheet");
+    text_sheet.set_visible(!character_sheet);
+    required_node<TextureRect>(*this, "PartyPanel/Portrait").set_visible(!character_sheet);
+    sheet.set_visible(character_sheet);
+    if (!character_sheet)
+    {
+        text_sheet.call("render", text);
+        return;
+    }
+    const auto &m = campaign_->state().roster[roster_index_];
+    sheet.call("present",
+               presentation::character_sheet_data(
+                   presentation::character_sheet::member_sheet(*campaign_, m),
+                   portraits_->texture(m.character.appearance(), m.character.creation_data()),
+                   required_node<TextureRect>(*this, "PartyPanel/ReadySprite").get_texture()));
 }
 
 void CharacterCreationView::make_roster_leader()
