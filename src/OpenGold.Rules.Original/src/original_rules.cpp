@@ -1,4 +1,5 @@
 #include "opengold/original_rules.h"
+#include "opengold/original_class_facts.h"
 #include "opengold/buck_rogers_rules.h"
 #include "opengold/original.h"
 #include "opengold/original_spells.h"
@@ -736,16 +737,137 @@ constexpr std::array<std::array<int, 5>, 11> thief_dexterity_adjustments{{{-15, 
     return (total + bonus) / class_count;
 }
 
-[[nodiscard]] int starting_gold(Profession profession, RandomState &random)
+} // namespace
+
+FirstLevelHitDice first_level_hit_dice(ClassSlot slot, GoldBoxGame game, KrynnOrders orders)
+{
+    // Secret's first-level cleric rolls two dice, as a ranger does.
+    const bool extra_cleric_die = game == GoldBoxGame::secret_of_the_silver_blades ||
+                                  ((game == GoldBoxGame::champions_of_krynn ||
+                                    game == GoldBoxGame::death_knights_of_krynn) &&
+                                   orders.deity <= 4);
+    const auto dice = krynn_game(game) && slot == C::monk      ? Dice{2, 10}
+                      : extra_cleric_die && slot == C::cleric ? Dice{2, 8}
+                                                              : hit_dice[index(slot)];
+    // Curse and every later game keep the better of two rolls (ovr018,
+    // createPlayer); Pool of Radiance at least two thirds of a die.
+    const bool better = game != GoldBoxGame::pool_of_radiance;
+    return {{dice.count, dice.sides}, better, better ? 0 : dice.sides * 2 / 3};
+}
+
+TrainingHitDice training_hit_dice(ClassSlot slot, GoldBoxGame game)
+{
+    if (game == GoldBoxGame::pool_of_radiance)
+    {
+        return {{hit_dice[index(slot)].count, hit_dice[index(slot)].sides}, false, 0, 0};
+    }
+    const int sides = krynn_game(game) && slot == C::monk ? 10 : hit_dice[index(slot)].sides;
+    return {{1, sides}, true, fixed_hp_level(slot, game), fixed_hp_amount(slot, game)};
+}
+
+StartingMoney starting_money(Profession profession, GoldBoxGame game)
+{
+    StartingMoney money;
+    money.platinum = starting_platinum(game);
+    const auto classes = classes_of(profession);
+    if (game == GoldBoxGame::champions_of_krynn)
+    {
+        for (const auto slot : classes)
+        {
+            const auto dice = slot == C::monk ? Dice{1, 4} : starting_gold_dice[index(slot)];
+            money.dice.push_back({dice.count, dice.sides});
+        }
+        money.bonus_percent = 20;
+        // Its creation keeps them with the platinum (character_rules.cpp).
+        money.dice_are_platinum = true;
+    }
+    else if (game == GoldBoxGame::secret_of_the_silver_blades)
+    {
+        // In Secret only a thief brings gold.
+        if (std::ranges::find(classes, C::thief) != classes.end())
+        {
+            money.dice.push_back({2, 6});
+        }
+    }
+    else if (game == GoldBoxGame::pool_of_radiance)
+    {
+        for (const auto slot : classes)
+        {
+            money.dice.push_back(
+                {starting_gold_dice[index(slot)].count, starting_gold_dice[index(slot)].sides});
+        }
+        money.multiplier = 10;
+        money.averaged = true;
+    }
+    return money;
+}
+
+int roll_starting_money(const StartingMoney &money, std::size_t class_count, RandomState &random)
 {
     int total = 0;
-    for (const auto slot : classes_of(profession))
+    for (const auto dice : money.dice)
     {
-        total += roll_dice(random, starting_gold_dice[index(slot)]);
+        total += roll_dice(random, {dice.count, dice.sides});
     }
-    return total * 10 / static_cast<int>(classes_of(profession).size());
+    total = total * money.multiplier / (money.averaged ? static_cast<int>(class_count) : 1);
+    return total + total * money.bonus_percent / 100;
 }
-} // namespace
+
+int melee_attack_rate(const ClassLevels &l, GoldBoxGame game)
+{
+    // A fighter above level 6 strikes three times in two rounds (chargen.pas,
+    // ClassCal). In Secret a fighter or paladin strikes four times above
+    // level 12, a ranger above 14 (classcal.pas, RecalcClassStats).
+    const auto fighter = level_in(l, ClassSlot::fighter);
+    // Curse and Gateway give a paladin above level 6 and a ranger above 7
+    // the same (their RecalcClassStats).
+    int attacks = fighter > 6 ? 3 : 2;
+    if (game != GoldBoxGame::pool_of_radiance)
+    {
+        const bool warrior = std::max({fighter, level_in(l, ClassSlot::paladin),
+                                       krynn_game(game) ? level_in(l, ClassSlot::monk) : 0}) > 6;
+        attacks = warrior || level_in(l, ClassSlot::ranger) > 7 ? 3 : 2;
+    }
+    // Pools of Darkness's are Secret's.
+    if (game == GoldBoxGame::secret_of_the_silver_blades || vga_engine(game))
+    {
+        const auto warrior = std::max(fighter, level_in(l, ClassSlot::paladin));
+        const auto ranger = level_in(l, ClassSlot::ranger);
+        attacks = std::max({2, warrior > 6 ? 3 : 2, warrior > 12 ? 4 : 2, ranger > 7 ? 3 : 2,
+                            ranger > 14 ? 4 : 2});
+    }
+    if (game == GoldBoxGame::death_knights_of_krynn || game == GoldBoxGame::dark_queen_of_krynn)
+    {
+        const auto warrior =
+            std::max({fighter, level_in(l, ClassSlot::paladin), level_in(l, ClassSlot::monk)});
+        attacks = std::max(
+            warrior > 12  ? 4
+            : warrior > 6 ? 3
+                          : 2,
+            game == GoldBoxGame::dark_queen_of_krynn && level_in(l, ClassSlot::ranger) > 14 ? 4
+            : level_in(l, ClassSlot::ranger) > 7                                            ? 3
+                                                                                            : 2);
+    }
+    return attacks;
+}
+
+int highest_level(Race race, ClassSlot slot, const AbilityArray<int> &scores, GoldBoxGame game)
+{
+    int level = 1;
+    while (experience_for_level(slot, level + 1, game))
+    {
+        ++level;
+    }
+    if (const auto cap = game_level_cap(game, index(slot)))
+    {
+        level = std::min(level, *cap);
+    }
+    if (const auto limit = racial_level_limit(race, slot, scores, game))
+    {
+        level = std::min(level, *limit);
+    }
+    return level;
+}
 
 std::string_view class_slot_id(ClassSlot slot) noexcept
 {
@@ -827,11 +949,14 @@ bool ranger_party_full(const rules::CharacterSheet &candidate,
                                  }) >= 3;
 }
 
+bool humans_change_class(GoldBoxGame game) noexcept
+{
+    return game != GoldBoxGame::pool_of_radiance && !krynn_game(game) && !is_buck_rogers(game);
+}
+
 bool changes_class(const rules::CharacterSheet &sheet)
 {
-    const auto game = game_of(sheet.identity);
-    if (!sheet.original ||
-        (game == GoldBoxGame::pool_of_radiance || krynn_game(game) || is_buck_rogers(game)) ||
+    if (!sheet.original || !humans_change_class(game_of(sheet.identity)) ||
         static_cast<Race>(sheet.original->race) != Race::human)
     {
         return false;
@@ -1176,49 +1301,14 @@ RolledCharacter roll_character(Race race, Profession profession, GoldBoxGame gam
     const auto classes = classes_of(profession);
     // Curse's characters start with platinum (starting_platinum) instead; in
     // Secret only a thief brings gold, 2d6, and in Pools of Darkness no one.
-    if (game == GoldBoxGame::death_knights_of_krynn || game == GoldBoxGame::dark_queen_of_krynn)
-    {
-        rolled.gold = 0;
-    }
-    else if (game == GoldBoxGame::champions_of_krynn)
-    {
-        int money = 0;
-        for (const auto slot : classes)
-        {
-            money +=
-                roll_dice(random, slot == C::monk ? Dice{1, 4} : starting_gold_dice[index(slot)]);
-        }
-        rolled.gold = money + money * 20 / 100;
-    }
-    else if (vga_engine(game))
-    {
-        rolled.gold = 0;
-    }
-    else if (game == GoldBoxGame::secret_of_the_silver_blades)
-    {
-        rolled.gold =
-            std::ranges::find(classes, C::thief) != classes.end() ? roll_dice(random, {2, 6}) : 0;
-    }
-    else
-    {
-        rolled.gold = curse ? 0 : starting_gold(profession, random);
-    }
+    rolled.gold = roll_starting_money(starting_money(profession, game), classes.size(), random);
     for (std::size_t n = 0; n < classes.size(); ++n)
     {
-        // Secret's first-level cleric rolls two dice, as a ranger does.
-        const bool extra_cleric_die = game == GoldBoxGame::secret_of_the_silver_blades ||
-                                      ((game == GoldBoxGame::champions_of_krynn ||
-                                        game == GoldBoxGame::death_knights_of_krynn) &&
-                                       orders.deity <= 4);
-        const auto dice = krynn_game(game) && classes[n] == C::monk ? Dice{2, 10}
-                          : extra_cleric_die && classes[n] == C::cleric
-                              ? Dice{2, 8}
-                              : hit_dice[index(classes[n])];
-        rolled.first_level_hit_dice[n] =
-            (curse || game == GoldBoxGame::death_knights_of_krynn ||
-             game == GoldBoxGame::dark_queen_of_krynn)
-                ? better_of_two(dice, random)
-                : std::max(roll_dice(random, dice), dice.sides * 2 / 3);
+        const auto first = first_level_hit_dice(classes[n], game, orders);
+        const Dice dice{first.dice.count, first.dice.sides};
+        rolled.first_level_hit_dice[n] = first.better_of_two
+                                             ? better_of_two(dice, random)
+                                             : std::max(roll_dice(random, dice), first.least);
     }
     for (const auto slot : classes)
     {
@@ -2631,6 +2721,57 @@ CasterSlots realms_caster_slots(const ClassLevels &levels, int wisdom, int intel
 CasterSlots caster_slots(const ClassLevels &levels, int wisdom, int intelligence, GoldBoxGame game)
 {
     return rule_set(game).caster_slots(levels, wisdom, intelligence, game);
+}
+
+std::optional<int> experience_for_level(ClassSlot slot, int level, GoldBoxGame game,
+                                        KrynnOrders orders)
+{
+    switch (game)
+    {
+    case GoldBoxGame::champions_of_krynn:
+        return champions_experience_for_level(slot, level, orders);
+    case GoldBoxGame::death_knights_of_krynn:
+        return death_knights_experience_for_level(slot, level, orders);
+    case GoldBoxGame::dark_queen_of_krynn:
+        return dark_queen_experience_for_level(slot, level, orders);
+    default:
+        return experience_for_level(slot, level, game);
+    }
+}
+
+CasterSlots caster_slots(const ClassLevels &levels, int wisdom, int intelligence, GoldBoxGame game,
+                         KrynnOrders orders)
+{
+    switch (game)
+    {
+    case GoldBoxGame::champions_of_krynn:
+    {
+        CasterSlots slots;
+        slots.cleric =
+            champions_spell_slots(C::cleric, level_in(levels, C::cleric), wisdom, orders);
+        const auto knight =
+            champions_spell_slots(C::monk, level_in(levels, C::monk), wisdom, orders);
+        for (std::size_t at = 0; at < knight.size(); ++at)
+        {
+            slots.cleric[at] += knight[at];
+        }
+        slots.magic_user =
+            champions_spell_slots(C::magic_user, level_in(levels, C::magic_user), wisdom, orders);
+        return slots;
+    }
+    case GoldBoxGame::death_knights_of_krynn:
+    {
+        const auto slots = death_knights_base_slots(levels, wisdom, orders);
+        return {slots[0], slots[1], slots[3]};
+    }
+    case GoldBoxGame::dark_queen_of_krynn:
+    {
+        const auto slots = dark_queen_base_slots(levels, wisdom, intelligence, orders);
+        return {slots[0], slots[1], slots[3]};
+    }
+    default:
+        return caster_slots(levels, wisdom, intelligence, game);
+    }
 }
 
 int strength_scale(int strength, int exceptional_strength) noexcept

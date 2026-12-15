@@ -14,6 +14,7 @@
 #include "outlook_dice.h"
 
 #include "opengold/buck_rogers_terrain.h"
+#include "opengold/original_class_facts.h"
 #include "opengold/buck_rogers_combat.h"
 #include "opengold/buck_rogers_ship_combat.h"
 #include "opengold/buck_rogers_upkeep.h"
@@ -972,10 +973,7 @@ class Session final : public rules::CombatSession
     // neither rule.
     [[nodiscard]] bool class_bound_magic() const
     {
-        const auto game = game_of(identity_);
-        return curse_engine() || secret_engine() || treasures() ||
-               game == GoldBoxGame::champions_of_krynn ||
-               game == GoldBoxGame::death_knights_of_krynn;
+        return armor_bars_human_magic(game_of(identity_));
     }
 
     [[nodiscard]] bool kit() const

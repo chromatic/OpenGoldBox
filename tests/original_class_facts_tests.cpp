@@ -1,0 +1,305 @@
+#include "opengold/original.h"
+#include "opengold/original_class_facts.h"
+#include "test_support.h"
+#include <cstdlib>
+#include <iostream>
+
+using namespace opengold;
+using namespace opengold::original;
+using opengold::test::check;
+using Game = GoldBoxGame;
+
+// The class numbers the Class step of creation shows under the original rules.
+namespace
+{
+ClassLevels levels_of(ClassSlot slot, int level)
+{
+    ClassLevels levels{};
+    level_in(levels, slot) = level;
+    return levels;
+}
+
+rules::AbilityArray<int> every_score(int score)
+{
+    rules::AbilityArray<int> scores{};
+    for (const auto ability : rules::all_abilities)
+    {
+        scores[ability] = score;
+    }
+    return scores;
+}
+
+void first_level_dice()
+{
+    const auto pool = first_level_hit_dice(ClassSlot::fighter, Game::pool_of_radiance);
+    check(pool.dice == DiceRoll{1, 10} && !pool.better_of_two && pool.least == 6,
+          "Pool's fighter rolls a d10 once and keeps at least 6");
+    const auto curse = first_level_hit_dice(ClassSlot::ranger, Game::curse_of_the_azure_bonds);
+    check(curse.dice == DiceRoll{2, 8} && curse.better_of_two && curse.least == 0,
+          "Curse's ranger keeps the better of two rolls of 2d8");
+    check(first_level_hit_dice(ClassSlot::cleric, Game::curse_of_the_azure_bonds).dice ==
+              DiceRoll{1, 8} &&
+              first_level_hit_dice(ClassSlot::cleric, Game::secret_of_the_silver_blades).dice ==
+                  DiceRoll{2, 8},
+          "Only Secret's cleric of the Realms rolls two dice");
+    check(first_level_hit_dice(ClassSlot::cleric, Game::champions_of_krynn, {1, 0, 0}).dice ==
+              DiceRoll{2, 8} &&
+              first_level_hit_dice(ClassSlot::cleric, Game::champions_of_krynn, {5, 0, 0}).dice ==
+                  DiceRoll{1, 8} &&
+              first_level_hit_dice(ClassSlot::cleric, Game::dark_queen_of_krynn, {1, 0, 0}).dice ==
+                  DiceRoll{1, 8},
+          "A good deity's cleric rolls two dice in Champions, one in Dark Queen");
+    check(first_level_hit_dice(ClassSlot::monk, Game::death_knights_of_krynn).dice ==
+              DiceRoll{2, 10},
+          "A Krynn knight rolls 2d10");
+}
+
+void training_dice()
+{
+    const auto pool = training_hit_dice(ClassSlot::fighter, Game::pool_of_radiance);
+    check(pool.dice == DiceRoll{1, 10} && !pool.better_of_two && pool.fixed_from_level == 0,
+          "Pool rolls a fighter's d10 once at every level");
+    const auto fighter = training_hit_dice(ClassSlot::fighter, Game::curse_of_the_azure_bonds);
+    check(fighter.dice == DiceRoll{1, 10} && fighter.better_of_two &&
+              fighter.fixed_from_level == 10 && fighter.fixed_amount == 3,
+          "Curse's fighter gains 3 Hit Points a level from level 10");
+    const auto ranger = training_hit_dice(ClassSlot::ranger, Game::secret_of_the_silver_blades);
+    check(ranger.dice == DiceRoll{1, 8} && ranger.fixed_from_level == 11 &&
+              ranger.fixed_amount == 2,
+          "A ranger rolls one d8 at later levels, and gains 2 from level 11");
+    const auto mage = training_hit_dice(ClassSlot::magic_user, Game::pools_of_darkness);
+    check(mage.fixed_from_level == 12 && mage.fixed_amount == 1,
+          "A magic-user gains 1 Hit Point a level from level 12");
+    check(training_hit_dice(ClassSlot::cleric, Game::dark_queen_of_krynn).fixed_amount == 1 &&
+              training_hit_dice(ClassSlot::cleric, Game::death_knights_of_krynn).fixed_amount == 2,
+          "Dark Queen's cleric gains 1 where Death Knights' gains 2");
+    const auto knight = training_hit_dice(ClassSlot::monk, Game::death_knights_of_krynn);
+    check(knight.dice == DiceRoll{1, 10} && knight.fixed_from_level == 10 &&
+              knight.fixed_amount == 3,
+          "A Death Knights knight rolls a d10, and gains 3 from level 10");
+}
+
+void money()
+{
+    const auto pool = starting_money(Profession::fighter_thief, Game::pool_of_radiance);
+    check(pool.dice == std::vector<DiceRoll>{{5, 4}, {2, 6}} && pool.multiplier == 10 &&
+              pool.averaged && pool.platinum == 0 && !pool.dice_are_platinum,
+          "Pool averages its classes' dice, times 10, in gold");
+    const auto curse = starting_money(Profession::fighter, Game::curse_of_the_azure_bonds);
+    check(curse.dice.empty() && curse.platinum == 300, "Curse starts with 300 platinum");
+    check(starting_money(Profession::thief, Game::secret_of_the_silver_blades).dice ==
+              std::vector<DiceRoll>{{2, 6}} &&
+              starting_money(Profession::fighter, Game::secret_of_the_silver_blades).dice.empty(),
+          "In Secret only a thief brings gold");
+    const auto knight = starting_money(Profession::knight, Game::champions_of_krynn);
+    check(knight.dice == std::vector<DiceRoll>{{1, 4}} && knight.bonus_percent == 20 &&
+              knight.dice_are_platinum && !knight.averaged,
+          "A Champions knight rolls 1d4 and a fifth more");
+    check(starting_money(Profession::fighter, Game::dark_queen_of_krynn).platinum == 200 &&
+              starting_money(Profession::fighter, Game::death_knights_of_krynn).platinum == 500 &&
+              starting_money(Profession::fighter, Game::gateway_to_the_savage_frontier)
+                      .platinum == 35,
+          "The later games start with platinum alone");
+    // Creation rolls the same dice: the money first, as it always has.
+    for (std::uint64_t seed = 1; seed < 20; ++seed)
+    {
+        RandomState creation{seed};
+        const auto rolled = roll_character(Race::half_elf, Profession::fighter_thief,
+                                           Game::pool_of_radiance, creation);
+        check(rolled.gold >= 0 && rolled.gold % 5 == 0 && rolled.gold <= (20 + 12) * 10 / 2,
+              "Pool's rolled gold is within its dice");
+    }
+}
+
+void attacks()
+{
+    const auto rate = [](ClassSlot slot, int level, Game game)
+    {
+        return melee_attack_rate(levels_of(slot, level), game);
+    };
+    check(rate(ClassSlot::fighter, 6, Game::pool_of_radiance) == 2 &&
+              rate(ClassSlot::fighter, 7, Game::pool_of_radiance) == 3 &&
+              rate(ClassSlot::fighter, 13, Game::pool_of_radiance) == 3,
+          "Pool's fighter strikes three times in two rounds from level 7");
+    check(rate(ClassSlot::paladin, 7, Game::curse_of_the_azure_bonds) == 3 &&
+              rate(ClassSlot::ranger, 7, Game::curse_of_the_azure_bonds) == 2 &&
+              rate(ClassSlot::ranger, 8, Game::curse_of_the_azure_bonds) == 3 &&
+              rate(ClassSlot::fighter, 13, Game::curse_of_the_azure_bonds) == 3,
+          "Curse adds the paladin from level 7 and the ranger from 8");
+    check(rate(ClassSlot::fighter, 13, Game::secret_of_the_silver_blades) == 4 &&
+              rate(ClassSlot::ranger, 14, Game::pools_of_darkness) == 3 &&
+              rate(ClassSlot::ranger, 15, Game::pools_of_darkness) == 4,
+          "Secret and the later Realms games strike twice a round from 13, a ranger from 15");
+    check(rate(ClassSlot::monk, 7, Game::champions_of_krynn) == 3 &&
+              rate(ClassSlot::monk, 13, Game::death_knights_of_krynn) == 4 &&
+              rate(ClassSlot::ranger, 15, Game::death_knights_of_krynn) == 3 &&
+              rate(ClassSlot::ranger, 15, Game::dark_queen_of_krynn) == 4,
+          "Krynn's knights strike as fighters; only Dark Queen's ranger reaches two a round");
+    check(rate(ClassSlot::thief, 18, Game::pools_of_darkness) == 2 &&
+              rate(ClassSlot::cleric, 18, Game::pools_of_darkness) == 2 &&
+              rate(ClassSlot::magic_user, 18, Game::pools_of_darkness) == 2,
+          "The other classes strike once a round at every level");
+}
+
+void levels()
+{
+    const auto low = every_score(3), high = every_score(18);
+    const auto top = [&](Race race, ClassSlot slot, Game game, bool strong = true)
+    {
+        return highest_level(race, slot, strong ? high : low, game);
+    };
+    check(top(Race::human, ClassSlot::fighter, Game::pool_of_radiance) == 8 &&
+              top(Race::human, ClassSlot::cleric, Game::pool_of_radiance) == 6 &&
+              top(Race::human, ClassSlot::magic_user, Game::pool_of_radiance) == 6 &&
+              top(Race::human, ClassSlot::thief, Game::pool_of_radiance) == 9,
+          "Pool's experience tables end at levels 8, 6, 6 and 9");
+    check(top(Race::half_elf, ClassSlot::cleric, Game::pool_of_radiance) == 5 &&
+              top(Race::dwarf, ClassSlot::fighter, Game::pool_of_radiance, false) == 7 &&
+              top(Race::dwarf, ClassSlot::fighter, Game::pool_of_radiance) == 8,
+          "A race's limit comes first, and may rise with its scores");
+    check(top(Race::human, ClassSlot::cleric, Game::gateway_to_the_savage_frontier) == 6 &&
+              top(Race::human, ClassSlot::fighter, Game::gateway_to_the_savage_frontier) == 8 &&
+              top(Race::human, ClassSlot::cleric, Game::treasures_of_the_savage_frontier) == 10 &&
+              top(Race::human, ClassSlot::fighter, Game::treasures_of_the_savage_frontier) == 11,
+          "Gateway and Treasures cap each class");
+    check(top(Race::human, ClassSlot::fighter, Game::pools_of_darkness) == 40,
+          "Pools of Darkness's tables run to level 40");
+}
+
+void orders()
+{
+    const auto needs = [](ClassSlot slot, KrynnOrders krynn, Game game)
+    {
+        return experience_for_level(slot, 2, game, krynn);
+    };
+    check(needs(ClassSlot::cleric, {1, 0, 0}, Game::death_knights_of_krynn) == 4000 &&
+              needs(ClassSlot::cleric, {5, 0, 0}, Game::death_knights_of_krynn) == 3000,
+          "A neutral deity's cleric needs less experience in Death Knights");
+    check(experience_for_level(ClassSlot::monk, 4, Game::champions_of_krynn, {0, 0, 1}) ==
+              18500 &&
+              experience_for_level(ClassSlot::monk, 4, Game::champions_of_krynn, {0, 0, 3}) ==
+                  27000,
+          "A knight of the Rose needs more experience than one of the Crown");
+    check(experience_for_level(ClassSlot::fighter, 2, Game::pool_of_radiance, {}) ==
+              experience_for_level(ClassSlot::fighter, 2, Game::pool_of_radiance),
+          "The Realms games have no orders");
+    const auto cleric = levels_of(ClassSlot::cleric, 1);
+    check(caster_slots(cleric, 12, 9, Game::champions_of_krynn, {1, 0, 0}).cleric[0] == 1 &&
+              caster_slots(cleric, 12, 9, Game::champions_of_krynn, {5, 0, 0}).cleric[0] == 2 &&
+              caster_slots(cleric, 12, 9, Game::death_knights_of_krynn, {5, 0, 0}).cleric[0] ==
+                  2 &&
+              caster_slots(cleric, 12, 9, Game::dark_queen_of_krynn, {1, 0, 0}).cleric[0] == 1,
+          "A neutral deity's cleric starts with two first-level spells");
+    const auto knight = levels_of(ClassSlot::monk, 6);
+    check(caster_slots(knight, 12, 9, Game::champions_of_krynn, {0, 0, 1}).cleric[0] == 0 &&
+              caster_slots(knight, 12, 9, Game::champions_of_krynn, {0, 0, 2}).cleric[0] == 1,
+          "A knight of the Sword casts a cleric's spell at level 6; one of the Crown none");
+    check(caster_slots(cleric, 12, 9, Game::curse_of_the_azure_bonds, {}).cleric ==
+              caster_slots(cleric, 12, 9, Game::curse_of_the_azure_bonds).cleric,
+          "The Realms games' slots are caster_slots'");
+}
+
+void game_rules()
+{
+    check(!humans_change_class(Game::pool_of_radiance) &&
+              humans_change_class(Game::curse_of_the_azure_bonds) &&
+              humans_change_class(Game::unlimited_adventures) &&
+              !humans_change_class(Game::champions_of_krynn),
+          "Humans change class from Curse on, never in Pool or on Krynn");
+    check(trains_one_class_a_visit(Game::curse_of_the_azure_bonds) &&
+              trains_one_class_a_visit(Game::treasures_of_the_savage_frontier) &&
+              !trains_one_class_a_visit(Game::pool_of_radiance) &&
+              !trains_one_class_a_visit(Game::secret_of_the_silver_blades),
+          "Curse, Gateway and Treasures train one class a visit");
+    check(!armor_bars_human_magic(Game::pool_of_radiance) &&
+              armor_bars_human_magic(Game::curse_of_the_azure_bonds) &&
+              armor_bars_human_magic(Game::pools_of_darkness) &&
+              armor_bars_human_magic(Game::death_knights_of_krynn) &&
+              !armor_bars_human_magic(Game::dark_queen_of_krynn) &&
+              !armor_bars_human_magic(Game::unlimited_adventures),
+          "Armor bars a human magic-user's spells from Curse to Death Knights");
+    check(turning_undead(Game::secret_of_the_silver_blades) == TurningUndead{false, 0} &&
+              turning_undead(Game::pool_of_radiance) == TurningUndead{true, 0} &&
+              turning_undead(Game::champions_of_krynn) == TurningUndead{true, 0} &&
+              turning_undead(Game::gateway_to_the_savage_frontier) == TurningUndead{true, 3} &&
+              turning_undead(Game::death_knights_of_krynn) == TurningUndead{true, 3},
+          "Secret has no turning; paladins turn from level 3 in the later games");
+    check(backstab_multiple(1, Game::pool_of_radiance) == 2 &&
+              backstab_multiple(4, Game::pool_of_radiance) == 2 &&
+              backstab_multiple(5, Game::pool_of_radiance) == 3 &&
+              backstab_multiple(9, Game::pool_of_radiance) == 4 &&
+              backstab_multiple(17, Game::secret_of_the_silver_blades) == 6 &&
+              backstab_multiple(17, Game::pools_of_darkness) == 5,
+          "A backstab multiplies by 2 to level 4, 3 to 8, 4 from 9; by 5 at most in Pools");
+}
+
+rules::CharacterDraft draft(std::string race, std::string character_class)
+{
+    rules::CharacterDraft d;
+    d.race = std::move(race);
+    d.gender = "male";
+    d.character_class = std::move(character_class);
+    return d;
+}
+
+void new_characters()
+{
+    const auto facts = [](Game game, std::string race, std::string character_class)
+    {
+        return new_character_facts(*character_rules(default_aging, game),
+                                   draft(std::move(race), std::move(character_class)));
+    };
+    const auto at = [](ClassSlot slot)
+    {
+        return static_cast<std::size_t>(slot);
+    };
+    const auto pool = facts(Game::pool_of_radiance, "human", "fighter");
+    check(pool.alignments.size() == 9 && pool.levels[at(ClassSlot::fighter)] == Range{1, 1} &&
+              pool.levels[at(ClassSlot::cleric)] == Range{0, 0} &&
+              pool.experience == Range{0, 0} && pool.platinum == Range{0, 0} &&
+              pool.lowest_scores[rules::Ability::strength] == 9,
+          "Pool's fighter starts at level 1 with nothing, of any alignment");
+    const auto paladin = facts(Game::curse_of_the_azure_bonds, "human", "paladin");
+    check(paladin.alignments == std::vector<std::string>{"lawful_good"} &&
+              paladin.experience == Range{25000, 25000} && paladin.platinum == Range{300, 300} &&
+              paladin.levels[at(ClassSlot::paladin)].least ==
+                  starting_reach(ClassSlot::paladin, Profession::paladin,
+                                 Game::curse_of_the_azure_bonds),
+          "Curse's paladin is lawful good and starts with 25,000 experience");
+    const auto shared = facts(Game::curse_of_the_azure_bonds, "half_elf", "fighter_thief");
+    check(shared.experience == Range{12500, 12500}, "Two classes start with half each");
+    const auto champion = facts(Game::champions_of_krynn, "krynn_human", "cleric");
+    check(champion.experience == Range{1500, 2000},
+          "A Champions cleric of a neutral alignment starts with less experience");
+    const auto knights = facts(Game::death_knights_of_krynn, "krynn_human", "cleric");
+    check(knights.levels[at(ClassSlot::cleric)] == Range{7, 8},
+          "A Death Knights cleric starts at level 7 or 8 by its deity, not " +
+              std::to_string(knights.levels[at(ClassSlot::cleric)].least) + " to " +
+              std::to_string(knights.levels[at(ClassSlot::cleric)].most));
+    const auto limited = facts(Game::dark_queen_of_krynn, "kender", "fighter");
+    check(limited.levels[at(ClassSlot::fighter)] == Range{5, 5},
+          "A race's limit holds a new character's level");
+}
+} // namespace
+
+int main()
+{
+    try
+    {
+        first_level_dice();
+        training_dice();
+        money();
+        attacks();
+        levels();
+        orders();
+        game_rules();
+        new_characters();
+        std::cout << "Original class facts tests passed\n";
+        return EXIT_SUCCESS;
+    }
+    catch (const std::exception &error)
+    {
+        std::cerr << error.what() << '\n';
+        return EXIT_FAILURE;
+    }
+}

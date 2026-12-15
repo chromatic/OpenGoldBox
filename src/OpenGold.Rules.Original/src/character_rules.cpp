@@ -1,5 +1,6 @@
 #include "opengold/original.h"
 #include "opengold/original_race_facts.h"
+#include "opengold/original_class_facts.h"
 #include "camp_magic.h"
 #include "opengold/buck_rogers_characters.h"
 #include "opengold/buck_rogers_creation.h"
@@ -1865,9 +1866,19 @@ std::optional<Race> race_of_choice(std::string_view id)
     return find_id(races, id);
 }
 
+std::optional<Race> creation_race(std::string_view id)
+{
+    return find_id(races, id);
+}
+
 std::string_view profession_label(Profession profession)
 {
     return named(professions, profession).label;
+}
+
+std::optional<Profession> creation_profession(std::string_view id)
+{
+    return find_id(professions, id);
 }
 
 std::unique_ptr<rules::CharacterRules> character_rules(Aging aging, GoldBoxGame game)

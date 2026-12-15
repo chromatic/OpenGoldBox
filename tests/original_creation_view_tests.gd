@@ -579,6 +579,52 @@ func check_race_facts() -> void:
 	root.size = Vector2i(1120, 800)
 	await settle()
 
+# The class list at 1920 x 1080 is one size for every race: as small as shows
+# every class of the race with the most, without scrolling, in whole rows.
+func check_class_list() -> void:
+	root.size = Vector2i(1920, 1080)
+	await settle()
+	var choices: ItemList = current_scene.get_node("Choices")
+	var description: Control = current_scene.get_node("Description")
+	var sizes := {}
+	var most := 0
+	var fullest := Rect2()
+	for race in ["Dwarf", "Elf", "Gnome", "Half-Elf", "Halfling", "Human"]:
+		await press("Back")
+		await choose(race)
+		await press("Next")
+		require(page_title() == "Class", "The class follows the race " + race)
+		sizes[race] = choices.get_global_rect()
+		require(not choices.get_v_scroll_bar().visible, "%s's classes show without scrolling" % race)
+		var last := choices.get_item_rect(choices.item_count - 1)
+		require(last.end.y <= choices.size.y and last.end.x <= choices.size.x, "%s's last class is inside the list: %s in %s" % [race, last, choices.size])
+		for index in choices.item_count:
+			require(not choices.is_item_disabled(index), "%s is offered only its own classes" % race)
+		if choices.item_count > most:
+			most = choices.item_count
+			fullest = last
+		require(description.get_global_rect().position.y >= choices.get_global_rect().end.y, "The explanation starts under the list")
+	for race in sizes:
+		require(sizes[race].is_equal_approx(sizes["Dwarf"]), "The class list is one size for every race: %s for %s, %s for Dwarf" % [sizes[race], race, sizes["Dwarf"]])
+	require(most == 11, "The half-elf's eleven classes are Pool of Radiance's most: " + str(most))
+	# No smaller: the fullest race's last row ends within a row of the list's end.
+	require(choices.size.y - fullest.end.y < fullest.size.y, "The list is no taller than its fullest race needs: %s ends at %s" % [choices.size, fullest.end])
+	require(description.size.y > choices.size.y, "The explanation has the larger part of the page")
+	await press("Back")
+	await choose("Dwarf")
+	await press("Next")
+	root.size = Vector2i(1120, 800)
+	await settle()
+
+
+# The page explains the chosen class with its game's own numbers.
+func check_class_explanation() -> void:
+	var text: String = current_scene.get_node("Description").get_parsed_text()
+	for fact in ["Fighter/Thief", "1d10, and at least 6", "1d6, and at least 4", "divided by 2", "Never for a multi-class character.", "3 in 2 rounds from level 7", "for 1,000 gold", "Every class that is ready trains at the same visit.", "Thief skills", "Classes and multi-classing", "No character changes class in this game."]:
+		require(text.contains(fact), "The class page says \"%s\": %s" % [fact, text.left(600)])
+	require(not text.contains("wears no armor"), "The class page claims nothing the rules do not do")
+
+
 func run_checks() -> void:
 	change_scene_to_file("res://scenes/character_creation.tscn")
 	await settle()
@@ -607,8 +653,10 @@ func run_checks() -> void:
 	await press("Next")
 	require(page_title() == "Class", "The class follows the race")
 	await capture("class")
-	require(choices.is_item_disabled(item("Magic-User")) and not choices.is_item_disabled(item("Fighter/Thief")), "A dwarf may not be a magic-user, but may be a fighter/thief")
+	require(item("Magic-User") < 0 and item("Fighter/Thief") >= 0 and not choices.is_item_disabled(item("Fighter/Thief")), "A dwarf may not be a magic-user, but may be a fighter/thief")
+	await check_class_list()
 	await choose("Fighter/Thief")
+	await check_class_explanation()
 	await press("Next")
 	require(page_title() == "Alignment", "The alignment follows the class")
 	require(choices.is_item_disabled(item("Lawful Good")) and choices.is_item_disabled(item("Chaotic Good")), "A thief is never lawful or chaotic good")
