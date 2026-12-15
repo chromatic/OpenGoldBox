@@ -11,6 +11,7 @@
 #include "opengold/dice.h"
 #include "opengold/original.h"
 #include "opengold/dark_queen_records.h"
+#include "opengold/original_class_facts.h"
 #include "opengold/original_combat.h"
 #include "opengold/original_spells.h"
 #include "camp_magic.h"
@@ -140,9 +141,7 @@ std::vector<ClassSlot> ready_classes(const CharacterSheet &sheet, unsigned exper
             }
         }
     }
-    if (ready.size() > 1 && (game == GoldBoxGame::curse_of_the_azure_bonds ||
-                             game == GoldBoxGame::gateway_to_the_savage_frontier ||
-                             game == GoldBoxGame::treasures_of_the_savage_frontier))
+    if (ready.size() > 1 && trains_one_class_a_visit(game))
     {
         const auto needed = [&](ClassSlot slot)
         {
@@ -365,38 +364,7 @@ por::CharacterRecord character_record(const CharacterSheet &sheet)
     // paladin strikes four times above level 12, a ranger above 14
     // (classcal.pas, RecalcClassStats).
     record.strength_bonus_flag_raw = 1;
-    const auto l = active_class_levels(original);
-    const auto fighter = level_in(l, ClassSlot::fighter);
-    // Curse and Gateway give a paladin above level 6 and a ranger above 7
-    // the same (their RecalcClassStats).
-    const auto game = game_of(sheet.identity);
-    int attacks = fighter > 6 ? 3 : 2;
-    if (game != GoldBoxGame::pool_of_radiance)
-    {
-        const bool warrior = std::max({fighter, level_in(l, ClassSlot::paladin),
-                                       krynn_game(game) ? level_in(l, ClassSlot::monk) : 0}) > 6;
-        attacks = warrior || level_in(l, ClassSlot::ranger) > 7 ? 3 : 2;
-    }
-    // Pools of Darkness's are Secret's.
-    if (game == GoldBoxGame::secret_of_the_silver_blades || vga_engine(game))
-    {
-        const auto warrior = std::max(fighter, level_in(l, ClassSlot::paladin));
-        const auto ranger = level_in(l, ClassSlot::ranger);
-        attacks = std::max({2, warrior > 6 ? 3 : 2, warrior > 12 ? 4 : 2, ranger > 7 ? 3 : 2,
-                            ranger > 14 ? 4 : 2});
-    }
-    if (game == GoldBoxGame::death_knights_of_krynn || game == GoldBoxGame::dark_queen_of_krynn)
-    {
-        const auto warrior =
-            std::max({fighter, level_in(l, ClassSlot::paladin), level_in(l, ClassSlot::monk)});
-        attacks = std::max(
-            warrior > 12  ? 4
-            : warrior > 6 ? 3
-                          : 2,
-            game == GoldBoxGame::dark_queen_of_krynn && level_in(l, ClassSlot::ranger) > 14 ? 4
-            : level_in(l, ClassSlot::ranger) > 7                                            ? 3
-                                                                                            : 2);
-    }
+    const int attacks = melee_attack_rate(active_class_levels(original), game_of(sheet.identity));
     record.base_attacks[0] = {static_cast<std::uint8_t>(attacks), {1, 2, 0}};
     record.base_thac0 = original.thac0;
     record.base_armor_class = 10;

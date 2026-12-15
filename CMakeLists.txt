@@ -121,6 +121,7 @@ target_link_libraries(opengold_rules_srd5 PUBLIC opengold_rules)
 add_library(opengold_original_systems STATIC
     src/OpenGold.Rules.Original/src/original_game.cpp
     src/OpenGold.Rules.Original/src/original_rules.cpp
+    src/OpenGold.Rules.Original/src/class_facts.cpp
     src/OpenGold.Rules.Original/src/ability_tables.cpp
     src/OpenGold.Rules.Original/src/champions_rules.cpp
     src/OpenGold.Rules.Original/src/buck_rogers_characters.cpp
@@ -1051,6 +1052,13 @@ if(OPENGOLD_BUILD_TESTS)
     target_link_libraries(opengold_rogue_levels_tests PRIVATE opengold_core opengold_rules_srd5)
     target_compile_definitions(opengold_rogue_levels_tests PRIVATE OPENGOLD_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
     add_test(NAME opengold_rogue_levels_tests COMMAND opengold_rogue_levels_tests)
+    add_executable(opengold_class_example_tests tests/class_example_tests.cpp)
+    target_link_libraries(opengold_class_example_tests PRIVATE opengold_rules_srd5)
+    target_compile_definitions(opengold_class_example_tests PRIVATE OPENGOLD_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+    add_test(NAME opengold_class_example_tests COMMAND opengold_class_example_tests)
+    add_executable(opengold_original_class_facts_tests tests/original_class_facts_tests.cpp)
+    target_link_libraries(opengold_original_class_facts_tests PRIVATE opengold_rules_original)
+    add_test(NAME opengold_original_class_facts_tests COMMAND opengold_original_class_facts_tests)
     add_executable(opengold_barbarian_levels_tests tests/barbarian_levels_tests.cpp)
     target_link_libraries(opengold_barbarian_levels_tests PRIVATE opengold_core opengold_rules_srd5)
     target_compile_definitions(opengold_barbarian_levels_tests PRIVATE OPENGOLD_SOURCE_DIR="${PROJECT_SOURCE_DIR}")

@@ -200,6 +200,9 @@ func _layout() -> void:
                 # As tall as its rows: the page scrolls, not the list.
                 control.force_update_list_size()
                 height = maxf(height, control.get_minimum_size().y)
+            elif control.has_meta("form_height"):
+                # The control fits its own height to the width it is given.
+                height = maxf(height, (control.get_meta("form_height") as Callable).call(field_width))
             elif control is ScrollContainer or control is ItemList:
                 height = maxf(height, minf(extent.y * 0.55, maxf(item.reference.y, 180)))
             elif control is TextureRect or control.get_class() == "Control":
