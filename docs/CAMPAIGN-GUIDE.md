@@ -1908,10 +1908,27 @@ spend on another. Points left unspent are lost when you continue. On
 Nightmare and Infernal, deduct the full amount before continuing, unless no
 score can go lower. Raising a score there only restores a deduction, never
 above the roll. Race and class limits apply throughout. Original exceptional
-Strength changes by up to 20 percentile ranks per point, within the
-character's limits: 18/76 becomes 18/96, then 18/00. The attribute total
-counts all three as 18. Eligible Krynn clerics select their deity on
-Alignment.
+Strength changes by up to 20 percentile ranks per step, within the
+character's limits: 18/76 becomes 18/96, then 18/00. A step costs 2 points
+when the Strength it reaches is above 18/70 (18/60 to 18/80, or 18/80 to
+18/00), and 1 point otherwise; lowering such a step gives 2 points back, and
+on Nightmare and Infernal counts as 2 deducted. A 2-point step is unavailable
+with 1 point left to spend or to deduct. The screen shows the cost under
+**Strength**, in the arrows' tooltips and in the Exceptional Strength table.
+The attribute total counts all of these as 18. Eligible Krynn clerics select
+their deity on Alignment.
+
+Under Original rules the row under the scores starts with **Roll** (**Roll
+again** after the first roll), **Store** and **Restore**. **Store** keeps the
+whole roll with the points spent on it: the six scores, exceptional Strength,
+hit points, age and starting money. **Restore** brings the stored roll back in
+place of the current one. One roll is kept at a time, while this character is
+being created; changing the race, gender or class, or starting over, drops it.
+
+Gender does not change a character's ability scores. The original games gave
+a female character a lower Strength limit than a male one (a human woman
+18/50, a man 18/00); OpenGoldBox gives every gender the limits the originals
+gave a male, in every D&D game.
 
 #### Legacy Modify Character
 
@@ -1958,10 +1975,11 @@ and its rules. Unrestricted editing remains unavailable in D&D creation.
   Keep runs the creation's choice again, and its manual names spell books
   among what Modify changes). The character keeps the levels its creation
   trained it to.
-- **Scores,** a point a step. Raising stops at the race's highest (Strength's
-  by gender). At Strength 18, the race's highest, a fighter (from *Curse* on
-  a fighter, paladin or ranger) raises its exceptional Strength instead, a
-  point at a time, to its race's and gender's limit (18/00 for a human man);
+- **Scores,** a point a step. Raising stops at the race's highest (in the
+  originals Strength's was by gender; OpenGoldBox uses the male limit for
+  every gender). At Strength 18, the race's highest, a fighter (from *Curse*
+  on a fighter, paladin or ranger) raises its exceptional Strength instead, a
+  point at a time, to its race's limit (18/00 for a human);
   lowering takes the exceptional Strength first, to 18 even, then the score.
   Lowering stops at the race's lowest and the class's minimum (a
   multi-class's own row). No other limit applies: the Wisdom of 13 creation

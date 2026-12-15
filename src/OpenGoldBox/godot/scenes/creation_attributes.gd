@@ -6,6 +6,8 @@ extends ColorRect
 # both results of each step. Keep the six fields alive so a repeated click,
 # keyboard focus and the scroll position survive refreshes.
 signal adjust(index: int, raise_score: bool)
+signal store
+signal restore
 
 const STEPPER := preload("res://scenes/control_templates/attribute_stepper.tscn")
 const LEVEL := "LabelText18"
@@ -27,6 +29,8 @@ const CHROME := ["PageTitle", "Instructions", "AttributesArea", "Status", "Back"
 var _form: Array[Control] = []
 var _covered: Array[Control] = []
 var _rows: Array[HBoxContainer] = []
+var _names: Array[Label] = []
+var _step_costs: Array[Label] = []
 var _groups: Array[Control] = []
 var _active := 0
 var _data: Dictionary
@@ -141,7 +145,16 @@ func _ready() -> void:
     for index in 6:
         var row := _line(_strip(%Scores, ROW_HEIGHT))
         _rows.append(row)
-        _label(row, "", LEVEL, LEFT, 1.5)
+        # The ability's name, over a line shown when its next step moves more
+        # than one point.
+        var naming := VBoxContainer.new()
+        naming.add_theme_constant_override("separation", 0)
+        naming.alignment = BoxContainer.ALIGNMENT_CENTER
+        naming.size_flags_horizontal = SIZE_EXPAND_FILL
+        naming.size_flags_stretch_ratio = 1.5
+        row.add_child(naming)
+        _names.append(_label(naming, "", LEVEL, LEFT, 1))
+        _step_costs.append(_label(naming, "", ASIDE, LEFT, 1))
         _label(row, "", LEVEL, CENTER, 0.8)
         _label(row, "", LEVEL, CENTER, 0.8)
         var field: Control = STEPPER.instantiate()
@@ -161,8 +174,10 @@ func _ready() -> void:
             button.pressed.connect(_change.bind(index, up))
     _budget = %Budget
     # Under the scores, the totals and hit points come first, then Roll
-    # again; its note, on the line below, says what a reroll discards. A
-    # narrow column wraps the row between facts, never inside one.
+    # again; its note, on the line below, says what a reroll discards. The
+    # Original rules put Roll first, then Store and Restore, then the facts
+    # (present() orders the row). A narrow column wraps the row between its
+    # buttons and facts, never inside one.
     _total = _fact()
     _points = _fact()
     _label(_points, "", LEVEL)
@@ -173,6 +188,13 @@ func _ready() -> void:
     roll.pressed.connect(func(): host.get_node("Roll").pressed.emit())
     _budget.add_child(roll)
     _buttons.Roll = roll
+    for action in ["Store", "Restore"]:
+        var button := Button.new()
+        button.name = action
+        button.size_flags_vertical = SIZE_SHRINK_CENTER
+        button.pressed.connect(_store_pressed if action == "Store" else _restore_pressed)
+        _budget.add_child(button)
+        _buttons[action] = button
     _roll_note = _label(%ScoresColumn, "", NOTE, LEFT, 1)
     for panel in [%ScoresColumn, %EffectsPanel]:
         _keep_fitted(panel)
@@ -215,6 +237,14 @@ func _fact() -> HBoxContainer:
     _label(fact, "", LEVEL)
     _label(fact, "", STRONG)
     return fact
+
+
+func _store_pressed() -> void:
+    store.emit()
+
+
+func _restore_pressed() -> void:
+    restore.emit()
 
 
 # This step occupies the page's content area wherever the page puts it.
@@ -456,7 +486,8 @@ func _effect_name(parent: Control, value: String) -> void:
 
 
 func _keep_whole(label: Label) -> void:
-    _whole_words = _whole_words.filter(func(kept: Label) -> bool: return is_instance_valid(kept))
+    # Untyped: a freed label cannot be passed as a Label.
+    _whole_words = _whole_words.filter(func(kept) -> bool: return is_instance_valid(kept))
     _whole_words.append(label)
     _keep_whole_words(label)
 
@@ -570,7 +601,10 @@ func present(data: Dictionary) -> void:
     for i in _rows.size():
         var row := _rows[i]
         var values: Array = data.rows[i]
-        for j in 3:
+        _names[i].text = values[0]
+        _step_costs[i].text = values[8]
+        _step_costs[i].visible = not values[8].is_empty()
+        for j in [1, 2]:
             row.get_child(j).text = values[j]
         _tint(row.get_child(2), signi(_number(values[2])))
         var field: Control = row.get_child(3)
@@ -578,8 +612,8 @@ func present(data: Dictionary) -> void:
         field.focus_mode = FOCUS_ALL if data.rolled else FOCUS_NONE
         _arrow(i, true).disabled = not values[4]
         _arrow(i, false).disabled = not values[5]
-        _arrow(i, true).tooltip_text = values[0] + " · " + data.raise
-        _arrow(i, false).tooltip_text = values[0] + " · " + data.lower
+        _arrow(i, true).tooltip_text = values[0] + " · " + values[6]
+        _arrow(i, false).tooltip_text = values[0] + " · " + values[7]
     _effects()
     _clear(%Details)
     if not data.compare.is_empty():
@@ -587,6 +621,11 @@ func present(data: Dictionary) -> void:
     if not data.skills.is_empty():
         _detail(data.skill_header, data.skills)
     _buttons.Roll.text = data.roll
+    _order_budget(not data.store.is_empty())
+    _buttons.Store.text = data.store
+    _buttons.Store.disabled = not data.can_store
+    _buttons.Restore.text = data.restore
+    _buttons.Restore.disabled = not data.can_restore
     for fact in [[_total, data.total_label, data.total], [_points, data.budget_label, data.remaining],
             [_hit_points, data.hp_label, data.hp]]:
         fact[0].get_child(0).text = fact[1]
@@ -612,6 +651,18 @@ func present(data: Dictionary) -> void:
             _rows[0].get_child(3).grab_focus()
         else:
             _buttons.Roll.grab_focus()
+
+
+# Where a roll can be stored, Roll, Store and Restore lead the budget row;
+# elsewhere the facts do, then Roll.
+func _order_budget(storing: bool) -> void:
+    var facts: Array[Control] = [_total, _points, _hit_points]
+    var actions: Array[Control] = [_buttons.Roll, _buttons.Store, _buttons.Restore]
+    var order := actions + facts if storing else facts + actions
+    for place in order.size():
+        _budget.move_child(order[place], place)
+    _buttons.Store.visible = storing
+    _buttons.Restore.visible = storing
 
 
 func leave() -> void:

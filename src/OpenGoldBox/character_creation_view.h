@@ -82,6 +82,10 @@ class CharacterCreationView : public godot::Control
     bool adjusting_assigned_{};
     opengold::Difficulty creation_difficulty_{};
     void adjust_attribute(std::int64_t index, bool raise);
+    // The Original D&D Attributes page's Store and Restore: one roll, with
+    // the points spent on it, kept to bring back.
+    void store_attributes();
+    void restore_attributes();
     void text_size_changed(std::int64_t percent);
     void show_attributes(const opengold::rules::CharacterSheet *sheet);
     // The game and rules line above the creation steps.

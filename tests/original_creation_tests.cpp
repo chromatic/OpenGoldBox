@@ -112,19 +112,198 @@ void creation_points()
               "Seeded human Fighter reaches 18/76");
         creator.adjust_point(str, raise);
         check(creator.sheet().original->exceptional_strength == 96,
-              "A point buys twenty percentile ranks");
-        creator.adjust_point(str, raise);
-        check(creator.sheet().original->exceptional_strength == 100 &&
-                  !creator.preview_point(str, raise),
-              "00 is the cap");
-        creator.adjust_point(str, lower);
-        check(creator.sheet().original->exceptional_strength == 96 &&
-                  creator.points_left() == budget - 1,
-              "Undo exactly refunds a capped step");
+              "A step buys twenty percentile ranks");
+        if (budget >= 4)
+        {
+            creator.adjust_point(str, raise);
+            check(creator.sheet().original->exceptional_strength == 100 &&
+                      !creator.preview_point(str, raise),
+                  "00 is the cap");
+            creator.adjust_point(str, lower);
+            check(creator.sheet().original->exceptional_strength == 96 &&
+                      creator.points_left() == budget - 2,
+                  "Undo exactly refunds a capped step");
+        }
         creator.roll();
         check(creator.points_left() == budget && creator.points_on(str) == 0,
               "A reroll resets all allocations");
     }
+}
+
+// A human fighter on the Attributes page, rolled until its Strength is 18/76.
+CharacterCreator fighter_with_18_76(Difficulty difficulty)
+{
+    CharacterCreator creator(original::character_rules(), 72);
+    creator.enable_attribute_points(difficulty);
+    creator.name("Rowan");
+    creator.select(CreationField::race, "human");
+    creator.select(CreationField::gender, "male");
+    creator.select(CreationField::character_class, "fighter");
+    for (int i = 0; i < 3; ++i)
+        creator.next();
+    creator.roll();
+    for (int i = 0; i < 10000 && creator.sheet().original->exceptional_strength != 76; ++i)
+        creator.roll();
+    check(creator.sheet().original->exceptional_strength == 76,
+          "Seeded human Fighter reaches 18/76");
+    return creator;
+}
+
+// A Strength step costs two points when its higher end is above 18/70, and
+// gives two back when lowered; every other step is one point.
+void strength_above_18_70_costs_two_points()
+{
+    using rules::Ability;
+    using rules::ModifyStep;
+    const auto raise = ModifyStep::raise, lower = ModifyStep::lower;
+    const auto str = Ability::strength, con = Ability::constitution, dex = Ability::dexterity;
+    const auto percentile = [](const CharacterCreator &creator)
+    {
+        return creator.sheet().original->exceptional_strength;
+    };
+    {
+        auto creator = fighter_with_18_76(Difficulty::easy);
+        check(creator.step_cost(str, raise) == 2 && creator.step_cost(con, raise) == 1,
+              "The step from 18/76 to 18/96 costs two points, a Constitution step one");
+        creator.adjust_point(str, raise);
+        check(percentile(creator) == 96 && creator.points_on(str) == 2 &&
+                  creator.points_left() == 4,
+              "18/76 to 18/96 spends two points");
+        creator.adjust_point(str, raise);
+        check(percentile(creator) == 100 && creator.points_on(str) == 4 &&
+                  creator.points_left() == 2 && creator.step_cost(str, raise) == 0,
+              "18/96 to 18/00 spends two more, and 18/00 is the top");
+        creator.adjust_point(str, lower);
+        creator.adjust_point(str, lower);
+        check(percentile(creator) == 76 && creator.points_on(str) == 0 &&
+                  creator.points_left() == 6,
+              "Lowering both steps gives all four points back");
+        check(creator.step_cost(str, lower) == 2, "Lowering 18/76 gives two points back");
+        creator.adjust_point(str, lower);
+        check(percentile(creator) == 56 && creator.points_on(str) == -2 &&
+                  creator.points_left() == 8 && creator.step_cost(str, lower) == 1 &&
+                  creator.step_cost(str, raise) == 2,
+              "18/76 to 18/56 frees two points; 18/56 to 18/36 would free one");
+        creator.adjust_point(str, lower);
+        check(percentile(creator) == 36 && creator.points_on(str) == -3 &&
+                  creator.step_cost(str, raise) == 1,
+              "Steps at or below 18/70 are one point each way");
+    }
+    {
+        // Hard: no points until a score is lowered.
+        auto creator = fighter_with_18_76(Difficulty::hard);
+        creator.adjust_point(con, lower);
+        check(creator.points_left() == 1 && !creator.preview_point(str, raise) &&
+                  creator.step_cost(str, raise) == 2 &&
+                  throws(
+                      [&]
+                      {
+                          creator.adjust_point(str, raise);
+                      }),
+              "A two-point step is unavailable with one point left");
+        creator.adjust_point(dex, lower);
+        check(creator.preview_point(str, raise).has_value(), "Two points left buy the step");
+        creator.adjust_point(str, raise);
+        check(percentile(creator) == 96 && creator.points_left() == 0, "The step takes both");
+    }
+    {
+        // Nightmare deducts three: a step down from above 18/70 counts as two.
+        auto creator = fighter_with_18_76(Difficulty::nightmare);
+        check(creator.points_left() == -3 && !creator.preview_point(str, raise),
+              "Nightmare owes three points and raises nothing");
+        creator.adjust_point(str, lower);
+        check(percentile(creator) == 56 && creator.points_on(str) == -2 &&
+                  creator.points_left() == -1 && !creator.allocation_complete(),
+              "18/76 to 18/56 counts as two points deducted");
+        creator.adjust_point(str, lower);
+        check(percentile(creator) == 36 && creator.points_left() == 0 &&
+                  creator.allocation_complete(),
+              "18/56 to 18/36 counts as one");
+        creator.adjust_point(str, raise);
+        creator.adjust_point(str, raise);
+        check(percentile(creator) == 76 && creator.points_left() == -3,
+              "Restoring both steps owes all three again");
+        creator.adjust_point(con, lower);
+        creator.adjust_point(con, lower);
+        check(creator.points_left() == -1 && !creator.preview_point(str, lower) &&
+                  creator.preview_point(dex, lower).has_value(),
+              "With one point owed, a two-point deduction is unavailable");
+    }
+}
+
+// Store keeps the whole roll with the points spent on it; Restore brings it
+// back after another roll. A change of race, gender or class, and starting
+// over, drop the stored roll.
+void a_stored_roll_is_restored_whole()
+{
+    using rules::Ability;
+    using rules::ModifyStep;
+    auto creator = fighter_with_18_76(Difficulty::easy);
+    check(!creator.has_stored_roll() && throws(
+                                            [&]
+                                            {
+                                                creator.restore_roll();
+                                            }),
+          "Nothing is stored before Store");
+    creator.adjust_point(Ability::strength, ModifyStep::raise);
+    creator.adjust_point(Ability::constitution, ModifyStep::lower);
+    creator.store_roll();
+    const auto stored = creator.sheet();
+    const auto stored_gold = creator.starting_gold();
+    const auto stored_platinum = creator.starting_platinum();
+    const auto same_as_stored = [&]
+    {
+        const auto sheet = creator.sheet();
+        return sheet.scores == stored.scores &&
+               sheet.original->exceptional_strength == stored.original->exceptional_strength &&
+               sheet.hit_points == stored.hit_points &&
+               sheet.original->age == stored.original->age &&
+               sheet.original->gold == stored.original->gold &&
+               sheet.original->platinum == stored.original->platinum &&
+               creator.starting_gold() == stored_gold &&
+               creator.starting_platinum() == stored_platinum &&
+               creator.points_on(Ability::strength) == 2 &&
+               creator.points_on(Ability::constitution) == -1 && creator.points_left() == 5;
+    };
+    check(creator.has_stored_roll() && same_as_stored(), "Storing changes nothing");
+    for (int i = 0; i < 100 && creator.sheet().scores == stored.scores; ++i)
+        creator.roll();
+    check(!same_as_stored() && creator.has_stored_roll(),
+          "Another roll replaces the scores and keeps the stored roll");
+    creator.restore_roll();
+    check(same_as_stored(), "Restore brings back the scores, Hit Points, age, money and points");
+    creator.adjust_point(Ability::constitution, ModifyStep::raise);
+    check(creator.sheet().scores[Ability::constitution] ==
+                  stored.scores[Ability::constitution] + 1 &&
+              creator.points_left() == 4,
+          "The restored points can be changed");
+    creator.restore_roll();
+    check(same_as_stored() && creator.has_stored_roll(), "The stored roll can be restored again");
+
+    for (const auto &[field, other] :
+         {std::pair{CreationField::race, "dwarf"}, std::pair{CreationField::gender, "female"},
+          std::pair{CreationField::character_class, "cleric"}})
+    {
+        auto changed = fighter_with_18_76(Difficulty::easy);
+        changed.store_roll();
+        changed.select(field, other);
+        check(!changed.has_stored_roll() && throws(
+                                                [&]
+                                                {
+                                                    changed.restore_roll();
+                                                }),
+              "A change of race, gender or class drops the stored roll");
+    }
+    creator.restart();
+    check(!creator.has_stored_roll(), "Starting over drops the stored roll");
+
+    CharacterCreator unrolled(original::character_rules(), 72);
+    check(throws(
+              [&]
+              {
+                  unrolled.store_roll();
+              }),
+          "Only a rolled character can be stored");
 }
 
 // The original's creation, as its pages ask it: race and gender with the
@@ -6429,6 +6608,8 @@ int main(int argc, char **argv)
             return 0;
         }
         creation_points();
+        strength_above_18_70_costs_two_points();
+        a_stored_roll_is_restored_whole();
         the_original_pages_in_their_order();
         a_fighter_trains_and_keeps_the_level();
         ua_fixed_hit_points_survive_replay();

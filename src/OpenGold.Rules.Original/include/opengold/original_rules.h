@@ -185,9 +185,9 @@ void recalculate_champions_numbers(rules::CharacterSheet::Original &numbers,
 [[nodiscard]] std::span<const Profession> professions_for(Race race, GoldBoxGame game);
 [[nodiscard]] std::span<const Alignment> alignments_for(Profession profession);
 
-// The lowest and highest score a race may have. Strength, and the exceptional
-// Strength an 18 may carry, depend on gender: a non-binary character takes
-// the better of the male and female limits, each limit on its own.
+// The lowest and highest score a race may have, with the exceptional
+// Strength an 18 may carry. Gender changes none of them: every gender has the
+// limits the originals gave a male.
 struct AbilityLimits
 {
     rules::AbilityArray<int> minimum, maximum;

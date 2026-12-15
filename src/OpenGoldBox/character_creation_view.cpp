@@ -155,6 +155,11 @@ void CharacterCreationView::_ready()
     ready_ = true;
     required_node<Control>(*this, "Attributes")
         .connect("adjust", presentation::guarded(this, &CharacterCreationView::adjust_attribute));
+    required_node<Control>(*this, "Attributes")
+        .connect("store", presentation::guarded(this, &CharacterCreationView::store_attributes));
+    required_node<Control>(*this, "Attributes")
+        .connect("restore",
+                 presentation::guarded(this, &CharacterCreationView::restore_attributes));
     // Larger text can stack the page, which moves the step list below it.
     required_node<Node>(*this, "/root/DisplayLayout")
         .connect("text_size_changed",
