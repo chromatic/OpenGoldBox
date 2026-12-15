@@ -79,6 +79,7 @@ add_library(opengold_rules STATIC src/OpenGold.Rules/src/rules.cpp src/OpenGold.
 target_include_directories(opengold_rules PUBLIC src/OpenGold.Rules/include)
 add_library(opengold_rules_srd5 STATIC
     src/OpenGold.Rules.Srd5/src/srd5.cpp
+    src/OpenGold.Rules.Srd5/src/species_facts.cpp
     src/OpenGold.Rules.Srd5/src/module.cpp
     src/OpenGold.Rules.Srd5/src/session_items.cpp
     src/OpenGold.Rules.Srd5/src/session_movement.cpp
@@ -145,6 +146,7 @@ target_link_libraries(opengold_original_systems PUBLIC opengold_rules opengold_f
 # Core does not link it.
 add_library(opengold_rules_original STATIC
     src/OpenGold.Rules.Original/src/character_rules.cpp
+    src/OpenGold.Rules.Original/src/race_facts.cpp
     src/OpenGold.Rules.Original/src/modify.cpp
     src/OpenGold.Rules.Original/src/combat_session.cpp
     src/OpenGold.Rules.Original/src/ground_combat.cpp
@@ -349,6 +351,10 @@ if(OPENGOLD_BUILD_TESTS)
     target_link_libraries(opengold_original_rules_tests PRIVATE opengold_rules_original)
     target_include_directories(opengold_original_rules_tests PRIVATE src/OpenGold.Rules.Original/src)
     add_test(NAME opengold_original_rules_tests COMMAND opengold_original_rules_tests)
+    add_executable(opengold_race_facts_tests tests/race_facts_tests.cpp)
+    target_link_libraries(opengold_race_facts_tests PRIVATE opengold_rules_original)
+    target_include_directories(opengold_race_facts_tests PRIVATE src/OpenGold.Rules.Original/src)
+    add_test(NAME opengold_race_facts_tests COMMAND opengold_race_facts_tests)
     add_executable(opengold_area_spell_tests tests/area_spell_tests.cpp)
     target_link_libraries(opengold_area_spell_tests PRIVATE opengold_rules)
     add_test(NAME opengold_area_spell_tests COMMAND opengold_area_spell_tests)

@@ -9,6 +9,7 @@
 #include <godot_cpp/classes/texture_rect.hpp>
 #include "character_creation_view.h"
 #include "character_sheet_text.h"
+#include "creation_race_page.h"
 #include "creation_sheet.h"
 #include "character_text.h"
 #include "modify_character_dialog.h"
@@ -781,6 +782,10 @@ void CharacterCreationView::refresh()
                 list->select(i);
                 required_node<RichTextLabel>(*this, "Description")
                     .set_text(i18n::text(choices[i].description));
+                if (step == CreationStep::race && !buck_rogers())
+                {
+                    show_race_page(choices[i]);
+                }
             }
         }
         if (step == CreationStep::alignment)
@@ -1060,11 +1065,17 @@ void CharacterCreationView::refresh()
             }
         }
     }
-    // Stacked, the page scrolls, so the sheet shows all its rows rather than
-    // scrolling in a box of its own (large_text_form.gd).
+    // Stacked, the page scrolls, so the sheet and a race's facts show all
+    // their rows rather than scrolling in a box of their own
+    // (large_text_form.gd).
     required_node<RichTextLabel>(*this, "Description")
         .set_meta("form_full_height",
-                  step == CreationStep::sheet || step == CreationStep::alignment);
+                  step == CreationStep::sheet || step == CreationStep::alignment ||
+                      (step == CreationStep::race && !buck_rogers()));
+    // The original D&D games show nothing beside a race's facts, which take
+    // the page's width (creation_column_layout.gd).
+    required_node<RichTextLabel>(*this, "Description")
+        .set_meta("race_full_width", step == CreationStep::race && original_dnd());
     if (step == CreationStep::sheet)
     {
         instructions = N_("Review your character before adding it to the party.");
@@ -1177,6 +1188,26 @@ bool CharacterCreationView::rolls_in_place() const
 bool CharacterCreationView::original_dnd() const
 {
     return rolls_in_place() && !buck_rogers();
+}
+
+void CharacterCreationView::show_race_page(const rules::CreationChoice &race)
+{
+    auto &description = required_node<RichTextLabel>(*this, "Description");
+    if (!original_dnd())
+    {
+        description.call("render", presentation::srd_species_page(race.description, race.id));
+        return;
+    }
+    const auto &rules = creator_->rules();
+    const auto named = original::race_of_choice(race.id);
+    const auto aging = original::aging_named(rules.game_setting());
+    if (named && aging)
+    {
+        description.call("render",
+                         presentation::original_race_page(race.description, *named,
+                                                          original::game_of(rules.identity()),
+                                                          *aging));
+    }
 }
 
 String CharacterCreationView::chosen_label(CreationField field) const

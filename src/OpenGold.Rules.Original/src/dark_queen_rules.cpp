@@ -190,18 +190,14 @@ std::optional<int> dark_queen_experience_for_level(C slot, int level, KrynnOrder
                : data::xp_by_level[base + 17] + (level - 17) * data::high_level_xp_step[*row];
 }
 
-int dark_queen_starting_age(Race race, P profession, RandomState &random)
+StartingAgeDice dark_queen_starting_age_dice(Race race, P profession)
 {
     const auto id = native_profession(profession);
     const bool single = id <= 6;
     const auto row = single ? id : id == 14 ? 2U : id == 13 || id == 15 || id == 16 ? 5U : 0U;
     const auto at = (krynn_race_index(race) * 7 + row) * 3;
-    int age = data::start_ages[at] + (single ? 10 : 0);
-    for (int die = 0; die < data::start_ages[at + 1]; ++die)
-    {
-        age += single ? roll_die(random, data::start_ages[at + 2]) : data::start_ages[at + 2];
-    }
-    return age;
+    return {data::start_ages[at] + (single ? 10 : 0), data::start_ages[at + 1],
+            data::start_ages[at + 2], single};
 }
 
 KrynnSpellRows dark_queen_base_slots(const ClassLevels &levels, int wisdom, int intelligence,

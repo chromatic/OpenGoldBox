@@ -444,6 +444,10 @@ struct AmmunitionTypes
 // sword: 36, 37 and 41 to 44, and in Secret 18, 19 and 22 to 26
 // (charhlp.pas, WeaponAdjust).
 [[nodiscard]] bool elf_weapon(std::uint8_t type, GoldBoxGame game) noexcept;
+// The race code a fight knows a character of the race by: the original's 1
+// (dwarf) to 7 (human), which the Krynn races count as (a kender as a
+// halfling, 5).
+[[nodiscard]] int fight_race_code(Race race, GoldBoxGame game);
 
 // The conditions that outlast a fight and a day's rest until they are cured
 // or run out, by the fight's numbers: blindness (33), disease (34, 43, 44,

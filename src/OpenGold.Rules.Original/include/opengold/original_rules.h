@@ -372,6 +372,26 @@ ability_scores(Race race, Gender gender, Profession profession, const RolledChar
 // Secret have no row for one, and a half-elf fighter's stands in (docs/CAMPAIGN-GUIDE.md, Bugs).
 [[nodiscard]] int starting_age(Race race, Profession profession, RandomState &random,
                                GoldBoxGame game = GoldBoxGame::pool_of_radiance);
+// The dice behind that age: `base` years and `count` dice of `sides`. A
+// multi-class character's dice are not rolled: it takes the most they allow.
+struct StartingAgeDice
+{
+    int base{}, count{}, sides{};
+    bool rolled{true};
+
+    [[nodiscard]] constexpr int youngest() const noexcept
+    {
+        return base + count * (rolled ? 1 : sides);
+    }
+
+    [[nodiscard]] constexpr int oldest() const noexcept
+    {
+        return base + count * sides;
+    }
+};
+
+[[nodiscard]] StartingAgeDice starting_age_dice(Race race, Profession profession,
+                                                GoldBoxGame game = GoldBoxGame::pool_of_radiance);
 // The Hit Points every level of every class adds for this Constitution, before
 // a multi-class character's total is divided among its classes (ConHpBonus).
 // Curse and Secret give fighters, paladins and rangers more from 17 up;
@@ -425,6 +445,9 @@ enum class ThiefSkillItem
 [[nodiscard]] std::array<int, 8> thief_skills(Race race, int thief_level, int dexterity,
                                               GoldBoxGame game = GoldBoxGame::pool_of_radiance,
                                               ThiefSkillItem item = ThiefSkillItem::none);
+
+// What the race adds to each thief skill's chance, in ThiefSkill order.
+[[nodiscard]] std::array<int, 8> thief_race_adjustments_of(Race race);
 
 [[nodiscard]] constexpr int skill_chance(const std::array<int, 8> &skills,
                                          ThiefSkill skill) noexcept
