@@ -503,6 +503,18 @@ if(OPENGOLD_BUILD_TESTS)
         -P "${PROJECT_SOURCE_DIR}/tests/town_sheet_view.cmake")
     set_tests_properties(opengold_godot_town_sheet PROPERTIES FIXTURES_REQUIRED godot_project
         TIMEOUT 240 LABELS godot SKIP_REGULAR_EXPRESSION "Skipped: ")
+    # The same sheet on the party screen and in the character pool (issue 862).
+    foreach(host party pool)
+        add_test(NAME opengold_godot_${host}_sheet COMMAND "${CMAKE_COMMAND}"
+            "-DGODOT=${OPENGOLDBOX_CHECK_GODOT}" "-DPROJECT=${game_project}"
+            "-DFIXTURE_WRITER=$<TARGET_FILE:opengold_character_sheet_tests>"
+            "-DWORK=${CMAKE_BINARY_DIR}/${host}-sheet-view"
+            "-DSCRIPT=${host}_sheet_view_tests" "-DEXPECTED=Sheet view passed: ${host}"
+            "-DGAME_FINDER=$<TARGET_FILE:opengold_census>"
+            -P "${PROJECT_SOURCE_DIR}/tests/town_sheet_view.cmake")
+        set_tests_properties(opengold_godot_${host}_sheet PROPERTIES FIXTURES_REQUIRED godot_project
+            TIMEOUT 240 LABELS godot SKIP_REGULAR_EXPRESSION "Skipped: ")
+    endforeach()
     add_test(NAME opengold_godot_weapon_sets COMMAND "${CMAKE_COMMAND}"
         "-DGODOT=${OPENGOLDBOX_CHECK_GODOT}" "-DPROJECT=${game_project}"
         "-DFIXTURES=${CMAKE_BINARY_DIR}/expedition-fixtures"

@@ -98,6 +98,12 @@ func place_pool_save() -> void:
 	var file := saves.path_join(SAVE_NAME.to_utf8_buffer().hex_encode() + ".ogs")
 	require(DirAccess.copy_absolute(pool_save, file) == OK, "Cannot place the Pool of Radiance save " + pool_save)
 
+# The party screen's sheet: the character sheet of issue 862 for a D&D member
+# under the original rules, the text sheet otherwise.
+func party_sheet(screen: Node) -> String:
+	var page: Control = screen.get_node("PartyPanel/CharacterSheet")
+	return page.sheet_text() if page.visible else screen.get_node("PartyPanel/Sheet").get_parsed_text()
+
 func run_checks() -> void:
 	place_pool_save()
 	change_scene_to_file("res://scenes/startup.tscn")
@@ -135,8 +141,8 @@ func run_checks() -> void:
 	# experience, and the long sword it had readied, readied still.
 	var roster: ItemList = screen.get_node("PartyPanel/Roster")
 	require(roster.item_count == 1, "The fighter joins the party")
-	var sheet: String = screen.get_node("PartyPanel/Sheet").get_parsed_text()
-	for text in ["Gareth", "Level 2", "Fighter", "XP 2001"]:
+	var sheet: String = party_sheet(screen)
+	for text in ["Gareth", "Fighter 2 ", "2,001 XP"]:
 		require(sheet.contains(text), "The fighter's sheet shows " + text + ":\n" + sheet)
 	var items := rows(screen.get_node("PartyPanel/Inventory"))
 	require(items.size() == 1 and items[0].contains(" / ") and items[0].to_lower().contains("sword"),
@@ -156,8 +162,8 @@ func run_checks() -> void:
 	await pick(members, 6)
 	await press(dialog, "Margin/Rows/Buttons/Add")
 	require(roster.item_count == 2 and status.text == "Brought into the party.", "Dramene joins the party: " + status.text)
-	sheet = screen.get_node("PartyPanel/Sheet").get_parsed_text()
-	for text in ["Dramene", "Level 6", "XP 38512"]:
+	sheet = party_sheet(screen)
+	for text in ["Dramene", "Fighter 6 ", "38,512 XP"]:
 		require(sheet.contains(text), "Dramene's sheet shows " + text + ":\n" + sheet)
 
 	# The original Curse saved two games of six, whose first member, Mathew,
@@ -172,8 +178,8 @@ func run_checks() -> void:
 		"A Curse character joins as it was saved: " + status.text)
 	await press(dialog, "Margin/Rows/Buttons/Add")
 	require(roster.item_count == 3, "Mathew joins the party")
-	sheet = screen.get_node("PartyPanel/Sheet").get_parsed_text()
-	for text in ["Mathew", "Paladin", "Level 5"]:
+	sheet = party_sheet(screen)
+	for text in ["Mathew", "Paladin 5 "]:
 		require(sheet.contains(text), "Mathew's sheet shows " + text + ":\n" + sheet)
 
 	# Three more of the Pool save fill the party's six PC positions; then the

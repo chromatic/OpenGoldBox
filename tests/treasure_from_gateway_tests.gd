@@ -154,6 +154,12 @@ func choose_save_from_found_folder(screen: Node, dialog: Window, saves: ItemList
 	require(not found.visible and not path_dialog.visible and dialog.visible, "The questions close once Gateway's folder is known, back to the import")
 	require(same_folder(read_config().get_value("games", "GATEWAY", ""), expected), "Gateway's confirmed folder was not saved")
 
+# The party screen's sheet: the character sheet of issue 862 for a D&D member
+# under the original rules, the text sheet otherwise.
+func party_sheet(screen: Node) -> String:
+	var page: Control = screen.get_node("PartyPanel/CharacterSheet")
+	return page.sheet_text() if page.visible else screen.get_node("PartyPanel/Sheet").get_parsed_text()
+
 func run_checks() -> void:
 	place_gateway_save()
 	change_scene_to_file("res://scenes/startup.tscn")
@@ -193,13 +199,13 @@ func run_checks() -> void:
 	# axe, unreadied, and the Gateway save's money in the party's purse.
 	var roster: ItemList = screen.get_node("PartyPanel/Roster")
 	require(roster.item_count == 1, "The fighter joins the party")
-	var sheet: String = screen.get_node("PartyPanel/Sheet").get_parsed_text()
+	var sheet: String = party_sheet(screen)
 	for text in ["Veteran", "Fighter"]:
 		require(sheet.contains(text), "The fighter's sheet shows " + text + ":\n" + sheet)
 	var items := rows(screen.get_node("PartyPanel/Inventory"))
 	require(items.size() == 1 and items[0].to_lower().contains("axe"), "The fighter brings its battle axe: " + str(items))
 	# 1,234 platinum are worth 6,170 gold; Treasures' own 200 would be 1,000.
-	require(sheet.contains("Party gold 6170"), "The save's 1,234 platinum comes along:\n" + sheet)
+	require(sheet.contains("Party funds 6,170 gp"), "The save's 1,234 platinum comes along:\n" + sheet)
 	await press(dialog, "Margin/Rows/Buttons/Close")
 	require(not dialog.visible, "Close puts the dialog away")
 	if not found_import.is_empty():
