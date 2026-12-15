@@ -3,6 +3,7 @@
 #include "opengold/dice.h"
 #include <algorithm>
 #include <array>
+#include <cstdlib>
 #include <numeric>
 #include <stdexcept>
 
@@ -216,8 +217,9 @@ void CharacterCreator::restart()
         throw std::runtime_error("A new body keeps the character");
     }
     draft_ = {};
-    points_ = {};
+    steps_ = {};
     unadjusted_data_.clear();
+    stored_roll_.reset();
     set_aside_.clear();
     appearance_ = {};
     step_ = CreationStep::race;
@@ -518,13 +520,19 @@ void CharacterCreator::select(CreationField field, std::string_view id)
         starting_gold_ = 0;
         starting_platinum_ = 0;
     }
+    // A stored roll belongs to the choices it was rolled for.
+    if (!candidate.rolled || candidate.race != draft_.race || candidate.gender != draft_.gender ||
+        candidate.character_class != draft_.character_class)
+    {
+        stored_roll_.reset();
+    }
     if (budget_ && (!candidate.rolled || candidate.background != draft_.background ||
                     candidate.adjustment != draft_.adjustment))
     {
         if (!candidate.rolled)
             unadjusted_data_.clear();
         candidate.rules_data = unadjusted_data_;
-        points_ = {};
+        steps_ = {};
     }
     if (!candidate.cantrips)
     {
@@ -984,16 +992,38 @@ void CharacterCreator::enable_attribute_points(Difficulty difficulty)
     }
 }
 
+int CharacterCreator::points_left_after(const AbilityArray<int> &steps) const
+{
+    const auto costs = rules_->point_costs(unadjusted_roll(), steps);
+    return point_budget() - std::accumulate(costs.begin(), costs.end(), 0);
+}
+
 int CharacterCreator::points_left() const
 {
-    return point_budget() - std::accumulate(points_.begin(), points_.end(), 0);
+    return points_left_after(steps_);
+}
+
+int CharacterCreator::points_on(Ability ability) const
+{
+    return rules_->point_costs(unadjusted_roll(), steps_)[ability];
+}
+
+int CharacterCreator::step_cost(Ability ability, ModifyStep step) const
+{
+    auto next = steps_;
+    next[ability] += step == ModifyStep::raise ? 1 : -1;
+    const auto roll = unadjusted_roll();
+    if (!budget_ || !scores_assigned() || !rules_->allocate_points(roll, next))
+        return 0;
+    return std::abs(rules_->point_costs(roll, next)[ability] -
+                    rules_->point_costs(roll, steps_)[ability]);
 }
 
 void CharacterCreator::reset_points()
 {
     if (budget_)
     {
-        points_ = {};
+        steps_ = {};
         draft_.rules_data = unadjusted_data_;
     }
 }
@@ -1010,17 +1040,18 @@ std::optional<CharacterDraft> CharacterCreator::preview_point(Ability ability,
                                                               ModifyStep step) const
 {
     if (!budget_ || step_ != CreationStep::attributes || !scores_assigned() ||
-        ability_index(ability) >= points_.size())
+        ability_index(ability) >= steps_.size())
         return std::nullopt;
     const bool up = step == ModifyStep::raise;
-    // A deduction budget only lowers scores; raising one there undoes its own
-    // deduction and never lifts it above the roll.
-    const bool allowed = up ? (*budget_ < 0 ? points_[ability] < 0 : points_left() > 0)
-                            : (*budget_ >= 0 || points_left() < 0);
+    auto next = steps_;
+    next[ability] += up ? 1 : -1;
+    // A deduction budget only lowers scores, and no further than it asks;
+    // raising one there undoes its own deduction and never lifts it above the
+    // roll. Elsewhere a raise needs every point it costs.
+    const bool allowed = up ? (*budget_ < 0 ? steps_[ability] < 0 : points_left_after(next) >= 0)
+                            : (*budget_ >= 0 || points_left_after(next) <= 0);
     if (!allowed)
         return std::nullopt;
-    auto next = points_;
-    next[ability] += up ? 1 : -1;
     return rules_->allocate_points(unadjusted_roll(), next);
 }
 
@@ -1030,8 +1061,28 @@ void CharacterCreator::adjust_point(Ability ability, ModifyStep step)
     auto updated = preview_point(ability, step);
     if (!updated)
         throw std::invalid_argument("Unavailable attribute adjustment");
-    points_[ability] += step == ModifyStep::raise ? 1 : -1;
+    steps_[ability] += step == ModifyStep::raise ? 1 : -1;
     draft_ = std::move(*updated);
+}
+
+void CharacterCreator::store_roll()
+{
+    if (!rolls_in_place() || !draft_.rolled)
+        throw std::logic_error("Roll the character before storing its roll");
+    stored_roll_ = StoredRoll{draft_.rules_data, unadjusted_data_, steps_, starting_gold_,
+                              starting_platinum_};
+}
+
+void CharacterCreator::restore_roll()
+{
+    require_editable();
+    if (!stored_roll_)
+        throw std::logic_error("No roll is stored");
+    draft_.rules_data = stored_roll_->rules_data;
+    unadjusted_data_ = stored_roll_->unadjusted_data;
+    steps_ = stored_roll_->steps;
+    starting_gold_ = stored_roll_->starting_gold;
+    starting_platinum_ = stored_roll_->starting_platinum;
 }
 
 bool CharacterCreator::allocation_complete() const
@@ -1056,7 +1107,7 @@ void CharacterCreator::roll()
     {
         throw std::runtime_error("A new body keeps the character's scores");
     }
-    points_ = {};
+    steps_ = {};
     unadjusted_data_.clear();
     reset_points();
     const RollPurpose purpose("ability scores and starting gold");

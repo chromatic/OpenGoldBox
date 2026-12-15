@@ -1257,9 +1257,10 @@ void creation_behind_the_rules_interface()
         });
 }
 
-// A non-binary character takes, limit by limit, the better of the male and
-// female limits in every game: the lower minimum, the higher maximum.
-void nonbinary_takes_the_better_limits()
+// The originals gave a female a lower Strength limit than a male (a human's
+// 18/50 against 18/00). OpenGoldBox gives every gender the male limits, in
+// every D&D game.
+void every_gender_has_the_same_limits()
 {
     using opengold::GoldBoxGame;
     static constexpr std::array<Race, 7> krynn_races{Race::silvanesti_elf, Race::qualinesti_elf,
@@ -1277,45 +1278,35 @@ void nonbinary_takes_the_better_limits()
         const auto game_name = " in game " + std::to_string(static_cast<unsigned>(game));
         const std::span<const Race> races =
             opengold::krynn_game(game) ? std::span<const Race>(krynn_races) : every_race;
-        bool above_female = false;
         for (const auto race : races)
         {
             const auto male = ability_limits(race, Gender::male, game);
-            const auto female = ability_limits(race, Gender::female, game);
-            const auto nonbinary = ability_limits(race, Gender::nonbinary, game);
-            for (const auto ability : every_ability)
+            for (const auto gender : {Gender::female, Gender::nonbinary})
             {
-                check(nonbinary.minimum[ability] ==
-                              std::min(male.minimum[ability], female.minimum[ability]) &&
-                          nonbinary.maximum[ability] ==
-                              std::max(male.maximum[ability], female.maximum[ability]),
-                      "A non-binary character has the better limit of each score" + game_name);
+                const auto limits = ability_limits(race, gender, game);
+                check(limits.minimum == male.minimum && limits.maximum == male.maximum &&
+                          limits.exceptional_strength_maximum == male.exceptional_strength_maximum,
+                      "Every gender has a male's ability limits" + game_name);
             }
-            check(nonbinary.exceptional_strength_maximum ==
-                      std::max(male.exceptional_strength_maximum,
-                               female.exceptional_strength_maximum),
-                  "A non-binary character has the higher exceptional Strength limit" + game_name);
-            above_female = above_female ||
-                           nonbinary.maximum[Ability::strength] >
-                               female.maximum[Ability::strength] ||
-                           nonbinary.exceptional_strength_maximum >
-                               female.exceptional_strength_maximum;
         }
-        check(above_female,
-              "Some race's non-binary Strength limit is above the female one" + game_name);
     }
-    const auto base = ability_limits(Race::half_orc, Gender::nonbinary);
+    const auto human = ability_limits(Race::human, Gender::female, GoldBoxGame::pool_of_radiance);
+    const auto krynn_human =
+        ability_limits(Race::krynn_human, Gender::female, GoldBoxGame::champions_of_krynn);
+    check(human.exceptional_strength_maximum == 100 &&
+              krynn_human.exceptional_strength_maximum == 100,
+          "A female human may reach 18/00, in the Realms and on Krynn");
+    const auto base = ability_limits(Race::half_orc, Gender::female);
     check(base.maximum[Ability::strength] == 18 && base.exceptional_strength_maximum == 99,
-          "Without a game, a non-binary half-orc may reach 18/99 as a male does");
+          "Without a game, a female half-orc may reach 18/99");
 
     RolledCharacter rolled;
     rolled.strength_percentile = 90;
-    const auto percentile = [&](Gender gender)
+    for (const auto gender : {Gender::male, Gender::female, Gender::nonbinary})
     {
-        return exceptional_strength(Race::half_orc, gender, Profession::fighter, rolled, 18);
-    };
-    check(percentile(Gender::female) == 75 && percentile(Gender::nonbinary) == 90,
-          "A non-binary half-orc fighter keeps an 18/90 a female's limit would cut to 18/75");
+        check(exceptional_strength(Race::half_orc, gender, Profession::fighter, rolled, 18) == 90,
+              "A half-orc fighter of any gender keeps a rolled 18/90");
+    }
 }
 
 // Creation offers a third gender under the original D&D rules, whose
@@ -1330,8 +1321,12 @@ void nonbinary_creation()
         const auto genders = character_rules(default_aging, game)->choices(CreationField::gender);
         check(genders.size() == 3 && genders[2].id == "nonbinary" &&
                   genders[2].label == "Nonbinary" &&
-                  genders[2].description ==
-                      "Uses the higher of the male and female Strength limits.",
+                  std::ranges::all_of(genders,
+                                      [](const auto &gender)
+                                      {
+                                          return gender.description ==
+                                                 "Gender has no effect on ability scores.";
+                                      }),
               "The original D&D rules offer a non-binary gender in game " +
                   std::to_string(static_cast<unsigned>(game)));
     }
@@ -1560,7 +1555,7 @@ int main()
         constitution_adjustments_by_class();
         classic_ability_tables();
         creation_behind_the_rules_interface();
-        nonbinary_takes_the_better_limits();
+        every_gender_has_the_same_limits();
         nonbinary_creation();
         gender_in_the_original_records();
         curse_tables_and_creation();

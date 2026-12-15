@@ -151,26 +151,33 @@ void original_effects(Dictionary &data, const CharacterSheet &sheet,
     const auto higher = strength == 18 ? projected(ModifyStep::raise) : std::nullopt;
     if (percentile || (higher && higher->original->exceptional_strength))
     {
+        const bool deducting = creator.point_budget() < 0;
+        const int raise_cost = creator.step_cost(Ability::strength, ModifyStep::raise);
+        const int lower_cost = creator.step_cost(Ability::strength, ModifyStep::lower);
         data["compare_header"] = Array::make(
             text(N_("Exceptional Strength")),
-            text(creator.point_budget() < 0 ? N_("Points to deduct") : N_("Points left")),
+            text(deducting ? N_("Points to deduct") : N_("Points left")),
             text(N_("Strength")), text(N_("Melee attack roll")), text(N_("Melee damage")));
         // Under a deduction budget, raising a score only restores a deduction.
         if (higher)
-            preview(text(creator.point_budget() < 0 ? N_("After restoring 1 point")
-                                                    : N_("After spending 1 point")),
-                    *higher, creator.points_left() - 1);
+            preview(text(deducting ? (raise_cost == 2 ? N_("After restoring 2 points")
+                                                      : N_("After restoring 1 point"))
+                                   : (raise_cost == 2 ? N_("After spending 2 points")
+                                                      : N_("After spending 1 point"))),
+                    *higher, creator.points_left() - raise_cost);
         preview(text(N_("Current")), sheet, creator.points_left());
         if (const auto lower = projected(ModifyStep::lower))
-            preview(text(creator.point_budget() < 0 ? N_("After deducting 1 point")
-                                                    : N_("After reclaiming 1 point")),
-                    *lower, creator.points_left() + 1);
+            preview(text(deducting ? (lower_cost == 2 ? N_("After deducting 2 points")
+                                                      : N_("After deducting 1 point"))
+                                   : (lower_cost == 2 ? N_("After reclaiming 2 points")
+                                                      : N_("After reclaiming 1 point"))),
+                    *lower, creator.points_left() + lower_cost);
         data["note"] =
-            creator.point_budget() < 0
+            deducting
                 ? text(N_(
-                      "Each point removes up to 20 percentile ranks. Strength counts as 18 in the attribute total."))
+                      "Each step removes up to 20 percentile ranks. A step down from above 18/70 counts as 2 points. Strength counts as 18 in the attribute total."))
                 : text(N_(
-                      "Each point raises the percentile by 20, up to the maximum of 18/00. Strength still counts as 18 toward the attribute total."));
+                      "Each step raises the percentile by 20, up to the maximum of 18/00. A step to above 18/70 costs 2 points, and lowering it gives 2 back. Strength still counts as 18 toward the attribute total."));
     }
     data["compare"] = comparisons;
     const int thief = level_in(o.class_levels, ClassSlot::thief);
@@ -213,7 +220,62 @@ String budget_source(const CharacterCreator &creator)
     return i18n::plural("of {budget} + {count} reclaimed", "of {budget} + {count} reclaimed",
                         reclaimed, {{"budget", budget}});
 }
+
+// What an arrow's tooltip says its step does to the budget. Only an
+// exceptional Strength step above 18/70 moves two points.
+String step_label(const CharacterCreator &creator, Ability ability, ModifyStep step)
+{
+    const bool two_points = creator.step_cost(ability, step) == 2;
+    const bool deducting = creator.draft().rolled && creator.point_budget() < 0;
+    if (step == ModifyStep::raise)
+    {
+        if (deducting)
+            return text(two_points ? N_("Restore 2 points") : N_("Restore 1 point"));
+        return text(two_points ? N_("Spend 2 points") : N_("Spend 1 point"));
+    }
+    if (deducting)
+        return text(two_points ? N_("Deduct 2 points") : N_("Deduct 1 point"));
+    return text(two_points ? N_("Reclaim 2 points") : N_("Reclaim 1 point"));
+}
+
+// The line under an ability's name when the step the budget is for moves two
+// points, so the cost shows before the arrow is used and explains an arrow
+// the points left cannot pay for.
+String step_cost_notice(const CharacterCreator &creator, Ability ability)
+{
+    if (creator.point_budget() < 0)
+        return creator.step_cost(ability, ModifyStep::lower) == 2
+                   ? text(N_("Next deduction counts as 2 points"))
+                   : String();
+    return creator.step_cost(ability, ModifyStep::raise) == 2
+               ? text(N_("Next raise costs 2 points"))
+               : String();
+}
 } // namespace
+
+void CharacterCreationView::store_attributes()
+{
+    if (!original_dnd() || !required_node<Control>(*this, "Attributes").is_visible() ||
+        party_open_)
+        return;
+    perform(
+        [&]
+        {
+            creator_->store_roll();
+        });
+}
+
+void CharacterCreationView::restore_attributes()
+{
+    if (!original_dnd() || !required_node<Control>(*this, "Attributes").is_visible() ||
+        party_open_)
+        return;
+    perform(
+        [&]
+        {
+            creator_->restore_roll();
+        });
+}
 
 void CharacterCreationView::adjust_attribute(std::int64_t index, bool raise)
 {
@@ -277,9 +339,14 @@ void CharacterCreationView::show_attributes(const CharacterSheet *sheet)
                                : text(N_("Roll to see what each score changes."));
     data["compare"] = Array();
     data["skills"] = Array();
-    data["raise"] = text(N_("Spend 1 point"));
-    data["lower"] = text(N_("Reclaim 1 point"));
     data["roll"] = text(sheet ? N_("Roll again") : N_("Roll"));
+    // Only the Original rules roll a whole character in place, so only they
+    // have a roll to store; there Roll leads the budget row, then Store and
+    // Restore.
+    data["store"] = original ? text(N_("Store")) : String();
+    data["restore"] = original ? text(N_("Restore")) : String();
+    data["can_store"] = original && sheet != nullptr;
+    data["can_restore"] = creator.has_stored_roll();
     data["roll_note"] =
         !sheet ? String()
         : original
@@ -297,11 +364,6 @@ void CharacterCreationView::show_attributes(const CharacterSheet *sheet)
         data["remaining"] = number(std::abs(left));
         data["remaining_of"] = budget_source(creator);
         data["identity"] = text(sheet->race) + String::utf8(" · ") + text(sheet->gender);
-        if (creator.point_budget() < 0)
-        {
-            data["raise"] = text(N_("Restore 1 point"));
-            data["lower"] = text(N_("Deduct 1 point"));
-        }
         // Unspent points are forfeit; a deduction must be made.
         if (!creator.allocation_complete())
             data["prompt"] = i18n::plural("Deduct the remaining point to continue.",
@@ -343,9 +405,14 @@ void CharacterCreationView::show_attributes(const CharacterSheet *sheet)
         const auto idx = ability_index(a);
         const auto value = sheet ? i18n::original_score(*sheet, a) : String::utf8("—");
         const auto raw = before ? i18n::original_score(*before, a) : String::utf8("—");
-        rows.push_back(Array::make(text(i18n::ability_names[idx]), raw, delta(creator.points_on(a)),
-                                   value, creator.preview_point(a, ModifyStep::raise).has_value(),
-                                   creator.preview_point(a, ModifyStep::lower).has_value()));
+        Array row =
+            Array::make(text(i18n::ability_names[idx]), raw, delta(creator.points_on(a)), value,
+                        creator.preview_point(a, ModifyStep::raise).has_value(),
+                        creator.preview_point(a, ModifyStep::lower).has_value());
+        row.push_back(step_label(creator, a, ModifyStep::raise));
+        row.push_back(step_label(creator, a, ModifyStep::lower));
+        row.push_back(sheet ? step_cost_notice(creator, a) : String());
+        rows.push_back(row);
     }
     data["rows"] = rows;
     required_node<Control>(*this, "Attributes").call("present", data);

@@ -977,37 +977,16 @@ std::span<const Alignment> alignments_for(Profession profession)
     }
 }
 
-namespace
+// The originals gave a female a lower Strength limit than a male. OpenGoldBox
+// does not: every gender has the limits the originals gave a male.
+AbilityLimits ability_limits(Race race, Gender)
 {
-// Limit by limit, the better of a male's and a female's: the lower minimum
-// and the higher maximum.
-AbilityLimits better_limits(const AbilityLimits &male, const AbilityLimits &female)
-{
-    AbilityLimits better;
-    for (const auto ability : original_ability_order)
-    {
-        better.minimum[ability] = std::min(male.minimum[ability], female.minimum[ability]);
-        better.maximum[ability] = std::max(male.maximum[ability], female.maximum[ability]);
-    }
-    better.exceptional_strength_maximum =
-        std::max(male.exceptional_strength_maximum, female.exceptional_strength_maximum);
-    return better;
-}
-} // namespace
-
-AbilityLimits ability_limits(Race race, Gender gender)
-{
-    if (gender == Gender::nonbinary)
-    {
-        return better_limits(ability_limits(race, Gender::male),
-                             ability_limits(race, Gender::female));
-    }
     if (champions_race(race))
     {
-        return champions_ability_limits(race, gender);
+        return champions_ability_limits(race, Gender::male);
     }
     const auto &limits = race_limits[index(race)];
-    const auto g = index(gender);
+    const auto g = index(Gender::male);
     return {in_original_order(limits.strength_minimum[g], limits.intelligence_minimum,
                               limits.wisdom_minimum, limits.dexterity_minimum,
                               limits.constitution_minimum, limits.charisma_minimum),
@@ -1080,14 +1059,9 @@ AbilityArray<int> realms_class_minimums(Profession profession, GoldBoxGame game)
 }
 } // namespace
 
-AbilityLimits ability_limits(Race race, Gender gender, GoldBoxGame game)
+AbilityLimits ability_limits(Race race, Gender, GoldBoxGame game)
 {
-    if (gender == Gender::nonbinary)
-    {
-        return better_limits(ability_limits(race, Gender::male, game),
-                             ability_limits(race, Gender::female, game));
-    }
-    return rule_set(game).ability_limits(race, gender, game);
+    return rule_set(game).ability_limits(race, Gender::male, game);
 }
 
 AbilityArray<int> class_minimums(Profession profession, GoldBoxGame game)

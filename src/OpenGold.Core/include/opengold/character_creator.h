@@ -137,16 +137,35 @@ class CharacterCreator
 
     [[nodiscard]] int points_left() const;
 
-    [[nodiscard]] int points_on(rules::Ability ability) const
-    {
-        return points_[ability];
-    }
+    // The points spent on the ability, negative for points it gave back. A
+    // step costs a point unless the rules price it higher
+    // (rules::CharacterRules::point_costs).
+    [[nodiscard]] int points_on(rules::Ability ability) const;
+    // The points the ability's next step up costs, or its next step down
+    // gives back, whether or not the budget allows it; 0 when the score
+    // cannot move that way.
+    [[nodiscard]] int step_cost(rules::Ability ability, rules::ModifyStep step) const;
 
     [[nodiscard]] rules::CharacterDraft unadjusted_roll() const;
     [[nodiscard]] std::optional<rules::CharacterDraft> preview_point(rules::Ability ability,
                                                                      rules::ModifyStep step) const;
     void adjust_point(rules::Ability ability, rules::ModifyStep step);
     [[nodiscard]] bool allocation_complete() const;
+
+    // Keeps the roll made in place with the points spent on it: the scores,
+    // Hit Points, age and starting money. One roll is kept at a time, until
+    // the race, gender or class changes, another roll is required or creation
+    // starts over. Throws unless a character is rolled in place.
+    void store_roll();
+
+    [[nodiscard]] bool has_stored_roll() const noexcept
+    {
+        return stored_roll_.has_value();
+    }
+
+    // Brings the stored roll and its points back in place of the current
+    // ones. Throws when none is stored.
+    void restore_roll();
 
     // Gold the character joins the party with: under the SRD 3d6 x 10 gp, the
     // original game's 30 to 180 gp for buying equipment; under the original
@@ -200,9 +219,20 @@ class CharacterCreator
     RandomState gold_random_;
     rules::CharacterDraft draft_;
     std::optional<int> budget_;
-    rules::AbilityArray<int> points_{};
+    // Each ability's net steps above (or below) its roll.
+    rules::AbilityArray<int> steps_{};
     std::string unadjusted_data_;
     void reset_points();
+    [[nodiscard]] int points_left_after(const rules::AbilityArray<int> &steps) const;
+
+    struct StoredRoll
+    {
+        std::string rules_data, unadjusted_data;
+        rules::AbilityArray<int> steps{};
+        std::uint16_t starting_gold{}, starting_platinum{};
+    };
+
+    std::optional<StoredRoll> stored_roll_;
     // The picks of species choices that went away (a High Elf's cantrip when
     // the lineage changes, Skilled's skills when Versatile does), for when
     // they come back.

@@ -353,6 +353,16 @@ class CharacterRules
     [[nodiscard]] virtual std::optional<CharacterDraft>
     allocate_points(const CharacterDraft &roll, const AbilityArray<int> &points) const = 0;
 
+    // The creation points each ability's net steps cost, negative for points
+    // given back: a point a step, unless the rules price a step higher (the
+    // original's exceptional Strength above 18/70 costs two).
+    [[nodiscard]] virtual AbilityArray<int> point_costs(const CharacterDraft &roll,
+                                                        const AbilityArray<int> &steps) const
+    {
+        (void)roll;
+        return steps;
+    }
+
     // Rules decide which choices invalidate numbers rolled at creation.
     [[nodiscard]] virtual bool choices_require_reroll(const CharacterDraft &before,
                                                       const CharacterDraft &after) const

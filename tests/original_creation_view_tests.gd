@@ -398,12 +398,7 @@ func check_hard() -> void:
 func check_nightmare() -> void:
 	var page = await roll_fighter("nightmare")
 	require(page._data.remaining == "3" and page._data.remaining_of == "of 3", "Three points to deduct, of three")
-	for tries in 3000:
-		var strength: String = page._data.rows[0][3]
-		if strength.begins_with("18/") and (strength == "18/00" or int(strength.split("/")[1]) > 20):
-			break
-		page._buttons.Roll.pressed.emit()
-	require(String(page._data.rows[0][3]).begins_with("18/"), "No exceptional Strength rolled")
+	await roll_strength(page, 21, 70)
 	page._arrow(0, false).pressed.emit()
 	await settle()
 	require(page._data.remaining_of == "of 3" and page._data.compare[0][0] == "After restoring 1 point", "Raising a deducted score restores it: " + str(page._data.compare))
@@ -412,6 +407,80 @@ func check_nightmare() -> void:
 	require(better.text == page._data.compare[0][4], "The comparison's damage cell")
 	var current_damage := int(page._data.compare[1][4])
 	require_tint(better, signi(int(better.text) - current_damage), "A better or worse result than the current one")
+	# A step down from above 18/70 counts as two of the three points.
+	await roll_strength(page, 71, 100)
+	require(page._step_costs[0].visible and page._step_costs[0].text == "Next deduction counts as 2 points", "The row says a deduction from above 18/70 counts as 2: " + page._step_costs[0].text)
+	require(page._arrow(0, false).tooltip_text == "Strength · Deduct 2 points", "The arrow's tooltip gives the 2 points: " + page._arrow(0, false).tooltip_text)
+	page._arrow(0, false).pressed.emit()
+	await settle()
+	require(page._data.remaining == "1" and page._data.rows[0][2] == "-2" and page._data.compare[0][0] == "After restoring 2 points", "The step deducts 2 points: " + str(page._data.compare))
+
+# Rolls until Strength is 18 with a percentile from `lowest` to `highest`
+# (18/00 is 100).
+func roll_strength(page, lowest: int, highest: int) -> void:
+	for tries in 6000:
+		var strength: String = page._data.rows[0][3]
+		var percentile := 100 if strength == "18/00" else int(strength.get_slice("/", 1)) if strength.begins_with("18/") else 0
+		if percentile >= lowest and percentile <= highest:
+			await settle()
+			return
+		page._buttons.Roll.pressed.emit()
+	require(false, "No Strength from 18/%d to 18/%d rolled" % [lowest, highest])
+
+# Roll, Store and Restore lead the budget row, left of the attribute total.
+# Store keeps the roll with the points spent on it; Restore brings it back
+# after another roll.
+func check_store_and_restore() -> void:
+	var page = await roll_fighter("normal")
+	var roll: Button = page._buttons.Roll
+	var store: Button = page._buttons.Store
+	var restore: Button = page._buttons.Restore
+	root.size = Vector2i(1920, 1080)
+	await settle()
+	require(store.visible and restore.visible and store.text == "Store" and restore.text == "Restore", "Store and Restore are offered")
+	var places: Array[Control] = [roll, store, restore, page._total, page._points, page._hit_points]
+	# The row wraps between its parts when the column is narrow, so each part
+	# is right of the one before it or on a lower line; the buttons and the
+	# attribute total share the first line at 1920 x 1080.
+	for i in places.size() - 1:
+		var before: Rect2 = places[i].get_global_rect()
+		var after: Rect2 = places[i + 1].get_global_rect()
+		var same_line := absf(before.get_center().y - after.get_center().y) < 1.0
+		require((same_line and before.end.x <= after.position.x) or after.position.y >= before.end.y,
+			"The budget row reads Roll again, Store, Restore, then the totals: %s then %s" % [before, after])
+		require(same_line or i >= 3, "Roll again, Store and Restore sit left of the attribute total: %s then %s" % [before, after])
+	root.size = Vector2i(1120, 800)
+	await settle()
+	require(not store.disabled and restore.disabled, "A roll can be stored; nothing is stored yet")
+	# A step that reaches above 18/70 costs two points, shown before it is taken.
+	await roll_strength(page, 51, 70)
+	require(page._step_costs[0].visible and page._step_costs[0].text == "Next raise costs 2 points", "The row gives the next raise's cost: " + page._step_costs[0].text)
+	require(page._arrow(0, true).tooltip_text == "Strength · Spend 2 points" and page._arrow(1, true).tooltip_text == "Dexterity · Spend 1 point", "The arrows' tooltips give each cost: " + page._arrow(0, true).tooltip_text)
+	require(page._data.compare[0][0] == "After spending 2 points" and page._data.compare[0][1] == "1" and page._data.note.contains("above 18/70 costs 2 points"), "The comparison gives the cost: " + str(page._data.compare))
+	for i in range(1, 6):
+		require(not page._step_costs[i].visible, "Only Strength has a step of two points")
+	page._arrow(0, true).pressed.emit()
+	await settle()
+	require(page._data.remaining == "1" and page._data.rows[0][2] == "+2", "The step spent 2 points: " + page._data.remaining)
+	require(page._arrow(0, true).disabled and page._step_costs[0].visible, "With 1 point left the next 2-point step is off, and the row says why")
+	await press(str(current_scene.get_path_to(store)))
+	require(not restore.disabled, "A stored roll can be restored")
+	var stored_rows: Array = page._data.rows.duplicate(true)
+	var stored := [page._data.total, page._data.remaining, page._data.remaining_of, page._data.hp]
+	await press(str(current_scene.get_path_to(roll)))
+	require(page._data.remaining == "3" and page._data.rows != stored_rows and not restore.disabled, "Roll again replaces the roll and keeps the stored one")
+	await press(str(current_scene.get_path_to(restore)))
+	require(page._data.rows == stored_rows and [page._data.total, page._data.remaining, page._data.remaining_of, page._data.hp] == stored,
+		"Restore brings back the scores, points and hit points: " + str(page._data.rows))
+	# Another class makes the stored roll invalid.
+	await press("Back")
+	await press("Back")
+	await choose("Cleric")
+	await press("Next")
+	await press("Next")
+	require(page.visible and store.disabled and restore.disabled, "Another class drops the stored roll")
+	await press(str(current_scene.get_path_to(roll)))
+	require(not store.disabled and restore.disabled, "The new roll can be stored")
 
 func run_checks() -> void:
 	change_scene_to_file("res://scenes/character_creation.tscn")
@@ -480,7 +549,13 @@ func run_checks() -> void:
 	await settle()
 	require(page._rows[1].get_parent().get_meta("selected") and not strength_row.get_meta("selected"), "Focusing Dexterity selects its row")
 	var up: Button = strength.get_node("Buttons/Raise")
-	require(not up.disabled, "A fighter can spend a point on Strength")
+	# A roll whose next Strength step costs one point: a step above 18/70 costs two.
+	for tries in 400:
+		if not up.disabled and not page._step_costs[0].visible:
+			break
+		page._buttons.Roll.pressed.emit()
+	await settle()
+	require(not up.disabled and not page._step_costs[0].visible, "A fighter can spend a point on Strength")
 	up.pressed.emit()
 	await settle()
 	require(page._data.remaining == "2" and page._data.remaining_of == "of 3", "One point spent")
@@ -560,5 +635,6 @@ func run_checks() -> void:
 	require(not party_sheet.contains("Training"), "The party's sheet has no training either:\n" + party_sheet)
 	await check_hard()
 	await check_nightmare()
+	await check_store_and_restore()
 	print("Original creation view passed")
 	quit(0)

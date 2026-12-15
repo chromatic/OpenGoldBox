@@ -66,10 +66,9 @@ constexpr std::array<Named<Race>, 13> races{{
 }};
 
 constexpr std::array<Named<Gender>, 3> genders{{
-    {Gender::male, "male", "Male", "A female's Strength may be lower than a male's."},
-    {Gender::female, "female", "Female", "A female's Strength may be lower than a male's."},
-    {Gender::nonbinary, "nonbinary", "Nonbinary",
-     "Uses the higher of the male and female Strength limits."},
+    {Gender::male, "male", "Male", "Gender has no effect on ability scores."},
+    {Gender::female, "female", "Female", "Gender has no effect on ability scores."},
+    {Gender::nonbinary, "nonbinary", "Nonbinary", "Gender has no effect on ability scores."},
 }};
 
 constexpr std::array<Named<Profession>, 16> professions{{
@@ -1039,42 +1038,11 @@ class OriginalCharacterRules final : public rules::CharacterRules
         if (points == rules::AbilityArray<int>{})
             return roll;
         const auto sheet = evaluate(roll, rules::NameRequirement::optional);
-        const auto character = modified_character(roll, sheet);
         const auto rolled = decode(roll.rules_data, game_);
-        ModifiedNumbers values{sheet.scores, sheet.original->exceptional_strength,
-                               sheet.hit_points};
-        for (const auto ability : rules::all_abilities)
-        {
-            const auto change = points[ability];
-            const auto step = change > 0 ? rules::ModifyStep::raise : rules::ModifyStep::lower;
-            for (int i = 0; i != change; i += change > 0 ? 1 : -1)
-            {
-                auto next = modify_step(values, character, static_cast<rules::ModifyRow>(ability),
-                                        step, game_);
-                // A clamp to the same score cannot yield a point, even if
-                // the legacy editor also clamped Hit Points.
-                if (next.exceptional_strength == values.exceptional_strength &&
-                    (change > 0 ? next.scores[ability] <= values.scores[ability]
-                                : next.scores[ability] >= values.scores[ability]))
-                    return std::nullopt;
-                if (ability == Ability::strength)
-                {
-                    if (next.exceptional_strength != values.exceptional_strength)
-                    {
-                        // Modify steps percentiles by one. A point steps by 20.
-                        const auto max = ability_limits(character.race, character.gender, game_)
-                                             .exceptional_strength_maximum;
-                        next.exceptional_strength = std::clamp(
-                            values.exceptional_strength + (change > 0 ? 20 : -20), 0, max);
-                    }
-                    else if (next.scores[ability] == 18)
-                        next.exceptional_strength =
-                            exceptional_strength(character.race, character.gender,
-                                                 character.profession, rolled, 18, game_);
-                }
-                values = next;
-            }
-        }
+        const auto stepped = stepped_scores(roll, sheet, points);
+        if (!stepped)
+            return std::nullopt;
+        auto values = stepped->values;
         if (points[Ability::constitution] != 0)
         {
             // Reuse the actual Hit Dice, including titles that start trained.
@@ -1096,6 +1064,17 @@ class OriginalCharacterRules final : public rules::CharacterRules
         auto draft = roll;
         draft.rules_data = with_modified(roll.rules_data, values);
         return draft;
+    }
+
+    [[nodiscard]] rules::AbilityArray<int>
+    point_costs(const CharacterDraft &roll, const rules::AbilityArray<int> &steps) const override
+    {
+        // Only Strength's steps can cost more than a point each.
+        if (is_buck_rogers(game_) || !roll.rolled || steps[Ability::strength] == 0)
+            return steps;
+        const auto stepped =
+            stepped_scores(roll, evaluate(roll, rules::NameRequirement::optional), steps);
+        return stepped ? stepped->costs : steps;
     }
 
     [[nodiscard]] rules::AbilityGeneration ability_generation() const override
@@ -1545,6 +1524,74 @@ class OriginalCharacterRules final : public rules::CharacterRules
     }
 
   private:
+    // The rolled scores after each ability's net steps, with the creation
+    // points those steps cost (negative for points given back); none when a
+    // step meets a limit.
+    struct SteppedScores
+    {
+        ModifiedNumbers values;
+        rules::AbilityArray<int> costs{};
+    };
+
+    // What a Strength step costs by its higher end: two points above 18/70,
+    // one otherwise.
+    [[nodiscard]] static int strength_step_cost(const ModifiedNumbers &higher_end)
+    {
+        constexpr int single_point_percentile = 70;
+        return higher_end.scores[Ability::strength] == 18 &&
+                       higher_end.exceptional_strength > single_point_percentile
+                   ? 2
+                   : 1;
+    }
+
+    [[nodiscard]] std::optional<SteppedScores>
+    stepped_scores(const CharacterDraft &roll, const CharacterSheet &sheet,
+                   const rules::AbilityArray<int> &steps) const
+    {
+        const auto character = modified_character(roll, sheet);
+        const auto rolled = decode(roll.rules_data, game_);
+        SteppedScores stepped{
+            {sheet.scores, sheet.original->exceptional_strength, sheet.hit_points}, {}};
+        auto &values = stepped.values;
+        for (const auto ability : rules::all_abilities)
+        {
+            const auto change = steps[ability];
+            const auto step = change > 0 ? rules::ModifyStep::raise : rules::ModifyStep::lower;
+            for (int i = 0; i != change; i += change > 0 ? 1 : -1)
+            {
+                auto next = modify_step(values, character, static_cast<rules::ModifyRow>(ability),
+                                        step, game_);
+                // A clamp to the same score cannot yield a point, even if
+                // the legacy editor also clamped Hit Points.
+                if (next.exceptional_strength == values.exceptional_strength &&
+                    (change > 0 ? next.scores[ability] <= values.scores[ability]
+                                : next.scores[ability] >= values.scores[ability]))
+                    return std::nullopt;
+                if (ability == Ability::strength)
+                {
+                    if (next.exceptional_strength != values.exceptional_strength)
+                    {
+                        // Modify steps percentiles by one. A point steps by 20.
+                        const auto max = ability_limits(character.race, character.gender, game_)
+                                             .exceptional_strength_maximum;
+                        next.exceptional_strength = std::clamp(
+                            values.exceptional_strength + (change > 0 ? 20 : -20), 0, max);
+                    }
+                    else if (next.scores[ability] == 18)
+                        next.exceptional_strength =
+                            exceptional_strength(character.race, character.gender,
+                                                 character.profession, rolled, 18, game_);
+                    stepped.costs[ability] += change > 0 ? strength_step_cost(next)
+                                                         : -strength_step_cost(values);
+                }
+                else
+                    stepped.costs[ability] += change > 0 ? 1 : -1;
+                values = next;
+            }
+        }
+        return stepped;
+    }
+
     // The character Modify changes, by its sheet.
     [[nodiscard]] static ModifiedCharacter modified_character(const CharacterDraft &draft,
                                                               const CharacterSheet &sheet)
