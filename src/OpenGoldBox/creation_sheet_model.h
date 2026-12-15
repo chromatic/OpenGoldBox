@@ -12,7 +12,8 @@
 // grouped in the sheet's sections, with each ability's classic columns. Every
 // label and value is an untranslated message, so this builds and is tested
 // without Godot; the creation view translates it (creation_sheet.gd draws it).
-// Under the original rules (AD&D 1st edition) and the SRD; not Buck Rogers.
+// Under the SRD. The original rules' D&D characters have the sheet of
+// character_sheet_model.h, and Buck Rogers's keep their text sheet.
 namespace presentation::creation_sheet
 {
 using opengold::rules::Message;
@@ -74,12 +75,11 @@ struct CreationSheet
     // The large boxes: Armor Class, Hit Points, THAC0 or Initiative, speed
     // and, under the SRD, the Proficiency Bonus. Hit Points come second.
     std::vector<Fact> combat;
-    // How the Hit Points add up (shown under the SRD; a hint otherwise).
+    // How the Hit Points add up.
     std::vector<Message> hit_point_notes;
-    // Beside the boxes, under them: saving throws (original), or Hit Point
-    // Dice and Passive Perception (SRD).
+    // Beside the boxes, under them: Hit Point Dice and Passive Perception.
     std::vector<Group> centre;
-    // The right column, under the portrait: thief skills and spells a day.
+    // The right column, under the portrait.
     std::vector<Group> side;
     // SRD skills, for the right column.
     std::vector<Skill> skills;
@@ -91,8 +91,9 @@ struct CreationSheet
     std::vector<opengold::InventoryItem> inventory;
 };
 
-// The sheet of a character just made, with the Armor Class and speed `rules`
-// give it with nothing readied, as sheet_text shows them.
+// The sheet of an SRD character just made, with the Armor Class and speed
+// `rules` give it with nothing readied, as sheet_text shows them. Throws
+// std::invalid_argument for a character under the original rules.
 [[nodiscard]] CreationSheet creation_sheet(const opengold::rules::RulesModule &rules,
                                            const opengold::Character &character);
 
