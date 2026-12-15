@@ -193,6 +193,8 @@ class CharacterCreationView : public godot::Control
     // skill screen, a Warrior's specializations and the body icon change it.
     [[nodiscard]] bool buck_rogers() const;
     void setup_buck_rogers();
+    // The step refresh() last drew.
+    std::optional<opengold::CreationStep> shown_step_;
     void refresh_buck_rogers(opengold::CreationStep step);
     [[nodiscard]] godot::String buck_rogers_description(opengold::CreationStep step,
                                                         const std::string &id) const;

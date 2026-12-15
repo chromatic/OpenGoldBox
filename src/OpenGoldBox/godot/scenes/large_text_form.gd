@@ -92,6 +92,12 @@ func handles_layout() -> bool:
         or get_node("/root/DisplayLayout").percent > 100 or get_tree().root.size.x <= 1600)
 
 
+# Scrolls the stacked page back to its first row.
+func show_top() -> void:
+    if _scroll != null:
+        _scroll.value = 0
+
+
 func reveal(field: Control) -> void:
     if handles_layout():
         _layout()

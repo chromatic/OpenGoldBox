@@ -551,6 +551,13 @@ void CharacterCreationView::refresh()
         keep_spending_current();
     }
     const auto step = creator_->step();
+    // A stacked page scrolls; each step opens at its top, not where the step
+    // before it was left.
+    if (shown_step_ != step)
+    {
+        shown_step_ = step;
+        required_node<Node>(*this, "LargeTextForm").call("show_top");
+    }
     const bool point_page = step == CreationStep::attributes && !buck_rogers() &&
                             (rolls_in_place() || adjusting_assigned_);
     auto &attributes = required_node<Control>(*this, "Attributes");
