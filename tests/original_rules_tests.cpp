@@ -1262,7 +1262,7 @@ void creation_behind_the_rules_interface()
 void nonbinary_takes_the_better_limits()
 {
     using opengold::GoldBoxGame;
-    constexpr std::array<Race, 7> krynn_races{Race::silvanesti_elf, Race::qualinesti_elf,
+    static constexpr std::array<Race, 7> krynn_races{Race::silvanesti_elf, Race::qualinesti_elf,
                                               Race::krynn_half_elf, Race::mountain_dwarf,
                                               Race::hill_dwarf,     Race::kender,
                                               Race::krynn_human};
