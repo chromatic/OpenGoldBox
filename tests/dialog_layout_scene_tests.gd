@@ -99,12 +99,15 @@ func _initialize() -> void:
             child.owner = null
             authored.remove_child(child)
             window.add_child(child)
-        var animation: AnimationPlayer = window.get_node("Layout")
+        var layout: Node = window.get_node("Layout")
         var names := ["single", "multiple"] if group == "OptionalEffect" else ["plain", "options"]
         var heights := []
         for variant in names:
-            animation.play(variant)
-            animation.advance(0)
+            if group == "OptionalEffect":
+                layout.arrange(variant == "multiple")
+            else:
+                layout.play(variant)
+                layout.advance(0)
             heights.append(window.size.y if group == "OptionalEffect" else window.get_node("Info").size.y)
         if (group == "OptionalEffect" and heights[1] <= heights[0]) or (group == "RestDialog" and heights[1] >= heights[0]):
             _fail("Dialog state layout did not change: " + group)
