@@ -283,6 +283,24 @@ func check_classic_sheet() -> void:
 	root.size = Vector2i(1920, 1080)
 	await settle()
 
+# The first page says what the rules give the highlighted species: its
+# traits, its size and Speed, and that a species changes no ability score and
+# that age does nothing.
+func check_species_facts() -> void:
+	var description: RichTextLabel = node("Description")
+	for species in [["Goliath", ["Speed35 feet", "SizeMedium", "Powerful Build: you carry twice the weight."]],
+			["Gnome", ["SizeSmall", "Speed30 feet"]],
+			["Elf", ["A ghoul's claws cannot paralyze you.", "SizeMedium", "Speed30 feet; 35 feet for a Wood Elf"]],
+			["Human", ["SizeMedium or Small, your choice", "Racial traits:", "Size, Speed and age",
+				"A species changes no ability score: your background raises them, on the Attributes page.",
+				"Age has no effect in this game: a character has no age.",
+				"No species has Darkvision: this game has no dark places."]]]:
+		await choose(species[0])
+		# A table cell ends in two spaces.
+		var text := description.get_parsed_text().replace("  ", "")
+		for fact in species[1]:
+			require(text.contains(fact), species[0] + "'s page shows: " + fact + "\n" + text)
+
 func run_checks() -> void:
 	change_scene_to_file("res://scenes/character_creation.tscn")
 	await settle()
@@ -292,6 +310,7 @@ func run_checks() -> void:
 	name.text = "Dicey"
 	name.text_changed.emit(name.text)
 	await settle()
+	await check_species_facts()
 	for species in ["Elf", "Human"]:
 		await choose(species)
 		await require_readable_choices_at_every_size("SpeciesChoices", species)

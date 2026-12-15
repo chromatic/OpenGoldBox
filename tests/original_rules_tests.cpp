@@ -1432,7 +1432,7 @@ void every_game_has_a_rule_set()
     {
         const auto &rules = rule_set(game);
         check(rules.professions_for && rules.ability_limits && rules.class_minimums &&
-                  rules.starting_items && rules.starting_age && rules.thac0 &&
+                  rules.starting_items && rules.starting_age_dice && rules.thac0 &&
                   rules.saving_throws && rules.experience_for_level && rules.known_spells &&
                   rules.racial_level_limit && rules.spell_slots && rules.caster_slots,
               std::string(opengold::game_title(game)) + " has a whole rule set");

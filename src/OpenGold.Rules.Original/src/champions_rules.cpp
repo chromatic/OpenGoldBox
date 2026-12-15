@@ -262,7 +262,7 @@ std::array<int, 4> champions_age_categories(Race race)
     return ages[krynn_race_index(race)];
 }
 
-int champions_starting_age(Race race, Profession profession, RandomState &random)
+StartingAgeDice champions_starting_age_dice(Race race, Profession profession)
 {
     // Rows give cleric, fighter, ranger, mage, thief and knight age dice.
     using Age = std::array<int, 3>;
@@ -287,12 +287,7 @@ int champions_starting_age(Race race, Profession profession, RandomState &random
                             : has(C::thief)      ? 4
                                                  : 5;
     const auto &dice = ages[krynn_race_index(race)][row];
-    int age = dice[0];
-    for (int count = 0; count < dice[1]; ++count)
-    {
-        age += multi ? dice[2] : roll_die(random, dice[2]);
-    }
-    return age;
+    return {dice[0], dice[1], dice[2], !multi};
 }
 
 std::array<int, 8> champions_thief_adjustments(Race race)

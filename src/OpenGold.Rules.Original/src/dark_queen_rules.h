@@ -27,7 +27,7 @@ struct Effect;
 [[nodiscard]] int dark_queen_level_limit(Race race, ClassSlot slot, KrynnOrders orders = {});
 [[nodiscard]] std::optional<int> dark_queen_experience_for_level(ClassSlot slot, int level,
                                                                  KrynnOrders orders = {});
-[[nodiscard]] int dark_queen_starting_age(Race race, Profession profession, RandomState &random);
+[[nodiscard]] StartingAgeDice dark_queen_starting_age_dice(Race race, Profession profession);
 [[nodiscard]] KrynnSpellRows dark_queen_base_slots(const ClassLevels &levels, int wisdom,
                                                    int intelligence, KrynnOrders orders);
 [[nodiscard]] int dark_queen_caster_level(const ClassLevels &levels, SpellClass caster, int robe,

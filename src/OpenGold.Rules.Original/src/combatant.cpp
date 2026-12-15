@@ -915,6 +915,14 @@ bool secret_backstab_weapon(const CarriedItem *weapon, GoldBoxGame game)
 
 } // namespace
 
+int fight_race_code(Race race, GoldBoxGame game)
+{
+    por::CharacterRecord record;
+    record.game = game;
+    record.race = static_cast<std::uint8_t>(record_race(race, game));
+    return combat_race(record);
+}
+
 // The items a creature can use: a scroll (an item whose type sits in slots
 // 11 to 13) with a spell, or another item with a spell or power. In Pool of
 // Radiance numbers above 56 are item powers 23 down (viewchar.pas, UseItem;
