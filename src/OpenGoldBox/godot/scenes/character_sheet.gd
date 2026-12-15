@@ -27,6 +27,10 @@ const NO_VALUE := "—"
 # Set by a host whose page already scrolls: the sheet then takes its whole
 # height and leaves the scrolling to the page.
 var host_scrolls := false: set = set_host_scrolls
+# Set by a host that is a page with controls of its own, whose buttons keep
+# the arrow keys: Tab then reaches the sheet's scroll area, and the keys
+# scroll the sheet while it has the keyboard.
+@export var keys_need_focus := false
 
 var _data := {}
 # Spacing in reference pixels grows with the canvas, as the text does, so
@@ -44,6 +48,7 @@ func _ready() -> void:
     get_node("/root/DisplayLayout").text_size_changed.connect(func(_percent): _queue_rebuild())
     %Scroll.get_v_scroll_bar().visibility_changed.connect(_reserve_bar)
     _reserve_bar()
+    _take_focus()
 
 
 func set_host_scrolls(value: bool) -> void:
@@ -53,7 +58,15 @@ func set_host_scrolls(value: bool) -> void:
     %Scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED if value \
         else ScrollContainer.SCROLL_MODE_AUTO
     _reserve_bar()
+    _take_focus()
     _queue_rebuild()
+
+
+# A sheet that scrolls itself on a host's page can be reached with Tab.
+func _take_focus() -> void:
+    var focusable := keys_need_focus and not host_scrolls
+    %Scroll.focus_mode = FOCUS_ALL if focusable else FOCUS_NONE
+    %Scroll.draw_focus_border = focusable
 
 
 # The sheet keeps the scroll bar's room whether or not the bar shows, so the
@@ -230,6 +243,20 @@ func _wrapping(label: Label, least_ems := 8.0) -> Label:
     return label
 
 
+# A label that may break between its words where its column is narrow, as a
+# long translated heading or name must at large text. It is never narrower
+# than its longest word, so no word, number or sign splits.
+func _breaking(label: Label) -> Label:
+    var font := get_theme_font("font", label.theme_type_variation)
+    var font_size := get_theme_font_size("font_size", label.theme_type_variation)
+    var widest := 0.0
+    for word in label.text.split(" ", false):
+        widest = maxf(widest, font.get_string_size(word, LEFT, -1, font_size).x)
+    label.autowrap_mode = TextServer.AUTOWRAP_WORD
+    label.custom_minimum_size.x = ceilf(widest) + 1.0
+    return label
+
+
 # A value is coloured by whether it helps (benefit > 0) or hurts the
 # character and keeps its sign, so colour is never the only cue; a zero or a
 # plain fact stays plain (UI style guide, 6.2).
@@ -349,10 +376,13 @@ func _row(table: BoxContainer, cells: Array, said := "", padding := 10.0) -> HBo
     return row
 
 
-func _header_row(table: BoxContainer, titles: Array, aligns: Array) -> void:
+func _header_row(table: BoxContainer, titles: Array, aligns: Array, narrow := false) -> void:
     var cells := []
     for at in titles.size():
-        cells.append(_label(titles[at], HEADER, aligns[at]))
+        var title := _label(titles[at], HEADER, aligns[at])
+        if narrow:
+            _breaking(title).vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+        cells.append(title)
     _row(table, cells, "", 6.0).size_flags_vertical = SIZE_FILL
     table.add_child(_rule())
 
@@ -364,6 +394,7 @@ func _align_columns(table: BoxContainer) -> void:
     widths.resize(kinds.size())
     widths.fill(0.0)
     var rows := table.get_children().filter(func(row): return row.has_meta("table_row"))
+    var names_at: int = table.get_meta("names_at", -1)
     for row in rows:
         for at in row.get_child_count():
             widths[at] = maxf(widths[at], row.get_child(at).get_combined_minimum_size().x)
@@ -373,6 +404,21 @@ func _align_columns(table: BoxContainer) -> void:
             cell.custom_minimum_size.x = widths[at]
             if kinds[at] == GROW:
                 cell.size_flags_horizontal = SIZE_EXPAND_FILL
+            # A narrow table's names take most of the room to spare.
+            if at == names_at:
+                cell.size_flags_stretch_ratio = 4.0
+
+
+# A table as it is while it fits, and otherwise narrow: its headings and its
+# rows' names break between words. `build` takes whether it is narrow first.
+func _fitted_table(build: Callable) -> void:
+    _first_fitting([func(): return build.call(false), func(): return build.call(true)])
+
+
+# A row's name, which may break in a narrow table.
+func _name_cell(value: String, narrow: bool, style := BODY) -> Label:
+    var cell := _label(value, style)
+    return _breaking(cell) if narrow else cell
 
 
 func _empty() -> Control:
@@ -525,16 +571,24 @@ func _finish_glance(group: Control, value: Label, entry: Array) -> void:
 func _advancement(parent: Control) -> void:
     var advancement: Dictionary = _data.advancement
     _heading(parent, advancement.title, advancement.experience, BODY)
-    var table := _table(parent, [GROW, GROW, GROW, GROW], 32)
+    _fitted_table(_advancement_table.bind(parent))
+
+
+func _advancement_table(narrow: bool, parent: Control) -> Control:
+    var advancement: Dictionary = _data.advancement
+    var table := _table(parent, [GROW, GROW, GROW, GROW], 16 if narrow else 32)
+    if narrow:
+        table.set_meta("names_at", 0)
     table.size_flags_vertical = SIZE_FILL
-    _header_row(table, advancement.headers, [LEFT, RIGHT, RIGHT, RIGHT])
+    _header_row(table, advancement.headers, [LEFT, RIGHT, RIGHT, RIGHT], narrow)
     for line in advancement.lines:
         var needed := _label(line[3], BODY, RIGHT)
         if line[4]:
             _colour(needed, "gold")
-        _row(table, [_label(line[0]), _label(line[1], BODY, RIGHT), _label(line[2], BODY, RIGHT), needed],
+        _row(table, [_name_cell(line[0], narrow), _label(line[1], BODY, RIGHT), _label(line[2], BODY, RIGHT), needed],
             _joined([line[0], line[1], line[2], line[3]]), 8.0)
     _align_columns(table)
+    return table
 
 
 # --- Ability scores and saving throws --------------------------------------
@@ -571,7 +625,8 @@ func _ability_table(content: BoxContainer, per_line: int) -> Control:
             for pair in per_line:
                 var index := line * per_line + pair
                 if index < effects.size():
-                    cells.append(_label(effects[index][0], MUTED))
+                    var effect := _label(effects[index][0], MUTED)
+                    cells.append(_breaking(effect) if per_line == 1 else effect)
                     cells.append(_tint(_label(effects[index][1], BODY, RIGHT), effects[index][2]))
                 elif index == 0:
                     # No adjustment applies to this score.
@@ -590,13 +645,21 @@ func _ability_table(content: BoxContainer, per_line: int) -> Control:
 func _saving_throws(content: BoxContainer) -> void:
     var saves: Dictionary = _data.saving_throws
     _heading(content, saves.title, saves.note)
-    var table := _table(content, [GROW, GROW, GROW, GROW], 24)
-    _header_row(table, saves.headers, [LEFT, RIGHT, RIGHT, RIGHT])
+    _fitted_table(_saving_throw_table.bind(content))
+
+
+func _saving_throw_table(narrow: bool, content: BoxContainer) -> Control:
+    var saves: Dictionary = _data.saving_throws
+    var table := _table(content, [GROW, GROW, GROW, GROW], 16 if narrow else 24)
+    if narrow:
+        table.set_meta("names_at", 0)
+    _header_row(table, saves.headers, [LEFT, RIGHT, RIGHT, RIGHT], narrow)
     for line in saves.lines:
-        _row(table, [_label(line[0]), _label(line[1], BODY, RIGHT),
+        _row(table, [_name_cell(line[0], narrow), _label(line[1], BODY, RIGHT),
             _tint(_label(line[2], BODY, RIGHT), line[4]), _label(line[3], BODY, RIGHT)],
             _joined([line[0], line[1], line[2], line[3]]))
     _align_columns(table)
+    return table
 
 
 # --- Combat: defense, the attack chart and the weapons ----------------------
@@ -818,16 +881,16 @@ func _thief_skills(content: BoxContainer) -> void:
         columns.add_child(_rule(true))
         _skill_table(columns, skills.lines.slice(half))
         return columns
-    var one_column := func(): return _skill_table(content, skills.lines)
-    _first_fitting([two_columns, one_column])
+    var one_column := func(narrow: bool): return _skill_table(content, skills.lines, narrow)
+    _first_fitting([two_columns, one_column.bind(false), one_column.bind(true)])
 
 
-func _skill_table(parent: Control, lines: Array) -> Control:
+func _skill_table(parent: Control, lines: Array, narrow := false) -> Control:
     var table := _table(parent, [GROW, FIT], 24)
     table.size_flags_horizontal = SIZE_EXPAND_FILL
-    _header_row(table, _data.thief_skills.headers, [LEFT, RIGHT])
+    _header_row(table, _data.thief_skills.headers, [LEFT, RIGHT], narrow)
     for line in lines:
-        _row(table, [_label(line[0]), _label(line[1], BODY, RIGHT)], line[0] + " " + line[1])
+        _row(table, [_name_cell(line[0], narrow), _label(line[1], BODY, RIGHT)], line[0] + " " + line[1])
     _align_columns(table)
     return table
 
@@ -836,8 +899,14 @@ func _skill_table(parent: Control, lines: Array) -> Control:
 # on its first line, and a line parts each level from the next.
 func _spell_list(content: BoxContainer, list: Dictionary) -> void:
     _heading(content, list.title)
-    var table := _table(content, [GROW, GROW, GROW, GROW], 32)
-    _header_row(table, list.headers, [LEFT, LEFT, RIGHT, RIGHT])
+    _fitted_table(_spell_table.bind(content, list))
+
+
+func _spell_table(narrow: bool, content: BoxContainer, list: Dictionary) -> Control:
+    var table := _table(content, [GROW, GROW, GROW, GROW], 16 if narrow else 32)
+    if narrow:
+        table.set_meta("names_at", 1)
+    _header_row(table, list.headers, [LEFT, LEFT, RIGHT, RIGHT], narrow)
     for at in list.levels.size():
         var level: Dictionary = list.levels[at]
         if at > 0:
@@ -845,11 +914,12 @@ func _spell_list(content: BoxContainer, list: Dictionary) -> void:
         for index in level.spells.size():
             var spell: Array = level.spells[index]
             var first: bool = index == 0
-            var named := _label(spell[0], MUTED if spell[2] else BODY)
+            var named := _name_cell(spell[0], narrow, MUTED if spell[2] else BODY)
             _row(table, [_label(level.level if first else ""), named, _label(spell[1], BODY, RIGHT),
                 _label(level.slots if first else "", BODY, RIGHT)],
                 _joined([level.level if first else "", spell[0], spell[1], level.slots if first else ""]))
     _align_columns(table)
+    return table
 
 
 func _campaign(content: BoxContainer) -> void:
@@ -867,7 +937,9 @@ func _input(event: InputEvent) -> void:
     if key == null or not key.pressed or host_scrolls or not is_visible_in_tree():
         return
     var focused := get_viewport().gui_get_focus_owner()
-    if focused != null and not focused is BaseButton:
+    if keys_need_focus and focused != %Scroll:
+        return
+    if focused != null and focused != %Scroll and not focused is BaseButton:
         return
     if scroll_by_key(key.keycode):
         get_viewport().set_input_as_handled()
