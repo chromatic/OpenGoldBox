@@ -1930,6 +1930,19 @@ a female character a lower Strength limit than a male one (a human woman
 18/50, a man 18/00); OpenGoldBox gives every gender the limits the originals
 gave a male, in every D&D game.
 
+<a id="exceptional-strength-follows-add"></a>
+Exceptional Strength follows AD&D, not the original games' limits by race.
+The originals stopped a dwarf and a half-orc at 18/99, a half-elf at 18/90,
+an elf at 18/75 and a gnome at 18/50 (on Krynn a mountain or hill dwarf at
+18/99, a half-elf at 18/90 and a Silvanesti or Qualinesti elf at 18/75), and
+only a human could reach 18/00. In OpenGoldBox every race reaches 18/00, in
+every D&D game, except the halfling (Strength 17 at most) and, in the Krynn
+games, the kender (16 at most), which keep the originals' limits (the user,
+2026-12-15). Who has exceptional Strength is unchanged: a character with
+fighter, paladin or ranger levels, or a Krynn knight, multi-class characters
+included. A score a saved or imported character already has is not changed;
+only the limit is. Buck Rogers is unchanged.
+
 #### Legacy Modify Character
 
 Every Forgotten Realms game lets the player change a new character's rolled
@@ -1979,7 +1992,8 @@ and its rules. Unrestricted editing remains unavailable in D&D creation.
   originals Strength's was by gender; OpenGoldBox uses the male limit for
   every gender). At Strength 18, the race's highest, a fighter (from *Curse*
   on a fighter, paladin or ranger) raises its exceptional Strength instead, a
-  point at a time, to its race's limit (18/00 for a human);
+  point at a time, to its race's limit (18/00 for every race that can have
+  Strength 18; see [exceptional Strength](#exceptional-strength-follows-add));
   lowering takes the exceptional Strength first, to 18 even, then the score.
   Lowering stops at the race's lowest and the class's minimum (a
   multi-class's own row). No other limit applies: the Wisdom of 13 creation

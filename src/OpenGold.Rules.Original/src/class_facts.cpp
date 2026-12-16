@@ -87,6 +87,52 @@ int backstab_multiple(int thief_level, GoldBoxGame game) noexcept
     return capped ? std::min(multiple, 5) : multiple;
 }
 
+BackstabRules backstab_rules(GoldBoxGame game) noexcept
+{
+    // As the fight reads the games (combat_session.cpp, make_attack): Curse
+    // and Gateway stab a foe of one square; Secret, Pools of Darkness,
+    // Treasures, Dark Queen and Unlimited Adventures one that also stands
+    // next to the thief; all of these take 4 from its Armor Class from
+    // behind, and Pool of Radiance, Champions and Death Knights 2.
+    switch (game)
+    {
+    case GoldBoxGame::curse_of_the_azure_bonds:
+    case GoldBoxGame::gateway_to_the_savage_frontier:
+        return {4, true, false};
+    case GoldBoxGame::secret_of_the_silver_blades:
+    case GoldBoxGame::pools_of_darkness:
+    case GoldBoxGame::treasures_of_the_savage_frontier:
+    case GoldBoxGame::dark_queen_of_krynn:
+    case GoldBoxGame::unlimited_adventures:
+        return {4, true, true};
+    default:
+        return {2, false, false};
+    }
+}
+
+bool sweeps(ClassSlot slot, GoldBoxGame game) noexcept
+{
+    // combat_session.cpp, Session::sweep: never in Pools of Darkness and
+    // Treasures. combatant.cpp, attack_level: a fighter's levels, and in
+    // Champions a knight's and a ranger's too.
+    if (game == GoldBoxGame::pools_of_darkness ||
+        game == GoldBoxGame::treasures_of_the_savage_frontier || is_buck_rogers(game))
+    {
+        return false;
+    }
+    return slot == ClassSlot::fighter ||
+           (game == GoldBoxGame::champions_of_krynn &&
+            (slot == ClassSlot::monk || slot == ClassSlot::ranger));
+}
+
+int paladin_cures_a_week(int paladin_level, GoldBoxGame game) noexcept
+{
+    // camp_magic.cpp: cures_left, and Unlimited Adventures' own allowance
+    // (renew_ua_cure_allowance).
+    return game == GoldBoxGame::unlimited_adventures ? paladin_level / 5 + 1
+                                                     : (paladin_level - 1) / 5 + 1;
+}
+
 NewCharacterFacts new_character_facts(const rules::CharacterRules &rules,
                                       rules::CharacterDraft draft)
 {

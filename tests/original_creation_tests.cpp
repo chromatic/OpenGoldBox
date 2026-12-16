@@ -149,6 +149,81 @@ CharacterCreator fighter_with_18_76(Difficulty difficulty)
     return creator;
 }
 
+// A fighter of the race and class on the Attributes page, on Easy, rolled up
+// to `rolls` times until `wanted` holds.
+template <class Wanted>
+CharacterCreator rolled_fighter(GoldBoxGame game, const std::string &race,
+                                const std::string &character_class, int rolls, Wanted wanted)
+{
+    CharacterCreator creator(original::character_rules(original::default_aging, game), 72);
+    creator.enable_attribute_points(Difficulty::easy);
+    creator.name("Rowan");
+    creator.select(CreationField::race, race);
+    creator.select(CreationField::gender, "female");
+    creator.select(CreationField::character_class, character_class);
+    for (int i = 0; i < 3; ++i)
+        creator.next();
+    creator.roll();
+    for (int i = 0; i < rolls && !wanted(creator); ++i)
+        creator.roll();
+    return creator;
+}
+
+// AD&D's rule in place of the originals' limits by race: every race's
+// fighter, multi-class or not, can be brought to 18/00 at creation, but a
+// halfling's and a kender's. Creation offers no half-orc; its limit is
+// tested with the rules (original_rules_tests.cpp).
+void every_fighter_but_a_halfling_can_reach_18_00()
+{
+    const auto str = rules::Ability::strength;
+    const auto raise = rules::ModifyStep::raise;
+    // From 18/41 three steps reach 18/00 for the five points Easy leaves.
+    const auto strong_enough = [](const CharacterCreator &creator)
+    {
+        return creator.sheet().original->exceptional_strength >= 41;
+    };
+    struct Case
+    {
+        GoldBoxGame game;
+        std::string race, character_class;
+    };
+    for (const auto &[game, race, character_class] :
+         {Case{GoldBoxGame::pool_of_radiance, "dwarf", "fighter"},
+          Case{GoldBoxGame::pool_of_radiance, "elf", "fighter"},
+          Case{GoldBoxGame::pool_of_radiance, "gnome", "fighter"},
+          Case{GoldBoxGame::pool_of_radiance, "half_elf", "fighter"},
+          Case{GoldBoxGame::pool_of_radiance, "dwarf", "fighter_thief"},
+          Case{GoldBoxGame::curse_of_the_azure_bonds, "elf", "fighter_magic_user"},
+          Case{GoldBoxGame::champions_of_krynn, "qualinesti_elf", "fighter"},
+          Case{GoldBoxGame::dark_queen_of_krynn, "mountain_dwarf", "fighter"}})
+    {
+        const auto who = race + " " + character_class;
+        auto creator = rolled_fighter(game, race, character_class, 20000, strong_enough);
+        check(strong_enough(creator), "A seeded roll gives exceptional Strength: " + who);
+        while (creator.preview_point(str, raise))
+            creator.adjust_point(str, raise);
+        check(creator.sheet().scores[str] == 18 &&
+                  creator.sheet().original->exceptional_strength == 100,
+              "Points bring the fighter to 18/00: " + who);
+    }
+    for (const auto &[game, race, character_class] :
+         {Case{GoldBoxGame::pool_of_radiance, "halfling", "fighter"},
+          Case{GoldBoxGame::champions_of_krynn, "kender", "fighter"}})
+    {
+        const auto who = race + " " + character_class;
+        const int top = race == "kender" ? 16 : 17;
+        const auto at_top = [top](const CharacterCreator &creator)
+        {
+            return creator.sheet().scores[rules::Ability::strength] == top;
+        };
+        auto creator = rolled_fighter(game, race, character_class, 20000, at_top);
+        check(at_top(creator), "A seeded roll gives the race's highest Strength: " + who);
+        check(!creator.preview_point(str, raise) &&
+                  creator.sheet().original->exceptional_strength == 0,
+              "No point raises it further, and it has no exceptional Strength: " + who);
+    }
+}
+
 // A Strength step costs two points when its higher end is above 18/70, and
 // gives two back when lowered; every other step is one point.
 void strength_above_18_70_costs_two_points()
@@ -6609,6 +6684,7 @@ int main(int argc, char **argv)
         }
         creation_points();
         strength_above_18_70_costs_two_points();
+        every_fighter_but_a_halfling_can_reach_18_00();
         a_stored_roll_is_restored_whole();
         the_original_pages_in_their_order();
         a_fighter_trains_and_keeps_the_level();
