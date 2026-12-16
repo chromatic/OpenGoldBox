@@ -5,6 +5,7 @@
 #include "opengold/campaign_party.h"
 #include "opengold/creature_catalog.h"
 #include "opengold/gold_box_game.h"
+#include "opengold/original_class_facts.h"
 #include "opengold/original_combat.h"
 #include "opengold/original_rules.h"
 
@@ -37,6 +38,25 @@ load_item_definitions(const std::filesystem::path &folder, GoldBoxGame game);
 [[nodiscard]] std::optional<por::Equipment>
 starting_equipment_item(const original::StartingItem &wanted,
                         const std::map<unsigned, por::Equipment> &definitions, GoldBoxGame game);
+
+// The kinds of weapon, shield, body armor and scroll a game's items come in,
+// by item type, named by the game's own item data: the plain kinds it
+// numbers before its scrolls, and the kinds of the items it keeps in a list
+// of definitions (`catalogue`: Pools of Darkness, Treasures, Death Knights,
+// Dark Queen, an Unlimited Adventures design). A kind is named as most of
+// the catalogue's items of its type are without the words they hide (their
+// bonus), or else as the game names a plain item of the kind by itself (its
+// item words, or Pool of Radiance's type names in the games that keep
+// them). Types no class may ready are left out; a scroll may have no name.
+[[nodiscard]] std::vector<original::ItemKind>
+item_kinds(std::span<const por::ItemTemplate> types, std::span<const por::Equipment> catalogue,
+           std::span<const std::string> words, GoldBoxGame game);
+
+// The item kinds of a game's folder (item_kinds): its ITEMS, its item words
+// and, in the games that keep them, its item definitions. Throws when they
+// cannot be read.
+[[nodiscard]] std::vector<original::ItemKind> load_item_kinds(const std::filesystem::path &folder,
+                                                              GoldBoxGame game);
 
 // Gives a character just made under the original rules the game's starting
 // equipment (original::starting_items), copied from `definitions` and known

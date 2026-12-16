@@ -1031,6 +1031,62 @@ std::uint64_t carried(CampaignParty &party, MemberId id, const por::Equipment &i
 
 // A dual-class human brought to the next game keeps its earlier class's
 // levels and the level it changed class at, so the earlier class still counts.
+// The Class page's item kinds come from the game's own item data: its
+// definitions' names, or the game's word for a plain item of the type.
+void item_kinds_name_the_games_own_items()
+{
+    using original::ItemPlace;
+    std::vector<por::ItemTemplate> types(41);
+    types[1].class_restrictions = 0xFF; // a weapon in the hand's place (0)
+    types[31].worn_location = 2;
+    types[31].class_restrictions = 0xFE;
+    types[37].worn_location = 1;
+    types[37].class_restrictions = 0xDA;
+    types[39].worn_location = 10;
+    types[39].class_restrictions = 0x05;
+    types[40].worn_location = 10;
+    types[40].class_restrictions = 0x02;
+    std::vector<std::string> words(41);
+    words[1] = "Battle Axe";
+    words[31] = "Leather";
+    words[37] = "Shield";
+    const auto secret = item_kinds(types, {}, words, GoldBoxGame::secret_of_the_silver_blades);
+    const auto named = [](const std::vector<original::ItemKind> &kinds, std::uint8_t type)
+    {
+        const auto found = std::ranges::find(kinds, type, &original::ItemKind::type);
+        return found == kinds.end() ? std::string("(none)") : found->name;
+    };
+    check(secret.size() == 5 && named(secret, 1) == "Battle Axe" && named(secret, 31) == "Leather" &&
+              secret[1].place == ItemPlace::body_armor && secret[2].place == ItemPlace::shield &&
+              secret[3].place == ItemPlace::scroll,
+          "A game without definitions names a plain kind by its own word");
+    por::Equipment leather;
+    leather.stored.type = 31;
+    leather.decoded_name = "Leather Armor +2";
+    leather.unidentified_name = "Leather Armor";
+    const std::vector<por::Equipment> catalogue{leather};
+    check(named(item_kinds(types, catalogue, words, GoldBoxGame::pools_of_darkness), 31) ==
+              "Leather Armor",
+          "A kind is named as its definitions are, without their bonus");
+    std::vector<por::ItemTemplate> pool_types(63);
+    pool_types[50].worn_location = 2;
+    pool_types[50].class_restrictions = 0xDE;
+    pool_types[61].worn_location = 11;
+    pool_types[61].class_restrictions = 0x01;
+    const auto pool = item_kinds(pool_types, {}, {}, GoldBoxGame::pool_of_radiance);
+    check(pool.size() == 2 && named(pool, 50) == "Leather armor" &&
+              pool[1].place == ItemPlace::scroll,
+          "Pool names its kinds by its type names, and its scrolls by their place");
+    const auto darkness = test::installed_game_folder(GoldBoxGame::pools_of_darkness);
+    if (!darkness.empty())
+    {
+        const auto kinds = load_item_kinds(darkness, GoldBoxGame::pools_of_darkness);
+        check(named(kinds, 31) == "Leather Armor" && named(kinds, 36) == "Plate Mail" &&
+                  named(kinds, 39) == "Mage Scroll",
+              "Pools of Darkness names its kinds by its definitions");
+    }
+}
+
 void a_dual_class_keeps_its_earlier_levels()
 {
     rules::CharacterSheet source;
@@ -6693,6 +6749,7 @@ int main(int argc, char **argv)
         curse_humans_change_class();
         sequel_humans_change_class();
         characters_ready_original_gear();
+        item_kinds_name_the_games_own_items();
         a_dual_class_keeps_its_earlier_levels();
         realms_sequels_keep_permanent_scores_and_rolled_hit_points();
         secret_filters_the_curse_spellbook();

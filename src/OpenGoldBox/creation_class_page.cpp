@@ -158,6 +158,9 @@ struct Subject
     // The item definitions a new character's equipment comes from, in the
     // games that give any (original_starting_definitions).
     const std::map<unsigned, por::Equipment> *item_definitions{};
+    // The kinds of items the game's characters ready, when its files can be
+    // read (original_item_kinds).
+    const std::vector<ItemKind> *item_kinds{};
 };
 
 String class_name(const Subject &subject, ClassSlot slot)
@@ -953,6 +956,168 @@ String starting_spells_text(const Subject &subject, const CharacterDraft &draft)
     return result;
 }
 
+// The choice's classes, all at `level`.
+ClassLevels levels_at(const Subject &subject, int level)
+{
+    ClassLevels levels{};
+    for (const auto slot : subject.classes)
+    {
+        levels[static_cast<std::size_t>(slot)] = level;
+    }
+    return levels;
+}
+
+// The kinds of the place the choice's classes may ready, by the game's ready
+// check, each name once: "Every kind" when they may ready them all.
+String readied_kinds_text(const Subject &subject, ItemPlace place)
+{
+    const auto levels = levels_at(subject, 1);
+    std::vector<std::string> names, readied;
+    for (const auto &kind : *subject.item_kinds)
+    {
+        if (kind.place != place)
+        {
+            continue;
+        }
+        if (std::ranges::find(names, kind.name) == names.end())
+        {
+            names.push_back(kind.name);
+        }
+        if (readies(kind, levels, subject.race, subject.game) &&
+            std::ranges::find(readied, kind.name) == readied.end())
+        {
+            readied.push_back(kind.name);
+        }
+    }
+    if (readied.empty())
+    {
+        return i18n::text("None");
+    }
+    if (readied.size() == names.size())
+    {
+        return i18n::text("Every kind the game has");
+    }
+    Row shown;
+    for (const auto &name : readied)
+    {
+        shown.push_back(presentation::gs(name));
+    }
+    return joined(shown);
+}
+
+// How the choice casts the spells of the game's scrolls of one kind
+// (scroll_spells), by the ready check, scroll_read_chance and
+// scroll_entry_usable; nothing when it never readies such a scroll.
+std::optional<String> scroll_text(const Subject &subject, SpellClass spells)
+{
+    constexpr int highest_level = 40;
+    // A Krynn magic-user readies the scrolls of its robe's order: White Robes
+    // stand for either order here, and a scroll is one of either order to
+    // anyone else.
+    const bool robed = krynn_game(subject.game) &&
+                       std::ranges::find(subject.classes, ClassSlot::magic_user) !=
+                           subject.classes.end();
+    const int own_order = robed ? 1 : 0;
+    std::optional<int> ready_from;
+    bool own_order_only = false, unidentified = false;
+    for (int level = 1; level <= highest_level && !ready_from; ++level)
+    {
+        for (const auto &kind : *subject.item_kinds)
+        {
+            const auto levels = levels_at(subject, level);
+            if (kind.place != ItemPlace::scroll || scroll_spells(kind, subject.game) != spells ||
+                !readies(kind, levels, subject.race, subject.game, own_order, own_order))
+            {
+                continue;
+            }
+            ready_from = level;
+            own_order_only = robed && !readies(kind, levels, subject.race, subject.game,
+                                               own_order, own_order + 1);
+            unidentified = unidentified || reads_unidentified_scroll(kind, subject.classes,
+                                                                     subject.race, subject.game);
+        }
+    }
+    if (!ready_from)
+    {
+        return std::nullopt;
+    }
+    const auto reading = scroll_reading(spells, subject.classes, subject.race, subject.game);
+    if (!reading)
+    {
+        return i18n::text("It may ready them, but every spell it casts from one fails.");
+    }
+    const int level = std::max(*ready_from, reading->from_level);
+    const String how_often =
+        reading->chance >= 100
+            ? i18n::text("every time")
+            : i18n::format("{chance}% of the time",
+                           {{"chance", static_cast<int>(reading->chance)}});
+    const String ability = ability_name(spells == SpellClass::magic_user ? Ability::intelligence
+                                                                          : Ability::wisdom);
+    const auto sentence = [&](std::string_view source)
+    {
+        return i18n::format(source, {{"level", level},
+                                     {"how_often", how_often},
+                                     {"ability", ability},
+                                     {"score", reading->least_score}});
+    };
+    const bool needs_score = reading->least_score > 0;
+    String result;
+    if (level == 1)
+    {
+        result = needs_score
+                     ? sentence(N_(
+                           "Casts their spells {how_often}, with {ability} {score} or more."))
+                     : sentence(N_("Casts their spells {how_often}."));
+    }
+    else
+    {
+        result = needs_score
+                     ? sentence(N_(
+                           "Casts their spells from level {level}, {how_often}, with {ability} {score} or more."))
+                     : sentence(N_("Casts their spells from level {level}, {how_often}."));
+    }
+    if (own_order_only)
+    {
+        result += String(" ") + i18n::text("It readies only the scrolls of its own robe's order.");
+    }
+    if (unidentified)
+    {
+        result += String(" ") + i18n::text("It reads them before they are identified.");
+    }
+    return result;
+}
+
+// The kinds of weapon, armor and scroll the choice may ready, as the game's
+// item data names them.
+String item_kinds_text(const Subject &subject)
+{
+    if (!subject.item_kinds || subject.item_kinds->empty())
+    {
+        return {};
+    }
+    std::vector<Row> rows{
+        {i18n::text("Weapons"), readied_kinds_text(subject, ItemPlace::weapon)},
+        {i18n::text("Body armor"), readied_kinds_text(subject, ItemPlace::body_armor)},
+        {i18n::text("Shields"), readied_kinds_text(subject, ItemPlace::shield)}};
+    const auto magic_user = scroll_text(subject, SpellClass::magic_user);
+    const auto cleric = scroll_text(subject, SpellClass::cleric);
+    if (magic_user)
+    {
+        rows.push_back({i18n::text("Magic-user scrolls"), *magic_user});
+    }
+    if (cleric)
+    {
+        rows.push_back({i18n::text("Cleric scrolls"), *cleric});
+    }
+    if (!magic_user && !cleric)
+    {
+        rows.push_back({i18n::text("Scrolls"), i18n::text("None")});
+    }
+    return line(i18n::text("The kinds of items it may ready, as the game's items name them:")) +
+           table({String(), String()}, rows);
+}
+
 // What each class of the choice does in play, as the game's rules have it.
 String abilities_text(const Subject &subject, const CharacterDraft &draft)
 {
@@ -1058,6 +1223,7 @@ String abilities_text(const Subject &subject, const CharacterDraft &draft)
     result += line(strength_spell_text(subject));
     result += line(i18n::text(
         "Items: each item names the classes that may ready it. A multi-class character readies whatever any one of its classes may. Shops sell an item even to a character that cannot ready it."));
+    result += item_kinds_text(subject);
     return result;
 }
 
@@ -1245,7 +1411,8 @@ String general_text(const CharacterRules &rules, const CharacterDraft &draft, Go
 }
 
 String page(const CharacterRules &rules, const CharacterDraft &draft,
-            const std::map<unsigned, por::Equipment> *item_definitions)
+            const std::map<unsigned, por::Equipment> *item_definitions,
+            const std::vector<ItemKind> *item_kinds)
 {
     const auto game = game_of(rules.identity());
     const auto race = creation_race(draft.race);
@@ -1266,7 +1433,8 @@ String page(const CharacterRules &rules, const CharacterDraft &draft,
                               limits.maximum,
                               limits.minimum[Ability::constitution],
                               limits.exceptional_strength_maximum,
-                              item_definitions};
+                              item_definitions,
+                              item_kinds};
         result += String("[theme_title]") +
                   label_of(subject.class_choices, draft.character_class) + "[/theme_title]\n";
         result += class_table(subject, start);
@@ -1444,6 +1612,25 @@ CharacterCreationView::starting_item_definitions(const CharacterRules &rules) co
     }
 }
 
+const std::vector<original::ItemKind> *
+CharacterCreationView::item_kinds(const CharacterRules &rules) const
+{
+    const auto files = game_rules_files(application_settings(*this));
+    if (files.game != original::game_of(rules.identity()))
+    {
+        return nullptr;
+    }
+    try
+    {
+        return &original_item_kinds(files);
+    }
+    catch (const std::exception &)
+    {
+        // Without them the page leaves the kinds out.
+        return nullptr;
+    }
+}
+
 bool CharacterCreationView::explains_classes() const
 {
     return creator_ && creator_->step() == CreationStep::character_class && !buck_rogers();
@@ -1499,6 +1686,7 @@ void CharacterCreationView::show_class_step()
         .call("show_classes", static_cast<std::int64_t>(most_choices), labels);
     required_node<RichTextLabel>(*this, "Description")
         .call("render", original_dnd()
-                            ? original_page::page(rules, draft, starting_item_definitions(rules))
+                            ? original_page::page(rules, draft, starting_item_definitions(rules),
+                                                  item_kinds(rules))
                             : srd_page::page(rules, campaign_->rule_module(), draft));
 }
