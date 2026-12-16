@@ -484,6 +484,17 @@ if(OPENGOLD_BUILD_TESTS)
         -P "${PROJECT_SOURCE_DIR}/tests/training_hall_view.cmake")
     set_tests_properties(opengold_godot_training_hall PROPERTIES FIXTURES_REQUIRED "godot_project;expedition_fixtures"
         TIMEOUT 240 LABELS godot SKIP_REGULAR_EXPRESSION "Skipped: ")
+    # Pool of Radiance's STING keys, launched with --sting and without (#891).
+    add_test(NAME opengold_godot_sting COMMAND "${CMAKE_COMMAND}"
+        "-DGODOT=${OPENGOLDBOX_CHECK_GODOT}" "-DPROJECT=${game_project}"
+        "-DFIXTURES=${CMAKE_BINARY_DIR}/expedition-fixtures"
+        "-DCOMBAT_FIXTURE=${PROJECT_BINARY_DIR}/original-combat-fixtures/move.save"
+        "-DWORK=${CMAKE_BINARY_DIR}/sting"
+        "-DGAME_FINDER=$<TARGET_FILE:opengold_census>"
+        -P "${PROJECT_SOURCE_DIR}/tests/sting_view.cmake")
+    set_tests_properties(opengold_godot_sting PROPERTIES
+        FIXTURES_REQUIRED "godot_project;expedition_fixtures;original_combat_fixtures"
+        TIMEOUT 420 LABELS godot SKIP_REGULAR_EXPRESSION "Skipped: ")
     add_test(NAME opengold_godot_slums_encounter COMMAND "${CMAKE_COMMAND}"
         "-DGODOT=${OPENGOLDBOX_CHECK_GODOT}" "-DPROJECT=${game_project}"
         "-DFIXTURES=${CMAKE_BINARY_DIR}/expedition-fixtures"

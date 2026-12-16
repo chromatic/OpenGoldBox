@@ -770,6 +770,7 @@ class Session final : public rules::CombatSession
     [[nodiscard]] std::vector<Cell> movement_reach(EntityId actor) const override;
     bool submit(const rules::Command &command) override;
     void turn_against_party(const std::vector<EntityId> &turning) override;
+    [[nodiscard]] bool sting_victory() override;
     [[nodiscard]] std::string save() const override;
     [[nodiscard]] std::optional<rules::AreaOutlook> area_outlook(EntityId caster, unsigned spell,
                                                                  Cell aim) const override;

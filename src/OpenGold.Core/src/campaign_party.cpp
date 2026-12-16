@@ -3280,6 +3280,45 @@ void CampaignParty::train_at_hall_level(MemberId id, unsigned class_mask,
     reconcile_wealth(state_);
 }
 
+CampaignParty::HallTraining CampaignParty::sting_training(MemberId id) const
+{
+    HallTraining offer;
+    if (std::ranges::find(state_.slots, id) == state_.slots.end())
+    {
+        offer.denial = TrainingDenial::not_active;
+        return offer;
+    }
+    // Any experience is enough: only the race's limit and the end of the
+    // class's experience table hold a class back.
+    offer.classes = rules_->classes_to_train(member(id).character.sheet(),
+                                             std::numeric_limits<unsigned>::max());
+    if (offer.classes.empty())
+    {
+        offer.denial = TrainingDenial::highest_level;
+    }
+    return offer;
+}
+
+void CampaignParty::train_by_sting(MemberId id, std::vector<std::string> spells)
+{
+    editable();
+    if (sting_training(id).denial != TrainingDenial::none)
+    {
+        throw std::runtime_error("No class of this member can rise");
+    }
+    const auto &before = member(id);
+    auto choice = rules_->default_advancement(before.character.sheet());
+    choice.spells = std::move(spells);
+    auto random = state_.random_state;
+    rules_->roll_advancement(before.character.sheet(), std::numeric_limits<unsigned>::max(),
+                             choice, random);
+    auto advanced = preview_level(id, choice);
+    advanced.experience =
+        rules_->experience_after_advance(before.character.sheet(), before.experience);
+    edit(id) = std::move(advanced);
+    state_.random_state = random;
+}
+
 rules::TrainingChoiceGroup CampaignParty::hall_lessons(MemberId id, unsigned class_mask) const
 {
     if (!rules_->trains_at_halls())
@@ -3507,6 +3546,11 @@ PartyMember CampaignParty::preview_advancement(MemberId id,
     {
         throw std::runtime_error("This character is not ready to level up");
     }
+    return preview_level(id, choice);
+}
+
+PartyMember CampaignParty::preview_level(MemberId id, const rules::AdvancementChoice &choice) const
+{
     auto next = member(id);
     const auto level = next.character.sheet().level;
     // The rules check a level taken in another class (MULTI-1) themselves.
