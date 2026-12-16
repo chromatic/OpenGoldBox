@@ -6766,6 +6766,75 @@ void retained_ship_wall_refreshes_before_the_next_command(const std::filesystem:
 }
 
 // Installed-source failure protocol only; never an earned campaign win.
+// Buck's rescue in the prison (ECL1:80 89A0h ADD NPC), as the DOS game adds
+// anyone to a team of fewer than eight, whatever its members are
+// (saveload.pas AddCreatureToParty; #898): with both NPC positions taken Buck
+// joins in a free PC position; a team of eight takes no one, and his story
+// goes on with the team and its selected member as they were.
+void bucks_rescue_joins_any_team_below_eight(const std::filesystem::path &folder)
+{
+    for (const bool eight : {false, true})
+    {
+        auto campaign = fresh_campaign(folder);
+        auto &party = *campaign.party;
+        auto &session = campaign.session;
+        const auto read_to_rest = [&](const std::string &what)
+        {
+            for (unsigned step = 0; step < 1000; ++step)
+            {
+                session.advance(100);
+                const auto &state = session.snapshot();
+                check(state.phase != TourPhase::faulted, what + " runs: " + state.diagnostic);
+                if (state.phase == TourPhase::completed)
+                {
+                    return;
+                }
+                if (state.phase == TourPhase::awaiting_continue)
+                {
+                    read_page_or_exit(session, what + " goes on");
+                }
+            }
+            throw std::runtime_error(what + " does not stop");
+        };
+        read_to_rest("Matrix's opening");
+        const auto prison = opengold::test::TourAccess::program(session, 80);
+        opengold::test::TourAccess::run_from(session, 80, prison->entries().at(4));
+        read_to_rest("The prison's initialization");
+        const auto model = party.state().slots[0];
+        for (const auto *source : {"check:first-npc", "check:second-npc"})
+        {
+            auto record = og::buck_rogers_record_of(party.game_record(model)).value();
+            record.creature.npc = 0x80 | 50;
+            const auto id = party.recruit(source,
+                                          opengold::Character(*party.character_rules(),
+                                                              og::buck_rogers_draft(record),
+                                                              opengold::por::CharacterAppearance{}),
+                                          50);
+            party.keep_game_record(id, og::encode_ground_record(record));
+        }
+        if (!eight)
+        {
+            party.remove(party.state().slots[2]);
+        }
+        opengold::test::TourAccess::select_character(session, opengold::PartySlot{1});
+        const auto before = party.state().slots;
+        opengold::test::TourAccess::run_from(session, 80, 0x89A0);
+        read_to_rest("Buck's rescue");
+        const auto buck = std::ranges::find(party.state().roster, std::string{"buck-rogers:57"},
+                                            &opengold::PartyMember::npc_source);
+        if (eight)
+        {
+            check(party.state().slots == before && buck == party.state().roster.end(),
+                  "A team of eight takes Buck in no position");
+            check(opengold::test::TourAccess::selected_character(session).index == 1,
+                  "The refused ADD NPC keeps the selected member");
+            continue;
+        }
+        check(buck != party.state().roster.end() && party.state().slots[2] == buck->id,
+              "Buck joins in the free PC position");
+    }
+}
+
 void authored_solo_loss_preserves_the_rest_of_the_team(const std::filesystem::path &folder)
 {
     for (const bool solo : {true, false})
@@ -6988,6 +7057,7 @@ int main(int argc, char **argv)
             every_game_writes_the_save_version(folder);
             retained_ship_wall_refreshes_before_the_next_command(folder);
             authored_solo_loss_preserves_the_rest_of_the_team(folder);
+            bucks_rescue_joins_any_team_below_eight(folder);
             actual_program_two_is_a_saved_terminal_win(folder);
             std::cout << "Authored Matrix ending protocol roundtrip passed (diagnostic only).\n";
         }
