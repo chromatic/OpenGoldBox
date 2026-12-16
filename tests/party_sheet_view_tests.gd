@@ -4,10 +4,13 @@ extends "save_fixture.gd"
 # opengold_character_sheet_tests writes a party led by the issue's
 # illustrated Pool of Radiance character, and a fresh game loads it. A D&D
 # member shows on the shared sheet (character_sheet.tscn) in place of the
-# text sheet and the panel's portrait; the roster, the inventory, both poses
-# and every action stay and work. At 1920 x 1080 the sheet scrolls in its own
-# area; on the stacked page it takes its full height and the page scrolls.
-# An SRD member keeps the text sheet.
+# text sheet and the panel's portrait; the roster, both poses and the other
+# actions stay and work. The sheet's own inventory readies the member's
+# items, so the panel's inventory list and its Equip selected and Unequip
+# selected hide for such a member. At 1920 x 1080 the sheet scrolls in its own
+# area with the inventory pinned under it; on the stacked page it takes its
+# full height, the inventory after combat, and the page scrolls. An SRD
+# member keeps the text sheet, the list and both buttons.
 const SLOT = "Sheet fixture"
 var fixture := ""
 
@@ -48,6 +51,13 @@ func pick(row: int) -> String:
 	roster.select(row); roster.item_selected.emit(row); await settle(12)
 	return page().sheet_text()
 
+# An item's row on the sheet: the button the item is readied with.
+func item(item_name: String) -> BaseButton:
+	for row: BaseButton in page().item_rows():
+		if str(row.get_parent().get_meta("sheet_text")).begins_with(item_name + " "): return row
+	require(false, "The sheet's inventory lists " + item_name + ":\n" + page().sheet_text())
+	return null
+
 func resize(width: int, height: int, percent := 100) -> void:
 	root.size = Vector2i(width, height)
 	require(root.get_node("DisplayLayout").set_text_size(percent), "The text size is set")
@@ -68,7 +78,14 @@ func check_shown(label: String) -> void:
 	for pose in ["ReadySprite", "ActionSprite"]:
 		require((panel().get_node(pose) as TextureRect).is_visible_in_tree() and (panel().get_node(pose) as TextureRect).texture != null,
 			label + ": the panel keeps the pose " + pose)
-	require(page().find_children("*", "ScrollContainer", true, false).size() == 1, label + ": the sheet has one scroll area")
+	var scrolls := 0
+	for area: ScrollContainer in page().find_children("*", "ScrollContainer", true, false):
+		if area.is_visible_in_tree(): scrolls += 1
+	require(scrolls == (2 if page().inventory_pinned() else 1), label + ": the sheet has one scroll area, and the pinned inventory its own: %d" % scrolls)
+	# The sheet's inventory stands for the panel's list and its two buttons.
+	for replaced in ["Inventory", "ActionRow1/Equip", "ActionRow2/Unequip"]:
+		require(not (panel().get_node(replaced) as Control).visible, label + ": the panel hides " + replaced + " for this member")
+	require(page().item_rows().size() == 4, label + ": the sheet lists the member's four items to ready")
 	var scroll: ScrollContainer = page().get_node("%Scroll")
 	require(not scroll.get_h_scroll_bar().visible and page().get_node("%Body").get_combined_minimum_size().x <= scroll.size.x + 1,
 		label + ": the sheet never scrolls sideways")
@@ -92,8 +109,10 @@ func check_stacked(label: String) -> void:
 	for action in ["ActionRow1/Create", "ActionRow2/Explore", "ActionRow2/Close"]:
 		require(view.grow(1).encloses((panel().get_node(action) as Control).get_global_rect()),
 			label + ": the page's end shows " + action)
-	require((panel().get_node("Inventory") as Control).global_position.y >= page().get_global_rect().end.y - 1,
-		label + ": the inventory follows the sheet")
+	var inventory := section("Inventory")
+	require(not page().inventory_pinned() and inventory != null
+		and inventory.get_parent().get_child(inventory.get_index() - 1) == section("Combat"),
+		label + ": the inventory follows combat in the page's one scroll")
 	bar.value = 0; await settle()
 
 func run_checks() -> void:
@@ -119,6 +138,8 @@ func run_checks() -> void:
 	pool.get_node("Close").pressed.emit(); await settle()
 	require(text_sheet.visible and not page().visible and panel().get_node("Portrait").visible
 		and text_sheet.get_parsed_text().contains("Saving throw"), "An SRD member keeps the text sheet and the panel's portrait")
+	for kept in ["Inventory", "ActionRow1/Equip", "ActionRow2/Unequip"]:
+		require((panel().get_node(kept) as Control).visible, "An SRD member keeps the panel's " + kept)
 
 	await press("PartyPanel/Load"); await open_slot(SLOT)
 	await settle(20)
@@ -127,8 +148,8 @@ func run_checks() -> void:
 	var order := rows(roster)
 	var carried := rows(inventory)
 
-	# 1920 x 1080: the sheet in its own scroll area beside the roster, above
-	# the inventory, its sections paired.
+	# 1920 x 1080: the sheet in its own scroll area beside the roster, its
+	# sections paired and its inventory pinned under them.
 	var sheet: String = await pick(0)
 	var lines := sheet.split("\n")
 	var at := 0
@@ -146,9 +167,16 @@ func run_checks() -> void:
 	require(absf(abilities.global_position.y - saves.global_position.y) <= 1 and saves.global_position.x >= abilities.get_global_rect().end.x - 1,
 		"At 1920 x 1080 the saving throws sit beside the ability scores")
 	var frame := page().get_global_rect()
-	require(frame.position.x >= (roster as Control).get_global_rect().end.x and frame.end.y <= (inventory as Control).global_position.y + 1
-		and frame.end.x <= root.get_visible_rect().size.x, "The sheet sits between the roster and the inventory: " + str(frame))
-	require(carried.size() == 4 and carried[1].begins_with("Weapon / "), "The inventory lists what the member carries: " + str(carried))
+	require(frame.position.x >= (roster as Control).get_global_rect().end.x
+		and frame.end.y <= (panel().get_node("ReadySprite") as Control).global_position.y + 1
+		and frame.end.x <= root.get_visible_rect().size.x, "The sheet sits beside the roster, above the poses: " + str(frame))
+	require(carried.size() == 4 and carried[1].begins_with("Weapon / "), "The member carries four items: " + str(carried))
+	var strip: Control = page().get_node("%Strip")
+	require(page().inventory_pinned() and strip.global_position.y >= page().get_node("%Scroll").get_global_rect().end.y
+		and frame.grow(1).encloses(strip.get_global_rect()), "At 1920 x 1080 the inventory is pinned under the sheet's scroll")
+	for shown in ["Inventory", "Click an item to ready or unready it", "Leather armor Readied", "Short sword Readied",
+			"Long sword Carried Already using another item there", "Dagger Carried Already using another item there"]:
+		require(lines.has(shown), "The sheet's inventory shows " + shown + ":\n" + sheet)
 
 	# The keyboard reaches the sheet with Tab and scrolls it; the page's
 	# buttons keep their arrow keys.
@@ -183,13 +211,18 @@ func run_checks() -> void:
 	sheet = await pick(0)
 	await press("PartyPanel/MakeLeader")
 	require(rows(roster) == order, "Make leader puts the first member back at the head")
-	inventory.select(1); inventory.item_selected.emit(1); await settle()
-	await press("PartyPanel/ActionRow2/Unequip")
-	require(page().sheet_text().contains("Short sword Carried") and not page().sheet_text().contains("THAC0 Short sword"),
-		"Unequip selected shows on the sheet:\n" + page().sheet_text())
-	inventory.select(1); inventory.item_selected.emit(1); await settle()
-	await press("PartyPanel/ActionRow1/Equip")
-	require(page().sheet_text() == sheet and rows(inventory) == carried, "Equip selected readies the sword again; the sheet is as it was")
+	# The sheet's inventory readies and puts away, where the panel's list and
+	# Equip selected and Unequip selected did.
+	item("Short sword").grab_focus(); await settle()
+	var place: int = page().get_node("%Scroll").scroll_vertical
+	await tap(KEY_ENTER)
+	require(page().sheet_text().contains("Short sword Carried") and not page().sheet_text().contains("THAC0 Short sword")
+		and not rows(inventory)[1].begins_with("Weapon / "),
+		"Enter on the sheet's item puts the sword away:\n" + page().sheet_text())
+	require(root.gui_get_focus_owner() == item("Short sword") and page().get_node("%Scroll").scroll_vertical == place,
+		"The keyboard stays on the item and the sheet stays where it was")
+	item("Short sword").pressed.emit(); await settle()
+	require(page().sheet_text() == sheet and rows(inventory) == carried, "A click readies the sword again; the sheet is as it was")
 	await press("PartyPanel/Pool")
 	require(pool.visible and pool.get_node("Sheet").visible, "Character Pool opens the pool, with the character sheet under these rules")
 	pool.get_node("Close").pressed.emit(); await settle()

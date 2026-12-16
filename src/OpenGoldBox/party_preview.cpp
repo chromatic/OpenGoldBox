@@ -1,6 +1,7 @@
 #include "godot_text.h"
 #include "class_text.h"
 #include "inventory_label.h"
+#include <utility>
 #include <godot_cpp/classes/option_button.hpp>
 #include <godot_cpp/classes/check_box.hpp>
 #include "application_settings.h"
@@ -127,6 +128,9 @@ void CharacterCreationView::setup_party()
     required_node<Button>(*this, "PartyPanel/MakeLeader")
         .connect("pressed",
                  presentation::guarded(this, &CharacterCreationView::make_roster_leader));
+    required_node<Control>(*this, "PartyPanel/CharacterSheet")
+        .connect("item_activated",
+                 presentation::guarded(this, &CharacterCreationView::toggle_sheet_item));
     required_node<TownSheetDialog>(*this, "TownSheet")
         .connect_host(
             [this]() -> CampaignParty &
@@ -748,6 +752,10 @@ void CharacterCreationView::refresh_party()
         required_node<Label>(*this, name).set_visible(!state.roster.empty());
     }
     show_party_sheet(character_sheet, gs(sheet));
+    // The character sheet lists the member's items and readies them itself.
+    items->set_visible(!character_sheet);
+    required_node<Button>(*this, "PartyPanel/ActionRow1/Equip").set_visible(!character_sheet);
+    required_node<Button>(*this, "PartyPanel/ActionRow2/Unequip").set_visible(!character_sheet);
     required_node<Label>(*this, "PartyPanel/Status")
         .set_text(
             error_.is_empty()
@@ -811,15 +819,32 @@ void CharacterCreationView::show_party_sheet(bool character_sheet, const String 
     sheet.set_visible(character_sheet);
     if (!character_sheet)
     {
+        party_sheet_member_ = {};
         text_sheet.call("render", text);
         return;
     }
     const auto &m = campaign_->state().roster[roster_index_];
-    sheet.call("present",
-               presentation::character_sheet_data(
-                   presentation::character_sheet::member_sheet(*campaign_, m),
-                   portraits_->texture(m.character.appearance(), m.character.creation_data()),
-                   required_node<TextureRect>(*this, "PartyPanel/ReadySprite").get_texture()));
+    auto data = presentation::character_sheet_data(
+        presentation::character_sheet::member_sheet(*campaign_, m),
+        portraits_->texture(m.character.appearance(), m.character.creation_data()),
+        required_node<TextureRect>(*this, "PartyPanel/ReadySprite").get_texture());
+    presentation::show_item_notice(data, std::exchange(party_sheet_notice_, {}));
+    // The same member again keeps the sheet's place and the keyboard's.
+    sheet.call(party_sheet_member_ == m.id ? "refresh" : "present", data);
+    party_sheet_member_ = m.id;
+}
+
+void CharacterCreationView::toggle_sheet_item(std::int64_t item)
+{
+    const auto &roster = campaign_->state().roster;
+    if (campaign_defeated_ || roster_index_ >= roster.size())
+    {
+        return;
+    }
+    party_sheet_notice_ = presentation::toggle_readied(*campaign_, roster[roster_index_].id,
+                                                       static_cast<std::uint64_t>(item));
+    error_ = "";
+    refresh_party();
 }
 
 void CharacterCreationView::make_roster_leader()
@@ -1405,6 +1430,8 @@ void CharacterCreationView::party_action(PartyAction action)
                 auto *sheet = &required_node<TownSheetDialog>(*this, "TownSheet");
                 town->connect("party_member_selected",
                               presentation::guarded(sheet, &TownSheetDialog::show_member));
+                town->connect("leader_changed",
+                              presentation::guarded(this, &CharacterCreationView::show_leader_change));
                 town->connect(
                     "level_up_requested",
                     presentation::guarded(this, &CharacterCreationView::open_advancement));

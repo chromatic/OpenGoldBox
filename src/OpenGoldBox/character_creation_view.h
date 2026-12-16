@@ -1,5 +1,6 @@
 #ifndef OPENGOLD_CHARACTER_CREATION_VIEW_H
 #define OPENGOLD_CHARACTER_CREATION_VIEW_H
+#include "character_sheet_data.h"
 #include "opengold/buck_rogers_rules.h"
 #include "opengold/character_creator.h"
 #include "opengold/campaign_party.h"
@@ -383,6 +384,14 @@ class CharacterCreationView : public godot::Control
     // Shows the chosen member on the original rules' character sheet, or
     // `text` on the text sheet.
     void show_party_sheet(bool character_sheet, const godot::String &text);
+    // A click on an item of the party screen's character sheet readies it or
+    // puts it away.
+    void toggle_sheet_item(std::int64_t item);
+    // The member the party screen's character sheet shows, which a change to
+    // that member leaves where the player was reading; 0 with none shown.
+    opengold::MemberId party_sheet_member_{};
+    // What the last click on an item came to, for that item's row.
+    presentation::ItemNotice party_sheet_notice_;
     void party_layout();
     void party_check();
     // The checks' fight: one Bandit on an open field, begun as exploration begins a

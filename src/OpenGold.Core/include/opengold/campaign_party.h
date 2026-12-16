@@ -412,6 +412,10 @@ class CampaignParty
     equip(MemberId id, std::uint64_t item,
           rules::EquipmentOperation operation = rules::EquipmentOperation::equip);
     void unequip(MemberId id, std::uint64_t item);
+    // Why equip() or unequip() would refuse this change now, in the words it
+    // throws; none when it would go through. Changes nothing.
+    [[nodiscard]] std::optional<std::string>
+    equipment_refusal(MemberId id, std::uint64_t item, rules::EquipmentOperation operation) const;
     [[nodiscard]] rules::EquipmentInfo equipment_info(MemberId id, std::uint64_t item) const;
     // The party's gold pays; the item goes to the member. The first asks
     // the item's stored value, the second the shop's `price_gp`.
@@ -874,6 +878,20 @@ class CampaignParty
     // limit (LEVELS-2).
     [[nodiscard]] unsigned next_level(const PartyMember &m) const;
     [[nodiscard]] std::vector<DoorAttempt> cast_knock(int difficulty);
+    // What an equipment change leaves the member with: the items readied
+    // and, where a unit left its stack, the inventory and its item sources.
+    struct EquipmentOutcome
+    {
+        std::vector<std::uint64_t> equipped;
+        Inventory inventory;
+        std::map<std::uint64_t, por::Equipment> sources;
+        bool inventory_changed{};
+    };
+
+    // Works a change out without making it; none when the item is already as
+    // asked. Throws the reason a change is refused.
+    [[nodiscard]] std::optional<EquipmentOutcome>
+    equipment_outcome(MemberId id, std::uint64_t item, rules::EquipmentOperation operation) const;
     void change_equipment(MemberId id, std::uint64_t item, rules::EquipmentOperation operation);
     // One way auto-equip could put an item on: equipment changes in order.
     using EquipmentPlan = std::vector<std::pair<std::uint64_t, rules::EquipmentOperation>>;

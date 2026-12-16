@@ -1,5 +1,6 @@
 #ifndef OPENGOLDBOX_TOWN_SHEET_DIALOG_H
 #define OPENGOLDBOX_TOWN_SHEET_DIALOG_H
+#include "character_sheet_data.h"
 #include "dialog_host.h"
 #include "opengold/campaign_party.h"
 #include "portrait_catalog.h"
@@ -11,8 +12,11 @@
 #include <functional>
 #include <optional>
 
-// A party member's sheet opened from the exploration screen's party list,
-// where the member can also be made leader or given another portrait. The window's controls come
+// A party member's sheet opened from the exploration screen's party list.
+// A D&D member's under the original rules is a page over the whole view,
+// where a click readies an item and the portrait opens the portraits; the
+// SRD's and Buck Rogers's stay dialogs with Make leader and Change portrait.
+// The window's controls come
 // from the creation scene; the campaign view hears when the leader changes, so neither depends on
 // the other's internals (Effective C++ Item 31).
 class TownSheetDialog : public godot::Window
@@ -67,8 +71,12 @@ class TownSheetDialog : public godot::Window
     // Loaded when the first sheet opens.
     std::optional<PortraitCatalog> portraits_;
 
-    // Draws the shown member's sheet.
-    void show_sheet();
+    // Draws the shown member's sheet; `notice` goes on its item's row.
+    void show_sheet(const presentation::ItemNotice &notice = {});
+    // The member the character sheet last showed.
+    opengold::MemberId shown_{};
+    // A click on an item's row readies it or puts it away.
+    void toggle_item(std::int64_t item);
     // A D&D character under the original rules has the character sheet of
     // character_sheet.tscn; the SRD's and Buck Rogers's keep the text sheet.
     [[nodiscard]] bool has_character_sheet(const opengold::CampaignParty &campaign) const;

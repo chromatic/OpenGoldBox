@@ -3,6 +3,8 @@
 #include "character_sheet_model.h"
 #include <godot_cpp/classes/texture2d.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
+#include <godot_cpp/variant/string.hpp>
+#include <cstdint>
 #include <string_view>
 
 namespace presentation
@@ -15,6 +17,24 @@ namespace presentation
 character_sheet_data(const character_sheet::CharacterSheet &sheet,
                      const godot::Ref<godot::Texture2D> &portrait,
                      const godot::Ref<godot::Texture2D> &combat_icon);
+
+// What came of readying an item that the sheet says on the item's row; empty
+// when there is nothing to say.
+struct ItemNotice
+{
+    std::uint64_t item{};
+    godot::String text;
+};
+
+// A click on a party member's item, as the sheet's rows ask (item_activated):
+// readies it with the party's equip, or puts a readied one away with its
+// unequip. An alignment-bound sword that burns the member stays in the pack,
+// and the notice says so. Throws what the party throws for a refused change.
+[[nodiscard]] ItemNotice toggle_readied(opengold::CampaignParty &party, opengold::MemberId member,
+                                        std::uint64_t item);
+
+// Adds a notice to its item's row in a sheet's data.
+void show_item_notice(godot::Dictionary &data, const ItemNotice &notice);
 
 // Whether a character has this sheet: a D&D character under the original
 // rules. The SRD's characters and Buck Rogers's, whose `game_record` holds

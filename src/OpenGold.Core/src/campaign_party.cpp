@@ -1546,8 +1546,23 @@ void CampaignParty::unequip(MemberId id, std::uint64_t item)
     change_equipment(id, item, rules::EquipmentOperation::unequip);
 }
 
-void CampaignParty::change_equipment(MemberId id, std::uint64_t item,
-                                     rules::EquipmentOperation operation)
+std::optional<std::string> CampaignParty::equipment_refusal(
+    MemberId id, std::uint64_t item, rules::EquipmentOperation operation) const
+{
+    try
+    {
+        (void)equipment_outcome(id, item, operation);
+        return std::nullopt;
+    }
+    catch (const std::exception &refusal)
+    {
+        return refusal.what();
+    }
+}
+
+std::optional<CampaignParty::EquipmentOutcome>
+CampaignParty::equipment_outcome(MemberId id, std::uint64_t item,
+                                 rules::EquipmentOperation operation) const
 {
     editable();
     const auto &before = member(id);
@@ -1555,11 +1570,11 @@ void CampaignParty::change_equipment(MemberId id, std::uint64_t item,
     const auto found = std::find(candidates.begin(), candidates.end(), item);
     if (operation == rules::EquipmentOperation::equip && found != candidates.end())
     {
-        return;
+        return std::nullopt;
     }
     if (operation == rules::EquipmentOperation::unequip && found == candidates.end())
     {
-        return;
+        return std::nullopt;
     }
     const unsigned selected = operation != rules::EquipmentOperation::unequip
                                   ? static_cast<unsigned>(candidates.size())
@@ -1579,57 +1594,67 @@ void CampaignParty::change_equipment(MemberId id, std::uint64_t item,
         keys.push_back(entry->get().definition_id);
     }
     const auto plan = rules_->equipment_change(before.character.sheet(), keys, selected, operation);
-    auto inventory = before.character.inventory();
-    auto sources = before.item_sources;
-    bool inventory_changed = false;
+    EquipmentOutcome outcome{{}, before.character.inventory(), before.item_sources, false};
     if (plan.separate_selected_unit)
     {
-        const auto unit = inventory.find(item)->get();
+        const auto unit = outcome.inventory.find(item)->get();
         if (unit.quantity > 1)
         {
-            inventory_changed = true;
-            inventory.remove(item, 1);
-            candidates[selected] = inventory.add({.definition_id = unit.definition_id,
-                                                  .name = unit.name,
-                                                  .quantity = 1,
-                                                  .original_type = unit.original_type});
-            if (const auto source = sources.find(item); source != sources.end())
+            outcome.inventory_changed = true;
+            outcome.inventory.remove(item, 1);
+            candidates[selected] = outcome.inventory.add({.definition_id = unit.definition_id,
+                                                          .name = unit.name,
+                                                          .quantity = 1,
+                                                          .original_type = unit.original_type});
+            if (const auto source = outcome.sources.find(item); source != outcome.sources.end())
             {
-                sources.emplace(candidates[selected], source->second);
+                outcome.sources.emplace(candidates[selected], source->second);
             }
         }
     }
-    std::vector<std::uint64_t> next;
-    next.reserve(plan.indices.size());
+    outcome.equipped.reserve(plan.indices.size());
     for (auto index : plan.indices)
     {
         if (index >= candidates.size() ||
-            std::find(next.begin(), next.end(), candidates[index]) != next.end())
+            std::find(outcome.equipped.begin(), outcome.equipped.end(), candidates[index]) !=
+                outcome.equipped.end())
         {
             throw std::runtime_error("Invalid equipment result from rules module");
         }
-        next.push_back(candidates[index]);
+        outcome.equipped.push_back(candidates[index]);
     }
     // A cursed item cannot be put down until Remove Curse is cast on its
     // wielder (MAGIC-1).
     for (const auto worn : before.equipped)
     {
         const auto &definition = before.character.inventory().find(worn)->get().definition_id;
-        if (std::find(next.begin(), next.end(), worn) == next.end() &&
+        if (std::find(outcome.equipped.begin(), outcome.equipped.end(), worn) ==
+                outcome.equipped.end() &&
             rules::parse_item_key(definition).power == rules::ItemPower::cursed)
         {
             throw std::runtime_error("This item is cursed. It cannot be unequipped until Remove "
                                      "Curse is cast on its wielder.");
         }
     }
-    const auto gear_before = equipped_definitions(before);
-    auto &target = edit(id);
-    if (inventory_changed)
+    return outcome;
+}
+
+void CampaignParty::change_equipment(MemberId id, std::uint64_t item,
+                                     rules::EquipmentOperation operation)
+{
+    auto outcome = equipment_outcome(id, item, operation);
+    if (!outcome)
     {
-        target.character.replace_inventory(std::move(inventory));
-        target.item_sources = std::move(sources);
+        return;
     }
-    target.equipped = std::move(next);
+    const auto gear_before = equipped_definitions(member(id));
+    auto &target = edit(id);
+    if (outcome->inventory_changed)
+    {
+        target.character.replace_inventory(std::move(outcome->inventory));
+        target.item_sources = std::move(outcome->sources);
+    }
+    target.equipped = std::move(outcome->equipped);
     forget_spells_lost_with_gear(target, gear_before);
 }
 

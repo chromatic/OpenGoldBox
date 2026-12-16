@@ -318,6 +318,75 @@ void reading_a_sheet_changes_nothing()
     check(save() == before, "The save is byte for byte what it was");
 }
 
+// The inventory lists every item carried with whether it is readied, and
+// for each the party's own reason when it would refuse the change, asked
+// without making it. The reason is what equip() then throws; readying what
+// the party allows changes the sheet's numbers.
+void the_inventory_and_its_refusals()
+{
+    auto party = pool_party();
+    const auto types = pool_items();
+    const auto id = test::add_mira(*party, types);
+    const auto row = [&](std::string_view name) -> InventoryLine
+    {
+        const auto sheet = member_sheet(*party, party->member(id));
+        for (const auto &line : sheet.inventory.lines)
+        {
+            if (english(line.name) == name)
+            {
+                return line;
+            }
+        }
+        throw std::runtime_error("No such item on the sheet: " + std::string(name));
+    };
+    const auto before = encode_campaign(*party, nullptr, {});
+    const auto sheet = member_sheet(*party, party->member(id));
+    check(sheet.inventory.changeable && sheet.inventory.lines.size() == 4,
+          "A party member's four items are listed and can change");
+    check(row("Leather armor").readied && row("Short sword").readied &&
+              english(row("Leather armor").refusal).empty() &&
+              english(row("Short sword").refusal).empty(),
+          "The readied armor and sword may be put away");
+    const auto long_sword = row("Long sword");
+    check(!long_sword.readied && long_sword.quantity == 1 &&
+              english(long_sword.refusal) == "Already using another item there" &&
+              english(row("Dagger").refusal) == "Already using another item there",
+          "A second weapon is refused in the party's words: " + english(long_sword.refusal));
+    check(encode_campaign(*party, nullptr, {}) == before, "Asking why changes nothing");
+    try
+    {
+        party->equip(id, long_sword.item);
+        check(false, "The party refuses the second weapon");
+    }
+    catch (const std::runtime_error &refusal)
+    {
+        check(std::string(refusal.what()) == english(long_sword.refusal),
+              "The sheet's reason is the one equip() throws");
+    }
+    // Putting the armor away worsens the Armor Class; the sword put away
+    // frees the hand for the long sword, whose THAC0 the sheet then shows.
+    party->unequip(id, row("Leather armor").item);
+    check(value_of(member_sheet(*party, party->member(id)).glance, "Armor Class") == "6" &&
+              !row("Leather armor").readied,
+          "Without the leather armor the Armor Class is 6");
+    party->unequip(id, row("Short sword").item);
+    check(english(row("Long sword").refusal).empty(), "With the hand free the long sword may be readied");
+    party->equip(id, row("Long sword").item);
+    check(value_of(member_sheet(*party, party->member(id)).glance, "THAC0") == "16" &&
+              row("Long sword").readied &&
+              english(row("Short sword").refusal) == "Already using another item there",
+          "The long sword readied gives THAC0 16 and refuses the short sword in turn");
+    // A draft or a pool character has its items listed and nothing to change.
+    const auto alone = character_sheet(party->rule_module(), party->member(id).character);
+    check(!alone.inventory.changeable && alone.inventory.lines.size() == 4 &&
+              std::ranges::none_of(alone.inventory.lines,
+                                   [](const InventoryLine &line)
+                                   {
+                                       return line.readied || !line.refusal.source.empty();
+                                   }),
+          "A character in no party lists its items read-only");
+}
+
 // The five saving throws of a single-class fighter, whose wand and
 // petrification numbers differ, each by its meaning and not its stored
 // place; Wisdom alone changes none.
@@ -1044,6 +1113,7 @@ int main()
         }
         the_illustrated_character();
         reading_a_sheet_changes_nothing();
+        the_inventory_and_its_refusals();
         saving_throws_by_meaning();
         a_real_saving_throw_modifier();
         advancement_states();

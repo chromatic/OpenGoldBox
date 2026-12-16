@@ -787,6 +787,17 @@ CharacterSheet member_sheet(const CampaignParty &party, const PartyMember &membe
         }
     }
     auto result = sections(subject);
+    result.inventory.changeable = true;
+    for (const auto &item : inventory.items())
+    {
+        const bool readied =
+            std::ranges::find(member.equipped, item.id) != member.equipped.end();
+        const auto refusal = party.equipment_refusal(
+            member.id, item.id,
+            readied ? rules::EquipmentOperation::unequip : rules::EquipmentOperation::equip);
+        result.inventory.lines.push_back({item.id, translated(item.name), item.quantity, readied,
+                                          refusal ? translated(*refusal) : Message{}});
+    }
     result.hit_points = {member.vitals.hit_points, party.hit_point_maximum(member.id),
                          member.vitals.dead};
     if (member.vitals.dead)
@@ -842,6 +853,11 @@ CharacterSheet character_sheet(const rules::RulesModule &rules, const Character 
         }
     }
     auto result = sections(subject);
+    for (const auto &item : character.inventory().items())
+    {
+        result.inventory.lines.push_back(
+            {item.id, translated(item.name), item.quantity, false, {}});
+    }
     result.hit_points = {sheet.hit_points, sheet.hit_points, false};
     // Its record keeps gold and, where a Krynn game keeps its steel, platinum.
     Purse own{};

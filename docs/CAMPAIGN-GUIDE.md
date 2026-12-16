@@ -25,16 +25,22 @@ Pool of Radiance with SRD rules. [Original rules](#docs-original-rules) use the
 selected game’s character tables, wealth, equipment and encumbrance.
 
 The party's **leader** speaks for it in a parley and is the first buyer in a
-shop. The first member leads until **Make leader** on another member's sheet
-(click its row while exploring) or under the party roster is pressed; the
-leader's name shows with a gold star in both lists. See
+shop. The first member leads until **Make leader** is pressed for another:
+under the exploration party list or under the party roster, for the selected
+member, or on an SRD or Buck Rogers member's sheet (double-click its row while
+exploring). The leader's name shows with a gold star in both lists. See
 [LEADER-1](SRD-CONTENT-REFERENCE.md#docs-srd-decisions-leader-1-2026-10-08-a-party-leader-speaks-for-the-party).
 The original leader delivery used save format 24; format 25 added Quick and Quick magic.
 These are historical codec revisions; see [current save versions](CAMPAIGN-GUIDE.md#docs-saves-save-versions-and-migration).
 The Quick behavior is recorded in
 ([QUICK-1](SRD-CONTENT-REFERENCE.md#docs-srd-decisions-quick-1-2026-10-09-quick-combat-as-the-original-game-had-it)).
 
-A member's sheet opened from the exploration party list starts with the
+Under the Original rules a D&D member's sheet opened from the exploration
+party list fills the view, with **Close** alone under it: a click, Enter or
+Space on an item of its **Inventory** readies the item or puts it away, an
+item the rules refuse says why on its row, and the portrait itself opens the
+portraits. An SRD or Buck Rogers member's sheet stays a dialog with **Make
+leader** and **Change portrait…**. That sheet starts with the
 member's portrait, 300 × 300 pixels, at the top right. The name, hit points and
 attributes sit to its left, and the rest of the sheet runs full width below
 it. The portrait is part of the text, so it scrolls away with it. The size and
@@ -107,7 +113,8 @@ travel, automatic combat, original tactical geometry and persistent rewards.
    Down turns 180 degrees in place; Up steps forward and Left/Right turn 90 degrees.
 6. In town, **Inventory** offers **Equip** and **Unequip** for the selected item,
    with the training penalty visible when selecting and equipping it. The party
-   screen also offers **Equip selected**. Equipping a second one-handed weapon asks
+   screen also offers **Equip selected**; for a D&D member under the Original
+   rules the items are on the member's sheet there, to click. Equipping a second one-handed weapon asks
    which hand holds it ([Light attacks](FEATS-GUIDE.md#light-attacks)); otherwise equipping a weapon replaces the previous weapon atomically. Unequip existing
    armor before equipping its replacement. Invalid combinations leave equipment
    unchanged. Ready/Action previews immediately reflect the equipped weapon and

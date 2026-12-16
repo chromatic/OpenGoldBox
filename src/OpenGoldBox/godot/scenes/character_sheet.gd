@@ -2,7 +2,12 @@ extends MarginContainer
 
 # A character's sheet under the original rules (issue 862): identity and the
 # numbers at a glance with advancement, the ability scores with saving
-# throws, combat over the full width, then thief skills with spells. The
+# throws, combat over the full width, the inventory, then thief skills with
+# spells. While the sections pair up, the inventory is a strip pinned under
+# the scrolling sheet, with a scroll of its own; stacked, it follows combat.
+# A party member's items are rows to click, which ask the host to ready or
+# put away (item_activated); its portrait asks for another (portrait_activated)
+# where the host offers that. The
 # native view builds every label and value (character_sheet_data.cpp); this
 # lays them out for the width and text size it has: sections side by side
 # while a pair fits, stacked otherwise, and each table in the widest form
@@ -23,6 +28,17 @@ const GROW := 1
 # Sections pair up while the sheet is at least this many body-text sizes wide.
 const TWO_COLUMN_EMS := 76.0
 const NO_VALUE := "—"
+# The sections end this far from the sheet's right edge, as in the issue's
+# mock-ups: the scroll bar stands in it, clear of the sections.
+const BAR_ROOM := 24.0
+# The pinned inventory shows this many items before it scrolls.
+const STRIP_ROWS := 4
+
+# A party member's item was clicked: the host readies it or puts it away,
+# then shows the sheet again with refresh().
+signal item_activated(item: int)
+# The portrait was clicked, where the host offers another (data.portrait_action).
+signal portrait_activated
 
 # Set by a host whose page already scrolls: the sheet then takes its whole
 # height and leaves the scrolling to the page.
@@ -47,6 +63,7 @@ func _ready() -> void:
     get_tree().root.size_changed.connect(_queue_rebuild, CONNECT_DEFERRED)
     get_node("/root/DisplayLayout").text_size_changed.connect(func(_percent): _queue_rebuild())
     %Scroll.get_v_scroll_bar().visibility_changed.connect(_reserve_bar)
+    %Strip.draw.connect(func(): %Strip.draw_rect(Rect2(Vector2.ZERO, %Strip.size), _palette("panel")))
     _reserve_bar()
     _take_focus()
 
@@ -73,20 +90,36 @@ func _take_focus() -> void:
 # bar's coming and going never changes the layout.
 func _reserve_bar() -> void:
     var bar: VScrollBar = %Scroll.get_v_scroll_bar()
-    var room := 0.0 if host_scrolls or bar.visible else bar.get_combined_minimum_size().x
+    var room := 0.0 if host_scrolls else _bar_room() - (bar.get_combined_minimum_size().x if bar.visible else 0.0)
     %Page.add_theme_constant_override("margin_right", int(room))
+    # The pinned inventory ends where the sections do.
+    %StripFrame.add_theme_constant_override("margin_right", int(_bar_room()))
 
 
 func _bar_room() -> float:
-    return 0.0 if host_scrolls else %Scroll.get_v_scroll_bar().get_combined_minimum_size().x
+    return 0.0 if host_scrolls else maxf(_px(BAR_ROOM), %Scroll.get_v_scroll_bar().get_combined_minimum_size().x)
 
 
 func present(data: Dictionary) -> void:
     _data = data
     _built_for = Vector3.ZERO
     _rebuild()
+    %StripScroll.scroll_vertical = 0
     if not host_scrolls:
         %Scroll.scroll_vertical = 0
+
+
+# The same character after a change to it, such as an item readied: the
+# sheet shows the new numbers and stays where it was, the keyboard on the
+# same item.
+func refresh(data: Dictionary) -> void:
+    var places := [%Scroll.scroll_vertical, %StripScroll.scroll_vertical]
+    _data = data
+    _built_for = Vector3.ZERO
+    _rebuild()
+    await get_tree().process_frame
+    %Scroll.scroll_vertical = places[0]
+    %StripScroll.scroll_vertical = places[1]
 
 
 func _queue_rebuild() -> void:
@@ -141,25 +174,72 @@ func _rebuild() -> void:
     _available = size.x - _bar_room() if size.x > 0 else 0.0
     _built_for = Vector3(size.x, _font_size, 1.0 if host_scrolls else 0.0)
     %Body.add_theme_constant_override("separation", _px(16))
+    %Layout.add_theme_constant_override("separation", _px(16))
     add_theme_constant_override("margin_bottom", 0 if host_scrolls else _px(12))
     queue_redraw()
+    _reserve_bar()
+    var focused: Variant = _focused_part()
     var wide := _available / _font_size >= TWO_COLUMN_EMS
     _build(wide)
     if wide and not _fits():
         _build(false)
+    _focus_part(focused)
+
+
+# The part of the sheet that has the keyboard: an item's id, "portrait", or
+# null. A rebuild makes every control again, so it gives the keyboard back.
+func _focused_part() -> Variant:
+    var focused := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+    if focused == null or not is_ancestor_of(focused):
+        return null
+    return focused.get_meta("item") if focused.has_meta("item") else \
+        "portrait" if focused.name == "Portrait" else null
+
+
+# It waits for the new controls to be placed: a scroll area brings the
+# control with the keyboard into view, and must know where it is.
+func _focus_part(part: Variant) -> void:
+    if part == null:
+        return
+    await get_tree().process_frame
+    var control: Control = find_child("Portrait", true, false) if part is String else item_row(part)
+    if control != null and control.focus_mode != FOCUS_NONE:
+        control.grab_focus()
+
+
+# The control a party member's item is readied with; null for an item the
+# sheet only lists.
+func item_row(item: int) -> BaseButton:
+    for row in item_rows():
+        if row.get_meta("item") == item:
+            return row
+    return null
+
+
+func item_rows() -> Array:
+    var holder: Control = %StripItems if %StripFrame.visible else %Body
+    return holder.find_children("*", "BaseButton", true, false).filter(
+        func(row): return row.has_meta("item"))
+
+
+# Whether the inventory is the strip pinned under the sheet.
+func inventory_pinned() -> bool:
+    return %StripFrame.visible
 
 
 # A line parts the sheet from the host's actions under it.
 func _draw() -> void:
     if not host_scrolls and not _data.is_empty():
         var thickness := maxi(1, _px(1))
-        draw_rect(Rect2(0, size.y - thickness, size.x, thickness), _palette("line"))
+        draw_rect(Rect2(0, size.y - thickness, size.x - _bar_room(), thickness), _palette("line"))
 
 
 func _clear() -> void:
-    for child in %Body.get_children():
-        %Body.remove_child(child)
-        child.free()
+    for holder in [%Body, %StripHead, %StripItems]:
+        for child in holder.get_children():
+            holder.remove_child(child)
+            child.free()
+    %StripFrame.visible = false
 
 
 func _build(wide: bool) -> void:
@@ -170,6 +250,14 @@ func _build(wide: bool) -> void:
     _saving_throws(saves)
     _abilities(abilities)
     _combat()
+    if _has_inventory():
+        # Pinned while the sections pair up, unless the host's page scrolls
+        # the whole sheet.
+        if wide and not host_scrolls:
+            _inventory_strip()
+        else:
+            var inventory := _section("Inventory")
+            _inventory(inventory, inventory)
     # The sections after combat, in pairs while the sheet is wide; one left
     # over takes the whole width. Each pair's fixed table is filled first,
     # so the thief skills, which adapt, are measured against the room that
@@ -509,15 +597,40 @@ func _art(top: Control) -> void:
     for entry in [["CombatIcon", _data.combat_icon, 0.52], ["Portrait", _data.portrait, 1.0]]:
         if entry[1] == null:
             continue
-        var art := TextureRect.new()
+        var action: String = _data.get("portrait_action", "") if entry[0] == "Portrait" else ""
+        var art: Control = _art_button(entry[1], action) if not action.is_empty() else _picture(entry[1])
         art.name = entry[0]
-        art.texture = entry[1]
-        art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-        art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
         art.custom_minimum_size = Vector2(side, side) * entry[2]
         art.size_flags_vertical = SIZE_SHRINK_BEGIN if entry[2] == 1.0 else SIZE_SHRINK_CENTER
-        art.mouse_filter = MOUSE_FILTER_IGNORE
         top.add_child(art)
+
+
+func _picture(texture: Texture2D) -> TextureRect:
+    var art := TextureRect.new()
+    art.texture = texture
+    art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+    art.mouse_filter = MOUSE_FILTER_IGNORE
+    return art
+
+
+# A picture that is a command: a click, Enter or Space asks the host for
+# `action`, which its tooltip names; the keyboard on it shows as on a button.
+func _art_button(texture: Texture2D, action: String) -> TextureButton:
+    var art := TextureButton.new()
+    art.texture_normal = texture
+    art.ignore_texture_size = true
+    art.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+    art.tooltip_text = action
+    art.mouse_default_cursor_shape = CURSOR_POINTING_HAND
+    art.focus_mode = FOCUS_ALL
+    art.pressed.connect(func(): portrait_activated.emit())
+    art.draw.connect(func():
+        if art.has_focus():
+            art.draw_style_box(get_theme_stylebox("focus", "Button"), Rect2(Vector2.ZERO, art.size)))
+    art.focus_entered.connect(art.queue_redraw)
+    art.focus_exited.connect(art.queue_redraw)
+    return art
 
 
 func _glance() -> Array:
@@ -868,6 +981,93 @@ func _weapon_blocks(content: BoxContainer, per_line: int) -> Control:
     return blocks
 
 
+# --- Inventory -----------------------------------------------------------------
+
+func _has_inventory() -> bool:
+    return _data.inventory.changeable or not _data.inventory.lines.is_empty()
+
+
+# The inventory pinned under the sheet: its title and hint, then the items
+# in a scroll of their own, STRIP_ROWS of them in view.
+func _inventory_strip() -> void:
+    %StripFrame.visible = true
+    for side in ["left", "right"]:
+        %Strip.add_theme_constant_override("margin_" + side, _px(26))
+    for side in ["top", "bottom"]:
+        %Strip.add_theme_constant_override("margin_" + side, _px(18))
+    %StripRows.add_theme_constant_override("separation", _px(8))
+    %StripHead.add_theme_constant_override("separation", _px(8))
+    %StripItems.add_theme_constant_override("separation", _px(4))
+    # The items stand clear of their scroll bar.
+    %StripPage.add_theme_constant_override("margin_right", _px(8))
+    _inventory(%StripHead, %StripItems)
+    var gap := _px(4)
+    %StripScroll.custom_minimum_size.y = STRIP_ROWS * (_item_height() + gap) - gap
+
+
+# The title and, for a party member, how to ready an item go in `head`; the
+# items, one to a row, in `items`.
+func _inventory(head: Control, items: Control) -> void:
+    var inventory: Dictionary = _data.inventory
+    _say(_add(head, _label(inventory.title, TITLE)), inventory.title)
+    if inventory.changeable:
+        _say(_add(head, _wrapping(_label(inventory.hint, MUTED), 4.0)), inventory.hint)
+    if items == head:
+        items = _add(head, _box(true, 4))
+    if inventory.lines.is_empty():
+        items.add_child(_label(NO_VALUE, MUTED))
+    for line in inventory.lines:
+        items.add_child(_item(line, inventory.changeable))
+
+
+# A row's height with a one-line name, as the strip counts its rows.
+func _item_height() -> float:
+    return get_theme_default_font().get_height(_font_size) + 2 * _px(5)
+
+
+# An item: its name, why it cannot change when the party refuses, and at the
+# right whether it is readied, in the gold the weapons table gives Readied.
+# A party member's item is a button over the whole row.
+func _item(line: Dictionary, changeable: bool) -> Control:
+    var row := MarginContainer.new()
+    for side in ["left", "right", "top", "bottom"]:
+        row.add_theme_constant_override("margin_" + side, 0)
+    _say(row, _joined([line.name, line.status, line.reason, line.get("notice", "")]))
+    var refused: bool = not line.reason.is_empty()
+    if changeable:
+        var button := Button.new()
+        button.set_meta("item", line.id)
+        button.disabled = refused
+        button.tooltip_text = _data.inventory.hint
+        # After the press is over: the host's answer makes the rows again.
+        button.pressed.connect(func(): item_activated.emit(line.id), CONNECT_DEFERRED)
+        row.add_child(button)
+    var inside := MarginContainer.new()
+    inside.mouse_filter = MOUSE_FILTER_IGNORE
+    # The button's own padding, which keeps its size on screen as text does.
+    for side in ["left", "right"]:
+        inside.add_theme_constant_override("margin_" + side, _px(10) if changeable else 0)
+    for side in ["top", "bottom"]:
+        inside.add_theme_constant_override("margin_" + side, _px(5))
+    row.add_child(inside)
+    var lines := _add(inside, _box(true, 2))
+    lines.mouse_filter = MOUSE_FILTER_IGNORE
+    var named := _add(lines, _box(false, 16))
+    named.mouse_filter = MOUSE_FILTER_IGNORE
+    var item_name := _wrapping(_label(line.name), 4.0)
+    if changeable:
+        item_name.add_theme_color_override("font_color",
+            get_theme_color("font_disabled_color" if refused else "font_color", "Button"))
+    named.add_child(item_name)
+    var status := _label(line.status, BODY, RIGHT)
+    named.add_child(_colour(status, "gold") if line.readied else status)
+    # Why the party refuses the change, or what came of the last one.
+    for note in [line.reason, line.get("notice", "")]:
+        if not note.is_empty():
+            lines.add_child(_wrapping(_label(note, MUTED), 4.0))
+    return row
+
+
 # --- Thief skills, spells and the campaign's details ------------------------
 
 func _thief_skills(content: BoxContainer) -> void:
@@ -941,6 +1141,10 @@ func _input(event: InputEvent) -> void:
         return
     if focused != null and focused != %Scroll and not focused is BaseButton:
         return
+    # An item or the portrait with the keyboard keeps the arrow keys, which
+    # move among the items.
+    if focused != null and focused != %Scroll and is_ancestor_of(focused):
+        return
     if scroll_by_key(key.keycode):
         get_viewport().set_input_as_handled()
 
@@ -971,6 +1175,8 @@ func scroll_by_key(keycode: Key) -> bool:
 func sheet_text() -> String:
     var lines: PackedStringArray = []
     _collect(%Body, lines)
+    if %StripFrame.visible:
+        _collect(%Strip, lines)
     return "\n".join(lines)
 
 
