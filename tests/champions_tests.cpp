@@ -20,11 +20,13 @@
 #include "original_creation_support.h"
 #include "support/synthetic_dax.h"
 #include "installed_games.h"
+#include "line_walk.h"
 #include "test_support.h"
 #include "tour_access.h"
 
 #include <algorithm>
 #include <cstdlib>
+#include <deque>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -3189,6 +3191,67 @@ void an_aurak_must_finish_its_real_transformations()
                   }),
           "A dying Bozak explodes and wounds its adjacent opponent");
 }
+
+// Champions' wilderness trees on its own terrain table (START.EXE's GDConsts),
+// with set dice: a d6 for the blocking top square, terrains 32 to 37, and a d4
+// for the walkable trunk below it, 38 to 41 (combatst.pas PlaceTrees, #895).
+// Its fights grow from terrain class 4 (BuildWildernessArena's terrain 15):
+// the river's d100 finds no chance, and a d100 of 8 or less starts a tree.
+void champions_trees_block_only_their_tops()
+{
+    using namespace opengold;
+    const auto folder = test::installed_game_folder(game);
+    if (folder.empty())
+    {
+        std::cout << "Champions' files are not here; its trees are not grown.\n";
+        return;
+    }
+    const auto wilderness = por::champions_wilderness(
+        por::unpack_sound_executable(read(format::find_start_executable(folder).value())));
+    check(wilderness && wilderness->combat_tiles.size() == 66 &&
+              wilderness->terrain_classes.at(15) == 4,
+          "Champions' START.EXE holds 65 terrains, and its fights' class is 4");
+    const auto grow = [&](int top, int trunk)
+    {
+        std::deque<int> set{100, 1, 100, top, trunk};
+        return por::champions_wilderness_battlefield(wilderness->combat_tiles,
+                                                     wilderness->terrain_classes.at(15),
+                                                     [&](int count, int sides)
+                                                     {
+                                                         if (set.empty())
+                                                         {
+                                                             return sides == 100 ? 100 : count;
+                                                         }
+                                                         const int value = set.front();
+                                                         set.pop_front();
+                                                         return value;
+                                                     });
+    };
+    for (const auto [top, trunk] : {std::pair{1, 1}, std::pair{6, 4}})
+    {
+        const auto field = grow(top, trunk);
+        const auto &board = field.geometry;
+        const auto &top_terrain = wilderness->combat_tiles.at(static_cast<std::size_t>(31 + top));
+        const auto &trunk_terrain =
+            wilderness->combat_tiles.at(static_cast<std::size_t>(37 + trunk));
+        check(field.tiles.at(0) == top_terrain.frame &&
+                  field.tiles.at(static_cast<std::size_t>(board.width)) == trunk_terrain.frame,
+              "The tree's squares are terrains " + std::to_string(31 + top) + " and " +
+                  std::to_string(37 + trunk));
+        check(board.at({0, 0}) == rules::Terrain::obstacle && board.move_cost.at(0) == 255 &&
+                  board.blocking.at(0) == 2,
+              "The tree's top square stops a step and sight");
+        const auto trunk_at = static_cast<std::size_t>(board.width);
+        check(board.at({0, 1}) == rules::Terrain::open && board.move_cost.at(trunk_at) == 1 &&
+                  board.blocking.at(trunk_at) == 0 && board.clearance.at(trunk_at) == 1,
+              "Its trunk below is walkable ground that hides nothing");
+        check(original::detail::clear_line(board, {0, 3}, {0, 1}) &&
+                  original::detail::clear_line(board, {0, 1}, {5, 1}),
+              "Sight reaches the trunk and passes along its row");
+        check(!original::detail::clear_line(board, {0, 3}, {0, 0}),
+              "Sight stops at the tree's top");
+    }
+}
 } // namespace
 
 int main()
@@ -3242,6 +3305,7 @@ int main()
         an_aurak_must_finish_its_real_transformations();
         actual_champions_records_decode();
         the_gold_dragons_camp_waits_for_the_players_departure();
+        champions_trees_block_only_their_tops();
         std::cout << "Champions checks passed.\n";
         return 0;
     }

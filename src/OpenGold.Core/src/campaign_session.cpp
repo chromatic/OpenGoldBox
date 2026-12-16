@@ -257,6 +257,30 @@ void add_gateway_wilderness(const std::filesystem::path &folder,
     add_wilderness_art(folder, root);
 }
 
+// Treasures' fights on its overland: its GAME.EXE's terrains, drawn with the
+// 39 frames of WILDCOM record 0 in that picture's colors (its
+// LoadCombatTileSet).
+void add_treasures_wilderness(const por::detail::AreaFiles &files,
+                              std::span<const std::uint8_t> game_image, por::PhlanResources &root)
+{
+    root.treasures_wilderness = por::treasures_wilderness(game_image);
+    if (!root.treasures_wilderness)
+    {
+        throw EclError("Treasures' GAME.EXE has no wilderness battlefield tables");
+    }
+    constexpr unsigned tile_set = 0, tile_count = 39;
+    const auto picture = decode_vga_picture(files.record("WILDCOM.DAX", tile_set));
+    if (!picture || picture->frames.size() < tile_count)
+    {
+        throw EclError("Treasures' WILDCOM.DAX has no wilderness battlefield tiles");
+    }
+    const auto colors = vga_color_table(picture->palette);
+    for (unsigned frame = 0; frame < tile_count; ++frame)
+    {
+        root.wilderness_art.push_back(vga_rgba(picture->frames[frame], colors));
+    }
+}
+
 // Pools of Darkness's eleven stores, as its program lists them (its EclShop):
 // each store's first and last slot, eleven of each, then the slots' item
 // definitions. They are found in the player's GAME.EXE by their shape, the
@@ -979,9 +1003,15 @@ por::RolfTourSession load_later_campaign(const std::filesystem::path &folder, Go
         add_gateway_wilderness(folder, program_image, *root);
         mend_gateway_items(files, *root);
     }
+    if (treasures)
+    {
+        add_treasures_wilderness(files, program_image, *root);
+    }
     if (game == GoldBoxGame::champions_of_krynn || game == GoldBoxGame::death_knights_of_krynn)
     {
-        root->gateway_wilderness = por::champions_wilderness(program_image);
+        root->gateway_wilderness = game == GoldBoxGame::death_knights_of_krynn
+                                       ? por::death_knights_wilderness(program_image)
+                                       : por::champions_wilderness(program_image);
         if (!root->gateway_wilderness)
         {
             throw EclError(std::string(game_title(game)) + " START.EXE has no wilderness tables");
