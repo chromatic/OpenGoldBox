@@ -265,7 +265,7 @@ void overland_fields_grow_from_treasures_terrains()
     // The field with each die of `sides` faces rolling `faces(sides)`.
     const auto grow = [&](bool river, const std::function<int(int)> &faces)
     {
-        return opengold::por::treasures_wilderness_battlefield(
+        return opengold::por::wide_river_wilderness_battlefield(
             terrains, wilderness.terrain_classes.at(arena_terrain), river,
             [&faces](int count, int sides)
             {
