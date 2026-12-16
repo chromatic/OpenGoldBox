@@ -111,6 +111,31 @@ std::map<unsigned, por::Equipment> load_item_definitions(const std::filesystem::
     return files.item_definitions(definitions, files.archive(definitions).records.at(0).id);
 }
 
+std::optional<por::Equipment>
+starting_equipment_item(const original::StartingItem &wanted,
+                        const std::map<unsigned, por::Equipment> &definitions, GoldBoxGame game)
+{
+    const auto found = definitions.find(wanted.definition);
+    if (found == definitions.end())
+    {
+        return std::nullopt;
+    }
+    auto item = found->second;
+    // The character knows its equipment: no name word stays hidden.
+    constexpr std::uint8_t hidden_words = 0x07;
+    item.stored.hidden_name_words &= static_cast<std::uint8_t>(~hidden_words);
+    if (wanted.count)
+    {
+        item.stored.stack_size = static_cast<std::uint8_t>(*wanted.count);
+    }
+    if (game == GoldBoxGame::dark_queen_of_krynn)
+    {
+        item.stored.raw[53] = item.stored.hidden_name_words;
+        item.stored.raw[57] = item.stored.stack_size;
+    }
+    return item;
+}
+
 void outfit_original_character(CampaignParty &party, MemberId id,
                                const std::map<unsigned, por::Equipment> &definitions)
 {
@@ -122,25 +147,13 @@ void outfit_original_character(CampaignParty &party, MemberId id,
     const auto starting = original::starting_items(sheet);
     for (const auto &wanted : starting)
     {
-        const auto found = definitions.find(wanted.definition);
-        if (found == definitions.end())
+        const auto item =
+            starting_equipment_item(wanted, definitions, original::game_of(sheet.identity));
+        if (!item)
         {
             continue;
         }
-        auto item = found->second;
-        // The character knows its equipment: no name word stays hidden.
-        constexpr std::uint8_t hidden_words = 0x07;
-        item.stored.hidden_name_words &= static_cast<std::uint8_t>(~hidden_words);
-        if (wanted.count)
-        {
-            item.stored.stack_size = static_cast<std::uint8_t>(*wanted.count);
-        }
-        if (original::game_of(sheet.identity) == GoldBoxGame::dark_queen_of_krynn)
-        {
-            item.stored.raw[53] = item.stored.hidden_name_words;
-            item.stored.raw[57] = item.stored.stack_size;
-        }
-        party.take_item(id, item);
+        party.take_item(id, *item);
         if (!wanted.readied)
         {
             continue;
