@@ -59,8 +59,8 @@ bool trains_one_class_a_visit(GoldBoxGame game) noexcept
 bool armor_bars_human_magic(GoldBoxGame game) noexcept
 {
     // Every game from Curse to Death Knights on the Gold Box engine (their
-    // magic.pas, ClassCanCastSpell, and viewchar.pas, UseItem); Pool of
-    // Radiance, Dark Queen and Unlimited Adventures have neither rule.
+    // magic.pas, ClassCanCastSpell); Pool of Radiance, Dark Queen and
+    // Unlimited Adventures have no such rule.
     switch (game)
     {
     case GoldBoxGame::curse_of_the_azure_bonds:
@@ -465,4 +465,101 @@ std::vector<StartingSpells> starting_spells(const rules::CharacterRules &rules,
     }
     return groups;
 }
+
+bool readies(const ItemKind &kind, const ClassLevels &levels, Race race, GoldBoxGame game,
+             int robe_order, int scroll_order)
+{
+    // A Krynn magic-user's scroll bears its order's mark (viewchar.pas,
+    // ToggleReadyItem).
+    constexpr std::uint8_t white_robes_mark = 0x20, red_robes_mark = 0x10;
+    CarriedItem item;
+    item.item.type = kind.type;
+    item.item.hidden_name_words = scroll_order == 1   ? white_robes_mark
+                                  : scroll_order == 2 ? red_robes_mark
+                                                      : std::uint8_t{0};
+    item.type = kind.base;
+    const ItemUser user{usability_of(levels, game), record_race(race, game),
+                        static_cast<unsigned>(robe_order),
+                        levels[static_cast<std::size_t>(ClassSlot::thief)]};
+    return !class_refusal(item, user, game);
+}
+
+std::optional<SpellClass> scroll_spells(const ItemKind &kind, GoldBoxGame game)
+{
+    const auto bits = kind.base.class_restrictions;
+    const bool magic_user = (bits & usability_of(levels_of(ClassSlot::magic_user, 1), game)) != 0;
+    const bool cleric = (bits & usability_of(levels_of(ClassSlot::cleric, 1), game)) != 0;
+    if (magic_user == cleric)
+    {
+        return std::nullopt;
+    }
+    return magic_user ? SpellClass::magic_user : SpellClass::cleric;
+}
+
+namespace
+{
+// A reader of these classes, all at `level`, with `score` for its
+// Intelligence and Wisdom.
+por::CharacterRecord scroll_reader(std::span<const ClassSlot> classes, int level, Race race,
+                                   GoldBoxGame game, int score)
+{
+    ClassLevels levels{};
+    for (const auto slot : classes)
+    {
+        levels[static_cast<std::size_t>(slot)] = level;
+    }
+    por::CharacterRecord reader;
+    reader.game = game;
+    reader.levels = record_levels(levels);
+    reader.race = static_cast<std::uint8_t>(record_race(race, game));
+    reader.current_abilities.intelligence = static_cast<std::uint8_t>(score);
+    reader.current_abilities.wisdom = static_cast<std::uint8_t>(score);
+    return reader;
+}
+} // namespace
+
+bool reads_unidentified_scroll(unsigned place, const por::CharacterRecord &reader) noexcept
+{
+    constexpr unsigned cleric_scroll_place = 12;
+    return place == cleric_scroll_place && scroll_cleric(reader);
+}
+
+bool reads_unidentified_scroll(const ItemKind &kind, std::span<const ClassSlot> classes, Race race,
+                               GoldBoxGame game)
+{
+    constexpr int best_score = 18;
+    return reads_unidentified_scroll(kind.base.worn_location,
+                                     scroll_reader(classes, 1, race, game, best_score));
+}
+
+std::optional<ScrollReading> scroll_reading(SpellClass spells, std::span<const ClassSlot> classes,
+                                            Race race, GoldBoxGame game)
+{
+    // Only the spell's class matters to scroll_entry_usable.
+    Spell known;
+    known.caster_class = spells;
+    known.level = 1;
+    const auto reader_at = [&](int level, int score)
+    {
+        return scroll_reader(classes, level, race, game, score);
+    };
+    constexpr int highest_level = 40, best_score = 18, least_score = 3;
+    for (int level = 1; level <= highest_level; ++level)
+    {
+        const auto reader = reader_at(level, best_score);
+        const auto chance = scroll_read_chance(reader);
+        if (chance == 0 || !scroll_entry_usable(reader, known))
+        {
+            continue;
+        }
+        int score = best_score;
+        while (score > least_score && scroll_entry_usable(reader_at(level, score - 1), known))
+        {
+            --score;
+        }
+        return ScrollReading{level, chance, score == least_score ? 0 : score};
+    }
+    return std::nullopt;
+}
 } // namespace opengold::original
+

@@ -646,6 +646,9 @@ func check_class_explanation() -> void:
 	await settle()
 	var thief: String = current_scene.get_node("Description").get_parsed_text()
 	require(thief.contains("The Strength spell raises its Strength by 1d6, to 18 at most."), "A thief's Strength spell is a d6: " + thief.left(600))
+	for fact in ["The kinds of items it may ready, as the game's items name them:", "Leather armor", "Short sword"]:
+		require(thief.contains(fact), "The thief's class page names the kinds it readies: \"%s\"" % fact)
+	require(not thief.contains("Every kind the game has"), "A thief readies only some kinds")
 	await choose("Fighter/Thief")
 
 
