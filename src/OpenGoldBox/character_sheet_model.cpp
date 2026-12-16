@@ -792,7 +792,7 @@ CharacterSheet member_sheet(const CampaignParty &party, const PartyMember &membe
     {
         const bool readied =
             std::ranges::find(member.equipped, item.id) != member.equipped.end();
-        // A click swaps a carried item for the readied one in its place.
+        // A click swaps a carried item for the readied ones in its way.
         const auto refusal = party.equipment_refusal(
             member.id, item.id,
             readied ? rules::EquipmentOperation::unequip : rules::EquipmentOperation::equip,

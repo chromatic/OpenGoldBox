@@ -63,6 +63,50 @@ func resize(width: int, height: int, percent := 100) -> void:
 	require(root.get_node("DisplayLayout").set_text_size(percent), "The text size is set")
 	await settle(16)
 
+# The member's auto-equip strategy on the Inventory heading; null with none.
+func strategy() -> OptionButton:
+	var holder: Control = page().get_node("%StripHead") if page().inventory_pinned() else section("Inventory")
+	return holder.find_child("AutoEquip", true, false)
+
+# As on the in-game sheet (issue 884): while the Options turn auto-equip on,
+# the member's strategy is at the right of the Inventory heading, on the line
+# of its title and hint; the keyboard picks one, which is the member's own
+# and stays when another member is picked and back. Off, it is gone.
+func check_strategy() -> void:
+	var choice := strategy()
+	var heading := {}
+	for text: Label in page().get_node("%StripHead").find_children("*", "Label", true, false):
+		heading[text.text] = text
+	var title: Control = heading["Inventory"]
+	var hint: Control = heading["Click an item to ready or unready it"]
+	require(choice != null and choice.is_visible_in_tree() and choice.item_count == 2 and choice.selected == 0
+		and choice.get_item_text(1) == "Maximize damage"
+		and absf(choice.get_global_rect().get_center().y - title.get_global_rect().get_center().y) <= 2
+		and choice.global_position.x > hint.get_global_rect().end.x
+		and choice.get_global_rect().end.x <= page().get_node("%Strip").get_global_rect().end.x,
+		"The party screen's sheet has the strategy at the right of the Inventory heading, on Maximize defense")
+	choice.grab_focus(); await settle()
+	await tap(KEY_ENTER)
+	require(choice.get_popup().visible, "Enter opens the strategies")
+	for step in 3:
+		if choice.get_popup().get_focused_item() != 1: await tap(KEY_DOWN)
+	await tap(KEY_ENTER)
+	require(choice.selected == 1 and page().sheet_text().split("\n").has("Auto-equip Maximize damage"),
+		"The keyboard picks Maximize damage:\n" + page().sheet_text())
+	await pick(1)
+	require(strategy() != null and strategy().selected == 0, "Another member keeps its own strategy")
+	await pick(0)
+	require(strategy().selected == 1, "The member keeps the strategy chosen")
+	strategy().select(0); strategy().item_selected.emit(0); await settle()
+	var options: OptionButton = current_scene.get_node("GameMenu/Options/Gameplay/Scroll/Page/Choices/AutoEquip")
+	options.select(1); options.item_selected.emit(1); await settle()
+	await pick(0)
+	require(strategy() == null and page().sheet_text().contains("Click an item to ready or unready it"),
+		"With auto-equip off the heading keeps its hint and has no strategy")
+	options.select(0); options.item_selected.emit(0); await settle()
+	await pick(0)
+	require(strategy() != null and strategy().selected == 0, "On again, the strategy is back")
+
 func rows(list: ItemList) -> Array:
 	var texts := []
 	for index in list.item_count: texts.append(list.get_item_text(index))
@@ -182,6 +226,7 @@ func run_checks() -> void:
 		heading[text.text] = text
 	require(absf((heading["Click an item to ready or unready it"] as Control).get_global_rect().get_center().y
 		- (heading["Inventory"] as Control).get_global_rect().get_center().y) <= 2, "The hint is on the Inventory heading's line")
+	await check_strategy()
 
 	# The keyboard reaches the sheet with Tab and scrolls it; the page's
 	# buttons keep their arrow keys.
