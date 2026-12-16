@@ -135,6 +135,72 @@ struct BackstabRules
 [[nodiscard]] bool sweeps(ClassSlot slot, GoldBoxGame game) noexcept;
 // How many times a week a paladin of the level cures disease.
 [[nodiscard]] int paladin_cures_a_week(int paladin_level, GoldBoxGame game) noexcept;
+// Whether the class levels give a character Protection from Evil in every
+// fight, as an effect that never ends: a paladin's, in every game.
+[[nodiscard]] bool protected_from_evil(const ClassLevels &levels) noexcept;
+// How much better each saving throw of the class is than a fighter's at the
+// same level, when that is one number at every level from 1 to `highest`
+// and for every saving throw; nothing when it varies.
+[[nodiscard]] std::optional<int> saves_better_than_fighter(ClassSlot slot, int highest,
+                                                           GoldBoxGame game);
+
+// The least casting score at which a class of the level has spells a day of a
+// spell level: Wisdom for cleric and druid spells, Intelligence for
+// magic-user spells. Only the spell levels that need more than `least_wisdom`
+// or `least_intelligence` are listed, lowest spell level first.
+struct SpellLevelNeed
+{
+    int spell_level{}, score{};
+
+    friend bool operator==(const SpellLevelNeed &, const SpellLevelNeed &) = default;
+};
+
+struct SpellLevelNeeds
+{
+    std::vector<SpellLevelNeed> cleric, druid, magic_user;
+};
+
+[[nodiscard]] SpellLevelNeeds spell_level_needs(ClassSlot slot, int level, int least_wisdom,
+                                                int least_intelligence, GoldBoxGame game,
+                                                KrynnOrders orders = {});
+
+// What the phase of a Krynn magic-user's robe moon does: how many more
+// magic-user spells it memorizes, what it adds to its caster level and what
+// it adds to its saving throws.
+struct MoonPhaseEffects
+{
+    int extra_spells{}, caster_level{}, saving_throws{};
+
+    friend bool operator==(const MoonPhaseEffects &, const MoonPhaseEffects &) = default;
+};
+
+// A Krynn robe's moon (1 White, Solinari; 2 Red, Lunitari): how many days
+// each phase lasts, what each phase does (new, waxing, full, waning, in that
+// order), the magic-user level from which a phase's caster level counts in
+// full (below it, a phase that raises the caster level raises nothing), and
+// whether the extra spells go only to spell levels it has spells a day for.
+struct RobeMoon
+{
+    int days_a_phase{};
+    std::array<MoonPhaseEffects, 4> phases{};
+    int raised_caster_level_from{};
+    bool extra_spells_need_slots{};
+};
+
+[[nodiscard]] RobeMoon robe_moon(int robe, GoldBoxGame game);
+
+// What a Krynn deity (1 to 7) gives its cleric of the race: the spells it
+// grants, as their numbers, how many of them the cleric memorizes a day, and
+// how much better its THAC0 is.
+struct DeityGifts
+{
+    std::vector<int> spells;
+    int a_day{}, thac0_better{};
+
+    friend bool operator==(const DeityGifts &, const DeityGifts &) = default;
+};
+
+[[nodiscard]] DeityGifts deity_gifts(int deity, Race race);
 
 struct Range
 {
@@ -146,16 +212,44 @@ struct Range
 // What creation gives a new character of the draft's race and class, over
 // every alignment (and Krynn deity) the class may take and the lowest and the
 // highest rolls: the alignments by ID, each class's level, the experience, the
-// platinum and the lowest each score can be. Made by the rules' own creation,
-// so it holds whatever the game or an adventure's design sets.
+// platinum and the lowest each score can be, and the equipment the game
+// gives it (starting_items). Made by the rules' own creation, so it holds
+// whatever the game or an adventure's design sets.
 struct NewCharacterFacts
 {
     std::vector<std::string> alignments;
     std::array<Range, class_slot_count> levels{};
     Range experience, platinum;
     rules::AbilityArray<int> lowest_scores{};
+    std::vector<StartingItem> starting_items;
 };
 
 [[nodiscard]] NewCharacterFacts new_character_facts(const rules::CharacterRules &rules,
                                                     rules::CharacterDraft draft);
+
+// The spells a new character of the draft's race and class knows, by the
+// rules' own creation: one group for each set of alignments (and Krynn
+// deities) that start it with the same spells, with the robe and deity of
+// the group. Each spell is known from the least Intelligence (a magic-user
+// spell) or Wisdom (a cleric or druid spell) given; the least the class may
+// have when that is all it needs. `chosen` is how many spells of each spell
+// level (from the first) it chooses at creation besides, at its best scores.
+// A deity's gifts are not among them (deity_gifts).
+struct StartingSpell
+{
+    int number{}, least_score{};
+
+    friend bool operator==(const StartingSpell &, const StartingSpell &) = default;
+};
+
+struct StartingSpells
+{
+    std::vector<std::string> alignments;
+    KrynnOrders orders;
+    std::vector<StartingSpell> spells;
+    std::vector<int> chosen;
+};
+
+[[nodiscard]] std::vector<StartingSpells> starting_spells(const rules::CharacterRules &rules,
+                                                          rules::CharacterDraft draft);
 } // namespace opengold::original

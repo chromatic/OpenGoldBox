@@ -84,16 +84,23 @@ void outfit_for_game(opengold::CampaignParty &party, opengold::MemberId id, cons
         opengold::outfit_buck_rogers_character(party, id, buck_rogers_stock(files));
         return;
     }
-    // These games supply equipment during native character creation.
-    if ((files.game == opengold::GoldBoxGame::pools_of_darkness ||
-         files.game == opengold::GoldBoxGame::treasures_of_the_savage_frontier ||
-         files.game == opengold::GoldBoxGame::champions_of_krynn ||
-         files.game == opengold::GoldBoxGame::death_knights_of_krynn ||
-         files.game == opengold::GoldBoxGame::dark_queen_of_krynn) &&
-        game_rules_of(party).set == GameRules::Set::original)
+    const auto *definitions = original_starting_definitions(files);
+    if (definitions && game_rules_of(party).set == GameRules::Set::original)
     {
-        opengold::outfit_original_character(party, id, item_definitions(files));
+        opengold::outfit_original_character(party, id, *definitions);
     }
+}
+
+const std::map<unsigned, opengold::por::Equipment> *
+original_starting_definitions(const RulesFiles &files)
+{
+    // These games supply equipment during native character creation.
+    const bool equips = files.game == opengold::GoldBoxGame::pools_of_darkness ||
+                        files.game == opengold::GoldBoxGame::treasures_of_the_savage_frontier ||
+                        files.game == opengold::GoldBoxGame::champions_of_krynn ||
+                        files.game == opengold::GoldBoxGame::death_knights_of_krynn ||
+                        files.game == opengold::GoldBoxGame::dark_queen_of_krynn;
+    return equips ? &item_definitions(files) : nullptr;
 }
 
 const opengold::BuckRogersStock &buck_rogers_stock(const RulesFiles &files)
