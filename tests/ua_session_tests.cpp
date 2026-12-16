@@ -3736,6 +3736,55 @@ void a_won_game_keeps_its_npc(const std::filesystem::path &kit)
     (void)a_winning_save_round_trips(files, content, session, party);
 }
 
+// The kit's NPC event (kind 13) adds its NPC while the party has fewer than
+// eight members, whatever they are, and otherwise adds no one, and the event
+// ends (evcmds.c event_npc, saveload.c mon_add; #909): with both NPC
+// positions taken the NPC joins in the free PC position.
+void the_npc_event_joins_any_party_below_eight(const std::filesystem::path &kit)
+{
+    for (const bool eight : {false, true})
+    {
+        const ua::DesignFiles files(
+            kit, build_test_design(kit, temporary_design("opengold_ua_npc_cap.dsn")));
+        const auto content = ua::load_design_content(files);
+        auto session = ua::UaSession::start(files);
+        auto party = new_party(content);
+        session.campaign_party(party);
+        Player player{session, party, content};
+        player.play();
+        const auto model = party->state().slots[0];
+        for (const auto *source : {"check:first-npc", "check:second-npc"})
+        {
+            (void)party->recruit(source, party->member(model).character, 50);
+        }
+        if (!eight)
+        {
+            party->remove(party->state().slots[2]);
+        }
+        const auto before = party->state().slots;
+        const auto selected = party->selected();
+        session.place(7, 9, 1, MapDirection::east);
+        session.look();
+        player.play();
+        check(session.snapshot().phase != TourPhase::faulted, "The NPC event ends");
+        const auto joined = std::ranges::find_if(
+            party->state().roster,
+            [](const opengold::PartyMember &member)
+            {
+                return !member.npc_source.empty() && !member.npc_source.starts_with("check:");
+            });
+        if (eight)
+        {
+            check(party->state().slots == before && joined == party->state().roster.end() &&
+                      party->selected() == selected,
+                  "A party of eight takes no NPC and keeps its selected member");
+            continue;
+        }
+        check(joined != party->state().roster.end() && party->state().slots[2] == joined->id,
+              "The NPC joins in the free PC position");
+    }
+}
+
 // The steps from the party's square to (x, y) in its area, through open
 // steps, shortest first; empty when it stands there or none leads there.
 std::vector<MapDirection> route_to(const ua::UaSession &session, unsigned x, unsigned y)
@@ -4005,6 +4054,7 @@ int main(int argc, char **argv)
         the_view_plays_it_through_the_seam(*kit);
         a_game_saves_and_loads(*kit);
         a_won_game_keeps_its_npc(*kit);
+        the_npc_event_joins_any_party_below_eight(*kit);
         the_kits_items_work_when_readied(*kit);
         the_party_camps(*kit);
         a_cleric_fixes_the_party(*kit);

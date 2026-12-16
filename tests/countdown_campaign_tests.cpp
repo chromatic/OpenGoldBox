@@ -25,6 +25,7 @@
 #include "tour_access.h"
 #include "test_support.h"
 
+#include <algorithm>
 #include <array>
 #include <cstdlib>
 #include <filesystem>
@@ -880,6 +881,140 @@ void the_hospital_heals_for_its_fee(const std::filesystem::path &folder)
     const auto refused = visit_hospital(folder, 100);
     check(!refused.healed && refused.bank == 100,
           "The hospital refuses a patient no one can pay for: " + std::to_string(refused.bank));
+}
+
+// Runs the session on, reading each page, until its script stops.
+void run_to_rest(opengold::por::RolfTourSession &session, const std::string &what)
+{
+    for (unsigned screen = 0; screen < 200; ++screen)
+    {
+        session.advance(1);
+        const auto &snapshot = session.snapshot();
+        check(snapshot.phase != TourPhase::faulted, what + " runs: " + snapshot.diagnostic);
+        if (snapshot.phase == TourPhase::completed)
+        {
+            return;
+        }
+        if (snapshot.phase == TourPhase::awaiting_continue)
+        {
+            check(session.choose(snapshot.continue_ticket, 0), what + " goes on");
+        }
+    }
+    throw std::runtime_error(what + " does not stop");
+}
+
+// A double of the team's `model` joins as an NPC, as a script adds one.
+void add_npc_double(opengold::CampaignParty &party, opengold::MemberId model, std::string source)
+{
+    auto record = og::buck_rogers_record_of(party.game_record(model)).value();
+    record.creature.npc = 0x80 | 50;
+    const auto id =
+        party.recruit(std::move(source),
+                      opengold::Character(*party.character_rules(), og::buck_rogers_draft(record),
+                                          opengold::por::CharacterAppearance{}),
+                      50);
+    party.keep_game_record(id, og::encode_ground_record(record));
+}
+
+// The Baby Lowlander's ADD NPC (ECL5:81 8C25h), as the DOS game adds anyone
+// to a team of fewer than eight, whatever its members are (saveload.pas
+// AddCreatureToParty; #898): it joins in a free NPC position, or with both
+// taken in a free PC position, and the save keeps it there. A team of eight
+// takes no one, and the script goes on (its SAVE sets 4CB1h) with the team
+// and its selected member as they were.
+void the_baby_lowlander_joins_any_team_below_eight(const std::filesystem::path &folder)
+{
+    enum class Team
+    {
+        one_npc,
+        two_npcs_and_five_pcs,
+        eight
+    };
+    for (const auto team : {Team::one_npc, Team::two_npcs_and_five_pcs, Team::eight})
+    {
+        auto campaign = start_campaign(folder);
+        auto &party = *campaign.party;
+        auto &session = campaign.session;
+        run_to_rest(session, "Countdown's opening");
+        // The Lowlander village, where the team's walk meets the baby.
+        opengold::test::TourAccess::enter(session, 81, {13, 3, opengold::por::MapDirection::north});
+        run_to_rest(session, "The walk into the Lowlander village");
+        const auto model = party.state().slots[0];
+        add_npc_double(party, model, "check:first-npc");
+        if (team != Team::one_npc)
+        {
+            add_npc_double(party, model, "check:second-npc");
+        }
+        if (team == Team::two_npcs_and_five_pcs)
+        {
+            party.remove(party.state().slots[2]);
+        }
+        opengold::test::TourAccess::select_character(session, opengold::PartySlot{1});
+        const auto before = party.state().slots;
+        const auto roster = party.state().roster.size();
+        opengold::test::TourAccess::run_from(session, 81, 0x8C25);
+        run_to_rest(session, "The Baby Lowlander's ADD NPC");
+        check(session.script_variable(opengold::por::EclAddress{0x4CB1}) == 1,
+              "The script goes on past ADD NPC to its SAVE");
+        const auto &slots = party.state().slots;
+        const auto baby = std::ranges::find_if(party.state().roster,
+                                               [](const auto &member)
+                                               {
+                                                   return member.npc_source == "buck-rogers:61";
+                                               });
+        if (team == Team::eight)
+        {
+            check(slots == before && party.state().roster.size() == roster &&
+                      baby == party.state().roster.end(),
+                  "A team of eight takes no Baby Lowlander");
+            check(opengold::test::TourAccess::selected_character(session).index == 1,
+                  "The refused ADD NPC keeps the selected member");
+            continue;
+        }
+        const auto joined_at = team == Team::one_npc ? 7U : 2U;
+        check(baby != party.state().roster.end() && slots[joined_at] == baby->id,
+              "The Baby Lowlander joins in the free position " + std::to_string(joined_at));
+        check(opengold::test::TourAccess::selected_character(session).index == joined_at,
+              "The Baby Lowlander is the selected member");
+        const auto assets = opengold::campaign_asset_identity(folder);
+        const auto saved = opengold::encode_campaign(party, &session, assets, countdown);
+        const auto restored = opengold::decode_campaign(saved, *campaign.creation,
+                                                        party.rule_module(), assets, &session);
+        auto restored_party = std::make_shared<opengold::CampaignParty>(
+            og::rules_module(opengold::load_original_content(folder, countdown)),
+            campaign.creation);
+        restored_party->restore(restored.party);
+        check(restored_party->state().slots == slots, "The save keeps each member in its position");
+        if (team != Team::two_npcs_and_five_pcs)
+        {
+            continue;
+        }
+        // A player character joins in a free position while fewer than six
+        // are in the team (chargen.pas AddCharacterMenu), an NPC's too.
+        opengold::RandomState random{898};
+        const auto new_pc = [&]
+        {
+            return opengold::Character(
+                *campaign.creation,
+                og::buck_rogers_draft(
+                    new_member(folder, Race::terran, Profession::warrior, "Late", random)),
+                opengold::por::CharacterAppearance{});
+        };
+        party.remove(slots[6]);
+        const auto sixth = party.add_pc(new_pc());
+        check(slots[6] == sixth, "The team's sixth player character joins a free NPC position");
+        party.remove(slots[7]);
+        bool refused = false;
+        try
+        {
+            (void)party.add_pc(new_pc());
+        }
+        catch (const std::runtime_error &)
+        {
+            refused = true;
+        }
+        check(refused && !slots[7], "No seventh player character joins the team");
+    }
 }
 
 // What the walk met: each failure with where it happened, each hand-off to a
@@ -1786,6 +1921,7 @@ int main(int argc, char **argv)
         the_solar_map_flies(folder);
         each_body_offers_its_places(folder);
         the_hospital_heals_for_its_fee(folder);
+        the_baby_lowlander_joins_any_team_below_eight(folder);
         training_waits_for_its_choices(folder);
         the_title_music_plays(folder);
         ship_fights_play_through_the_session(folder);
