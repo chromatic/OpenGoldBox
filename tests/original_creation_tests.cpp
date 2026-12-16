@@ -1036,30 +1036,79 @@ std::uint64_t carried(CampaignParty &party, MemberId id, const por::Equipment &i
 void item_kinds_name_the_games_own_items()
 {
     using original::ItemPlace;
-    std::vector<por::ItemTemplate> types(41);
-    types[1].class_restrictions = 0xFF; // a weapon in the hand's place (0)
-    types[31].worn_location = 2;
-    types[31].class_restrictions = 0xFE;
-    types[37].worn_location = 1;
-    types[37].class_restrictions = 0xDA;
-    types[39].worn_location = 10;
-    types[39].class_restrictions = 0x05;
-    types[40].worn_location = 10;
-    types[40].class_restrictions = 0x02;
-    std::vector<std::string> words(41);
-    words[1] = "Battle Axe";
-    words[31] = "Leather";
-    words[37] = "Shield";
-    const auto secret = item_kinds(types, {}, words, GoldBoxGame::secret_of_the_silver_blades);
     const auto named = [](const std::vector<original::ItemKind> &kinds, std::uint8_t type)
     {
         const auto found = std::ranges::find(kinds, type, &original::ItemKind::type);
         return found == kinds.end() ? std::string("(none)") : found->name;
     };
-    check(secret.size() == 5 && named(secret, 1) == "Battle Axe" && named(secret, 31) == "Leather" &&
-              secret[1].place == ItemPlace::body_armor && secret[2].place == ItemPlace::shield &&
-              secret[3].place == ItemPlace::scroll,
-          "A game without definitions names a plain kind by its own word");
+    // Champions of Krynn's numbers, which Secret keeps.
+    std::vector<por::ItemTemplate> types(72);
+    std::vector<std::string> words(124);
+    const auto add_type = [&](std::uint8_t type, std::uint8_t place, std::uint8_t classes,
+                              std::string word)
+    {
+        types[type].worn_location = place;
+        types[type].class_restrictions = classes;
+        words[type] = std::move(word);
+    };
+    add_type(1, 0, 0xFF, "Battle Axe");
+    add_type(2, 0, 0xF8, "Hand Axe");
+    add_type(29, 0, 0xFA, "Staff");
+    add_type(31, 2, 0xFE, "Leather");
+    add_type(37, 1, 0xDA, "Shield");
+    add_type(39, 10, 0x05, "Mage Scroll");
+    add_type(40, 10, 0x02, "Cler Scroll");
+    add_type(41, 4, 0xFE, "Helm");
+    add_type(65, 9, 0x01, "Wizardry");
+    add_type(71, 0, 0xF8, "Halberd");
+    words[28] = "Sling";
+    words[46] = "Ring";
+    words[47] = "Mail";
+    words[48] = "Armor";
+    const auto secret = item_kinds(types, {}, words, GoldBoxGame::secret_of_the_silver_blades);
+    check(named(secret, 1) == "Battle Axe" && named(secret, 31) == "Leather Armor" &&
+              named(secret, 29) == "Staff Sling" && named(secret, 71) == "Halberd",
+          "Secret names a plain kind as its random treasure does");
+    check(named(secret, 2) == "(none)" && named(secret, 41) == "(none)" &&
+              named(secret, 39) != "(none)",
+          "A kind the game never hands out is left out, but not its scrolls");
+    const auto champions = item_kinds(types, {}, words, GoldBoxGame::champions_of_krynn);
+    check(named(champions, 29) == "Staff" && named(champions, 71) == "Halberd",
+          "Champions names a random staff sling by its own word alone");
+    const auto item_of = [](std::uint8_t type, std::array<std::uint8_t, 3> name_words,
+                            std::uint8_t hidden)
+    {
+        por::Equipment item;
+        item.stored.type = type;
+        item.stored.name_components = name_words;
+        item.stored.hidden_name_words = hidden;
+        return item;
+    };
+    // A fixed list's staff sling, and a helm and a ring of wizardry from
+    // monsters' gear.
+    std::vector<por::Equipment> shown{item_of(29, {0, 28, 29}, 0), item_of(41, {0, 0, 41}, 0)};
+    words[90] = "of";
+    shown.push_back(item_of(65, {65, 90, 46}, 6));
+    shown.back().stored.effect_codes[0] = 1;
+    const auto listed = item_kinds(types, shown, words, GoldBoxGame::champions_of_krynn);
+    const auto wizardry = std::ranges::find(listed, 65, &original::ItemKind::type);
+    check(named(listed, 29) == "Staff Sling" && named(listed, 41) == "Helm" &&
+              wizardry != listed.end() && wizardry->name == "Ring" &&
+              wizardry->known_name == "Ring of Wizardry" && wizardry->place == ItemPlace::ring,
+          "A kind the game hands out is named as its items are, before and once identified");
+    std::vector<por::ItemTemplate> pool_types(63);
+    std::vector<std::string> pool_words(256);
+    pool_types[50].worn_location = pool_types[52].worn_location = 2;
+    pool_types[50].class_restrictions = pool_types[52].class_restrictions = 0xDE;
+    pool_types[61].worn_location = 11;
+    pool_types[61].class_restrictions = 0x01;
+    pool_words[49] = "Armor";
+    pool_words[50] = "Leather";
+    pool_words[52] = "Studded";
+    const auto pool = item_kinds(pool_types, {}, pool_words, GoldBoxGame::pool_of_radiance);
+    check(pool.size() == 3 && named(pool, 50) == "Leather Armor" &&
+              named(pool, 52) == "Studded Leather" && pool[2].place == ItemPlace::scroll,
+          "Pool names its plain armor by its words, and its scrolls by their place");
     por::Equipment leather;
     leather.stored.type = 31;
     leather.decoded_name = "Leather Armor +2";
@@ -1068,22 +1117,22 @@ void item_kinds_name_the_games_own_items()
     check(named(item_kinds(types, catalogue, words, GoldBoxGame::pools_of_darkness), 31) ==
               "Leather Armor",
           "A kind is named as its definitions are, without their bonus");
-    std::vector<por::ItemTemplate> pool_types(63);
-    pool_types[50].worn_location = 2;
-    pool_types[50].class_restrictions = 0xDE;
-    pool_types[61].worn_location = 11;
-    pool_types[61].class_restrictions = 0x01;
-    const auto pool = item_kinds(pool_types, {}, {}, GoldBoxGame::pool_of_radiance);
-    check(pool.size() == 2 && named(pool, 50) == "Leather armor" &&
-              pool[1].place == ItemPlace::scroll,
-          "Pool names its kinds by its type names, and its scrolls by their place");
     const auto darkness = test::installed_game_folder(GoldBoxGame::pools_of_darkness);
     if (!darkness.empty())
     {
         const auto kinds = load_item_kinds(darkness, GoldBoxGame::pools_of_darkness);
         check(named(kinds, 31) == "Leather Armor" && named(kinds, 36) == "Plate Mail" &&
-                  named(kinds, 39) == "Mage Scroll",
+                  named(kinds, 39) == "Mage Scroll" && named(kinds, 41) == "Helm",
               "Pools of Darkness names its kinds by its definitions");
+    }
+    const auto krynn = test::installed_game_folder(GoldBoxGame::champions_of_krynn);
+    if (!krynn.empty())
+    {
+        const auto kinds = load_item_kinds(krynn, GoldBoxGame::champions_of_krynn);
+        check(named(kinds, 67) == "Hoopak" && named(kinds, 68) == "Solamnic Plate" &&
+                  named(kinds, 69) == "Footman's Dragonlance" && named(kinds, 70) == "Flail" &&
+                  named(kinds, 71) == "Halberd" && named(kinds, 2) == "(none)",
+              "Champions lists its own later kinds, and none it never hands out");
     }
 }
 

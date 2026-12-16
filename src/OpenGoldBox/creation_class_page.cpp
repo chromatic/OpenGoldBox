@@ -12,6 +12,7 @@
 #include "opengold/training_hall.h"
 #include <godot_cpp/classes/rich_text_label.hpp>
 #include <algorithm>
+#include <array>
 #include <map>
 #include <vector>
 
@@ -967,26 +968,120 @@ ClassLevels levels_at(const Subject &subject, int level)
     return levels;
 }
 
-// The kinds of the place the choice's classes may ready, by the game's ready
-// check, each name once: "Every kind" when they may ready them all.
-String readied_kinds_text(const Subject &subject, ItemPlace place)
+// The classes the game lets a new character take, each alone.
+std::vector<ClassSlot> offered_classes(const Subject &subject)
 {
-    const auto levels = levels_at(subject, 1);
-    std::vector<std::string> names, readied;
+    std::vector<ClassSlot> offered;
+    for (std::size_t at = 0; at < class_slot_count; ++at)
+    {
+        const auto slot = static_cast<ClassSlot>(at);
+        if (std::ranges::find(subject.class_choices, class_slot_id(slot, subject.game),
+                              &CreationChoice::id) != subject.class_choices.end())
+        {
+            offered.push_back(slot);
+        }
+    }
+    return offered;
+}
+
+// A kind of the place by the name the page gives it.
+struct NamedKind
+{
+    std::string name;
+    const ItemKind *kind{};
+};
+
+// The kinds of the place, each by the name the game shows its items by
+// before they are identified; a kind that shares that name with a kind more
+// of the game's classes may ready goes by the name its items take once
+// identified ("Ring of Wizardry" beside the other rings).
+std::vector<NamedKind> named_kinds(const Subject &subject, ItemPlace place)
+{
+    const auto offered = offered_classes(subject);
+    const auto readers = [&](const ItemKind &kind)
+    {
+        std::vector<bool> readies_it;
+        for (const auto slot : offered)
+        {
+            readies_it.push_back(readies(kind, levels_of(slot, 1), subject.race, subject.game));
+        }
+        return readies_it;
+    };
+    // Whether every class that readies `fewer` readies `more`, and more do.
+    const auto more_readers = [](const std::vector<bool> &more, const std::vector<bool> &fewer)
+    {
+        bool another = false;
+        for (std::size_t at = 0; at < more.size(); ++at)
+        {
+            if (fewer[at] && !more[at])
+            {
+                return false;
+            }
+            another = another || (more[at] && !fewer[at]);
+        }
+        return another;
+    };
+    std::vector<NamedKind> named;
     for (const auto &kind : *subject.item_kinds)
     {
         if (kind.place != place)
         {
             continue;
         }
-        if (std::ranges::find(names, kind.name) == names.end())
+        const auto own = readers(kind);
+        const bool fewer_readers =
+            std::ranges::any_of(*subject.item_kinds,
+                                [&](const ItemKind &other)
+                                {
+                                    return other.place == place && other.name == kind.name &&
+                                           more_readers(readers(other), own);
+                                });
+        named.push_back({fewer_readers ? kind.known_name : kind.name, &kind});
+    }
+    return named;
+}
+
+// Whether some class the game offers may ready none of the kinds of the
+// place that go by one of its names.
+bool restricted_by_class(const Subject &subject, ItemPlace place)
+{
+    const auto named = named_kinds(subject, place);
+    return std::ranges::any_of(
+        offered_classes(subject),
+        [&](ClassSlot slot)
         {
-            names.push_back(kind.name);
+            return std::ranges::any_of(
+                named,
+                [&](const NamedKind &shown)
+                {
+                    return std::ranges::none_of(
+                        named,
+                        [&](const NamedKind &other)
+                        {
+                            return other.name == shown.name &&
+                                   readies(*other.kind, levels_of(slot, 1), subject.race,
+                                           subject.game);
+                        });
+                });
+        });
+}
+
+// The kinds of the place the choice's classes may ready, by the game's ready
+// check, each name once: "Every kind" when they may ready them all.
+String readied_kinds_text(const Subject &subject, ItemPlace place)
+{
+    const auto levels = levels_at(subject, 1);
+    std::vector<std::string> names, readied;
+    for (const auto &[name, kind] : named_kinds(subject, place))
+    {
+        if (std::ranges::find(names, name) == names.end())
+        {
+            names.push_back(name);
         }
-        if (readies(kind, levels, subject.race, subject.game) &&
-            std::ranges::find(readied, kind.name) == readied.end())
+        if (readies(*kind, levels, subject.race, subject.game) &&
+            std::ranges::find(readied, name) == readied.end())
         {
-            readied.push_back(kind.name);
+            readied.push_back(name);
         }
     }
     if (readied.empty())
@@ -1100,6 +1195,23 @@ String item_kinds_text(const Subject &subject)
         {i18n::text("Weapons"), readied_kinds_text(subject, ItemPlace::weapon)},
         {i18n::text("Body armor"), readied_kinds_text(subject, ItemPlace::body_armor)},
         {i18n::text("Shields"), readied_kinds_text(subject, ItemPlace::shield)}};
+    // The other places a character wears items, where the game keeps some
+    // kind from some of its classes.
+    const std::array<std::pair<ItemPlace, const char *>, 7> worn{
+        {{ItemPlace::gauntlets, N_("Gauntlets")},
+         {ItemPlace::helm, N_("Helms")},
+         {ItemPlace::girdle, N_("Belts")},
+         {ItemPlace::robe, N_("Robes")},
+         {ItemPlace::cloak, N_("Cloaks")},
+         {ItemPlace::boots, N_("Boots")},
+         {ItemPlace::ring, N_("Rings")}}};
+    for (const auto &[place, label] : worn)
+    {
+        if (restricted_by_class(subject, place))
+        {
+            rows.push_back({i18n::text(label), readied_kinds_text(subject, place)});
+        }
+    }
     const auto magic_user = scroll_text(subject, SpellClass::magic_user);
     const auto cleric = scroll_text(subject, SpellClass::cleric);
     if (magic_user)

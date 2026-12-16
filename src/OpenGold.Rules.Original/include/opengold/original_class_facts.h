@@ -257,20 +257,31 @@ struct StartingSpells
 
 [[nodiscard]] std::vector<StartingSpells> starting_spells(const rules::CharacterRules &rules,
                                                           rules::CharacterDraft draft);
-// Where a kind of item the Class page names goes when it is readied.
+// Where a kind of item the Class page names goes when it is readied: the
+// places of the ITEMS rows from the hand (0) to the ring (9), or the game's
+// scrolls.
 enum class ItemPlace
 {
     weapon,
     shield,
     body_armor,
+    gauntlets,
+    helm,
+    girdle,
+    robe,
+    cloak,
+    boots,
+    ring,
     scroll
 };
 
-// A kind of item the game's items come in: its name, as the game's own item
-// data names it, and its item type with the type's ITEMS row.
+// A kind of item the game's items come in: its name, as the game shows its
+// items of the kind before they are identified, the name they take once
+// identified, and its item type with the type's ITEMS row.
 struct ItemKind
 {
     std::string name;
+    std::string known_name;
     std::uint8_t type{};
     por::ItemTemplate base;
     ItemPlace place{};

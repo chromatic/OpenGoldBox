@@ -122,6 +122,12 @@ func make_character(class_name_shown: String) -> void:
 		var page: String = current_scene.get_node("Description").get_parsed_text()
 		for fact in ["Its deity grants spells of its own", "Granted spells a day", "Kiri-Jolith", "Remove Curse; Bless; Charm Person", "Spells known at the start", "Cleric scrolls", "Casts their spells every time"]:
 			require(page.contains(fact), "The cleric's class page says \"%s\"" % fact)
+	if folder == "TREASURE":
+		# Treasures keeps helms from its magic-users, and its ring of wizardry
+		# from everyone else.
+		var page: String = current_scene.get_node("Description").get_parsed_text()
+		for fact in ["Helms", "Rings"]:
+			require(page.contains(fact), "The magic-user's class page has a row of %s" % fact)
 	await press(current_scene, "Next")
 	await choose("Neutral Good" if class_name_shown != "Paladin" else "Lawful Good")
 	if krynn_cleric:

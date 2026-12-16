@@ -39,22 +39,21 @@ load_item_definitions(const std::filesystem::path &folder, GoldBoxGame game);
 starting_equipment_item(const original::StartingItem &wanted,
                         const std::map<unsigned, por::Equipment> &definitions, GoldBoxGame game);
 
-// The kinds of weapon, shield, body armor and scroll a game's items come in,
-// by item type, named by the game's own item data: the plain kinds it
-// numbers before its scrolls, and the kinds of the items it keeps in a list
-// of definitions (`catalogue`: Pools of Darkness, Treasures, Death Knights,
-// Dark Queen, an Unlimited Adventures design). A kind is named as most of
-// the catalogue's items of its type are without the words they hide (their
-// bonus), or else as the game names a plain item of the kind by itself (its
-// item words, or Pool of Radiance's type names in the games that keep
-// them). Types no class may ready are left out; a scroll may have no name.
+// The kinds of weapon, shield, armor, other worn item and scroll a game's
+// items come in, by item type, named as the game shows them: as most of the
+// items it hands out of the type (`shown`: its item definitions, fixed item
+// lists and monsters' gear, or an Unlimited Adventures design's items) are
+// named, before and once identified, or else as its random treasure names
+// a plain item of the type (random_treasure_types, plain_treasure_item).
+// Types no class may ready, and types the game never hands out, are left
+// out; a scroll may have no name.
 [[nodiscard]] std::vector<original::ItemKind>
-item_kinds(std::span<const por::ItemTemplate> types, std::span<const por::Equipment> catalogue,
+item_kinds(std::span<const por::ItemTemplate> types, std::span<const por::Equipment> shown,
            std::span<const std::string> words, GoldBoxGame game);
 
-// The item kinds of a game's folder (item_kinds): its ITEMS, its item words
-// and, in the games that keep them, its item definitions. Throws when they
-// cannot be read.
+// The item kinds of a game's folder (item_kinds): its ITEMS, its item words,
+// its item definitions or fixed item lists, and its monsters' gear. Throws
+// when they cannot be read.
 [[nodiscard]] std::vector<original::ItemKind> load_item_kinds(const std::filesystem::path &folder,
                                                               GoldBoxGame game);
 
