@@ -37,5 +37,6 @@ func _place_beside_member_name() -> void:
         row.get_theme_font_size("font_size")).x
     position = Vector2(minf(row.call("text_left") + width
         + row.get_theme_constant("party_arrow_gap", "OpenGoldMetrics"),
-        row.size.x - row.get_theme_constant("tour_arrow_right_inset", "OpenGoldMetrics")),
+        # Large text can make the arrow wider than the inset.
+        row.size.x - maxf(size.x, row.get_theme_constant("tour_arrow_right_inset", "OpenGoldMetrics"))),
         row.get_theme_constant("tour_arrow_top_inset", "OpenGoldMetrics"))
