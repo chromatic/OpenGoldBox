@@ -366,6 +366,7 @@ CharacterCreationView::LayoutInputs CharacterCreationView::layout_inputs()
             visible("Roll"),
             visible("ModifyRoll"),
             visible("PortraitIdentity"),
+            visible("CharacterName"),
             required_node<Label>(*this, "PageTitle").get_text(),
             required_node<Label>(*this, "PortraitIdentity").get_text()};
 }

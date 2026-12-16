@@ -89,7 +89,8 @@ class CharacterCreationView : public godot::Control
     {
         std::optional<opengold::CreationStep> step;
         godot::Vector2 size;
-        bool campaign{}, race_list{}, target_hint{}, roll{}, modify{}, identity{};
+        // The attributes page hides the name heading, which layout() shows again.
+        bool campaign{}, race_list{}, target_hint{}, roll{}, modify{}, identity{}, heading{};
         godot::String title, identity_text;
         bool operator==(const LayoutInputs &) const = default;
     };

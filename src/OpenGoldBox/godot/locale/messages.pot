@@ -1156,11 +1156,11 @@ msgstr ""
 msgid "Adds its ranger level to the damage of each blow against the giant-class foes the game names."
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:1194
+#: src/OpenGoldBox/character_creation_view.cpp:1195
 msgid "Adjust scores"
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:929
+#: src/OpenGoldBox/character_creation_view.cpp:930
 msgid "Adjust your scores within the point budget, then continue."
 msgstr ""
 
@@ -1851,11 +1851,11 @@ msgstr ""
 msgid "Automatically equip items better than currently equipped items"
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:784 src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/character_creation.tscn:459 src/OpenGoldBox/godot/scenes/level_up_dialog.tscn:128 src/OpenGoldBox/godot/scenes/startup.tscn:222 src/OpenGoldBox/level_up_dialog.cpp:105 src/OpenGoldBox/ship_combat_view.cpp:993
+#: src/OpenGoldBox/character_creation_view.cpp:785 src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/character_creation.tscn:459 src/OpenGoldBox/godot/scenes/level_up_dialog.tscn:128 src/OpenGoldBox/godot/scenes/startup.tscn:222 src/OpenGoldBox/level_up_dialog.cpp:105 src/OpenGoldBox/ship_combat_view.cpp:993
 msgid "Back"
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:681 src/OpenGoldBox/creation_attributes.cpp:331 src/OpenGoldBox/creation_sheet_model.cpp:159 src/OpenGoldBox/godot/scenes/character_creation.tscn:200
+#: src/OpenGoldBox/character_creation_view.cpp:682 src/OpenGoldBox/creation_attributes.cpp:331 src/OpenGoldBox/creation_sheet_model.cpp:159 src/OpenGoldBox/godot/scenes/character_creation.tscn:200
 msgid "Background"
 msgstr ""
 
@@ -2292,7 +2292,7 @@ msgstr ""
 msgid "Body left behind (Magic Jar)"
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:1049 src/OpenGoldBox/original_portrait_parts.cpp:61
+#: src/OpenGoldBox/character_creation_view.cpp:1050 src/OpenGoldBox/original_portrait_parts.cpp:61
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Body {number} of {count}"
 msgstr ""
@@ -2696,7 +2696,7 @@ msgstr ""
 msgid "Can target another creature as a Magic action."
 msgstr ""
 
-#: src/OpenGoldBox/ally_attack_controls.cpp:20 src/OpenGoldBox/campaign_save_view.cpp:153 src/OpenGoldBox/character_creation_view.cpp:1157 src/OpenGoldBox/equipment_choice_dialog.cpp:77 src/OpenGoldBox/godot/scenes/game_folder_questions.tscn:66 src/OpenGoldBox/godot/scenes/level_up_dialog.tscn:320 src/OpenGoldBox/godot/scenes/startup.tscn:107 src/OpenGoldBox/level_up_dialog.cpp:152 src/OpenGoldBox/nick_controls.cpp:33 src/OpenGoldBox/rolf_tour_rest.cpp:132 src/OpenGoldBox/rolf_tour_rest.cpp:401 src/OpenGoldBox/save_slots.cpp:151 src/OpenGoldBox/spell_choice_controls.cpp:164 src/OpenGoldBox/startup_view.cpp:700
+#: src/OpenGoldBox/ally_attack_controls.cpp:20 src/OpenGoldBox/campaign_save_view.cpp:153 src/OpenGoldBox/character_creation_view.cpp:1158 src/OpenGoldBox/equipment_choice_dialog.cpp:77 src/OpenGoldBox/godot/scenes/game_folder_questions.tscn:66 src/OpenGoldBox/godot/scenes/level_up_dialog.tscn:320 src/OpenGoldBox/godot/scenes/startup.tscn:107 src/OpenGoldBox/level_up_dialog.cpp:152 src/OpenGoldBox/nick_controls.cpp:33 src/OpenGoldBox/rolf_tour_rest.cpp:132 src/OpenGoldBox/rolf_tour_rest.cpp:401 src/OpenGoldBox/save_slots.cpp:151 src/OpenGoldBox/spell_choice_controls.cpp:164 src/OpenGoldBox/startup_view.cpp:700
 msgid "Cancel"
 msgstr ""
 
@@ -2817,7 +2817,7 @@ msgstr ""
 msgid "Captain's Charm"
 msgstr ""
 
-#: src/OpenGoldBox/buck_rogers_creation_pages.cpp:389 src/OpenGoldBox/character_creation_view.cpp:768
+#: src/OpenGoldBox/buck_rogers_creation_pages.cpp:389 src/OpenGoldBox/character_creation_view.cpp:769
 msgid "Career"
 msgstr ""
 
@@ -3291,7 +3291,7 @@ msgstr ""
 msgid "Choose a Secret of the Silver Blades save, then a character to bring into the party."
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:930
+#: src/OpenGoldBox/character_creation_view.cpp:931
 msgid "Choose a background and its bonuses, then assign each roll to an attribute."
 msgstr ""
 
@@ -3307,7 +3307,7 @@ msgstr ""
 msgid "Choose a character to bring into the party."
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:854
+#: src/OpenGoldBox/character_creation_view.cpp:855
 msgid "Choose a class. The list shows the classes open to your race."
 msgstr ""
 
@@ -3315,7 +3315,7 @@ msgstr ""
 msgid "Choose a design's folder: its name ends in .DSN."
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:1040
+#: src/OpenGoldBox/character_creation_view.cpp:1041
 msgid "Choose a head and a body for your portrait."
 msgstr ""
 
@@ -3332,7 +3332,7 @@ msgstr ""
 msgid "Choose a one-handed weapon"
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:1039
+#: src/OpenGoldBox/character_creation_view.cpp:1040
 msgid "Choose a portrait. Change a filter to see others."
 msgstr ""
 
@@ -3345,11 +3345,11 @@ msgstr ""
 msgid "Choose a spell for {name} to learn."
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:1096
+#: src/OpenGoldBox/character_creation_view.cpp:1097
 msgid "Choose a swatch to recolor this part in the combat preview."
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:1094
+#: src/OpenGoldBox/character_creation_view.cpp:1095
 msgid "Choose a swatch to recolor this part when it is equipped in combat."
 msgstr ""
 
@@ -3363,7 +3363,7 @@ msgstr[1] ""
 msgid "Choose an Additional Fighting Style other than the new Fighting Style"
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:856
+#: src/OpenGoldBox/character_creation_view.cpp:857
 msgid "Choose an alignment. Alignments in gray are not open to your class."
 msgstr ""
 
@@ -3399,11 +3399,11 @@ msgstr ""
 msgid "Choose another folder"
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:1025
+#: src/OpenGoldBox/character_creation_view.cpp:1026
 msgid "Choose cantrips and prepared spells. Unfilled choices remain pending; Back preserves your choices."
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:1027
+#: src/OpenGoldBox/character_creation_view.cpp:1028
 msgid "Choose cantrips, spellbook entries and prepared spells. Back preserves your choices."
 msgstr ""
 
@@ -3415,11 +3415,11 @@ msgstr ""
 msgid "Choose language"
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:858
+#: src/OpenGoldBox/character_creation_view.cpp:859
 msgid "Choose one starting class. The classes you checked on the last page are future goals, not extra levels."
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:1021
+#: src/OpenGoldBox/character_creation_view.cpp:1022
 msgid "Choose prepared spells. Unfilled choices remain pending; Back preserves your choices."
 msgstr ""
 
@@ -3447,7 +3447,7 @@ msgstr ""
 msgid "Choose the new class's training"
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:1006
+#: src/OpenGoldBox/character_creation_view.cpp:1007
 msgid "Choose the required training options. Back preserves your selections."
 msgstr ""
 
@@ -3455,11 +3455,11 @@ msgstr ""
 msgid "Choose the spell book's spells to keep the changes."
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:1177
+#: src/OpenGoldBox/character_creation_view.cpp:1178
 msgid "Choose the spells Magic Initiate teaches."
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:1029
+#: src/OpenGoldBox/character_creation_view.cpp:1030
 msgid "Choose the spells Magic Initiate teaches. Unfilled choices remain pending; Back preserves your choices."
 msgstr ""
 
@@ -3497,7 +3497,7 @@ msgstr ""
 msgid "Choose who receives {spell}."
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:1030
+#: src/OpenGoldBox/character_creation_view.cpp:1031
 msgid "Choose your available cantrips. Unfilled choices remain pending; Back preserves your selections."
 msgstr ""
 
@@ -4583,7 +4583,7 @@ msgstr ""
 msgid "Deflect Energy: Deflect Attacks works against any damage type.\nProficiency Bonus +5."
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:663 src/OpenGoldBox/character_sheet_model.cpp:717 src/OpenGoldBox/character_sheet_text.cpp:104 src/OpenGoldBox/creation_class_page.cpp:829
+#: src/OpenGoldBox/character_creation_view.cpp:664 src/OpenGoldBox/character_sheet_model.cpp:717 src/OpenGoldBox/character_sheet_text.cpp:104 src/OpenGoldBox/creation_class_page.cpp:829
 msgid "Deity"
 msgstr ""
 
@@ -6062,7 +6062,7 @@ msgstr ""
 msgid "Fighting Style"
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:926
+#: src/OpenGoldBox/character_creation_view.cpp:927
 msgid "Fill all six boxes to continue.\nAssigned scores include bonuses."
 msgstr ""
 
@@ -6661,11 +6661,11 @@ msgstr ""
 msgid "Gains {value} Temporary Hit Points at the start of each of its turns."
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:639 src/OpenGoldBox/godot/scenes/character_creation.tscn:532
+#: src/OpenGoldBox/character_creation_view.cpp:640 src/OpenGoldBox/godot/scenes/character_creation.tscn:532
 msgid "Game art from the original, portraits from OpenGoldBox, rules from SRD 5.2.1"
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:638
+#: src/OpenGoldBox/character_creation_view.cpp:639
 msgid "Game art from the original, portraits from OpenGoldBox, rules from the original game"
 msgstr ""
 
@@ -7141,7 +7141,7 @@ msgstr ""
 msgid "Haste"
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:1045 src/OpenGoldBox/original_portrait_parts.cpp:57
+#: src/OpenGoldBox/character_creation_view.cpp:1046 src/OpenGoldBox/original_portrait_parts.cpp:57
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Head {number} of {count}"
 msgstr ""
@@ -7427,7 +7427,7 @@ msgstr ""
 msgid "Hit Points without a die"
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:1330
+#: src/OpenGoldBox/character_creation_view.cpp:1331
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Hit Points {hp}   Age {age}   Gold {gold}"
 msgstr ""
@@ -7437,12 +7437,12 @@ msgstr ""
 msgid "Hit Points {hp}   Age {age}   Level {level}   Experience {xp}   Credits {credits}"
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:1326
+#: src/OpenGoldBox/character_creation_view.cpp:1327
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Hit Points {hp}   Age {age}   Platinum {pp}"
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:1325
+#: src/OpenGoldBox/character_creation_view.cpp:1326
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Hit Points {hp}   Age {age}   Steel {pp}"
 msgstr ""
@@ -9910,7 +9910,7 @@ msgstr ""
 msgid "Name your character (up to 15 letters), then choose a race and gender."
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:860
+#: src/OpenGoldBox/character_creation_view.cpp:861
 msgid "Name your character (up to 40 characters), then choose a race and gender."
 msgstr ""
 
@@ -10068,7 +10068,7 @@ msgstr ""
 msgid "New moon"
 msgstr ""
 
-#: src/OpenGoldBox/buck_rogers_creation_pages.cpp:1015 src/OpenGoldBox/character_creation_view.cpp:792 src/OpenGoldBox/godot/scenes/character_creation.tscn:472 src/OpenGoldBox/godot/scenes/portrait_dialog.tscn:60 src/OpenGoldBox/level_up_dialog.cpp:459
+#: src/OpenGoldBox/buck_rogers_creation_pages.cpp:1015 src/OpenGoldBox/character_creation_view.cpp:793 src/OpenGoldBox/godot/scenes/character_creation.tscn:472 src/OpenGoldBox/godot/scenes/portrait_dialog.tscn:60 src/OpenGoldBox/level_up_dialog.cpp:459
 msgid "Next"
 msgstr ""
 
@@ -10386,7 +10386,7 @@ msgstr ""
 msgid "Not here"
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:1100
+#: src/OpenGoldBox/character_creation_view.cpp:1101
 msgid "Not present"
 msgstr ""
 
@@ -10394,7 +10394,7 @@ msgstr ""
 msgid "Not trained: no training bonus to hit"
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:899
+#: src/OpenGoldBox/character_creation_view.cpp:900
 msgid "Not yet qualified. You may still plan for this class."
 msgstr ""
 
@@ -12228,7 +12228,7 @@ msgstr ""
 msgid "Regeneration"
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:1158
+#: src/OpenGoldBox/character_creation_view.cpp:1159
 msgid "Reincarnate"
 msgstr ""
 
@@ -12421,16 +12421,16 @@ msgstr ""
 msgid "Repulsion Breath"
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:898
+#: src/OpenGoldBox/character_creation_view.cpp:899
 msgid "Requirements met."
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:826 src/OpenGoldBox/creation_class_page.cpp:1640
+#: src/OpenGoldBox/character_creation_view.cpp:827 src/OpenGoldBox/creation_class_page.cpp:1640
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Requires {requirements}"
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:922
+#: src/OpenGoldBox/character_creation_view.cpp:923
 msgid "Reroll all six"
 msgstr ""
 
@@ -12773,11 +12773,11 @@ msgstr ""
 msgid "Review character"
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:1182
+#: src/OpenGoldBox/character_creation_view.cpp:1183
 msgid "Review the new body, then cast Reincarnate."
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:1118
+#: src/OpenGoldBox/character_creation_view.cpp:1119
 msgid "Review your character before adding it to the party."
 msgstr ""
 
@@ -12894,7 +12894,7 @@ msgstr ""
 msgid "Rolf  /  Council guide"
 msgstr ""
 
-#: src/OpenGoldBox/buck_rogers_creation_pages.cpp:472 src/OpenGoldBox/character_creation_view.cpp:880 src/OpenGoldBox/creation_attributes.cpp:348 src/OpenGoldBox/godot/scenes/character_creation.tscn:2573
+#: src/OpenGoldBox/buck_rogers_creation_pages.cpp:472 src/OpenGoldBox/character_creation_view.cpp:881 src/OpenGoldBox/creation_attributes.cpp:348 src/OpenGoldBox/godot/scenes/character_creation.tscn:2573
 msgid "Roll"
 msgstr ""
 
@@ -12907,15 +12907,15 @@ msgstr ""
 msgid "Roll a d20 and add the saving throw bonus. Meet or exceed DC {dc} to save.\n\n"
 msgstr ""
 
-#: src/OpenGoldBox/buck_rogers_creation_pages.cpp:472 src/OpenGoldBox/character_creation_view.cpp:880 src/OpenGoldBox/creation_attributes.cpp:348
+#: src/OpenGoldBox/buck_rogers_creation_pages.cpp:472 src/OpenGoldBox/character_creation_view.cpp:881 src/OpenGoldBox/creation_attributes.cpp:348
 msgid "Roll again"
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:922 src/OpenGoldBox/godot/scenes/character_creation.tscn:243
+#: src/OpenGoldBox/character_creation_view.cpp:923 src/OpenGoldBox/godot/scenes/character_creation.tscn:243
 msgid "Roll all six"
 msgstr ""
 
-#: src/OpenGoldBox/buck_rogers_creation_pages.cpp:487 src/OpenGoldBox/character_creation_view.cpp:882
+#: src/OpenGoldBox/buck_rogers_creation_pages.cpp:487 src/OpenGoldBox/character_creation_view.cpp:883
 msgid "Roll the character. Roll again until you have one to keep, then continue."
 msgstr ""
 
@@ -13365,7 +13365,7 @@ msgstr ""
 msgid "Select a character save. Previous versions are available for recovery."
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:1034
+#: src/OpenGoldBox/character_creation_view.cpp:1035
 msgid "Select a part's Color-1 or Color-2, then a swatch. Watch both poses change. Absent parts are disabled."
 msgstr ""
 
@@ -13393,7 +13393,7 @@ msgstr ""
 msgid "Select an item first."
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:861
+#: src/OpenGoldBox/character_creation_view.cpp:862
 msgid "Select an option, then continue."
 msgstr ""
 
@@ -13629,7 +13629,7 @@ msgstr ""
 msgid "Shortsword"
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:792
+#: src/OpenGoldBox/character_creation_view.cpp:793
 msgid "Show character sheet"
 msgstr ""
 
@@ -13721,15 +13721,15 @@ msgstr ""
 msgid "Size, Speed and age"
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:1054
+#: src/OpenGoldBox/character_creation_view.cpp:1055
 msgid "Size: Large"
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:1054
+#: src/OpenGoldBox/character_creation_view.cpp:1055
 msgid "Size: Regular"
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:1054
+#: src/OpenGoldBox/character_creation_view.cpp:1055
 msgid "Size: Short"
 msgstr ""
 
@@ -15890,7 +15890,7 @@ msgstr ""
 msgid "This member did not complete the rest."
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:1097
+#: src/OpenGoldBox/character_creation_view.cpp:1098
 msgid "This part is not present in either pose. Choose another head or body to use it."
 msgstr ""
 
@@ -17574,7 +17574,7 @@ msgstr ""
 msgid "Your camp is attacked!"
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:1188
+#: src/OpenGoldBox/character_creation_view.cpp:1189
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Your character: {race} / {gender} / {class}"
 msgstr ""
@@ -20951,7 +20951,7 @@ msgstr ""
 msgid "{name} returns from the maze."
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:1171
+#: src/OpenGoldBox/character_creation_view.cpp:1172
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} returns in a new body: {species}. Make the species' choices, then continue."
 msgstr ""
@@ -22161,7 +22161,7 @@ msgstr ""
 msgid "{name}: {type} damage {before} -> {after}."
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:1079
+#: src/OpenGoldBox/character_creation_view.cpp:1080
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{part} / Color-{bank}: choose a color"
 msgstr ""
@@ -22201,7 +22201,7 @@ msgstr ""
 msgid "{race}\n\nAbilities: {adjustments}.\nMovement {movement}.\n\nCareers open: {careers}."
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:1298
+#: src/OpenGoldBox/character_creation_view.cpp:1299
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{race} {class}"
 msgstr ""
