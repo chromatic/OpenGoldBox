@@ -139,6 +139,10 @@ struct PhlanResources
     // Gateway's: the terrains and grounds its fights on the overland are
     // built from (gateway_wilderness).
     std::optional<GatewayWilderness> gateway_wilderness;
+    // Treasures': the terrains and grounds its fights on the overland are
+    // built from (treasures_wilderness), drawn with wilderness_art (WILDCOM
+    // record 0's 39 frames).
+    std::optional<GatewayWilderness> treasures_wilderness;
     // On the town only: the original's closing story from GAME.OVR, one string
     // per page. Empty without that file.
     std::vector<std::string> closing_story;

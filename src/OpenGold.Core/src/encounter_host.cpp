@@ -56,6 +56,31 @@ bool postcombat_pays_experience(const TourHost &tour)
     }
 }
 
+// Treasures fights out of doors while its overland is shown (cell 40h, its
+// gameState overMap), as its LoadCombatTileSet decides. It also does so
+// outside any location (cell 22h), but GameInit sets that cell and no script
+// of the game changes it.
+bool treasures_outdoors(const TourHost &tour)
+{
+    constexpr EclAddress overland_shown{0x40};
+    return tour.game() == GoldBoxGame::treasures_of_the_savage_frontier &&
+           tour.town_resources().treasures_wilderness &&
+           tour.script_machine().variable(overland_shown) != 0;
+}
+
+// Treasures' field out of doors: its BuildWildernessArena always takes the
+// class of terrain 15, and lays a river only when cell 33h (arenaRiver) is set.
+DungeonBattlefield treasures_battlefield(const TourHost &tour,
+                                         const std::function<int(int, int)> &roll)
+{
+    constexpr EclAddress arena_river{0x33};
+    constexpr std::size_t arena_terrain = 15;
+    const auto &wilderness = *tour.town_resources().treasures_wilderness;
+    return wide_river_wilderness_battlefield(
+        wilderness.combat_tiles, wilderness.terrain_classes.at(arena_terrain),
+        tour.script_machine().variable(arena_river) != 0, roll);
+}
+
 using Coins = std::array<unsigned, 7>;
 
 // The NPCs' part of a won fight's coins, and the NPCs who take it.
@@ -1449,6 +1474,33 @@ void EncounterHost::open_menu(TourHost &tour, const EclRequest &request)
     show_encounter_menu(tour);
 }
 
+namespace
+{
+// Death Knights' script byte that lays a river across its wilderness fields
+// (zone0's combat decoration): its wilderness controller clears it, and sets
+// it on the coast, before each random encounter.
+constexpr EclAddress death_knights_combat_decoration{0x4BF3};
+
+// The field out of doors of Gateway and the two Krynn games that share its
+// terrain tables, each grown by its own BuildWildernessArena.
+DungeonBattlefield gateway_kin_wilderness(const TourHost &tour, unsigned ground_class,
+                                          const std::function<int(int, int)> &roll)
+{
+    const auto &tiles = tour.town_resources().gateway_wilderness->combat_tiles;
+    switch (tour.game())
+    {
+    case GoldBoxGame::champions_of_krynn:
+        return champions_wilderness_battlefield(tiles, ground_class, roll);
+    case GoldBoxGame::death_knights_of_krynn:
+        return wide_river_wilderness_battlefield(
+            tiles, ground_class,
+            tour.script_machine().variable(death_knights_combat_decoration) != 0, roll);
+    default:
+        return gateway_wilderness_battlefield(tiles, ground_class, roll);
+    }
+}
+} // namespace
+
 bool EncounterHost::fight(TourHost &tour, const EclRequest &request)
 {
     if (mirror_duel_ && tour.campaign())
@@ -1515,6 +1567,7 @@ bool EncounterHost::fight(TourHost &tour, const EclRequest &request)
             const std::size_t ground = tour.script_machine().variable(gateway_ground) & 0xFFu;
             return ground < classes.size() ? classes[ground] : 0U;
         };
+        const bool treasures_wild = treasures_outdoors(tour);
         std::vector<Image> native_terrain;
         auto field = [&]
         {
@@ -1550,22 +1603,21 @@ bool EncounterHost::fight(TourHost &tour, const EclRequest &request)
                    : curse_outdoors   ? wilderness_battlefield(
                                             tour.town_resources().curse_wilderness->combat_tiles,
                                             curse_place_flags(), roll)
-                   : gateway_outdoors ? gateway_wilderness_battlefield(
-                                            tour.town_resources().gateway_wilderness->combat_tiles,
-                                            gateway_ground_class(), roll)
+                   : gateway_outdoors ? gateway_kin_wilderness(tour, gateway_ground_class(), roll)
+                   : treasures_wild   ? treasures_battlefield(tour, roll)
                                       : dungeon_battlefield(tour.loaded_map(), p.x, p.y,
                                                             dungeon_rough_floor(tour, roll));
         }();
-        encounter_ =
-            opengold::CampaignEncounter{std::move(field),
-                                        std::move(staged_enemies_),
-                                        std::move(staged_art_),
-                                        tour.overland() || curse_outdoors || gateway_outdoors
-                                            ? tour.town_resources().wilderness_art
-                                            : tour.area_resources().terrain_art,
-                                        tour.overland() ? wilderness_facing : p.facing,
-                                        script_surprise(tour.script_machine().variable(
-                                            tour.game_cell(ecl_encounter_surprise)))};
+        encounter_ = opengold::CampaignEncounter{
+            std::move(field),
+            std::move(staged_enemies_),
+            std::move(staged_art_),
+            tour.overland() || curse_outdoors || gateway_outdoors || treasures_wild
+                ? tour.town_resources().wilderness_art
+                : tour.area_resources().terrain_art,
+            tour.overland() ? wilderness_facing : p.facing,
+            script_surprise(
+                tour.script_machine().variable(tour.game_cell(ecl_encounter_surprise)))};
         if (tour.town_resources().dark_queen)
         {
             encounter_->terrain_art = std::move(native_terrain);
@@ -1582,7 +1634,8 @@ bool EncounterHost::fight(TourHost &tour, const EclRequest &request)
         encounter_->party_resting = tour.party_resting();
         const auto hour = clock_minute_of_day(tour.campaign()->state().time_minutes) / 60;
         encounter_->daylight = hour >= 6 && hour < 18;
-        encounter_->outdoors = tour.overland() || curse_outdoors || gateway_outdoors;
+        encounter_->outdoors =
+            tour.overland() || curse_outdoors || gateway_outdoors || treasures_wild;
         if (tour.town_resources().dark_queen)
         {
             encounter_->outdoors = tour.script_machine().variable(EclAddress{0x22}) == 0;
