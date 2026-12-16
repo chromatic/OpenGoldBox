@@ -436,12 +436,16 @@ original::Combatant archer()
     return numbers;
 }
 
+// A Curse fight on the field. The rules module outlives every fight.
 std::unique_ptr<rules::CombatSession> fight_on(const DungeonBattlefield &field,
                                                const std::vector<Placed> &placed)
 {
-    original::Content content;
-    content.game = GoldBoxGame::curse_of_the_azure_bonds;
-    const auto module = original::rules_module(std::move(content));
+    static const auto module = []
+    {
+        original::Content content;
+        content.game = GoldBoxGame::curse_of_the_azure_bonds;
+        return original::rules_module(std::move(content));
+    }();
     rules::Encounter encounter;
     encounter.battlefield = field.geometry;
     rules::EntityId id = 1;
@@ -525,6 +529,67 @@ bool shoots_from(const DungeonBattlefield &field, Cell archer_at, Cell target)
     return offered(*session, "ranged").has_value();
 }
 
+original::Combatant lightning_caster()
+{
+    auto numbers = creature(30);
+    numbers.level = 5;
+    numbers.class_levels[static_cast<std::size_t>(original::ClassSlot::magic_user)] = 5;
+    numbers.spells = {51};
+    return numbers;
+}
+
+// One who never saves.
+original::Combatant victim()
+{
+    auto numbers = creature(100);
+    numbers.saving_throws = {21, 21, 21, 21, 21};
+    return numbers;
+}
+
+// Whether a Lightning Bolt the mage at `mage_at` aims at the creature at `aim`
+// reaches the one at `beyond`.
+bool bolt_reaches(const DungeonBattlefield &field, Cell mage_at, Cell aim, Cell beyond)
+{
+    const auto session = fight_on(field, {{"Mage", rules::Side::party, mage_at, lightning_caster()},
+                                          {"Aim", rules::Side::opposition, aim, victim()},
+                                          {"Beyond", rules::Side::opposition, beyond, victim()}});
+    until_turn_of(*session, "Mage");
+    const auto commands = session->legal_commands();
+    const auto cast = std::ranges::find_if(commands,
+                                           [](const rules::Command &command)
+                                           {
+                                               return command.verb == "cast" && command.item == 51;
+                                           });
+    check(cast != commands.end() && session->submit(*cast), "The mage casts Lightning Bolt");
+    until_turn_of(*session, "Mage");
+    const auto aimed = offered(*session, "aim", aim);
+    check(aimed && session->submit(*aimed), "The bolt is aimed");
+    const auto state = session->snapshot();
+    check(view_of(state, "Aim").hit_points < 100, "The bolt strikes its aim");
+    return view_of(state, "Beyond").hit_points < 100;
+}
+
+// Curse's bolt (magic.pas, LightningPath) ends a leg on rough floor, ground
+// costing more than a plain step, and runs on from there: the leg pays only
+// its own ground, so the bolt reaches as far across terrain 26 as across
+// plain floor, 7 squares past its aim.
+void a_bolt_crosses_rough_floor()
+{
+    Dice rolling_ones({}, 1), failing;
+    const auto rough = field_of(walled_square({1, 0, 0, 0}), {8, 8},
+                                GoldBoxGame::curse_of_the_azure_bonds, rolling_ones);
+    const auto plain = field_of(walled_square({1, 0, 0, 0}), {8, 8},
+                                GoldBoxGame::curse_of_the_azure_bonds, failing);
+    check(tile(rough, {25, 12}) == rough_tile && tile(plain, {25, 12}) == floor_tile,
+          "The bolt's way crosses terrain 26 on one field, plain floor on the other");
+    for (const auto *field : {&rough, &plain})
+    {
+        check(bolt_reaches(*field, {19, 12}, {21, 12}, {28, 12}),
+              "The bolt reaches a creature 7 squares past its aim");
+        check(!bolt_reaches(*field, {19, 12}, {21, 12}, {29, 12}), "but not 8 squares past");
+    }
+}
+
 // In a fight under the original rules a step onto terrain 26 costs twice a
 // plain step, and one standing on it sees over a wall 2 high. The floor of
 // an unflagged square and of a flagged square with a doorway costs 1.
@@ -564,6 +629,7 @@ int main()
         underwater_and_off_the_map();
         the_field_carries_the_terrain_table();
         rough_floor_in_an_original_fight();
+        a_bolt_crosses_rough_floor();
         std::cout << "Dungeon rough floor: Curse's, Gateway's and Champions' rough floor, its "
                      "gates, dice, terrain table and an original-rules fight on it passed\n";
         return 0;

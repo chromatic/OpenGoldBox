@@ -2487,8 +2487,12 @@ gear.
      Radiance*'s cumulative count does; indoors a wall or rough square turns
      it back, a first turn within 8 of the caster costing the distance
      walked so far again; out of doors (the overland) it runs on through
-     them; the field's edge ends it (Bugs). The other games keep *Pool of
-     Radiance*'s path.
+     them; the field's edge ends it (Bugs). *Curse*'s, *Secret*'s,
+     *Gateway*'s and *Champions*' legs likewise each cost only the distance
+     they walk (no least 2), since 2026-12-16 (#892): a leg also ends on
+     ground costing more than a plain step, such as their rough dungeon
+     floor, and the bolt runs on from there no shorter (Bugs). The other
+     games keep *Pool of Radiance*'s path.
    - ***Gateway*'s alike-numbered effects** (2026-11-15; its `effhndlr.pas`,
      `cbtacts.pas`, against *Curse*'s, handler by handler and condition by
      condition): its shambling mound engulfs on 1 to 4 of a d10 at each hit
@@ -3141,6 +3145,7 @@ scales Hit Points takes only the table's to-hit and Armor Class.
 | *Treasures* and *Pools of Darkness:* the computer's choice of spell sorts the memorized spells from the second, so the first memorized is never cast (their `combatai.pas`, PickCastableSpell) | Every memorized spell is weighed |
 | *Treasures:* the stone guardian's proofing against thrown weapons (effect 141) reads the weapon type's properties for a bare blow too, from no item (`effhndlr.pas`, EffResistItemTypes) | Only a weapon's type is read |
 | *Treasures:* Lightning Bolt keeps the distance its legs walked before it turns at a wall and takes it, in a byte that wraps, from its first leg after, so a turned bolt most often ends at the first creature it meets (`magic.pas`, LightningPath; *Pools of Darkness*' the same) | Each walk counts its own legs: the turned bolt runs on for what is left |
+| *Curse*, *Secret*, *Gateway*, *Champions:* Lightning Bolt keeps the distance its legs walked before it turns at a wall and takes it, in a byte that wraps, from its first leg after, so a turned bolt most often ends there (`magic.pas`, LightningPath) | Each walk counts its own legs, as *Treasures*' does |
 | *Treasures:* Lightning Bolt at the field's edge strikes the square before the edge again, so the creature it has just struck there is struck twice (`magic.pas`, LightningPath) | The edge ends the bolt; no one is struck again |
 | *Treasures:* the camp tells the romance's lovers at bands 4 and 3 with the scene of 3 and 3 (LUCK 112, a kiss), where every other pair of bands is told alike either way round and 3 and 4 is 113 (`romance.pas`, UpdateRelationship) | 4 and 3 is told as 3 and 4 (113) |
 | *Gateway:* a giant squid's constricting hold (effect 156) has its squeeze, two blows of 1d2, but the fight never calls it, so the squid only holds (`effhndlr.pas`, condition 14; `cbtacts.pas`, `AttackConstrict`) | It squeezes with them, as the owlbear's hug does |
