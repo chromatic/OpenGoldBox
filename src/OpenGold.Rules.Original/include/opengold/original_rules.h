@@ -187,7 +187,8 @@ void recalculate_champions_numbers(rules::CharacterSheet::Original &numbers,
 
 // The lowest and highest score a race may have, with the exceptional
 // Strength an 18 may carry. Gender changes none of them: every gender has the
-// limits the originals gave a male.
+// limits the originals gave a male. Exceptional Strength follows AD&D: 100
+// (18/00) for every race but the halfling and the kender, which have none.
 struct AbilityLimits
 {
     rules::AbilityArray<int> minimum, maximum;

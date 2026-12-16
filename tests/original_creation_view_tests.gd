@@ -547,13 +547,13 @@ func check_race_facts() -> void:
 	await choose("Elf")
 	# A table cell ends in two spaces.
 	var elf := description.get_parsed_text().replace("  ", "")
-	for fact in ["Dexterity+1719", "Constitution-1618", "Strength0318/75", "5; 6 with Strength 17; 7 with Strength 18",
+	for fact in ["Dexterity+1719", "Constitution-1618", "Strength0318/00", "5; 6 with Strength 17; 7 with Strength 18",
 			"Magic-UserNo limit", "Sleep and charm magic fails against this race 90 times in 100.",
 			"+1 to hit with a long sword, a short sword or a bow.", "Fighter/Magic-User/Thief180"]:
 		require(elf.contains(fact), "An elf's page shows: " + fact + "\n" + elf)
 	await choose("Dwarf")
 	var dwarf := description.get_parsed_text().replace("  ", "")
-	for fact in ["Ability scores", "Constitution+11219", "Charisma-1316", "Strength0818/99",
+	for fact in ["Ability scores", "Constitution+11219", "Charisma-1316", "Strength0818/00",
 			"Only a fighter, paladin or ranger rolls a Strength above 18.",
 			"Fighter7; 8 with Strength 17; No limit with Strength 18", "ThiefNo limit",
 			"This race may be: Fighter, Thief, Fighter/Thief.",
@@ -613,6 +613,11 @@ func check_class_list() -> void:
 			most = choices.item_count
 			fullest = last
 		require(description.get_global_rect().position.y >= choices.get_global_rect().end.y, "The explanation starts under the list")
+		if race == "Halfling":
+			await choose("Fighter")
+			var halfling: String = description.get_parsed_text()
+			require(halfling.contains("This race's Strength stops at 17, so it never has exceptional Strength.")
+				and not halfling.contains("Rolls exceptional Strength"), "A halfling fighter has no exceptional Strength: " + halfling.left(900))
 	for race in sizes:
 		require(sizes[race].is_equal_approx(sizes["Dwarf"]), "The class list is one size for every race: %s for %s, %s for Dwarf" % [sizes[race], race, sizes["Dwarf"]])
 	require(most == 11, "The half-elf's eleven classes are Pool of Radiance's most: " + str(most))
@@ -629,7 +634,10 @@ func check_class_list() -> void:
 # The page explains the chosen class with its game's own numbers.
 func check_class_explanation() -> void:
 	var text: String = current_scene.get_node("Description").get_parsed_text()
-	for fact in ["Fighter/Thief", "1d10, and at least 6", "1d6, and at least 4", "divided by 2", "Never for a multi-class character.", "3 in 2 rounds from level 7", "for 1,000 gold", "Every class that is ready trains at the same visit.", "Thief skills", "Classes and multi-classing", "No character changes class in this game."]:
+	for fact in ["Fighter/Thief", "1d10, and at least 6", "1d6, and at least 4", "divided by 2", "Never for a multi-class character.", "3 in 2 rounds from level 7", "for 1,000 gold", "Every class that is ready trains at the same visit.", "Thief skills", "Classes and multi-classing", "No character changes class in this game.",
+			"Constitution adds to each level's Hit Points, before the division: +2 at 15, +4 at 16 to 19.",
+			"Rolls exceptional Strength (18/01 to 18/00)", "Sweep: when it attacks a level-0 foe next to it",
+			"as many as its Fighter level.", "Armor Class from behind made 2 worse."]:
 		require(text.contains(fact), "The class page says \"%s\": %s" % [fact, text.left(600)])
 	require(not text.contains("wears no armor"), "The class page claims nothing the rules do not do")
 

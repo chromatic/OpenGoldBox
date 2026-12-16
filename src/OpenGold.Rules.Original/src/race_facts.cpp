@@ -249,6 +249,14 @@ RaceFacts race_facts(Race race, GoldBoxGame game, Aging aging)
     // champions_rules.cpp, favor_thac0_by_deity.
     facts.favored_by_reorx =
         krynn_game(game) && (race == Race::mountain_dwarf || race == Race::hill_dwarf);
+    // character_rules.cpp, allows: a Krynn dwarf's deity is Reorx.
+    facts.serves_reorx_alone =
+        facts.favored_by_reorx && std::ranges::any_of(offered,
+                                                      [](Profession profession)
+                                                      {
+                                                          return has_class(profession,
+                                                                           ClassSlot::cleric);
+                                                      });
     facts.large_in_fights = stands_two_squares_tall(race, game);
     // combat_session.cpp: Charm Person and Hold Person pass a large creature
     // in Pool of Radiance, Curse, Gateway and Unlimited Adventures; Secret

@@ -148,6 +148,8 @@ struct Subject
     std::span<const ClassSlot> classes;
     std::vector<CreationChoice> class_choices;
     AbilityArray<int> lowest_scores, highest_scores;
+    // The race's lowest Constitution and its highest exceptional Strength.
+    int lowest_constitution{}, exceptional_strength_maximum{};
 };
 
 String class_name(const Subject &subject, ClassSlot slot)
@@ -370,6 +372,50 @@ String start_text(const Subject &subject, const NewCharacterFacts &start)
     return title(i18n::text("A new character")) + table({String(), String()}, rows);
 }
 
+// What each Constitution the race may have adds to a level's Hit Points for
+// this class, scores that add the same together; nothing where none adds any.
+String constitution_text(const Subject &subject)
+{
+    const auto bonus_at = [&](int score)
+    {
+        return constitution_hit_point_bonus(subject.profession, score, subject.game);
+    };
+    const int highest = subject.highest_scores[Ability::constitution];
+    Row steps;
+    for (int from = subject.lowest_constitution; from <= highest;)
+    {
+        int to = from;
+        while (to < highest && bonus_at(to + 1) == bonus_at(from))
+        {
+            ++to;
+        }
+        if (const int bonus = bonus_at(from); bonus != 0)
+        {
+            const auto scores =
+                from == to ? number(from)
+                           : i18n::format("{least} to {most}", {{"least", from}, {"most", to}});
+            steps.push_back(i18n::format(
+                "{bonus} at {scores}",
+                {{"bonus", String("[theme_color=") +
+                               (bonus > 0 ? "score_positive" : "score_negative") + "]" +
+                               (bonus > 0 ? "+" : "") + number(bonus) + "[/theme_color]"},
+                 {"scores", scores}}));
+        }
+        from = to + 1;
+    }
+    if (steps.empty())
+    {
+        return String();
+    }
+    return line(subject.classes.size() > 1
+                    ? i18n::format(
+                          "For this race and these classes, Constitution adds to each level's Hit Points, before the division: {steps}.",
+                          {{"steps", joined(steps)}})
+                    : i18n::format(
+                          "For this race and class, Constitution adds to each level's Hit Points: {steps}.",
+                          {{"steps", joined(steps)}}));
+}
+
 String hit_points_text(const Subject &subject)
 {
     const int count = static_cast<int>(subject.classes.size());
@@ -382,6 +428,7 @@ String hit_points_text(const Subject &subject)
     }
     result += line(i18n::text(
         "Hit Points rise only when a class gains a level. Constitution adjusts each Hit Die; the Attributes step shows by how much."));
+    result += constitution_text(subject);
     return result;
 }
 
@@ -450,7 +497,60 @@ String backstab_text(const Subject &subject)
                   "Backstab: a thief in leather armor or none, with no weapon, a club, a dagger or a broad, long or short sword, multiplies the damage of a blow from behind on a foe already attacked more than once.")
             : i18n::text(
                   "Backstab: a thief with a weapon the game allows for it, in any armor, multiplies the damage of a blow from behind on a foe already attacked more than once.");
-    return conditions + String(" ") + i18n::format("Damage: {steps}.", {{"steps", steps}});
+    const auto rules = backstab_rules(subject.game);
+    String result = conditions + String(" ") + i18n::format("Damage: {steps}.", {{"steps", steps}});
+    result += String(" ") +
+              i18n::format(
+                  "The blow is rolled against the foe's Armor Class from behind made {penalty} worse.",
+                  {{"penalty", rules.armor_class_penalty}});
+    if (rules.one_square_foe)
+    {
+        result += String(" ") +
+                  (rules.adjacent_foe
+                       ? i18n::text("Only a foe that fills one square and stands next to the thief can be backstabbed.")
+                       : i18n::text("Only a foe that fills one square can be backstabbed."));
+    }
+    return result;
+}
+
+// The paladin's cures of disease in a week, and each level they rise at.
+String cures_text(const Subject &subject)
+{
+    const int top =
+        highest_level(subject.race, ClassSlot::paladin, subject.highest_scores, subject.game);
+    int cures = paladin_cures_a_week(1, subject.game);
+    String steps = i18n::plural("{count} time a week", "{count} times a week", cures);
+    for (int level = 2; level <= top; ++level)
+    {
+        const int next = paladin_cures_a_week(level, subject.game);
+        if (next != cures)
+        {
+            steps += String("; ") + i18n::format("{cures} from level {level}",
+                                                 {{"cures", next}, {"level", level}});
+            cures = next;
+        }
+    }
+    return i18n::format("In camp, cures disease: {steps}.", {{"steps", steps}});
+}
+
+// Exceptional Strength as the race's limits leave it to the class.
+String exceptional_strength_text(const Subject &subject)
+{
+    const int strongest = subject.highest_scores[Ability::strength];
+    if (strongest < 18 || subject.exceptional_strength_maximum == 0)
+    {
+        return i18n::format(
+            "This race's Strength stops at {score}, so it never has exceptional Strength.",
+            {{"score", strongest}});
+    }
+    return i18n::text("Rolls exceptional Strength (18/01 to 18/00) when its Strength is 18.");
+}
+
+String sweep_text(const Subject &subject, ClassSlot slot)
+{
+    return i18n::format(
+        "Sweep: when it attacks a level-0 foe next to it, and more level-0 foes stand next to it than it has attacks left, it strikes each of them once instead, as many as its {class} level.",
+        {{"class", class_name(subject, slot)}});
 }
 
 // What each class of the choice does in play, as the game's rules have it.
@@ -477,8 +577,11 @@ String abilities_text(const Subject &subject)
         case ClassSlot::paladin:
         case ClassSlot::ranger:
         case ClassSlot::monk:
-            facts.push_back(
-                i18n::text("Rolls exceptional Strength (18/01 to 18/00) when its Strength is 18."));
+            facts.push_back(exceptional_strength_text(subject));
+            if (sweeps(slot, subject.game))
+            {
+                facts.push_back(sweep_text(subject, slot));
+            }
             break;
         case ClassSlot::magic_user:
             facts.push_back(i18n::text(
@@ -494,6 +597,8 @@ String abilities_text(const Subject &subject)
             {
                 facts.push_back(i18n::text(
                     "Its robe follows its alignment: White Robes for a good alignment, Red Robes for a neutral one. Each has its own experience and spell tables, below."));
+                facts.push_back(i18n::text(
+                    "The phases of its robe's moon make its magic stronger or weaker."));
             }
             break;
         case ClassSlot::thief:
@@ -508,7 +613,8 @@ String abilities_text(const Subject &subject)
         {
             facts.push_back(turning_text(subject, slot));
             facts.push_back(i18n::text(
-                "In camp, lays on hands once a day, healing 2 Hit Points for each paladin level, and cures disease."));
+                "In camp, lays on hands once a day, healing 2 Hit Points for each paladin level."));
+            facts.push_back(cures_text(subject));
             facts.push_back(i18n::text("Evil attackers have 2 less to hit it."));
         }
         if (slot == ClassSlot::ranger)
@@ -761,7 +867,9 @@ String page(const CharacterRules &rules, const CharacterDraft &draft)
                               classes_of(*profession),
                               rules.choices(CreationField::character_class),
                               start.lowest_scores,
-                              limits.maximum};
+                              limits.maximum,
+                              limits.minimum[Ability::constitution],
+                              limits.exceptional_strength_maximum};
         result += String("[theme_title]") +
                   label_of(subject.class_choices, draft.character_class) + "[/theme_title]\n";
         result += class_table(subject, start);
