@@ -247,21 +247,17 @@ struct PartyState
     bool spells_after_short_rest{};
 };
 
-// Who may stand in the party's two NPC positions: NPCs only, as in the game,
-// or player characters too, for a developer tool's party of eight. A Buck
-// Rogers party shares all eight positions, as its DOS game's one list of
-// members does: an NPC joins while fewer than eight are in it (SaveLoad's
-// AddCreatureToParty), a player character while fewer than six of them are
-// (CharGen's AddCharacterMenu).
+// How the party's eight positions are shared. Every DOS game keeps its
+// members in one list: an NPC joins while fewer than eight are in it
+// (AddCreatureToParty, mon_add), a player character while fewer than six of
+// them are (the Add Character menu). An NPC takes one of the last two
+// positions, the NPC positions, when one is free. A developer tool's party
+// of eight opens all eight to player characters.
 enum class NpcPositions
 {
-    npcs_only,
-    open_to_player_characters,
-    shared
+    shared,
+    open_to_player_characters
 };
-
-// The layout a game's party keeps: shared in the Buck Rogers games.
-[[nodiscard]] NpcPositions npc_positions_of(GoldBoxGame game) noexcept;
 
 // One shared campaign value store. Sessions share this owner, never separate PCs.
 // While combat owns mutable vitals, roster/equipment/script mutations are barred.
@@ -844,9 +840,9 @@ class CampaignParty
 
     void restore(PartyState state);
     static void validate(const PartyState &state,
-                         NpcPositions npc_positions = NpcPositions::npcs_only);
+                         NpcPositions npc_positions = NpcPositions::shared);
     static void validate_rest_choices(const PartyState &state, const rules::RulesModule &rules,
-                                      NpcPositions npc_positions = NpcPositions::npcs_only);
+                                      NpcPositions npc_positions = NpcPositions::shared);
     [[nodiscard]] std::vector<rules::Participant> participants() const;
     void begin_combat();
     // Combat changes vitals only: characters keep their gear throughout.
@@ -950,7 +946,7 @@ class CampaignParty
     // The last rest's length with its memorizing (last_rest_minutes), kept
     // only while its camp ends: not part of the party's state.
     std::uint64_t last_rest_minutes_{};
-    NpcPositions npc_positions_{NpcPositions::npcs_only};
+    NpcPositions npc_positions_{NpcPositions::shared};
     bool combat_{};
     bool combat_registered_{};
     std::uint64_t combat_elapsed_{};
