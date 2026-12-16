@@ -1001,13 +1001,13 @@ champions_wilderness_battlefield(std::span<const OverlandWorld::CombatTile> tile
 }
 
 DungeonBattlefield
-death_knights_wilderness_battlefield(std::span<const OverlandWorld::CombatTile> tiles,
-                                     unsigned terrain_class, bool river,
-                                     const std::function<int(int, int)> &roll)
+wide_river_wilderness_battlefield(std::span<const OverlandWorld::CombatTile> tiles,
+                                  unsigned terrain_class, bool river,
+                                  const std::function<int(int, int)> &roll)
 {
     if (tiles.size() < death_knights_terrain_count + 1)
     {
-        throw std::invalid_argument("Death Knights' wilderness has no combat terrain table");
+        throw std::invalid_argument("The wilderness has no combat terrain table to 69");
     }
     FieldBuilder builder(tiles, roll, death_knights_ground, death_knights_floor_frame);
     if (river)

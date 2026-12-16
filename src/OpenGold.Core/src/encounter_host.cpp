@@ -1457,7 +1457,7 @@ DungeonBattlefield gateway_kin_wilderness(const TourHost &tour, unsigned ground_
     case GoldBoxGame::champions_of_krynn:
         return champions_wilderness_battlefield(tiles, ground_class, roll);
     case GoldBoxGame::death_knights_of_krynn:
-        return death_knights_wilderness_battlefield(
+        return wide_river_wilderness_battlefield(
             tiles, ground_class,
             tour.script_machine().variable(death_knights_combat_decoration) != 0, roll);
     default:
