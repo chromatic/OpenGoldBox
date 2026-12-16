@@ -1728,11 +1728,53 @@ void the_sheet_display_reads_the_engines_numbers()
           "A fighter has no spell list and no thief skills");
 }
 
+// The owner's rule (CAMPAIGN-GUIDE, the Strength spell): every fighter type,
+// a fighter, paladin, ranger or Krynn knight, alone or in a multi-class,
+// rolls the Strength spell's d8 and goes on into exceptional Strength, in
+// every game.
+void the_strength_spell_favours_every_fighter_type()
+{
+    const auto die_and_reach = [](ClassSlot slot, opengold::GoldBoxGame game)
+    {
+        ClassLevels levels{};
+        level_in(levels, slot) = 3;
+        return std::pair{strength_spell_die(levels, game),
+                         strengthened(17, 0, levels, game, 3).second};
+    };
+    for (const auto game : {opengold::GoldBoxGame::pool_of_radiance, opengold::GoldBoxGame::curse_of_the_azure_bonds,
+                            opengold::GoldBoxGame::secret_of_the_silver_blades,
+                            opengold::GoldBoxGame::champions_of_krynn})
+    {
+        for (const auto slot : {ClassSlot::fighter, ClassSlot::paladin, ClassSlot::ranger})
+        {
+            check(die_and_reach(slot, game) == std::pair{8, 20},
+                  "Every fighter type rolls the Strength spell's d8 into exceptional Strength");
+        }
+    }
+    for (const auto game : {opengold::GoldBoxGame::champions_of_krynn, opengold::GoldBoxGame::death_knights_of_krynn,
+                            opengold::GoldBoxGame::dark_queen_of_krynn})
+    {
+        check(die_and_reach(ClassSlot::monk, game) == std::pair{8, 20},
+              "A Krynn knight rolls the Strength spell's d8 into exceptional Strength");
+    }
+    ClassLevels fighter_mage{};
+    level_in(fighter_mage, ClassSlot::fighter) = 2;
+    level_in(fighter_mage, ClassSlot::magic_user) = 2;
+    check(strength_spell_die(fighter_mage, opengold::GoldBoxGame::pool_of_radiance) == 8,
+          "A multi-class fighter rolls the d8");
+    check(die_and_reach(ClassSlot::magic_user, opengold::GoldBoxGame::dark_queen_of_krynn) ==
+              std::pair{4, 0},
+          "A magic-user rolls a d4 and stops at 18");
+    check(die_and_reach(ClassSlot::thief, opengold::GoldBoxGame::pool_of_radiance) == std::pair{6, 0},
+          "A thief rolls a d6 and stops at 18");
+}
+
 int main()
 {
     try
     {
         the_sheet_display_reads_the_engines_numbers();
+        the_strength_spell_favours_every_fighter_type();
         readied_items_change_scores();
         forwarding_preserves_krynn_equipment_rules();
         every_offered_profession_fits_its_race();
