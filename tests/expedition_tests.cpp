@@ -50,13 +50,14 @@ namespace
 {
 // A Godot check runs this binary only for the save fixtures its environment
 // names; once each is written, the rest of the expedition need not run.
-constexpr std::array<const char *, 12> fixture_variables{
-    "OPENGOLD_SHOP_FIXTURE",         "OPENGOLD_HALL_FIXTURE",
-    "OPENGOLD_REST_CHOICE_FIXTURE",  "OPENGOLD_OHLO_FIXTURE",
-    "OPENGOLD_SLUMS_FIXTURES",       "OPENGOLD_KUTO_WELL_FIXTURE",
-    "OPENGOLD_KUTO_NORRIS_FIXTURE",  "OPENGOLD_GATE_FIXTURE",
-    "OPENGOLD_WHOLE_MAP_FIXTURE",    "OPENGOLD_TOWN_SERVICE_FIXTURES",
-    "OPENGOLD_SLUMS_EVENT_FIXTURES", "OPENGOLD_AREA_EVENT_FIXTURES"};
+constexpr std::array<const char *, 13> fixture_variables{
+    "OPENGOLD_SHOP_FIXTURE",          "OPENGOLD_HALL_FIXTURE",
+    "OPENGOLD_ORIGINAL_HALL_FIXTURE", "OPENGOLD_REST_CHOICE_FIXTURE",
+    "OPENGOLD_OHLO_FIXTURE",          "OPENGOLD_SLUMS_FIXTURES",
+    "OPENGOLD_KUTO_WELL_FIXTURE",     "OPENGOLD_KUTO_NORRIS_FIXTURE",
+    "OPENGOLD_GATE_FIXTURE",          "OPENGOLD_WHOLE_MAP_FIXTURE",
+    "OPENGOLD_TOWN_SERVICE_FIXTURES", "OPENGOLD_SLUMS_EVENT_FIXTURES",
+    "OPENGOLD_AREA_EVENT_FIXTURES"};
 std::set<std::string, std::less<>> written_fixtures;
 
 bool requested_fixtures_written()
@@ -10156,6 +10157,20 @@ void installed_first_expedition(const std::filesystem::path &executable,
         trainees.party->restore(std::move(state));
         write_campaign_file(fixture, encode_campaign(*trainees.party, &trainees.town, assets));
         written_fixtures.insert("OPENGOLD_HALL_FIXTURE");
+    }
+    // tests/sting_view_tests.gd steps into the same hall with the original
+    // rules' new fighters, whom the hall turns away unless STING trains them.
+    if (const auto *fixture = std::getenv("OPENGOLD_ORIGINAL_HALL_FIXTURE"))
+    {
+        const auto party = original_fighters(directory);
+        auto town =
+            por::RolfTourSession::load(directory, repository_encounters(), {}, game_monsters());
+        town.campaign_party(party);
+        settle(town, party);
+        walk_to(town, party, 8, 1);
+        face(town, party, 0);
+        write_campaign_file(fixture, encode_campaign(*party, &town, assets));
+        written_fixtures.insert("OPENGOLD_ORIGINAL_HALL_FIXTURE");
     }
     // A level-3 Hunter Ranger and a level-3 Circle of the Land Druid saved
     // right after a Long Rest ("-long.ogs") and a Short Rest ("-short.ogs"),
