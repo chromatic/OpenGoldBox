@@ -172,12 +172,18 @@ void original_effects(Dictionary &data, const CharacterSheet &sheet,
                                    : (lower_cost == 2 ? N_("After reclaiming 2 points")
                                                       : N_("After reclaiming 1 point"))),
                     *lower, creator.points_left() + lower_cost);
+        // The race's highest Strength, written as the scores are.
+        auto strongest = sheet;
+        strongest.scores[Ability::strength] = 18;
+        strongest.original->exceptional_strength =
+            ability_limits(race, Gender::male, game).exceptional_strength_maximum;
         data["note"] =
             deducting
                 ? text(N_(
                       "Each step removes up to 20 percentile ranks. A step down from above 18/70 counts as 2 points. Strength counts as 18 in the attribute total."))
-                : text(N_(
-                      "Each step raises the percentile by 20, up to the maximum of 18/00. A step to above 18/70 costs 2 points, and lowering it gives 2 back. Strength still counts as 18 toward the attribute total."));
+                : i18n::format(
+                      "Each step raises the percentile by 20, up to this character's maximum of {maximum}. A step to above 18/70 costs 2 points, and lowering it gives 2 back. Strength still counts as 18 toward the attribute total.",
+                      {{"maximum", i18n::original_score(strongest, Ability::strength)}});
     }
     data["compare"] = comparisons;
     const int thief = level_in(o.class_levels, ClassSlot::thief);

@@ -114,6 +114,8 @@ struct RaceFacts
     bool taunts{};
     // A dwarf cleric of Reorx hits 1 better.
     bool favored_by_reorx{};
+    // Reorx is the only deity creation lets the race's clerics serve.
+    bool serves_reorx_alone{};
     // A fight stands the character two squares tall, so it is a large
     // creature there: weapons strike it with their dice for large creatures.
     bool large_in_fights{};

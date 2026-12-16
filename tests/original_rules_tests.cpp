@@ -1299,8 +1299,8 @@ void every_gender_has_the_same_limits()
               krynn_human.exceptional_strength_maximum == 100,
           "A female human may reach 18/00, in the Realms and on Krynn");
     const auto base = ability_limits(Race::half_orc, Gender::female);
-    check(base.maximum[Ability::strength] == 18 && base.exceptional_strength_maximum == 99,
-          "Without a game, a female half-orc may reach 18/99");
+    check(base.maximum[Ability::strength] == 18 && base.exceptional_strength_maximum == 100,
+          "Without a game, a female half-orc may reach 18/00");
 
     RolledCharacter rolled;
     rolled.strength_percentile = 90;
@@ -1308,6 +1308,84 @@ void every_gender_has_the_same_limits()
     {
         check(exceptional_strength(Race::half_orc, gender, Profession::fighter, rolled, 18) == 90,
               "A half-orc fighter of any gender keeps a rolled 18/90");
+    }
+}
+
+// AD&D's rule, which OpenGoldBox follows in place of the originals' limits by
+// race: every race's fighters reach Strength 18/00 but a halfling's and, on
+// Krynn, a kender's.
+void every_fighter_but_a_halfling_reaches_full_exceptional_strength()
+{
+    using opengold::GoldBoxGame;
+    constexpr int full = 100;
+    RolledCharacter rolled;
+    rolled.strength_percentile = full;
+    for (const auto game : {GoldBoxGame::pool_of_radiance, GoldBoxGame::curse_of_the_azure_bonds,
+                            GoldBoxGame::secret_of_the_silver_blades,
+                            GoldBoxGame::gateway_to_the_savage_frontier,
+                            GoldBoxGame::pools_of_darkness,
+                            GoldBoxGame::treasures_of_the_savage_frontier,
+                            GoldBoxGame::unlimited_adventures})
+    {
+        const auto game_name = " in game " + std::to_string(static_cast<unsigned>(game));
+        for (const auto race : {Race::dwarf, Race::elf, Race::gnome, Race::half_elf,
+                                Race::half_orc, Race::human})
+        {
+            const auto limits = ability_limits(race, Gender::male, game);
+            check(limits.maximum[Ability::strength] == 18 &&
+                      limits.exceptional_strength_maximum == full,
+                  "Every race but the halfling may reach 18/00" + game_name);
+            check(exceptional_strength(race, Gender::female, Profession::fighter, rolled, 18,
+                                       game) == full,
+                  "Its fighter keeps a rolled 18/00" + game_name);
+        }
+        const auto halfling = ability_limits(Race::halfling, Gender::male, game);
+        check(halfling.maximum[Ability::strength] == 17 &&
+                  halfling.exceptional_strength_maximum == 0,
+              "A halfling stops at Strength 17" + game_name);
+        check(exceptional_strength(Race::halfling, Gender::male, Profession::fighter, rolled, 17,
+                                   game) == 0 &&
+                  exceptional_strength(Race::halfling, Gender::male, Profession::fighter, rolled,
+                                       18, game) == 0,
+              "A halfling fighter has no exceptional Strength" + game_name);
+        for (const auto &[race, profession] :
+             {std::pair{Race::dwarf, Profession::fighter_thief},
+              std::pair{Race::elf, Profession::fighter_magic_user},
+              std::pair{Race::half_elf, Profession::cleric_fighter_magic_user},
+              std::pair{Race::gnome, Profession::fighter_thief},
+              std::pair{Race::half_orc, Profession::cleric_fighter}})
+        {
+            check(exceptional_strength(race, Gender::male, profession, rolled, 18, game) == full,
+                  "A multi-class fighter keeps a rolled 18/00" + game_name);
+        }
+        check(exceptional_strength(Race::dwarf, Gender::male, Profession::thief, rolled, 18,
+                                   game) == 0,
+              "A class without a fighter's training still rolls none" + game_name);
+    }
+    for (const auto game : {GoldBoxGame::champions_of_krynn, GoldBoxGame::death_knights_of_krynn,
+                            GoldBoxGame::dark_queen_of_krynn})
+    {
+        const auto game_name = " in game " + std::to_string(static_cast<unsigned>(game));
+        for (const auto race : {Race::silvanesti_elf, Race::qualinesti_elf, Race::krynn_half_elf,
+                                Race::mountain_dwarf, Race::hill_dwarf, Race::krynn_human})
+        {
+            const auto limits = ability_limits(race, Gender::male, game);
+            check(limits.maximum[Ability::strength] == 18 &&
+                      limits.exceptional_strength_maximum == full,
+                  "Every Krynn race but the kender may reach 18/00" + game_name);
+            check(exceptional_strength(race, Gender::male, Profession::fighter, rolled, 18,
+                                       game) == full,
+                  "Its fighter keeps a rolled 18/00" + game_name);
+        }
+        const auto kender = ability_limits(Race::kender, Gender::male, game);
+        check(kender.maximum[Ability::strength] == 16 && kender.exceptional_strength_maximum == 0,
+              "A kender stops at Strength 16" + game_name);
+        check(exceptional_strength(Race::kender, Gender::male, Profession::fighter, rolled, 18,
+                                   game) == 0,
+              "A kender fighter has no exceptional Strength" + game_name);
+        check(exceptional_strength(Race::qualinesti_elf, Gender::male,
+                                   Profession::fighter_magic_user, rolled, 18, game) == full,
+              "A Krynn multi-class fighter keeps a rolled 18/00" + game_name);
     }
 }
 
@@ -1678,6 +1756,7 @@ int main()
         classic_ability_tables();
         creation_behind_the_rules_interface();
         every_gender_has_the_same_limits();
+        every_fighter_but_a_halfling_reaches_full_exceptional_strength();
         nonbinary_creation();
         gender_in_the_original_records();
         curse_tables_and_creation();

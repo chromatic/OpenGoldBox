@@ -231,6 +231,39 @@ void game_rules()
               backstab_multiple(17, Game::secret_of_the_silver_blades) == 6 &&
               backstab_multiple(17, Game::pools_of_darkness) == 5,
           "A backstab multiplies by 2 to level 4, 3 to 8, 4 from 9; by 5 at most in Pools");
+    check(backstab_rules(Game::pool_of_radiance) == BackstabRules{2, false, false} &&
+              backstab_rules(Game::champions_of_krynn) == BackstabRules{2, false, false} &&
+              backstab_rules(Game::death_knights_of_krynn) == BackstabRules{2, false, false} &&
+              backstab_rules(Game::curse_of_the_azure_bonds) == BackstabRules{4, true, false} &&
+              backstab_rules(Game::gateway_to_the_savage_frontier) ==
+                  BackstabRules{4, true, false} &&
+              backstab_rules(Game::secret_of_the_silver_blades) == BackstabRules{4, true, true} &&
+              backstab_rules(Game::pools_of_darkness) == BackstabRules{4, true, true} &&
+              backstab_rules(Game::treasures_of_the_savage_frontier) ==
+                  BackstabRules{4, true, true} &&
+              backstab_rules(Game::dark_queen_of_krynn) == BackstabRules{4, true, true} &&
+              backstab_rules(Game::unlimited_adventures) == BackstabRules{4, true, true},
+          "A backstab takes 2 or 4 from the Armor Class from behind, by the game's fights");
+    check(sweeps(ClassSlot::fighter, Game::pool_of_radiance) &&
+              sweeps(ClassSlot::fighter, Game::dark_queen_of_krynn) &&
+              sweeps(ClassSlot::fighter, Game::unlimited_adventures) &&
+              !sweeps(ClassSlot::fighter, Game::pools_of_darkness) &&
+              !sweeps(ClassSlot::fighter, Game::treasures_of_the_savage_frontier) &&
+              !sweeps(ClassSlot::paladin, Game::curse_of_the_azure_bonds) &&
+              !sweeps(ClassSlot::ranger, Game::curse_of_the_azure_bonds) &&
+              !sweeps(ClassSlot::thief, Game::pool_of_radiance) &&
+              sweeps(ClassSlot::monk, Game::champions_of_krynn) &&
+              sweeps(ClassSlot::ranger, Game::champions_of_krynn) &&
+              !sweeps(ClassSlot::monk, Game::death_knights_of_krynn) &&
+              !sweeps(ClassSlot::ranger, Game::death_knights_of_krynn),
+          "A fighter sweeps but in Pools of Darkness and Treasures; in Champions a knight and a ranger too");
+    check(paladin_cures_a_week(1, Game::curse_of_the_azure_bonds) == 1 &&
+              paladin_cures_a_week(5, Game::curse_of_the_azure_bonds) == 1 &&
+              paladin_cures_a_week(6, Game::curse_of_the_azure_bonds) == 2 &&
+              paladin_cures_a_week(11, Game::pools_of_darkness) == 3 &&
+              paladin_cures_a_week(4, Game::unlimited_adventures) == 1 &&
+              paladin_cures_a_week(5, Game::unlimited_adventures) == 2,
+          "A paladin cures disease once a week for each 5 levels begun; the kit from each 5 reached");
 }
 
 rules::CharacterDraft draft(std::string race, std::string character_class)
