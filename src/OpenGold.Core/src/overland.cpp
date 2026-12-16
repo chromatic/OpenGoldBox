@@ -1,6 +1,7 @@
 #include "opengold/overland.h"
 #include <algorithm>
 #include <initializer_list>
+#include <optional>
 #include <stdexcept>
 #include <utility>
 
@@ -16,8 +17,6 @@ constexpr std::size_t landmark_offset = 0x0C36, squares_offset = 0x3648, window_
 constexpr std::size_t combat_tile_count = 0x42;
 // Gateway's terrains, numbered from 1.
 constexpr std::size_t gateway_terrain_count = 65;
-// Treasures of the Savage Frontier's, numbered from 1.
-constexpr std::size_t treasures_terrain_count = 69;
 // The valley's healing: its two lists of tiles, the colors both remaps start
 // from, and what each turns them into.
 constexpr std::size_t healing_tiles_offset = 0x0900, healing_from_offset = 0x091D;
@@ -166,20 +165,32 @@ constexpr std::uint8_t ground = 0x17, road = 0x32, ridge = 0x33, boulder = 0x34;
 constexpr std::uint8_t floor_frame = 0x16;
 // Gateway's ford across its river, two terrains one above the other.
 constexpr std::uint8_t ford = 64;
+// Death Knights fills its field with terrain 69, drawn with WILDCOM frame 37,
+// where the other games use terrain 23 on frame 22 (its combatst.pas
+// BuildWildernessArena).
+constexpr std::uint8_t death_knights_ground = 69, death_knights_floor_frame = 37;
+constexpr std::size_t death_knights_terrain_count = 69;
+// Death Knights' river terrains: a bank (the two after it are the west bank's
+// water edge), open water (the two after it its east edge, impassable too),
+// and a ford's west end (the two after it its middle) and east end.
+constexpr std::uint8_t river_bank = 52, open_water = 55, ford_west = 58, ford_east = 61;
+constexpr int last_column = field_columns - 1;
 
-// Treasures' open ground, the terrain its field starts as, and that terrain's
-// art frame, the only one its trees and features grow on.
-constexpr std::uint8_t treasures_ground = 69;
-constexpr std::uint8_t treasures_ground_frame = 37;
-// Treasures' river: its banks, shallows and deep water, and its ford.
-constexpr std::uint8_t treasures_bank = 52, treasures_deep = 55, treasures_ford = 58,
-                       treasures_ford_end = 61;
+// A two-square tree's dice: the die rolled for its blocking top square and the
+// terrain before that die's first result, then the same for its trunk below.
+struct TreeDice
+{
+    int top_sides{}, before_top{}, trunk_sides{}, before_trunk{};
+};
+
+// Gateway's and Death Knights' PlaceTrees roll a d5 for each square (terrains
+// 32 to 36 above 37 to 41); Champions' rolls a d6 for the top (32 to 37) and a
+// d4 for the trunk (38 to 41), the bands its terrain table blocks and opens.
+constexpr TreeDice gateway_tree_dice{5, 31, 5, 36}, champions_tree_dice{6, 31, 4, 37};
 
 class FieldBuilder
 {
   public:
-    // A field of `open_ground` everywhere; trees and features grow on the
-    // squares whose terrain shows `open_frame`.
     FieldBuilder(std::span<const OverlandWorld::CombatTile> tiles,
                  const std::function<int(int, int)> &roll, std::uint8_t open_ground = ground,
                  std::uint8_t open_frame = floor_frame)
@@ -397,8 +408,8 @@ class FieldBuilder
     }
 
     // Gateway's trees (its PlaceTrees), one or two squares tall on grass,
-    // none on bare ground; the field is walked column by column.
-    void gateway_trees(unsigned classes)
+    // none on bare ground.
+    void gateway_trees(unsigned classes, const TreeDice &dice)
     {
         if (classes & 0x80)
         {
@@ -409,24 +420,120 @@ class FieldBuilder
         density -= classes & 0x04 ? 2 : 0;
         density += classes & 0x40 ? 5 : 0;
         density += classes & 0x08 ? 10 : 0;
+        plant_trees(density, dice);
+    }
+
+    // Death Knights' trees: Gateway's, at a chance in a hundred its own class
+    // bits set (its combatst.pas PlaceTrees).
+    void death_knights_trees(unsigned classes)
+    {
+        if (classes & 0x80)
+        {
+            return;
+        }
+        int chance = 5;
+        chance -= classes & 0x02 ? 3 : 0;
+        chance -= classes & 0x04 ? 3 : 0;
+        chance += classes & 0x40 ? 2 : 0;
+        chance += classes & 0x08 ? 5 : 0;
+        plant_trees(chance < 0 ? 1 : chance, gateway_tree_dice);
+    }
+
+    // On a square of open ground below another, `chance` in a hundred times a
+    // tree: one square tall when a second roll is in `chance` too, else two.
+    // The field is walked column by column.
+    void plant_trees(int chance, const TreeDice &dice)
+    {
         for (int column = 0; column < field_columns; ++column)
         {
             for (int row = 1; row < field_rows; ++row)
             {
-                if (!floor(row, column) || !floor(row - 1, column) || density < roll(1, 100))
+                if (!floor(row, column) || !floor(row - 1, column) || chance < roll(1, 100))
                 {
                     continue;
                 }
-                if (density >= roll(1, 100))
+                if (chance >= roll(1, 100))
                 {
                     at(row, column) = static_cast<std::uint8_t>(roll(1, 2) + 41);
                 }
                 else
                 {
-                    at(row - 1, column) = static_cast<std::uint8_t>(roll(1, 5) + 31);
-                    at(row, column) = static_cast<std::uint8_t>(roll(1, 5) + 36);
+                    at(row - 1, column) =
+                        static_cast<std::uint8_t>(roll(1, dice.top_sides) + dice.before_top);
+                    at(row, column) =
+                        static_cast<std::uint8_t>(roll(1, dice.trunk_sides) + dice.before_trunk);
                 }
             }
+        }
+    }
+
+    // Death Knights' river (its PlaceRiver), laid only when the script asks
+    // for one: from a column near the middle, drifting a column a row, a bank,
+    // the water between its edges and the far bank, with a ford across the
+    // water likelier each row since the last.
+    void death_knights_river()
+    {
+        int column = 34 - roll(5, 4);
+        while ((column + 2) % 7 > 0)
+        {
+            --column;
+        }
+        int ford_chance = 1;
+        for (int row = 0; row < field_rows && column < field_columns; ++row, ++column)
+        {
+            at(row, column) = river_bank;
+            if (column < last_column && roll(1, 20) <= ford_chance)
+            {
+                death_knights_ford(row, column + 1);
+                ford_chance = 1;
+            }
+            else if (column < last_column)
+            {
+                ++ford_chance;
+                death_knights_water(row, column + 1);
+            }
+            if (column + 4 < last_column)
+            {
+                at(row, column + 5) = river_bank;
+            }
+        }
+    }
+
+    // A row of Death Knights' river from `column` east: the west bank's edge,
+    // two squares of open water and the east edge, as far as the field goes.
+    void death_knights_water(int row, int column)
+    {
+        at(row, column) = static_cast<std::uint8_t>(roll(1, 2) + river_bank);
+        if (column < last_column)
+        {
+            at(row, column + 1) = open_water;
+        }
+        if (column + 1 < last_column)
+        {
+            at(row, column + 2) = open_water;
+        }
+        if (column + 2 < last_column)
+        {
+            at(row, column + 3) = static_cast<std::uint8_t>(roll(1, 2) + open_water);
+        }
+    }
+
+    // Death Knights' ford across the same squares: its west end, two middle
+    // squares and its east end.
+    void death_knights_ford(int row, int column)
+    {
+        at(row, column) = ford_west;
+        if (column < last_column)
+        {
+            at(row, column + 1) = static_cast<std::uint8_t>(roll(1, 2) + ford_west);
+        }
+        if (column + 1 < last_column)
+        {
+            at(row, column + 2) = static_cast<std::uint8_t>(roll(1, 2) + ford_west);
+        }
+        if (column + 2 < last_column)
+        {
+            at(row, column + 3) = ford_east;
         }
     }
 
@@ -434,36 +541,8 @@ class FieldBuilder
     // one of five kinds or none, with chances the ground's weight picks.
     void scatter(unsigned classes)
     {
-        int weight = 50;
-        weight += classes & 0x10 ? 10 : 0;
-        weight += classes & 0x20 ? 30 : 0;
-        weight += classes & 0x40 ? 20 : 0;
-        weight -= classes & 0x04 ? 10 : 0;
-        weight -= classes & 0x02 ? 20 : 0;
-        weight -= classes & 0x80 ? 50 : 0;
-        // Each band's chances, in percent, of its five kinds.
-        std::array<int, 5> chances{};
-        if (weight >= -30 && weight <= 9)
-        {
-            chances = {0, 0, 0, 30, 15};
-        }
-        else if (weight >= 10 && weight <= 29)
-        {
-            chances = {0, 1, 5, 20, 10};
-        }
-        else if (weight >= 30 && weight <= 69)
-        {
-            chances = {0, 2, 5, 10, 5};
-        }
-        else if (weight >= 70 && weight <= 89)
-        {
-            chances = {10, 2, 10, 10, 1};
-        }
-        else if (weight >= 90 && weight <= 110)
-        {
-            chances = {15, 5, 15, 10, 1};
-        }
-        else
+        const auto chances = scatter_chances(classes);
+        if (!chances)
         {
             return;
         }
@@ -482,7 +561,7 @@ class FieldBuilder
                 int bound = 0;
                 for (std::size_t kind = 0; kind < kinds.size(); ++kind)
                 {
-                    bound += chances[kind];
+                    bound += (*chances)[kind];
                     if (r <= bound)
                     {
                         const auto [before_first, variants] = kinds[kind];
@@ -495,135 +574,18 @@ class FieldBuilder
         }
     }
 
-    // Treasures' river (its PlaceRiver): a band of bank, shallows and deep
-    // water down the field from a column near the middle, drifting a column a
-    // row. Each row's ford chance in 20 grows by one until a ford crosses it.
-    void treasures_river()
+    // Death Knights' scattered features (its ScatterFeatures): Gateway's
+    // chances of scree, brush, tall stones, grass and stones over its own
+    // terrains. As in the original, the tall stones' band is one in a hundred
+    // wide whatever their chance, which widens the grass's instead.
+    void death_knights_scatter(unsigned classes)
     {
-        int column = 34 - roll(5, 4);
-        while ((column + 2) % 7 > 0)
-        {
-            --column;
-        }
-        constexpr int last_column = field_columns - 1;
-        int ford_chance = 1;
-        for (int row = 0; row < field_rows && column <= last_column; ++row, ++column)
-        {
-            at(row, column) = treasures_bank;
-            if (column < last_column)
-            {
-                if (roll(1, 20) <= ford_chance)
-                {
-                    treasures_ford_across(row, column + 1);
-                    ford_chance = 1;
-                }
-                else
-                {
-                    ++ford_chance;
-                    treasures_water(row, column + 1);
-                }
-            }
-            if (column + 4 < last_column)
-            {
-                at(row, column + 5) = treasures_bank;
-            }
-        }
-    }
-
-    // Treasures' ford (its PlotFord): four squares from `column`, the river's
-    // first square past its west bank.
-    void treasures_ford_across(int row, int column)
-    {
-        constexpr int last_column = field_columns - 1;
-        at(row, column) = treasures_ford;
-        if (column < last_column)
-        {
-            at(row, column + 1) = static_cast<std::uint8_t>(roll(1, 2) + treasures_ford);
-        }
-        if (column + 1 < last_column)
-        {
-            at(row, column + 2) = static_cast<std::uint8_t>(roll(1, 2) + treasures_ford);
-        }
-        if (column + 2 < last_column)
-        {
-            at(row, column + 3) = treasures_ford_end;
-        }
-    }
-
-    // A row of Treasures' river without a ford: shallows, then deep water.
-    void treasures_water(int row, int column)
-    {
-        constexpr int last_column = field_columns - 1;
-        at(row, column) = static_cast<std::uint8_t>(roll(1, 2) + treasures_bank);
-        if (column < last_column)
-        {
-            at(row, column + 1) = treasures_deep;
-        }
-        if (column + 1 < last_column)
-        {
-            at(row, column + 2) = treasures_deep;
-        }
-        if (column + 2 < last_column)
-        {
-            at(row, column + 3) = static_cast<std::uint8_t>(roll(1, 2) + treasures_deep);
-        }
-    }
-
-    // Treasures' trees (its PlaceTrees): on two squares of open ground one
-    // above the other, a bush on the lower or a tree on both, rarer than
-    // Gateway's; the field is walked column by column.
-    void treasures_trees(unsigned classes)
-    {
-        if (classes & 0x80)
-        {
-            return;
-        }
-        int density = 5;
-        density -= classes & 0x02 ? 3 : 0;
-        density -= classes & 0x04 ? 3 : 0;
-        density += classes & 0x40 ? 2 : 0;
-        density += classes & 0x08 ? 5 : 0;
-        density = density < 0 ? 1 : density;
-        for (int column = 0; column < field_columns; ++column)
-        {
-            for (int row = 1; row < field_rows; ++row)
-            {
-                if (!floor(row, column) || !floor(row - 1, column) || roll(1, 100) > density)
-                {
-                    continue;
-                }
-                if (roll(1, 100) <= density)
-                {
-                    at(row, column) = static_cast<std::uint8_t>(roll(1, 2) + 41);
-                }
-                else
-                {
-                    at(row - 1, column) = static_cast<std::uint8_t>(roll(1, 5) + 31);
-                    at(row, column) = static_cast<std::uint8_t>(roll(1, 5) + 36);
-                }
-            }
-        }
-    }
-
-    // Treasures' scattered features (its ScatterFeatures): on each square of
-    // open ground one of five kinds or none, with chances the ground's weight
-    // picks. As in the original, the third kind's band is always one percent
-    // wide and its chance widens the fourth's.
-    void treasures_scatter(unsigned classes)
-    {
-        int weight = 50;
-        weight += classes & 0x10 ? 10 : 0;
-        weight += classes & 0x20 ? 30 : 0;
-        weight += classes & 0x40 ? 20 : 0;
-        weight -= classes & 0x04 ? 10 : 0;
-        weight -= classes & 0x02 ? 20 : 0;
-        weight -= classes & 0x80 ? 50 : 0;
-        const auto chances = treasures_feature_chances(weight);
+        const auto chances = scatter_chances(classes);
         if (!chances)
         {
             return;
         }
-        const auto [first, second, third, fourth, fifth] = *chances;
+        const auto [scree, brush, tall_stones, grass, stones] = *chances;
         for (int column = 0; column < field_columns; ++column)
         {
             for (int row = 0; row < field_rows; ++row)
@@ -633,23 +595,23 @@ class FieldBuilder
                     continue;
                 }
                 const int r = roll(1, 100);
-                if (r <= first)
+                if (r <= scree)
                 {
                     at(row, column) = static_cast<std::uint8_t>(roll(1, 2) + 49);
                 }
-                else if (r <= first + second)
+                else if (r <= scree + brush)
                 {
                     at(row, column) = 44;
                 }
-                else if (r <= first + second + 1)
+                else if (r <= scree + brush + 1)
                 {
                     at(row, column) = static_cast<std::uint8_t>(roll(1, 5) + 44);
                 }
-                else if (r <= first + second + third + fourth)
+                else if (r <= scree + brush + tall_stones + grass)
                 {
                     at(row, column) = 68;
                 }
-                else if (r <= first + second + third + fourth + fifth)
+                else if (r <= scree + brush + tall_stones + grass + stones)
                 {
                     at(row, column) = static_cast<std::uint8_t>(roll(1, 6) + 61);
                 }
@@ -657,10 +619,17 @@ class FieldBuilder
         }
     }
 
-    // Each of the five kinds' chances, in percent, for a ground's weight;
-    // none outside the original's bands.
-    [[nodiscard]] static std::optional<std::array<int, 5>> treasures_feature_chances(int weight)
+    // The chances, in percent, of the five kinds of scattered feature, by the
+    // band a weight the ground's class bits shift falls in; none past them.
+    [[nodiscard]] static std::optional<std::array<int, 5>> scatter_chances(unsigned classes)
     {
+        int weight = 50;
+        weight += classes & 0x10 ? 10 : 0;
+        weight += classes & 0x20 ? 30 : 0;
+        weight += classes & 0x40 ? 20 : 0;
+        weight -= classes & 0x04 ? 10 : 0;
+        weight -= classes & 0x02 ? 20 : 0;
+        weight -= classes & 0x80 ? 50 : 0;
         if (weight >= -30 && weight <= 9)
         {
             return std::array{0, 0, 0, 30, 15};
@@ -743,8 +712,7 @@ class FieldBuilder
   private:
     std::span<const OverlandWorld::CombatTile> tiles_;
     const std::function<int(int, int)> &roll_;
-    std::uint8_t open_ground_;
-    std::uint8_t open_frame_;
+    std::uint8_t open_ground_, open_frame_;
     std::vector<std::uint8_t> grid_;
 };
 } // namespace
@@ -1012,63 +980,43 @@ DungeonBattlefield gateway_wilderness_battlefield(std::span<const OverlandWorld:
     }
     FieldBuilder builder(tiles, roll);
     builder.river(terrain_class);
-    builder.gateway_trees(terrain_class);
+    builder.gateway_trees(terrain_class, gateway_tree_dice);
     builder.scatter(terrain_class);
     return builder.field();
 }
 
 DungeonBattlefield
-treasures_wilderness_battlefield(std::span<const OverlandWorld::CombatTile> tiles,
-                                 unsigned terrain_class, bool river,
-                                 const std::function<int(int, int)> &roll)
+champions_wilderness_battlefield(std::span<const OverlandWorld::CombatTile> tiles,
+                                 unsigned terrain_class, const std::function<int(int, int)> &roll)
 {
-    if (tiles.size() < treasures_terrain_count + 1)
+    if (tiles.size() < gateway_terrain_count + 1)
     {
-        throw std::invalid_argument("Treasures' wilderness has no combat terrain table");
+        throw std::invalid_argument("Champions' wilderness has no combat terrain table");
     }
-    FieldBuilder builder(tiles, roll, treasures_ground, treasures_ground_frame);
-    if (river)
-    {
-        builder.treasures_river();
-    }
-    builder.treasures_trees(terrain_class);
-    builder.treasures_scatter(terrain_class);
+    FieldBuilder builder(tiles, roll);
+    builder.river(terrain_class);
+    builder.gateway_trees(terrain_class, champions_tree_dice);
+    builder.scatter(terrain_class);
     return builder.field();
 }
 
-std::optional<GatewayWilderness> treasures_wilderness(std::span<const std::uint8_t> image)
+DungeonBattlefield
+wide_river_wilderness_battlefield(std::span<const OverlandWorld::CombatTile> tiles,
+                                  unsigned terrain_class, bool river,
+                                  const std::function<int(int, int)> &roll)
 {
-    // GDConsts' terrain table begins with four walls (impassable, clearance 1,
-    // blocking 2, frames 0 to 3) and an open floor (frame 4); its last entry,
-    // the open ground, is frame 37. The ground classes are the Krynn games'.
-    static constexpr std::array<std::uint8_t, 20> first_terrains{
-        255, 1, 2, 0, 255, 1, 2, 1, 255, 1, 2, 2, 255, 1, 2, 3, 1, 1, 0, 4};
-    static constexpr std::array<std::uint8_t, 32> classes{0,  24,  17, 21, 1, 1,  96, 20, 8,  1,  0,
-                                                          33, 113, 9,  6,  4, 1,  9,  9,  8,  89, 0,
-                                                          17, 17,  0,  0,  1, 17, 0,  0,  32, 32};
-    const auto terrains =
-        std::search(image.begin(), image.end(), first_terrains.begin(), first_terrains.end());
-    const auto grounds = std::search(image.begin(), image.end(), classes.begin(), classes.end());
-    if (terrains == image.end() || grounds == image.end() ||
-        static_cast<std::size_t>(image.end() - terrains) < treasures_terrain_count * 4)
+    if (tiles.size() < death_knights_terrain_count + 1)
     {
-        return std::nullopt;
+        throw std::invalid_argument("The wilderness has no combat terrain table to 69");
     }
-    const auto open_ground = terrains + static_cast<std::ptrdiff_t>(4 * (treasures_ground - 1));
-    if (open_ground[0] != 1 || open_ground[3] != treasures_ground_frame)
+    FieldBuilder builder(tiles, roll, death_knights_ground, death_knights_floor_frame);
+    if (river)
     {
-        return std::nullopt;
+        builder.death_knights_river();
     }
-    GatewayWilderness result;
-    // Terrain 0 is none: a wall, which the field never holds.
-    result.combat_tiles.push_back({255, 0, 0, 2});
-    for (std::size_t terrain = 0; terrain < treasures_terrain_count; ++terrain)
-    {
-        const auto entry = terrains + static_cast<std::ptrdiff_t>(4 * terrain);
-        result.combat_tiles.push_back({entry[0], entry[3], entry[1], entry[2]});
-    }
-    result.terrain_classes.assign(grounds, grounds + classes.size());
-    return result;
+    builder.death_knights_trees(terrain_class);
+    builder.death_knights_scatter(terrain_class);
+    return builder.field();
 }
 
 std::optional<GatewayWilderness> gateway_wilderness(std::span<const std::uint8_t> image)
@@ -1126,10 +1074,15 @@ std::optional<CurseWilderness> curse_wilderness(std::span<const std::uint8_t> im
     return wilderness;
 }
 
-std::optional<GatewayWilderness> champions_wilderness(std::span<const std::uint8_t> image)
+namespace
 {
-    // GDConsts' first five terrain records and the complete terrain-class
-    // table identify the data without executing START.EXE or fixing its load address.
+// The Krynn games' terrain table (its first `terrain_count` terrains) and
+// terrain classes. GDConsts' first five terrain records and the complete
+// terrain-class table identify the data without executing START.EXE or fixing
+// its load address.
+std::optional<GatewayWilderness> krynn_wilderness(std::span<const std::uint8_t> image,
+                                                  std::size_t terrain_count)
+{
     static constexpr std::array<std::uint8_t, 20> first_tiles{255, 1, 2,   0, 255, 1, 2, 1, 255, 1,
                                                               2,   2, 255, 1, 2,   3, 1, 1, 0,   4};
     static constexpr std::array<std::uint8_t, 32> classes{0,  24,  17, 21, 1, 1,  96, 20, 8,  1,  0,
@@ -1139,13 +1092,13 @@ std::optional<GatewayWilderness> champions_wilderness(std::span<const std::uint8
         std::search(image.begin(), image.end(), first_tiles.begin(), first_tiles.end());
     const auto terrain = std::search(image.begin(), image.end(), classes.begin(), classes.end());
     if (tiles == image.end() || terrain == image.end() ||
-        static_cast<std::size_t>(image.end() - tiles) < gateway_terrain_count * 4)
+        static_cast<std::size_t>(image.end() - tiles) < terrain_count * 4)
     {
         return std::nullopt;
     }
     GatewayWilderness result;
     result.combat_tiles.push_back({255, 0, 0, 2});
-    for (std::size_t at = 0; at < gateway_terrain_count; ++at)
+    for (std::size_t at = 0; at < terrain_count; ++at)
     {
         const auto entry = tiles + static_cast<std::ptrdiff_t>(4 * at);
         // Terrain IDs and art frames are separate: a corpse reuses RANDCOM
@@ -1159,5 +1112,31 @@ std::optional<GatewayWilderness> champions_wilderness(std::span<const std::uint8
     }
     result.terrain_classes.assign(terrain, terrain + classes.size());
     return result;
+}
+} // namespace
+
+std::optional<GatewayWilderness> champions_wilderness(std::span<const std::uint8_t> image)
+{
+    return krynn_wilderness(image, gateway_terrain_count);
+}
+
+std::optional<GatewayWilderness> death_knights_wilderness(std::span<const std::uint8_t> image)
+{
+    // Death Knights' table runs on to terrain 69, its open ground.
+    return krynn_wilderness(image, death_knights_terrain_count);
+}
+
+std::optional<GatewayWilderness> treasures_wilderness(std::span<const std::uint8_t> image)
+{
+    // Treasures' GAME.EXE lays out its own terrains as Death Knights' START.EXE
+    // does, to terrain 69, its open ground on WILDCOM frame 37, with the same
+    // ground classes.
+    auto wilderness = krynn_wilderness(image, death_knights_terrain_count);
+    if (!wilderness || wilderness->combat_tiles[death_knights_ground].cost != 1 ||
+        wilderness->combat_tiles[death_knights_ground].frame != death_knights_floor_frame)
+    {
+        return std::nullopt;
+    }
+    return wilderness;
 }
 } // namespace opengold::por

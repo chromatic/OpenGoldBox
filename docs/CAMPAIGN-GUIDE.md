@@ -2115,9 +2115,7 @@ original does, from *Pool of Radiance*'s combat units (`combat.pas`,
   spending its last half-moves and a last half-move kept. The fight boards
   carry each square's cost (Buck Rogers' arenas, and Pool's, Curse's,
   Gateway's, Champions', Death Knights' and Treasures' fields out of doors;
-  indoor fields cost 1 everywhere). Treasures fights out of doors while its
-  overland is shown (cell 40h), on its own terrains grown as its
-  `BuildWildernessArena` grows them and drawn with WILDCOM record 0. The fixed-dice route tests play with it on:
+  indoor fields cost 1 everywhere). The fixed-dice route tests play with it on:
   Pool's earned campaign (its fixed fight seed chosen for it), Curse's
   routes ([games/curse.md](PROJECT-REFERENCE.md#docs-games-curse), Original movement), Secret's
   story route and earned ending ([games/secret.md](PROJECT-REFERENCE.md#docs-games-secret)), Pools
@@ -2581,8 +2579,13 @@ gear.
      original's terrain tables give each battlefield tile a clearance (how
      high one standing on it sees from) and a blocking height, read with
      their costs and frames from the games' programs (*Pool of Radiance*'s
-     START.EXE, *Curse*'s START.EXE, *Gateway*'s GAME.EXE) onto the
-     wilderness fields (`rules::Battlefield::clearance` and `blocking`).
+     START.EXE, *Curse*'s START.EXE, *Gateway*'s GAME.EXE, *Champions*' and
+     *Death Knights*' START.EXE, *Treasures*' GAME.EXE) onto the wilderness
+     fields
+     (`rules::Battlefield::clearance` and `blocking`). *Dark Queen*'s and
+     Unlimited Adventures' fields out of doors carry their `combtab.c`
+     heights too (2026-12-16, #897), so their river's water, which no one
+     may enter, does not stop an arrow; a tree on the same line does.
      Sight walks the original's line square by square (its `PathFind` and
      `NextPathStep`), both ends too, and a square stops it whose blocking is
      above the clearance of the looker's square: in *Pool of Radiance* some
@@ -2592,6 +2595,28 @@ gear.
      only the looker's square, though its line walk carries a height from
      the looker's square to the same square's again; this follows it.
      Spells' aims and areas use the same line.
+   - **The Krynn games' fields out of doors** (2026-12-16;
+     `combatst.pas`, `BuildWildernessArena`): each grows its own field.
+     *Champions*' two-square trees roll a d6 for their blocking top
+     (terrains 32 to 37) and a d4 for their walkable trunk (38 to 41), where
+     *Gateway*'s roll a d5 for each (#895). *Death Knights*' field lies on
+     its terrain 69 (WILDCOM frame 37), read with its terrains 1 to 69 from
+     its START.EXE, with its own chances of trees and its own scattered
+     terrains; a wide river with fords crosses it, with no chance rolled,
+     whenever the script's combat decoration byte (4BF3h) is set, as its
+     wilderness controller (ECL1 record 17) sets it on the coast and clears
+     it inland (#896).
+   - **Treasures' fields out of doors** (2026-12-16, #893; `combatst.pas`,
+     `LoadCombatTileSet` and `BuildWildernessArena`): while its overland is
+     shown (cell 40h, set by the overland's script, ECL1 record 51) a fight
+     is out of doors on *Death Knights*' field, grown from *Treasures*' own
+     terrains 1 to 69 in its GAME.EXE with terrain 15's class, as the
+     original always takes, and drawn with the 39 tiles of WILDCOM record 0
+     in that picture's colors. The river comes only when cell 33h
+     (`arenaRiver`) is set, which no script of the game does. The original
+     also fights out of doors when its location cell (22h) is clear, but its
+     GameInit sets that cell and no script changes it. Fights in its 3D
+     towns and dungeons keep the dungeon field.
    - **PARTY_MOVE_MODIFIER** (2026-11-14; `cbtacts.pas`,
      `CalcCreatureMovement`): what a script puts in the cell (0x6E72 in
      *Pool of Radiance*, its place in the later games' memory) is added to
