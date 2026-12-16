@@ -7709,6 +7709,17 @@ std::vector<RouteBeat> gateway_earned_route()
              {"Chain Mail (unidentified magic)", "cleric 5"}});
     take_at(beats, {2, 10, 3}, 1, {{"+2 Long Sword", "paladin 1"}});
     take_at(beats, {9, 14, 1}, 1, {{"Bracers", "magic_user 6"}});
+    // The Kraken fortress's guards fight on its rough floor (#892): the step
+    // into them plays with other dice, as a player reloads where the ranger
+    // fell.
+    const auto kraken_guards = std::ranges::find_if(beats,
+                                                    [](const RouteBeat &beat)
+                                                    {
+                                                        return beat.map == 13 && beat.x == 4 &&
+                                                               beat.y == 9 &&
+                                                               beat.facing == D::west;
+                                                    });
+    kraken_guards->reloads = 1;
     for (auto &beat : beats)
     {
         beat.test_experience = 0;
