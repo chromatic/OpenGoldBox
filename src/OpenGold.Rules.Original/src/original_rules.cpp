@@ -1107,23 +1107,43 @@ std::span<const Alignment> alignments_for(Profession profession)
     }
 }
 
+namespace
+{
+// The originals stopped each race's exceptional Strength at its own number (a
+// dwarf's and a half-orc's 18/99, a half-elf's 18/90, an elf's 18/75, a
+// gnome's 18/50). OpenGoldBox follows AD&D instead: every race reaches 18/00
+// but the halfling and, in the Krynn games, the kender, which keep the
+// limits the originals gave them (docs/CAMPAIGN-GUIDE.md).
+[[nodiscard]] AbilityLimits with_full_exceptional_strength(Race race, AbilityLimits limits)
+{
+    constexpr int full_exceptional_strength = 100;
+    const bool realms_race = index(race) < race_limits.size();
+    if ((realms_race && race != Race::halfling) || (champions_race(race) && race != Race::kender))
+    {
+        limits.exceptional_strength_maximum = full_exceptional_strength;
+    }
+    return limits;
+}
+} // namespace
+
 // The originals gave a female a lower Strength limit than a male. OpenGoldBox
 // does not: every gender has the limits the originals gave a male.
 AbilityLimits ability_limits(Race race, Gender)
 {
     if (champions_race(race))
     {
-        return champions_ability_limits(race, Gender::male);
+        return with_full_exceptional_strength(race, champions_ability_limits(race, Gender::male));
     }
     const auto &limits = race_limits[index(race)];
     const auto g = index(Gender::male);
-    return {in_original_order(limits.strength_minimum[g], limits.intelligence_minimum,
-                              limits.wisdom_minimum, limits.dexterity_minimum,
-                              limits.constitution_minimum, limits.charisma_minimum),
-            in_original_order(limits.strength_maximum[g], limits.intelligence_maximum,
-                              limits.wisdom_maximum, limits.dexterity_maximum,
-                              limits.constitution_maximum, limits.charisma_maximum),
-            limits.exceptional_maximum[g]};
+    return with_full_exceptional_strength(
+        race, {in_original_order(limits.strength_minimum[g], limits.intelligence_minimum,
+                                 limits.wisdom_minimum, limits.dexterity_minimum,
+                                 limits.constitution_minimum, limits.charisma_minimum),
+               in_original_order(limits.strength_maximum[g], limits.intelligence_maximum,
+                                 limits.wisdom_maximum, limits.dexterity_maximum,
+                                 limits.constitution_maximum, limits.charisma_maximum),
+               limits.exceptional_maximum[g]});
 }
 
 AbilityArray<int> racial_adjustments(Race race)
@@ -1191,7 +1211,8 @@ AbilityArray<int> realms_class_minimums(Profession profession, GoldBoxGame game)
 
 AbilityLimits ability_limits(Race race, Gender, GoldBoxGame game)
 {
-    return rule_set(game).ability_limits(race, Gender::male, game);
+    return with_full_exceptional_strength(race,
+                                          rule_set(game).ability_limits(race, Gender::male, game));
 }
 
 AbilityArray<int> class_minimums(Profession profession, GoldBoxGame game)

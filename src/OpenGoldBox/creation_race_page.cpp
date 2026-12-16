@@ -151,9 +151,13 @@ std::string classes(const RaceFacts &facts)
     {
         choices += (choices.empty() ? "" : ", ") + profession_name(profession);
     }
-    return text +
-           i18n::formatted("This race may be: {classes}.", {{"classes", presentation::gs(choices)}}) +
-           "\n";
+    text += i18n::formatted("This race may be: {classes}.", {{"classes", presentation::gs(choices)}}) +
+            "\n";
+    if (facts.serves_reorx_alone)
+    {
+        text += i18n::utf8("A cleric of this race may serve only Reorx.") + "\n";
+    }
+    return text;
 }
 
 // What Constitution adds against each kind of saving throw, less what the

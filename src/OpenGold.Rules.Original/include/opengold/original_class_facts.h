@@ -116,6 +116,26 @@ struct TurningUndead
 // What a thief's backstab multiplies its damage by at a thief level.
 [[nodiscard]] int backstab_multiple(int thief_level, GoldBoxGame game) noexcept;
 
+// How a game's fights take a thief's backstab: what it adds to the foe's
+// Armor Class from behind, and whether the foe must fill one square only and
+// stand next to the thief.
+struct BackstabRules
+{
+    int armor_class_penalty{};
+    bool one_square_foe{};
+    bool adjacent_foe{};
+
+    friend bool operator==(const BackstabRules &, const BackstabRules &) = default;
+};
+
+[[nodiscard]] BackstabRules backstab_rules(GoldBoxGame game) noexcept;
+// Whether the class's levels let a character sweep: strike once each of the
+// level-0 foes next to it, as many as those levels, when they outnumber its
+// attacks.
+[[nodiscard]] bool sweeps(ClassSlot slot, GoldBoxGame game) noexcept;
+// How many times a week a paladin of the level cures disease.
+[[nodiscard]] int paladin_cures_a_week(int paladin_level, GoldBoxGame game) noexcept;
+
 struct Range
 {
     int least{}, most{};

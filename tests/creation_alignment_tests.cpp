@@ -118,7 +118,8 @@ void the_srd_limits_nothing()
     check(says(text, "Chaotic Evil\nA chaotic evil character") &&
               says(text, "in Pool of Radiance, SRD rules") &&
               says(text, "no class limits alignment") && says(text, "Spirit Guardians") &&
-              says(text, "takes Force damage") && says(text, "Temple of Bane") &&
+              says(text, "takes Force damage") && says(text, "in one temple, a priest's blessing") &&
+              !says(text, "Temple of Bane") &&
               !says(text, "Protection from Evil") &&
               says(text, "Alignment has no other effect in this game."),
           "The SRD page in Pool of Radiance:\n" + text);
@@ -140,7 +141,8 @@ void each_game_shows_its_own_effects()
     check(says(good, "Lawful Good\nA lawful good character") &&
               says(good, "Your class: a Fighter can be any alignment in the list.") &&
               says(good, "these cannot be Lawful Good: Thief.") &&
-              says(good, "under Protection from Good") && says(good, "Temple of Bane") &&
+              says(good, "under Protection from Good") && says(good, "in one temple, a priest's blessing") &&
+              !says(good, "Temple of Bane") &&
               says(good, "any character may ready them without harm") &&
               !says(good, "Changing class") && !says(good, "Dispel Evil") &&
               says(good, "Alignment has no other effect in this game."),
@@ -155,7 +157,8 @@ void each_game_shows_its_own_effects()
     const auto curse_evil =
         text_of(page(*curse, GoldBoxGame::curse_of_the_azure_bonds, RuleSet::original,
                      draft_of("human", "fighter", "chaotic_evil")));
-    check(says(curse_evil, "Red Plume Commander") && says(curse_evil, "Changing class") &&
+    check(says(curse_evil, "in one town, a commander judges") &&
+              !says(curse_evil, "Yulash") && !says(curse_evil, "Red Plume") && says(curse_evil, "Changing class") &&
               says(curse_evil, "Dispel Evil") && says(curse_evil, "Paladin, Ranger.") &&
               !says(curse_evil, "Bound swords"),
           "Curse, Chaotic Evil:\n" + curse_evil);
@@ -187,6 +190,13 @@ void each_game_shows_its_own_effects()
                      draft_of("krynn_human", "knight", "lawful_good")));
     check(says(knight, "a Knight of Solamnia must be Lawful Good.") && !says(knight, "Clerics:"),
           "Champions, a knight:\n" + knight);
+    const auto dark_queen = rules_of(GoldBoxGame::dark_queen_of_krynn);
+    const auto speaker =
+        text_of(page(*dark_queen, GoldBoxGame::dark_queen_of_krynn, RuleSet::original,
+                     draft_of("krynn_human", "fighter", "lawful_good")));
+    check(says(speaker, "in one story event, alignment only decides which party member speaks") &&
+              !says(speaker, "Oracle") && !says(speaker, "tomb"),
+          "Dark Queen names no place:\n" + speaker);
     const auto none = page(*pool, GoldBoxGame::pool_of_radiance, RuleSet::original,
                            draft_of("human", "fighter"));
     check(none.name.source.empty() && none.meaning.source.empty() && !none.effects.empty(),

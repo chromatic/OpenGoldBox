@@ -216,19 +216,19 @@ void add_events(Page &page, GoldBoxGame game, RuleSet rule_set)
     case GoldBoxGame::pool_of_radiance:
         // ECL5:6 0xA545; tests/expedition_tests.cpp.
         page.effects.push_back(
-            fact(N_("Events: in the Temple of Bane, the priest's blessing harms every party member who is not evil, and he then attacks the party. Evil members are unharmed. No other event, shop, temple or training hall reads a character's alignment.")));
+            fact(N_("Events: in one temple, a priest's blessing harms every party member who is not evil, and he then attacks the party. Evil members are unharmed. No other event, shop, temple or training hall reads a character's alignment.")));
         return;
     case GoldBoxGame::curse_of_the_azure_bonds:
         // ECL3:16 0x8B87 and 0x8B97; tests/curse_script_tests.cpp.
         page.effects.push_back(
-            fact(N_("Events: in Yulash, the Red Plume Commander judges the character who speaks for the party. Lawful Good adds 10 to his favour and Chaotic Evil takes 10 from it; too little favour and he treats the party as looters. No other event, shop, temple or training hall reads a character's alignment.")));
+            fact(N_("Events: in one town, a commander judges the character who speaks for the party. Lawful Good adds 10 to his favour and Chaotic Evil takes 10 from it; too little favour and he treats the party as looters. No other event, shop, temple or training hall reads a character's alignment.")));
         return;
     case GoldBoxGame::dark_queen_of_krynn:
         if (rule_set == RuleSet::original)
         {
             // ECL.GLB script 43, 0xAE6E.
             page.effects.push_back(
-                fact(N_("Events: leaving the tomb with the Oracle, alignment only decides which party member speaks; what happens is the same. No other event, shop, temple or training hall reads a character's alignment.")));
+                fact(N_("Events: in one story event, alignment only decides which party member speaks; what happens is the same. No other event, shop, temple or training hall reads a character's alignment.")));
             return;
         }
         break;

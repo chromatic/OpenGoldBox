@@ -82,7 +82,7 @@ void a_dwarf_in_pool_of_radiance()
           "A dwarf adds 1 to Constitution and takes 1 from Charisma");
     check(facts.limits.minimum[Ability::strength] == 8 &&
               facts.limits.maximum[Ability::strength] == 18 &&
-              facts.limits.exceptional_strength_maximum == 99 &&
+              facts.limits.exceptional_strength_maximum == 100 &&
               facts.limits.maximum[Ability::dexterity] == 17 &&
               facts.limits.minimum[Ability::constitution] == 12,
           "A dwarf's limits are the male's");
@@ -189,6 +189,35 @@ void krynn_races()
         const auto dwarf = race_facts(Race::hill_dwarf, game, Aging::original);
         check(dwarf.favored_by_reorx && dwarf.strikes_dwarf_foes && dwarf.giants_miss,
               "A Krynn dwarf");
+        // The page's deity against the creation rules' own answer.
+        const auto rules = character_rules(default_aging, game);
+        for (const auto &[race, id] : {std::pair{Race::hill_dwarf, "hill_dwarf"},
+                                       std::pair{Race::mountain_dwarf, "mountain_dwarf"},
+                                       std::pair{Race::krynn_human, "krynn_human"},
+                                       std::pair{Race::kender, "kender"}})
+        {
+            rules::CharacterDraft cleric;
+            cleric.race = id;
+            cleric.gender = "male";
+            cleric.character_class = "cleric";
+            if (!rules->allows(cleric, rules::CreationField::character_class, "cleric"))
+            {
+                check(!race_facts(race, game, Aging::original).serves_reorx_alone,
+                      "A race without clerics names no deity");
+                continue;
+            }
+            bool reorx = false, another = false;
+            for (const auto &deity : rules->choices(rules::CreationField::background))
+            {
+                if (rules->allows(cleric, rules::CreationField::background, deity.id))
+                {
+                    (deity.id == "reorx" ? reorx : another) = true;
+                }
+            }
+            check(race_facts(race, game, Aging::original).serves_reorx_alone ==
+                      (reorx && !another),
+                  std::string("Only a dwarf cleric is held to Reorx: ") + id);
+        }
         const auto elf = race_facts(Race::silvanesti_elf, game, Aging::original);
         check(elf.sleep_charm_resistance == 90 && elf.sword_and_bow_bonus == 1 &&
                   elf.raising == (game == GoldBoxGame::champions_of_krynn ? Raising::not_by_temple
