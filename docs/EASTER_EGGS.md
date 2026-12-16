@@ -83,8 +83,10 @@ save skips that reset.
 ## Pools of Darkness — the other challenge
 
 In peaceful Phlan at the end of the game, choose **Challenge Ship** at the
-docks. Prepare before accepting the captain's offer. He warns that the trip
-is one-way. On the island a disembodied host tests the party. Look for the
+docks. The captain warns that the trip is one-way and offers a chance to prepare:
+the camp opens, where the party may memorize and cast spells and rest as
+long as it chooses, or leave at once. His question comes when the party
+leaves the camp. On the island a disembodied host tests the party. Look for the
 runic R and pay attention to the clue about breaking four bonds.
 
 [Players call this Dave's Challenge too](https://crpgaddict.blogspot.com/2016/10/pools-of-darkness-won.html).
@@ -93,11 +95,12 @@ enjoys deadly games, and the introduction leaves him unnamed. The explicit
 Dave title in *Death Knights* is stronger evidence for the name.
 
 **Evidence.** In `DARKNESS/ECL1.DAX` record 24, the ship menu at `0x4D8`
-leads to the captain at `0x552`. The invitation at `0x6A4` leads to the
-voyage at `0x6FD`. At `0x757`, bytes `20 00 27` load record 39 (hex 27).
+leads to the captain at `0x552`. PROGRAM 9 at `0x6A0` opens the camp, and
+the script goes on with the invitation at `0x6A4` once the camp closes. It
+leads to the voyage at `0x6FD`. At `0x757`, bytes `20 00 27` load record 39 (hex 27).
 That record contains the host's greeting at `0x8A`, the clues at `0x81B`
 and `0x866`, and the success message at `0x53D`. See `eclvm.pas`,
-`EclHMenu`, `EclNewEcl` and `EclPrint`.
+`EclHMenu`, `EclProgram`, `EnterCamp`, `EclNewEcl` and `EclPrint`.
 
 ## Savage Frontier — the Kraken souvenir business
 

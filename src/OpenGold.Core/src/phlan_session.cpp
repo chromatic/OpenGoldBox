@@ -1472,7 +1472,8 @@ bool RolfTourSession::move_party(ExplorationCommand command, bool pass_lock)
 }
 
 void RolfTourSession::begin_event(EventTrigger trigger, std::optional<std::size_t> entry,
-                                  std::chrono::minutes takes)
+                                  std::chrono::minutes takes,
+                                  std::optional<std::uint32_t> from_address)
 {
     // The original refreshes the current square before accepting the next
     // command. A Treasure script may have moved the party within the map
@@ -1542,6 +1543,11 @@ void RolfTourSession::begin_event(EventTrigger trigger, std::optional<std::size_
     snapshot_.secret_door_searches.clear();
     snapshot_.secret_door_found = false;
     snapshot_.camp_offered = false;
+    // Only a rest in the camp keeps the script waiting for the party to leave it.
+    if (trigger != EventTrigger::camp)
+    {
+        script_after_camp_.reset();
+    }
     snapshot_.host_dialogue.clear();
     if (diagnostic_log_enabled())
     {
@@ -1630,7 +1636,8 @@ void RolfTourSession::begin_event(EventTrigger trigger, std::optional<std::size_
     {
         camp_resumes_ = true;
     }
-    else if (!machine_.start(entry.value_or(static_cast<std::size_t>(trigger))))
+    else if (!(from_address ? machine_.start_at_for_inspection(*from_address)
+                            : machine_.start(entry.value_or(static_cast<std::size_t>(trigger)))))
     {
         fail("Unable to start town script");
         return;
@@ -2244,7 +2251,7 @@ void RolfTourSession::finish_event()
     }
     // These offered safe camps wait for the player to leave; that decision,
     // rather than the first night's rest, resumes the native story.
-    if (in_champions_story_rest() &&
+    if ((in_champions_story_rest() || script_after_camp_) &&
         (event_stage_ == EventStage::pre_camp || event_stage_ == EventStage::camp_interrupted))
     {
         snapshot_.camp_offered = true;
@@ -4260,6 +4267,18 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         }
         // The original inn invokes its pre-camp subroutine before PROGRAM 9.
         read_character();
+        // The Challenge Ship's captain offers the party a chance to prepare
+        // before his one-way voyage (ECL1:24 0x869E, peaceful Phlan's only
+        // PROGRAM 9). The camp opens as the original's does; the script goes
+        // on with his question once the party leaves it (decline_camp).
+        if (game() == GoldBoxGame::pools_of_darkness && current_script_ == 24)
+        {
+            script_after_camp_ = machine_.address();
+            snapshot_.camp_offered = true;
+            reply = character_reply(selected_character_);
+            reply.exit = true;
+            break;
+        }
         // Pools of Darkness's PROGRAM 9 camps and then goes on with the
         // script, ending it only on the area map (eclvm.pas, EclProgram):
         // Elminster's rest in Limbo. Native PROGRAM 9 likewise resumes
