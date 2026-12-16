@@ -7,10 +7,15 @@
 #include "opengold/buck_rogers_rules.h"
 #include "opengold/creature_catalog.h"
 #include "opengold/formats.h"
+#include "opengold/magic_item_catalog.h"
 #include "opengold/original_game.h"
 #include "opengold/por_sound.h"
+#include "opengold/random_treasure.h"
 #include "opengold/ua_design.h"
 
+#include <algorithm>
+#include <array>
+#include <cctype>
 #include <fstream>
 #include <iterator>
 #include <map>
@@ -47,45 +52,61 @@ std::vector<por::ItemTemplate> read_item_types(const std::filesystem::path &fold
 }
 
 // Where an item of the type goes when readied, of the places the Class page
-// names: a hand, the shield's, the body armor's (combatant.cpp's slots), or
-// the game's scrolls (original_scroll_type).
+// names: its ITEMS row's place from the hand to the ring (combatant.cpp's
+// slots), or the game's scrolls (original_scroll_type).
 std::optional<original::ItemPlace> kind_place(GoldBoxGame game, unsigned type,
                                               const por::ItemTemplate &base)
 {
-    constexpr std::uint8_t weapon_slot = 0, shield_slot = 1, armor_slot = 2;
+    using original::ItemPlace;
     if (original::original_scroll_type(game, type, base.worn_location))
     {
-        return original::ItemPlace::scroll;
+        return ItemPlace::scroll;
     }
-    switch (base.worn_location)
+    static constexpr std::array places{ItemPlace::weapon,    ItemPlace::shield, ItemPlace::body_armor,
+                                ItemPlace::gauntlets, ItemPlace::helm,   ItemPlace::girdle,
+                                ItemPlace::robe,      ItemPlace::cloak,  ItemPlace::boots,
+                                ItemPlace::ring};
+    if (base.worn_location >= places.size())
     {
-    case weapon_slot:
-        return original::ItemPlace::weapon;
-    case shield_slot:
-        return original::ItemPlace::shield;
-    case armor_slot:
-        return original::ItemPlace::body_armor;
-    default:
         return std::nullopt;
     }
+    return places[base.worn_location];
 }
 
-// The name most of the catalogue's items of the type go by without the
-// words they hide; nothing when it has none.
-std::string catalogue_name(std::span<const por::Equipment> catalogue, unsigned type)
+// The name the game shows the item by: before it is identified, its name
+// without the words it hides (charhlp.pas, PrintItemString); nothing when
+// neither the item nor the game's words name it.
+std::string shown_name(const por::Equipment &item, std::span<const std::string> words,
+                       bool identified)
+{
+    const auto &named = identified ? item.decoded_name : item.unidentified_name;
+    if (!named.empty())
+    {
+        return named;
+    }
+    if (words.empty())
+    {
+        return {};
+    }
+    return por::item_name(item.stored, words,
+                          identified ? std::uint8_t{0} : item.stored.hidden_name_words);
+}
+
+// The name most of the shown items of the type go by, of the mundane ones
+// alone when `mundane`; nothing when none is of the type.
+std::string most_common_name(std::span<const por::Equipment> shown, unsigned type,
+                             std::span<const std::string> words, bool identified, bool mundane)
 {
     std::map<std::string, int> counts;
     std::vector<std::string> order;
-    for (const auto &item : catalogue)
+    for (const auto &item : shown)
     {
-        if (item.stored.type != type)
+        if (item.stored.type != type || (mundane && por::is_magic(item.stored)))
         {
             continue;
         }
-        auto name = !item.unidentified_name.empty() ? item.unidentified_name
-                    : !item.decoded_name.empty()    ? item.decoded_name
-                                                    : item.label();
-        if (counts[name]++ == 0)
+        auto name = shown_name(item, words, identified);
+        if (!name.empty() && counts[name]++ == 0)
         {
             order.push_back(std::move(name));
         }
@@ -101,17 +122,45 @@ std::string catalogue_name(std::span<const por::Equipment> catalogue, unsigned t
     return most;
 }
 
-// The name the game gives an item of the type by itself: its own item word
-// numbered as the type (money.pas, GenerateRandomItem, names a plain weapon
-// or armor so), or Pool of Radiance's type name in the games that name their
-// items by it.
-std::string plain_name(std::span<const std::string> words, unsigned type, GoldBoxGame game)
+// The items a game's fixed lists hand out (ITEM1.DAX and on: shop stock and
+// script treasure), in the games that keep such lists rather than item
+// definitions.
+std::vector<por::Equipment> listed_items(const std::filesystem::path &folder,
+                                         const por::detail::ItemNaming &naming, GoldBoxGame game)
 {
-    if (!names_every_item(game))
+    const por::detail::AreaFiles files(folder, naming.templates, naming.words, game);
+    std::vector<por::Equipment> listed;
+    for (const auto &entry : std::filesystem::directory_iterator(folder))
     {
-        return std::string(por::item_type_name(static_cast<std::uint8_t>(type)));
+        auto name = entry.path().filename().string();
+        std::ranges::transform(name, name.begin(),
+                               [](unsigned char letter)
+                               {
+                                   return static_cast<char>(std::toupper(letter));
+                               });
+        if (!name.starts_with("ITEM") || !name.ends_with(".DAX"))
+        {
+            continue;
+        }
+        for (auto &[record, list] : files.item_lists(entry.path().filename().string()))
+        {
+            std::ranges::move(list, std::back_inserter(listed));
+        }
     }
-    return type < words.size() ? words[type] : std::string{};
+    return listed;
+}
+
+// The items the game's monsters carry, which a fight the party wins hands
+// out (postcbt.pas).
+std::vector<por::Equipment> monster_items(const std::filesystem::path &folder, GoldBoxGame game)
+{
+    const auto catalog = por::CreatureCatalog::load(folder, game);
+    std::vector<por::Equipment> carried;
+    for (const auto &[id, creature] : catalog.all())
+    {
+        std::ranges::copy(creature.equipment, std::back_inserter(carried));
+    }
+    return carried;
 }
 } // namespace
 
@@ -192,17 +241,10 @@ std::map<unsigned, por::Equipment> load_item_definitions(const std::filesystem::
 }
 
 std::vector<original::ItemKind> item_kinds(std::span<const por::ItemTemplate> types,
-                                           std::span<const por::Equipment> catalogue,
+                                           std::span<const por::Equipment> shown,
                                            std::span<const std::string> words, GoldBoxGame game)
 {
-    std::optional<unsigned> first_scroll;
-    for (unsigned type = 0; type < types.size() && !first_scroll; ++type)
-    {
-        if (kind_place(game, type, types[type]) == original::ItemPlace::scroll)
-        {
-            first_scroll = type;
-        }
-    }
+    const auto &treasure_types = por::random_treasure_types(game);
     std::vector<original::ItemKind> kinds;
     for (unsigned type = 1; type < types.size(); ++type)
     {
@@ -212,19 +254,32 @@ std::vector<original::ItemKind> item_kinds(std::span<const por::ItemTemplate> ty
         {
             continue;
         }
-        const bool plain = *place == original::ItemPlace::scroll || !first_scroll ||
-                           type < *first_scroll;
-        auto name = catalogue_name(catalogue, type);
-        if (name.empty() && plain)
+        // A plain item of the kind as the game hands one out, or as its
+        // random treasure names one, or else its magic items before they are
+        // identified.
+        auto name = most_common_name(shown, type, words, false, true);
+        if (name.empty() && treasure_types.contains(type) && !words.empty())
         {
-            name = plain_name(words, type, game);
+            const auto item = por::plain_treasure_item(game, type);
+            name = por::item_name(item, words, item.hidden_name_words);
         }
-        // The Class page names a scroll by the spells it holds.
+        if (name.empty())
+        {
+            name = most_common_name(shown, type, words, false, false);
+        }
+        auto known_name = most_common_name(shown, type, words, true, false);
+        if (known_name.empty())
+        {
+            known_name = name;
+        }
+        // The Class page names a scroll by the spells it holds; a kind the
+        // game never hands out is left out.
         if (name.empty() && *place != original::ItemPlace::scroll)
         {
             continue;
         }
-        kinds.push_back({std::move(name), static_cast<std::uint8_t>(type), base, *place});
+        kinds.push_back({std::move(name), std::move(known_name), static_cast<std::uint8_t>(type),
+                         base, *place});
     }
     return kinds;
 }
@@ -232,28 +287,33 @@ std::vector<original::ItemKind> item_kinds(std::span<const por::ItemTemplate> ty
 std::vector<original::ItemKind> load_item_kinds(const std::filesystem::path &folder,
                                                 GoldBoxGame game)
 {
-    // Champions keeps no list of its items' definitions: its creation makes
-    // its knights' three (load_item_definitions).
+    // Champions keeps no list of its items' definitions, but its creation
+    // makes its knights' three (load_item_definitions).
     const bool keeps_definitions = game == GoldBoxGame::pools_of_darkness ||
                                    game == GoldBoxGame::treasures_of_the_savage_frontier ||
                                    game == GoldBoxGame::death_knights_of_krynn ||
                                    game == GoldBoxGame::dark_queen_of_krynn;
-    std::vector<por::Equipment> catalogue;
-    if (keeps_definitions)
+    std::vector<por::Equipment> shown;
+    if (keeps_definitions || game == GoldBoxGame::champions_of_krynn)
     {
         for (auto &[number, item] : load_item_definitions(folder, game))
         {
-            catalogue.push_back(std::move(item));
+            shown.push_back(std::move(item));
         }
     }
-    // The Dark Queen names every kind among its definitions; its words are
-    // in its library, which its definitions have read.
+    std::ranges::move(monster_items(folder, game), std::back_inserter(shown));
+    // The Dark Queen names every item among its definitions and its
+    // monsters' gear; its words are in its library, which they have read.
     if (game == GoldBoxGame::dark_queen_of_krynn)
     {
-        return item_kinds(read_item_types(folder, game), catalogue, {}, game);
+        return item_kinds(read_item_types(folder, game), shown, {}, game);
     }
     const auto naming = por::detail::read_item_naming(folder, game);
-    return item_kinds(naming.templates, catalogue, naming.words, game);
+    if (!keeps_definitions)
+    {
+        std::ranges::move(listed_items(folder, naming, game), std::back_inserter(shown));
+    }
+    return item_kinds(naming.templates, shown, naming.words, game);
 }
 
 std::optional<por::Equipment>

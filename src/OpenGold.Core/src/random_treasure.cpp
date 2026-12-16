@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <optional>
+#include <set>
 #include <span>
 #include <stdexcept>
 
@@ -596,13 +597,15 @@ unsigned value_per_plus(unsigned type)
 }
 
 // A weapon, armor, bracers or a ring of protection, with its plus; a javelin
-// may be one of lightning instead.
-std::optional<std::size_t> add_plus(GeneratedItem &item, const DieRoller &roll)
+// may be one of lightning instead. Champions of Krynn, whose generator Secret's
+// grew from, names a staff sling by its own word alone (its money.pas,
+// GenerateRandomItem).
+std::optional<std::size_t> add_plus(GeneratedItem &item, const DieRoller &roll, GoldBoxGame game)
 {
     std::optional<std::size_t> preset;
     item.plus = random_plus(roll);
     const auto plus_word = static_cast<unsigned>(item.plus) + plus_one_word - 1;
-    if (item.type == staff_sling)
+    if (item.type == staff_sling && game == GoldBoxGame::secret_of_the_silver_blades)
     {
         item.name3 = staff_sling;
         item.name2 = sling_word;
@@ -673,14 +676,15 @@ std::optional<std::size_t> potion_preset(const DieRoller &roll)
     return face <= 2 ? extra_healing : face <= 4 ? healing : face <= 6 ? speed : invisibility;
 }
 
-ItemRecord generate_item(unsigned type, const DieRoller &roll)
+ItemRecord generate_item(unsigned type, const DieRoller &roll,
+                         GoldBoxGame game = GoldBoxGame::secret_of_the_silver_blades)
 {
     GeneratedItem item;
     item.type = type;
     std::optional<std::size_t> preset;
     if (enchanted(type))
     {
-        preset = add_plus(item, roll);
+        preset = add_plus(item, roll, game);
     }
     else if (type == magic_user_scroll || type == cleric_scroll)
     {
@@ -711,9 +715,112 @@ ItemRecord generate_item(unsigned type, const DieRoller &roll)
         item.value = p.value;
         item.effects = p.effects;
     }
-    return encoded(item, GoldBoxGame::secret_of_the_silver_blades);
+    return encoded(item, game);
 }
 } // namespace secret
+
+// Champions of Krynn's random treasure odds (eclvm.pas, EclTreasure), in the
+// item types Secret's follow. random_treasure_items still rolls Curse's table
+// for Champions; random_treasure_types reads these.
+namespace champions
+{
+using secret::Odds;
+using secret::pick;
+
+// Dart, javelin, long bow, composite long bow, short bow, composite short
+// bow, sling, staff sling, arrows.
+constexpr std::array<Odds, 9> missiles{{{3, secret::dart},
+                                        {5, secret::javelin},
+                                        {8, 24},
+                                        {10, 22},
+                                        {12, 25},
+                                        {14, 23},
+                                        {16, 28},
+                                        {18, secret::staff_sling},
+                                        {20, secret::arrows}}};
+// Battle axe, dagger, mace, military pick, spear, halberd.
+constexpr std::array<Odds, 6> hafted{
+    {{1, 1}, {3, 4}, {5, 8}, {6, 10}, {7, 14}, {8, secret::halberd}}};
+constexpr std::array<Odds, 4> wonders{{{2, secret::bracers}, {4, 48}, {5, secret::wand}, {6, 53}}};
+
+unsigned weapon_type(const DieRoller &roll)
+{
+    const auto kind = rolled(roll, 100);
+    if (kind <= 10)
+    {
+        return pick(roll, 10, secret::blunt);
+    }
+    if (kind <= 25)
+    {
+        return pick(roll, 20, missiles);
+    }
+    return rolled(roll, 4) < 4 ? pick(roll, 20, secret::swords) : pick(roll, 8, hafted);
+}
+
+unsigned item_type(const DieRoller &roll)
+{
+    const auto kind = rolled(roll, 100);
+    if (kind <= 20)
+    {
+        return weapon_type(roll);
+    }
+    if (kind <= 65)
+    {
+        return secret::magic_user_scroll;
+    }
+    if (kind <= 70)
+    {
+        return secret::cleric_scroll;
+    }
+    if (kind <= 80)
+    {
+        return secret::shield;
+    }
+    if (kind <= 85)
+    {
+        return secret::ring_of_protection;
+    }
+    if (kind <= 95)
+    {
+        return pick(roll, 20, secret::armor);
+    }
+    return pick(roll, 6, wonders);
+}
+} // namespace champions
+
+// Every type a table of the dice gives, by trying each face of each die it
+// rolls in turn.
+std::set<unsigned> every_type(const std::function<unsigned(const DieRoller &)> &table)
+{
+    std::set<unsigned> types;
+    std::vector<unsigned> faces, sides;
+    do
+    {
+        std::size_t rolls = 0;
+        const DieRoller next_face = [&](unsigned die)
+        {
+            if (rolls == faces.size())
+            {
+                faces.push_back(1);
+                sides.push_back(die);
+            }
+            return faces[rolls++];
+        };
+        types.insert(table(next_face));
+        faces.resize(rolls);
+        sides.resize(rolls);
+        while (!faces.empty() && faces.back() == sides.back())
+        {
+            faces.pop_back();
+            sides.pop_back();
+        }
+        if (!faces.empty())
+        {
+            ++faces.back();
+        }
+    } while (!faces.empty());
+    return types;
+}
 
 } // namespace
 
@@ -744,6 +851,43 @@ std::vector<ItemRecord> random_treasure_items(unsigned count, const DieRoller &r
                                       : generate_item(type, roll, game));
     }
     return items;
+}
+
+const std::set<unsigned> &random_treasure_types(GoldBoxGame game)
+{
+    static const std::set<unsigned> none;
+    static const auto curse = every_type(random_item_type);
+    static const auto silver_blades = every_type(secret::item_type);
+    static const auto krynn = every_type(champions::item_type);
+    switch (game)
+    {
+    case GoldBoxGame::pool_of_radiance:
+    case GoldBoxGame::curse_of_the_azure_bonds:
+    case GoldBoxGame::gateway_to_the_savage_frontier:
+        return curse;
+    case GoldBoxGame::secret_of_the_silver_blades:
+        return silver_blades;
+    case GoldBoxGame::champions_of_krynn:
+        return krynn;
+    default:
+        return none;
+    }
+}
+
+ItemRecord plain_treasure_item(GoldBoxGame game, unsigned type)
+{
+    const DieRoller lowest = [](unsigned)
+    {
+        return 1u;
+    };
+    switch (game)
+    {
+    case GoldBoxGame::secret_of_the_silver_blades:
+    case GoldBoxGame::champions_of_krynn:
+        return secret::generate_item(type, lowest, game);
+    default:
+        return generate_item(type, lowest, game);
+    }
 }
 
 std::vector<Equipment> random_treasure(GoldBoxGame game, unsigned count, const DieRoller &roll,
