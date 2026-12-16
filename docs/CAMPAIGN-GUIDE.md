@@ -2115,15 +2115,20 @@ original does, from *Pool of Radiance*'s combat units (`combat.pas`,
   spending its last half-moves and a last half-move kept. The fight boards
   carry each square's cost (Buck Rogers' arenas, and Pool's, Curse's,
   Gateway's, Champions' and Death Knights' fields out of doors; indoors,
-  Curse's, Gateway's and Champions' rough floor, the rest costing 1). Those
-  three titles roughen the floor of an enclosed square their map flags
-  (`combatst.pas`, DecorateCell; #892): a square with a wall, no doorway and
-  no two opposite walls unless all four, whose event byte has bit 40h
-  (*Curse*, *Champions*) or is 80h (*Gateway*, not underwater). Each of the
-  square's middle spots still plain floor becomes terrain 26 (tile 34) on 1-5
-  of a d10, costing 2 with clearance 2, so one standing on it sees over a
-  wall; each plain floor square beside it terrain 27 (tile 35) on 1-9,
-  costing 1. The fixed-dice route tests play with it on:
+  Curse's, Gateway's, Champions' and Death Knights' rough floor, the rest
+  costing 1). Those titles and *Secret* roughen the floor of an enclosed
+  square their map flags (`combatst.pas`, DecorateCell; #892, #912): a square
+  with a wall, no doorway and no two opposite walls unless all four, whose
+  event byte has bit 40h (*Curse*, *Champions*, *Death Knights*, *Secret*) or
+  is 80h (*Gateway*, not underwater). Each of the square's middle spots still
+  plain floor becomes terrain 26 on 1-5 of a d10, costing 2 with clearance 2,
+  so one standing on it sees over a wall; each plain floor square beside it
+  terrain 27 on 1-9, costing 1. *Curse*, *Gateway* and *Champions* draw them
+  with tiles 34 and 35, *Death Knights* with 38 and 39; *Secret* draws them
+  with tiles 25 and 26 and both cost a plain step there. In the shipped
+  *Death Knights* and *Secret* maps every flagged square has a door in its
+  walls, so it stays plain; a square past the map's edge, walled all round,
+  can still roughen from the flagged square it reads across the map. The fixed-dice route tests play with it on:
   Pool's earned campaign (its fixed fight seed chosen for it), Curse's
   routes ([games/curse.md](PROJECT-REFERENCE.md#docs-games-curse), Original movement), Secret's
   story route and earned ending ([games/secret.md](PROJECT-REFERENCE.md#docs-games-secret)), Pools
