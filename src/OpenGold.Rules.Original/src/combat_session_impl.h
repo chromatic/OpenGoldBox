@@ -1002,6 +1002,23 @@ class Session final : public rules::CombatSession
         return game_of(identity_) == GoldBoxGame::treasures_of_the_savage_frontier;
     }
 
+    // Whether each leg of a bolt costs only the ground it walks (Curse's,
+    // Secret's, Gateway's and Champions' LightningPath), not all the bolt has
+    // walked again at each (Pool of Radiance's, which the others keep here).
+    [[nodiscard]] bool bolt_legs_count_apart() const
+    {
+        switch (game_of(identity_))
+        {
+        case GoldBoxGame::curse_of_the_azure_bonds:
+        case GoldBoxGame::secret_of_the_silver_blades:
+        case GoldBoxGame::gateway_to_the_savage_frontier:
+        case GoldBoxGame::champions_of_krynn:
+            return true;
+        default:
+            return false;
+        }
+    }
+
     // Countdown to Doomsday and Matrix Cubed, whose creatures fight by their
     // own rules (GroundFighter).
     [[nodiscard]] bool buck_rogers() const
@@ -1323,6 +1340,7 @@ class Session final : public rules::CombatSession
     void lightning_path(Cell origin, Cell aim, int length, int damage, int level, bool bounce,
                         int save = 4, int element = 12, int spell_number = 51);
     [[nodiscard]] bool turns_bolt(Cell cell) const;
+    [[nodiscard]] bool ends_bolt_leg(Cell cell) const;
     template <typename Strike>
     void bolt_walk(Cell origin, Cell aim, int length, bool bounce, const Strike &strike) const;
     template <typename Strike>
@@ -1932,6 +1950,9 @@ void Session::bolt_walk(Cell origin, Cell aim, int length, bool bounce, const St
         LineWalk walk(target, {target.x + (target.x - origin.x) * sign * budget,
                                target.y + (target.y - origin.y) * sign * budget});
         bool blocked = false;
+        // How far this way the legs before went. The original kept it past a
+        // turn, so the first leg after took its byte wrapping (Bugs).
+        int walked_before = 0;
         do
         {
             bool off_field = false;
@@ -1945,7 +1966,7 @@ void Session::bolt_walk(Cell origin, Cell aim, int length, bool bounce, const St
                     here = standing_at(walk.at);
                     off_field = !board_.contains(walk.at);
                 } while (more && (here == 0 || here == last) && !off_field &&
-                         board_.at(walk.at) == rules::Terrain::open && walk.distance < budget);
+                         !ends_bolt_leg(walk.at) && walk.distance < budget);
             }
             last = here;
             if (off_field)
@@ -1968,7 +1989,10 @@ void Session::bolt_walk(Cell origin, Cell aim, int length, bool bounce, const St
                 bounce = false;
                 last = 0;
             }
-            budget = walk.distance < budget ? budget - walk.distance : 0;
+            const int leg =
+                bolt_legs_count_apart() ? walk.distance - walked_before : walk.distance;
+            budget = leg < budget ? budget - leg : 0;
+            walked_before = walk.distance;
         } while (!blocked && budget > 0);
     }
 }
@@ -2009,7 +2033,7 @@ void Session::treasures_bolt_walk(Cell origin, Cell aim, int length, bool near_b
                     more = walk.next();
                     off_field = !board_.contains(walk.at);
                     here = off_field ? 0 : standing_at(walk.at);
-                    rough = !off_field && board_.at(walk.at) != rules::Terrain::open;
+                    rough = !off_field && ends_bolt_leg(walk.at);
                 } while (more && (here == 0 || here == last) && !off_field && !rough &&
                          walk.distance < budget);
             }
