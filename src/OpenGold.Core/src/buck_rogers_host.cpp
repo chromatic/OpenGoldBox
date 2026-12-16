@@ -666,8 +666,14 @@ bool BuckRogersHost::handle_buck_rogers_host(TourHost &tour, EncounterHost &enco
     case add_npc:
     {
         // The creature joins as an NPC, its morale half the operand
-        // (eclvm.pas EclAddNpc).
+        // (eclvm.pas EclAddNpc). A team of eight takes no one, and the script
+        // goes on (saveload.pas AddCreatureToParty).
         tour.read_character();
+        if (!tour.campaign()->has_room_for_npc())
+        {
+            reply = tour.character_reply(tour.selected_character());
+            break;
+        }
         const auto number = static_cast<unsigned>(value(0) & 0xFF);
         const auto found = tour.town_resources().buck_rogers_creatures.find(number);
         if (found == tour.town_resources().buck_rogers_creatures.end())

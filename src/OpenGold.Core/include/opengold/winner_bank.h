@@ -17,8 +17,8 @@ namespace opengold
 // stood when the game was won, saved for the series' next game to bring in.
 
 // Whether `member` of a party at its win is one of its winners: a player
-// character in one of the six PC positions, or a permanent NPC, a living
-// NPC in one of the two NPC positions (docs/PROJECT-REFERENCE.md, Winning NPCs).
+// character in the party, or a permanent NPC, a living NPC in it
+// (docs/PROJECT-REFERENCE.md, Winning NPCs).
 [[nodiscard]] bool is_winner(const PartyState &party, const PartyMember &member);
 // The party's winners in its positions' order.
 [[nodiscard]] std::vector<MemberId> winners(const PartyState &party);
