@@ -1562,27 +1562,31 @@ std::optional<std::string> CampaignParty::equipment_refusal(MemberId id, std::ui
     }
 }
 
-std::optional<std::uint64_t> CampaignParty::swapped_out(MemberId id, std::uint64_t item) const
+std::vector<std::uint64_t> CampaignParty::swapped_out(MemberId id, std::uint64_t item) const
 {
     const auto &m = member(id);
     const auto chosen = m.character.inventory().find(item);
     if (!chosen)
     {
-        return std::nullopt;
+        return {};
     }
     std::vector<std::string> readied;
     for (const auto worn : m.equipped)
     {
         readied.push_back(m.character.inventory().find(worn)->get().definition_id);
     }
-    const auto at = rules_->readied_in_place(m.character.sheet(), readied,
-                                             chosen->get().definition_id);
-    if (!at || *at >= m.equipped.size() ||
-        equipment_refusal(id, m.equipped[*at], rules::EquipmentOperation::unequip))
+    std::vector<std::uint64_t> out;
+    for (const auto at : rules_->readied_in_the_way(m.character.sheet(), readied,
+                                                    chosen->get().definition_id))
     {
-        return std::nullopt;
+        if (at >= m.equipped.size() ||
+            equipment_refusal(id, m.equipped[at], rules::EquipmentOperation::unequip))
+        {
+            return {};
+        }
+        out.push_back(m.equipped[at]);
     }
-    return m.equipped[*at];
+    return out;
 }
 
 std::optional<CampaignParty::EquipmentOutcome>
@@ -1604,9 +1608,9 @@ CampaignParty::equipment_outcome(MemberId id, std::uint64_t item,
     }
     if (operation == rules::EquipmentOperation::equip && taken_place == TakenPlace::swap)
     {
-        if (const auto out = swapped_out(id, item))
+        for (const auto out : swapped_out(id, item))
         {
-            std::erase(candidates, *out);
+            std::erase(candidates, out);
         }
     }
     const unsigned selected = operation != rules::EquipmentOperation::unequip

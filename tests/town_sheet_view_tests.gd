@@ -16,6 +16,7 @@ extends "save_fixture.gd"
 # portrait opens the portraits, the town's party list makes a leader, and
 # Escape or Close returns to the member's row.
 const SLOT = "Sheet fixture"
+const TWO_HANDED = "Two-handed sword"
 var fixture := ""
 
 func _initialize() -> void:
@@ -382,19 +383,44 @@ func check_inventory() -> void:
 	await settle()
 	require(page().sheet_text() == before, "The gear is as it was:\n" + page().sheet_text())
 
+# Both hands (issue 884): a click on the two-handed sword readies it and puts
+# away the long sword and the shield; Enter on the shield readies it and puts
+# the two-handed sword away; Space on the long sword readies it beside the
+# shield again.
+func check_hands() -> void:
+	await open(1)
+	var before: String = page().sheet_text()
+	await click(item(TWO_HANDED))
+	require(item_text(TWO_HANDED) == TWO_HANDED + " Readied" and item_text("Shield") == "Shield Carried"
+		and item_text("Long sword") == "Long sword Carried" and page().sheet_text().contains("THAC0 " + TWO_HANDED),
+		"A click on the two-handed sword puts the long sword and the shield away:\n" + page().sheet_text())
+	require(focused() == item(TWO_HANDED), "The keyboard stays on the two-handed sword")
+	item("Shield").grab_focus(); await settle()
+	await tap(KEY_ENTER)
+	require(item_text("Shield") == "Shield Readied" and item_text(TWO_HANDED) == TWO_HANDED + " Carried"
+		and item_text("Long sword") == "Long sword Carried" and not item("Long sword").disabled,
+		"Enter on the shield puts the two-handed sword away:\n" + page().sheet_text())
+	item("Long sword").grab_focus(); await settle()
+	await tap(KEY_SPACE)
+	require(page().sheet_text() == before, "Space readies the long sword beside the shield; the sheet is as it was:\n" + page().sheet_text())
+	await close()
+
 # A carried cursed sword swaps in with a click like any other; once readied
 # it stays, so the long sword it put away is refused in the original's words
-# rather than swapped back, and the cursed sword's row says why it stays.
+# rather than swapped back, the two-handed sword is refused rather than
+# putting it away, and the cursed sword's row says why it stays.
 func check_cursed() -> void:
 	await open(1)
 	await click(item("Short sword"))
 	require(item_text("Short sword") == "Short sword Readied It's cursed" and item("Short sword").disabled
-		and item_text("Long sword") == "Long sword Carried Already using another item there" and item("Long sword").disabled,
-		"The cursed sword swapped in stays, and the long sword is refused:\n" + page().sheet_text())
+		and item_text("Long sword") == "Long sword Carried Already using another item there" and item("Long sword").disabled
+		and item_text(TWO_HANDED) == TWO_HANDED + " Carried Already using another item there" and item(TWO_HANDED).disabled,
+		"The cursed sword swapped in stays; the long and two-handed swords are refused:\n" + page().sheet_text())
 	var held: String = page().sheet_text()
-	await click(item("Long sword"))
-	require(page().sheet_text() == held and page().sheet_text().contains("THAC0 Short sword"),
-		"A click on the refused long sword changes nothing")
+	for refused in ["Long sword", TWO_HANDED]:
+		await click(item(refused))
+		require(page().sheet_text() == held and page().sheet_text().contains("THAC0 Short sword") and item_text("Shield") == "Shield Readied",
+			"A click on the refused " + refused + " changes nothing")
 	await close()
 
 # The portrait is the way to another: a control with the keyboard's focus
@@ -482,7 +508,8 @@ func run_checks() -> void:
 	require(section("Group0") == null, "A fighter's sheet has no thief skills or spells section")
 	check_frame("Second member")
 	require(item_text("Shield") == "Shield Readied" and item_text("Long sword") == "Long sword Readied"
-		and item_text("Short sword") == "Short sword Carried" and page().item_rows().size() == 3,
+		and item_text("Short sword") == "Short sword Carried" and item_text(TWO_HANDED) == TWO_HANDED + " Carried"
+		and page().item_rows().size() == 4,
 		"The second member's inventory is its own:\n" + second)
 	await close()
 
@@ -564,6 +591,7 @@ func run_checks() -> void:
 		await close()
 	TranslationServer.set_locale("en")
 	await resize(1920, 1080)
+	await check_hands()
 	await check_cursed()
 	restore_files()
 	print("Town sheet view passed")

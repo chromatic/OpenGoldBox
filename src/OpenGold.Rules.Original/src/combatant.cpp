@@ -2467,6 +2467,10 @@ std::optional<ReadyRefusal> readying_refusal(const CarriedItem &chosen,
     return std::nullopt;
 }
 
+namespace
+{
+// The one readied item that holds the place `chosen` would take; none when
+// the place is free or more than one holds it.
 std::optional<std::size_t> item_in_place(const CarriedItem &chosen,
                                          std::span<const CarriedItem> readied, GoldBoxGame game)
 {
@@ -2484,6 +2488,49 @@ std::optional<std::size_t> item_in_place(const CarriedItem &chosen,
         holder = at;
     }
     return holder;
+}
+} // namespace
+
+std::vector<std::size_t> items_in_the_way(const CarriedItem &chosen,
+                                          std::span<const CarriedItem> readied, GoldBoxGame game)
+{
+    constexpr unsigned all_hands = 2;
+    std::vector<std::size_t> in_the_way;
+    const auto holder = item_in_place(chosen, readied, game);
+    if (holder)
+    {
+        in_the_way.push_back(*holder);
+    }
+    unsigned hands = chosen.type.hands;
+    std::vector<std::size_t> holding;
+    for (std::size_t at = 0; at < readied.size(); ++at)
+    {
+        if (at != holder && readied[at].type.hands > 0)
+        {
+            hands += readied[at].type.hands;
+            holding.push_back(at);
+        }
+    }
+    if (hands <= all_hands)
+    {
+        return in_the_way;
+    }
+    if (chosen.type.hands >= all_hands)
+    {
+        in_the_way.insert(in_the_way.end(), holding.begin(), holding.end());
+        return in_the_way;
+    }
+    // A one-handed item takes a hand from the one two-handed item readied.
+    const auto two_handed = std::ranges::find_if(holding,
+                                                 [&](std::size_t at)
+                                                 {
+                                                     return readied[at].type.hands >= all_hands;
+                                                 });
+    if (two_handed != holding.end() && hands - readied[*two_handed].type.hands <= all_hands)
+    {
+        in_the_way.push_back(*two_handed);
+    }
+    return in_the_way;
 }
 
 namespace
