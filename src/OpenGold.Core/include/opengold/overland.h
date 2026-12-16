@@ -142,8 +142,13 @@ struct GatewayWilderness
 [[nodiscard]] std::optional<GatewayWilderness>
 gateway_wilderness(std::span<const std::uint8_t> image);
 
+// Champions of Krynn's terrains 1 to 65 and Death Knights of Krynn's 1 to 69,
+// with their terrain classes, read from their unpacked START.EXE.
 [[nodiscard]] std::optional<GatewayWilderness>
 champions_wilderness(std::span<const std::uint8_t> image);
+
+[[nodiscard]] std::optional<GatewayWilderness>
+death_knights_wilderness(std::span<const std::uint8_t> image);
 
 // Gateway's field out of doors (its BuildWildernessArena): grass, a river by
 // chance on rough ground, trees and scattered features, as the ground's class
@@ -152,5 +157,23 @@ champions_wilderness(std::span<const std::uint8_t> image);
 gateway_wilderness_battlefield(std::span<const OverlandWorld::CombatTile> tiles,
                                unsigned terrain_class,
                                const std::function<int(int count, int sides)> &roll);
+
+// Champions of Krynn's field out of doors: Gateway's, but a two-square tree
+// rolls a d6 for its blocking top square (terrains 32 to 37) and a d4 for its
+// walkable trunk (38 to 41), as its combatst.pas PlaceTrees does.
+[[nodiscard]] DungeonBattlefield
+champions_wilderness_battlefield(std::span<const OverlandWorld::CombatTile> tiles,
+                                 unsigned terrain_class,
+                                 const std::function<int(int count, int sides)> &roll);
+
+// Death Knights of Krynn's field out of doors (its combatst.pas
+// BuildWildernessArena): open ground of terrain 69, a wide river with fords
+// when `river` (the script's combat decoration byte, 4BF3h, is set), then its
+// own trees and scattered features as the ground's class bits decide; `tiles`
+// is its terrains 0 to 69.
+[[nodiscard]] DungeonBattlefield
+death_knights_wilderness_battlefield(std::span<const OverlandWorld::CombatTile> tiles,
+                                     unsigned terrain_class, bool river,
+                                     const std::function<int(int count, int sides)> &roll);
 } // namespace opengold::por
 #endif

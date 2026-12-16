@@ -31,9 +31,11 @@
 #include "rules_module.h"
 #include "combat_session.h"
 #include "camp_magic.h"
+#include "line_walk.h"
 
 #include <algorithm>
 #include <cstdlib>
+#include <deque>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -1289,6 +1291,285 @@ void krynn_scripts_count_undead_loads_before_multiplying_creatures()
     }
 }
 
+// The value a shipped wilderness instruction stores in Death Knights'
+// combat decoration byte (4BF3h): ECL1.DAX record 17 clears it at 826Dh and
+// sets it on the coast at 8A17h, before its random encounter at 8B0Fh.
+unsigned scripted_decoration(const opengold::por::EclProgram &wilderness, std::uint32_t address)
+{
+    const auto save = wilderness.instruction(address);
+    check(opengold::por::ecl_opcode(save.opcode, game).name == "SAVE" &&
+              save.operands.size() == 2 && save.operands[0].tag == 0 && save.operands[1].tag == 1 &&
+              save.operands[1].value == 0x4BF3,
+          "The wilderness controller stores a number in the combat decoration byte");
+    return save.operands[0].value;
+}
+
+// A Death Knights field's square by row and column: its art frame and its
+// place in the board's arrays.
+struct FieldSquare
+{
+    std::uint8_t frame{};
+    std::size_t at{};
+};
+
+FieldSquare square_of(const opengold::por::DungeonBattlefield &field, int row, int column)
+{
+    const auto at = static_cast<std::size_t>(row * field.geometry.width + column);
+    return {field.tiles.at(at), at};
+}
+
+// Death Knights' fields out of doors from its own START.EXE terrains 1 to 69
+// with set dice (combatst.pas BuildWildernessArena, #896): open ground of
+// terrain 69 (WILDCOM frame 37); with the script's decoration byte clear no
+// river and the game's own trees and scattered features; with it set, the
+// wide river and its fords with no chance rolled. Each square's walking,
+// cost and sight come from the terrain, whatever its art.
+void death_knights_fields_grow_from_their_own_terrains()
+{
+    using namespace opengold;
+    const auto folder = test::installed_game_folder(game);
+    if (!std::filesystem::exists(folder / "DKK.CFG"))
+    {
+        std::cout << "Death Knights' files are not here; its fields are not grown.\n";
+        return;
+    }
+    const auto wilderness = por::death_knights_wilderness(
+        por::unpack_sound_executable(read(format::find_start_executable(folder).value())));
+    check(wilderness && wilderness->combat_tiles.size() == 70 &&
+              wilderness->terrain_classes.at(15) == 4,
+          "Death Knights' START.EXE holds terrains 1 to 69, and its fights' class is 4");
+    const auto &ground = wilderness->combat_tiles.at(69);
+    check(ground.cost == 1 && ground.frame == 37 && ground.blocking == 0,
+          "Terrain 69 is open ground on WILDCOM frame 37");
+    const auto program = por::EclProgram::decode(*decode_dax_record(read(folder / "ECL1.DAX"), 17),
+                                                 "Wilderness", game);
+    const auto dry = scripted_decoration(program, 0x826D);
+    const auto coast = scripted_decoration(program, 0x8A17);
+    check(dry == 0 && coast != 0, "The controller clears the byte inland and sets it on the coast");
+
+    const auto grow = [&](unsigned decoration, std::deque<int> set)
+    {
+        return por::death_knights_wilderness_battlefield(
+            wilderness->combat_tiles, wilderness->terrain_classes.at(15), decoration != 0,
+            [&](int count, int sides)
+            {
+                if (set.empty())
+                {
+                    return sides == 100 || sides == 20 ? sides : count;
+                }
+                const int value = set.front();
+                set.pop_front();
+                return value;
+            });
+    };
+    using rules::Terrain;
+    // Class 4 gives trees a chance of 2 in 100: a d100 of 1 starts one, a
+    // second of 100 makes it two squares tall, a d5 for each square.
+    for (const auto [top, trunk] : {std::pair{1, 5}, std::pair{5, 1}})
+    {
+        const auto field = grow(dry, {1, 100, top, trunk});
+        const auto &board = field.geometry;
+        const auto crown = square_of(field, 0, 0), base = square_of(field, 1, 0);
+        check(crown.frame == top - 1 && base.frame == trunk + 4,
+              "A tree stands on terrains " + std::to_string(31 + top) + " and " +
+                  std::to_string(36 + trunk));
+        check(board.terrain.at(crown.at) == Terrain::obstacle &&
+                  board.move_cost.at(crown.at) == 255 && board.blocking.at(crown.at) == 2,
+              "Its top stops a step and sight");
+        check(board.terrain.at(base.at) == Terrain::open && board.move_cost.at(base.at) == 1 &&
+                  board.blocking.at(base.at) == 0,
+              "Its trunk, terrain 37 too, is walkable");
+    }
+
+    // With no tree (1200 d100s over 100), the first column's squares take
+    // the scatter's set rolls: class 4's chances are 0, 2, 5, 10 and 5.
+    std::deque<int> scatter(1200, 100);
+    scatter.insert(scatter.end(), {2, 3, 5, 17, 22, 6, 23});
+    const auto scattered = grow(dry, scatter);
+    const auto &board = scattered.geometry;
+
+    struct Expected
+    {
+        int row, frame, cost;
+        Terrain terrain;
+    };
+
+    for (const auto &[row, frame, cost, terrain] :
+         {Expected{0, 12, 2, Terrain::open}, Expected{1, 17, 1, Terrain::open},
+          Expected{2, 36, 1, Terrain::open}, Expected{3, 35, 255, Terrain::obstacle},
+          Expected{4, 37, 1, Terrain::open}})
+    {
+        const auto square = square_of(scattered, row, 0);
+        check(square.frame == frame && board.move_cost.at(square.at) == cost &&
+                  board.terrain.at(square.at) == terrain && board.blocking.at(square.at) == 0,
+              "Scattered terrains 44, 49, 68 and 67 lie on the ground, then plain ground");
+    }
+    const auto last = square_of(scattered, 24, 49);
+    check(last.frame == 37 && scattered.summoning_ground.at(last.at) &&
+              !scattered.summoning_ground.at(square_of(scattered, 0, 0).at),
+          "Elsewhere the field is terrain 69, where summoned creatures may stand");
+    for (std::size_t n = 0; n < scattered.tiles.size(); ++n)
+    {
+        check(scattered.tiles[n] < 20 || scattered.tiles[n] > 29, "No river lies inland");
+    }
+
+    // On the coast 5d4 of 5 starts the river at column 26. Row 0's d20 of 2
+    // misses the ford's chance of 1, so its water flows between the banks;
+    // row 1's d20 of 2 meets the chance, now 2, and a ford crosses.
+    const auto river = grow(coast, {5, 2, 1, 2, 2, 1, 2});
+    const auto &bed = river.geometry;
+    const auto row_of = [&](int row, int first)
+    {
+        std::vector<std::uint8_t> frames;
+        for (int column = first; column < first + 6; ++column)
+        {
+            frames.push_back(square_of(river, row, column).frame);
+        }
+        return frames;
+    };
+    check(row_of(0, 26) == std::vector<std::uint8_t>{20, 21, 23, 23, 25, 20},
+          "Row 0: a bank, its edge, open water, the far edge and the far bank");
+    check(row_of(1, 27) == std::vector<std::uint8_t>{20, 26, 27, 28, 29, 20},
+          "Row 1: a ford crosses, one column on");
+    for (int column = 26; column < 32; ++column)
+    {
+        const auto square = square_of(river, 0, column);
+        const bool water = column >= 28 && column <= 30;
+        check(bed.terrain.at(square.at) == (water ? Terrain::obstacle : Terrain::open) &&
+                  bed.move_cost.at(square.at) == (water ? 255 : 1) &&
+                  bed.blocking.at(square.at) == 0,
+              "The water stops a step, the banks do not, and none of it stops sight");
+    }
+    for (int column = 28; column < 32; ++column)
+    {
+        const auto square = square_of(river, 1, column);
+        check(bed.terrain.at(square.at) == Terrain::open && bed.move_cost.at(square.at) == 1,
+              "The ford can be walked");
+    }
+    check(original::detail::clear_line(bed, {25, 0}, {32, 0}),
+          "A shot crosses the river from bank to bank");
+}
+
+// A Krynn fight staged out of doors with the script's decoration byte
+// (4BF3h) set to `decoration`, then one opposing creature loaded, as the
+// wilderness controller stages its random encounters.
+opengold::por::DungeonBattlefield staged_wilderness_field(opengold::GoldBoxGame title,
+                                                          std::uint8_t decoration)
+{
+    using namespace opengold;
+    const auto folder = test::installed_game_folder(title);
+    const auto world = load_campaign(folder, title);
+    auto resources = std::make_shared<por::PhlanResources>(*world.resources());
+    const auto monster = std::ranges::find_if(resources->encounter_creatures,
+                                              [](const auto &entry)
+                                              {
+                                                  return entry.second.stored.hostile;
+                                              });
+    check(monster != resources->encounter_creatures.end(),
+          "The installed Krynn bank has an opposing creature");
+    unsigned icon = 0;
+    while (icon < 128 && !por::creature_art(resources->combat_archive, icon, nullptr, false, title))
+    {
+        ++icon;
+    }
+    check(icon < 128, "The installed Krynn bank has a battle icon");
+    const std::shared_ptr<const rules::CharacterRules> creation =
+        original::character_rules(original::default_aging, title);
+    auto party = std::make_shared<CampaignParty>(
+        original::rules_module(load_original_content(folder, title)), creation);
+    CharacterCreator creator(creation, 94);
+    creator.select(rules::CreationField::race, "krynn_human");
+    creator.select(rules::CreationField::character_class, "fighter");
+    creator.name("Scout");
+    test::walk_original_creation(creator);
+    (void)party->add_pc(creator.create_character());
+    Bytes fixture{0, 0};
+    for (int i = 0; i < 5; ++i)
+    {
+        fixture.insert(fixture.end(), {1, 1, 0x14, 0x80});
+    }
+    // Out of doors: the area's 3D-view cell (4BE6h) clear.
+    fixture.insert(fixture.end(), {0x09, 0, 0, 1, 0xE6, 0x4B});
+    fixture.insert(fixture.end(), {0x09, 0, decoration, 1, 0xF3, 0x4B});
+    fixture.insert(fixture.end(), {0x0b, 0, static_cast<std::uint8_t>(monster->first), 0, 1, 0,
+                                   static_cast<std::uint8_t>(icon), 0x24, 0, 0x13});
+    const auto program = std::make_shared<const por::EclProgram>(
+        por::EclProgram::decode(fixture, "Wilderness fight", title));
+    por::RolfTourSession wild(por::GeoMap{}, program, {}, 0, {}, resources);
+    wild.campaign_party(party);
+    for (unsigned step = 0; step < 32 && !wild.pending_encounter(); ++step)
+    {
+        wild.advance(1);
+        check(wild.snapshot().diagnostic.empty(),
+              "Stage the wilderness fight: " + wild.snapshot().diagnostic);
+        if (wild.snapshot().phase == por::TourPhase::awaiting_continue)
+        {
+            check(wild.choose(wild.snapshot().continue_ticket, 0), "Continue to the battle");
+        }
+    }
+    check(wild.pending_encounter() && wild.pending_encounter()->outdoors,
+          "The staged fight is out of doors");
+    return wild.pending_encounter()->field;
+}
+
+// The encounter host grows each Krynn game's field with its own builder: Death
+// Knights' river only when the script's byte asks for it (#896), and
+// Champions' two-square trees with a blocking top over a walkable trunk
+// (#895). The dice are the session's own, so these hold whatever they roll.
+void krynn_wilderness_fights_use_their_own_builders()
+{
+    using namespace opengold;
+    if (std::filesystem::exists(test::installed_game_folder(game) / "DKK.CFG"))
+    {
+        const auto inland = staged_wilderness_field(game, 0);
+        const auto coast = staged_wilderness_field(game, 1);
+        const auto count = [](const por::DungeonBattlefield &field, std::uint8_t frame)
+        {
+            return std::ranges::count(field.tiles, frame);
+        };
+        check(count(inland, 37) > 600 && count(inland, 20) == 0 && count(inland, 23) == 0,
+              "Inland, Death Knights fights on terrain 69 with no river");
+        bool water_is_open_to_sight = count(coast, 23) > 0;
+        for (std::size_t n = 0; n < coast.tiles.size(); ++n)
+        {
+            if (coast.tiles[n] == 23)
+            {
+                water_is_open_to_sight = water_is_open_to_sight &&
+                                         coast.geometry.terrain.at(n) == rules::Terrain::obstacle &&
+                                         coast.geometry.blocking.at(n) == 0;
+            }
+        }
+        check(count(coast, 20) > 0 && water_is_open_to_sight,
+              "On the coast its river's water stops steps but not sight");
+    }
+    constexpr auto champions = GoldBoxGame::champions_of_krynn;
+    if (test::installed_game_folder(champions).empty())
+    {
+        return;
+    }
+    const auto field = staged_wilderness_field(champions, 0);
+    const auto &board = field.geometry;
+    // Champions' tree frames: tops 0 to 5 (terrains 32 to 37), trunks 6 to 9.
+    int trees = 0;
+    for (int row = 0; row < board.height; ++row)
+    {
+        for (int column = 0; column < board.width; ++column)
+        {
+            const auto at = static_cast<std::size_t>(row * board.width + column);
+            if (field.tiles[at] > 5)
+            {
+                continue;
+            }
+            ++trees;
+            const auto below = at + static_cast<std::size_t>(board.width);
+            check(row + 1 < board.height && field.tiles[below] >= 6 && field.tiles[below] <= 9 &&
+                      board.terrain[below] == rules::Terrain::open,
+                  "Each Champions tree's top stands over a walkable trunk");
+        }
+    }
+    check(trees > 0, "The Champions field has two-square trees");
+}
+
 void a_champions_bank_starts_the_vault()
 {
     using namespace opengold;
@@ -1680,6 +1961,8 @@ int main()
         krynn_scripts_count_undead_loads_before_multiplying_creatures();
         a_champions_bank_starts_the_vault();
         installed_records();
+        death_knights_fields_grow_from_their_own_terrains();
+        krynn_wilderness_fights_use_their_own_builders();
         std::cout << "Death Knights record checks passed.\n";
     }
     catch (const std::exception &error)
