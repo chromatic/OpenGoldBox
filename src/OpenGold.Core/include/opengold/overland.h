@@ -166,14 +166,15 @@ champions_wilderness_battlefield(std::span<const OverlandWorld::CombatTile> tile
                                  unsigned terrain_class,
                                  const std::function<int(int count, int sides)> &roll);
 
-// Death Knights of Krynn's field out of doors (its combatst.pas
-// BuildWildernessArena): open ground of terrain 69, a wide river with fords
-// when `river` (the script's combat decoration byte, 4BF3h, is set), then its
-// own trees and scattered features as the ground's class bits decide; `tiles`
-// is its terrains 0 to 69.
+// The field out of doors that Death Knights of Krynn and Treasures of the
+// Savage Frontier grow alike (their BuildWildernessArena): open ground of
+// terrain 69, a wide river with fords when `river` (in Death Knights the
+// script's combat decoration byte, 4BF3h, is set), then trees and scattered
+// features as the ground's class bits decide; `tiles` is the game's
+// terrains 0 to 69.
 [[nodiscard]] DungeonBattlefield
-death_knights_wilderness_battlefield(std::span<const OverlandWorld::CombatTile> tiles,
-                                     unsigned terrain_class, bool river,
-                                     const std::function<int(int count, int sides)> &roll);
+wide_river_wilderness_battlefield(std::span<const OverlandWorld::CombatTile> tiles,
+                                  unsigned terrain_class, bool river,
+                                  const std::function<int(int count, int sides)> &roll);
 } // namespace opengold::por
 #endif

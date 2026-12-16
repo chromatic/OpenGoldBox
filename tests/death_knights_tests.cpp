@@ -1349,7 +1349,7 @@ void death_knights_fields_grow_from_their_own_terrains()
 
     const auto grow = [&](unsigned decoration, std::deque<int> set)
     {
-        return por::death_knights_wilderness_battlefield(
+        return por::wide_river_wilderness_battlefield(
             wilderness->combat_tiles, wilderness->terrain_classes.at(15), decoration != 0,
             [&](int count, int sides)
             {
