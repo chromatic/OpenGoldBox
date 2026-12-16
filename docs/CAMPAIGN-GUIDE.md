@@ -2579,8 +2579,12 @@ gear.
      original's terrain tables give each battlefield tile a clearance (how
      high one standing on it sees from) and a blocking height, read with
      their costs and frames from the games' programs (*Pool of Radiance*'s
-     START.EXE, *Curse*'s START.EXE, *Gateway*'s GAME.EXE) onto the
-     wilderness fields (`rules::Battlefield::clearance` and `blocking`).
+     START.EXE, *Curse*'s START.EXE, *Gateway*'s GAME.EXE, *Champions*' and
+     *Death Knights*' START.EXE) onto the wilderness fields
+     (`rules::Battlefield::clearance` and `blocking`). *Dark Queen*'s and
+     Unlimited Adventures' fields out of doors carry their `combtab.c`
+     heights too (2026-12-16, #897), so their river's water, which no one
+     may enter, does not stop an arrow; a tree on the same line does.
      Sight walks the original's line square by square (its `PathFind` and
      `NextPathStep`), both ends too, and a square stops it whose blocking is
      above the clearance of the looker's square: in *Pool of Radiance* some
@@ -2590,6 +2594,17 @@ gear.
      only the looker's square, though its line walk carries a height from
      the looker's square to the same square's again; this follows it.
      Spells' aims and areas use the same line.
+   - **The Krynn games' fields out of doors** (2026-12-16;
+     `combatst.pas`, `BuildWildernessArena`): each grows its own field.
+     *Champions*' two-square trees roll a d6 for their blocking top
+     (terrains 32 to 37) and a d4 for their walkable trunk (38 to 41), where
+     *Gateway*'s roll a d5 for each (#895). *Death Knights*' field lies on
+     its terrain 69 (WILDCOM frame 37), read with its terrains 1 to 69 from
+     its START.EXE, with its own chances of trees and its own scattered
+     terrains; a wide river with fords crosses it, with no chance rolled,
+     whenever the script's combat decoration byte (4BF3h) is set, as its
+     wilderness controller (ECL1 record 17) sets it on the coast and clears
+     it inland (#896).
    - **PARTY_MOVE_MODIFIER** (2026-11-14; `cbtacts.pas`,
      `CalcCreatureMovement`): what a script puts in the cell (0x6E72 in
      *Pool of Radiance*, its place in the later games' memory) is added to

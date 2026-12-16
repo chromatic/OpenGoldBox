@@ -981,7 +981,9 @@ por::RolfTourSession load_later_campaign(const std::filesystem::path &folder, Go
     }
     if (game == GoldBoxGame::champions_of_krynn || game == GoldBoxGame::death_knights_of_krynn)
     {
-        root->gateway_wilderness = por::champions_wilderness(program_image);
+        root->gateway_wilderness = game == GoldBoxGame::death_knights_of_krynn
+                                       ? por::death_knights_wilderness(program_image)
+                                       : por::champions_wilderness(program_image);
         if (!root->gateway_wilderness)
         {
             throw EclError(std::string(game_title(game)) + " START.EXE has no wilderness tables");

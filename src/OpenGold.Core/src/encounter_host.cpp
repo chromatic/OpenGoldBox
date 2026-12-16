@@ -1439,6 +1439,33 @@ void EncounterHost::open_menu(TourHost &tour, const EclRequest &request)
     show_encounter_menu(tour);
 }
 
+namespace
+{
+// Death Knights' script byte that lays a river across its wilderness fields
+// (zone0's combat decoration): its wilderness controller clears it, and sets
+// it on the coast, before each random encounter.
+constexpr EclAddress death_knights_combat_decoration{0x4BF3};
+
+// The field out of doors of Gateway and the two Krynn games that share its
+// terrain tables, each grown by its own BuildWildernessArena.
+DungeonBattlefield gateway_kin_wilderness(const TourHost &tour, unsigned ground_class,
+                                          const std::function<int(int, int)> &roll)
+{
+    const auto &tiles = tour.town_resources().gateway_wilderness->combat_tiles;
+    switch (tour.game())
+    {
+    case GoldBoxGame::champions_of_krynn:
+        return champions_wilderness_battlefield(tiles, ground_class, roll);
+    case GoldBoxGame::death_knights_of_krynn:
+        return death_knights_wilderness_battlefield(
+            tiles, ground_class,
+            tour.script_machine().variable(death_knights_combat_decoration) != 0, roll);
+    default:
+        return gateway_wilderness_battlefield(tiles, ground_class, roll);
+    }
+}
+} // namespace
+
 bool EncounterHost::fight(TourHost &tour, const EclRequest &request)
 {
     if (mirror_duel_ && tour.campaign())
@@ -1540,9 +1567,7 @@ bool EncounterHost::fight(TourHost &tour, const EclRequest &request)
                    : curse_outdoors   ? wilderness_battlefield(
                                             tour.town_resources().curse_wilderness->combat_tiles,
                                             curse_place_flags(), roll)
-                   : gateway_outdoors ? gateway_wilderness_battlefield(
-                                            tour.town_resources().gateway_wilderness->combat_tiles,
-                                            gateway_ground_class(), roll)
+                   : gateway_outdoors ? gateway_kin_wilderness(tour, gateway_ground_class(), roll)
                                       : dungeon_battlefield(tour.loaded_map(), p.x, p.y);
         }();
         encounter_ =
