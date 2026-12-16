@@ -27,11 +27,17 @@ struct ItemNotice
 };
 
 // A click on a party member's item, as the sheet's rows ask (item_activated):
-// readies it with the party's equip, or puts a readied one away with its
+// readies it with the party's equip, in place of the readied item that holds
+// its place (TakenPlace::swap), or puts a readied one away with its
 // unequip. An alignment-bound sword that burns the member stays in the pack,
 // and the notice says so. Throws what the party throws for a refused change.
 [[nodiscard]] ItemNotice toggle_readied(opengold::CampaignParty &party, opengold::MemberId member,
                                         std::uint64_t item);
+
+// Offers a party member's auto-equip strategy (opengold::GearPreference) at
+// the right of the sheet's Inventory heading, `current` chosen; the sheet
+// says which the player picks with strategy_chosen.
+void offer_auto_equip(godot::Dictionary &data, opengold::GearPreference current);
 
 // Adds a notice to its item's row in a sheet's data.
 void show_item_notice(godot::Dictionary &data, const ItemNotice &notice);

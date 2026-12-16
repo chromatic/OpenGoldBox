@@ -2907,6 +2907,13 @@ item none of the buyer's classes may use is shown in red.
   already taken, then full hands. The original names the item already in the
   place ("already using …"); OpenGoldBox says "Already using another item
   there", since its messages are translated whole.
+- **On the character sheet** a click on a carried item whose place, or
+  stack of arrows or quarrels, one readied item holds swaps the two, where
+  the original refuses. The swap is then checked as any readying is: a
+  readied item that may not be put away, such as a cursed one, stays and
+  the place is refused; a third ring, which either readied ring could make
+  room for, is refused as before; and a two-handed weapon beside a shield
+  leaves its hands full.
 
 
 <a id="docs-original-rules-encumbrance"></a>

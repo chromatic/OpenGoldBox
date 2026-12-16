@@ -60,6 +60,8 @@ void TownSheetDialog::connect_controls()
     sheet.connect("item_activated", presentation::guarded(this, &TownSheetDialog::toggle_item));
     sheet.connect("portrait_activated",
                   presentation::guarded(this, &TownSheetDialog::change_portrait));
+    sheet.connect("strategy_chosen",
+                  presentation::guarded(this, &TownSheetDialog::gear_preference_selected));
 }
 
 void TownSheetDialog::connect_host(CampaignAccess campaign, std::function<void()> party_changed,
@@ -170,6 +172,11 @@ void TownSheetDialog::show_sheet(const presentation::ItemNotice &notice)
             presentation::character_sheet::member_sheet(campaign, m), portrait,
             combat_icon_(member_));
         data["portrait_action"] = i18n::text(N_("Change portrait"));
+        // Settings switch auto-equip on; each member keeps its own strategy.
+        if (settings::auto_equip())
+        {
+            presentation::offer_auto_equip(data, m.gear_preference);
+        }
         presentation::show_item_notice(data, notice);
         // The same member again keeps the sheet's place and the keyboard's.
         const bool again = is_visible() && shown_ == member_;

@@ -311,7 +311,8 @@ ItemNotice toggle_readied(opengold::CampaignParty &party, opengold::MemberId mem
         party.unequip(member, item);
         return {};
     }
-    const auto burn = party.equip(member, item);
+    const auto burn = party.equip(member, item, opengold::rules::EquipmentOperation::equip,
+                                  opengold::TakenPlace::swap);
     if (!burn)
     {
         return {};
@@ -321,6 +322,18 @@ ItemNotice toggle_readied(opengold::CampaignParty &party, opengold::MemberId mem
                 N_("The sword will not stay in {name}'s hand and burns for {damage} Force damage."),
                 {{"name", String::utf8(party.member(member).character.sheet().name.c_str())},
                  {"damage", burn->damage}})};
+}
+
+void offer_auto_equip(Dictionary &data, opengold::GearPreference current)
+{
+    Dictionary strategy;
+    strategy["label"] = i18n::text(N_("Auto-equip"));
+    // In the order of opengold::GearPreference.
+    strategy["choices"] = Array::make(i18n::text(N_("Maximize defense")),
+                                      i18n::text(N_("Maximize damage")));
+    strategy["selected"] = static_cast<int>(current);
+    Dictionary inventory = data["inventory"];
+    inventory["auto_equip"] = strategy;
 }
 
 void show_item_notice(Dictionary &data, const ItemNotice &notice)

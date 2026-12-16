@@ -175,8 +175,13 @@ func run_checks() -> void:
 	require(page().inventory_pinned() and strip.global_position.y >= page().get_node("%Scroll").get_global_rect().end.y
 		and frame.grow(1).encloses(strip.get_global_rect()), "At 1920 x 1080 the inventory is pinned under the sheet's scroll")
 	for shown in ["Inventory", "Click an item to ready or unready it", "Leather armor Readied", "Short sword Readied",
-			"Long sword Carried Already using another item there", "Dagger Carried Already using another item there"]:
+			"Long sword Carried", "Dagger Carried"]:
 		require(lines.has(shown), "The sheet's inventory shows " + shown + ":\n" + sheet)
+	var heading := {}
+	for text: Label in page().get_node("%StripHead").find_children("*", "Label", true, false):
+		heading[text.text] = text
+	require(absf((heading["Click an item to ready or unready it"] as Control).get_global_rect().get_center().y
+		- (heading["Inventory"] as Control).get_global_rect().get_center().y) <= 2, "The hint is on the Inventory heading's line")
 
 	# The keyboard reaches the sheet with Tab and scrolls it; the page's
 	# buttons keep their arrow keys.

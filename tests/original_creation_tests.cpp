@@ -1113,6 +1113,40 @@ void characters_ready_original_gear()
               }),
           "A two-handed sword leaves no hand for a shield");
 
+    // The character sheet's click swaps a weapon for the one readied in its
+    // place (#884); asked first, the party names nothing to refuse.
+    const auto refusal = [&](MemberId id, std::uint64_t item)
+    {
+        return party
+            .equipment_refusal(id, item, rules::EquipmentOperation::equip, TakenPlace::swap)
+            .value_or("");
+    };
+    const auto readied = [&](MemberId id)
+    {
+        auto equipped = party.member(id).equipped;
+        std::ranges::sort(equipped);
+        return equipped;
+    };
+    check(refusal(fighter, sword).empty(), "The long sword may take the two-handed sword's place");
+    party.equip(fighter, sword, rules::EquipmentOperation::equip, TakenPlace::swap);
+    check(readied(fighter) == std::vector{sword, armor},
+          "The long sword is readied in the two-handed sword's place; the armor stays");
+    party.equip(fighter, held, rules::EquipmentOperation::equip, TakenPlace::swap);
+    check(readied(fighter) == std::vector{sword, armor, held},
+          "A shield in a free hand is readied beside the sword");
+    // With the sword swapped out, the shield would still leave no hand for
+    // the two-handed sword: the swap is refused and nothing changes.
+    check(refusal(fighter, big) == "Your hands are full!",
+          "A two-handed sword cannot take the sword's place beside a shield: " +
+              refusal(fighter, big));
+    check(throws(
+              [&]
+              {
+                  party.equip(fighter, big, rules::EquipmentOperation::equip, TakenPlace::swap);
+              }) &&
+              readied(fighter) == std::vector{sword, armor, held},
+          "The refused swap leaves the gear as it was");
+
     const auto mage = member_with(party, creation, "magic_user", "Mira");
     const auto blade = carried(party, mage, original_item(types, long_sword, 60));
     check(!party.can_use(mage, original_item(types, long_sword, 60)) &&
@@ -1122,6 +1156,19 @@ void characters_ready_original_gear()
                       party.equip(mage, blade, rules::EquipmentOperation::equip);
                   }),
           "A magic-user cannot ready a long sword");
+    constexpr std::uint8_t dagger_type = 8;
+    const auto mage_knife = carried(party, mage, original_item(types, dagger_type, 10));
+    party.equip(mage, mage_knife, rules::EquipmentOperation::equip);
+    check(refusal(mage, blade) == "Wrong Class" &&
+              throws(
+                  [&]
+                  {
+                      party.equip(mage, blade, rules::EquipmentOperation::equip,
+                                  TakenPlace::swap);
+                  }) &&
+              party.member(mage).equipped == std::vector{mage_knife},
+          "A swap does not ready what the class may not use; the dagger stays: " +
+              refusal(mage, blade));
 
     // A multi-class character may ready what any of its classes may
     // (chargen.pas, itemLimits): a cleric/fighter/magic-user a dagger through
@@ -1154,6 +1201,18 @@ void characters_ready_original_gear()
                   party.unequip(warrior, stuck);
               }),
           "A cursed sword cannot be put away");
+    // Nor is it swapped out: the plain sword is refused as the original
+    // refuses a second weapon.
+    const auto plain = carried(party, warrior, original_item(types, long_sword, 60));
+    check(refusal(warrior, plain) == "Already using another item there" &&
+              throws(
+                  [&]
+                  {
+                      party.equip(warrior, plain, rules::EquipmentOperation::equip,
+                                  TakenPlace::swap);
+                  }) &&
+              party.member(warrior).equipped == std::vector{stuck},
+          "A cursed sword readied is not swapped for another: " + refusal(warrior, plain));
     party.temple_service(warrior, rules::TempleService::remove_curse, 0);
     check(party.member(warrior).equipped.empty(), "Remove Curse lets its wearer put it down");
 }

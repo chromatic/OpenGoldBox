@@ -118,7 +118,8 @@ struct InventoryLine
     Message name;
     unsigned quantity{};
     bool readied{};
-    // Why the party refuses to ready it, or to put it away when readied, in
+    // Why the party refuses to ready it, in place of the readied item that
+    // holds its place (TakenPlace::swap), or to put it away when readied, in
     // the party's own words; empty when it may change.
     Message refusal;
 };
