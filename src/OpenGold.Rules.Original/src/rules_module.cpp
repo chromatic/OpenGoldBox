@@ -756,7 +756,7 @@ class OriginalModule final : public RulesModule, public SheetDisplayRules
                                                    std::span<const std::string> candidates,
                                                    unsigned selected,
                                                    EquipmentOperation) const override;
-    [[nodiscard]] std::optional<unsigned> readied_in_place(const CharacterSheet &,
+    [[nodiscard]] std::vector<unsigned> readied_in_the_way(const CharacterSheet &,
                                                            std::span<const std::string> readied,
                                                            std::string_view item) const override;
     [[nodiscard]] GearRating gear_rating(const CharacterSheet &, std::span<const std::string> gear,
@@ -1414,7 +1414,7 @@ EquipmentChange OriginalModule::equipment_change(const CharacterSheet &sheet,
     return change;
 }
 
-std::optional<unsigned> OriginalModule::readied_in_place(const CharacterSheet &sheet,
+std::vector<unsigned> OriginalModule::readied_in_the_way(const CharacterSheet &sheet,
                                                          std::span<const std::string> readied,
                                                          std::string_view item) const
 {
@@ -1423,8 +1423,12 @@ std::optional<unsigned> OriginalModule::readied_in_place(const CharacterSheet &s
     {
         held.push_back(item_for(key));
     }
-    const auto at = item_in_place(item_for(item), held, game_of(sheet.identity));
-    return at ? std::optional<unsigned>(static_cast<unsigned>(*at)) : std::nullopt;
+    std::vector<unsigned> indices;
+    for (const auto at : items_in_the_way(item_for(item), held, game_of(sheet.identity)))
+    {
+        indices.push_back(static_cast<unsigned>(at));
+    }
+    return indices;
 }
 
 // The gear's rating for auto-equip: its Armor Class, which falls as it gets
