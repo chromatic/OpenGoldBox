@@ -98,7 +98,7 @@ func check_strategy() -> void:
 	await pick(0)
 	require(strategy().selected == 1, "The member keeps the strategy chosen")
 	strategy().select(0); strategy().item_selected.emit(0); await settle()
-	var options: OptionButton = current_scene.get_node("GameMenu/Options/Gameplay/Scroll/Page/Choices/AutoEquip")
+	var options: OptionButton = current_scene.made_dialog("GameMenu").get_node("Options/Gameplay/Scroll/Page/Choices/AutoEquip")
 	options.select(1); options.item_selected.emit(1); await settle()
 	await pick(0)
 	require(strategy() == null and page().sheet_text().contains("Click an item to ready or unready it"),

@@ -254,7 +254,7 @@ func check_strategy() -> void:
 
 # The Options turn auto-equip on or off; the strategy shows only while on.
 func set_auto_equip(on: bool) -> void:
-	var options: OptionButton = current_scene.get_node("GameMenu/Options/Gameplay/Scroll/Page/Choices/AutoEquip")
+	var options: OptionButton = current_scene.made_dialog("GameMenu").get_node("Options/Gameplay/Scroll/Page/Choices/AutoEquip")
 	options.select(0 if on else 1); options.item_selected.emit(0 if on else 1); await settle()
 
 # The sheet never scrolls sideways, with Close alone under it, inside the
