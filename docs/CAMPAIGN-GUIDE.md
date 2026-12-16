@@ -2114,8 +2114,10 @@ original does, from *Pool of Radiance*'s combat units (`combat.pas`,
   passed, a large creature paying for its dearest square, the computer
   spending its last half-moves and a last half-move kept. The fight boards
   carry each square's cost (Buck Rogers' arenas, and Pool's, Curse's,
-  Gateway's, Champions' and Death Knights' fields out of doors; indoor
-  fields cost 1 everywhere). The fixed-dice route tests play with it on:
+  Gateway's, Champions', Death Knights' and Treasures' fields out of doors;
+  indoor fields cost 1 everywhere). Treasures fights out of doors while its
+  overland is shown (cell 40h), on its own terrains grown as its
+  `BuildWildernessArena` grows them and drawn with WILDCOM record 0. The fixed-dice route tests play with it on:
   Pool's earned campaign (its fixed fight seed chosen for it), Curse's
   routes ([games/curse.md](PROJECT-REFERENCE.md#docs-games-curse), Original movement), Secret's
   story route and earned ending ([games/secret.md](PROJECT-REFERENCE.md#docs-games-secret)), Pools
