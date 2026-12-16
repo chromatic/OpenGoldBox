@@ -6,9 +6,11 @@
 #include "opengold/creature_catalog.h"
 #include "opengold/gold_box_game.h"
 #include "opengold/original_combat.h"
+#include "opengold/original_rules.h"
 
 #include <filesystem>
 #include <map>
+#include <optional>
 #include <span>
 #include <string>
 #include <vector>
@@ -28,6 +30,13 @@ namespace opengold
 // definitions cannot be read.
 [[nodiscard]] std::map<unsigned, por::Equipment>
 load_item_definitions(const std::filesystem::path &folder, GoldBoxGame game);
+
+// A starting item (original::starting_items) as a new character receives
+// it: copied from `definitions`, known for what it is, with the count it
+// comes with; nothing when the definitions lack it.
+[[nodiscard]] std::optional<por::Equipment>
+starting_equipment_item(const original::StartingItem &wanted,
+                        const std::map<unsigned, por::Equipment> &definitions, GoldBoxGame game);
 
 // Gives a character just made under the original rules the game's starting
 // equipment (original::starting_items), copied from `definitions` and known

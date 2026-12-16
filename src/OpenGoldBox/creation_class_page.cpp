@@ -1,13 +1,18 @@
 #include "character_creation_view.h"
 #include "character_text.h"
+#include "game_lifecycle.h"
+#include "game_resources.h"
 #include "godot_nodes.h"
 #include "godot_text.h"
 #include "opengold/original.h"
 #include "opengold/original_class_facts.h"
+#include "opengold/original_content.h"
+#include "opengold/original_spells.h"
 #include "opengold/srd5.h"
 #include "opengold/training_hall.h"
 #include <godot_cpp/classes/rich_text_label.hpp>
 #include <algorithm>
+#include <map>
 #include <vector>
 
 // The Class step of character creation: a list no larger than the race with
@@ -150,6 +155,9 @@ struct Subject
     AbilityArray<int> lowest_scores, highest_scores;
     // The race's lowest Constitution and its highest exceptional Strength.
     int lowest_constitution{}, exceptional_strength_maximum{};
+    // The item definitions a new character's equipment comes from, in the
+    // games that give any (original_starting_definitions).
+    const std::map<unsigned, por::Equipment> *item_definitions{};
 };
 
 String class_name(const Subject &subject, ClassSlot slot)
@@ -342,6 +350,27 @@ String money_text(const Subject &subject, const NewCharacterFacts &start)
     return parts.empty() ? i18n::text("None") : joined(parts);
 }
 
+// The items the game gives a new character when it joins the party, with
+// their counts, by the names the game gives them; none in most games.
+String equipment_text(const Subject &subject, const NewCharacterFacts &start)
+{
+    Row items;
+    for (const auto &wanted : start.starting_items)
+    {
+        const auto item =
+            starting_equipment_item(wanted, *subject.item_definitions, subject.game);
+        if (!item)
+        {
+            continue;
+        }
+        const auto name = presentation::gs(item->label());
+        const int count = item->stored.stack_size;
+        items.push_back(count > 1 ? i18n::format("{item} ({count})", {{"item", name}, {"count", count}})
+                                  : name);
+    }
+    return items.empty() ? i18n::text("None") : joined(items);
+}
+
 // What creation gives a new character of the race and class.
 String start_text(const Subject &subject, const NewCharacterFacts &start)
 {
@@ -363,6 +392,13 @@ String start_text(const Subject &subject, const NewCharacterFacts &start)
         {i18n::text("Alignments"), joined(alignments)},
         {i18n::text("Starting experience"), range(start.experience)},
         {i18n::text("Starting money"), money_text(subject, start)}};
+    // An Unlimited Adventures design gives its own equipment; without the
+    // game's item definitions the equipment cannot be named.
+    if (subject.game != GoldBoxGame::unlimited_adventures &&
+        (start.starting_items.empty() || subject.item_definitions))
+    {
+        rows.push_back({i18n::text("Equipment on joining the party"), equipment_text(subject, start)});
+    }
     const auto bonus = experience_bonus_text(subject);
     rows.push_back({i18n::text("10% more experience"),
                     subject.classes.size() > 1
@@ -553,14 +589,380 @@ String sweep_text(const Subject &subject, ClassSlot slot)
         {{"class", class_name(subject, slot)}});
 }
 
+struct Order
+{
+    String name;
+    KrynnOrders orders;
+};
+
+// The orders whose tables differ for the class: a Krynn cleric's deities, a
+// magic-user's robes and a knight's orders; one unnamed order elsewhere.
+std::vector<Order> orders_of(ClassSlot slot, GoldBoxGame game)
+{
+    if (krynn_game(game) && slot == ClassSlot::cleric)
+    {
+        return {{i18n::text("good deity"), {1, 0, 0}}, {i18n::text("neutral deity"), {5, 0, 0}}};
+    }
+    if (krynn_game(game) && slot == ClassSlot::magic_user)
+    {
+        return {{i18n::text("White Robes"), {0, 1, 0}}, {i18n::text("Red Robes"), {0, 2, 0}}};
+    }
+    if (krynn_game(game) && slot == ClassSlot::monk)
+    {
+        return {{i18n::text("Order of the Crown"), {0, 0, 1}},
+                {i18n::text("Order of the Sword"), {0, 0, 2}},
+                {i18n::text("Order of the Rose"), {0, 0, 3}}};
+    }
+    return {{String(), {}}};
+}
+
+// Spells' names one after another: some names hold a comma.
+String spell_list(const Row &names)
+{
+    String result;
+    for (const auto &name : names)
+    {
+        result += (result.is_empty() ? String() : String("; ")) + name;
+    }
+    return result;
+}
+
+// A spell's name as the game names it.
+String spell_name(int number, GoldBoxGame game)
+{
+    const auto *known = spell(number, game);
+    return known ? i18n::text(known->name) : String();
+}
+
+// The Wisdom or Intelligence each spell level the class reaches needs, where
+// it needs more than the class's least, under any of its Krynn orders;
+// nothing where none does.
+String spell_level_needs_text(const Subject &subject, ClassSlot slot)
+{
+    const int top = highest_level(subject.race, slot, subject.highest_scores, subject.game);
+    Row parts;
+    const auto add = [&](const std::vector<SpellLevelNeed> &list, const char *spells,
+                         Ability ability)
+    {
+        for (const auto need : list)
+        {
+            const auto part =
+                i18n::format(spells, {{"level", need.spell_level},
+                                      {"ability", ability_name(ability)},
+                                      {"score", need.score}});
+            if (std::ranges::find(parts, part) == parts.end())
+            {
+                parts.push_back(part);
+            }
+        }
+    };
+    for (const auto &order : orders_of(slot, subject.game))
+    {
+        const auto needs =
+            spell_level_needs(slot, top, subject.lowest_scores[Ability::wisdom],
+                              subject.lowest_scores[Ability::intelligence], subject.game,
+                              order.orders);
+        add(needs.cleric, N_("cleric spells of level {level} need {ability} {score}"),
+            Ability::wisdom);
+        add(needs.druid, N_("druid spells of level {level} need {ability} {score}"),
+            Ability::wisdom);
+        add(needs.magic_user, N_("magic-user spells of level {level} need {ability} {score}"),
+            Ability::intelligence);
+    }
+    if (parts.empty())
+    {
+        return String();
+    }
+    String steps;
+    for (const auto &part : parts)
+    {
+        steps += (steps.is_empty() ? String() : String("; ")) + part;
+    }
+    return i18n::format(
+        "Its higher spell levels need a higher score, or it has no spells a day of them: {steps}.",
+        {{"steps", steps}});
+}
+
+// What the Strength spell does for the whole choice: its die, and whether
+// Strength above 18 turns into exceptional Strength.
+String strength_spell_text(const Subject &subject)
+{
+    ClassLevels levels{};
+    for (const auto slot : subject.classes)
+    {
+        level_in(levels, slot) = 1;
+    }
+    const int die = strength_spell_die(levels, subject.game);
+    const bool exceptional = strengthened(18, 0, levels, subject.game, 1).second > 0;
+    return exceptional
+               ? i18n::format(
+                     "The Strength spell raises its Strength by 1d{die}; above 18 each point becomes 10 points of exceptional Strength, to 18/00.",
+                     {{"die", die}})
+               : i18n::format(
+                     "The Strength spell raises its Strength by 1d{die}, to 18 at most.",
+                     {{"die", die}});
+}
+
+// A change to the character, signed, in the colour of a help or a hindrance;
+// 0 plain.
+String modifier(int value)
+{
+    if (value == 0)
+    {
+        return number(value);
+    }
+    return String("[theme_color=") + (value > 0 ? "score_positive" : "score_negative") + "]" +
+           (value > 0 ? "+" : "") + number(value) + "[/theme_color]";
+}
+
+// The robe's moon, phase by phase, for a Krynn magic-user: one table for
+// both robes when their moons do the same.
+String moon_table(const RobeMoon &moon)
+{
+    static constexpr std::array phases{N_("New moon"), N_("Waxing moon"), N_("Full moon"),
+                                       N_("Waning moon")};
+    const bool saves = std::ranges::any_of(moon.phases,
+                                           [](const MoonPhaseEffects &phase)
+                                           {
+                                               return phase.saving_throws != 0;
+                                           });
+    Row headers{i18n::text("Phase"), i18n::text("Extra spells memorized"),
+                i18n::text("Caster level")};
+    if (saves)
+    {
+        headers.push_back(i18n::text("Saving throws"));
+    }
+    std::vector<Row> rows;
+    for (std::size_t at = 0; at < phases.size(); ++at)
+    {
+        const auto &phase = moon.phases[at];
+        const String caster =
+            phase.caster_level > 0 && moon.raised_caster_level_from > 1
+                ? i18n::format("{change} from magic-user level {level}",
+                               {{"change", modifier(phase.caster_level)},
+                                {"level", moon.raised_caster_level_from}})
+                : modifier(phase.caster_level);
+        Row row{i18n::text(phases[at]), modifier(phase.extra_spells), caster};
+        if (saves)
+        {
+            row.push_back(modifier(phase.saving_throws));
+        }
+        rows.push_back(std::move(row));
+    }
+    return table(headers, rows);
+}
+
+String moon_text(const Subject &subject)
+{
+    const auto white = robe_moon(1, subject.game), red = robe_moon(2, subject.game);
+    String result = line(i18n::format(
+        "White Robes follow Solinari, whose phases last {white} days each; Red Robes follow Lunitari, whose phases last {red} days each.",
+        {{"white", white.days_a_phase}, {"red", red.days_a_phase}}));
+    if (white.phases == red.phases && white.raised_caster_level_from == red.raised_caster_level_from)
+    {
+        result += moon_table(white);
+    }
+    else
+    {
+        result += String("[theme_emphasis]") + i18n::text("White Robes") + "[/theme_emphasis]\n" +
+                  moon_table(white) + String("[theme_emphasis]") + i18n::text("Red Robes") +
+                  "[/theme_emphasis]\n" + moon_table(red);
+    }
+    result += line(white.extra_spells_need_slots
+                       ? i18n::text(
+                             "The moon's extra spells go only to spell levels it has spells a day for.")
+                       : i18n::text("The moon's extra spells may be of any spell level."));
+    return result;
+}
+
+// The deities the draft's race and class may serve, under any alignment.
+std::vector<CreationChoice> deities_of(const Subject &subject, const CharacterDraft &draft)
+{
+    std::vector<CreationChoice> served;
+    for (const auto &deity : subject.rules.choices(CreationField::background))
+    {
+        for (const auto &alignment : subject.rules.choices(CreationField::alignment))
+        {
+            auto with = draft;
+            with.alignment = alignment.id;
+            with.background = deity.id;
+            if (subject.rules.allows(with, CreationField::background, deity.id) &&
+                subject.rules.allows(with, CreationField::alignment, alignment.id))
+            {
+                served.push_back(deity);
+                break;
+            }
+        }
+    }
+    return served;
+}
+
+// What each deity the cleric may serve gives it.
+String deity_text(const Subject &subject, const CharacterDraft &draft)
+{
+    const auto served = deities_of(subject, draft);
+    const auto all = subject.rules.choices(CreationField::background);
+    std::vector<Row> rows;
+    for (const auto &deity : served)
+    {
+        const auto at = std::ranges::find(all, deity.id, &CreationChoice::id) - all.begin();
+        const auto gifts = deity_gifts(static_cast<int>(at) + 1, subject.race);
+        Row spells;
+        for (const int number : gifts.spells)
+        {
+            spells.push_back(spell_name(number, subject.game));
+        }
+        rows.push_back({i18n::text(deity.label), spells.empty() ? none() : spell_list(spells),
+                        gifts.spells.empty() ? none() : number(gifts.a_day),
+                        gifts.thac0_better > 0
+                            ? String("[theme_color=score_positive]") +
+                                  i18n::format("{amount} better", {{"amount", gifts.thac0_better}}) +
+                                  "[/theme_color]"
+                            : none()});
+    }
+    return line(i18n::text(
+               "Its deity grants spells of its own, memorized in places of their own from cleric level 1 and cast at its cleric level:")) +
+           table({i18n::text("Deity"), i18n::text("Granted spells"),
+                  i18n::text("Granted spells a day"), i18n::text("THAC0")},
+                 rows);
+}
+
+// What a group of starting spells is for, when the alignments (or deities)
+// differ in the spells they start with: the robe or the kind of deity, and
+// the alignments.
+String spell_group_name(const Subject &subject, const StartingSpells &group)
+{
+    Row alignments;
+    const auto choices = subject.rules.choices(CreationField::alignment);
+    for (const auto &id : group.alignments)
+    {
+        alignments.push_back(label_of(choices, id));
+    }
+    const auto alignment_list = joined(alignments);
+    if (group.orders.robe == 1 || group.orders.robe == 2)
+    {
+        return i18n::format("{robe} ({alignments})",
+                            {{"robe", i18n::text(group.orders.robe == 1 ? "White Robes"
+                                                                        : "Red Robes")},
+                             {"alignments", alignment_list}});
+    }
+    if (group.orders.deity >= 1)
+    {
+        return group.orders.deity <= 4 ? i18n::text("With a good deity")
+                                       : i18n::text("With a neutral deity");
+    }
+    return alignment_list;
+}
+
+// The spells of each list and spell level a group starts with, a spell that
+// needs a higher score than the class's least marked with it.
+String spell_group_text(const Subject &subject, const StartingSpells &group)
+{
+    struct Key
+    {
+        SpellClass list;
+        int level;
+        auto operator<=>(const Key &) const = default;
+    };
+    // Each list's spell levels, with their spells and the least score each
+    // needs; Treasures' magic-user chooses some of its spells when it is made.
+    std::map<Key, std::vector<StartingSpell>> by_level;
+    for (std::size_t at = 0; at < group.chosen.size(); ++at)
+    {
+        by_level[{SpellClass::magic_user, static_cast<int>(at) + 1}];
+    }
+    for (const auto &known : group.spells)
+    {
+        const auto *details = spell(known.number, subject.game);
+        by_level[{details->caster_class, details->level}].push_back(known);
+    }
+    std::vector<Row> rows;
+    for (const auto &[key, spells] : by_level)
+    {
+        const auto ability =
+            key.list == SpellClass::magic_user ? Ability::intelligence : Ability::wisdom;
+        const auto needed = [&](const StartingSpell &known)
+        {
+            return known.least_score > subject.lowest_scores[ability] ? known.least_score : 0;
+        };
+        // A score every spell of the level needs goes with the level.
+        const bool shared =
+            !spells.empty() && std::ranges::all_of(spells,
+                                                   [&](const StartingSpell &known)
+                                                   {
+                                                       return needed(known) ==
+                                                              needed(spells.front());
+                                                   });
+        Row names;
+        for (const auto &known : spells)
+        {
+            const auto name = spell_name(known.number, subject.game);
+            names.push_back(shared || needed(known) == 0
+                                ? name
+                                : i18n::format("{spell} (with {ability} {score})",
+                                               {{"spell", name},
+                                                {"ability", ability_name(ability)},
+                                                {"score", needed(known)}}));
+        }
+        const auto at = static_cast<std::size_t>(key.level - 1);
+        if (key.list == SpellClass::magic_user && at < group.chosen.size())
+        {
+            names.push_back(i18n::format(names.empty() ? "{count} of its choice, when it is made"
+                                                       : "{count} more of its choice, when it is made",
+                                         {{"count", group.chosen[at]}}));
+        }
+        const char *list = key.list == SpellClass::cleric  ? N_("Cleric spells of level {level}")
+                           : key.list == SpellClass::druid ? N_("Druid spells of level {level}")
+                                                           : N_("Magic-user spells of level {level}");
+        auto heading = i18n::format(list, {{"level", key.level}});
+        if (shared && needed(spells.front()) > 0)
+        {
+            heading = i18n::format("{spells}, with {ability} {score}",
+                                   {{"spells", heading},
+                                    {"ability", ability_name(ability)},
+                                    {"score", needed(spells.front())}});
+        }
+        rows.push_back({heading, spell_list(names)});
+    }
+    return rows.empty() ? String() : table({String(), String()}, rows);
+}
+
+// The spells a new character of the race and class knows.
+String starting_spells_text(const Subject &subject, const CharacterDraft &draft)
+{
+    const auto groups = starting_spells(subject.rules, draft);
+    const bool any = std::ranges::any_of(groups,
+                                         [](const StartingSpells &group)
+                                         {
+                                             return !group.spells.empty() || !group.chosen.empty();
+                                         });
+    if (!any)
+    {
+        return String();
+    }
+    String result = title(i18n::text("Spells known at the start"));
+    for (const auto &group : groups)
+    {
+        if (groups.size() > 1)
+        {
+            result += String("[theme_emphasis]") + spell_group_name(subject, group) +
+                      "[/theme_emphasis]\n";
+        }
+        result += spell_group_text(subject, group);
+    }
+    return result;
+}
+
 // What each class of the choice does in play, as the game's rules have it.
-String abilities_text(const Subject &subject)
+String abilities_text(const Subject &subject, const CharacterDraft &draft)
 {
     const bool human = subject.race == Race::human || subject.race == Race::krynn_human;
     String result;
     for (const auto slot : subject.classes)
     {
         Row facts;
+        // A table that follows the class's facts.
+        String below;
         switch (slot)
         {
         case ClassSlot::cleric:
@@ -571,6 +973,7 @@ String abilities_text(const Subject &subject)
             {
                 facts.push_back(i18n::text(
                     "Chooses a deity with its alignment; a good and a neutral deity have their own experience and spell tables, below."));
+                below = deity_text(subject, draft);
             }
             break;
         case ClassSlot::fighter:
@@ -599,6 +1002,7 @@ String abilities_text(const Subject &subject)
                     "Its robe follows its alignment: White Robes for a good alignment, Red Robes for a neutral one. Each has its own experience and spell tables, below."));
                 facts.push_back(i18n::text(
                     "The phases of its robe's moon make its magic stronger or weaker."));
+                below = moon_text(subject);
             }
             break;
         case ClassSlot::thief:
@@ -615,7 +1019,19 @@ String abilities_text(const Subject &subject)
             facts.push_back(i18n::text(
                 "In camp, lays on hands once a day, healing 2 Hit Points for each paladin level."));
             facts.push_back(cures_text(subject));
-            facts.push_back(i18n::text("Evil attackers have 2 less to hit it."));
+            if (protected_from_evil(levels_of(slot, 1)))
+            {
+                facts.push_back(i18n::text(
+                    "Protected from evil in every fight: evil attackers have 2 less to hit it, and it saves 2 better against the spells and attacks of evil creatures."));
+            }
+            const int top = highest_level(subject.race, slot, subject.highest_scores, subject.game);
+            if (const auto better = saves_better_than_fighter(slot, top, subject.game);
+                better && *better > 0)
+            {
+                facts.push_back(i18n::format(
+                    "Each of its saving throws is {amount} better than a fighter's of the same level.",
+                    {{"amount", *better}}));
+            }
         }
         if (slot == ClassSlot::ranger)
         {
@@ -628,12 +1044,18 @@ String abilities_text(const Subject &subject)
             facts.push_back(i18n::text(
                 "Starts in the Order of the Crown and may later petition the Sword and the Rose at a training hall; each order has its own experience table, below."));
         }
+        if (const auto needs = spell_level_needs_text(subject, slot); !needs.is_empty())
+        {
+            facts.push_back(needs);
+        }
         result += String("[theme_emphasis]") + class_name(subject, slot) + "[/theme_emphasis]\n";
         for (const auto &fact : facts)
         {
             result += line(String::utf8("• ") + fact);
         }
+        result += below;
     }
+    result += line(strength_spell_text(subject));
     result += line(i18n::text(
         "Items: each item names the classes that may ready it. A multi-class character readies whatever any one of its classes may. Shops sell an item even to a character that cannot ready it."));
     return result;
@@ -652,33 +1074,6 @@ String slots_text(const SpellSlots &slots)
         counts.push_back(number(slots[at]));
     }
     return counts.empty() ? none() : joined(counts);
-}
-
-struct Order
-{
-    String name;
-    KrynnOrders orders;
-};
-
-// The orders whose tables differ for the class: a Krynn cleric's deities, a
-// magic-user's robes and a knight's orders; one unnamed order elsewhere.
-std::vector<Order> orders_of(ClassSlot slot, GoldBoxGame game)
-{
-    if (krynn_game(game) && slot == ClassSlot::cleric)
-    {
-        return {{i18n::text("good deity"), {1, 0, 0}}, {i18n::text("neutral deity"), {5, 0, 0}}};
-    }
-    if (krynn_game(game) && slot == ClassSlot::magic_user)
-    {
-        return {{i18n::text("White Robes"), {0, 1, 0}}, {i18n::text("Red Robes"), {0, 2, 0}}};
-    }
-    if (krynn_game(game) && slot == ClassSlot::monk)
-    {
-        return {{i18n::text("Order of the Crown"), {0, 0, 1}},
-                {i18n::text("Order of the Sword"), {0, 0, 2}},
-                {i18n::text("Order of the Rose"), {0, 0, 3}}};
-    }
-    return {{String(), {}}};
 }
 
 // One class level by level: the experience it needs, its THAC0, attacks and
@@ -849,7 +1244,8 @@ String general_text(const CharacterRules &rules, const CharacterDraft &draft, Go
     return result;
 }
 
-String page(const CharacterRules &rules, const CharacterDraft &draft)
+String page(const CharacterRules &rules, const CharacterDraft &draft,
+            const std::map<unsigned, por::Equipment> *item_definitions)
 {
     const auto game = game_of(rules.identity());
     const auto race = creation_race(draft.race);
@@ -869,17 +1265,19 @@ String page(const CharacterRules &rules, const CharacterDraft &draft)
                               start.lowest_scores,
                               limits.maximum,
                               limits.minimum[Ability::constitution],
-                              limits.exceptional_strength_maximum};
+                              limits.exceptional_strength_maximum,
+                              item_definitions};
         result += String("[theme_title]") +
                   label_of(subject.class_choices, draft.character_class) + "[/theme_title]\n";
         result += class_table(subject, start);
         result += start_text(subject, start);
+        result += starting_spells_text(subject, draft);
         result += title(i18n::text("Hit Points"));
         result += hit_points_text(subject);
         result += title(i18n::text("Experience and training"));
         result += experience_text(subject);
         result += title(i18n::text("What the class does"));
-        result += abilities_text(subject);
+        result += abilities_text(subject, draft);
         result += title(i18n::text("Level by level"));
         result += levels_text(subject);
     }
@@ -1025,6 +1423,27 @@ String page(const CharacterRules &rules, const RulesModule &module, const Charac
 } // namespace srd_page
 } // namespace
 
+// The definitions a new character's equipment is copied from, when the game
+// being made for gives equipment and its files can be read.
+const std::map<unsigned, por::Equipment> *
+CharacterCreationView::starting_item_definitions(const CharacterRules &rules) const
+{
+    const auto files = game_rules_files(application_settings(*this));
+    if (files.game != original::game_of(rules.identity()))
+    {
+        return nullptr;
+    }
+    try
+    {
+        return original_starting_definitions(files);
+    }
+    catch (const std::exception &)
+    {
+        // Without them the page leaves the equipment out.
+        return nullptr;
+    }
+}
+
 bool CharacterCreationView::explains_classes() const
 {
     return creator_ && creator_->step() == CreationStep::character_class && !buck_rogers();
@@ -1079,6 +1498,7 @@ void CharacterCreationView::show_class_step()
     required_node<Node>(*this, "ClassLayout")
         .call("show_classes", static_cast<std::int64_t>(most_choices), labels);
     required_node<RichTextLabel>(*this, "Description")
-        .call("render", original_dnd() ? original_page::page(rules, draft)
-                                       : srd_page::page(rules, campaign_->rule_module(), draft));
+        .call("render", original_dnd()
+                            ? original_page::page(rules, draft, starting_item_definitions(rules))
+                            : srd_page::page(rules, campaign_->rule_module(), draft));
 }

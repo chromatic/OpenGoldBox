@@ -1,11 +1,26 @@
 #include "opengold/original_class_facts.h"
+#include "champions_rules.h"
+#include "combat_session.h"
+#include "dark_queen_rules.h"
+#include "death_knights_effects.h"
+#include "death_knights_rules.h"
+#include "opengold/krynn_calendar.h"
+#include "opengold/original_game.h"
 #include <algorithm>
+#include <set>
 
 namespace opengold::original
 {
 namespace
 {
 using rules::CreationField;
+
+ClassLevels levels_of(ClassSlot slot, int level)
+{
+    ClassLevels levels{};
+    level_in(levels, slot) = level;
+    return levels;
+}
 
 void widen(Range &range, int value, bool first)
 {
@@ -133,6 +148,134 @@ int paladin_cures_a_week(int paladin_level, GoldBoxGame game) noexcept
                                                      : (paladin_level - 1) / 5 + 1;
 }
 
+bool protected_from_evil(const ClassLevels &levels) noexcept
+{
+    return level_in(levels, ClassSlot::paladin) > 0;
+}
+
+std::optional<int> saves_better_than_fighter(ClassSlot slot, int highest, GoldBoxGame game)
+{
+    std::optional<int> difference;
+    for (int level = 1; level <= highest; ++level)
+    {
+        const auto own = saving_throws(levels_of(slot, level), game);
+        const auto fighter = saving_throws(levels_of(ClassSlot::fighter, level), game);
+        for (std::size_t save = 0; save < own.size(); ++save)
+        {
+            const int better = fighter[save] - own[save];
+            if (difference && *difference != better)
+            {
+                return std::nullopt;
+            }
+            difference = better;
+        }
+    }
+    return difference;
+}
+
+SpellLevelNeeds spell_level_needs(ClassSlot slot, int level, int least_wisdom,
+                                  int least_intelligence, GoldBoxGame game, KrynnOrders orders)
+{
+    constexpr int best_score = 18;
+    const auto levels = levels_of(slot, level);
+    const auto needs_of = [&](SpellSlots CasterSlots::*list, bool by_wisdom)
+    {
+        std::vector<SpellLevelNeed> needs;
+        const auto at_best = caster_slots(levels, best_score, best_score, game, orders).*list;
+        const int least = by_wisdom ? least_wisdom : least_intelligence;
+        for (std::size_t at = 0; at < at_best.size(); ++at)
+        {
+            if (at_best[at] == 0)
+            {
+                continue;
+            }
+            int score = best_score;
+            while (score > least &&
+                   (caster_slots(levels, by_wisdom ? score - 1 : best_score,
+                                 by_wisdom ? best_score : score - 1, game, orders).*
+                    list)[at] > 0)
+            {
+                --score;
+            }
+            if (score > least)
+            {
+                needs.push_back({static_cast<int>(at) + 1, score});
+            }
+        }
+        return needs;
+    };
+    return {needs_of(&CasterSlots::cleric, true), needs_of(&CasterSlots::druid, true),
+            needs_of(&CasterSlots::magic_user, false)};
+}
+
+RobeMoon robe_moon(int robe, GoldBoxGame game)
+{
+    const auto moon = static_cast<std::size_t>(robe - 1);
+    RobeMoon result;
+    const int first_phase = krynn_moons(0).phases[moon];
+    for (std::uint64_t day = 1; result.days_a_phase == 0; ++day)
+    {
+        if (krynn_moons(day).phases[moon] != first_phase)
+        {
+            result.days_a_phase = static_cast<int>(day);
+        }
+    }
+    // The caster level a magic-user of the level has under the phase, as the
+    // fight and the camp take it.
+    const auto caster_level = [&](int mage_level, int phase)
+    {
+        const auto levels = levels_of(ClassSlot::magic_user, mage_level);
+        return game == GoldBoxGame::dark_queen_of_krynn
+                   ? dark_queen_caster_level(levels, SpellClass::magic_user, robe, phase)
+                   : ega_krynn_caster_level(levels, SpellClass::magic_user, robe, phase, game);
+    };
+    constexpr int highest_mage_level = 18;
+    for (int phase = 0; phase < 4; ++phase)
+    {
+        auto &effects = result.phases[static_cast<std::size_t>(phase)];
+        rules::CharacterSheet::Original numbers;
+        numbers.class_levels = levels_of(ClassSlot::magic_user, 1);
+        numbers.robe_order = robe;
+        numbers.krynn_moon_phases[moon] = phase;
+        effects.extra_spells = krynn_moon_allowance(numbers);
+        effects.caster_level = caster_level(highest_mage_level, phase) - highest_mage_level;
+        // A magic-user's saving throws, with nothing else changing them.
+        Combatant saver;
+        saver.class_levels = numbers.class_levels;
+        saver.effects.push_back({death_knights_effect::casting_moon, 0, 4 * robe + phase, false});
+        effects.saving_throws = detail::saving_throw_modifier(saver, 4, 0, 0, game);
+        for (int mage_level = 1; mage_level <= highest_mage_level; ++mage_level)
+        {
+            if (effects.caster_level > 0 &&
+                caster_level(mage_level, phase) - mage_level == effects.caster_level)
+            {
+                result.raised_caster_level_from =
+                    result.raised_caster_level_from == 0
+                        ? mage_level
+                        : std::min(result.raised_caster_level_from, mage_level);
+                break;
+            }
+        }
+    }
+    // rules_module.cpp, spell_preparation: Champions lets the moon's spells go
+    // to any spell level; Death Knights and Dark Queen only to a level the
+    // magic-user has spells a day for.
+    result.extra_spells_need_slots = game != GoldBoxGame::champions_of_krynn;
+    return result;
+}
+
+DeityGifts deity_gifts(int deity, Race race)
+{
+    rules::CharacterSheet::Original numbers;
+    numbers.class_levels = levels_of(ClassSlot::cleric, 1);
+    numbers.deity = deity;
+    numbers.race = static_cast<int>(race);
+    learn_deity_gifts(numbers);
+    const int thac0 = numbers.thac0;
+    favor_thac0_by_deity(numbers);
+    return {numbers.known_spells, numbers.deity_spell_slots[0], thac0 - numbers.thac0};
+}
+
 NewCharacterFacts new_character_facts(const rules::CharacterRules &rules,
                                       rules::CharacterDraft draft)
 {
@@ -171,6 +314,10 @@ NewCharacterFacts new_character_facts(const rules::CharacterRules &rules,
                 {
                     widen(facts.levels[slot], numbers.class_levels[slot], first);
                 }
+                if (first)
+                {
+                    facts.starting_items = starting_items(sheet);
+                }
                 widen(facts.experience, numbers.experience, first);
                 widen(facts.platinum, numbers.platinum, first);
                 for (const auto ability : rules::all_abilities)
@@ -188,5 +335,134 @@ NewCharacterFacts new_character_facts(const rules::CharacterRules &rules,
         }
     }
     return facts;
+}
+
+namespace
+{
+// The cleric, druid and magic-user spells a sheet knows, by number, in the
+// order it learned them: no deity's gift and no item's power.
+std::vector<int> class_spells(const rules::CharacterSheet &sheet)
+{
+    std::vector<int> spells;
+    for (const int number : sheet.original->known_spells)
+    {
+        const auto *known = spell(number, game_of(sheet.identity));
+        if (known && known->caster_class != SpellClass::item && known->level >= 1)
+        {
+            spells.push_back(number);
+        }
+    }
+    return spells;
+}
+
+// The draft rolled with every ability at `roll` but one at `score`; creation
+// raises and lowers them to what the race and class allow.
+rules::CharacterDraft with_rolls(const rules::CharacterRules &rules, rules::CharacterDraft draft,
+                                 int roll, rules::Ability ability, int score)
+{
+    rules::AbilityArray<int> rolls{};
+    for (const auto each : rules::all_abilities)
+    {
+        rolls[each] = roll;
+    }
+    rolls[ability] = score;
+    rules.set_rolled_scores(draft, rolls);
+    return draft;
+}
+} // namespace
+
+std::vector<StartingSpells> starting_spells(const rules::CharacterRules &rules,
+                                            rules::CharacterDraft draft)
+{
+    constexpr int best = 18;
+    std::vector<StartingSpells> groups;
+    std::vector<rules::CharacterDraft> drafts;
+    for (const auto &alignment : rules.choices(CreationField::alignment))
+    {
+        draft.alignment = alignment.id;
+        draft.background.clear();
+        for (const auto &deity : deities_for(rules, draft))
+        {
+            draft.background = deity;
+            if (!rules.allows(draft, CreationField::alignment, alignment.id))
+            {
+                continue;
+            }
+
+            RandomState random{1};
+            rules.roll_in_place(draft, random);
+            const auto rolled = with_rolls(rules, draft, best, rules::Ability::strength, best);
+            const auto sheet = rules.evaluate(rolled, rules::NameRequirement::optional);
+            const auto spells = class_spells(sheet);
+            const auto same = [&](const StartingSpells &group)
+            {
+                return std::ranges::equal(group.spells, spells, {}, &StartingSpell::number);
+            };
+            auto found = std::ranges::find_if(groups, same);
+            if (found == groups.end())
+            {
+                const auto &numbers = *sheet.original;
+                StartingSpells group;
+                group.orders = {numbers.deity, numbers.robe_order, numbers.knight_order};
+                for (const int number : spells)
+                {
+                    group.spells.push_back({number, 0});
+                }
+                for (const auto &choice : rules.training_options(rolled))
+                {
+                    group.chosen.push_back(static_cast<int>(choice.count));
+                }
+                groups.push_back(std::move(group));
+                drafts.push_back(draft);
+                found = std::prev(groups.end());
+            }
+            if (std::ranges::find(found->alignments, alignment.id) == found->alignments.end())
+            {
+                found->alignments.push_back(alignment.id);
+            }
+        }
+    }
+    // The least casting score each spell is known with: Wisdom for a cleric's
+    // or druid's, Intelligence for a magic-user's.
+    const auto game = game_of(rules.identity());
+    for (std::size_t at = 0; at < groups.size(); ++at)
+    {
+        for (const auto ability : {rules::Ability::wisdom, rules::Ability::intelligence})
+        {
+            const auto casts_by = [&](int number)
+            {
+                return (spell(number, game)->caster_class == SpellClass::magic_user) ==
+                       (ability == rules::Ability::intelligence);
+            };
+            // Each spell keeps the lowest score down to which it stays known;
+            // a roll creation raises is the class's least, and ends the search.
+            std::set<int> lost;
+            for (int roll = best; roll >= 3; --roll)
+            {
+                const auto sheet =
+                    rules.evaluate(with_rolls(rules, drafts[at], best, ability, roll),
+                                   rules::NameRequirement::optional);
+                const auto known = class_spells(sheet);
+                for (auto &start : groups[at].spells)
+                {
+                    if (!casts_by(start.number) || lost.contains(start.number))
+                    {
+                        continue;
+                    }
+                    if (std::ranges::find(known, start.number) == known.end())
+                    {
+                        lost.insert(start.number);
+                        continue;
+                    }
+                    start.least_score = sheet.scores[ability];
+                }
+                if (sheet.scores[ability] > roll)
+                {
+                    break;
+                }
+            }
+        }
+    }
+    return groups;
 }
 } // namespace opengold::original

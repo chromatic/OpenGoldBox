@@ -1,5 +1,6 @@
 #include "opengold/original.h"
 #include "opengold/original_class_facts.h"
+#include "opengold/original_spells.h"
 #include "test_support.h"
 #include <cstdlib>
 #include <iostream>
@@ -313,6 +314,169 @@ void new_characters()
     check(limited.levels[at(ClassSlot::fighter)] == Range{5, 5},
           "A race's limit holds a new character's level");
 }
+// The names of the spells, in their order.
+std::vector<std::string> spell_names(const std::vector<int> &numbers, Game game)
+{
+    std::vector<std::string> names;
+    for (const int number : numbers)
+    {
+        names.emplace_back(spell(number, game)->name);
+    }
+    return names;
+}
+
+void paladins()
+{
+    check(protected_from_evil(levels_of(ClassSlot::paladin, 1)) &&
+              !protected_from_evil(levels_of(ClassSlot::fighter, 9)),
+          "A paladin is protected from evil in every fight, a fighter is not");
+    check(saves_better_than_fighter(ClassSlot::paladin, 20, Game::curse_of_the_azure_bonds) == 2 &&
+              saves_better_than_fighter(ClassSlot::paladin, 21, Game::pools_of_darkness) == 2 &&
+              saves_better_than_fighter(ClassSlot::paladin, 21, Game::unlimited_adventures) == 2,
+          "A Realms paladin saves 2 better than a fighter at every level");
+    check(saves_better_than_fighter(ClassSlot::paladin, 20, Game::death_knights_of_krynn) == 0 &&
+              saves_better_than_fighter(ClassSlot::paladin, 20, Game::dark_queen_of_krynn) == 0,
+          "A Krynn paladin saves as a fighter");
+    check(saves_better_than_fighter(ClassSlot::thief, 12, Game::curse_of_the_azure_bonds) ==
+              std::nullopt,
+          "A thief's saves differ from a fighter's by more than one number");
+}
+
+void spell_levels_by_score()
+{
+    using Needs = std::vector<SpellLevelNeed>;
+    const auto pools_cleric =
+        spell_level_needs(ClassSlot::cleric, 30, 9, 3, Game::pools_of_darkness);
+    check(pools_cleric.cleric == Needs{{6, 17}, {7, 18}} && pools_cleric.magic_user.empty(),
+          "A Pools of Darkness cleric's 6th and 7th spell levels need Wisdom 17 and 18");
+    const auto pools_mage =
+        spell_level_needs(ClassSlot::magic_user, 30, 3, 9, Game::pools_of_darkness);
+    check(pools_mage.magic_user == Needs{{6, 12}, {7, 14}, {8, 16}, {9, 18}},
+          "A Pools of Darkness magic-user's 6th to 9th need Intelligence 12, 14, 16, 18");
+    check(spell_level_needs(ClassSlot::magic_user, 30, 3, 9, Game::pool_of_radiance)
+                  .magic_user.empty() &&
+              spell_level_needs(ClassSlot::cleric, 30, 9, 3, Game::curse_of_the_azure_bonds)
+                  .cleric.empty(),
+          "Pool and Curse ask no score of a spell level");
+    check(spell_level_needs(ClassSlot::magic_user, 18, 3, 9, Game::death_knights_of_krynn,
+                            {0, 1, 0})
+                  .magic_user.empty() &&
+              spell_level_needs(ClassSlot::cleric, 18, 9, 3, Game::champions_of_krynn, {1, 0, 0})
+                  .cleric.empty(),
+          "Champions and Death Knights ask no score of a spell level");
+    check(spell_level_needs(ClassSlot::cleric, 30, 9, 3, Game::dark_queen_of_krynn, {1, 0, 0})
+                  .cleric == Needs{{6, 17}, {7, 18}},
+          "A Dark Queen cleric's 6th and 7th spell levels need Wisdom 17 and 18");
+}
+
+void krynn_moons_and_deities()
+{
+    const auto champions = robe_moon(1, Game::champions_of_krynn);
+    check(champions.days_a_phase == 9 && champions.raised_caster_level_from == 6 &&
+              !champions.extra_spells_need_slots &&
+              champions.phases == std::array<MoonPhaseEffects, 4>{{{0, -1, 0},
+                                                                    {1, 0, 0},
+                                                                    {2, 1, 0},
+                                                                    {0, 0, 0}}},
+          "Solinari: 9 days a phase; new -1 caster level, waxing 1 spell, full 2 and +1 from level 6");
+    check(robe_moon(2, Game::champions_of_krynn).days_a_phase == 2, "Lunitari: 2 days a phase");
+    for (const auto game : {Game::death_knights_of_krynn, Game::dark_queen_of_krynn})
+    {
+        const auto moon = robe_moon(2, game);
+        check(moon.extra_spells_need_slots && moon.phases[0].saving_throws == -1 &&
+                  moon.phases[2].saving_throws == 1 && moon.phases[1].saving_throws == 0,
+              "Death Knights and Dark Queen: the new moon saves 1 worse, the full 1 better");
+    }
+    const auto mishakal = deity_gifts(4, Race::krynn_human);
+    check(mishakal.a_day == 3 && mishakal.thac0_better == 0 &&
+              spell_names(mishakal.spells, Game::dark_queen_of_krynn) ==
+                  std::vector<std::string>{"Remove Curse", "Bless", "Charm Person"},
+          "Mishakal grants three gifts a day");
+    check(deity_gifts(3, Race::krynn_human).thac0_better == 1 &&
+              deity_gifts(6, Race::krynn_human) == DeityGifts{} &&
+              deity_gifts(6, Race::mountain_dwarf).thac0_better == 1 &&
+              deity_gifts(6, Race::mountain_dwarf).spells.empty(),
+          "Kiri-Jolith betters any cleric's THAC0, Reorx only a dwarf's, and grants nothing");
+}
+
+void starting_spells_by_title()
+{
+    const auto groups = [](Game game, std::string race, std::string character_class)
+    {
+        return starting_spells(*character_rules(default_aging, game),
+                               draft(std::move(race), std::move(character_class)));
+    };
+    const auto numbers = [](const StartingSpells &group)
+    {
+        std::vector<int> spells;
+        for (const auto &known : group.spells)
+        {
+            spells.push_back(known.number);
+        }
+        return spells;
+    };
+    const auto pool = groups(Game::pool_of_radiance, "human", "magic_user");
+    check(pool.size() == 1 && pool[0].alignments.size() == 9 &&
+              spell_names(numbers(pool[0]), Game::pool_of_radiance) ==
+                  std::vector<std::string>{"Detect Magic", "Read Magic", "Shield", "Sleep"},
+          "Pool's magic-user starts with Detect Magic, Read Magic, Shield and Sleep");
+    check(groups(Game::pool_of_radiance, "human", "fighter")[0].spells.empty(),
+          "A fighter knows no spell");
+    const auto darkness = groups(Game::pools_of_darkness, "human", "magic_user");
+    const auto disintegrate = std::ranges::find_if(
+        darkness[0].spells,
+        [](const StartingSpell &known)
+        {
+            return spell(known.number, Game::pools_of_darkness)->name == "Disintegrate";
+        });
+    const auto sleep = std::ranges::find_if(darkness[0].spells,
+                                            [](const StartingSpell &known)
+                                            {
+                                                return spell(known.number,
+                                                             Game::pools_of_darkness)
+                                                           ->name == "Sleep";
+                                            });
+    check(darkness.size() == 1 && disintegrate != darkness[0].spells.end() &&
+              disintegrate->least_score == 12 && sleep != darkness[0].spells.end() &&
+              sleep->least_score == 9,
+          "Pools of Darkness's magic-user knows Disintegrate with Intelligence 12, Sleep with 9");
+    const auto treasures = groups(Game::treasures_of_the_savage_frontier, "human", "magic_user");
+    check(treasures.size() == 1 && treasures[0].chosen == std::vector<int>{5, 2, 1} &&
+              spell_names(numbers(treasures[0]), Game::treasures_of_the_savage_frontier) ==
+                  std::vector<std::string>{"Read Magic"},
+          "Treasures' magic-user knows Read Magic and chooses 5, 2 and 1 spells");
+    const auto knights = groups(Game::death_knights_of_krynn, "krynn_human", "magic_user");
+    check(knights.size() == 2 && knights[0].orders.robe == 1 && knights[1].orders.robe == 2 &&
+              knights[0].alignments.size() == 3 && knights[1].alignments.size() == 3,
+          "Death Knights' White and Red Robes start with spells of their own");
+    const auto cleric = groups(Game::champions_of_krynn, "krynn_human", "cleric");
+    check(cleric.size() == 1 && std::ranges::none_of(cleric[0].spells,
+                                                     [](const StartingSpell &known)
+                                                     {
+                                                         return known.number > 500;
+                                                     }),
+          "A Champions cleric's known spells leave its deity's gifts out");
+}
+
+void starting_equipment()
+{
+    const auto items = [](Game game, std::string race, std::string character_class)
+    {
+        return new_character_facts(*character_rules(default_aging, game),
+                                   draft(std::move(race), std::move(character_class)))
+            .starting_items;
+    };
+    check(items(Game::pool_of_radiance, "human", "fighter").empty() &&
+              items(Game::curse_of_the_azure_bonds, "human", "paladin").empty(),
+          "Pool and Curse give no equipment");
+    check(items(Game::pools_of_darkness, "human", "paladin") ==
+              starting_items(levels_of(ClassSlot::paladin, 1), Game::pools_of_darkness) &&
+              !items(Game::pools_of_darkness, "human", "paladin").empty(),
+          "A Pools of Darkness paladin gets the game's warrior equipment");
+    check(!items(Game::champions_of_krynn, "krynn_human", "knight").empty() &&
+              items(Game::champions_of_krynn, "krynn_human", "fighter").empty(),
+          "Champions equips only its knights");
+}
 } // namespace
 
 int main()
@@ -327,6 +491,11 @@ int main()
         orders();
         game_rules();
         new_characters();
+        paladins();
+        spell_levels_by_score();
+        krynn_moons_and_deities();
+        starting_spells_by_title();
+        starting_equipment();
         std::cout << "Original class facts tests passed\n";
         return EXIT_SUCCESS;
     }
