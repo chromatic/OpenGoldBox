@@ -2417,31 +2417,41 @@ std::optional<ReadyRefusal> class_refusal(const CarriedItem &chosen, const ItemU
     return std::nullopt;
 }
 
+namespace
+{
+// Whether `other`, readied, holds the place `chosen` would take: one place
+// up to the boots, or one stack of arrows or of quarrels.
+bool holds_place_of(const CarriedItem &chosen, const CarriedItem &other, GoldBoxGame game)
+{
+    constexpr std::uint8_t boots_slot = 8;
+    const auto place = chosen.type.worn_location;
+    const auto ammunition = ammunition_types(game);
+    const bool shot =
+        chosen.item.type == ammunition.arrows || ammunition.shot_as_quarrel(chosen.item.type);
+    const bool same_place = place <= boots_slot && other.type.worn_location == place;
+    // Quarrels and blessed bolts fill the one bolt place.
+    const bool same_stack = shot && (other.item.type == chosen.item.type ||
+                                     (ammunition.shot_as_quarrel(other.item.type) &&
+                                      ammunition.shot_as_quarrel(chosen.item.type)));
+    return same_place || same_stack;
+}
+} // namespace
+
 std::optional<ReadyRefusal> readying_refusal(const CarriedItem &chosen,
                                              std::span<const CarriedItem> readied,
                                              const ItemUser &user, GoldBoxGame game)
 {
-    constexpr std::uint8_t boots_slot = 8;
     if (const auto refusal = class_refusal(chosen, user, game))
     {
         return refusal;
     }
     const auto place = chosen.type.worn_location;
-    const auto ammunition = ammunition_types(game);
-    const bool shot =
-        chosen.item.type == ammunition.arrows || ammunition.shot_as_quarrel(chosen.item.type);
     unsigned hands = chosen.type.hands, rings = 0;
     for (const auto &other : readied)
     {
         hands += other.type.hands;
-        const auto other_place = other.type.worn_location;
-        rings += other_place == first_ring_slot ? 1 : 0;
-        const bool same_place = place <= boots_slot && other_place == place;
-        // Quarrels and blessed bolts fill the one bolt place.
-        const bool same_stack = shot && (other.item.type == chosen.item.type ||
-                                         (ammunition.shot_as_quarrel(other.item.type) &&
-                                          ammunition.shot_as_quarrel(chosen.item.type)));
-        if (same_place || same_stack)
+        rings += other.type.worn_location == first_ring_slot ? 1 : 0;
+        if (holds_place_of(chosen, other, game))
         {
             return ReadyRefusal::place_taken;
         }
@@ -2455,6 +2465,25 @@ std::optional<ReadyRefusal> readying_refusal(const CarriedItem &chosen,
         return ReadyRefusal::hands_full;
     }
     return std::nullopt;
+}
+
+std::optional<std::size_t> item_in_place(const CarriedItem &chosen,
+                                         std::span<const CarriedItem> readied, GoldBoxGame game)
+{
+    std::optional<std::size_t> holder;
+    for (std::size_t at = 0; at < readied.size(); ++at)
+    {
+        if (!holds_place_of(chosen, readied[at], game))
+        {
+            continue;
+        }
+        if (holder)
+        {
+            return std::nullopt;
+        }
+        holder = at;
+    }
+    return holder;
 }
 
 namespace

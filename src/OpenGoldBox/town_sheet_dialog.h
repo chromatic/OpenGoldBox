@@ -14,8 +14,10 @@
 
 // A party member's sheet opened from the exploration screen's party list.
 // A D&D member's under the original rules is a page over the whole view,
-// where a click readies an item and the portrait opens the portraits; the
-// SRD's and Buck Rogers's stay dialogs with Make leader and Change portrait.
+// where a click readies an item, the portrait opens the portraits and the
+// Inventory heading has the member's auto-equip strategy; the SRD's and Buck
+// Rogers's stay dialogs with Make leader and Change portrait, the SRD's with
+// the strategy under its text.
 // The window's controls come
 // from the creation scene; the campaign view hears when the leader changes, so neither depends on
 // the other's internals (Effective C++ Item 31).

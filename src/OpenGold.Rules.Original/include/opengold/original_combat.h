@@ -622,6 +622,13 @@ enum class ReadyRefusal
                                                            std::span<const CarriedItem> readied,
                                                            const ItemUser &user,
                                                            GoldBoxGame game);
+// The readied item, by its index in `readied`, whose place or stack of
+// arrows or quarrels `chosen` would take, so that the two are refused
+// together (place_taken); none when no single one holds it. A third ring
+// names none: either ring readied could make room.
+[[nodiscard]] std::optional<std::size_t> item_in_place(const CarriedItem &chosen,
+                                                       std::span<const CarriedItem> readied,
+                                                       GoldBoxGame game);
 // A creature's record as a fight keeps it to work its numbers out again as
 // it readies an item (combatant_from_record): the fields those numbers read.
 [[nodiscard]] std::string encode_fight_record(const por::CharacterRecord &record);

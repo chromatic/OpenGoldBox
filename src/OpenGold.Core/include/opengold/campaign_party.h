@@ -150,6 +150,17 @@ enum class GearPreference : std::uint8_t
     damage   // the higher damage first, then the higher Armor Class
 };
 
+// What readying an item does when a readied item holds the place it takes:
+// the change is refused, as the original refuses it, or that item is put
+// away for it, as a click on the character sheet swaps them (#884). A
+// readied item that may not be put away, such as a cursed one, stays, and
+// the change is refused.
+enum class TakenPlace : std::uint8_t
+{
+    refuse,
+    swap
+};
+
 // Whether auto-equip puts on a magic item the party has not identified.
 enum class UnidentifiedMagic : std::uint8_t
 {
@@ -410,12 +421,14 @@ class CampaignParty
     // is returned; otherwise nothing is returned.
     std::optional<rules::HazardAttackResult>
     equip(MemberId id, std::uint64_t item,
-          rules::EquipmentOperation operation = rules::EquipmentOperation::equip);
+          rules::EquipmentOperation operation = rules::EquipmentOperation::equip,
+          TakenPlace taken_place = TakenPlace::refuse);
     void unequip(MemberId id, std::uint64_t item);
     // Why equip() or unequip() would refuse this change now, in the words it
     // throws; none when it would go through. Changes nothing.
     [[nodiscard]] std::optional<std::string>
-    equipment_refusal(MemberId id, std::uint64_t item, rules::EquipmentOperation operation) const;
+    equipment_refusal(MemberId id, std::uint64_t item, rules::EquipmentOperation operation,
+                      TakenPlace taken_place = TakenPlace::refuse) const;
     [[nodiscard]] rules::EquipmentInfo equipment_info(MemberId id, std::uint64_t item) const;
     // The party's gold pays; the item goes to the member. The first asks
     // the item's stored value, the second the shop's `price_gp`.
@@ -891,8 +904,13 @@ class CampaignParty
     // Works a change out without making it; none when the item is already as
     // asked. Throws the reason a change is refused.
     [[nodiscard]] std::optional<EquipmentOutcome>
-    equipment_outcome(MemberId id, std::uint64_t item, rules::EquipmentOperation operation) const;
-    void change_equipment(MemberId id, std::uint64_t item, rules::EquipmentOperation operation);
+    equipment_outcome(MemberId id, std::uint64_t item, rules::EquipmentOperation operation,
+                      TakenPlace taken_place) const;
+    void change_equipment(MemberId id, std::uint64_t item, rules::EquipmentOperation operation,
+                          TakenPlace taken_place = TakenPlace::refuse);
+    // The readied item a swap puts away for `item`: the one holding the place
+    // it takes, when the rules name one and it may be put away.
+    [[nodiscard]] std::optional<std::uint64_t> swapped_out(MemberId id, std::uint64_t item) const;
     // One way auto-equip could put an item on: equipment changes in order.
     using EquipmentPlan = std::vector<std::pair<std::uint64_t, rules::EquipmentOperation>>;
     [[nodiscard]] std::vector<EquipmentPlan>

@@ -8,10 +8,13 @@ extends "save_fixture.gd"
 # and turns the weapon rows into blocks at 200% text, and scrolls by
 # keyboard. It fills the view with Close alone under it. Its inventory is a
 # strip pinned under the sheet while the sections pair up and a section
-# after combat when they stack; a click, Enter or Space on an item readies it
-# or puts it away and the sheet's numbers follow; an item the party refuses
-# says why. The portrait opens the portraits, the town's party list makes a
-# leader, and Escape or Close returns to the member's row.
+# after combat when they stack; its heading has the hint and, while the
+# Options turn auto-equip on, the member's strategy on its line (issue 884).
+# A click, Enter or Space on an item readies it, in place of the readied one
+# that holds its place, or puts it away, and the sheet's numbers follow; an
+# item the party refuses, such as a sword beside a cursed one, says why. The
+# portrait opens the portraits, the town's party list makes a leader, and
+# Escape or Close returns to the member's row.
 const SLOT = "Sheet fixture"
 var fixture := ""
 
@@ -129,8 +132,8 @@ func check_numbers(sheet: String) -> void:
 		while at < lines.size() and not lines[at].begins_with(shown):
 			at += 1
 		require(at < lines.size(), "The sheet shows, in order, " + shown + ":\n" + sheet)
-	for shown in ["Inventory", "Click an item to ready or unready it", "Leather armor Readied", "Short sword Readied",
-			"Long sword Carried Already using another item there", "Dagger Carried Already using another item there"]:
+	for shown in ["Inventory", "Click an item to ready or unready it", "Auto-equip Maximize defense", "Leather armor Readied",
+			"Short sword Readied", "Long sword Carried", "Dagger Carried"]:
 		require(lines.has(shown), "The sheet's inventory shows " + shown + ":\n" + sheet)
 	for excluded in ["henchmen", "Magic defense", "Loyalty", "System shock", "Training"]:
 		require(not sheet.contains(excluded), "The sheet leaves out " + excluded + ":\n" + sheet)
@@ -161,8 +164,9 @@ func check_page(label: String, side: float, close_size: Vector2) -> void:
 	for moved in ["MakeLeader", "ChangePortrait", "GearPreferenceLabel", "GearPreference", "CrewGear", "TradeCredits", "Text"]:
 		require(not (dialog().get_node(moved) as Control).visible, label + ": the page has no " + moved)
 
-# The inventory pinned under the sheet in its own scroll, about four items
-# tall, or a section after combat in the sheet's one scroll.
+# The inventory pinned under the sheet in its own scroll, about five items
+# tall now that its hint is on the heading's line, or a section after combat
+# in the sheet's one scroll.
 func check_inventory_place(label: String, pinned: bool) -> void:
 	require(page().inventory_pinned() == pinned, label + ": the inventory is " + ("pinned" if pinned else "in the sheet's scroll"))
 	var scroll: ScrollContainer = page().get_node("%Scroll")
@@ -174,13 +178,83 @@ func check_inventory_place(label: String, pinned: bool) -> void:
 			and strip.get_global_rect().end.y <= page().get_global_rect().end.y + 1
 			and absf(strip.get_global_rect().end.x - section("Combat").get_global_rect().end.x) <= 1,
 			label + ": the strip is under the scrolling sheet and as wide as its sections")
-		require(items.is_ancestor_of(first) and absf(items.size.y / first.size.y - 4.0) <= 0.6,
-			label + ": the strip shows about four items and scrolls the rest: %.1f" % (items.size.y / first.size.y))
+		require(items.is_ancestor_of(first) and absf(items.size.y / first.size.y - 5.0) <= 0.6,
+			label + ": the strip shows about five items and scrolls the rest: %.1f" % (items.size.y / first.size.y))
 	else:
 		var inventory := section("Inventory")
 		require(inventory != null and scroll.is_ancestor_of(first) and not page().get_node("%StripFrame").visible
 			and inventory.get_parent().get_child(inventory.get_index() - 1) == section("Combat"),
 			label + ": the inventory comes directly after combat in the sheet's one scroll")
+
+# The Inventory heading's parts: its title, hint, strategy label and choice.
+func heading_parts() -> Dictionary:
+	var holder: Control = page().get_node("%StripHead") if page().inventory_pinned() else section("Inventory")
+	var parts := {"choice": holder.find_child("AutoEquip", true, false)}
+	for text: Label in holder.find_children("*", "Label", true, false):
+		if text.text in ["Inventory", "Click an item to ready or unready it", "Auto-equip"]: parts[text.text] = text
+	return parts
+
+func on_one_line(first: Control, second: Control) -> bool:
+	return absf(first.get_global_rect().get_center().y - second.get_global_rect().get_center().y) <= 2
+
+# The hint follows the title on the heading's line, which gives the items
+# the line the hint had (issue 884); while auto-equip is on, the member's
+# strategy is at the line's right, inside the panel.
+func check_heading(label: String, strategy: bool) -> void:
+	var parts := heading_parts()
+	var title: Control = parts["Inventory"]
+	var hint: Control = parts["Click an item to ready or unready it"]
+	require(on_one_line(title, hint) and hint.global_position.x > title.get_global_rect().end.x,
+		label + ": the hint is on the heading's line, after the title")
+	require((page().item_rows()[0] as Control).global_position.y >= hint.get_global_rect().end.y,
+		label + ": the items start under the heading")
+	var choice: OptionButton = parts["choice"]
+	if not strategy:
+		require(choice == null and not parts.has("Auto-equip"), label + ": with auto-equip off the heading has no strategy")
+		return
+	var panel: Control = page().get_node("%Strip") if page().inventory_pinned() else section("Inventory")
+	require(choice != null and choice.is_visible_in_tree() and on_one_line(title, choice) and on_one_line(parts["Auto-equip"], choice)
+		and parts["Auto-equip"].global_position.x > hint.get_global_rect().end.x
+		and choice.get_global_rect().end.x <= panel.get_global_rect().end.x
+		and choice.get_global_rect().end.x >= panel.get_global_rect().end.x - 60,
+		label + ": the strategy is at the right of the heading's line: %s in %s" % [choice.get_global_rect(), panel.get_global_rect()])
+
+# The member's auto-equip strategy (issue 884): Enter, Space or a click opens
+# its two choices; the one chosen is the member's own and stays when the
+# sheet opens again, while another member keeps its own.
+func check_strategy() -> void:
+	var choice: OptionButton = heading_parts()["choice"]
+	require(choice.focus_mode == Control.FOCUS_ALL and choice.item_count == 2 and choice.get_item_text(0) == "Maximize defense"
+		and choice.get_item_text(1) == "Maximize damage" and choice.selected == 0, "A member starts on Maximize defense")
+	for key in [KEY_ENTER, KEY_SPACE]:
+		choice.grab_focus(); await settle()
+		await tap(key)
+		require(choice.get_popup().visible, OS.get_keycode_string(key) + " opens the strategies")
+		choice.get_popup().hide(); await settle()
+	await click(choice)
+	require(choice.get_popup().visible, "A click opens the strategies")
+	choice.get_popup().hide(); await settle()
+	# The keyboard opens the list and picks the other strategy in it.
+	choice.grab_focus(); await settle()
+	await tap(KEY_ENTER)
+	for step in 3:
+		if choice.get_popup().get_focused_item() != 1: await tap(KEY_DOWN)
+	await tap(KEY_ENTER)
+	require(not choice.get_popup().visible and choice.selected == 1 and page().sheet_text().split("\n").has("Auto-equip Maximize damage"),
+		"Down and Enter choose Maximize damage:\n" + page().sheet_text())
+	await close()
+	await open(1)
+	require(heading_parts()["choice"].selected == 0, "Another member keeps its own strategy")
+	await close()
+	await open(0)
+	choice = heading_parts()["choice"]
+	require(choice.selected == 1, "The member keeps the strategy chosen")
+	choice.select(0); choice.item_selected.emit(0); await settle()
+
+# The Options turn auto-equip on or off; the strategy shows only while on.
+func set_auto_equip(on: bool) -> void:
+	var options: OptionButton = current_scene.get_node("GameMenu/Options/Gameplay/Scroll/Page/Choices/AutoEquip")
+	options.select(0 if on else 1); options.item_selected.emit(0 if on else 1); await settle()
 
 # The sheet never scrolls sideways, with Close alone under it, inside the
 # window.
@@ -198,6 +272,9 @@ func check_frame(label: String) -> void:
 			label + ": a number could split: " + text.text)
 		require(text.get_theme_font_size("font_size") * root.get_final_transform().get_scale().x >= 15.5,
 			label + ": text is drawn under 16 pixels: " + text.text)
+	var choice: Control = page().find_child("AutoEquip", true, false)
+	require(choice == null or choice.get_global_rect().end.x <= scroll.get_global_rect().end.x + 1,
+		label + ": the strategy runs past the sheet")
 	var window := Rect2(Vector2.ZERO, dialog().size)
 	var action: Control = dialog().get_node("Close")
 	require(action.visible and window.encloses(action.get_rect()) and action.position.y >= page().get_rect().end.y,
@@ -244,22 +321,24 @@ func check_keys() -> void:
 	require(last.get_global_rect().end.y <= page().get_node("%Scroll").get_global_rect().end.y + 1, "End shows the sheet's last row")
 	await tap(KEY_HOME)
 
-# A click, Enter or Space on an item readies it or puts it away with the
-# party's own equip and unequip; the whole sheet follows, the keyboard stays
-# on the item and neither scroll moves. An item the party refuses is
-# disabled and says why.
+# A click, Enter or Space on an item readies it, in place of the readied one
+# that holds its place, or puts it away with the party's own equip and
+# unequip; the whole sheet follows, the keyboard stays on the item and
+# neither scroll moves.
 func check_inventory() -> void:
 	var before: String = page().sheet_text()
-	var refused := item("Long sword")
-	var reasons := refused.get_parent().find_children("*", "Label", true, false).filter(
-		func(text: Label): return text.text == "Already using another item there" and text.is_visible_in_tree())
-	require(refused.disabled and reasons.size() == 1 and item_text("Long sword") == "Long sword Carried Already using another item there",
-		"A second weapon is disabled and says why on its row: " + item_text("Long sword"))
 	for row: BaseButton in page().item_rows():
-		require(row.focus_mode == Control.FOCUS_ALL and row.tooltip_text == "Click an item to ready or unready it",
-			"Each item is a control with the hint as its tooltip")
-	await click(refused)
-	require(page().sheet_text() == before, "A click on a refused item changes nothing")
+		require(row.focus_mode == Control.FOCUS_ALL and row.tooltip_text == "Click an item to ready or unready it"
+			and not row.disabled, "Each item is a control with the hint as its tooltip")
+	# One click swaps the carried long sword for the readied short sword.
+	await click(item("Long sword"))
+	require(item_text("Long sword") == "Long sword Readied" and item_text("Short sword") == "Short sword Carried"
+		and glance("THAC0") == "16" and page().sheet_text().contains("THAC0 Long sword"),
+		"A click on the long sword swaps it for the short sword:\n" + page().sheet_text())
+	require(focused() == item("Long sword"), "The keyboard stays on the item clicked")
+	item("Short sword").grab_focus(); await settle()
+	await tap(KEY_ENTER)
+	require(page().sheet_text() == before, "Enter on the short sword swaps it back; the sheet is as it was")
 	# The mouse puts the armor away: the Armor Class follows everywhere.
 	await click(item("Leather armor"))
 	var without: String = page().sheet_text()
@@ -288,8 +367,8 @@ func check_inventory() -> void:
 		"Enter readies the long sword: THAC0 16 at a glance, in combat and in the weapons:\n" + page().sheet_text())
 	require(focused() == item("Long sword") and [sheet_scroll.scroll_vertical, strip_scroll.scroll_vertical] == places,
 		"The keyboard stays on the item and both scrolls stay: %s, were %s" % [[sheet_scroll.scroll_vertical, strip_scroll.scroll_vertical], places])
-	require(item("Short sword").disabled and item_text("Short sword").ends_with("Already using another item there"),
-		"With the long sword in hand the short sword is refused in turn")
+	require(not item("Short sword").disabled and item_text("Short sword") == "Short sword Carried",
+		"With the long sword in hand the short sword may be swapped back")
 	# The arrow keys move among the items; they do not scroll the sheet.
 	await tap(KEY_UP)
 	require(focused() != item("Long sword") and focused().has_meta("item") and sheet_scroll.scroll_vertical == places[0],
@@ -302,6 +381,21 @@ func check_inventory() -> void:
 	sheet_scroll.scroll_vertical = 0
 	await settle()
 	require(page().sheet_text() == before, "The gear is as it was:\n" + page().sheet_text())
+
+# A carried cursed sword swaps in with a click like any other; once readied
+# it stays, so the long sword it put away is refused in the original's words
+# rather than swapped back, and the cursed sword's row says why it stays.
+func check_cursed() -> void:
+	await open(1)
+	await click(item("Short sword"))
+	require(item_text("Short sword") == "Short sword Readied It's cursed" and item("Short sword").disabled
+		and item_text("Long sword") == "Long sword Carried Already using another item there" and item("Long sword").disabled,
+		"The cursed sword swapped in stays, and the long sword is refused:\n" + page().sheet_text())
+	var held: String = page().sheet_text()
+	await click(item("Long sword"))
+	require(page().sheet_text() == held and page().sheet_text().contains("THAC0 Short sword"),
+		"A click on the refused long sword changes nothing")
+	await close()
 
 # The portrait is the way to another: a control with the keyboard's focus
 # style, which a click, Enter or Space opens the portraits from.
@@ -355,6 +449,7 @@ func run_checks() -> void:
 	check_wide("1920 x 1080")
 	check_page("1920 x 1080", 64, Vector2(136, 48))
 	check_inventory_place("1920 x 1080", true)
+	check_heading("1920 x 1080", true)
 	require(focused() == dialog().get_node("Close"), "The sheet opens with the keyboard on Close")
 	await check_keys()
 	await check_inventory()
@@ -365,6 +460,16 @@ func run_checks() -> void:
 	await open(0)
 	await close()
 	require(not dialog().visible and root.gui_get_focus_owner() == member(0), "Close returns focus to the member's row")
+	await open(0)
+	await check_strategy()
+	await close()
+	# Auto-equip off in the Options: the heading keeps its hint and no strategy.
+	await set_auto_equip(false)
+	await open(0)
+	check_heading("Auto-equip off", false)
+	check_inventory_place("Auto-equip off", true)
+	await close()
+	await set_auto_equip(true)
 
 	# Another member: every section is that member's; the sections it has
 	# none of collapse.
@@ -372,12 +477,13 @@ func run_checks() -> void:
 	for shown in ["Bartholomew Ironhand of Phlan", "Human · Male", "Hit points 27 / 27", "4,001 XP", "Fighter 3 8,001 4,000",
 			"Strength 18 ", "Shield -1", "Shield readied", "THAC0 Long sword", "Long sword Readied"]:
 		require(second.contains(shown), "The second member's sheet shows " + shown + ":\n" + second)
-	for other in ["Mira", "Thief skills", "Magic-user spells", "Magic Missile", "per class", "Carried"]:
+	for other in ["Mira", "Thief skills", "Magic-user spells", "Magic Missile", "per class", "Long sword Carried"]:
 		require(not second.contains(other), "Nothing of the first member stays on the second's sheet: " + other + "\n" + second)
 	require(section("Group0") == null, "A fighter's sheet has no thief skills or spells section")
 	check_frame("Second member")
 	require(item_text("Shield") == "Shield Readied" and item_text("Long sword") == "Long sword Readied"
-		and page().item_rows().size() == 2, "The second member's inventory is its own:\n" + second)
+		and item_text("Short sword") == "Short sword Carried" and page().item_rows().size() == 3,
+		"The second member's inventory is its own:\n" + second)
 	await close()
 
 	# 1600 x 1000 keeps the pairs; the section being read stays in view when
@@ -391,6 +497,7 @@ func run_checks() -> void:
 	check_wide("1600 x 1000")
 	check_page("1600 x 1000", 36, Vector2(136, 48))
 	check_inventory_place("1600 x 1000", true)
+	check_heading("1600 x 1000", true)
 	reading = section("Abilities").get_parent() as Control
 	var bar := scroll.get_v_scroll_bar()
 	require(absf(reading.global_position.y - scroll.global_position.y) <= 2 or bar.value >= bar.max_value - bar.page - 1,
@@ -411,6 +518,7 @@ func run_checks() -> void:
 	check_frame("1120 x 800")
 	check_page("1120 x 800", 22, Vector2(136, 48))
 	check_inventory_place("1120 x 800", false)
+	check_heading("1120 x 800", true)
 	check_numbers(page().sheet_text())
 
 	# At 200% the chart splits where the Armor Class turns negative and each
@@ -426,6 +534,9 @@ func run_checks() -> void:
 	check_frame("1120 x 800 at 200%")
 	check_page("1120 x 800 at 200%", 22, Vector2(268, 88))
 	check_inventory_place("1120 x 800 at 200%", false)
+	var strategy: Control = heading_parts()["choice"]
+	require(strategy != null and strategy.is_visible_in_tree() and section("Inventory").get_global_rect().encloses(strategy.get_global_rect()),
+		"At 200% the strategy stays in the inventory's heading")
 	await check_keys()
 	# Stacked, an item is readied the same way and the sheet stays put.
 	var armor := item("Leather armor")
@@ -453,6 +564,7 @@ func run_checks() -> void:
 		await close()
 	TranslationServer.set_locale("en")
 	await resize(1920, 1080)
+	await check_cursed()
 	restore_files()
 	print("Town sheet view passed")
 	quit(0)

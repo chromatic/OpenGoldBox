@@ -7,6 +7,7 @@ extends MarginContainer
 # the scrolling sheet, with a scroll of its own; stacked, it follows combat.
 # A party member's items are rows to click, which ask the host to ready or
 # put away (item_activated); its portrait asks for another (portrait_activated)
+# and the Inventory heading offers its auto-equip strategy (strategy_chosen)
 # where the host offers that. The
 # native view builds every label and value (character_sheet_data.cpp); this
 # lays them out for the width and text size it has: sections side by side
@@ -31,14 +32,18 @@ const NO_VALUE := "—"
 # The sections end this far from the sheet's right edge, as in the issue's
 # mock-ups: the scroll bar stands in it, clear of the sections.
 const BAR_ROOM := 24.0
-# The pinned inventory shows this many items before it scrolls.
-const STRIP_ROWS := 4
+# The pinned inventory shows this many items before it scrolls: one more
+# than the four it showed with its hint on a line of its own (issue 884).
+const STRIP_ROWS := 5
 
 # A party member's item was clicked: the host readies it or puts it away,
 # then shows the sheet again with refresh().
 signal item_activated(item: int)
 # The portrait was clicked, where the host offers another (data.portrait_action).
 signal portrait_activated
+# Another auto-equip strategy was chosen, by its index in
+# data.inventory.auto_equip.choices, where the host offers them.
+signal strategy_chosen(index: int)
 
 # Set by a host whose page already scrolls: the sheet then takes its whole
 # height and leaves the scrolling to the page.
@@ -186,14 +191,16 @@ func _rebuild() -> void:
     _focus_part(focused)
 
 
-# The part of the sheet that has the keyboard: an item's id, "portrait", or
-# null. A rebuild makes every control again, so it gives the keyboard back.
+# The part of the sheet that has the keyboard: an item's id, the name of the
+# portrait or the auto-equip strategy, or null. A rebuild makes every control
+# again, so it gives the keyboard back.
 func _focused_part() -> Variant:
     var focused := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
     if focused == null or not is_ancestor_of(focused):
         return null
-    return focused.get_meta("item") if focused.has_meta("item") else \
-        "portrait" if focused.name == "Portrait" else null
+    if focused.has_meta("item"):
+        return focused.get_meta("item")
+    return String(focused.name) if focused.name in ["Portrait", "AutoEquip"] else null
 
 
 # It waits for the new controls to be placed: a scroll area brings the
@@ -202,7 +209,7 @@ func _focus_part(part: Variant) -> void:
     if part == null:
         return
     await get_tree().process_frame
-    var control: Control = find_child("Portrait", true, false) if part is String else item_row(part)
+    var control: Control = find_child(part, true, false) if part is String else item_row(part)
     if control != null and control.focus_mode != FOCUS_NONE:
         control.grab_focus()
 
@@ -287,8 +294,12 @@ func _px(reference: float) -> int:
     return roundi(reference * _unit)
 
 
+# Whether the sections, and the inventory pinned under them, fit the width.
 func _fits() -> bool:
-    return %Body.get_combined_minimum_size().x <= _available + 0.5
+    var widest: float = %Body.get_combined_minimum_size().x
+    if %StripFrame.visible:
+        widest = maxf(widest, %Strip.get_combined_minimum_size().x)
+    return widest <= _available + 0.5
 
 
 func _palette(key: String) -> Color:
@@ -1005,19 +1016,78 @@ func _inventory_strip() -> void:
     %StripScroll.custom_minimum_size.y = STRIP_ROWS * (_item_height() + gap) - gap
 
 
-# The title and, for a party member, how to ready an item go in `head`; the
-# items, one to a row, in `items`.
+# The heading goes in `head`; the items, one to a row, in `items`.
 func _inventory(head: Control, items: Control) -> void:
     var inventory: Dictionary = _data.inventory
-    _say(_add(head, _label(inventory.title, TITLE)), inventory.title)
-    if inventory.changeable:
-        _say(_add(head, _wrapping(_label(inventory.hint, MUTED), 4.0)), inventory.hint)
+    _inventory_heading(head)
     if items == head:
         items = _add(head, _box(true, 4))
     if inventory.lines.is_empty():
         items.add_child(_label(NO_VALUE, MUTED))
     for line in inventory.lines:
         items.add_child(_item(line, inventory.changeable))
+
+
+# The title, then for a party member how to ready an item, and at the right
+# its auto-equip strategy where the host offers it, on one line (issue 884)
+# while they fit. Otherwise the hint goes under the title and the strategy;
+# then, where those two do not fit either, the strategy under the hint.
+func _inventory_heading(head: Control) -> void:
+    var inventory: Dictionary = _data.inventory
+    var hint: String = inventory.hint if inventory.changeable else ""
+    var strategy: Dictionary = inventory.get("auto_equip", {})
+    var one_line := func():
+        var line := _add(head, _box(false, 24))
+        _say(_add(line, _label(inventory.title, TITLE)), inventory.title)
+        if not hint.is_empty():
+            _say(_add(line, _label(hint, MUTED)), hint)
+        line.add_child(_spacer())
+        _strategy(line, strategy)
+        return line
+    var hint_under := func():
+        var lines := _add(head, _box(true, 8))
+        var line := _add(lines, _box(false, 24))
+        _say(_add(line, _label(inventory.title, TITLE)), inventory.title)
+        line.add_child(_spacer())
+        _strategy(line, strategy)
+        _say(_add(lines, _wrapping(_label(hint, MUTED), 4.0)), hint)
+        return lines
+    var stacked := func():
+        var lines := _add(head, _box(true, 8))
+        _say(_add(lines, _label(inventory.title, TITLE)), inventory.title)
+        _say(_add(lines, _wrapping(_label(hint, MUTED), 4.0)), hint)
+        _strategy(lines, strategy)
+        return lines
+    var forms: Array[Callable] = [one_line]
+    if not hint.is_empty():
+        if not strategy.is_empty():
+            forms.append(hint_under)
+        forms.append(stacked)
+    _first_fitting(forms)
+
+
+# The member's auto-equip strategy: its label and a choice of each, the
+# member's own chosen.
+func _strategy(parent: Control, strategy: Dictionary) -> void:
+    if strategy.is_empty():
+        return
+    var pair := _add(parent, _box(false, 12))
+    # Under the hint, it keeps its own width at the left.
+    pair.size_flags_horizontal = SIZE_SHRINK_BEGIN
+    pair.add_child(_label(strategy.label))
+    var choice := OptionButton.new()
+    choice.name = "AutoEquip"
+    choice.auto_translate_mode = AUTO_TRANSLATE_MODE_DISABLED
+    for option in strategy.choices:
+        choice.add_item(option)
+    choice.select(strategy.selected)
+    choice.item_selected.connect(func(index: int):
+        # A rebuild, at another width, shows the strategy chosen since.
+        strategy.selected = index
+        _say(pair, strategy.label + " " + strategy.choices[index])
+        strategy_chosen.emit(index))
+    pair.add_child(choice)
+    _say(pair, strategy.label + " " + strategy.choices[strategy.selected])
 
 
 # A row's height with a one-line name, as the strip counts its rows.

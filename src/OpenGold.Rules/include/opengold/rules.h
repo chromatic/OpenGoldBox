@@ -1519,6 +1519,19 @@ class EquipmentRules
                                                            std::span<const std::string> candidates,
                                                            unsigned selected,
                                                            EquipmentOperation) const = 0;
+    // The readied item, by its index in `readied`, that holds the place
+    // `item` would take, so that equipment_change refuses to ready both: the
+    // one a swap puts away. None when no single readied item holds it, and
+    // by default.
+    [[nodiscard]] virtual std::optional<unsigned>
+    readied_in_place(const CharacterSheet &sheet, std::span<const std::string> readied,
+                     std::string_view item) const
+    {
+        (void)sheet;
+        (void)readied;
+        (void)item;
+        return std::nullopt;
+    }
     // Auto-equip's comparison of gear (EQUIP-1): the gear as it would be
     // equipped, rated against a target's Armor Class.
     [[nodiscard]] virtual GearRating gear_rating(const CharacterSheet &,

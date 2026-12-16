@@ -42,6 +42,18 @@ std::vector<por::ItemTemplate> pool_items()
     return *por::decode_item_templates(bytes);
 }
 
+// An item of a type that, once readied, stays until Remove Curse.
+por::Equipment cursed_item(const std::vector<por::ItemTemplate> &types, std::uint8_t type)
+{
+    std::array<std::uint8_t, 63> raw{};
+    raw[46] = type;
+    raw[54] = 1;
+    por::Equipment item;
+    item.stored = por::decode_items(raw)->front();
+    item.base = types.at(type);
+    return item;
+}
+
 std::shared_ptr<CampaignParty> pool_party()
 {
     return new_campaign_party(original_rules, pool_files);
@@ -320,8 +332,9 @@ void reading_a_sheet_changes_nothing()
 
 // The inventory lists every item carried with whether it is readied, and
 // for each the party's own reason when it would refuse the change, asked
-// without making it. The reason is what equip() then throws; readying what
-// the party allows changes the sheet's numbers.
+// without making it. A carried weapon may take the readied one's place, as
+// a click swaps them (#884); readying what the party allows changes the
+// sheet's numbers.
 void the_inventory_and_its_refusals()
 {
     auto party = pool_party();
@@ -348,20 +361,19 @@ void the_inventory_and_its_refusals()
               english(row("Short sword").refusal).empty(),
           "The readied armor and sword may be put away");
     const auto long_sword = row("Long sword");
-    check(!long_sword.readied && long_sword.quantity == 1 &&
-              english(long_sword.refusal) == "Already using another item there" &&
-              english(row("Dagger").refusal) == "Already using another item there",
-          "A second weapon is refused in the party's words: " + english(long_sword.refusal));
+    check(!long_sword.readied && long_sword.quantity == 1 && english(long_sword.refusal).empty() &&
+              english(row("Dagger").refusal).empty(),
+          "A carried weapon may take the readied sword's place: " + english(long_sword.refusal));
     check(encode_campaign(*party, nullptr, {}) == before, "Asking why changes nothing");
     try
     {
         party->equip(id, long_sword.item);
-        check(false, "The party refuses the second weapon");
+        check(false, "Without the swap the party refuses a second weapon");
     }
     catch (const std::runtime_error &refusal)
     {
-        check(std::string(refusal.what()) == english(long_sword.refusal),
-              "The sheet's reason is the one equip() throws");
+        check(std::string(refusal.what()) == "Already using another item there",
+              "Without the swap the party refuses in the original's words");
     }
     // Putting the armor away worsens the Armor Class; the sword put away
     // frees the hand for the long sword, whose THAC0 the sheet then shows.
@@ -369,13 +381,36 @@ void the_inventory_and_its_refusals()
     check(value_of(member_sheet(*party, party->member(id)).glance, "Armor Class") == "6" &&
               !row("Leather armor").readied,
           "Without the leather armor the Armor Class is 6");
-    party->unequip(id, row("Short sword").item);
-    check(english(row("Long sword").refusal).empty(), "With the hand free the long sword may be readied");
-    party->equip(id, row("Long sword").item);
+    // The long sword swapped in gives the sheet its THAC0; the short sword
+    // may be swapped back.
+    party->equip(id, row("Long sword").item, rules::EquipmentOperation::equip, TakenPlace::swap);
     check(value_of(member_sheet(*party, party->member(id)).glance, "THAC0") == "16" &&
-              row("Long sword").readied &&
-              english(row("Short sword").refusal) == "Already using another item there",
-          "The long sword readied gives THAC0 16 and refuses the short sword in turn");
+              row("Long sword").readied && !row("Short sword").readied &&
+              english(row("Short sword").refusal).empty(),
+          "The long sword swapped in gives THAC0 16 and the short sword may come back");
+    // A cursed sword readied stays: a carried weapon is refused in the
+    // original's words, not swapped for it, and the sword's own row says why
+    // it stays.
+    const auto bound =
+        party->add_pc(test::sheet_character(*party, fighter(original::Race::human, 1, 0)));
+    const auto stuck = test::give(*party, bound, cursed_item(types, test::pool_long_sword));
+    const auto spare = test::give(*party, bound, test::sheet_item(types, test::pool_short_sword));
+    party->equip(bound, stuck);
+    const auto line_of = [&](std::uint64_t item)
+    {
+        for (const auto &line : member_sheet(*party, party->member(bound)).inventory.lines)
+        {
+            if (line.item == item)
+            {
+                return line;
+            }
+        }
+        throw std::runtime_error("No such item on the sheet");
+    };
+    check(english(line_of(spare).refusal) == "Already using another item there" &&
+              english(line_of(stuck).refusal) == "It's cursed",
+          "Beside a cursed sword another is refused: " + english(line_of(spare).refusal) + " / " +
+              english(line_of(stuck).refusal));
     // A draft or a pool character has its items listed and nothing to change.
     const auto alone = character_sheet(party->rule_module(), party->member(id).character);
     check(!alone.inventory.changeable && alone.inventory.lines.size() == 4 &&
@@ -1088,6 +1123,8 @@ void write_view_fixture(const std::filesystem::path &folder)
     const auto sword = test::give(*party, second, test::sheet_item(types, test::pool_long_sword));
     party->equip(second, shield, rules::EquipmentOperation::equip);
     party->equip(second, sword, rules::EquipmentOperation::equip);
+    // A cursed short sword carried, which a click swaps in for good (#884).
+    (void)test::give(*party, second, cursed_item(types, test::pool_short_sword));
     party->add_coins(Coin::gold, 42);
     std::filesystem::create_directories(folder);
     write_campaign_file(
