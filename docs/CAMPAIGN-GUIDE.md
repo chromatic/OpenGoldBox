@@ -1109,7 +1109,9 @@ experience or class; **Alt+X** on a member's turn in a fight says "The Gods
 intervene!", and every enemy drops dead. Without `--sting`, `--game=POOLRAD`
 included, neither key does anything. Nothing of it goes into a save: a game
 launched again without it, or a save loaded there, plays as usual, though the
-levels STING trained stay.
+levels STING trained stay. The `opengold_godot_sting` check presses both keys
+in games launched with `--sting --game=POOLRAD`, with nothing, and with
+`--game=POOLRAD` alone, each loading its hall from a save.
 
 *Unlimited Adventures*' folder (`[games] UA`) is the construction kit's, the
 one holding `CKIT.EXE` and `DISK1` to `DISK3`. Choosing it then asks each time
