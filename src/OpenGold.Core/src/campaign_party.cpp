@@ -15,7 +15,6 @@
 #include <array>
 #include <limits>
 #include <set>
-#include <span>
 #include <stdexcept>
 #include <tuple>
 #include <type_traits>
@@ -679,18 +678,12 @@ bool identify_item(PartyMember &member, std::uint64_t item)
     return true;
 }
 
-NpcPositions npc_positions_of(GoldBoxGame game) noexcept
-{
-    return is_buck_rogers(game) ? NpcPositions::shared : NpcPositions::npcs_only;
-}
-
 CampaignParty::CampaignParty(std::unique_ptr<rules::RulesModule> rules) : rules_(std::move(rules))
 {
     if (!rules_)
     {
         throw std::runtime_error("Party requires a rules module");
     }
-    npc_positions_ = npc_positions_of(original::game_of(rules_->identity()));
 }
 
 CampaignParty::CampaignParty(std::unique_ptr<rules::RulesModule> rules,
@@ -919,26 +912,15 @@ unsigned CampaignParty::player_characters_in(const PartyState &state)
 
 std::optional<unsigned> CampaignParty::free_position(bool npc) const
 {
-    // An NPC takes an NPC position first. In a shared party it then takes the
-    // last free PC position, nearest the NPCs, as the DOS game adds it last.
+    // An NPC takes an NPC position first, then the last free PC position,
+    // nearest the NPCs, as the DOS games add it last.
     static constexpr std::array<unsigned, 8> pc_order{0, 1, 2, 3, 4, 5, 6, 7};
     static constexpr std::array<unsigned, 8> npc_order{6, 7, 5, 4, 3, 2, 1, 0};
-    std::span<const unsigned> order = npc ? npc_order : pc_order;
-    switch (npc_positions_)
+    if (!npc && npc_positions_ == NpcPositions::shared && player_characters_in(state_) >= 6)
     {
-    case NpcPositions::npcs_only:
-        order = order.first(npc ? 2 : 6);
-        break;
-    case NpcPositions::open_to_player_characters:
-        order = order.first(npc ? 2 : 8);
-        break;
-    case NpcPositions::shared:
-        if (!npc && player_characters_in(state_) >= 6)
-        {
-            return std::nullopt;
-        }
-        break;
+        return std::nullopt;
     }
+    const auto &order = npc ? npc_order : pc_order;
     const auto free = std::ranges::find_if(order,
                                            [&](unsigned slot)
                                            {
@@ -949,15 +931,10 @@ std::optional<unsigned> CampaignParty::free_position(bool npc) const
 
 const char *CampaignParty::no_position_reason(bool npc) const
 {
-    if (npc_positions_ == NpcPositions::shared)
-    {
-        return npc || player_characters_in(state_) < 6 ? "All eight positions are occupied"
-                                                       : "Six player characters are in the party";
-    }
-    return npc ? "Both NPC positions are occupied"
-           : npc_positions_ == NpcPositions::open_to_player_characters
-               ? "All eight positions are occupied"
-               : "All six PC positions are occupied";
+    const bool six_player_characters =
+        npc_positions_ == NpcPositions::shared && player_characters_in(state_) >= 6;
+    return !npc && six_player_characters ? "All six PC positions are occupied"
+                                         : "All eight positions are occupied";
 }
 
 void CampaignParty::join(MemberId id, bool npc)
@@ -5343,15 +5320,6 @@ void CampaignParty::validate(const PartyState &state, NpcPositions npc_positions
             if (!ids.contains(id) || !active.insert(id).second)
             {
                 throw std::runtime_error("Invalid active party checkpoint");
-            }
-            const bool npc = !member_in(state, id).npc_source.empty();
-            const bool misplaced =
-                npc_positions != NpcPositions::shared &&
-                (npc ? slot < 6
-                     : slot >= 6 && npc_positions != NpcPositions::open_to_player_characters);
-            if (misplaced)
-            {
-                throw std::runtime_error("Invalid PC/NPC checkpoint position");
             }
         }
     }

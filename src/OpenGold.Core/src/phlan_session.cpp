@@ -3262,6 +3262,13 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         // MON3CHA, whose record 24 has no conversion. Secret keeps one
         // creature file for every disk.
         read_character();
+        // The original adds no one to a party of eight before it loads the
+        // creature, and the script goes on (AddCreatureToParty, mon_add).
+        if (!campaign_->has_room_for_npc())
+        {
+            reply = character_reply(selected_character_);
+            break;
+        }
         const unsigned bank = [&]
         {
             if (game() == GoldBoxGame::dark_queen_of_krynn)
@@ -3313,13 +3320,6 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         if (!companion)
         {
             throw EclError("NPC needs an explicit supported conversion/allegiance profile");
-        }
-        // The later games' original adds no one to a full party
-        // (AddCreatureToParty: eight members at most).
-        const auto &slots = campaign_->state().slots;
-        if (game() != GoldBoxGame::pool_of_radiance && slots[6] && slots[7])
-        {
-            break;
         }
         // Secret's and Gateway's NPC joins as its record stands, with its
         // experience and its Hit Points (AddCreatureToParty): Vala with hers,

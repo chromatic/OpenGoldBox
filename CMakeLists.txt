@@ -393,6 +393,14 @@ if(OPENGOLD_BUILD_TESTS)
     target_compile_definitions(opengold_default_party_tests PRIVATE
         OPENGOLD_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
     add_test(NAME opengold_default_party_tests COMMAND opengold_default_party_tests)
+    # Each game's own ADD NPC on a party with a free NPC position, with only a
+    # free PC position, and of eight (#909, #910).
+    add_executable(opengold_scripted_npc_tests tests/scripted_npc_tests.cpp)
+    target_link_libraries(opengold_scripted_npc_tests PRIVATE opengold_core
+        opengold_rules_original)
+    target_compile_definitions(opengold_scripted_npc_tests PRIVATE
+        OPENGOLD_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+    add_test(NAME opengold_scripted_npc_tests COMMAND opengold_scripted_npc_tests)
     # Gateway to the Savage Frontier's campaign, played on the real files.
     add_executable(opengold_gateway_tests tests/gateway_tests.cpp)
     target_link_libraries(opengold_gateway_tests PRIVATE opengold_core opengold_rules_srd5

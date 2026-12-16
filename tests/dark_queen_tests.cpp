@@ -1360,6 +1360,91 @@ void a_companion_added_again_carries_his_record_gear_once()
               session.snapshot().diagnostic);
 }
 
+// ADD NPC adds its NPC while the party has fewer than eight members, whatever
+// they are, and otherwise adds no one, and the script goes on (saveload.c
+// mon_add; #910): Captain Daenor (record 112) joins in a free NPC position,
+// or with both taken in the free PC position; a party of eight keeps its
+// members and its selected one.
+void a_companion_joins_any_party_below_eight()
+{
+    using namespace opengold;
+    using namespace original;
+    using namespace por;
+    const auto folder = test::installed_game_folder(game);
+    if (folder.empty())
+        return;
+    const auto content = load_original_content(folder, game);
+    const std::shared_ptr<const rules::CharacterRules> creation =
+        character_rules(default_aging, game);
+    const auto world = load_campaign(folder, game);
+    enum class Team
+    {
+        free_npc_position,
+        free_pc_position,
+        eight
+    };
+    for (const auto team : {Team::free_npc_position, Team::free_pc_position, Team::eight})
+    {
+        auto party = std::make_shared<CampaignParty>(rules_module(content), creation);
+        for (unsigned n = 0; n < 6; ++n)
+        {
+            CharacterCreator creator(creation, 910 + n);
+            creator.select(rules::CreationField::race, "krynn_human");
+            creator.select(rules::CreationField::character_class, "fighter");
+            creator.name("Fighter " + std::to_string(n + 1));
+            test::walk_original_creation(creator);
+            (void)party->add_pc(creator.create_character());
+        }
+        const auto model = party->state().slots[0];
+        (void)party->recruit("check:first-npc", party->member(model).character, 50);
+        if (team != Team::free_npc_position)
+        {
+            (void)party->recruit("check:second-npc", party->member(model).character, 50);
+        }
+        if (team == Team::free_pc_position)
+        {
+            party->remove(party->state().slots[2]);
+        }
+        // LOAD CHARACTER 0; ADD NPC 112 with morale 70; EXIT.
+        Bytes bytes;
+        for (unsigned entry = 0; entry < 5; ++entry)
+        {
+            bytes.insert(bytes.end(), {1, 1, 0x14, 0x80});
+        }
+        bytes.insert(bytes.end(), {10, 0, 0, 54, 0, 112, 0, 70, 0});
+        const auto program = std::make_shared<const EclProgram>(
+            EclProgram::decode(bytes, "Native companion and the party's cap", game));
+        auto resources = std::make_shared<PhlanResources>();
+        resources->opening_script = 4;
+        resources->programs.emplace(4, program);
+        resources->script_banks.emplace(4, 1);
+        resources->bank = 1;
+        resources->map = GeoMap{};
+        resources->creatures = world.resources()->creatures;
+        resources->item_definitions = world.resources()->item_definitions;
+        const auto before = party->state().slots;
+        RolfTourSession session(*resources->map, program, {}, program->entries()[4], {}, resources);
+        session.campaign_party(party);
+        const auto selected = test::TourAccess::selected_character(session);
+        session.advance(1);
+        check(session.snapshot().diagnostic.empty() &&
+                  session.snapshot().phase == TourPhase::completed,
+              "The script goes on past ADD NPC to its end: " + session.snapshot().diagnostic);
+        const auto daenor = std::ranges::find(party->state().roster, std::string{"por:MON1CHA:112"},
+                                              &PartyMember::npc_source);
+        if (team == Team::eight)
+        {
+            check(party->state().slots == before && daenor == party->state().roster.end() &&
+                      test::TourAccess::selected_character(session) == selected,
+                  "A party of eight takes no Daenor and keeps its selected member");
+            continue;
+        }
+        const auto at = team == Team::free_npc_position ? 7U : 2U;
+        check(daenor != party->state().roster.end() && party->state().slots[at] == daenor->id,
+              "Daenor joins in the free position " + std::to_string(at));
+    }
+}
+
 void native_scripted_transfer_records_the_settled_previous_square()
 {
     using namespace opengold;
@@ -3421,6 +3506,7 @@ int main()
         native_camps_respect_disabled_encounter_checks();
         native_scripts_spend_one_flagged_prepared_copy();
         a_companion_added_again_carries_his_record_gear_once();
+        a_companion_joins_any_party_below_eight();
         native_scripted_transfer_records_the_settled_previous_square();
         native_square_flags_follow_redraw_scripted_and_player_moves();
         native_quest_inventory_reads_live_campaign_flags();
