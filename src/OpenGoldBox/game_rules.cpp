@@ -103,6 +103,37 @@ original_starting_definitions(const RulesFiles &files)
     return equips ? &item_definitions(files) : nullptr;
 }
 
+const std::vector<opengold::original::ItemKind> &original_item_kinds(const RulesFiles &files)
+{
+    static std::mutex guard;
+    static std::map<std::filesystem::path, std::vector<opengold::original::ItemKind>> loaded;
+    const std::scoped_lock lock(guard);
+    // A design's items are its own: each design is read once.
+    const auto design = files.game == opengold::GoldBoxGame::unlimited_adventures;
+    const auto &folder = design ? files.design : files.original_game;
+    if (const auto found = loaded.find(folder); found != loaded.end())
+    {
+        return found->second;
+    }
+    if (!design)
+    {
+        return loaded.emplace(folder, opengold::load_item_kinds(folder, files.game)).first->second;
+    }
+    const auto items =
+        opengold::ua::load_design_items(opengold::ua::DesignFiles(files.original_game, folder));
+    std::vector<opengold::por::Equipment> catalogue;
+    for (unsigned number = 1; number <= items.items.size(); ++number)
+    {
+        if (auto item = opengold::ua::design_item(items, number, true))
+        {
+            catalogue.push_back(std::move(*item));
+        }
+    }
+    return loaded
+        .emplace(folder, opengold::item_kinds(items.types, catalogue, items.words, files.game))
+        .first->second;
+}
+
 const opengold::BuckRogersStock &buck_rogers_stock(const RulesFiles &files)
 {
     static std::mutex guard;

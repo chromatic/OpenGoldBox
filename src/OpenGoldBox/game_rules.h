@@ -66,6 +66,13 @@ void outfit_for_game(opengold::CampaignParty &party, opengold::MemberId id,
 [[nodiscard]] const std::map<unsigned, opengold::por::Equipment> *
 original_starting_definitions(const RulesFiles &files);
 
+// The kinds of weapon, shield, body armor and scroll the game's items come in
+// under the original rules (opengold::item_kinds), read once from the game's
+// folder or, for Unlimited Adventures, from the design's items. Throws when
+// they cannot be read.
+[[nodiscard]] const std::vector<opengold::original::ItemKind> &
+original_item_kinds(const RulesFiles &files);
+
 // A Buck Rogers game's item templates, ITEMS rows and item words, read from
 // its folder once: they do not change while the game runs.
 [[nodiscard]] const opengold::BuckRogersStock &buck_rogers_stock(const RulesFiles &files);

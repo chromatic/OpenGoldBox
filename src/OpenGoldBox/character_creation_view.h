@@ -7,6 +7,7 @@
 #include "opengold/winner_bank.h"
 #include "opengold/combat_body_catalog.h"
 #include "opengold/equipment.h"
+#include "opengold/original_class_facts.h"
 #include "original_portrait_parts.h"
 #include "portrait_catalog.h"
 #include <godot_cpp/classes/control.hpp>
@@ -111,6 +112,10 @@ class CharacterCreationView : public godot::Control
     void show_class_step();
     [[nodiscard]] const std::map<unsigned, opengold::por::Equipment> *
     starting_item_definitions(const opengold::rules::CharacterRules &rules) const;
+    // The kinds of items the game's characters ready, when the game being
+    // made for is the rules' and its files can be read.
+    [[nodiscard]] const std::vector<opengold::original::ItemKind> *
+    item_kinds(const opengold::rules::CharacterRules &rules) const;
     void refresh_art();
     void recommend_portrait();
     // The original portrait's head or body, `direction` places on.

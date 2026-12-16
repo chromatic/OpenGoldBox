@@ -4606,7 +4606,7 @@ bool OriginalModule::reveals_scroll(const CharacterSheet &sheet, const VitalStat
 {
     return sheet.original &&
            (condition(conditions_of(sheet, state), 16) ||
-            (slot == 12 && scroll_cleric(character_record(sheet))));
+            reads_unidentified_scroll(slot, character_record(sheet)));
 }
 
 // The spells a member may read from a scroll it carries outside a fight

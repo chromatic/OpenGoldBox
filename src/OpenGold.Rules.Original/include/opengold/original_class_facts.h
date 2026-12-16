@@ -2,8 +2,11 @@
 
 #include "opengold/character_rules.h"
 #include "opengold/original_rules.h"
+#include "opengold/original_spells.h"
+#include "opengold/pool_radiance.h"
 #include <array>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -98,8 +101,10 @@ struct StartingMoney
 // other games it trains every class that is ready at once.
 [[nodiscard]] bool trains_one_class_a_visit(GoldBoxGame game) noexcept;
 // Whether a human in body armor cannot cast a magic-user's spell in a fight
-// (a ranger above level 8 excepted), and only casters and high-level thieves
-// read scrolls. Armor never bars another race, or a spell cast in camp.
+// (a ranger above level 8 excepted). Armor never bars another race, or a
+// spell cast in camp. Who reads scrolls is another rule, which every game
+// but Pool of Radiance keeps, Dark Queen and Unlimited Adventures too
+// (scroll_read_chance, scroll_entry_usable).
 [[nodiscard]] bool armor_bars_human_magic(GoldBoxGame game) noexcept;
 
 // Who turns undead in the game's fights: clerics, and paladins from a level
@@ -252,4 +257,63 @@ struct StartingSpells
 
 [[nodiscard]] std::vector<StartingSpells> starting_spells(const rules::CharacterRules &rules,
                                                           rules::CharacterDraft draft);
+// Where a kind of item the Class page names goes when it is readied.
+enum class ItemPlace
+{
+    weapon,
+    shield,
+    body_armor,
+    scroll
+};
+
+// A kind of item the game's items come in: its name, as the game's own item
+// data names it, and its item type with the type's ITEMS row.
+struct ItemKind
+{
+    std::string name;
+    std::uint8_t type{};
+    por::ItemTemplate base;
+    ItemPlace place{};
+};
+
+// Whether a character of these classes, race and Krynn robe order (0 for
+// none) may ready an item of the kind, by the game's ready check
+// (class_refusal): its classes' item bits, a hoopak's kender and, for a
+// Krynn magic-user's scroll marked with the order `scroll_order`, one of
+// that order (or, from Death Knights on, a thief of level 10).
+[[nodiscard]] bool readies(const ItemKind &kind, const ClassLevels &levels, Race race,
+                           GoldBoxGame game, int robe_order = 0, int scroll_order = 1);
+// The spells a scroll kind holds: a magic-user's or a cleric's, by the class
+// of the two whose characters its ITEMS row lets ready it; nothing for one
+// both or neither may (a bundle of scrolls).
+[[nodiscard]] std::optional<SpellClass> scroll_spells(const ItemKind &kind, GoldBoxGame game);
+
+// How a character of these classes, all of one level, casts the spells of
+// a scroll it holds: from which level it casts them (scroll_read_chance
+// above 0, scroll_entry_usable), how often a spell then works, and the
+// least Intelligence (a magic-user's spells) or Wisdom (a cleric's) it
+// needs, 0 for none. Nothing when it never casts them.
+struct ScrollReading
+{
+    int from_level{};
+    unsigned chance{};
+    int least_score{};
+
+    friend bool operator==(const ScrollReading &, const ScrollReading &) = default;
+};
+
+[[nodiscard]] std::optional<ScrollReading> scroll_reading(SpellClass spells,
+                                                          std::span<const ClassSlot> classes,
+                                                          Race race, GoldBoxGame game);
+
+// Whether the reader reads a scroll worn in `place` before it is identified:
+// a cleric a scroll of the cleric's place (12), in the games that keep the
+// cleric's scrolls there (OriginalModule::reveals_scroll).
+[[nodiscard]] bool reads_unidentified_scroll(unsigned place,
+                                             const por::CharacterRecord &reader) noexcept;
+// The same for a new character of these classes and race and a scroll of
+// the kind.
+[[nodiscard]] bool reads_unidentified_scroll(const ItemKind &kind,
+                                             std::span<const ClassSlot> classes, Race race,
+                                             GoldBoxGame game);
 } // namespace opengold::original
