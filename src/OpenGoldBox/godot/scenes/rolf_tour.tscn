@@ -118,19 +118,28 @@ layout_mode = 2
 mouse_filter = 2
 metadata/aspect = 0.833333
 
-[node name="PartyList" type="ScrollContainer" parent="Layout/Page/Body/Main/Top"]
+[node name="PartyColumn" type="VBoxContainer" parent="Layout/Page/Body/Main/Top"]
+editor_description = "The party's cards with, under them, the command for the selected member."
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_type_variation = &"VBoxContainerGap8"
+
+[node name="PartyList" type="ScrollContainer" parent="Layout/Page/Body/Main/Top/PartyColumn"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(300, 0)
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="Rows" type="GridContainer" parent="Layout/Page/Body/Main/Top/PartyList"]
+[node name="Rows" type="GridContainer" parent="Layout/Page/Body/Main/Top/PartyColumn/PartyList"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"GridContainerGap8"
 
-[node name="Member0" type="Button" parent="Layout/Page/Body/Main/Top/PartyList/Rows"]
+[node name="Member0" type="Button" parent="Layout/Page/Body/Main/Top/PartyColumn/PartyList/Rows"]
 custom_minimum_size = Vector2(0, 112)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -139,7 +148,7 @@ clip_text = true
 alignment = 0
 script = ExtResource("5_party_row")
 
-[node name="Member1" type="Button" parent="Layout/Page/Body/Main/Top/PartyList/Rows"]
+[node name="Member1" type="Button" parent="Layout/Page/Body/Main/Top/PartyColumn/PartyList/Rows"]
 custom_minimum_size = Vector2(0, 112)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -148,7 +157,7 @@ clip_text = true
 alignment = 0
 script = ExtResource("5_party_row")
 
-[node name="Member2" type="Button" parent="Layout/Page/Body/Main/Top/PartyList/Rows"]
+[node name="Member2" type="Button" parent="Layout/Page/Body/Main/Top/PartyColumn/PartyList/Rows"]
 custom_minimum_size = Vector2(0, 112)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -157,7 +166,7 @@ clip_text = true
 alignment = 0
 script = ExtResource("5_party_row")
 
-[node name="Member3" type="Button" parent="Layout/Page/Body/Main/Top/PartyList/Rows"]
+[node name="Member3" type="Button" parent="Layout/Page/Body/Main/Top/PartyColumn/PartyList/Rows"]
 custom_minimum_size = Vector2(0, 112)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -166,7 +175,7 @@ clip_text = true
 alignment = 0
 script = ExtResource("5_party_row")
 
-[node name="Member4" type="Button" parent="Layout/Page/Body/Main/Top/PartyList/Rows"]
+[node name="Member4" type="Button" parent="Layout/Page/Body/Main/Top/PartyColumn/PartyList/Rows"]
 custom_minimum_size = Vector2(0, 112)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -175,7 +184,7 @@ clip_text = true
 alignment = 0
 script = ExtResource("5_party_row")
 
-[node name="Member5" type="Button" parent="Layout/Page/Body/Main/Top/PartyList/Rows"]
+[node name="Member5" type="Button" parent="Layout/Page/Body/Main/Top/PartyColumn/PartyList/Rows"]
 custom_minimum_size = Vector2(0, 112)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -184,7 +193,7 @@ clip_text = true
 alignment = 0
 script = ExtResource("5_party_row")
 
-[node name="Member6" type="Button" parent="Layout/Page/Body/Main/Top/PartyList/Rows"]
+[node name="Member6" type="Button" parent="Layout/Page/Body/Main/Top/PartyColumn/PartyList/Rows"]
 custom_minimum_size = Vector2(0, 112)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -193,7 +202,7 @@ clip_text = true
 alignment = 0
 script = ExtResource("5_party_row")
 
-[node name="Member7" type="Button" parent="Layout/Page/Body/Main/Top/PartyList/Rows"]
+[node name="Member7" type="Button" parent="Layout/Page/Body/Main/Top/PartyColumn/PartyList/Rows"]
 custom_minimum_size = Vector2(0, 112)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -201,6 +210,13 @@ theme_type_variation = &"ButtonText16"
 clip_text = true
 alignment = 0
 script = ExtResource("5_party_row")
+
+[node name="MakeLeader" type="Button" parent="Layout/Page/Body/Main/Top/PartyColumn"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(140, 36)
+layout_mode = 2
+size_flags_horizontal = 0
+text = "Make leader"
 
 [node name="Moons" type="Label" parent="Layout/Page/Body/Main"]
 unique_name_in_owner = true

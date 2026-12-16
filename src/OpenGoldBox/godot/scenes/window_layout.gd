@@ -1,6 +1,6 @@
 extends Node
 
-@export_enum("sheet", "wide_sheet", "creation_modal", "tour_sheet") var layout_kind := "sheet"
+@export_enum("sheet", "wide_sheet", "full_view", "creation_modal", "tour_sheet") var layout_kind := "sheet"
 
 var _initial_size := Vector2i.ZERO
 
@@ -21,6 +21,10 @@ func fit(view_size: Vector2i) -> void:
             var margin := window.get_theme_constant("sheet_horizontal_margin", "OpenGoldMetrics")
             width = view_size.x - margin
             height = view_size.y - margin
+        # The member's character sheet is a page over the whole view.
+        "full_view":
+            width = view_size.x
+            height = view_size.y
         "creation_modal":
             width = minf(window.get_theme_constant("creation_modal_max_width", "OpenGoldMetrics"),
                 view_size.x - window.get_theme_constant("creation_modal_horizontal_margin", "OpenGoldMetrics"))

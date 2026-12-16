@@ -2,6 +2,7 @@
 #include "hp_presentation.h"
 #include "localization.h"
 #include "opengold/buck_rogers_characters.h"
+#include <algorithm>
 
 using namespace godot;
 using namespace presentation::character_sheet;
@@ -203,6 +204,34 @@ Dictionary weapons(const Weapons &from)
     return result;
 }
 
+// The carried items: each row's inventory id, its name with its count when
+// there is more than one, whether it is readied, and why it cannot change.
+Dictionary inventory(const Inventory &from)
+{
+    Array lines;
+    for (const auto &line : from.lines)
+    {
+        Dictionary entry;
+        entry["id"] = static_cast<std::int64_t>(line.item);
+        entry["name"] =
+            line.quantity > 1
+                ? i18n::format(N_("{item} x{quantity}"), {{"item", shown(line.name)},
+                                                          {"quantity", static_cast<int>(line.quantity)}})
+                : shown(line.name);
+        entry["status"] = i18n::text(line.readied ? N_("Readied") : N_("Carried"));
+        entry["notice"] = String();
+        entry["readied"] = line.readied;
+        entry["reason"] = shown(line.refusal);
+        lines.push_back(entry);
+    }
+    Dictionary result;
+    result["title"] = i18n::text(N_("Inventory"));
+    result["hint"] = i18n::text(N_("Click an item to ready or unready it"));
+    result["changeable"] = from.changeable;
+    result["lines"] = lines;
+    return result;
+}
+
 Dictionary thief_skills(const std::vector<Fact> &skills)
 {
     Dictionary result;
@@ -263,6 +292,7 @@ Dictionary character_sheet_data(const CharacterSheet &sheet, const Ref<Texture2D
     data["saving_throws"] = saving_throws(sheet);
     data["combat"] = combat(sheet);
     data["weapons"] = weapons(sheet.weapons);
+    data["inventory"] = inventory(sheet.inventory);
     data["thief_skills"] = thief_skills(sheet.thief_skills);
     data["spells"] = spells(sheet.spells);
     data["campaign_title"] = i18n::text(N_("Campaign details"));
@@ -270,6 +300,44 @@ Dictionary character_sheet_data(const CharacterSheet &sheet, const Ref<Texture2D
     data["portrait"] = portrait;
     data["combat_icon"] = combat_icon;
     return data;
+}
+
+ItemNotice toggle_readied(opengold::CampaignParty &party, opengold::MemberId member,
+                          std::uint64_t item)
+{
+    const auto &equipped = party.member(member).equipped;
+    if (std::ranges::find(equipped, item) != equipped.end())
+    {
+        party.unequip(member, item);
+        return {};
+    }
+    const auto burn = party.equip(member, item);
+    if (!burn)
+    {
+        return {};
+    }
+    return {item,
+            i18n::format(
+                N_("The sword will not stay in {name}'s hand and burns for {damage} Force damage."),
+                {{"name", String::utf8(party.member(member).character.sheet().name.c_str())},
+                 {"damage", burn->damage}})};
+}
+
+void show_item_notice(Dictionary &data, const ItemNotice &notice)
+{
+    if (notice.text.is_empty())
+    {
+        return;
+    }
+    Array lines = Dictionary(data["inventory"])["lines"];
+    for (std::int64_t at = 0; at < lines.size(); ++at)
+    {
+        Dictionary line = lines[at];
+        if (static_cast<std::uint64_t>(static_cast<std::int64_t>(line["id"])) == notice.item)
+        {
+            line["notice"] = notice.text;
+        }
+    }
 }
 
 bool has_character_sheet(const opengold::rules::RulesModule &rules,

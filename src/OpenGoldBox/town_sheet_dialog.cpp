@@ -56,6 +56,10 @@ void TownSheetDialog::connect_controls()
     preference.connect("item_selected",
                        presentation::guarded(this, &TownSheetDialog::gear_preference_selected));
     connect("close_requested", presentation::guarded(this, &TownSheetDialog::close));
+    auto &sheet = required_node<Control>(*this, "Sheet");
+    sheet.connect("item_activated", presentation::guarded(this, &TownSheetDialog::toggle_item));
+    sheet.connect("portrait_activated",
+                  presentation::guarded(this, &TownSheetDialog::change_portrait));
 }
 
 void TownSheetDialog::connect_host(CampaignAccess campaign, std::function<void()> party_changed,
@@ -127,10 +131,18 @@ void TownSheetDialog::show_member(std::int64_t slot)
         opener_ = focused ? ObjectID(focused->get_instance_id()) : ObjectID();
     }
     show_sheet();
+    // The character sheet is a page over the whole view, Close under it with
+    // the keyboard; the text sheets stay dialogs.
+    if (has_character_sheet(campaign) && view_size_ != Vector2())
+    {
+        popup(Rect2i(Vector2i(), Vector2i(view_size_)));
+        required_node<Button>(*this, "Close").grab_focus();
+        return;
+    }
     popup_centered();
 }
 
-void TownSheetDialog::show_sheet()
+void TownSheetDialog::show_sheet(const presentation::ItemNotice &notice)
 {
     const auto &campaign = campaign_();
     const auto &m = campaign.member(member_);
@@ -146,16 +158,23 @@ void TownSheetDialog::show_sheet()
     text.set_visible(!character_sheet);
     sheet.set_visible(character_sheet);
     auto &layout = required_node<Node>(*this, "WindowLayout");
-    layout.set("layout_kind", character_sheet ? "wide_sheet" : "sheet");
+    layout.set("layout_kind", character_sheet ? "full_view" : "sheet");
+    set_flag(FLAG_BORDERLESS, character_sheet);
     if (view_size_ != Vector2())
     {
         layout.call("fit", Vector2i(view_size_));
     }
     if (character_sheet)
     {
-        sheet.call("present", presentation::character_sheet_data(
-                                  presentation::character_sheet::member_sheet(campaign, m),
-                                  portrait, combat_icon_(member_)));
+        auto data = presentation::character_sheet_data(
+            presentation::character_sheet::member_sheet(campaign, m), portrait,
+            combat_icon_(member_));
+        data["portrait_action"] = i18n::text(N_("Change portrait"));
+        presentation::show_item_notice(data, notice);
+        // The same member again keeps the sheet's place and the keyboard's.
+        const bool again = is_visible() && shown_ == member_;
+        sheet.call(again ? "refresh" : "present", data);
+        shown_ = member_;
     }
     else
     {
@@ -164,7 +183,12 @@ void TownSheetDialog::show_sheet()
         text.call("render_with_portrait", portrait, sections.beside_portrait,
                   sections.below_portrait);
     }
-    required_node<Button>(*this, "MakeLeader").set_disabled(m.id == campaign.leader());
+    // The character sheet has Close alone under it: its portrait is the way
+    // to another, and the town's party list makes a leader.
+    auto &make_leader = required_node<Button>(*this, "MakeLeader");
+    make_leader.set_visible(!character_sheet);
+    make_leader.set_disabled(m.id == campaign.leader());
+    required_node<Button>(*this, "ChangePortrait").set_visible(!character_sheet);
     const auto native = opengold::original::buck_rogers_record_of(campaign.game_record(member_));
     auto &gear = required_node<Button>(*this, "CrewGear");
     gear.set_visible(native && !native->items.empty());
@@ -172,7 +196,7 @@ void TownSheetDialog::show_sheet()
     auto &trade = required_node<Button>(*this, "TradeCredits");
     trade.set_visible(native && opengold::original::may_trade_gear(native->creature));
     trade.set_disabled(!native || !crew_menu_(member_, CrewAction::trade_available));
-    const bool auto_equip = !native && settings::auto_equip();
+    const bool auto_equip = !native && !character_sheet && settings::auto_equip();
     required_node<Label>(*this, "GearPreferenceLabel").set_visible(auto_equip);
     auto &preference = required_node<OptionButton>(*this, "GearPreference");
     preference.set_visible(auto_equip);
@@ -213,6 +237,18 @@ void TownSheetDialog::change_portrait()
                   show_sheet();
                   party_changed_();
               });
+}
+
+void TownSheetDialog::toggle_item(std::int64_t item)
+{
+    if (!member_)
+    {
+        return;
+    }
+    const auto notice = presentation::toggle_readied(campaign_(), member_,
+                                                     static_cast<std::uint64_t>(item));
+    show_sheet(notice);
+    party_changed_();
 }
 
 void TownSheetDialog::gear_preference_selected(std::int64_t index)

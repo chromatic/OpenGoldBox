@@ -78,7 +78,10 @@ func check_frame(label: String) -> void:
 	for action_name in ["Add", "Close"]:
 		require((pool().get_node(action_name) as Control).position.y >= page().get_rect().end.y, label + ": " + action_name + " is under the sheet")
 	var scroll: ScrollContainer = page().get_node("%Scroll")
-	require(page().find_children("*", "ScrollContainer", true, false).size() == 1 and not scroll.get_h_scroll_bar().visible
+	# A pool character carries nothing, so the inventory's own scroll area stays hidden.
+	var scrolls := page().find_children("*", "ScrollContainer", true, false).filter(
+		func(area: ScrollContainer): return area.is_visible_in_tree())
+	require(scrolls.size() == 1 and not page().inventory_pinned() and not scroll.get_h_scroll_bar().visible
 		and page().get_node("%Body").get_combined_minimum_size().x <= scroll.size.x + 1, label + ": one scroll area that never scrolls sideways")
 	for text: Label in page().find_children("*", "Label", true, false):
 		require(text.get_global_rect().end.x <= scroll.get_global_rect().end.x + 1, label + ": a label runs past the sheet: " + text.text)

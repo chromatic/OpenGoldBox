@@ -5,9 +5,13 @@ extends "save_fixture.gd"
 # writes a party led by the issue's illustrated Pool of Radiance character,
 # and a fresh game loads it. The sheet shows the issue's numbers, pairs its
 # sections while wide and stacks them at 1120 x 800, splits the attack chart
-# and turns the weapon rows into blocks at 200% text, scrolls in one area by
-# keyboard with the dialog's actions outside it, and closes back to the
-# member's row.
+# and turns the weapon rows into blocks at 200% text, and scrolls by
+# keyboard. It fills the view with Close alone under it. Its inventory is a
+# strip pinned under the sheet while the sections pair up and a section
+# after combat when they stack; a click, Enter or Space on an item readies it
+# or puts it away and the sheet's numbers follow; an item the party refuses
+# says why. The portrait opens the portraits, the town's party list makes a
+# leader, and Escape or Close returns to the member's row.
 const SLOT = "Sheet fixture"
 var fixture := ""
 
@@ -56,6 +60,44 @@ func open(slot: int) -> String:
 		"A member under the original rules opens the character sheet, not the text sheet")
 	return page().sheet_text()
 
+# An item's row on the sheet: the button a party member's item is readied with.
+func item(item_name: String) -> BaseButton:
+	for row: BaseButton in page().item_rows():
+		if str(row.get_parent().get_meta("sheet_text")).begins_with(item_name + " "): return row
+	require(false, "The inventory lists " + item_name + ":\n" + page().sheet_text())
+	return null
+
+# What an item's row says: its name, Readied or Carried, and any reason.
+func item_text(item_name: String) -> String:
+	return item(item_name).get_parent().get_meta("sheet_text")
+
+# A click of the mouse on a control of the sheet's page.
+func click(control: Control) -> void:
+	for pressed in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = pressed
+		event.position = root.get_final_transform() * (Vector2(dialog().position) + control.get_global_rect().get_center())
+		event.global_position = event.position
+		Input.parse_input_event(event)
+		await process_frame
+	await settle()
+
+func focused() -> Control:
+	return dialog().gui_get_focus_owner()
+
+func portrait() -> BaseButton:
+	return section("Identity").find_child("Portrait", true, false)
+
+func town_leader() -> Button:
+	return current_scene.get_node("CampaignTown/%MakeLeader")
+
+# A number at a glance, such as the Armor Class.
+func glance(label: String) -> String:
+	for line in page().sheet_text().split("\n"):
+		if line.begins_with(label + " "): return line.trim_prefix(label + " ")
+	return ""
+
 func close() -> void:
 	dialog().get_node("Close").pressed.emit(); await settle()
 
@@ -87,19 +129,69 @@ func check_numbers(sheet: String) -> void:
 		while at < lines.size() and not lines[at].begins_with(shown):
 			at += 1
 		require(at < lines.size(), "The sheet shows, in order, " + shown + ":\n" + sheet)
-	for excluded in ["henchmen", "Magic defense", "Loyalty", "System shock", "Training", "Inventory"]:
+	for shown in ["Inventory", "Click an item to ready or unready it", "Leather armor Readied", "Short sword Readied",
+			"Long sword Carried Already using another item there", "Dagger Carried Already using another item there"]:
+		require(lines.has(shown), "The sheet's inventory shows " + shown + ":\n" + sheet)
+	for excluded in ["henchmen", "Magic defense", "Loyalty", "System shock", "Training"]:
 		require(not sheet.contains(excluded), "The sheet leaves out " + excluded + ":\n" + sheet)
 
 func beside(left: Control, right: Control) -> bool:
 	return absf(left.global_position.y - right.global_position.y) <= 1 and right.global_position.x >= left.get_global_rect().end.x - 1
 
-# One scroll area that never scrolls sideways, with the dialog's actions
-# under it, inside the window and clear of each other.
+# The sheet fills the view: no title bar, its panels on the page inside the
+# mock-ups' margins, and Close alone under it at the right. Lengths are in
+# pixels on screen.
+func check_page(label: String, side: float, close_size: Vector2) -> void:
+	var on_screen: float = root.get_final_transform().get_scale().x
+	var view := Vector2(root.size)
+	require(dialog().borderless and dialog().position == Vector2i.ZERO
+		and (Vector2(dialog().size) * on_screen - view).abs() <= Vector2(2, 2),
+		label + ": the sheet fills the view without a title bar: %s at %s" % [dialog().size, dialog().position])
+	var sheet := page().get_rect()
+	require(absf(sheet.position.x * on_screen - side) <= 1.5 and absf(sheet.position.y * on_screen - 22) <= 1.5
+		and absf(view.x - sheet.end.x * on_screen - (side - 4)) <= 1.5,
+		label + ": the sheet keeps the mock-ups' margins: %s" % [sheet])
+	var close_button: Button = dialog().get_node("Close")
+	var close_rect := close_button.get_rect()
+	require((close_rect.size * on_screen - close_size).abs() <= Vector2(2, 2)
+		and absf(view.y - close_rect.end.y * on_screen - 14) <= 1.5
+		and absf((close_rect.end.x - section("Combat").get_global_rect().end.x) * on_screen - 2) <= 2.5
+		and absf((close_rect.position.y - sheet.end.y) * on_screen - 14) <= 1.5,
+		label + ": Close is placed and sized as in the mock-ups: %s" % [close_rect])
+	for moved in ["MakeLeader", "ChangePortrait", "GearPreferenceLabel", "GearPreference", "CrewGear", "TradeCredits", "Text"]:
+		require(not (dialog().get_node(moved) as Control).visible, label + ": the page has no " + moved)
+
+# The inventory pinned under the sheet in its own scroll, about four items
+# tall, or a section after combat in the sheet's one scroll.
+func check_inventory_place(label: String, pinned: bool) -> void:
+	require(page().inventory_pinned() == pinned, label + ": the inventory is " + ("pinned" if pinned else "in the sheet's scroll"))
+	var scroll: ScrollContainer = page().get_node("%Scroll")
+	var first: BaseButton = page().item_rows()[0]
+	if pinned:
+		var strip: Control = page().get_node("%Strip")
+		var items: ScrollContainer = page().get_node("%StripScroll")
+		require(section("Inventory") == null and strip.global_position.y >= scroll.get_global_rect().end.y
+			and strip.get_global_rect().end.y <= page().get_global_rect().end.y + 1
+			and absf(strip.get_global_rect().end.x - section("Combat").get_global_rect().end.x) <= 1,
+			label + ": the strip is under the scrolling sheet and as wide as its sections")
+		require(items.is_ancestor_of(first) and absf(items.size.y / first.size.y - 4.0) <= 0.6,
+			label + ": the strip shows about four items and scrolls the rest: %.1f" % (items.size.y / first.size.y))
+	else:
+		var inventory := section("Inventory")
+		require(inventory != null and scroll.is_ancestor_of(first) and not page().get_node("%StripFrame").visible
+			and inventory.get_parent().get_child(inventory.get_index() - 1) == section("Combat"),
+			label + ": the inventory comes directly after combat in the sheet's one scroll")
+
+# The sheet never scrolls sideways, with Close alone under it, inside the
+# window.
 func check_frame(label: String) -> void:
 	var scroll: ScrollContainer = page().get_node("%Scroll")
 	require(not scroll.get_h_scroll_bar().visible and body().get_combined_minimum_size().x <= scroll.size.x + 1,
 		label + ": the sheet never scrolls sideways: %d in %d" % [body().get_combined_minimum_size().x, scroll.size.x])
-	require(page().find_children("*", "ScrollContainer", true, false).size() == 1, label + ": the sheet has one scroll area")
+	var scrolls := 0
+	for area: ScrollContainer in page().find_children("*", "ScrollContainer", true, false):
+		if area.is_visible_in_tree(): scrolls += 1
+	require(scrolls == (2 if page().inventory_pinned() else 1), label + ": the sheet has one scroll area, and the pinned inventory its own: %d" % scrolls)
 	for text: Label in page().find_children("*", "Label", true, false):
 		require(text.get_global_rect().end.x <= scroll.get_global_rect().end.x + 1, label + ": a label runs past the sheet: " + text.text)
 		require(text.autowrap_mode == TextServer.AUTOWRAP_OFF or text.autowrap_mode == TextServer.AUTOWRAP_WORD,
@@ -107,16 +199,16 @@ func check_frame(label: String) -> void:
 		require(text.get_theme_font_size("font_size") * root.get_final_transform().get_scale().x >= 15.5,
 			label + ": text is drawn under 16 pixels: " + text.text)
 	var window := Rect2(Vector2.ZERO, dialog().size)
-	var actions: Array[Control] = []
-	for action_name in ["GearPreferenceLabel", "GearPreference", "ChangePortrait", "MakeLeader", "Close"]:
-		var action: Control = dialog().get_node(action_name)
-		require(action.visible and window.encloses(action.get_rect()) and action.position.y >= page().get_rect().end.y,
-			label + ": " + action_name + " stays in the window under the sheet: " + str(action.get_rect()))
-		require(action.size.x >= action.get_combined_minimum_size().x and action.size.y >= action.get_combined_minimum_size().y,
-			label + ": " + action_name + " has room for its text")
-		for other in actions:
-			require(not other.get_rect().intersects(action.get_rect()), label + ": " + action_name + " overlaps " + other.name)
-		actions.append(action)
+	var action: Control = dialog().get_node("Close")
+	require(action.visible and window.encloses(action.get_rect()) and action.position.y >= page().get_rect().end.y,
+		label + ": Close stays in the window under the sheet: " + str(action.get_rect()))
+	require(action.size.x >= action.get_combined_minimum_size().x and action.size.y >= action.get_combined_minimum_size().y,
+		label + ": Close has room for its text")
+	# Nothing else is under the sheet: the portrait, the party list and the
+	# Options have the other actions.
+	for child in dialog().get_children():
+		if child is Control and child.visible and child != action and child.name != "Background":
+			require(child.get_rect().end.y <= page().get_rect().end.y + 1, label + ": only Close is under the sheet, not " + child.name)
 
 func check_wide(label: String) -> void:
 	require(beside(section("Abilities"), section("SavingThrows")), label + ": the saving throws sit beside the ability scores")
@@ -152,6 +244,83 @@ func check_keys() -> void:
 	require(last.get_global_rect().end.y <= page().get_node("%Scroll").get_global_rect().end.y + 1, "End shows the sheet's last row")
 	await tap(KEY_HOME)
 
+# A click, Enter or Space on an item readies it or puts it away with the
+# party's own equip and unequip; the whole sheet follows, the keyboard stays
+# on the item and neither scroll moves. An item the party refuses is
+# disabled and says why.
+func check_inventory() -> void:
+	var before: String = page().sheet_text()
+	var refused := item("Long sword")
+	var reasons := refused.get_parent().find_children("*", "Label", true, false).filter(
+		func(text: Label): return text.text == "Already using another item there" and text.is_visible_in_tree())
+	require(refused.disabled and reasons.size() == 1 and item_text("Long sword") == "Long sword Carried Already using another item there",
+		"A second weapon is disabled and says why on its row: " + item_text("Long sword"))
+	for row: BaseButton in page().item_rows():
+		require(row.focus_mode == Control.FOCUS_ALL and row.tooltip_text == "Click an item to ready or unready it",
+			"Each item is a control with the hint as its tooltip")
+	await click(refused)
+	require(page().sheet_text() == before, "A click on a refused item changes nothing")
+	# The mouse puts the armor away: the Armor Class follows everywhere.
+	await click(item("Leather armor"))
+	var without: String = page().sheet_text()
+	require(glance("Armor Class") == "6" and item_text("Leather armor") == "Leather armor Carried"
+		and without.contains("= Armor Class 6") and not without.contains("Leather armor 8"),
+		"A click puts the armor away and the Armor Class becomes 6:\n" + without)
+	require(focused() == item("Leather armor"), "The keyboard stays on the item clicked")
+	await tap(KEY_ENTER)
+	require(page().sheet_text() == before and focused() == item("Leather armor"), "Enter readies the armor again; the sheet is as it was")
+	# Space puts the sword away, which frees the hand for another.
+	item("Short sword").grab_focus(); await settle()
+	await tap(KEY_SPACE)
+	require(item_text("Short sword") == "Short sword Carried" and glance("THAC0") != "15" and not item("Long sword").disabled
+		and item_text("Long sword") == "Long sword Carried",
+		"Space puts the sword away; the THAC0 changes and the long sword may be readied:\n" + page().sheet_text())
+	# Neither scroll moves when an item changes.
+	var sheet_scroll: ScrollContainer = page().get_node("%Scroll")
+	var strip_scroll: ScrollContainer = page().get_node("%StripScroll")
+	sheet_scroll.scroll_vertical = 120
+	item("Long sword").grab_focus(); await settle()
+	var places := [sheet_scroll.scroll_vertical, strip_scroll.scroll_vertical]
+	require(places[0] == 120, "The sheet scrolls under the pinned inventory")
+	await tap(KEY_ENTER)
+	require(glance("THAC0") == "16" and item_text("Long sword") == "Long sword Readied"
+		and page().sheet_text().contains("THAC0 Long sword") and page().sheet_text().contains("Long sword Readied 1 +1 +1 16"),
+		"Enter readies the long sword: THAC0 16 at a glance, in combat and in the weapons:\n" + page().sheet_text())
+	require(focused() == item("Long sword") and [sheet_scroll.scroll_vertical, strip_scroll.scroll_vertical] == places,
+		"The keyboard stays on the item and both scrolls stay: %s, were %s" % [[sheet_scroll.scroll_vertical, strip_scroll.scroll_vertical], places])
+	require(item("Short sword").disabled and item_text("Short sword").ends_with("Already using another item there"),
+		"With the long sword in hand the short sword is refused in turn")
+	# The arrow keys move among the items; they do not scroll the sheet.
+	await tap(KEY_UP)
+	require(focused() != item("Long sword") and focused().has_meta("item") and sheet_scroll.scroll_vertical == places[0],
+		"Up moves the keyboard to another item")
+	# Back as it was.
+	item("Long sword").grab_focus(); await settle()
+	await tap(KEY_SPACE)
+	item("Short sword").grab_focus(); await settle()
+	await tap(KEY_ENTER)
+	sheet_scroll.scroll_vertical = 0
+	await settle()
+	require(page().sheet_text() == before, "The gear is as it was:\n" + page().sheet_text())
+
+# The portrait is the way to another: a control with the keyboard's focus
+# style, which a click, Enter or Space opens the portraits from.
+func check_portrait() -> void:
+	var picture := portrait()
+	var portraits: Window = dialog().get_node("PortraitDialog")
+	require(picture != null and picture.focus_mode == Control.FOCUS_ALL and picture.tooltip_text == "Change portrait",
+		"The portrait is a control named by its tooltip")
+	await click(picture)
+	require(portraits.visible, "A click on the portrait opens the portraits")
+	portraits.hide(); await settle()
+	for key in [KEY_ENTER, KEY_SPACE]:
+		portrait().grab_focus(); await settle()
+		require(focused() == portrait(), "The portrait takes the keyboard")
+		await tap(key)
+		require(portraits.visible, OS.get_keycode_string(key) + " on the portrait opens the portraits")
+		portraits.hide(); await settle()
+	dialog().get_node("Close").grab_focus(); await settle()
+
 func run_checks() -> void:
 	require(not fixture.is_empty(), "--sheet-fixture required")
 	var path := ProjectSettings.globalize_path("user://saves/" + SLOT.to_utf8_buffer().hex_encode() + ".ogs")
@@ -162,17 +331,34 @@ func run_checks() -> void:
 	change_scene_to_file("res://scenes/character_creation.tscn"); await settle()
 	await press("Party")
 	await press("PartyPanel/Load"); await open_slot(SLOT)
+	# The second member leads for a moment, so the town has a leader to make.
+	var roster: ItemList = current_scene.get_node("PartyPanel/Roster")
+	roster.select(1); roster.item_selected.emit(1); await settle()
+	await press("PartyPanel/MakeLeader")
+	roster.select(0); roster.item_selected.emit(0); await settle()
 	await press("PartyPanel/ActionRow2/Explore")
 	await settle(20)
-	var roster: ItemList = current_scene.get_node("PartyPanel/Roster")
+	# Make leader is on the town's party list, for the selected member, who
+	# is the first; the guide's talk keeps the selection where it is.
+	var make := town_leader()
+	require(member(1).tooltip_text.begins_with("★ ") and make.is_visible_in_tree() and not make.disabled,
+		"The party list offers Make leader for the selected member, who is not the leader: %s / %s / %s %s" % [member(0).tooltip_text.left(8), member(1).tooltip_text.left(8), make.is_visible_in_tree(), make.disabled])
+	make.pressed.emit(); await settle()
+	require(make.disabled and member(0).tooltip_text.begins_with("★ ") and not member(1).tooltip_text.begins_with("★ ")
+		and roster.get_item_text(0).begins_with("★ ") and not roster.get_item_text(1).begins_with("★ "),
+		"Make leader moves the star in the town and on the party roster, and is then unavailable")
 	var order := [roster.get_item_text(0), roster.get_item_text(1)]
 	var rows := [member(0).tooltip_text, member(1).tooltip_text]
 
 	await resize(1920, 1080)
 	check_numbers(await open(0))
 	check_wide("1920 x 1080")
-	require(dialog().get_node("MakeLeader").disabled, "The leader's sheet does not offer Make leader")
+	check_page("1920 x 1080", 64, Vector2(136, 48))
+	check_inventory_place("1920 x 1080", true)
+	require(focused() == dialog().get_node("Close"), "The sheet opens with the keyboard on Close")
 	await check_keys()
+	await check_inventory()
+	await check_portrait()
 	# Escape closes the sheet and the member's row has the keyboard again.
 	await tap(KEY_ESCAPE)
 	require(not dialog().visible and root.gui_get_focus_owner() == member(0), "Escape closes the sheet and returns focus to the member's row")
@@ -190,18 +376,8 @@ func run_checks() -> void:
 		require(not second.contains(other), "Nothing of the first member stays on the second's sheet: " + other + "\n" + second)
 	require(section("Group0") == null, "A fighter's sheet has no thief skills or spells section")
 	check_frame("Second member")
-	# The dialog's actions work as before.
-	var make: Button = dialog().get_node("MakeLeader")
-	require(not make.disabled, "A member's sheet offers Make leader")
-	make.pressed.emit(); await settle()
-	require(make.disabled and member(1).tooltip_text.begins_with("★ "), "Make leader moves the star")
-	dialog().get_node("ChangePortrait").pressed.emit(); await settle()
-	var portraits: Window = dialog().get_node("PortraitDialog")
-	require(portraits.visible, "Change portrait opens the portraits")
-	portraits.hide(); await settle()
-	await close()
-	await open(0)
-	dialog().get_node("MakeLeader").pressed.emit(); await settle()
+	require(item_text("Shield") == "Shield Readied" and item_text("Long sword") == "Long sword Readied"
+		and page().item_rows().size() == 2, "The second member's inventory is its own:\n" + second)
 	await close()
 
 	# 1600 x 1000 keeps the pairs; the section being read stays in view when
@@ -213,6 +389,8 @@ func run_checks() -> void:
 	await settle()
 	await resize(1600, 1000)
 	check_wide("1600 x 1000")
+	check_page("1600 x 1000", 36, Vector2(136, 48))
+	check_inventory_place("1600 x 1000", true)
 	reading = section("Abilities").get_parent() as Control
 	var bar := scroll.get_v_scroll_bar()
 	require(absf(reading.global_position.y - scroll.global_position.y) <= 2 or bar.value >= bar.max_value - bar.page - 1,
@@ -231,6 +409,8 @@ func run_checks() -> void:
 	require(page().sheet_text().count("Target AC") == 1 and page().sheet_text().contains("Short sword Readied 1 +2 +2 15 1d6 + 2 1d8 + 2"),
 		"At 1120 x 800 and 100% the chart and the weapon table are whole")
 	check_frame("1120 x 800")
+	check_page("1120 x 800", 22, Vector2(136, 48))
+	check_inventory_place("1120 x 800", false)
 	check_numbers(page().sheet_text())
 
 	# At 200% the chart splits where the Armor Class turns negative and each
@@ -244,7 +424,19 @@ func run_checks() -> void:
 		if text.text == "Attacks / round": blocks += 1
 	require(blocks == 3, "At 200%% each weapon is a block of labelled values: %d" % blocks)
 	check_frame("1120 x 800 at 200%")
+	check_page("1120 x 800 at 200%", 22, Vector2(268, 88))
+	check_inventory_place("1120 x 800 at 200%", false)
 	await check_keys()
+	# Stacked, an item is readied the same way and the sheet stays put.
+	var armor := item("Leather armor")
+	armor.grab_focus(); await settle()
+	var place: int = page().get_node("%Scroll").scroll_vertical
+	await tap(KEY_ENTER)
+	require(glance("Armor Class") == "6" and focused() == item("Leather armor")
+		and absi(page().get_node("%Scroll").scroll_vertical - place) <= 2,
+		"At 200%% Enter puts the armor away, the keyboard and the place kept: %d, was %d (Armor Class %s)" % [page().get_node("%Scroll").scroll_vertical, place, glance("Armor Class")])
+	await tap(KEY_ENTER)
+	require(glance("Armor Class") == "4", "Enter readies the armor again")
 	await close()
 	await resize(1920, 1080)
 

@@ -443,6 +443,7 @@ void RolfTourView::_bind_methods()
     // The solar map's Change: the host opens the Options.
     ADD_SIGNAL(MethodInfo("options_requested"));
     ADD_SIGNAL(MethodInfo("party_member_selected", PropertyInfo(Variant::INT, "slot")));
+    ADD_SIGNAL(MethodInfo("leader_changed"));
     ADD_SIGNAL(MethodInfo("level_up_requested", PropertyInfo(Variant::INT, "id")));
     // Reincarnate from camp: the new body's pages belong to the creation view.
     ADD_SIGNAL(MethodInfo("reincarnation_requested", PropertyInfo(Variant::INT, "caster"),
@@ -532,6 +533,8 @@ void RolfTourView::prepare_view()
                        presentation::guarded(this, &RolfTourView::level_up_requested).bind(slot));
         presentation::attach_child(*member, std::move(arrow));
     }
+    required_node<Button>(*this, "%MakeLeader")
+        .connect("pressed", presentation::guarded(this, &RolfTourView::make_selected_leader));
     required_node<ItemList>(*this, "%Choices")
         .connect("gui_input", presentation::guarded(this, &RolfTourView::choices_input));
     auto &filter = required_node<OptionButton>(*this, "%ShopFilter");
@@ -1992,6 +1995,17 @@ void RolfTourView::party_selected(std::int64_t index)
         refresh_cast();
     }
     refresh();
+}
+
+void RolfTourView::make_selected_leader()
+{
+    if (!campaign_ || !campaign_->selected())
+    {
+        return;
+    }
+    campaign_->make_leader(campaign_->selected());
+    refresh();
+    emit_signal("leader_changed");
 }
 
 void RolfTourView::open_member_sheet(std::int64_t index)
@@ -3490,6 +3504,11 @@ StringName low_hit_points_color(int current, int maximum)
 void RolfTourView::show_party_rows()
 {
     const auto selected = campaign_ ? campaign_->state().selected_slot.index : 0U;
+    // The game's party has a leader to choose; the town on its own has not.
+    auto &make_leader = required_node<Button>(*this, "%MakeLeader");
+    make_leader.set_visible(embedded_party_ && campaign_);
+    make_leader.set_disabled(!campaign_ || !campaign_->state().slots[selected] ||
+                             campaign_->state().slots[selected] == campaign_->leader());
     for (unsigned slot = 0; slot < 8; ++slot)
     {
         auto *button = &required_node<Button>(*this, String("%PartyList/Rows/Member") +

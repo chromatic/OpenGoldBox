@@ -4,6 +4,7 @@
 #include "opengold/campaign_party.h"
 #include "opengold/character.h"
 #include "opengold/message.h"
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <vector>
@@ -109,6 +110,27 @@ struct SpellList
     std::vector<SpellLevel> levels;
 };
 
+// A carried item. `item` is its inventory id, which the party's equip and
+// unequip take.
+struct InventoryLine
+{
+    std::uint64_t item{};
+    Message name;
+    unsigned quantity{};
+    bool readied{};
+    // Why the party refuses to ready it, or to put it away when readied, in
+    // the party's own words; empty when it may change.
+    Message refusal;
+};
+
+struct Inventory
+{
+    // A party member's items can be readied and put away from the sheet; a
+    // draft's or a pool character's are only listed.
+    bool changeable{};
+    std::vector<InventoryLine> lines;
+};
+
 // Whose money it is, and each kind held: the coins as the purse stores them,
 // the largest first, then gems and jewelry.
 struct MoneyLine
@@ -137,6 +159,7 @@ struct CharacterSheet
     Defense defense;
     AttackChart attack;
     Weapons weapons;
+    Inventory inventory;
     // A thief's eight chances; empty for a character with none.
     std::vector<Fact> thief_skills;
     std::vector<SpellList> spells;
