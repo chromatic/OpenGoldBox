@@ -2863,12 +2863,26 @@ std::pair<int, int> enlarged_strength(int caster_level, GoldBoxGame game) noexce
     return {std::min(level + 12, 22), 0};
 }
 
+namespace
+{
+// The owner's rule for the Strength spell, in every title: any fighter type
+// (fighter, paladin, ranger or Krynn knight, alone or in a multi-class) rolls
+// the d8 and goes on into exceptional Strength. The originals differ by title
+// (some roll the d8 for a fighter alone, Krynn's own knight is left out in the
+// engine before this), see #884.
+[[nodiscard]] bool strength_spell_warrior(const ClassLevels &levels, GoldBoxGame game) noexcept
+{
+    const bool krynn = game == GoldBoxGame::champions_of_krynn ||
+                       game == GoldBoxGame::death_knights_of_krynn ||
+                       game == GoldBoxGame::dark_queen_of_krynn;
+    return level_in(levels, C::fighter) > 0 || level_in(levels, C::paladin) > 0 ||
+           level_in(levels, C::ranger) > 0 || (krynn && level_in(levels, C::monk) > 0);
+}
+} // namespace
+
 int strength_spell_die(const ClassLevels &levels, GoldBoxGame game) noexcept
 {
-    const bool warrior = level_in(levels, C::fighter) > 0 ||
-                         (game != GoldBoxGame::pool_of_radiance &&
-                          (level_in(levels, C::paladin) > 0 || level_in(levels, C::ranger) > 0));
-    if (warrior)
+    if (strength_spell_warrior(levels, game))
     {
         return 8;
     }
@@ -2883,10 +2897,7 @@ std::pair<int, int> strengthened(int strength, int exceptional_strength, const C
     {
         return {raised, 0};
     }
-    const bool warrior = level_in(levels, C::fighter) > 0 ||
-                         (game != GoldBoxGame::pool_of_radiance &&
-                          (level_in(levels, C::paladin) > 0 || level_in(levels, C::ranger) > 0));
-    if (!warrior)
+    if (!strength_spell_warrior(levels, game))
     {
         return {18, 0};
     }

@@ -633,10 +633,11 @@ struct CasterSlots
 // 18/01, 18/51, 18/76, 18/91 and 18/00 at levels 1 to 6; Curse and the games
 // after it go on to 19, 20, 21 and 22 at levels 7 to 10.
 [[nodiscard]] std::pair<int, int> enlarged_strength(int caster_level, GoldBoxGame game) noexcept;
-// The die the Strength spell adds (SpellStrength): a d8 for a fighter (and,
-// from Curse on, a paladin or ranger), a d6 for a cleric or thief, else a d4.
+// The die the Strength spell adds (SpellStrength): a d8 for any fighter type
+// (fighter, paladin, ranger or Krynn knight, also in a multi-class), a d6 for
+// a cleric or thief, else a d4.
 [[nodiscard]] int strength_spell_die(const ClassLevels &levels, GoldBoxGame game) noexcept;
-// The Strength the Strength spell gives for the roll: above 18 a warrior's
+// The Strength the Strength spell gives for the roll: above 18 a fighter type's
 // turns into 10 points of exceptional Strength a point, to 18/00, and anyone
 // else's stops at 18.
 [[nodiscard]] std::pair<int, int> strengthened(int strength, int exceptional_strength,

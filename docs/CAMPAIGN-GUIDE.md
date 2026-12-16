@@ -1950,6 +1950,20 @@ fighter, paladin or ranger levels, or a Krynn knight, multi-class characters
 included. A score a saved or imported character already has is not changed;
 only the limit is. Buck Rogers is unchanged.
 
+<a id="strength-spell-fighter-types"></a>
+**Rule change: the Strength spell gives every fighter type the d8.** The
+Strength spell adds a die of Strength points by the target's class: a d8 for
+a fighter type, a d6 for a cleric or thief and a d4 for a magic-user; past 18,
+a fighter type goes on into exceptional Strength (10 points a point) and anyone
+else stops at 18. In OpenGoldBox every fighter type, a fighter, paladin, ranger
+or Krynn knight, alone or in a multi-class, rolls the d8 and reaches
+exceptional Strength, in every D&D game (the user, 2026-12-16). The originals
+differ by game (`magic.pas` or `spellfx.c`, `SpellStrength`): *Pool of
+Radiance* names only the fighter; *Curse*, *Secret* and *Champions* roll the d8
+for a fighter alone; *Secret* stops a paladin at 18, and *Champions* a
+paladin; *Death Knights* and *Dark Queen* treat the knight as a fighter type,
+which OpenGoldBox did not before this change. Buck Rogers is unchanged.
+
 #### Legacy Modify Character
 
 Every Forgotten Realms game lets the player change a new character's rolled
@@ -3080,7 +3094,7 @@ scales Hit Points takes only the table's to-hit and Armor Class.
 | Scribing marks the first byte equal to the spell's number on any item the character carries, readable or not: when a wand or potion comes first, its byte (charges or power) is changed and the scroll's spell is never scribed (`camp.pas`, `CampScribeMenu`) | Only a spell on a scroll the character can read |
 | Haste marks the creature it has aged with bit 0x10 of its strength, which is the caster's level, so a caster of level 16 to 31 sets it already and its Haste never ages anyone (`effhndlr.pas`, `EffHasted`) | It ages them as any Haste does (the user, 2026-11-14) |
 | Enlarge cast above level 6 in *Pool of Radiance*, or above 11 in *Curse*, gives whatever Strength the last Enlarge left, as no table row sets it (`magic.pas`, `SpellEnlarge`) | The most the table gives |
-| *Pool of Radiance:* Strength cast on a creature of no class it names, and in *Curse* on a paladin or ranger, adds a die never rolled (`magic.pas`, `SpellStrength`) | A d4, and a warrior's d8 |
+| *Pool of Radiance:* Strength cast on a creature of no class it names, and in *Curse*, *Secret* and *Champions* on a paladin, ranger or knight, adds a die never rolled (`magic.pas`, `SpellStrength`) | A d4, and a fighter type's d8 (see [the Strength spell](#strength-spell-fighter-types)) |
 | *Curse:* Entangle's hold lasts as long as the spell table's row past its end says, an unset value (`magic.pas`, `SpellEntangle`, its duration taken for spell 136) | Entangle's own 10 rounds |
 | *Secret:* two trapped-chest rooms of mine level 2 test their chest's flag with an AND that writes back into the flag cell (ECL2:49 8869h on 4C72h, 88B1h on 4C73h), clearing the cell's other flags, so the level's loot and staff piece can be taken again | The test writes the scratch cell 7F79h, as the script's other tests do (the user, 2026-12-01) |
 | *Secret:* the Delayed Blast Fireball asks for its delay at the keyboard whoever casts it, the computer's creatures too (`magic.pas`, `SpellDelayedBlastFireball`) | The computer bursts it at once |
