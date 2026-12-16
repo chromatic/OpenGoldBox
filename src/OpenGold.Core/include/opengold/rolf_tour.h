@@ -581,6 +581,9 @@ class RolfTourSession final : private TourHost
     // menu is open, and the next camp event rests without running the entry;
     // the camp event running is that rest, made from the open menu.
     bool camp_opening_{}, camp_menu_open_{}, camp_from_menu_{};
+    // Where the script goes on once the party leaves the camp its PROGRAM 9
+    // offered (the Challenge Ship's captain); rests in that camp keep it.
+    std::optional<std::uint32_t> script_after_camp_;
     bool start_camp(RestKind kind, std::optional<std::chrono::minutes> length);
     // The party is idle where it may camp, out of a fight and any rest.
     [[nodiscard]] bool can_camp() const;
@@ -630,8 +633,11 @@ class RolfTourSession final : private TourHost
     // `entry` starts another script slot than the trigger's, such as a town's entry.
     // `takes` is the time the command that starts the event takes (Look's
     // ten minutes), passed inside the event so a failed event takes it back.
+    // `from_address` goes on with the script at that instruction instead of
+    // starting an entry (script_after_camp_).
     void begin_event(EventTrigger trigger, std::optional<std::size_t> entry = std::nullopt,
-                     std::chrono::minutes takes = {});
+                     std::chrono::minutes takes = {},
+                     std::optional<std::uint32_t> from_address = std::nullopt);
     void finish_event();
     bool handle_town_host(const EclRequest &request) override;
     // Matrix's ending is done (BuckRogersHost::matrix_ending_completed).

@@ -21,6 +21,8 @@
 #include "test_support.h"
 #include "tour_access.h"
 
+#include <algorithm>
+#include <chrono>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -945,6 +947,140 @@ void script_awards_count_in_hundreds()
           "Vala's award of 500, a word, gives each member 50,000");
 }
 
+// Plays on through the script's words, each with its only answer, until the
+// party may act again or a question waits for its answer.
+void play_to_the_next_question(opengold::por::RolfTourSession &session)
+{
+    for (int step = 0; step < 100; ++step)
+    {
+        const auto &snapshot = session.snapshot();
+        if (snapshot.phase == TourPhase::running)
+        {
+            session.advance(1.0);
+            continue;
+        }
+        if (snapshot.phase != TourPhase::awaiting_continue || snapshot.choices.size() > 1)
+        {
+            return;
+        }
+        check(session.choose(snapshot.continue_ticket, 0), "The words go on");
+    }
+    check(false, "The script comes to a question or an end");
+}
+
+void answer(opengold::por::RolfTourSession &session, const std::string &label)
+{
+    const auto &snapshot = session.snapshot();
+    const auto found = std::ranges::find(snapshot.choices, label);
+    check(snapshot.phase == TourPhase::awaiting_continue && found != snapshot.choices.end(),
+          "The script offers " + label + ": " + snapshot.dialogue);
+    check(session.choose(snapshot.continue_ticket,
+                         static_cast<std::size_t>(found - snapshot.choices.begin())),
+          "The party answers " + label);
+}
+
+// At peaceful Phlan's docks the Challenge Ship's captain warns that the
+// voyage is one-way and offers the party a chance to prepare: PROGRAM 9
+// (ECL1:24 0x869E) opens the camp, and the script goes on with his question
+// (0x86A1) once the party leaves it (eclvm.pas, EclProgram and EnterCamp).
+// Only the rest the party chooses takes time. NO leaves the party in Phlan;
+// YES sails for the island, script 39.
+void the_captain_offers_a_camp_before_the_voyage()
+{
+    const auto folder = darkness_folder();
+    if (folder.empty())
+    {
+        std::cout << "Pools of Darkness's files are not here; the captain offers no camp.\n";
+        return;
+    }
+    using opengold::por::MapDirection;
+    using opengold::por::PartyPose;
+    auto [session, content, party] = darkness_party(folder, {"cleric", "magic_user"});
+    // Peaceful Phlan's entry (ECL1:24 0x8014) sends a party whose cell 2EEh
+    // is zero to the Phlan of the war, script 16.
+    opengold::test::TourAccess::set_variable(session, EclAddress{0x2EE}, 1);
+    opengold::test::TourAccess::enter_script(session, 24, 16, {13, 1, MapDirection::north});
+    play_to_the_next_question(session);
+    // Rolf waits on the dock (13,0); his Challenge Ship takes the party two
+    // squares east, to the captain.
+    check(session.explore(ExplorationCommand::forward), "The party steps onto the dock");
+    play_to_the_next_question(session);
+    answer(session, "CHALLENGE SHIP");
+    play_to_the_next_question(session);
+    check(session.snapshot().phase == TourPhase::completed && session.snapshot().camp_offered &&
+              session.snapshot().pose == PartyPose{15, 0, MapDirection::east},
+          "The captain's invitation opens the camp beside his ship");
+    const auto offered = session.detached_copy();
+    const auto at_offer = party->checkpoint();
+    const auto asks_to_sail = [&]
+    {
+        const auto &snapshot = session.snapshot();
+        return snapshot.phase == TourPhase::awaiting_continue &&
+               snapshot.dialogue.find("WILL YOU SAIL WITH ME") != std::string::npos &&
+               snapshot.choices == std::vector<std::string>{"YES", "NO"};
+    };
+
+    session.decline_camp();
+    play_to_the_next_question(session);
+    check(asks_to_sail() && party->state().time_minutes == at_offer.time_minutes,
+          "Leaving the camp at once takes no time and the captain asks");
+    answer(session, "NO");
+    play_to_the_next_question(session);
+    // Rolf walks the party back to the passenger dock.
+    check(session.can_leave() && session.snapshot().script_id == 24 &&
+              session.snapshot().area_id == 16 &&
+              session.snapshot().pose == PartyPose{13, 0, MapDirection::west},
+          "Declining keeps the party in Phlan");
+
+    session = offered.detached_copy();
+    party->restore(at_offer);
+    session.attach_restored_party(party);
+    const auto cleric = party->state().slots[0];
+    const auto magic_user = party->state().slots[1];
+    constexpr std::chrono::hours chosen_rest{8};
+    check(session.camp(chosen_rest), "The captain's camp rests as long as the party chooses");
+    check(party->state().spell_rest.has_value(), "The rest asks for the casters' spells");
+    std::vector<std::string> cures;
+    for (const auto &choice : party->spell_choice_options(cleric).preparation)
+    {
+        if (choice.id.find("cure_light_wounds") != std::string::npos)
+        {
+            cures.push_back(choice.id);
+        }
+    }
+    check(!cures.empty(), "The cleric can memorize Cure Light Wounds");
+    party->choose_spells(cleric, {{}, cures});
+    party->keep_rest_spells(magic_user);
+    session.advance(0);
+    play_to_the_next_question(session);
+    const auto rested = party->checkpoint();
+    check(session.snapshot().camp_offered &&
+              rested.time_minutes - at_offer.time_minutes ==
+                  static_cast<std::uint64_t>(std::chrono::minutes{chosen_rest}.count()),
+          "The rest takes only the time chosen, and the camp stays open");
+    auto hurt = party->state();
+    hurt.roster[1].vitals.hit_points = 1;
+    party->restore(hurt);
+    const auto actions = party->camp_actions(cleric);
+    const auto cure = std::ranges::find_if(actions,
+                                           [](const opengold::rules::CampAction &action)
+                                           {
+                                               return action.id.find("cure_light_wounds") !=
+                                                      std::string::npos;
+                                           });
+    check(cure != actions.end(), "The rest memorized the cleric's cure");
+    session.cast_outside_combat(cleric, magic_user, cure->id);
+    check(party->member(magic_user).vitals.hit_points > 1, "The cleric's cure works in camp");
+
+    session.decline_camp();
+    play_to_the_next_question(session);
+    check(asks_to_sail() && party->state().time_minutes == rested.time_minutes,
+          "Leaving the camp after the rest asks the same question");
+    answer(session, "YES");
+    play_to_the_next_question(session);
+    check(session.snapshot().script_id == 39, "Accepting sails for the island's script, record 39");
+}
+
 int main()
 {
     try
@@ -960,6 +1096,7 @@ int main()
         magic_is_barred_in_camp_where_a_script_bars_it();
         the_finale_stands_the_fallen_up();
         script_awards_count_in_hundreds();
+        the_captain_offers_a_camp_before_the_voyage();
         std::cout << "Pools of Darkness passed.\n";
     }
     catch (const std::exception &error)
