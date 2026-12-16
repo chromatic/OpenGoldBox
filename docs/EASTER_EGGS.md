@@ -152,6 +152,11 @@ what shipped. It does not by itself establish a way to open it in normal play.
   victory cheat independently of J. [The PC guide describes STING](https://www.easydamus.com/PoR.pdf#page=14).
   See `gdconsts.pas:149`, `chargen.pas:219–222`, the training checks from
   line 919, `combat.pas:242` and `cbtacts.pas:1824` (`VictoryCheat`).
+  OpenGoldBox offers both under the original rules when launched with
+  `--sting`: **J** at a training hall's menu, where the remake's Train
+  lives, and **Alt+X** on a member's turn in combat. A normal launch, and
+  `--game=POOLRAD` alone, have neither, and no save keeps the mode
+  ([First-run setup and configuration](CAMPAIGN-GUIDE.md#docs-configuration)).
 - **Pools of Darkness and Buck Rogers: Matrix Cubed.** Both ship a
   **Jumper** in `ECL1.DAX` record 1. It asks for a destination script and
   can set coordinates. *Matrix Cubed* even lists **ADDBUCK** and

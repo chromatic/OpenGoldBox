@@ -8622,6 +8622,36 @@ void Session::turn_against_party(const std::vector<EntityId> &turning)
     ++revision_;
 }
 
+// Alt+X under STING on a party member's turn (combat.pas, ManualControl;
+// cbtacts.pas, VictoryCheat): each enemy still on the field drops dead, no
+// effect of its death running, and every creature's actions end, so the
+// round ends with the party's win.
+bool Session::sting_victory()
+{
+    const auto *actor = find(actor_);
+    if (game_of(identity_) != GoldBoxGame::pool_of_radiance ||
+        outcome_ != rules::Outcome::ongoing || !actor || actor->side != Side::party)
+    {
+        return false;
+    }
+    log({"The Gods intervene!", {}});
+    for (auto &f : fighters_)
+    {
+        const bool on_the_field = f.condition == Condition::okay ||
+                                  f.condition == Condition::unconscious ||
+                                  f.condition == Condition::dying;
+        if (f.side == Side::opposition && on_the_field)
+        {
+            f.condition = Condition::dead;
+            f.hit_points = 0;
+        }
+        end_actions(f);
+    }
+    ++revision_;
+    next_actor();
+    return true;
+}
+
 namespace
 {
 // The counts a party member's inventory keeps, which its profile's items
