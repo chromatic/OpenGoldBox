@@ -2527,6 +2527,17 @@ void RolfTourSession::await_continue(std::uint64_t request)
     ++snapshot_.revision;
 }
 
+bool RolfTourSession::use_sting(std::uint64_t ticket)
+{
+    if (snapshot_.phase != TourPhase::awaiting_continue || !ticket ||
+        ticket != snapshot_.continue_ticket || !hall_service_.use_sting(*this))
+    {
+        return false;
+    }
+    log_player("presses J under STING");
+    return true;
+}
+
 bool RolfTourSession::choose(std::uint64_t ticket, std::size_t choice)
 {
     if (snapshot_.phase != TourPhase::awaiting_continue || !ticket ||

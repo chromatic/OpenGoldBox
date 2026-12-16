@@ -64,6 +64,9 @@ class CombatDemo
     // own side loses every companion and every creature fighting beside it
     // that still stands, who fight for the opposition from now on.
     void attack_allies(rules::EntityId attacker);
+    // Pool of Radiance's STING victory (rules::CombatSession::sting_victory),
+    // and the fight's end as any win ends it. False when the fight has none.
+    [[nodiscard]] bool sting_victory();
     void continue_script();
     void revisit();
     [[nodiscard]] std::string save_combat() const;

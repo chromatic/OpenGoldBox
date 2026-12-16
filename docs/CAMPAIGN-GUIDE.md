@@ -1100,6 +1100,17 @@ folder too when it is not set ([Games, support and data locations](CAMPAIGN-GUID
 on the command line picks the game without the menu, as the packaged game's own checks
 do.
 
+`--sting` turns on *Pool of Radiance*'s STING commands under the original
+rules, as `START STING` did in DOS
+([Easter eggs](EASTER_EGGS.md#hidden-commands-and-development-leftovers)):
+**J** at a training hall's menu answers "I Understand, master..." and, for
+the rest of that visit, trains each member for nothing, whatever its state,
+experience or class; **Alt+X** on a member's turn in a fight says "The Gods
+intervene!", and every enemy drops dead. Without `--sting`, `--game=POOLRAD`
+included, neither key does anything. Nothing of it goes into a save: a game
+launched again without it, or a save loaded there, plays as usual, though the
+levels STING trained stay.
+
 *Unlimited Adventures*' folder (`[games] UA`) is the construction kit's, the
 one holding `CKIT.EXE` and `DISK1` to `DISK3`. Choosing it then asks each time
 for the design to play, a folder the kit names `NAME.DSN`, offering the last

@@ -2225,6 +2225,15 @@ void RolfTourView::respond_to_input(const Ref<InputEvent> &event)
         get_viewport()->set_input_as_handled();
         return;
     }
+    // Pool of Radiance's STING (chargen.pas, MainMenu): launched with --sting,
+    // J at a training hall's menu trains for nothing.
+    if (key->get_keycode() == Key::KEY_J && settings::flag("--sting") && dax() &&
+        dax()->use_sting(dax()->snapshot().continue_ticket))
+    {
+        refresh();
+        get_viewport()->set_input_as_handled();
+        return;
+    }
     if (session_ && (session_->snapshot().choices.size() > 1 || listing) &&
         key->get_keycode() != Key::KEY_ENTER)
     {

@@ -382,17 +382,35 @@ void HallService::show_original_hall(TownServiceHost &host, std::vector<Message>
     host.show_host_menu(std::move(dialogue), std::move(choices));
 }
 
+bool HallService::use_sting(TownServiceHost &host)
+{
+    if (!hall_visit_ || host.game() != GoldBoxGame::pool_of_radiance ||
+        !host.campaign()->rule_module().trains_at_halls())
+    {
+        return false;
+    }
+    hall_visit_->sting = true;
+    hall_visit_->member = 0;
+    show_hall(host, {{"I Understand, master...", {}}});
+    return true;
+}
+
 bool HallService::choose_at_original_hall(TownServiceHost &host, const HallChoice &picked)
 {
     using opengold::TrainingDenial;
     auto &visit = *hall_visit_;
     const auto &member = host.campaign()->member(picked.member);
     const auto name = member.character.sheet().name;
-    const auto offer = host.campaign()->hall_training(picked.member, visit.class_mask);
+    const auto offer = visit.sting
+                           ? host.campaign()->sting_training(picked.member)
+                           : host.campaign()->hall_training(picked.member, visit.class_mask);
     if (offer.denial != TrainingDenial::none)
     {
         visit.member = 0;
-        show_hall(host, {original_refusal(offer.denial)});
+        // Only STING's training finds no class to raise.
+        show_hall(host, {offer.denial == TrainingDenial::highest_level
+                             ? refusal(offer.denial, name, 0)
+                             : original_refusal(offer.denial)});
         return true;
     }
     if (picked.kind == HallChoice::Kind::train)
@@ -441,7 +459,14 @@ bool HallService::choose_at_original_hall(TownServiceHost &host, const HallChoic
     {
         spells.push_back(picked.grant);
     }
-    host.campaign()->train_at_hall_level(picked.member, visit.class_mask, std::move(spells));
+    if (visit.sting)
+    {
+        host.campaign()->train_by_sting(picked.member, std::move(spells));
+    }
+    else
+    {
+        host.campaign()->train_at_hall_level(picked.member, visit.class_mask, std::move(spells));
+    }
     visit.member = 0;
     show_hall(host, {{"Congratulations... {name} has trained.", {{"name", name}}}});
     return true;

@@ -2823,6 +2823,17 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
     if (key.is_valid() && key->is_pressed() && !key->is_echo() && !key->is_ctrl_pressed() &&
         demo_->has_combat())
     {
+        // Pool of Radiance's STING (combat.pas, ManualControl): launched with
+        // --sting, Alt+X on a member's turn under the player wins the fight.
+        if (key->get_keycode() == Key::KEY_X && key->is_alt_pressed() &&
+            settings::flag("--sting") && !quick_turn(demo_.snapshot()) &&
+            demo_.change().sting_victory())
+        {
+            mode_ = "move";
+            refresh();
+            get_viewport()->set_input_as_handled();
+            return;
+        }
         if (quick_key(key->get_keycode()))
         {
             get_viewport()->set_input_as_handled();
