@@ -152,5 +152,23 @@ champions_wilderness(std::span<const std::uint8_t> image);
 gateway_wilderness_battlefield(std::span<const OverlandWorld::CombatTile> tiles,
                                unsigned terrain_class,
                                const std::function<int(int count, int sides)> &roll);
+
+// Treasures of the Savage Frontier's fights out of doors: its 69 terrains
+// (each one's movement cost, clearance, blocking and art frame, numbered from
+// 1; 0 is none; terrains 32 to 69 are WILDCOM's frames 0 to 37) and the class
+// bits of each kind of ground, read from its unpacked GAME.EXE (its GDConsts
+// terrain and terrainClassTbl).
+[[nodiscard]] std::optional<GatewayWilderness>
+treasures_wilderness(std::span<const std::uint8_t> image);
+
+// Treasures' field out of doors (its BuildWildernessArena): open ground
+// (terrain 69), a river with fords when the script asked for one (`river`, its
+// arenaRiver), then trees and scattered features as `terrain_class` decides
+// (the class of terrain 15, which the original always takes); `tiles` is
+// treasures_wilderness's terrains.
+[[nodiscard]] DungeonBattlefield
+treasures_wilderness_battlefield(std::span<const OverlandWorld::CombatTile> tiles,
+                                 unsigned terrain_class, bool river,
+                                 const std::function<int(int count, int sides)> &roll);
 } // namespace opengold::por
 #endif
