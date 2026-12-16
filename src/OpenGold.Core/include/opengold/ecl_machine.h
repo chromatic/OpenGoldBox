@@ -180,7 +180,8 @@ class EclMachine
     // Load another script while idle, keeping the variables, as the original's
     // NEW ECL does; the host then installs the map and party and starts slot 4.
     void switch_program(std::shared_ptr<const EclProgram> next);
-    // Explicit isolated research entry. Bypasses campaign entry scheduling; the
+    // Explicit isolated research entry, and the instruction after a PROGRAM 9
+    // whose camp the script goes on from. Bypasses campaign entry scheduling; the
     // caller must identify an instruction boundary from its compatibility profile.
     bool start_at_for_inspection(std::uint32_t address);
     [[nodiscard]] EclRunResult run(std::size_t budget = 1000);
