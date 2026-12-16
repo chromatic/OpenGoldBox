@@ -76,7 +76,11 @@ travel, automatic combat, original tactical geometry and persistent rewards.
    Equip a bow in town to switch to ranged; equipment is locked during combat.
    The same candidate cannot be added twice; use Rejoin for a reserved member.
 2. Select **Create character** to make additional PCs. Six PC positions and two
-   separate NPC positions are available. Adding retains the finished character
+   separate NPC positions are available. A Buck Rogers team shares its eight
+   positions, as its DOS game does: a script's NPC joins while fewer than eight
+   are in the team, in a free PC position once both NPC positions are taken, and
+   a PC joins while fewer than six PCs are in it. A script that adds an NPC to a
+   team of eight adds no one and goes on (#898). Adding retains the finished character
    by value; subsequently editing the creator's draft does not edit that member.
 3. Select a roster member by name to see the same character sheet as the creator,
    including gender between race and class, portrait, scores, saving throws,
@@ -3454,11 +3458,12 @@ not banked again until it is won anew.
 The next game's party screen (*Add from …*, `earlier_game_dialog.cpp`) lists
 "Winning party (banked at the win)" first, above the earlier game's own
 saves. A winning party offers its winners (`opengold::winners`): its player
-characters in the six PC positions and its permanent NPCs, the living NPCs in
-its two NPC positions, marked "(NPC)"; another save offers its player
+characters and its permanent NPCs, the living NPCs in the party, marked
+"(NPC)"; another save offers its player
 characters, as before. Each comes across as that game takes one in
 (`opengold::bring_into_sequel`, [Games, support and data locations](CAMPAIGN-GUIDE.md#docs-games)); an NPC joins in one of
-the two NPC positions ([Deviations from the original game](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DEVIATIONS.md#party-and-parley),
+the two NPC positions, in *Matrix Cubed* in a free PC position once both are
+taken ([Deviations from the original game](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DEVIATIONS.md#party-and-parley),
 Winning NPCs).
 
 `opengold_winner_bank_tests` checks the capture and every link of the

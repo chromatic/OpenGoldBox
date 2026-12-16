@@ -1729,7 +1729,7 @@ SavedCampaign decode_campaign(std::string_view bytes, const rules::CharacterRule
     in.champions_purses = checked.version >= 61 && result.game == GoldBoxGame::champions_of_krynn &&
                           module.plays_original_records();
     in.field(result.party);
-    CampaignParty::validate(result.party);
+    CampaignParty::validate(result.party, npc_positions_of(result.game));
     migrate_party(checked.version, result.game, identity, result.party);
     if (in.champions_purses)
     {
@@ -1770,8 +1770,8 @@ SavedCampaign decode_campaign(std::string_view bytes, const rules::CharacterRule
         in.field(result.design->state);
     }
     in.rest(result.party);
-    CampaignParty::validate(result.party);
-    CampaignParty::validate_rest_choices(result.party, module);
+    CampaignParty::validate(result.party, npc_positions_of(result.game));
+    CampaignParty::validate_rest_choices(result.party, module, npc_positions_of(result.game));
     in.stream >> std::ws;
     require(in.stream.eof(), "Trailing campaign save data");
     return result;

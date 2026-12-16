@@ -12,8 +12,10 @@
 #include "opengold/magic_item_catalog.h"
 #include "opengold/original_combat.h"
 #include <algorithm>
+#include <array>
 #include <limits>
 #include <set>
+#include <span>
 #include <stdexcept>
 #include <tuple>
 #include <type_traits>
@@ -677,12 +679,18 @@ bool identify_item(PartyMember &member, std::uint64_t item)
     return true;
 }
 
+NpcPositions npc_positions_of(GoldBoxGame game) noexcept
+{
+    return is_buck_rogers(game) ? NpcPositions::shared : NpcPositions::npcs_only;
+}
+
 CampaignParty::CampaignParty(std::unique_ptr<rules::RulesModule> rules) : rules_(std::move(rules))
 {
     if (!rules_)
     {
         throw std::runtime_error("Party requires a rules module");
     }
+    npc_positions_ = npc_positions_of(original::game_of(rules_->identity()));
 }
 
 CampaignParty::CampaignParty(std::unique_ptr<rules::RulesModule> rules,
@@ -899,31 +907,77 @@ MemberId CampaignParty::spokesman() const
     return 0;
 }
 
+unsigned CampaignParty::player_characters_in(const PartyState &state)
+{
+    return static_cast<unsigned>(
+        std::ranges::count_if(state.slots,
+                              [&](MemberId id)
+                              {
+                                  return id && member_in(state, id).npc_source.empty();
+                              }));
+}
+
+std::optional<unsigned> CampaignParty::free_position(bool npc) const
+{
+    // An NPC takes an NPC position first. In a shared party it then takes the
+    // last free PC position, nearest the NPCs, as the DOS game adds it last.
+    static constexpr std::array<unsigned, 8> pc_order{0, 1, 2, 3, 4, 5, 6, 7};
+    static constexpr std::array<unsigned, 8> npc_order{6, 7, 5, 4, 3, 2, 1, 0};
+    std::span<const unsigned> order = npc ? npc_order : pc_order;
+    switch (npc_positions_)
+    {
+    case NpcPositions::npcs_only:
+        order = order.first(npc ? 2 : 6);
+        break;
+    case NpcPositions::open_to_player_characters:
+        order = order.first(npc ? 2 : 8);
+        break;
+    case NpcPositions::shared:
+        if (!npc && player_characters_in(state_) >= 6)
+        {
+            return std::nullopt;
+        }
+        break;
+    }
+    const auto free = std::ranges::find_if(order,
+                                           [&](unsigned slot)
+                                           {
+                                               return !state_.slots[slot];
+                                           });
+    return free == order.end() ? std::nullopt : std::optional<unsigned>{*free};
+}
+
+const char *CampaignParty::no_position_reason(bool npc) const
+{
+    if (npc_positions_ == NpcPositions::shared)
+    {
+        return npc || player_characters_in(state_) < 6 ? "All eight positions are occupied"
+                                                       : "Six player characters are in the party";
+    }
+    return npc ? "Both NPC positions are occupied"
+           : npc_positions_ == NpcPositions::open_to_player_characters
+               ? "All eight positions are occupied"
+               : "All six PC positions are occupied";
+}
+
 void CampaignParty::join(MemberId id, bool npc)
 {
     if (std::find(state_.slots.begin(), state_.slots.end(), id) != state_.slots.end())
     {
         throw std::runtime_error("Already in party");
     }
-    const bool open = npc_positions_ == NpcPositions::open_to_player_characters;
-    const auto start = npc ? 6 : 0, end = npc || open ? 8 : 6;
-    for (int i = start; i < end; ++i)
+    const auto position = free_position(npc);
+    if (!position)
     {
-        if (!state_.slots[i])
-        {
-            match_campaign_calendar(member_in(state_, id), *rules_, state_.time_minutes);
-            state_.slots[i] = id;
-            reconcile_wealth(state_);
-            if (!selected())
-            {
-                state_.selected_slot = PartySlot{static_cast<unsigned>(i)};
-            }
-            return;
-        }
+        throw std::runtime_error(no_position_reason(npc));
     }
-    throw std::runtime_error(npc    ? "Both NPC positions are occupied"
-                             : open ? "All eight positions are occupied"
-                                    : "All six PC positions are occupied");
+    match_campaign_calendar(member_in(state_, id), *rules_, state_.time_minutes);
+    state_.slots[*position] = id;
+    reconcile_wealth(state_);
+    if (!selected())
+    {
+        state_.selected_slot = PartySlot{*position};
+    }
 }
 
 void CampaignParty::require_party_admission(const rules::CharacterSheet &candidate) const
@@ -953,14 +1007,9 @@ MemberId CampaignParty::insert_pc(Character character, std::optional<rules::Vita
     {
         throw std::runtime_error("Roster is full");
     }
-    const auto pc_positions = npc_positions_ == NpcPositions::open_to_player_characters ? 8 : 6;
-    if (std::none_of(state_.slots.begin(), state_.slots.begin() + pc_positions,
-                     [](auto id)
-                     {
-                         return !id;
-                     }))
+    if (!free_position(false))
     {
-        throw std::runtime_error("All six PC positions are occupied");
+        throw std::runtime_error(no_position_reason(false));
     }
     const auto id = state_.next_id;
     auto hp = character.sheet().hit_points;
@@ -1156,9 +1205,9 @@ MemberId CampaignParty::recruit(std::string source, Character converted, unsigne
     {
         throw std::runtime_error("Roster is full");
     }
-    if (state_.slots[6] && state_.slots[7])
+    if (!has_room_for_npc())
     {
-        throw std::runtime_error("Both NPC positions are occupied");
+        throw std::runtime_error(no_position_reason(true));
     }
     (void)rules_->character_profile(converted.sheet(),
                                     {}); // Reject unknown conversion before recruitment.
@@ -1174,6 +1223,11 @@ MemberId CampaignParty::recruit(std::string source, Character converted, unsigne
     ++state_.next_id;
     join(id, true);
     return id;
+}
+
+bool CampaignParty::has_room_for_npc() const
+{
+    return free_position(true).has_value();
 }
 
 MemberId CampaignParty::create_simulacrum(MemberId caster, MemberId original,
@@ -5291,12 +5345,19 @@ void CampaignParty::validate(const PartyState &state, NpcPositions npc_positions
                 throw std::runtime_error("Invalid active party checkpoint");
             }
             const bool npc = !member_in(state, id).npc_source.empty();
-            if (npc ? slot < 6
-                    : slot >= 6 && npc_positions != NpcPositions::open_to_player_characters)
+            const bool misplaced =
+                npc_positions != NpcPositions::shared &&
+                (npc ? slot < 6
+                     : slot >= 6 && npc_positions != NpcPositions::open_to_player_characters);
+            if (misplaced)
             {
                 throw std::runtime_error("Invalid PC/NPC checkpoint position");
             }
         }
+    }
+    if (npc_positions == NpcPositions::shared && player_characters_in(state) > 6)
+    {
+        throw std::runtime_error("Invalid PC/NPC checkpoint position");
     }
     if (!active.empty() && !state.slots[state.selected_slot.index])
     {

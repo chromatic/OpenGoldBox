@@ -248,12 +248,20 @@ struct PartyState
 };
 
 // Who may stand in the party's two NPC positions: NPCs only, as in the game,
-// or player characters too, for a developer tool's party of eight.
+// or player characters too, for a developer tool's party of eight. A Buck
+// Rogers party shares all eight positions, as its DOS game's one list of
+// members does: an NPC joins while fewer than eight are in it (SaveLoad's
+// AddCreatureToParty), a player character while fewer than six of them are
+// (CharGen's AddCharacterMenu).
 enum class NpcPositions
 {
     npcs_only,
-    open_to_player_characters
+    open_to_player_characters,
+    shared
 };
+
+// The layout a game's party keeps: shared in the Buck Rogers games.
+[[nodiscard]] NpcPositions npc_positions_of(GoldBoxGame game) noexcept;
 
 // One shared campaign value store. Sessions share this owner, never separate PCs.
 // While combat owns mutable vitals, roster/equipment/script mutations are barred.
@@ -386,6 +394,8 @@ class CampaignParty
     // rejoins as it is.
     MemberId recruit(std::string source, Character converted, unsigned morale = 100,
                      std::optional<RecordedStanding> standing = std::nullopt);
+    // Whether an NPC could join: a position it may take is free.
+    [[nodiscard]] bool has_room_for_npc() const;
     // Simulacrum from camp (LEVELS-3): `action`, one of the caster's camp
     // actions for the spell, makes a copy of `original` named `name` that
     // joins the party in an NPC position. The caster's earlier simulacrum is
@@ -1004,6 +1014,11 @@ class CampaignParty
     [[nodiscard]] rules::SpellChoices rest_to_memorize(MemberId id,
                                                        const rules::SpellChoices &choices);
     PartyMember &edit(MemberId id);
+    // The position a joining member takes under the party's layout, if one is free.
+    [[nodiscard]] std::optional<unsigned> free_position(bool npc) const;
+    // Why free_position finds none.
+    [[nodiscard]] const char *no_position_reason(bool npc) const;
+    [[nodiscard]] static unsigned player_characters_in(const PartyState &state);
     void join(MemberId id, bool npc);
     void take_revival_changes(PartyMember &raised, rules::Revival by) const;
     bool read_original_scroll(MemberId user, std::uint64_t item, MemberId target,
