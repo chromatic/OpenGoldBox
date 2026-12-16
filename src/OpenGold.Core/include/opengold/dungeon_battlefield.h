@@ -29,14 +29,21 @@ struct DungeonBattlefield
 enum class RoughFloorEvent : std::uint8_t
 {
     none,        // No rough floor: Pool of Radiance and the other titles.
-    bit_40h,     // Curse of the Azure Bonds and Champions of Krynn: bit 40h set.
+    bit_40h,     // Curse, Secret, Champions and Death Knights: bit 40h set.
     exactly_80h, // Gateway to the Savage Frontier: the byte is 80h.
+};
+
+// One of the original's terrains as its terrain table has it: the tile that
+// draws it, what a step onto it costs, and how high it lifts the eye.
+struct RoughTerrain
+{
+    std::uint8_t tile{}, move_cost{1}, clearance{1};
 };
 
 // How a dungeon fight roughens its floor. On each enclosed square whose event
 // passes the test, each of six middle spots still plain floor becomes the
-// original's terrain 26 (tile 34) on 1 to 5 of a d10, and each plain floor
-// square beside it terrain 27 (tile 35) on 1 to 9.
+// original's terrain 26 on 1 to 5 of a d10, and each plain floor square
+// beside it terrain 27 on 1 to 9.
 struct RoughFloor
 {
     RoughFloorEvent event{RoughFloorEvent::none};
@@ -44,6 +51,10 @@ struct RoughFloor
     // edge (GetMapEvent), unless the running script is one the title exempts.
     bool off_map_events_wrap{};
     std::function<int(int count, int sides)> roll;
+    // Terrain 26 and 27 in the title's table: Curse's, Gateway's and
+    // Champions', the defaults; Death Knights' tiles 38 and 39; Secret's
+    // tiles 25 and 26, both costing a plain step.
+    RoughTerrain rough{34, 2, 2}, rough_edge{35, 1, 1};
 };
 
 // A title's rough floor for a fight while `script` runs: none underwater in
