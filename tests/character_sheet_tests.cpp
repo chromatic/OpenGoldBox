@@ -1123,7 +1123,10 @@ void write_view_fixture(const std::filesystem::path &folder)
     const auto sword = test::give(*party, second, test::sheet_item(types, test::pool_long_sword));
     party->equip(second, shield, rules::EquipmentOperation::equip);
     party->equip(second, sword, rules::EquipmentOperation::equip);
-    // A cursed short sword carried, which a click swaps in for good (#884).
+    // A two-handed sword carried, which a click readies for the sword and the
+    // shield, and a cursed short sword, which a click swaps in for good (#884).
+    constexpr std::uint8_t pool_two_handed_sword = 38;
+    (void)test::give(*party, second, test::sheet_item(types, pool_two_handed_sword));
     (void)test::give(*party, second, cursed_item(types, test::pool_short_sword));
     party->add_coins(Coin::gold, 42);
     std::filesystem::create_directories(folder);

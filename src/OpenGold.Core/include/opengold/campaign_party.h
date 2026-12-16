@@ -150,11 +150,11 @@ enum class GearPreference : std::uint8_t
     damage   // the higher damage first, then the higher Armor Class
 };
 
-// What readying an item does when a readied item holds the place it takes:
-// the change is refused, as the original refuses it, or that item is put
-// away for it, as a click on the character sheet swaps them (#884). A
-// readied item that may not be put away, such as a cursed one, stays, and
-// the change is refused.
+// What readying an item does when readied items stand in its way, holding
+// its place or the hands it needs: the change is refused, as the original
+// refuses it, or they are put away for it, as a click on the character sheet
+// swaps them (#884). Where one of them may not be put away, such as a cursed
+// one, all stay and the change is refused.
 enum class TakenPlace : std::uint8_t
 {
     refuse,
@@ -908,9 +908,9 @@ class CampaignParty
                       TakenPlace taken_place) const;
     void change_equipment(MemberId id, std::uint64_t item, rules::EquipmentOperation operation,
                           TakenPlace taken_place = TakenPlace::refuse);
-    // The readied item a swap puts away for `item`: the one holding the place
-    // it takes, when the rules name one and it may be put away.
-    [[nodiscard]] std::optional<std::uint64_t> swapped_out(MemberId id, std::uint64_t item) const;
+    // The readied items a swap puts away for `item`: those the rules name in
+    // its way, when every one may be put away; none otherwise.
+    [[nodiscard]] std::vector<std::uint64_t> swapped_out(MemberId id, std::uint64_t item) const;
     // One way auto-equip could put an item on: equipment changes in order.
     using EquipmentPlan = std::vector<std::pair<std::uint64_t, rules::EquipmentOperation>>;
     [[nodiscard]] std::vector<EquipmentPlan>

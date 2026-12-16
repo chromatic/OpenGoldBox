@@ -131,6 +131,9 @@ void CharacterCreationView::setup_party()
     required_node<Control>(*this, "PartyPanel/CharacterSheet")
         .connect("item_activated",
                  presentation::guarded(this, &CharacterCreationView::toggle_sheet_item));
+    required_node<Control>(*this, "PartyPanel/CharacterSheet")
+        .connect("strategy_chosen",
+                 presentation::guarded(this, &CharacterCreationView::choose_sheet_strategy));
     required_node<TownSheetDialog>(*this, "TownSheet")
         .connect_host(
             [this]() -> CampaignParty &
@@ -828,6 +831,11 @@ void CharacterCreationView::show_party_sheet(bool character_sheet, const String 
         presentation::character_sheet::member_sheet(*campaign_, m),
         portraits_->texture(m.character.appearance(), m.character.creation_data()),
         required_node<TextureRect>(*this, "PartyPanel/ReadySprite").get_texture());
+    // Settings switch auto-equip on; each member keeps its own strategy.
+    if (settings::auto_equip())
+    {
+        presentation::offer_auto_equip(data, m.gear_preference);
+    }
     presentation::show_item_notice(data, std::exchange(party_sheet_notice_, {}));
     // The same member again keeps the sheet's place and the keyboard's.
     sheet.call(party_sheet_member_ == m.id ? "refresh" : "present", data);
@@ -845,6 +853,17 @@ void CharacterCreationView::toggle_sheet_item(std::int64_t item)
                                                        static_cast<std::uint64_t>(item));
     error_ = "";
     refresh_party();
+}
+
+void CharacterCreationView::choose_sheet_strategy(std::int64_t index)
+{
+    const auto &roster = campaign_->state().roster;
+    if (campaign_defeated_ || roster_index_ >= roster.size())
+    {
+        return;
+    }
+    campaign_->set_gear_preference(roster[roster_index_].id,
+                                   static_cast<opengold::GearPreference>(index));
 }
 
 void CharacterCreationView::make_roster_leader()

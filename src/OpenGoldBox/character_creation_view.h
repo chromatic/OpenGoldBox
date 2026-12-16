@@ -390,6 +390,9 @@ class CharacterCreationView : public godot::Control
     // A click on an item of the party screen's character sheet readies it or
     // puts it away.
     void toggle_sheet_item(std::int64_t item);
+    // The strategy, by its index in opengold::GearPreference, that auto-equip
+    // follows for the member the party screen's character sheet shows.
+    void choose_sheet_strategy(std::int64_t index);
     // The member the party screen's character sheet shows, which a change to
     // that member leaves where the player was reading; 0 with none shown.
     opengold::MemberId party_sheet_member_{};

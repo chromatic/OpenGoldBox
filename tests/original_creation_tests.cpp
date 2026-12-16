@@ -1134,18 +1134,18 @@ void characters_ready_original_gear()
     party.equip(fighter, held, rules::EquipmentOperation::equip, TakenPlace::swap);
     check(readied(fighter) == std::vector{sword, armor, held},
           "A shield in a free hand is readied beside the sword");
-    // With the sword swapped out, the shield would still leave no hand for
-    // the two-handed sword: the swap is refused and nothing changes.
-    check(refusal(fighter, big) == "Your hands are full!",
-          "A two-handed sword cannot take the sword's place beside a shield: " +
-              refusal(fighter, big));
-    check(throws(
-              [&]
-              {
-                  party.equip(fighter, big, rules::EquipmentOperation::equip, TakenPlace::swap);
-              }) &&
-              readied(fighter) == std::vector{sword, armor, held},
-          "The refused swap leaves the gear as it was");
+    // A two-handed sword needs both hands: the sword and the shield go.
+    check(refusal(fighter, big).empty(), "The two-handed sword may take both hands: " +
+                                             refusal(fighter, big));
+    party.equip(fighter, big, rules::EquipmentOperation::equip, TakenPlace::swap);
+    check(readied(fighter) == std::vector{armor, big},
+          "The two-handed sword is readied; the sword and the shield go to the pack");
+    // A shield takes a hand from the two-handed sword, which goes.
+    check(refusal(fighter, held).empty(), "The shield may take the two-handed sword's hand: " +
+                                              refusal(fighter, held));
+    party.equip(fighter, held, rules::EquipmentOperation::equip, TakenPlace::swap);
+    check(readied(fighter) == std::vector{armor, held},
+          "The shield is readied; the two-handed sword goes to the pack");
 
     const auto mage = member_with(party, creation, "magic_user", "Mira");
     const auto blade = carried(party, mage, original_item(types, long_sword, 60));
@@ -1215,6 +1215,53 @@ void characters_ready_original_gear()
           "A cursed sword readied is not swapped for another: " + refusal(warrior, plain));
     party.temple_service(warrior, rules::TempleService::remove_curse, 0);
     check(party.member(warrior).equipped.empty(), "Remove Curse lets its wearer put it down");
+
+    // Nothing cursed is put away for a two-handed weapon or a shield: where
+    // one of the items in the way is cursed, all stay and the click is
+    // refused as the original refuses it.
+    const auto cursed = [&](std::uint8_t type, std::uint16_t weight)
+    {
+        auto item = original_item(types, type, weight);
+        std::array<std::uint8_t, 63> bytes{};
+        bytes[46] = type;
+        bytes[54] = 1;
+        item.stored = por::decode_items(bytes)->front();
+        return item;
+    };
+    const auto refused_swap = [&](MemberId id, std::uint64_t item, std::string_view reason)
+    {
+        const auto before = party.member(id).equipped;
+        return refusal(id, item) == reason &&
+               throws(
+                   [&]
+                   {
+                       party.equip(id, item, rules::EquipmentOperation::equip, TakenPlace::swap);
+                   }) &&
+               party.member(id).equipped == before;
+    };
+    // A cursed sword in hand stays beside a plain shield.
+    const auto kept_sword = carried(party, warrior, cursed(long_sword, 60));
+    const auto warrior_shield = carried(party, warrior, original_item(types, shield, 100));
+    party.equip(warrior, kept_sword, rules::EquipmentOperation::equip);
+    party.equip(warrior, warrior_shield, rules::EquipmentOperation::equip);
+    const auto warrior_big = carried(party, warrior, original_item(types, two_handed_sword, 150));
+    check(refused_swap(warrior, warrior_big, "Already using another item there"),
+          "A cursed sword is not put away for a two-handed one: " + refusal(warrior, warrior_big));
+    // A cursed shield stays beside a plain sword.
+    party.unequip(fighter, held);
+    const auto kept_shield = carried(party, fighter, cursed(shield, 100));
+    party.equip(fighter, kept_shield, rules::EquipmentOperation::equip);
+    party.equip(fighter, sword, rules::EquipmentOperation::equip);
+    check(refused_swap(fighter, big, "Already using another item there"),
+          "A cursed shield is not put away for a two-handed sword: " + refusal(fighter, big));
+    // A cursed two-handed sword stays when a shield is clicked.
+    const auto wielder = member_with(party, creation, "fighter", "Wielder");
+    const auto kept_big = carried(party, wielder, cursed(two_handed_sword, 150));
+    party.equip(wielder, kept_big, rules::EquipmentOperation::equip);
+    const auto wielder_shield = carried(party, wielder, original_item(types, shield, 100));
+    check(refused_swap(wielder, wielder_shield, "Your hands are full!"),
+          "A cursed two-handed sword is not put away for a shield: " +
+              refusal(wielder, wielder_shield));
 }
 
 // The Character Pool under the original rules: four of each class a race may
