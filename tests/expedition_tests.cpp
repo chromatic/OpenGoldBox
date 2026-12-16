@@ -2862,6 +2862,110 @@ void original_hall_tests()
           "The magic-user learned a fifth spell");
 }
 
+// Pool of Radiance's STING (chargen.pas, MainMenu and TrainingMenu): J at a
+// hall's menu, which the game offers only when launched with --sting, trains
+// for nothing, in any class and without the experience. The visit alone keeps
+// it: the next visit, and a reloaded save, train as usual. The SRD rules'
+// halls have no such training.
+void original_hall_sting_tests()
+{
+    auto party =
+        new_campaign_party({GameRules::Set::original, original::default_aging}, rules_files());
+    std::uint64_t seed = 70;
+    for (const auto *klass : {"fighter", "magic_user"})
+    {
+        CharacterCreator creator(party->character_rules(), seed++);
+        creator.select(rules::CreationField::race, "human");
+        creator.select(rules::CreationField::character_class, klass);
+        creator.name(klass == std::string_view("fighter") ? "Arden" : "Mira");
+        for (const bool roll : {false, false, false, true, false, false})
+        {
+            if (roll)
+            {
+                creator.roll();
+            }
+            creator.next();
+        }
+        (void)party->add_pc(creator.create_character());
+    }
+    party->set_wealth({0, 0, 0, 0, 0, 0, 0});
+    const auto visit_fighters_hall = [](const std::shared_ptr<CampaignParty> &visitors)
+    {
+        auto resources = std::make_shared<por::PhlanResources>();
+        por::RolfTourSession town({}, program({0x38, 0, 0, 0}), {}, 0x9914, {}, resources);
+        town.campaign_party(visitors);
+        settle_synthetic(town);
+        test::TourAccess::set_string(town, por::ecl_training_hall_name, "FIGHTERS ");
+        check(route_explore(town, por::ExplorationCommand::look), "The hall's event starts");
+        for (unsigned n = 0; n < 100 && town.snapshot().phase == por::TourPhase::running; ++n)
+        {
+            town.advance(.5);
+        }
+        return town;
+    };
+    const auto refused_for_gold = [](por::RolfTourSession &town)
+    {
+        return route_choose(town, town.snapshot().continue_ticket, 0) &&
+               town.snapshot().dialogue.find("Training costs 1000 gp.") != std::string::npos;
+    };
+    const auto fighter = party->state().slots[0];
+    const auto mage = party->state().slots[1];
+    {
+        auto town = visit_fighters_hall(party);
+        check(refused_for_gold(town), "Without J the hall asks its fee");
+        check(town.use_sting(town.snapshot().continue_ticket) &&
+                  town.snapshot().dialogue.find("I Understand, master...") != std::string::npos,
+              "J answers as the original's STING does");
+        check(route_choose(town, town.snapshot().continue_ticket, 1) &&
+                  town.snapshot().dialogue.find("a level 2 Magic-User") != std::string::npos,
+              "Under STING the fighters' hall trains a magic-user without experience");
+        check(route_choose(town, town.snapshot().continue_ticket, 0) &&
+                  town.snapshot().dialogue.find("Choose a spell") != std::string::npos &&
+                  route_choose(town, town.snapshot().continue_ticket, 0),
+              "The magic-user still learns a spell");
+        check(route_choose(town, town.snapshot().continue_ticket, 0) &&
+                  route_choose(town, town.snapshot().continue_ticket, 0) &&
+                  town.snapshot().dialogue.find("has trained") != std::string::npos,
+              "Under STING the fighter trains too");
+        check(route_choose(town, town.snapshot().continue_ticket,
+                           town.snapshot().choices.size() - 1),
+              "The party leaves the hall");
+        check(!town.use_sting(town.snapshot().continue_ticket),
+              "Away from a hall J does nothing");
+    }
+    for (const auto id : {fighter, mage})
+    {
+        check(party->member(id).character.sheet().level == 2 && party->member(id).experience == 0,
+              "Each member rose a level and kept its experience");
+    }
+    check(party->member(mage).character.sheet().original->known_spells.size() == 5,
+          "The magic-user learned a fifth spell");
+    check(gold_value(party->state().wealth) == 0, "STING's training is free");
+    {
+        auto town = visit_fighters_hall(party);
+        check(refused_for_gold(town), "The next visit trains as usual");
+    }
+    const auto saved = encode_campaign(*party, nullptr, "sting-check");
+    const auto loaded = decode_campaign(saved, *party->character_rules(), party->rule_module(),
+                                        "sting-check", nullptr);
+    auto reloaded =
+        new_campaign_party({GameRules::Set::original, original::default_aging}, rules_files());
+    reloaded->restore(loaded.party);
+    check(reloaded->member(fighter).character.sheet().level == 2 &&
+              reloaded->member(mage).character.sheet().level == 2,
+          "A save keeps the levels STING trained");
+    {
+        auto town = visit_fighters_hall(reloaded);
+        check(refused_for_gold(town), "A reloaded save trains as usual");
+    }
+
+    auto srd = std::make_shared<CampaignParty>(module());
+    (void)srd->add_pc(character("Arden"));
+    auto town = visit_fighters_hall(srd);
+    check(!town.use_sting(town.snapshot().continue_ticket),
+          "The SRD rules' halls have no STING training");
+}
+
 // A script's TREASURE is followed by COMBAT even with no monsters. The
 // original still awards its treasure experience there (EclCombat/PostCombat).
 // Valjevo Castle's trap door (ECL5:7): the member who looks down turns to
@@ -10271,6 +10375,7 @@ int main(int argc, char **argv)
                 return 0;
             }
             original_hall_tests();
+            original_hall_sting_tests();
             staged_monster_records(directory);
             original_rules_orcs(directory);
             original_script_treasure_experience();

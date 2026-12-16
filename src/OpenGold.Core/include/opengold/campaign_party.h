@@ -590,6 +590,16 @@ class CampaignParty
     // throws, changing nothing, when the hall cannot.
     void train_at_hall_level(MemberId id, TrainingHall hall, std::vector<std::string> spells);
     void train_at_hall_level(MemberId id, unsigned class_mask, std::vector<std::string> spells);
+    // Pool of Radiance's training under STING (chargen.pas, TrainingMenu with
+    // stingMode): free, whatever the member's state, the hall's classes and
+    // its experience, in each class its race's limit and the experience
+    // table let rise. None when no class can.
+    [[nodiscard]] HallTraining sting_training(MemberId id) const;
+    // Trains the member a level in the classes sting_training() names, a
+    // magic-user's learning `spells` (one); the experience stays, cut short
+    // of the level after next as any training cuts it. Atomic: throws,
+    // changing nothing, when no class can rise.
+    void train_by_sting(MemberId id, std::vector<std::string> spells);
     // Rules-provided petitions at an Original Rules hall, recorded for save replay.
     [[nodiscard]] rules::TrainingChoiceGroup hall_lessons(MemberId id, unsigned class_mask) const;
     void train_hall_lesson(MemberId id, unsigned class_mask, const std::string &grant);
@@ -890,6 +900,10 @@ class CampaignParty
     // The member's next level, or 0 at its rules cap or the Training Hall's
     // limit (LEVELS-2).
     [[nodiscard]] unsigned next_level(const PartyMember &m) const;
+    // The member with the level `choice` takes, whether or not it is ready
+    // for one; preview_advancement() checks that first.
+    [[nodiscard]] PartyMember preview_level(MemberId id,
+                                            const rules::AdvancementChoice &choice) const;
     [[nodiscard]] std::vector<DoorAttempt> cast_knock(int difficulty);
     // What an equipment change leaves the member with: the items readied
     // and, where a unit left its stack, the inventory and its item sources.

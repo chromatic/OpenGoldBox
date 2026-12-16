@@ -1368,6 +1368,17 @@ class CombatSession
     // creatures fighting beside it, as the game names them) go over to the
     // opposition for the rest of the fight.
     virtual void turn_against_party(const std::vector<EntityId> &turning) = 0;
+
+    // Pool of Radiance's STING victory, Alt+X on a member's turn when the
+    // player launched the game with --sting (cbtacts.pas, VictoryCheat):
+    // every enemy drops dead and every turn ends, so the round ends in the
+    // party's win. False, changing nothing, where the fight has no such
+    // victory: only the original rules' Pool of Radiance fights have it.
+    [[nodiscard]] virtual bool sting_victory()
+    {
+        return false;
+    }
+
     [[nodiscard]] virtual std::string save() const = 0;
 
     // What an area spell or item power (by the module's number for it, as a

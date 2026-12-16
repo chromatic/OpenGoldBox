@@ -1537,6 +1537,36 @@ void native_scrolls_after_class_changes()
     }
 }
 
+// Pool of Radiance's STING victory (cbtacts.pas, VictoryCheat), Alt+X on a
+// member's turn: every enemy drops dead and the fight is won. Not on an
+// enemy's turn, not twice, and not in another game.
+void sting_wins_the_fight()
+{
+    const std::vector<Placed> placed{
+        {"Fighter", rules::Side::party, {3, 3}, creature(50)},
+        {"Kobold", rules::Side::opposition, {6, 3}, creature(50, 0)},
+        {"Orc", rules::Side::opposition, {7, 4}, creature(50, 0)}};
+    auto fight = arrange(placed, 3);
+    auto &session = *fight.session;
+    until_turn_of(session, "Kobold");
+    check(!session.sting_victory() && session.snapshot().outcome == rules::Outcome::ongoing,
+          "An enemy's turn has no STING victory");
+    until_turn_of(session, "Fighter");
+    check(session.sting_victory(), "A member's turn has the STING victory");
+    const auto won = session.snapshot();
+    check(won.outcome == rules::Outcome::victory && view_of(won, "Kobold").dead &&
+              view_of(won, "Orc").dead && !view_of(won, "Fighter").dead &&
+              logged(session, "The Gods intervene!") == 1,
+          "The Gods intervene: every enemy is dead and the party wins");
+    check(!session.sting_victory(), "A won fight has no second STING victory");
+
+    auto secret = arrange(placed, 3, {}, 100, GoldBoxGame::secret_of_the_silver_blades);
+    until_turn_of(*secret.session, "Fighter");
+    check(!secret.session->sting_victory() &&
+              secret.session->snapshot().outcome == rules::Outcome::ongoing,
+          "Only Pool of Radiance's fights have the STING victory");
+}
+
 // A member of the party's side may strike its own side, which the original
 // asks first ("Attack Ally", cbtacts.pas CheckAttackAlly). Yes tells the
 // scripts the party attacked its own (Snapshot::allies_attacked, the cell
@@ -13187,6 +13217,7 @@ int main()
         a_drained_ranger_loses_the_arcane_scroll_menu();
         the_party_may_continue_the_battle();
         a_member_may_attack_an_ally();
+        sting_wins_the_fight();
         a_fighter_sweeps_level_0_enemies();
         pools_and_treasures_keep_ordinary_melee_targets();
         champions_sweeps_use_native_warrior_levels();

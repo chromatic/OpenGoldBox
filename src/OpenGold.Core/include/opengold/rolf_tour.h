@@ -187,6 +187,9 @@ class RolfTourSession final : private TourHost
     bool turn_colors(double seconds);
     bool continue_dialogue(std::uint64_t ticket);
     bool choose(std::uint64_t ticket, std::size_t choice);
+    // J at a training hall's menu in a game launched with --sting
+    // (HallService::use_sting); false where the hall has no STING training.
+    bool use_sting(std::uint64_t ticket);
     bool input(std::uint64_t ticket, std::string_view value);
     bool buy(std::uint64_t ticket, std::size_t item);
     bool leave_shop(std::uint64_t ticket);
