@@ -1,0 +1,576 @@
+// Curse of the Azure Bonds', Gateway to the Savage Frontier's and Champions
+// of Krynn's rough dungeon floor (#892), as each title's combatst.pas
+// DecorateCell lays it: on the squares their GEO maps flag, with set dice, and
+// in a fight under the original rules, where it costs 2 to enter and lifts
+// the eye of one standing on it over a wall.
+#include "opengold/dungeon_battlefield.h"
+#include "opengold/map_catalog.h"
+#include "opengold/original.h"
+#include "opengold/original_combat.h"
+#include "installed_games.h"
+#include "test_support.h"
+
+#include <algorithm>
+#include <deque>
+#include <iostream>
+#include <memory>
+#include <optional>
+#include <set>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace
+{
+using namespace opengold;
+using por::DungeonBattlefield;
+using por::GeoMap;
+using rules::Cell;
+using test::check;
+
+constexpr std::uint8_t floor_tile = 22, rough_tile = 34, rough_edge_tile = 35;
+
+// Set numbers in turn, then one that roughens nothing; it counts the rolls.
+class Dice
+{
+  public:
+    explicit Dice(std::deque<int> set = {}, int otherwise = 10)
+        : set_(std::move(set)), otherwise_(otherwise)
+    {
+    }
+
+    int operator()(int count, int sides)
+    {
+        check(count == 1 && sides == 10, "Rough floor rolls one d10 at a time");
+        ++rolls_;
+        if (set_.empty())
+        {
+            return otherwise_;
+        }
+        const int value = set_.front();
+        set_.pop_front();
+        return value;
+    }
+
+    [[nodiscard]] int rolls() const noexcept
+    {
+        return rolls_;
+    }
+
+  private:
+    std::deque<int> set_;
+    int otherwise_;
+    int rolls_{};
+};
+
+// The field around the party's square as `game` lays it while `script` runs.
+DungeonBattlefield field_of(const GeoMap &map, Cell party, GoldBoxGame game, Dice &dice,
+                            unsigned script = 1, bool underwater = false)
+{
+    return por::dungeon_battlefield(map, static_cast<unsigned>(party.x),
+                                    static_cast<unsigned>(party.y),
+                                    por::rough_floor(game, script, underwater,
+                                                     [&dice](int count, int sides)
+                                                     {
+                                                         return dice(count, sides);
+                                                     }));
+}
+
+std::uint8_t tile(const DungeonBattlefield &field, Cell cell)
+{
+    return field.tiles.at(static_cast<std::size_t>(cell.y * field.geometry.width + cell.x));
+}
+
+std::set<Cell> squares_showing(const DungeonBattlefield &field, std::uint8_t shown)
+{
+    std::set<Cell> found;
+    for (int y = 0; y < field.geometry.height; ++y)
+    {
+        for (int x = 0; x < field.geometry.width; ++x)
+        {
+            if (tile(field, {x, y}) == shown)
+            {
+                found.insert({x, y});
+            }
+        }
+    }
+    return found;
+}
+
+bool shows_rough_floor(const DungeonBattlefield &field)
+{
+    return std::ranges::any_of(field.tiles,
+                               [](std::uint8_t shown)
+                               {
+                                   return shown == rough_tile || shown == rough_edge_tile;
+                               });
+}
+
+// A map record from the title's own files, or nothing when they are not here.
+std::optional<GeoMap> shipped_map(GoldBoxGame game, std::uint8_t record)
+{
+    const auto folder = test::installed_game_folder(game);
+    if (folder.empty())
+    {
+        std::cout << game_title(game) << "'s files are not here; its maps are not checked.\n";
+        return std::nullopt;
+    }
+    return por::MapCatalog::load(folder).find({"GEO2.DAX", record})->get();
+}
+
+// The map with every event byte cleared but the one square's, so only that
+// square's block can roughen.
+GeoMap only_event_at(GeoMap map, Cell kept, std::optional<std::uint8_t> event = {})
+{
+    const auto kept_index = static_cast<std::size_t>(kept.y * 16 + kept.x);
+    for (std::size_t index = 0; index < map.cells.size(); ++index)
+    {
+        if (index != kept_index)
+        {
+            map.cells[index].event_raw = 0;
+        }
+    }
+    if (event)
+    {
+        map.cells[kept_index].event_raw = *event;
+    }
+    return map;
+}
+
+// The issue's example squares, zero-based, and what each block shows when
+// every d10 rolls 1: the party's square's block starts at column 21, row 10,
+// and its six middle spots (two across, three down, skewed a column east a
+// row down) leave three on squares the next block has not yet drawn.
+struct Example
+{
+    GoldBoxGame game;
+    std::uint8_t record;
+    Cell square;
+    int rolls;
+    std::set<Cell> edge;
+};
+
+const std::vector<Example> &examples()
+{
+    static const std::vector<Example> all{
+        // A wall to the north: no floor above the first spot.
+        {GoldBoxGame::curse_of_the_azure_bonds,
+         4,
+         {7, 8},
+         6,
+         {{24, 12}, {26, 12}, {25, 13}, {26, 14}}},
+        // Walls east and south: open floor all round the first spot.
+        {GoldBoxGame::gateway_to_the_savage_frontier,
+         1,
+         {1, 1},
+         7,
+         {{25, 11}, {24, 12}, {26, 12}, {25, 13}, {26, 14}}},
+        // Walls north and west: the west wall runs diagonally beside both spots.
+        {GoldBoxGame::champions_of_krynn, 64, {11, 8}, 3, {{26, 12}}},
+    };
+    return all;
+}
+
+// Each title's example square roughens alone, as its DecorateCell does, the
+// rest of the field as it was.
+void the_example_squares_roughen()
+{
+    const std::set<Cell> rough{{25, 12}, {26, 13}};
+    for (const auto &example : examples())
+    {
+        const auto map = shipped_map(example.game, example.record);
+        if (!map)
+        {
+            continue;
+        }
+        const std::string title(game_title(example.game));
+        const auto event = map->at(static_cast<unsigned>(example.square.x),
+                                   static_cast<unsigned>(example.square.y))
+                               .event_raw;
+        const bool flagged = example.game == GoldBoxGame::gateway_to_the_savage_frontier
+                                 ? event == 0x80
+                                 : (event & 0x40) != 0;
+        check(flagged, title + ": the example square's event byte calls for rough floor");
+        const auto alone = only_event_at(*map, example.square);
+        Dice failing, rolling_ones({}, 1);
+        const auto plain = field_of(alone, example.square, example.game, failing);
+        const auto roughened = field_of(alone, example.square, example.game, rolling_ones);
+        check(failing.rolls() == 3, title + ": only the three spots its block has drawn roll");
+        check(rolling_ones.rolls() == example.rolls,
+              title + ": each plain floor square beside a rough spot rolls too");
+        check(squares_showing(roughened, rough_tile) == rough,
+              title + ": the first two spots show terrain 26's tile 34; the third is by then "
+                      "terrain 27");
+        check(squares_showing(roughened, rough_edge_tile) == example.edge,
+              title + ": the plain floor beside them shows terrain 27's tile 35");
+        check(!shows_rough_floor(plain), title + ": with no roll of 5 or under, no rough floor");
+        for (const auto &changed : rough)
+        {
+            check(tile(plain, changed) == floor_tile, title + ": rough floor lies on plain floor");
+        }
+        auto unchanged = roughened.tiles;
+        for (int y = 0; y < 25; ++y)
+        {
+            for (int x = 0; x < 50; ++x)
+            {
+                if (rough.contains({x, y}) || example.edge.contains({x, y}))
+                {
+                    unchanged[static_cast<std::size_t>(y * 50 + x)] = tile(plain, {x, y});
+                }
+            }
+        }
+        check(unchanged == plain.tiles, title + ": nothing else on the field changes");
+    }
+}
+
+// A d10 of 5 roughens a spot and 6 does not; 9 roughens a square beside it
+// and 10 does not. A spot already terrain 27 rolls no more.
+void the_dice_decide_each_square()
+{
+    const auto &curse = examples().front();
+    const auto map = shipped_map(curse.game, curse.record);
+    if (!map)
+    {
+        return;
+    }
+    Dice dice({6, 5, 10, 9, 10, 6});
+    const auto field = field_of(only_event_at(*map, curse.square), curse.square, curse.game, dice);
+    check(dice.rolls() == 6, "Two spots fail, one succeeds and its three plain neighbours roll");
+    check(squares_showing(field, rough_tile) == std::set<Cell>{{26, 13}},
+          "Only the spot that rolled 5 is rough");
+    check(squares_showing(field, rough_edge_tile) == std::set<Cell>{{26, 14}},
+          "Only the neighbour that rolled 9 is terrain 27");
+}
+
+// Curse and Champions roughen a square whose event byte has bit 40h; Gateway
+// one whose byte is 80h exactly.
+void the_event_byte_decides()
+{
+    for (const auto &example : examples())
+    {
+        const auto map = shipped_map(example.game, example.record);
+        if (!map)
+        {
+            continue;
+        }
+        const std::string title(game_title(example.game));
+        const bool gateway = example.game == GoldBoxGame::gateway_to_the_savage_frontier;
+        for (const std::uint8_t event : {0x40, 0x80, 0xC0, 0x00})
+        {
+            Dice dice;
+            (void)field_of(only_event_at(*map, example.square, event), example.square, example.game,
+                           dice);
+            const bool roughens = gateway ? event == 0x80 : (event & 0x40) != 0;
+            check((dice.rolls() > 0) == roughens,
+                  title + ": event byte " + std::to_string(event) +
+                      (roughens ? " roughens the floor" : " leaves the floor plain"));
+        }
+    }
+}
+
+// On Curse's map a square whose event lacks bit 40h, and a flagged square
+// with a doorway, keep their plain floor though every d10 rolls 1.
+void unflagged_squares_and_doorways_stay_plain()
+{
+    const auto &curse = examples().front();
+    const auto map = shipped_map(curse.game, curse.record);
+    if (!map)
+    {
+        return;
+    }
+    const auto &unflagged = map->at(6, 8);
+    check((unflagged.event_raw & 0x40) == 0 && unflagged.walls[0] && unflagged.doors[0] == 0,
+          "Curse's (6,8) is walled to the north and unflagged");
+    const auto &doorway = map->at(5, 9);
+    check((doorway.event_raw & 0x40) != 0 && doorway.walls[3] && doorway.doors[3] != 0,
+          "Curse's (5,9) is flagged and has a doorway to the west");
+    Dice rolling_ones({}, 1);
+    const auto field = field_of(*map, curse.square, curse.game, rolling_ones);
+    check(tile(field, {25, 12}) == rough_tile, "The party's flagged square roughens");
+    for (const auto spot : {Cell{19, 12}, Cell{20, 12}, Cell{20, 13}})
+    {
+        check(tile(field, spot) == floor_tile, "The unflagged square's spots stay plain");
+    }
+    for (const auto spot : {Cell{18, 17}, Cell{19, 17}, Cell{19, 18}})
+    {
+        check(tile(field, spot) == floor_tile, "The doorway's spots stay plain");
+    }
+}
+
+// A made-up map: the party's square flagged with the walls given, the rest
+// open and unflagged.
+GeoMap walled_square(std::array<std::uint8_t, 4> walls, std::array<std::uint8_t, 4> doors = {})
+{
+    GeoMap map;
+    auto &square = map.cells[8 * 16 + 8];
+    square.walls = walls;
+    square.doors = doors;
+    square.event_raw = 0x40;
+    return map;
+}
+
+// A square is enclosed with a wall, no doorway, and no two opposite walls
+// unless all four are walls.
+void only_enclosed_squares_roughen()
+{
+    const struct
+    {
+        std::array<std::uint8_t, 4> walls, doors;
+        bool roughens;
+        const char *what;
+    } cases[]{
+        {{0, 0, 0, 0}, {}, false, "An open square stays plain"},
+        {{1, 0, 0, 0}, {}, true, "A square walled on one side roughens"},
+        {{1, 1, 0, 0}, {}, true, "A corner roughens"},
+        {{1, 0, 1, 0}, {}, false, "A corridor between two walls stays plain"},
+        {{0, 1, 0, 1}, {}, false, "A corridor running north stays plain"},
+        {{1, 1, 1, 0}, {}, false, "A dead end stays plain"},
+        {{1, 1, 1, 1}, {}, true, "A square walled all round roughens"},
+        {{1, 1, 0, 0}, {0, 2, 0, 0}, false, "A corner with a doorway stays plain"},
+    };
+
+    for (const auto &each : cases)
+    {
+        Dice dice;
+        (void)field_of(walled_square(each.walls, each.doors), {8, 8},
+                       GoldBoxGame::curse_of_the_azure_bonds, dice);
+        check((dice.rolls() > 0) == each.roughens, each.what);
+    }
+}
+
+// Gateway skips the decoration underwater; off the map each title reads the
+// square at the far edge unless the running script is one it exempts.
+void underwater_and_off_the_map()
+{
+    const auto &gateway = examples()[1];
+    const auto map = shipped_map(gateway.game, gateway.record);
+    if (map)
+    {
+        Dice dice({}, 1);
+        const auto underwater = field_of(*map, gateway.square, gateway.game, dice, 1, true);
+        check(dice.rolls() == 0 && !shows_rough_floor(underwater) &&
+                  underwater.geometry.move_cost.empty(),
+              "Gateway lays no rough floor underwater");
+        // The party stands on row 1, so the field's top five rows are the
+        // row above the map, walled all round, with row 15's events.
+        const auto top_rows_rough = [&](unsigned script)
+        {
+            Dice rolling_ones({}, 1);
+            const auto field = field_of(*map, gateway.square, gateway.game, rolling_ones, script);
+            const auto rough = squares_showing(field, rough_tile);
+            return std::ranges::any_of(rough,
+                                       [](Cell cell)
+                                       {
+                                           return cell.y < 5;
+                                       });
+        };
+        check(top_rows_rough(1), "Off the map Gateway reads row 15's events");
+        check(!top_rows_rough(0), "With no script running it reads none there");
+    }
+    check(!por::rough_floor(GoldBoxGame::curse_of_the_azure_bonds, 10, false, {})
+                  .off_map_events_wrap &&
+              por::rough_floor(GoldBoxGame::curse_of_the_azure_bonds, 11, false, {})
+                  .off_map_events_wrap,
+          "Curse's script 10 reads no event off the map");
+    check(!por::rough_floor(GoldBoxGame::champions_of_krynn, 80, false, {}).off_map_events_wrap &&
+              por::rough_floor(GoldBoxGame::champions_of_krynn, 10, false, {}).off_map_events_wrap,
+          "Champions' script 80 reads no event off the map");
+    check(por::rough_floor(GoldBoxGame::pool_of_radiance, 1, false, {}).event ==
+                  por::RoughFloorEvent::none &&
+              por::rough_floor(GoldBoxGame::champions_of_krynn, 1, true, {}).event ==
+                  por::RoughFloorEvent::bit_40h,
+          "Pool of Radiance has no rough floor; only Gateway minds being underwater");
+}
+
+// The field carries the terrain table: rough floor costs 2 and stands the eye
+// 2 high, a wall costs 255 and stands 2 high, other floor 1. A title without
+// rough floor leaves the costs to the terrain.
+void the_field_carries_the_terrain_table()
+{
+    Dice rolling_ones({}, 1);
+    const auto field = field_of(walled_square({1, 0, 0, 0}), {8, 8},
+                                GoldBoxGame::curse_of_the_azure_bonds, rolling_ones);
+    const auto at = [&](Cell cell)
+    {
+        const auto index = static_cast<std::size_t>(cell.y * 50 + cell.x);
+        const auto &board = field.geometry;
+        return std::array<int, 3>{board.move_cost.at(index), board.clearance.at(index),
+                                  board.blocking.at(index)};
+    };
+    check(at({25, 12}) == std::array{2, 2, 0}, "Terrain 26 costs 2 and has clearance 2");
+    check(at({26, 12}) == std::array{1, 1, 0}, "Terrain 27 costs 1 and has clearance 1");
+    check(at({23, 12}) == std::array{1, 1, 0}, "Plain floor costs 1 and has clearance 1");
+    check(at({24, 10}) == std::array{255, 1, 2}, "A wall costs 255 and blocks at 2");
+    Dice unused;
+    const auto pool =
+        field_of(walled_square({1, 0, 0, 0}), {8, 8}, GoldBoxGame::pool_of_radiance, unused);
+    check(pool.geometry.move_cost.empty() && pool.geometry.clearance.empty() && unused.rolls() == 0,
+          "Pool of Radiance's dungeon field is as it was");
+}
+
+struct Placed
+{
+    std::string name;
+    rules::Side side;
+    Cell cell;
+    original::Combatant numbers;
+};
+
+original::Combatant creature(int hit_points)
+{
+    original::Combatant numbers;
+    numbers.hit_points = numbers.max_hit_points = hit_points;
+    numbers.attacks[0] = {2, 1, 2, 0};
+    return numbers;
+}
+
+original::Combatant archer()
+{
+    auto numbers = creature(50);
+    original::Missile bow;
+    bow.range = 7;
+    bow.rate_per_two_rounds = 4;
+    bow.loaded = true;
+    bow.quantity = 10;
+    numbers.missile = bow;
+    return numbers;
+}
+
+std::unique_ptr<rules::CombatSession> fight_on(const DungeonBattlefield &field,
+                                               const std::vector<Placed> &placed)
+{
+    original::Content content;
+    content.game = GoldBoxGame::curse_of_the_azure_bonds;
+    const auto module = original::rules_module(std::move(content));
+    rules::Encounter encounter;
+    encounter.battlefield = field.geometry;
+    rules::EntityId id = 1;
+    for (const auto &each : placed)
+    {
+        rules::Participant participant;
+        participant.id = id++;
+        participant.name = each.name;
+        participant.definition = each.side == rules::Side::party ? "member" : "monster";
+        participant.side = each.side;
+        participant.cell = each.cell;
+        participant.character_profile = each.numbers.encode();
+        encounter.participants.push_back(std::move(participant));
+    }
+    return module->create(std::move(encounter), 7);
+}
+
+const rules::CombatantView &view_of(const rules::Snapshot &state, std::string_view name)
+{
+    return *std::ranges::find_if(state.combatants,
+                                 [name](const rules::CombatantView &view)
+                                 {
+                                     return view.name == name;
+                                 });
+}
+
+std::optional<rules::Command> offered(const rules::CombatSession &session, std::string_view verb,
+                                      std::optional<Cell> destination = {})
+{
+    for (const auto &command : session.legal_commands())
+    {
+        if (command.verb == verb && (!destination || command.destination == *destination))
+        {
+            return command;
+        }
+    }
+    return std::nullopt;
+}
+
+// The others end their turns until the named creature's comes.
+void until_turn_of(rules::CombatSession &session, std::string_view name)
+{
+    for (int turn = 0; turn < 20; ++turn)
+    {
+        const auto state = session.snapshot();
+        if (view_of(state, name).id == state.actor)
+        {
+            return;
+        }
+        const auto end = offered(session, "end");
+        check(end && session.submit(*end), "The others end their turns");
+    }
+    check(false, std::string(name) + "'s turn comes");
+}
+
+// What each step costs the walker, in feet, along the way from `start`.
+std::vector<int> step_costs(const DungeonBattlefield &field, Cell start,
+                            const std::vector<Cell> &steps)
+{
+    const auto session =
+        fight_on(field, {{"Walker", rules::Side::party, start, creature(50)},
+                         {"Kobold", rules::Side::opposition, {45, 22}, creature(50)}});
+    until_turn_of(*session, "Walker");
+    std::vector<int> costs;
+    for (const auto step : steps)
+    {
+        const int before = view_of(session->snapshot(), "Walker").movement_feet;
+        const auto move = offered(*session, "move", step);
+        check(move && session->submit(*move), "The walker steps on");
+        costs.push_back(before - view_of(session->snapshot(), "Walker").movement_feet);
+    }
+    return costs;
+}
+
+bool shoots_from(const DungeonBattlefield &field, Cell archer_at, Cell target)
+{
+    const auto session =
+        fight_on(field, {{"Archer", rules::Side::party, archer_at, archer()},
+                         {"Ogre", rules::Side::opposition, target, creature(1000)}});
+    until_turn_of(*session, "Archer");
+    return offered(*session, "ranged").has_value();
+}
+
+// In a fight under the original rules a step onto terrain 26 costs twice a
+// plain step, and one standing on it sees over a wall 2 high. The floor of
+// an unflagged square and of a flagged square with a doorway costs 1.
+void rough_floor_in_an_original_fight()
+{
+    auto map = walled_square({1, 0, 0, 0});
+    map.cells[8 * 16 + 9].walls = {1, 0, 0, 0};
+    map.cells[8 * 16 + 7].walls = {1, 0, 0, 0};
+    map.cells[8 * 16 + 7].doors = {1, 0, 0, 0};
+    map.cells[8 * 16 + 7].event_raw = 0x40;
+    Dice rolling_ones({}, 1);
+    const auto field = field_of(map, {8, 8}, GoldBoxGame::curse_of_the_azure_bonds, rolling_ones);
+    check(tile(field, {24, 12}) == rough_edge_tile && tile(field, {25, 12}) == rough_tile &&
+              tile(field, {31, 12}) == floor_tile && tile(field, {19, 12}) == floor_tile,
+          "The party's square roughens; the unflagged and doorway squares do not");
+    check(step_costs(field, {23, 12}, {{24, 12}, {25, 12}}) == std::vector{5, 10},
+          "Terrain 27 costs a plain step, terrain 26 two");
+    check(step_costs(field, {30, 12}, {{31, 12}}) == std::vector{5},
+          "The unflagged square's floor costs a plain step");
+    check(step_costs(field, {18, 12}, {{19, 12}}) == std::vector{5},
+          "The doorway square's floor costs a plain step");
+    check(shoots_from(field, {26, 13}, {26, 7}),
+          "From terrain 26 the archer sees over the wall to the north");
+    check(!shoots_from(field, {24, 13}, {24, 7}), "From plain floor the wall blocks the shot");
+}
+} // namespace
+
+int main()
+{
+    try
+    {
+        the_example_squares_roughen();
+        the_dice_decide_each_square();
+        the_event_byte_decides();
+        unflagged_squares_and_doorways_stay_plain();
+        only_enclosed_squares_roughen();
+        underwater_and_off_the_map();
+        the_field_carries_the_terrain_table();
+        rough_floor_in_an_original_fight();
+        std::cout << "Dungeon rough floor: Curse's, Gateway's and Champions' rough floor, its "
+                     "gates, dice, terrain table and an original-rules fight on it passed\n";
+        return 0;
+    }
+    catch (const std::exception &error)
+    {
+        std::cerr << error.what() << '\n';
+        return 1;
+    }
+}

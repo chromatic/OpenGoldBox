@@ -1165,6 +1165,12 @@ if(OPENGOLD_BUILD_TESTS)
     add_executable(opengold_battlefield_tests tests/battlefield_tests.cpp)
     target_link_libraries(opengold_battlefield_tests PRIVATE opengold_core)
     add_test(NAME opengold_battlefield_tests COMMAND opengold_battlefield_tests)
+    # Curse's, Gateway's and Champions' rough dungeon floor, on their real maps
+    # and in a fight under the original rules.
+    add_executable(opengold_dungeon_rough_floor_tests tests/dungeon_rough_floor_tests.cpp)
+    target_link_libraries(opengold_dungeon_rough_floor_tests PRIVATE opengold_rules_original
+        opengold_core)
+    add_test(NAME opengold_dungeon_rough_floor_tests COMMAND opengold_dungeon_rough_floor_tests)
     add_executable(opengold_encounter_formation_tests tests/encounter_formation_tests.cpp)
     target_link_libraries(opengold_encounter_formation_tests PRIVATE opengold_core)
     add_test(NAME opengold_encounter_formation_tests COMMAND opengold_encounter_formation_tests)

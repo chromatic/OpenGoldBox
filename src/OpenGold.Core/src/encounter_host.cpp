@@ -483,6 +483,16 @@ unsigned escaped_hostiles(const rules::Snapshot &result)
             return unit.side == rules::Side::opposition && (ran || unit.surrendered);
         }));
 }
+
+// The rough floor of a dungeon fight in the running script, Gateway's not
+// underwater (cell 4CF7h, as its BuildDungeonArena reads it).
+RoughFloor dungeon_rough_floor(TourHost &tour, std::function<int(int, int)> roll)
+{
+    constexpr EclAddress gateway_underwater{0x4CF7};
+    const bool underwater = tour.game() == GoldBoxGame::gateway_to_the_savage_frontier &&
+                            tour.script_machine().variable(gateway_underwater) != 0;
+    return rough_floor(tour.game(), tour.current_script(), underwater, std::move(roll));
+}
 } // namespace
 
 bool EncounterHost::resolve_combat(TourHost &tour, const rules::Snapshot &result)
@@ -1543,7 +1553,8 @@ bool EncounterHost::fight(TourHost &tour, const EclRequest &request)
                    : gateway_outdoors ? gateway_wilderness_battlefield(
                                             tour.town_resources().gateway_wilderness->combat_tiles,
                                             gateway_ground_class(), roll)
-                                      : dungeon_battlefield(tour.loaded_map(), p.x, p.y);
+                                      : dungeon_battlefield(tour.loaded_map(), p.x, p.y,
+                                                            dungeon_rough_floor(tour, roll));
         }();
         encounter_ =
             opengold::CampaignEncounter{std::move(field),
