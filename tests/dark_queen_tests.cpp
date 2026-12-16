@@ -3,6 +3,7 @@
 #include "dark_queen_rules.h"
 #include "opengold/dice.h"
 #include "installed_games.h"
+#include "line_walk.h"
 #include "opengold/campaign_save.h"
 #include "opengold/campaign_session.h"
 #include "opengold/character_creator.h"
@@ -2002,6 +2003,49 @@ void released_death_knights_winners_keep_their_save_bytes()
           "Larger-map support preserves every byte of the released winning save");
 }
 
+// Dark Queen's river (cmbsetup.c's wild_river) lays open water, terrain 37h
+// (tile 23): no one may step into it, but of blocking height 0 it does not
+// stop a line (combtab.c's tile_info, approach.c's line_clear), so a shot
+// crosses it from bank (tile 20) to bank, while a tree's height of 2 on the
+// same line stops it (#897).
+void river_water_lets_shots_across(const opengold::por::DungeonBattlefield &field)
+{
+    using opengold::original::detail::clear_line;
+    constexpr std::uint8_t bank = 20, water = 23;
+    const auto &board = field.geometry;
+    check(board.blocking.size() == field.tiles.size() &&
+              board.clearance.size() == field.tiles.size(),
+          "The river field carries each square's heights for sight");
+    if (board.blocking.size() != field.tiles.size())
+    {
+        return;
+    }
+    const auto index = [&](int x, int y)
+    {
+        return static_cast<std::size_t>(y * board.width + x);
+    };
+    for (int y = 0; y < board.height; ++y)
+    {
+        for (int x = 0; x + 5 < board.width; ++x)
+        {
+            if (field.tiles[index(x, y)] != bank || field.tiles[index(x + 2, y)] != water ||
+                field.tiles[index(x + 5, y)] != bank)
+            {
+                continue;
+            }
+            const opengold::rules::Cell near{x, y}, far{x + 5, y};
+            check(board.at({x + 2, y}) == opengold::rules::Terrain::obstacle,
+                  "No one steps into the river's water");
+            check(clear_line(board, near, far), "A shot crosses the river from bank to bank");
+            auto wooded = board;
+            wooded.blocking[index(x + 3, y)] = 2;
+            check(!clear_line(wooded, near, far), "A tree's height on the same line stops it");
+            return;
+        }
+    }
+    check(false, "The river field has a row of open water between its banks");
+}
+
 void installed_records_decode()
 {
     const auto folder = opengold::test::installed_game_folder(game);
@@ -2447,6 +2491,10 @@ void installed_records_decode()
                   !fight.enemies.empty() && !fight.art.empty() &&
                   fight.art.front().image.width > 0 && fight.art.front().action,
               "The native encounter supplies its complete field, tiles, ready and action art");
+        if (terrain < 32)
+        {
+            river_water_lets_shots_across(fight.field);
+        }
         if (terrain == 0)
         {
             const bool first_undead =
