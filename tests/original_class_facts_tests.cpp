@@ -477,6 +477,90 @@ void starting_equipment()
               items(Game::champions_of_krynn, "krynn_human", "fighter").empty(),
           "Champions equips only its knights");
 }
+// An item kind of the given type whose ITEMS row lets the classes of
+// `bits` ready it.
+ItemKind kind_of(std::uint8_t type, std::uint8_t bits, ItemPlace place)
+{
+    ItemKind kind;
+    kind.name = "Kind " + std::to_string(type);
+    kind.type = type;
+    kind.base.class_restrictions = bits;
+    kind.place = place;
+    return kind;
+}
+
+void readying_by_class()
+{
+    // Curse's bits: magic-user 01h, cleric 02h, thief 04h, fighter 08h.
+    const auto dagger = kind_of(8, 0x0D, ItemPlace::weapon);
+    check(readies(dagger, levels_of(ClassSlot::magic_user, 1), Race::human,
+                  Game::curse_of_the_azure_bonds) &&
+              !readies(dagger, levels_of(ClassSlot::cleric, 1), Race::human,
+                       Game::curse_of_the_azure_bonds),
+          "Curse's ready check reads the item type's class bits");
+    ClassLevels fighter_cleric = levels_of(ClassSlot::cleric, 1);
+    fighter_cleric[static_cast<std::size_t>(ClassSlot::fighter)] = 1;
+    check(readies(dagger, fighter_cleric, Race::human, Game::curse_of_the_azure_bonds),
+          "A multi-class character readies what any of its classes may");
+    // Death Knights: a hoopak (67) is a kender's; a magic-user's scroll (39)
+    // one of its own robe's order, or a thief's from level 10.
+    const auto hoopak = kind_of(67, 0xFE, ItemPlace::weapon);
+    check(readies(hoopak, levels_of(ClassSlot::fighter, 1), Race::kender,
+                  Game::death_knights_of_krynn) &&
+              !readies(hoopak, levels_of(ClassSlot::fighter, 1), Race::krynn_human,
+                       Game::death_knights_of_krynn),
+          "Only a kender readies a hoopak");
+    const auto scroll = kind_of(39, 0x05, ItemPlace::scroll);
+    const auto mage = levels_of(ClassSlot::magic_user, 1);
+    check(readies(scroll, mage, Race::krynn_human, Game::death_knights_of_krynn, 1, 1) &&
+              !readies(scroll, mage, Race::krynn_human, Game::death_knights_of_krynn, 1, 2),
+          "A Krynn magic-user readies only its own order's scrolls");
+    check(!readies(scroll, levels_of(ClassSlot::thief, 9), Race::krynn_human,
+                   Game::death_knights_of_krynn) &&
+              readies(scroll, levels_of(ClassSlot::thief, 10), Race::krynn_human,
+                      Game::death_knights_of_krynn) &&
+              !readies(scroll, levels_of(ClassSlot::thief, 10), Race::krynn_human,
+                       Game::champions_of_krynn),
+          "From Death Knights on a thief of level 10 readies any order's scroll");
+    check(scroll_spells(scroll, Game::death_knights_of_krynn) == SpellClass::magic_user &&
+              scroll_spells(kind_of(40, 0x92, ItemPlace::scroll), Game::pools_of_darkness) ==
+                  SpellClass::cleric &&
+              !scroll_spells(kind_of(73, 0xFF, ItemPlace::scroll), Game::dark_queen_of_krynn),
+          "A scroll holds the spells of the class its ITEMS row admits; a bundle neither");
+}
+
+void reading_scrolls()
+{
+    const std::array thief{ClassSlot::thief};
+    const std::array mage{ClassSlot::magic_user};
+    const std::array cleric{ClassSlot::cleric};
+    check(scroll_reading(SpellClass::magic_user, thief, Race::human,
+                         Game::curse_of_the_azure_bonds) == ScrollReading{10, 75, 0},
+          "A Curse thief casts from a scroll from level 10, 75% of the time");
+    check(scroll_reading(SpellClass::magic_user, thief, Race::human,
+                         Game::secret_of_the_silver_blades) == ScrollReading{11, 75, 9},
+          "A Secret thief needs level 11 and Intelligence 9 for a scroll's spells");
+    check(scroll_reading(SpellClass::magic_user, mage, Race::krynn_human,
+                         Game::dark_queen_of_krynn) == ScrollReading{1, 100, 9} &&
+              scroll_reading(SpellClass::cleric, cleric, Race::krynn_human,
+                             Game::champions_of_krynn) == ScrollReading{1, 100, 0},
+          "Casters read their own scrolls; Dark Queen asks Intelligence 9");
+    check(scroll_reading(SpellClass::magic_user, std::array{ClassSlot::fighter}, Race::human,
+                         Game::pools_of_darkness) == std::nullopt &&
+              scroll_reading(SpellClass::magic_user, std::array{ClassSlot::fighter}, Race::human,
+                             Game::pool_of_radiance) == ScrollReading{1, 100, 0},
+          "A fighter never reads a scroll from Curse on; Pool's every reader succeeds");
+    auto cleric_scroll = kind_of(40, 0x92, ItemPlace::scroll);
+    cleric_scroll.base.worn_location = 12;
+    check(reads_unidentified_scroll(cleric_scroll, cleric, Race::human, Game::pools_of_darkness) &&
+              !reads_unidentified_scroll(cleric_scroll, mage, Race::human,
+                                         Game::pools_of_darkness),
+          "A cleric reads a cleric scroll kept in the cleric's place unidentified");
+    cleric_scroll.base.worn_location = 10;
+    check(!reads_unidentified_scroll(cleric_scroll, cleric, Race::krynn_human,
+                                     Game::champions_of_krynn),
+          "Not where the game keeps it elsewhere");
+}
 } // namespace
 
 int main()
@@ -496,6 +580,8 @@ int main()
         krynn_moons_and_deities();
         starting_spells_by_title();
         starting_equipment();
+        readying_by_class();
+        reading_scrolls();
         std::cout << "Original class facts tests passed\n";
         return EXIT_SUCCESS;
     }
