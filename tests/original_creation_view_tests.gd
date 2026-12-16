@@ -637,9 +637,16 @@ func check_class_explanation() -> void:
 	for fact in ["Fighter/Thief", "1d10, and at least 6", "1d6, and at least 4", "divided by 2", "Never for a multi-class character.", "3 in 2 rounds from level 7", "for 1,000 gold", "Every class that is ready trains at the same visit.", "Thief skills", "Classes and multi-classing", "No character changes class in this game.",
 			"Constitution adds to each level's Hit Points, before the division: +2 at 15, +4 at 16 to 19.",
 			"Rolls exceptional Strength (18/01 to 18/00)", "Sweep: when it attacks a level-0 foe next to it",
-			"as many as its Fighter level.", "Armor Class from behind made 2 worse."]:
+			"as many as its Fighter level.", "Armor Class from behind made 2 worse.",
+			"Equipment on joining the party", "The Strength spell raises its Strength by 1d8; above 18 each point becomes 10 points of exceptional Strength, to 18/00."]:
 		require(text.contains(fact), "The class page says \"%s\": %s" % [fact, text.left(600)])
 	require(not text.contains("wears no armor"), "The class page claims nothing the rules do not do")
+	require(not text.contains("Spells known at the start"), "A fighter/thief knows no spell")
+	await choose("Thief")
+	await settle()
+	var thief: String = current_scene.get_node("Description").get_parsed_text()
+	require(thief.contains("The Strength spell raises its Strength by 1d6, to 18 at most."), "A thief's Strength spell is a d6: " + thief.left(600))
+	await choose("Fighter/Thief")
 
 
 # The party screen's sheet: the character sheet of issue 862 for a D&D member

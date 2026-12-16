@@ -7,6 +7,7 @@
 #include "opengold/original_rules.h"
 #include <filesystem>
 #include <functional>
+#include <map>
 #include <memory>
 
 // The rules a game plays by (docs/CAMPAIGN-GUIDE.md, plan step 2): chosen when
@@ -58,6 +59,12 @@ make_rules_module(const GameRules &rules, const RulesFiles &files);
 // games.
 void outfit_for_game(opengold::CampaignParty &party, opengold::MemberId id,
                      const RulesFiles &files);
+// The item definitions outfit_for_game copies a new character's equipment
+// from under the original rules, read once from the game's folder, in the
+// games that give equipment; nothing in the others. Throws when the folder's
+// definitions cannot be read.
+[[nodiscard]] const std::map<unsigned, opengold::por::Equipment> *
+original_starting_definitions(const RulesFiles &files);
 
 // A Buck Rogers game's item templates, ITEMS rows and item words, read from
 // its folder once: they do not change while the game runs.

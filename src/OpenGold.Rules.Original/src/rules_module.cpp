@@ -709,7 +709,7 @@ Combatant character_combatant(const CharacterSheet &sheet, std::span<const Carri
     }
     // Curse's paladin is protected from evil, and its ranger strikes giants
     // harder (createPlayer in its reconstruction).
-    if (c.class_levels[static_cast<std::size_t>(ClassSlot::paladin)] > 0)
+    if (protected_from_evil(c.class_levels))
     {
         innate(8);
     }

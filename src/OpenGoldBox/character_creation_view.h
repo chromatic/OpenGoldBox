@@ -6,6 +6,7 @@
 #include "opengold/campaign_party.h"
 #include "opengold/winner_bank.h"
 #include "opengold/combat_body_catalog.h"
+#include "opengold/equipment.h"
 #include "original_portrait_parts.h"
 #include "portrait_catalog.h"
 #include <godot_cpp/classes/control.hpp>
@@ -108,6 +109,8 @@ class CharacterCreationView : public godot::Control
     listed_choices(opengold::rules::CreationField field) const;
     [[nodiscard]] bool explains_classes() const;
     void show_class_step();
+    [[nodiscard]] const std::map<unsigned, opengold::por::Equipment> *
+    starting_item_definitions(const opengold::rules::CharacterRules &rules) const;
     void refresh_art();
     void recommend_portrait();
     // The original portrait's head or body, `direction` places on.
