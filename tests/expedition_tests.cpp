@@ -10165,6 +10165,8 @@ void installed_first_expedition(const std::filesystem::path &executable,
         const auto party = original_fighters(directory);
         auto town =
             por::RolfTourSession::load(directory, repository_encounters(), {}, game_monsters());
+        use_shop_data(town);
+        town.companion_rules(party->character_rules(), repository_companions());
         town.campaign_party(party);
         settle(town, party);
         walk_to(town, party, 8, 1);
