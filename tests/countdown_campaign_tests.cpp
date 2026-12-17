@@ -918,10 +918,11 @@ void add_npc_double(opengold::CampaignParty &party, opengold::MemberId model, st
 
 // The Baby Lowlander's ADD NPC (ECL5:81 8C25h), as the DOS game adds anyone
 // to a team of fewer than eight, whatever its members are (saveload.pas
-// AddCreatureToParty; #898): it joins in a free NPC position, or with both
-// taken in a free PC position, and the save keeps it there. A team of eight
-// takes no one, and the script goes on (its SAVE sets 4CB1h) with the team
-// and its selected member as they were.
+// AddCreatureToParty; #898): it joins last in the team's order, as
+// AddCharToParty appends it, and is the selected member (#914), with both
+// NPC positions taken too, and the save keeps it there. A team of eight takes
+// no one, and the script goes on (its SAVE sets 4CB1h) with the team and its
+// selected member as they were.
 void the_baby_lowlander_joins_any_team_below_eight(const std::filesystem::path &folder)
 {
     enum class Team
@@ -971,10 +972,10 @@ void the_baby_lowlander_joins_any_team_below_eight(const std::filesystem::path &
                   "The refused ADD NPC keeps the selected member");
             continue;
         }
-        const auto joined_at = team == Team::one_npc ? 7U : 2U;
-        check(baby != party.state().roster.end() && slots[joined_at] == baby->id,
-              "The Baby Lowlander joins in the free position " + std::to_string(joined_at));
-        check(opengold::test::TourAccess::selected_character(session).index == joined_at,
+        check(baby != party.state().roster.end() && slots[7] == baby->id,
+              "The Baby Lowlander joins last in the team's order");
+        check(opengold::test::TourAccess::selected_character(session).index == 7 &&
+                  party.state().selected_slot.index == 7,
               "The Baby Lowlander is the selected member");
         const auto assets = opengold::campaign_asset_identity(folder);
         const auto saved = opengold::encode_campaign(party, &session, assets, countdown);

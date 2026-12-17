@@ -3393,9 +3393,14 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
             {
             }
         }
-        // The script may be looking at the slot the companion just took. The
-        // record it holds must show the new member, or reading it back would
-        // find a member with no money and charge the party for the difference.
+        // The newcomer is the current character (AddCharToParty), whose
+        // record the script holds: reading it back must find the new member,
+        // or it would find one with no money and charge the party the
+        // difference.
+        const auto &slots = campaign_->state().slots;
+        selected_character_ =
+            PartySlot{static_cast<unsigned>(std::ranges::find(slots, joined) - slots.begin())};
+        campaign_->select(selected_character_);
         reply = character_reply(selected_character_);
         break;
     }

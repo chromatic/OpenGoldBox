@@ -696,7 +696,9 @@ bool BuckRogersHost::handle_buck_rogers_host(TourHost &tour, EncounterHost &enco
         {
             if (tour.campaign()->state().slots[slot] == id)
             {
+                // The newcomer is the current character (AddCharToParty).
                 tour.select_character(PartySlot{slot});
+                tour.campaign()->select(PartySlot{slot});
             }
         }
         reply = tour.character_reply(tour.selected_character());
