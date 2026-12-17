@@ -486,20 +486,20 @@ void training()
     {
         const auto profession = static_cast<Profession>(row.slot);
         const std::array rising{row.slot};
-        ClassLevels levels{};
-        level_in(levels, row.slot) = row.first_fixed_level - 1;
-        check(training_hit_points(profession, 4, 18, kit, levels, rising) ==
+        ClassLevels row_levels{};
+        level_in(row_levels, row.slot) = row.first_fixed_level - 1;
+        check(training_hit_points(profession, 4, 18, kit, row_levels, rising) ==
                   4 + row.constitution_bonus_at_18,
               "The kit counts Constitution for the final rolled Hit Die");
         for (const int level : {row.first_fixed_level, row.first_fixed_level + 1})
         {
-            level_in(levels, row.slot) = level;
+            level_in(row_levels, row.slot) = level;
             for (const int constitution : {10, 15, 18})
             {
                 const auto seed = random.value;
-                const int fixed = roll_training_hit_dice(levels, rising, kit, random);
+                const int fixed = roll_training_hit_dice(row_levels, rising, kit, random);
                 check(random.value == seed && fixed == row.fixed_gain &&
-                          training_hit_points(profession, fixed, constitution, kit, levels,
+                          training_hit_points(profession, fixed, constitution, kit, row_levels,
                                               rising) == fixed,
                       "The kit grants a fixed level without rolling or adding Constitution");
             }

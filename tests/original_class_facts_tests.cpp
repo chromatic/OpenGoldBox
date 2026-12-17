@@ -2,6 +2,7 @@
 #include "opengold/original_class_facts.h"
 #include "opengold/original_spells.h"
 #include "test_support.h"
+#include <algorithm>
 #include <cstdlib>
 #include <iostream>
 

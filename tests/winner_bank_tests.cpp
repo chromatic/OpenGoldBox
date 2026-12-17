@@ -1132,8 +1132,8 @@ void buck_native_effects_reach_ground_combat_and_transfer()
         const auto team = countdown_team(*title, 1);
         town.campaign_party(team);
         const auto &resources = *town.resources();
-        const auto frog_ids =
-            title == &*countdown ? std::vector<unsigned>{35, 40} : std::vector<unsigned>{42};
+        const auto frog_ids = title == &*countdown ? std::vector<std::uint16_t>{35, 40}
+                                                   : std::vector<std::uint16_t>{42};
         for (const auto frog : frog_ids)
         {
             auto staged = test::TourAccess::load_buck_monsters(town, frog, 2);
@@ -1165,17 +1165,17 @@ void buck_native_effects_reach_ground_combat_and_transfer()
             battle.participants.insert(battle.participants.end(), staged.begin(), staged.end());
             const auto fight = team->rule_module().create(battle, 144);
             const auto snapshot = fight->snapshot();
-            for (const auto &frog : staged)
+            for (const auto &staged_frog : staged)
             {
-                const auto &view =
-                    *std::ranges::find(snapshot.combatants, frog.id, &rules::CombatantView::id);
+                const auto &view = *std::ranges::find(snapshot.combatants, staged_frog.id,
+                                                      &rules::CombatantView::id);
                 const auto rec = og::decode_ground_record(view.persistent.resources);
                 check(rec && og::has_ground_effect(rec->effects, og::ground_effect::spits_acid) &&
                           og::has_ground_effect(rec->effects,
                                                 og::ground_effect::immune_to_heat_and_plasma),
                       "Each live frog receives both native SPC powers");
                 check(og::has_ground_effect(rec->effects, og::ground_effect::blind) ==
-                          (frog.id == staged[0].id),
+                          (staged_frog.id == staged[0].id),
                       "One frog's timed blindness never reaches the other frog or template");
                 RandomState rng{4};
                 const og::HitDefense fire{og::WeaponClass::heat, 2, {}, 0, 40};
@@ -1194,7 +1194,7 @@ void buck_native_effects_reach_ground_combat_and_transfer()
         check(scorpion != resources.buck_rogers_creatures.end() &&
                   og::has_ground_effect(scorpion->second.effects, og::ground_effect::lethal_poison),
               "The game's scorpion has its poison attack");
-        const auto robot_id = title == &*countdown ? 14 : 45;
+        const std::uint16_t robot_id = title == &*countdown ? 14 : 45;
         const auto robot = test::TourAccess::load_buck_monsters(town, robot_id, 1).front();
         auto robot_record = og::decode_ground_record(robot.character_profile).value();
         RandomState laser{5};
@@ -1212,7 +1212,9 @@ void buck_native_effects_reach_ground_combat_and_transfer()
         durable.creature.saves[og::ground_save::gas] = 20;
         target.character_profile = og::encode_ground_record(durable);
         target.state = rules::VitalState{120, false, target.character_profile, {}};
-        auto striker = test::TourAccess::load_buck_monsters(town, scorpion->first, 1).front();
+        auto striker = test::TourAccess::load_buck_monsters(
+                           town, static_cast<std::uint16_t>(scorpion->first), 1)
+                           .front();
         striker.cell = {3, 1};
         poison_fight.participants = {target, striker};
         bool poisoned = false;

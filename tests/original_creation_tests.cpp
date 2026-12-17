@@ -6283,7 +6283,8 @@ void original_inventory_scrolls_use_each_games_table(
                                                            }));
             arcane.stored.raw[53] = (krynn_game(game) ? 0x30 : 0) | (identified ? 0 : 1);
             for (std::size_t n = 0; n < spells.size(); ++n)
-                arcane.stored.raw[60 + n] = spells[n] ? original::native_spell(spells[n], game) : 0;
+                arcane.stored.raw[60 + n] = static_cast<std::uint8_t>(
+                    spells[n] ? original::native_spell(spells[n], game) : 0);
             arcane.stored = por::decode_items(arcane.stored.raw)->front();
             return arcane;
         };
@@ -6317,7 +6318,7 @@ void original_inventory_scrolls_use_each_games_table(
             bundle.stored.stack_size = 5;
             bundle.stored.write_item_fields();
             party.take_item(mage, bundle, ItemAcquisition::native_import);
-            const auto id = party.member(mage).character.inventory().items().back().id;
+            const auto bundle_id = party.member(mage).character.inventory().items().back().id;
             if (!fixture_folder.empty())
             {
                 const auto &slots = party.state().slots;
@@ -6344,31 +6345,31 @@ void original_inventory_scrolls_use_each_games_table(
                 check(party.copyable_spells(mage, denied).empty(),
                       "Dark Queen tests the bundle head's robe marks before listing its children");
             }
-            const auto copies = party.copyable_spells(mage, id);
+            const auto copies = party.copyable_spells(mage, bundle_id);
             for (const unsigned entry : {10U, 13U})
             {
                 check(std::ranges::find(copies, entry, &rules::ScrollCopy::entry) != copies.end(),
                       "A later linked scroll offers the correct physical slot for scribing");
-                party.copy_scroll_spell(mage, id, entry);
+                party.copy_scroll_spell(mage, bundle_id, entry);
             }
-            const DesignSave design{"SCROLL.DSN", {}};
-            auto saved =
-                encode_campaign(party, nullptr, "scribe-bundle", game,
-                                game == GoldBoxGame::unlimited_adventures ? &design : nullptr);
-            party.restore(
-                decode_campaign(saved, *creation, party.rule_module(), "scribe-bundle", nullptr)
-                    .party);
-            const auto &marked = party.member(mage).item_sources.at(id).bundle_scrolls;
+            const DesignSave bundle_design{"SCROLL.DSN", {}};
+            auto bundle_saved = encode_campaign(
+                party, nullptr, "scribe-bundle", game,
+                game == GoldBoxGame::unlimited_adventures ? &bundle_design : nullptr);
+            party.restore(decode_campaign(bundle_saved, *creation, party.rule_module(),
+                                          "scribe-bundle", nullptr)
+                              .party);
+            const auto &marked = party.member(mage).item_sources.at(bundle_id).bundle_scrolls;
             check((marked[3].stored.effect_codes[1] & 128) &&
                       (marked[4].stored.effect_codes[1] & 128) &&
-                      party.copyable_spells(mage, id).empty(),
+                      party.copyable_spells(mage, bundle_id).empty(),
                   "Pending marks survive reload and cannot be queued again");
             check(party.rest(), "The scribe rests");
             party.choose_spells(mage, {{}, std::vector<std::string>{"magic_user:read_magic"}});
             const auto &book = party.member(mage).character.sheet().original->known_spells;
             check(std::ranges::find(book, learnable[0]) != book.end() &&
                       std::ranges::find(book, learnable[1]) != book.end() &&
-                      party.member(mage).item_sources.at(id).bundle_scrolls.size() == 3,
+                      party.member(mage).item_sources.at(bundle_id).bundle_scrolls.size() == 3,
                   "Scribing both spells consumes their separate records after the chain shortens");
             party.restore(before_scribing);
             const auto first_id =

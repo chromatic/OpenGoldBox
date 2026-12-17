@@ -1078,8 +1078,8 @@ void read_a_bundle_in_a_design(const std::filesystem::path &kit)
     opengold::por::Equipment scroll;
     scroll.stored.type = 40;
     scroll.stored.name_components[0] = 100;
-    scroll.stored.effect_codes[0] =
-        opengold::original::native_spell(1, opengold::GoldBoxGame::unlimited_adventures);
+    scroll.stored.effect_codes[0] = static_cast<std::uint8_t>(
+        opengold::original::native_spell(1, opengold::GoldBoxGame::unlimited_adventures));
     scroll.stored.write_item_fields();
     scroll.base = content.item_types.at(40);
     for (int n = 0; n < 2; ++n)

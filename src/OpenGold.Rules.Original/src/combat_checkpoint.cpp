@@ -684,11 +684,11 @@ std::unique_ptr<Session> Session::restored(rules::Identity identity, std::string
     if (lost_gear)
     {
         const auto game = game_of(session->identity_);
-        const auto count = in.as<std::size_t>();
-        if ((!vga_engine(game) && game != GoldBoxGame::unlimited_adventures) || !count ||
-            count > session->fighters_.size())
+        const auto lost_count = in.as<std::size_t>();
+        if ((!vga_engine(game) && game != GoldBoxGame::unlimited_adventures) || !lost_count ||
+            lost_count > session->fighters_.size())
             throw std::runtime_error("Invalid original-rules combat checkpoint");
-        for (std::size_t i = 0; i < count; ++i)
+        for (std::size_t i = 0; i < lost_count; ++i)
         {
             auto *fighter = session->find(in.as<EntityId>());
             if (!fighter || fighter->equipment_destroyed)

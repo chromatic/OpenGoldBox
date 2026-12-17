@@ -238,7 +238,7 @@ void keep_rows_in_view(GridContainer &rows, int whole_rows)
             row_height = std::max(row_height, cell->get_combined_minimum_size().y);
         }
     }
-    const real_t separation = rows.get_theme_constant("v_separation");
+    const auto separation = static_cast<real_t>(rows.get_theme_constant("v_separation"));
     const real_t needed = (row_height + separation) * static_cast<real_t>(whole_rows + 1) + row_height / 2;
     scroll->set_custom_minimum_size({0, std::max<real_t>(540, needed)});
 }
