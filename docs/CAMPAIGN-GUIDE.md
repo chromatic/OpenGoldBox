@@ -505,6 +505,14 @@ each record as it fights elsewhere in the game):
 | Tempus's priests, against a party that fought the watch | 83 | 7th level cleric | `bane-priest` |
 | | 41 | 4th level fighter | `nomad-guard` |
 | | 85 | 8th level fighter | `castle-knight` |
+| Tavern gambling brawl | 45 | 1st level thief | `kovel-thief` |
+| | 51 | 6th level thief | `kovel-master-thief` |
+| Tavern gambling brawl and City Hall | 54 | Corporal | `zhent-corporal` |
+
+The tavern's brawl draws from records 40, 45, 54, 53, 41 and 51 in the table at
+`0xB622` in `ECL3.DAX` script 0. The thieves reuse Kovel Mansion's conversions,
+and the corporal reuses the Zhentil outpost's conversion. City Hall's script 8
+shares the New Phlan map and can also load the corporal.
 
 As every scripted fight, each is sized to the party. After the watch's fight
 the city's temples and shops refuse the party all service, and the watch hunts
