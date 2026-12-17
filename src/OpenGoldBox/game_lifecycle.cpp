@@ -89,6 +89,7 @@ void GameLifecycle::start_lifecycle()
     {
         crash_reports::crash_for_check();
     }
+    i18n::load_catalogs();
     i18n::initialize(settings_);
     add_symbol_font();
     set_process_mode(PROCESS_MODE_ALWAYS);

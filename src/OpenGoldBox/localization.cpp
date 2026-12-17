@@ -9,10 +9,14 @@
 #include <godot_cpp/classes/rich_text_label.hpp>
 #include <godot_cpp/classes/window.hpp>
 #include <godot_cpp/classes/os.hpp>
+#include <godot_cpp/classes/file_access.hpp>
+#include <godot_cpp/classes/translation.hpp>
 #include <godot_cpp/classes/translation_server.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
 #include <algorithm>
+#include <cstdint>
+#include <cstring>
 
 using namespace godot;
 
@@ -319,6 +323,150 @@ String render(const std::vector<opengold::rules::Message> &messages)
         result += render(message);
     }
     return result;
+}
+
+namespace
+{
+constexpr std::uint32_t mo_magic = 0x950412de;
+constexpr std::uint8_t context_separator = 0x04;
+
+// A little-endian 32-bit word of a catalog, or zero past its end.
+std::uint32_t word_at(const PackedByteArray &bytes, std::uint64_t offset)
+{
+    if (offset + 4 > static_cast<std::uint64_t>(bytes.size()))
+    {
+        return 0;
+    }
+    std::uint32_t word = 0;
+    std::memcpy(&word, bytes.ptr() + offset, sizeof(word));
+    return word;
+}
+
+// The string of a message table's entry (length, then offset), without its
+// ending NUL, as it lies in the catalog.
+struct TableString
+{
+    const char *text;
+    std::uint32_t length;
+};
+
+TableString table_string(const PackedByteArray &bytes, std::uint32_t table, std::uint32_t index)
+{
+    const auto length = word_at(bytes, std::uint64_t{table} + index * 8ULL);
+    const auto offset = word_at(bytes, std::uint64_t{table} + index * 8ULL + 4);
+    if (std::uint64_t{offset} + length > static_cast<std::uint64_t>(bytes.size()))
+    {
+        return {"", 0};
+    }
+    return {reinterpret_cast<const char *>(bytes.ptr()) + offset, length};
+}
+
+// The header's plural rule and language, which Godot's loader takes from the
+// message with no source text.
+void read_header(const Ref<Translation> &translation, const String &config)
+{
+    const auto rule_at = config.find("Plural-Forms");
+    if (rule_at != -1)
+    {
+        // The bindings predate the setter, which the engine exposes as this property.
+        translation->set("plural_rules_override", config.substr(rule_at, config.find("\n", rule_at) - rule_at));
+    }
+    for (const auto &line : config.split("\n"))
+    {
+        const auto colon = line.find(":");
+        if (colon == -1)
+        {
+            continue;
+        }
+        const auto property = line.substr(0, colon).strip_edges();
+        if (property == "X-Language" || property == "Language")
+        {
+            translation->set_locale(line.substr(colon + 1).strip_edges());
+        }
+    }
+}
+
+// What Godot's loader of a .mo file adds, from one read of the file.
+Ref<Translation> read_catalog(const PackedByteArray &bytes)
+{
+    Ref<Translation> translation;
+    translation.instantiate();
+    if (word_at(bytes, 0) != mo_magic)
+    {
+        return {};
+    }
+    const auto count = word_at(bytes, 8);
+    const auto original_table = word_at(bytes, 12);
+    const auto translated_table = word_at(bytes, 16);
+    for (std::uint32_t index = 0; index < count; ++index)
+    {
+        const auto original = table_string(bytes, original_table, index);
+        String id;
+        String id_plural;
+        String context;
+        std::uint32_t start = 0;
+        bool in_plural = false;
+        for (std::uint32_t at = 0; at <= original.length; ++at)
+        {
+            const auto byte = at < original.length ? static_cast<std::uint8_t>(original.text[at]) : std::uint8_t{0};
+            if (byte == context_separator)
+            {
+                context = String::utf8(original.text, at);
+                start = at + 1;
+            }
+            if (byte == 0)
+            {
+                (in_plural ? id_plural : id) = String::utf8(original.text + start, at - start);
+                in_plural = true;
+                start = at + 1;
+            }
+        }
+        const auto translated = table_string(bytes, translated_table, index);
+        if (id.is_empty())
+        {
+            read_header(translation, String::utf8(translated.text, translated.length));
+            continue;
+        }
+        PackedStringArray forms;
+        start = 0;
+        for (std::uint32_t at = 0; at <= translated.length; ++at)
+        {
+            if (at == translated.length || translated.text[at] == 0)
+            {
+                const auto form = String::utf8(translated.text + start, at - start);
+                if (id_plural.is_empty())
+                {
+                    translation->add_message(id, form, context);
+                }
+                else
+                {
+                    forms.push_back(form);
+                }
+                start = at + 1;
+            }
+        }
+        if (!forms.is_empty())
+        {
+            translation->add_plural_message(id, forms, context);
+        }
+    }
+    return translation;
+}
+} // namespace
+
+void load_catalogs()
+{
+    for (const char *language : {"en", "es", "fr"})
+    {
+        const auto path = String("res://locale/") + language + ".mo";
+        const auto translation = read_catalog(FileAccess::get_file_as_bytes(path));
+        if (translation.is_null())
+        {
+            UtilityFunctions::push_error("Cannot read the catalog ", path);
+            continue;
+        }
+        TranslationServer::get_singleton()->add_translation(translation);
+    }
 }
 
 String language()

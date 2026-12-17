@@ -3,7 +3,7 @@
         "JSON", "Logger", "ScriptBacktrace", "FileAccess", "FileDialog", "DirAccess", "VScrollBar", "CheckBox", "ButtonGroup", "GridContainer", "ScrollContainer", "Control", "Button", "Label", "RichTextLabel", "PanelContainer", "ItemList", "LineEdit", "OptionButton", "MenuButton", "PopupMenu",
         "MarginContainer", "HBoxContainer", "VBoxContainer", "StyleBoxFlat",
         "Image", "ImageTexture", "Font", "ThemeDB", "InputEventKey", "InputEventMouseButton", "InputEventMouseMotion",
-        "ProjectSettings", "ResourceLoader", "OS", "Engine", "Window", "SceneTree", "TranslationServer", "ConfigFile",
+        "ProjectSettings", "ResourceLoader", "OS", "Engine", "Window", "SceneTree", "Translation", "TranslationServer", "ConfigFile",
         "RenderingServer", "DisplayServer", "Time", "CanvasLayer",
         "AudioStreamPlayer", "AudioStreamWAV", "ViewportTexture", "HSlider", "PackedScene", "TextureRect", "ColorRect",
         "VideoStreamPlayer", "VideoStream", "AspectRatioContainer"

@@ -18607,7 +18607,7 @@ msgstr "{helper} rend {points} PV à {patient}."
 msgid "{helper}'s antidote cures {patient}."
 msgstr "L’antidote de {helper} guérit {patient}."
 
-#: src/OpenGoldBox/localization.cpp:291
+#: src/OpenGoldBox/localization.cpp:295
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{high},{low}"
 msgstr "{high} {low}"
@@ -18627,7 +18627,7 @@ msgstr "{items} va dans le sac."
 msgid "{item}"
 msgstr "{item}"
 
-#: src/OpenGoldBox/localization.cpp:158
+#: src/OpenGoldBox/localization.cpp:162
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{item} (Fast Hands)"
 msgstr "{item} (Mains lestes)"
@@ -18647,7 +18647,7 @@ msgstr "{item} (équipé)"
 msgid "{item} (readied, quantity {count})"
 msgstr "{item} (équipé, quantité {count})"
 
-#: src/OpenGoldBox/localization.cpp:169
+#: src/OpenGoldBox/localization.cpp:173
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{item} (unidentified magic)"
 msgstr "{item} (magie non identifiée)"
@@ -22321,27 +22321,27 @@ msgstr "{spells}, avec {ability} {score}"
 msgid "{spell}"
 msgstr "{spell}"
 
-#: src/OpenGoldBox/localization.cpp:149
+#: src/OpenGoldBox/localization.cpp:153
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{spell} (Divine Intervention)"
 msgstr "{spell} (Intervention divine)"
 
-#: src/OpenGoldBox/localization.cpp:184
+#: src/OpenGoldBox/localization.cpp:188
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{spell} (Mystic Arcanum)"
 msgstr "{spell} (Arcanum mystique)"
 
-#: src/OpenGoldBox/localization.cpp:191
+#: src/OpenGoldBox/localization.cpp:195
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{spell} (Natural Recovery)"
 msgstr "{spell} (Ressourcement)"
 
-#: src/OpenGoldBox/localization.cpp:218
+#: src/OpenGoldBox/localization.cpp:222
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{spell} (level {level} slot)"
 msgstr "{spell} (emplacement de niveau {level})"
 
-#: src/OpenGoldBox/localization.cpp:176
+#: src/OpenGoldBox/localization.cpp:180
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{spell} (scroll)"
 msgstr "{spell} (parchemin)"
@@ -22371,7 +22371,7 @@ msgstr "Le sort {spell} échoue ; l’emplacement de sort est conservé."
 msgid "{spell} takes hold of {name}."
 msgstr "Le sort {spell} s’empare de {name}."
 
-#: src/OpenGoldBox/localization.cpp:200
+#: src/OpenGoldBox/localization.cpp:204
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{spell} with {name}"
 msgstr "{spell} avec {name}"
