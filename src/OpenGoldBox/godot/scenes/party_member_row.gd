@@ -15,15 +15,22 @@ var _condition := PackedStringArray()
 var _leader := false
 var _hostile := false
 var _preferred_height := 0.0
+var _name_label: Label
 var _large_text: RichTextLabel
 
 
 func _ready() -> void:
+    _name_label = Label.new()
+    _name_label.name = "Name"
+    _name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    _name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    add_child(_name_label)
     _large_text = RichTextLabel.new()
     _large_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
     _large_text.fit_content = true
     _large_text.scroll_active = false
     add_child(_large_text)
+    _name_label.minimum_size_changed.connect(_layout_card, CONNECT_DEFERRED)
     _large_text.minimum_size_changed.connect(_layout_card, CONNECT_DEFERRED)
     resized.connect(_layout_card)
     theme_changed.connect(_format_card, CONNECT_DEFERRED)
@@ -51,15 +58,17 @@ func set_highlight(active: bool) -> void:
 func _format_card() -> void:
     if not is_instance_valid(_large_text) or _identity.is_empty():
         return
-    _large_text.add_theme_font_override("normal_font", get_theme_font("font"))
-    _large_text.add_theme_font_size_override("normal_font_size", get_theme_font_size("font_size"))
+    var font := get_theme_font("font")
+    var font_size := get_theme_font_size("font_size")
+    _name_label.add_theme_font_override("font", font)
+    _name_label.add_theme_font_size_override("font_size", font_size)
+    _name_label.add_theme_color_override("font_color", _name_color())
+    _name_label.text = _identity[0]
+    _large_text.add_theme_font_override("normal_font", font)
+    _large_text.add_theme_font_size_override("normal_font_size", font_size)
     _large_text.add_theme_color_override("default_color", get_theme_color("font_color"))
     _large_text.clear()
-    _large_text.push_color(_name_color())
-    _large_text.add_text(_identity[0])
-    _large_text.pop()
     if not _health.is_empty():
-        _large_text.newline()
         for index in _health.size():
             var shaded := index == 1 and not _health_color.is_empty()
             if shaded:
@@ -68,7 +77,9 @@ func _format_card() -> void:
             if shaded:
                 _large_text.pop()
     for index in range(1, _identity.size()):
-        _large_text.add_text("\n" + _identity[index])
+        if index > 1 or not _health.is_empty():
+            _large_text.newline()
+        _large_text.add_text(_identity[index])
     for condition in _condition:
         _large_text.add_text("\n" + condition)
     _layout_card()
@@ -106,7 +117,7 @@ func compact_width() -> float:
     var line := font.get_string_size("".join(_health), HORIZONTAL_ALIGNMENT_LEFT,
         -1, get_theme_font_size("font_size")).x
     return ceilf(get_theme_stylebox("normal").get_minimum_size().x +
-        _preferred_portrait_side() + PORTRAIT_GAP + line + _arrow_room())
+        _preferred_portrait_side() + PORTRAIT_GAP + line)
 
 
 func set_preferred_height(height: float) -> void:
@@ -124,15 +135,25 @@ func _layout_card() -> void:
     var style := get_theme_stylebox("normal")
     var top := style.get_margin(SIDE_TOP)
     var right := style.get_margin(SIDE_RIGHT)
+    var left := _text_left()
+    var width := maxf(1, size.x - left - right)
+    var font := _name_label.get_theme_font("font")
+    var name_width := ceilf(font.get_string_size(_name_label.text, HORIZONTAL_ALIGNMENT_LEFT,
+        -1, _name_label.get_theme_font_size("font_size")).x) + 1
+    _name_label.position = Vector2(left, top)
+    _name_label.size.x = clampf(name_width, 1.0, maxf(1, width - _arrow_room()))
+    var heading_height := _name_label.get_minimum_size().y
+    _name_label.size.y = heading_height
     var arrow := get_node_or_null("Advance") as Button
     if arrow and arrow.visible:
         arrow.size = arrow.get_combined_minimum_size()
-        arrow.position = Vector2(size.x - right - arrow.size.x, top)
-    _large_text.position = Vector2(_text_left(), top)
-    _large_text.size.x = maxf(1.0, size.x - _text_left() - right - _arrow_room())
+        arrow.position = Vector2(_name_label.position.x + _name_label.size.x + PORTRAIT_GAP, top)
+        heading_height = maxf(heading_height, arrow.size.y)
+    _large_text.position = Vector2(left, top + heading_height)
+    _large_text.size.x = width
     var content := float(_large_text.get_content_height())
     _large_text.size.y = content
-    var height := ceilf(maxf(content, _portrait_side()) + top + style.get_margin(SIDE_BOTTOM))
+    var height := ceilf(maxf(heading_height + content, _portrait_side()) + top + style.get_margin(SIDE_BOTTOM))
     custom_minimum_size.y = maxf(_preferred_height, height)
     queue_redraw()
 

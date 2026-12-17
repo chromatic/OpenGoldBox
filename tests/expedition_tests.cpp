@@ -7422,18 +7422,23 @@ void write_slums_fixtures(const std::filesystem::path &save, const std::filesyst
                                             campaign_asset_identity(directory)));
         namespace fx = srd5::detail;
         auto state = hobgoblins.party->checkpoint();
-        auto &healthy = state.roster.at(0);
-        auto &poisoned = state.roster.at(1);
-        const int hit_points = std::min(healthy.vitals.hit_points, poisoned.vitals.hit_points);
-        opengold::test::set_condition(hobgoblins.party->rule_module(), healthy, hit_points, false);
-        opengold::test::set_condition(hobgoblins.party->rule_module(), poisoned, hit_points, false,
-                                      [](fx::EffectState &effects)
-                                      {
-                                          // The UI check uses the six-second step setting. That
-                                          // leaves one round of venom to see on the combat card.
-                                          fx::apply_poisoned(effects, {.scope = 9, .actor = 99},
-                                                             "Venom", 12'000);
-                                      });
+        // Cora and Darin have healthy counterparts with matching HP. Poison
+        // both so at least one can be checked while someone else is acting.
+        for (const auto slot : {2U, 3U})
+        {
+            const auto id = state.slots.at(slot);
+            const auto member = std::ranges::find(state.roster, id, &PartyMember::id);
+            check(member != state.roster.end(),
+                  "the Slums condition fixture keeps both party members");
+            opengold::test::set_condition(
+                hobgoblins.party->rule_module(), *member, member->vitals.hit_points, false,
+                [](fx::EffectState &effects)
+                {
+                    // The approach uses the six-second step setting, leaving
+                    // one round of venom to see on the combat card.
+                    fx::apply_poisoned(effects, {.scope = 9, .actor = 99}, "Venom", 12'000);
+                });
+        }
         hobgoblins.party->restore(std::move(state));
         write_campaign_file(folder / "hobgoblins-conditions.ogs",
                             encode_campaign(*hobgoblins.party, &hobgoblins.town,

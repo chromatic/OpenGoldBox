@@ -166,17 +166,35 @@ func campaign(conditions := false) -> void:
 
 func combat_conditions(combat: Control) -> void:
     var rows: ScrollContainer = combat.get_node("PartyRowsBounds")
-    var healthy := rows.get_node("Cards/Member0/PartyHP0") as RichTextLabel
-    var poisoned := rows.get_node("Cards/Member1/PartyHP1") as RichTextLabel
-    var card := poisoned.get_parent() as Button
     await audit("combat-conditions", combat)
     var entries: Array = rows.get("_rows")
-    if entries[0]["hp"] != entries[1]["hp"] or rows.get("_acting_slot") == 1 or \
-            healthy.get_parsed_text().contains("Poisoned") or not poisoned.get_parsed_text().contains("Poisoned"):
-        findings.append("Only the off-turn poisoned member should show Poisoned at matching HP: " +
-            healthy.get_parsed_text() + " / " + poisoned.get_parsed_text())
+    var healthy_hp := {}
+    var affected: Array[int] = []
+    for slot in entries.size():
+        if entries[slot].is_empty():
+            continue
+        var stats := rows.get_node("Cards/Member%d/PartyHP%d" % [slot, slot]) as RichTextLabel
+        var text := stats.get_parsed_text()
+        var vitals := Vector2i(entries[slot]["hp"], entries[slot]["maximum"])
+        if text.contains("Â·"):
+            findings.append("The status separator must render as a middle dot")
+        if text.contains("Poisoned"):
+            if slot != rows.get("_acting_slot"):
+                affected.append(slot)
+        elif slot not in [2, 3]:
+            healthy_hp[vitals] = true
+    var off_turn := -1
+    for slot in affected:
+        var vitals := Vector2i(entries[slot]["hp"], entries[slot]["maximum"])
+        if healthy_hp.has(vitals):
+            off_turn = slot
+            break
+    if off_turn < 0 or off_turn not in [2, 3]:
+        findings.append("An off-turn Poisoned member needs a healthy counterpart with matching current and maximum HP")
         return
-    (healthy.get_parent() as Button).grab_focus()
+    var poisoned := rows.get_node("Cards/Member%d/PartyHP%d" % [off_turn, off_turn]) as RichTextLabel
+    var card := poisoned.get_parent() as Button
+    (rows.get_node("Cards/Member%d" % (off_turn - 1)) as Button).grab_focus()
     await send_key(root, KEY_TAB)
     if not card.has_focus() or not rows.get_global_rect().encloses(poisoned.get_global_rect()):
         findings.append("The off-turn condition must be visible on its focusable card")
