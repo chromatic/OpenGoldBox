@@ -3,6 +3,7 @@
 
 #include "godot_path.h"
 #include "opengold/wall_art_replacements.h"
+#include "unloadable_art.h"
 #include <godot_cpp/classes/image.hpp>
 #include <godot_cpp/variant/packed_byte_array.hpp>
 #include <algorithm>
@@ -29,10 +30,16 @@ inline std::optional<opengold::Image> decode_wall_png(std::span<const std::uint8
     return result;
 }
 
-inline opengold::por::WallArtReplacements load_wall_art_files(const godot::String &folder)
+// `report` is told of a set whose pixels cannot be decoded when it is first shown.
+inline opengold::por::WallArtReplacements load_wall_art_files(
+    const godot::String &folder, const std::function<void(const std::string &)> &report =
+                                     [](const std::string &problem)
+                                 {
+                                     log_unloadable_art(problem);
+                                 })
 {
     return opengold::por::load_wall_art_replacements(presentation::path_from_godot(folder),
-                                                     decode_wall_png);
+                                                     decode_wall_png, report);
 }
 
 #endif
