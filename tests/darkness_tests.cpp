@@ -788,8 +788,11 @@ void the_finale_stands_the_fallen_up()
     const auto members = party->state().slots;
     const auto first = members[0];
     const auto last = members[5];
-    // The crystal's bearer, whose name the inner palace keeps (cell 32Bh),
-    // and Gothmenes' summons (cell 254h at FFh), which script 75 begins at.
+    // The crystal's bearer, whose name the inner palace keeps (cells 303h
+    // and 32Bh, ECL1:65 0x96B3), and Gothmenes' summons (cell 254h at FFh),
+    // which script 75 begins at. The finale looks for the bearer member by
+    // member until it finds the name (0x9817), so the name must be a member's.
+    opengold::test::TourAccess::set_string(session, EclAddress{0x303}, "MEMBER 1");
     opengold::test::TourAccess::set_string(session, EclAddress{0x32B}, "MEMBER 1");
     opengold::test::TourAccess::set_variable(session, EclAddress{0x254}, 0xFF);
     opengold::test::TourAccess::set_variable(session, EclAddress{0x1CF}, 0xFF);
