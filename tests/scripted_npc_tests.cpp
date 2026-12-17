@@ -1,11 +1,11 @@
-// Scripted NPC recruitment as the DOS games have it (#909, #910): each game's
-// AddCreatureToParty adds a script's NPC while the party has fewer than eight
-// members, whatever they are, and otherwise adds no one, and the script goes
-// on. Each game's own ADD NPC runs from its scripts on three parties: one with
-// a free NPC position, one with both NPC positions taken and a free PC
-// position, and one of eight. The party is each game's default party
-// (data/default_parties) under the original rules; a game whose files are not
-// here is skipped (installed_games.h).
+// Scripted NPC recruitment as the DOS games have it (#909, #910, #914): each
+// game's AddCreatureToParty adds a script's NPC while the party has fewer
+// than eight members, whatever they are, and otherwise adds no one, and the
+// script goes on; AddCharToParty appends the newcomer to the party's order
+// and makes it the current character. Each game's own ADD NPC runs from its
+// scripts on three parties of six fighters: one with a free NPC position, one
+// with both NPC positions taken and a free PC position, and one of eight. A
+// game whose files are not here is skipped (installed_games.h).
 #include "opengold/campaign_party.h"
 #include "opengold/campaign_save.h"
 #include "opengold/campaign_session.h"
@@ -21,11 +21,13 @@
 #include <algorithm>
 #include <filesystem>
 #include <iostream>
+#include <iterator>
 #include <memory>
 #include <optional>
 #include <stdexcept>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace
 {
@@ -202,6 +204,18 @@ enum class Team
     eight
 };
 
+// The members in the party's order.
+std::vector<MemberId> in_order(const opengold::CampaignParty &party)
+{
+    std::vector<MemberId> members;
+    std::ranges::copy_if(party.state().slots, std::back_inserter(members),
+                         [](MemberId id)
+                         {
+                             return id != MemberId{};
+                         });
+    return members;
+}
+
 // The NPC the script added: in the roster, not one of the test's doubles.
 MemberId scripted_npc(const opengold::CampaignParty &party)
 {
@@ -244,6 +258,7 @@ void shipped_add_npc_on(const ShippedAddNpc &shipped, Team team)
     }
     const auto selected = TourAccess::selected_character(campaign->session);
     const auto before = party.state().slots;
+    const auto order_before = in_order(party);
     const auto roster = party.state().roster.size();
     TourAccess::run_from(campaign->session, shipped.script, shipped.address);
     play_on(*campaign, what);
@@ -257,9 +272,14 @@ void shipped_add_npc_on(const ShippedAddNpc &shipped, Team team)
               what + " keeps the selected member");
         return;
     }
-    const auto at = team == Team::free_npc_position ? 7U : 2U;
-    check(joined && slots[at] == joined,
-          what + " adds its NPC in the free position " + std::to_string(at));
+    auto order = order_before;
+    order.push_back(joined);
+    check(joined && in_order(party) == order, what + " adds its NPC last in the party's order");
+    const PartySlot newcomer{
+        static_cast<unsigned>(std::ranges::find(slots, joined) - slots.begin())};
+    check(TourAccess::selected_character(campaign->session) == newcomer &&
+              party.state().selected_slot == newcomer,
+          what + " makes its NPC the current character");
     const auto assets = opengold::campaign_asset_identity(campaign->folder);
     const auto saved = opengold::encode_campaign(party, nullptr, assets, shipped.game);
     const auto restored = opengold::decode_campaign(saved, *party.character_rules(),
@@ -267,6 +287,42 @@ void shipped_add_npc_on(const ShippedAddNpc &shipped, Team team)
     check(restored.party.slots == slots, what + ": the save keeps each member in its position");
 }
 } // namespace
+
+// The party has room for a player character while fewer than six of them
+// and fewer than eight members are in it, wherever they stand, as each Add
+// Character menu counts them (#915): five player characters and an NPC in a
+// PC position leave room for a sixth, which then refuses a seventh.
+void room_counts_members_not_positions()
+{
+    auto campaign = start(GoldBoxGame::curse_of_the_azure_bonds);
+    if (!campaign)
+    {
+        std::cout << "Curse's files are not here.\n";
+        return;
+    }
+    auto &party = *campaign->party;
+    const auto &slots = party.state().slots;
+    const auto model = slots[0];
+    add_npc_double(party, model, "check:first-npc");
+    add_npc_double(party, model, "check:second-npc");
+    party.remove(slots[5]);
+    party.remove(slots[4]);
+    add_npc_double(party, model, "check:third-npc");
+    check(!slots[4] && party.member(slots[5]).npc_source == "check:first-npc",
+          "The members after the free position move up for the third NPC");
+    const auto fifth = party.add_pc(party.member(model).character);
+    check(slots[4] == fifth, "A fifth player character joins");
+    party.remove(slots[7]);
+    check(party.has_room_for_player_character() && party.has_room_for_npc(),
+          "Five player characters and an NPC in a PC position leave room for a sixth");
+    const auto sixth = party.add_pc(party.member(model).character);
+    check(slots[7] == sixth, "The sixth player character joins in the free position");
+    check(!party.has_room_for_player_character() && !party.has_room_for_npc(),
+          "A party of eight has room for no one");
+    party.remove(slots[6]);
+    check(!party.has_room_for_player_character() && party.has_room_for_npc(),
+          "Six player characters leave room for an NPC and refuse a seventh");
+}
 
 int main()
 {
@@ -288,6 +344,7 @@ int main()
                 shipped_add_npc_on(shipped, team);
             }
         }
+        room_counts_members_not_positions();
         std::cout << "Scripted NPCs join as the original games add them.\n";
     }
     catch (const std::exception &error)

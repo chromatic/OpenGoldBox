@@ -134,8 +134,8 @@ func run_checks() -> void:
 			"The offered identity and role match the independently written source roster: " + shown[index])
 		await pick(members, index)
 		require(not add.disabled, "Every winning PC and permanent NPC is available: " + shown[index])
-		require(status.text.begins_with("Joins in an NPC position") if npc else status.text.begins_with("Brings"),
-			"Each winner uses the correct PC/NPC position: " + status.text)
+		require(status.text.begins_with("Joins as an NPC") if npc else status.text.begins_with("Brings"),
+			"Each winner joins as a PC or an NPC: " + status.text)
 		await press(dialog, "Margin/Rows/Buttons/Add")
 		require(add.disabled and status.text == "Brought into the party.", "Each winner is imported once")
 		require(roster.item_count == index + 1 and roster.get_item_text(index).trim_prefix("★ ") == fields[1],

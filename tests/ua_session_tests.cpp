@@ -3739,7 +3739,8 @@ void a_won_game_keeps_its_npc(const std::filesystem::path &kit)
 // The kit's NPC event (kind 13) adds its NPC while the party has fewer than
 // eight members, whatever they are, and otherwise adds no one, and the event
 // ends (evcmds.c event_npc, saveload.c mon_add; #909): with both NPC
-// positions taken the NPC joins in the free PC position.
+// positions taken the NPC joins last in the party's order and is selected,
+// as mon_add appends it and makes it the current character (#914).
 void the_npc_event_joins_any_party_below_eight(const std::filesystem::path &kit)
 {
     for (const bool eight : {false, true})
@@ -3780,8 +3781,9 @@ void the_npc_event_joins_any_party_below_eight(const std::filesystem::path &kit)
                   "A party of eight takes no NPC and keeps its selected member");
             continue;
         }
-        check(joined != party->state().roster.end() && party->state().slots[2] == joined->id,
-              "The NPC joins in the free PC position");
+        check(joined != party->state().roster.end() && party->state().slots[7] == joined->id &&
+                  party->selected() == joined->id,
+              "The NPC joins last in the party's order and is selected");
     }
 }
 

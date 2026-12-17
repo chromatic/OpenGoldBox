@@ -6769,8 +6769,9 @@ void retained_ship_wall_refreshes_before_the_next_command(const std::filesystem:
 // Buck's rescue in the prison (ECL1:80 89A0h ADD NPC), as the DOS game adds
 // anyone to a team of fewer than eight, whatever its members are
 // (saveload.pas AddCreatureToParty; #898): with both NPC positions taken Buck
-// joins in a free PC position; a team of eight takes no one, and his story
-// goes on with the team and its selected member as they were.
+// joins last in the team's order and is the selected member, as
+// AddCharToParty appends him (#914); a team of eight takes no one, and his
+// story goes on with the team and its selected member as they were.
 void bucks_rescue_joins_any_team_below_eight(const std::filesystem::path &folder)
 {
     for (const bool eight : {false, true})
@@ -6830,8 +6831,9 @@ void bucks_rescue_joins_any_team_below_eight(const std::filesystem::path &folder
                   "The refused ADD NPC keeps the selected member");
             continue;
         }
-        check(buck != party.state().roster.end() && party.state().slots[2] == buck->id,
-              "Buck joins in the free PC position");
+        check(buck != party.state().roster.end() && party.state().slots[7] == buck->id &&
+                  party.state().selected_slot.index == 7,
+              "Buck joins last in the team's order, selected");
     }
 }
 

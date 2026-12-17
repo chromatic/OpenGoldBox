@@ -250,9 +250,10 @@ struct PartyState
 // How the party's eight positions are shared. Every DOS game keeps its
 // members in one list: an NPC joins while fewer than eight are in it
 // (AddCreatureToParty, mon_add), a player character while fewer than six of
-// them are (the Add Character menu). An NPC takes one of the last two
-// positions, the NPC positions, when one is free. A developer tool's party
-// of eight opens all eight to player characters.
+// them are (the Add Character menu). A joining NPC stands after every
+// member, as the games append it to their list, in one of the last two
+// positions, the NPC positions, when it can. A developer tool's party of
+// eight opens all eight to player characters.
 enum class NpcPositions
 {
     shared,
@@ -390,8 +391,11 @@ class CampaignParty
     // rejoins as it is.
     MemberId recruit(std::string source, Character converted, unsigned morale = 100,
                      std::optional<RecordedStanding> standing = std::nullopt);
-    // Whether an NPC could join: a position it may take is free.
+    // Whether an NPC could join: fewer than eight members are in the party.
     [[nodiscard]] bool has_room_for_npc() const;
+    // Whether a player character could join: fewer than six of them and
+    // fewer than eight members are in the party.
+    [[nodiscard]] bool has_room_for_player_character() const;
     // Simulacrum from camp (LEVELS-3): `action`, one of the caster's camp
     // actions for the spell, makes a copy of `original` named `name` that
     // joins the party in an NPC position. The caster's earlier simulacrum is
@@ -1026,6 +1030,11 @@ class CampaignParty
     PartyMember &edit(MemberId id);
     // The position a joining member takes under the party's layout, if one is free.
     [[nodiscard]] std::optional<unsigned> free_position(bool npc) const;
+    // A free position after every member, for a joining NPC: the DOS games
+    // append each newcomer to their list, the party's order (AddCharToParty).
+    // An NPC position comes first; with none after everyone, the members
+    // after the last free position move up one and the last one is freed.
+    unsigned make_last_position();
     // Why free_position finds none.
     [[nodiscard]] const char *no_position_reason(bool npc) const;
     [[nodiscard]] static unsigned player_characters_in(const PartyState &state);

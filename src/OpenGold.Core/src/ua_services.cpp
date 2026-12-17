@@ -1685,6 +1685,9 @@ void UaSession::add_npc_event(const EventRecord &event)
                         }
                         const auto id =
                             party_->recruit(monster_key(event[8]), std::move(*character));
+                        // The newcomer is the current character (mon_add).
+                        party_->select(PartySlot{
+                            static_cast<unsigned>(std::ranges::find(slots, id) - slots.begin())});
                         const int most = party_->hit_point_maximum(id);
                         const int wanted = std::clamp(most * event[9] / 100, 1, 250);
                         if (wanted < party_->member(id).vitals.hit_points)

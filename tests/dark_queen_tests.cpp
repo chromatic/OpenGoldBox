@@ -1363,9 +1363,9 @@ void a_companion_added_again_carries_his_record_gear_once()
 
 // ADD NPC adds its NPC while the party has fewer than eight members, whatever
 // they are, and otherwise adds no one, and the script goes on (saveload.c
-// mon_add; #910): Captain Daenor (record 112) joins in a free NPC position,
-// or with both taken in the free PC position; a party of eight keeps its
-// members and its selected one.
+// mon_add; #910): Captain Daenor (record 112) joins last in the party's
+// order, with both NPC positions taken too, and is the current character
+// (#914); a party of eight keeps its members and its selected one.
 void a_companion_joins_any_party_below_eight()
 {
     using namespace opengold;
@@ -1440,9 +1440,13 @@ void a_companion_joins_any_party_below_eight()
                   "A party of eight takes no Daenor and keeps its selected member");
             continue;
         }
-        const auto at = team == Team::free_npc_position ? 7U : 2U;
-        check(daenor != party->state().roster.end() && party->state().slots[at] == daenor->id,
-              "Daenor joins in the free position " + std::to_string(at));
+        // AddCharToParty (party_character_append) puts the newcomer last
+        // and makes it the current character (#914).
+        check(daenor != party->state().roster.end() && party->state().slots[7] == daenor->id,
+              "Daenor joins last in the party's order");
+        check(test::TourAccess::selected_character(session).index == 7 &&
+                  party->state().selected_slot.index == 7,
+              "Daenor is the current character");
     }
 }
 
