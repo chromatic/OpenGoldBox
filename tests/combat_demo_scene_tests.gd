@@ -156,16 +156,17 @@ func check_cleared_sidebar(combat: Node) -> void:
     rows.scroll_vertical = 16
     require(rows.scroll_vertical > 0, "Populated sidebar can scroll")
     var old_position := rows.position + Vector2(8, 12)
-    require(rows.slot_at_root(old_position) == 0, "Old pointer location hits the populated first row")
+    var first := rows.get_node("Cards/Member0") as Button
+    require(first.get_global_rect().has_point(old_position), "Old pointer location hits the first button")
     rows.set_rows([])
     rows.get_node("Cards").queue_redraw()
     for frame in 3: await process_frame
     RenderingServer.force_draw(false)
-    require(rows.slot_at_root(old_position) == -1 and rows.get_node("Cards").custom_minimum_size.y == 0
+    require(not first.is_visible_in_tree() and rows.get_node("Cards").custom_minimum_size.y == 0
         and rows.scroll_vertical == 0 and not rows.get_v_scroll_bar().visible
         and not rows.get_node("Cards/PartyHP0").is_visible_in_tree(),
-        "Cleared sidebar: slot %d, content height %s, scroll %d, scrollbar visible %s, HP visible %s" % [
-            rows.slot_at_root(old_position), rows.get_node("Cards").custom_minimum_size.y, rows.scroll_vertical,
+        "Cleared sidebar: button visible %s, content height %s, scroll %d, scrollbar visible %s, HP visible %s" % [
+            first.is_visible_in_tree(), rows.get_node("Cards").custom_minimum_size.y, rows.scroll_vertical,
             rows.get_v_scroll_bar().visible, rows.get_node("Cards/PartyHP0").is_visible_in_tree()])
     var click := InputEventMouseButton.new()
     click.button_index = MOUSE_BUTTON_LEFT
@@ -203,10 +204,11 @@ func check_demo() -> void:
         "Demo uses the shorter shared battlefield layout")
     require(combat.get_node("%ZoomLevel").text == "100%", "Demo shows the combat zoom level")
     var party_rows: Control = combat.get_node("PartyRowsBounds")
-    require(party_rows.visible and party_rows.call("slot_at_root", party_rows.position + Vector2(4, 4)) == 0,
+    var first := party_rows.get_node("Cards/Member0") as Button
+    require(first.is_visible_in_tree() and first.focus_mode == Control.FOCUS_ALL and not first.disabled,
         "Party rows remain visible and the first row is selectable")
-    require(party_rows.call("slot_at_root", party_rows.position + Vector2(4, party_rows.size.y - 4)) == 7,
-        "The last party row remains selectable")
+    require(party_rows.get_node("Cards/Member7").is_visible_in_tree(),
+        "The last party slot remains visible")
     var english_detail: String = party_rows.get("_rows")[0]["detail"]
     root.size = Vector2i(1120, 800)
     TranslationServer.set_locale("es")
@@ -276,12 +278,14 @@ func check_demo() -> void:
     click.pressed = true
     click.position = party_rows.global_position + Vector2(8, 12)
     root.push_input(click, true)
+    click.pressed = false
+    root.push_input(click, true)
     await process_frame
     RenderingServer.force_draw(false)
     var other_selected := root.get_texture().get_image()
     require(combat.selected_character_id() == 1 and combat.selected_character_cell() == Vector2i(5, 5),
         "Selecting the portrait row selects its party character")
-    require(other_selected.get_pixel(1540, 65).r > screenshot.get_pixel(1540, 65).r,
+    require(first.theme_type_variation == &"SelectedMemberRow" and first.has_focus(),
         "Selected portrait row is visibly highlighted")
     require(board_color(other_selected, combat, Vector2i(8, 5)).r < 0.25,
         "Off-turn portrait selection shows no movement highlights")
@@ -294,6 +298,7 @@ func check_demo() -> void:
     require(combat.selected_character_cell() == Vector2i(5, 5),
         "Arrow keys do not bypass the selected character's turn")
     click.position = board_point(combat, Vector2i(7, 5), Vector2(0.5, 0.5))
+    click.pressed = true
     root.push_input(click, true)
     # Under a full parallel test run a read can come a frame before the new
     # highlight is drawn, so a few frames are drawn before the check fails.
@@ -305,6 +310,18 @@ func check_demo() -> void:
             break
     require(combat.selected_character_id() == 3 and combat.selected_character_cell() == Vector2i(7, 5),
         "Selecting the combat sprite selects the same active party character")
+    first.grab_focus()
+    var select_key := InputEventKey.new()
+    select_key.keycode = KEY_ENTER
+    select_key.pressed = true
+    root.push_input(select_key)
+    select_key.pressed = false
+    root.push_input(select_key)
+    require(combat.selected_character_id() == 1 and first.has_focus(),
+        "Enter on the focused card selects Liora without ending the turn")
+    click.position = board_point(combat, Vector2i(7, 5), Vector2(0.5, 0.5))
+    root.push_input(click, true)
+    require(combat.selected_character_id() == 3, "Clicking the battlefield returns focus to combat")
     require(board_color(screenshot, combat, Vector2i(8, 5)).r > board_color(screenshot, combat, Vector2i(9, 5)).r,
         "Sprite selection shows the active hero's legal movement squares")
     var blocked_key := InputEventKey.new()

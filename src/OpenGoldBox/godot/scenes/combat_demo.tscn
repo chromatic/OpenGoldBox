@@ -425,7 +425,7 @@ theme_type_variation = &"RichTextLabelText14"
 visible = false
 bbcode_enabled = true
 scroll_active = false
-mouse_filter = 1
+mouse_filter = 2
 
 [node name="PartyHP1" type="RichTextLabel" parent="PartyRowsBounds/Cards"]
 unique_name_in_owner = true
@@ -434,7 +434,7 @@ theme_type_variation = &"RichTextLabelText14"
 visible = false
 bbcode_enabled = true
 scroll_active = false
-mouse_filter = 1
+mouse_filter = 2
 
 [node name="PartyHP2" type="RichTextLabel" parent="PartyRowsBounds/Cards"]
 unique_name_in_owner = true
@@ -443,7 +443,7 @@ theme_type_variation = &"RichTextLabelText14"
 visible = false
 bbcode_enabled = true
 scroll_active = false
-mouse_filter = 1
+mouse_filter = 2
 
 [node name="PartyHP3" type="RichTextLabel" parent="PartyRowsBounds/Cards"]
 unique_name_in_owner = true
@@ -452,7 +452,7 @@ theme_type_variation = &"RichTextLabelText14"
 visible = false
 bbcode_enabled = true
 scroll_active = false
-mouse_filter = 1
+mouse_filter = 2
 
 [node name="PartyHP4" type="RichTextLabel" parent="PartyRowsBounds/Cards"]
 unique_name_in_owner = true
@@ -461,7 +461,7 @@ theme_type_variation = &"RichTextLabelText14"
 visible = false
 bbcode_enabled = true
 scroll_active = false
-mouse_filter = 1
+mouse_filter = 2
 
 [node name="PartyHP5" type="RichTextLabel" parent="PartyRowsBounds/Cards"]
 unique_name_in_owner = true
@@ -470,7 +470,7 @@ theme_type_variation = &"RichTextLabelText14"
 visible = false
 bbcode_enabled = true
 scroll_active = false
-mouse_filter = 1
+mouse_filter = 2
 
 [node name="PartyHP6" type="RichTextLabel" parent="PartyRowsBounds/Cards"]
 unique_name_in_owner = true
@@ -479,7 +479,7 @@ theme_type_variation = &"RichTextLabelText14"
 visible = false
 bbcode_enabled = true
 scroll_active = false
-mouse_filter = 1
+mouse_filter = 2
 
 [node name="PartyHP7" type="RichTextLabel" parent="PartyRowsBounds/Cards"]
 unique_name_in_owner = true
@@ -488,7 +488,7 @@ theme_type_variation = &"RichTextLabelText14"
 visible = false
 bbcode_enabled = true
 scroll_active = false
-mouse_filter = 1
+mouse_filter = 2
 
 [node name="TacticalMind" type="Window" parent="."]
 title = "Tactical Mind"

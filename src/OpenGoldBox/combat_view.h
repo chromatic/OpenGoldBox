@@ -289,6 +289,7 @@ class CombatView : public godot::Control
     void act_at_square(opengold::rules::Cell cell);
     opengold::rules::Cell square_cell_{};
     void select_party(opengold::rules::EntityId id);
+    void select_party_slot(int slot);
     void select_acting_character();
     void move_selected(opengold::rules::Cell direction);
     void use_cunning_action();
