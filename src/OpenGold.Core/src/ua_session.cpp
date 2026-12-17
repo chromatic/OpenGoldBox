@@ -1336,7 +1336,7 @@ void UaSession::begin_combat(const EventRecord &event, bool pick_one)
             const auto id = next_enemy++;
             rules::Participant reserve{
                 id, monster_key(wanderer), monster.name, rules::Side::party, {}};
-            reserve.npc_byte = monster.raw[0x93] | 0x32;
+            reserve.npc_byte = static_cast<std::uint8_t>(monster.raw[0x93] | 0x32);
             if (icon)
             {
                 reserve.footprint = icon->footprint;

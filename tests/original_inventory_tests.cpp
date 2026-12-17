@@ -328,7 +328,8 @@ void linked_scrolls(GoldBoxGame game, por::RolfTourSession &world, CampaignParty
     por::Equipment bundle;
     bundle.base = world.resources()->item_templates.at(73);
     bundle.stored.type = 73;
-    bundle.stored.stack_size = bundle.stored.weight = 3;
+    bundle.stored.stack_size = 3;
+    bundle.stored.weight = 3;
     bundle.stored.value = 6;
     bundle.stored.stored_name = "Bundle of 3 Scrolls";
     for (unsigned n = 1; n <= 3; ++n)
@@ -411,7 +412,7 @@ void legacy_scroll_counts(por::RolfTourSession &world, CampaignParty &party, Mem
         por::Equipment item;
         item.base = world.resources()->item_templates.at(type);
         check(item.base.worn_location == 10, "Secret stores both scroll types in slot ten");
-        item.stored.type = type;
+        item.stored.type = static_cast<std::uint8_t>(type);
         item.stored.stored_name = "Scroll";
         item.stored.effect_codes = {3, 2, 0};
         item.stored.write_item_fields();

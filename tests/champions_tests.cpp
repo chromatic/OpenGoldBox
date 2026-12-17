@@ -55,7 +55,7 @@ void shipped_krynn_wilderness_refuses_impassable_ground(opengold::GoldBoxGame ti
     const auto folder = test::installed_game_folder(title);
     if (folder.empty())
         return;
-    const int number = champions ? 16 : 17;
+    const std::uint8_t number = champions ? 16 : 17;
     auto bytes = *decode_dax_record(read(folder / "ECL1.DAX"), number);
     const auto prefix = ecl_memory(title).record_header_size;
     const unsigned exit = champions ? 0x8272 : 0x8266;
@@ -83,7 +83,7 @@ void shipped_krynn_wilderness_refuses_impassable_ground(opengold::GoldBoxGame ti
     const auto set = [&](unsigned address, unsigned value)
     {
         test::TourAccess::set_variable(world, EclAddress{static_cast<std::uint16_t>(address)},
-                                       value);
+                                       static_cast<std::uint16_t>(value));
     };
     set(0x4be6, 0);
     const auto probe = [&](unsigned x, unsigned y, unsigned destination_x, unsigned destination_y,
@@ -1372,7 +1372,7 @@ void camp_fix_follows_native_timing(opengold::GoldBoxGame title)
     RolfTourSession world(*resources->map, program, {}, program->entries()[4], {}, resources);
     world.campaign_party(party);
     world.advance(1);
-    const auto checks = [&](unsigned interval, unsigned chance)
+    const auto checks = [&](std::uint16_t interval, std::uint16_t chance)
     {
         test::TourAccess::set_variable(world, game_address(ecl_rest_check_interval, title),
                                        interval);

@@ -751,10 +751,10 @@ void Session::make_attack(Fighter &attacker, Fighter &defender, bool from_behind
     // Pools of Darkness's dance leaves both 4 worse and Iron Skin 4 better
     // (effhndlr.pas, EffDancing, EffIronSkin). Secret's boots of speed leave
     // both 2 better, after Shield's (EffBootsOfSpeed, last of condition 11).
-    const int blind = (defender.has(effect::blind) ? 4 : 0) + (defender.has(207) ? 2 : 0) +
-                      (defender.has(effect::dancing) ? 4 : 0) -
-                      (defender.has(effect::iron_skin) ? 4 : 0) -
-                      (secret() && defender.has(effect::boots_of_speed) ? 2 : 0);
+    const int sight_penalty = (defender.has(effect::blind) ? 4 : 0) + (defender.has(207) ? 2 : 0) +
+                              (defender.has(effect::dancing) ? 4 : 0) -
+                              (defender.has(effect::iron_skin) ? 4 : 0) -
+                              (secret() && defender.has(effect::boots_of_speed) ? 2 : 0);
     const bool coughs = defender.has(effect::coughing);
     const int rear = coughs ? std::max(std::min(defender.numbers.rear_armor_class + 2, 10),
                                        defender.numbers.rear_armor_class)
@@ -767,7 +767,7 @@ void Session::make_attack(Fighter &attacker, Fighter &defender, bool from_behind
                              : behind ? rear
                              : coughs ? rear
                                       : front) +
-                            blind;
+                            sight_penalty;
     if (defender.helpless())
     {
         slay_helpless(attacker, defender);
@@ -947,8 +947,8 @@ int attack_modifier(const Fighter &attacker, const Fighter &defender, GoldBoxGam
     // Blindness and Bestow Curse take 4 from the attacker's rolls (effhndlr.pas, 33, 36).
     modifier -= attacker.has(effect::blind) ? 4 : 0;
     modifier -= animal_invisibility_penalty(attacker, defender, game) ? 4 : 0;
-    const int barkskin = barkskin_spell_effect(game);
-    modifier -= barkskin != 0 && defender.has(barkskin) ? 1 : 0;
+    const int barkskin_effect = barkskin_spell_effect(game);
+    modifier -= barkskin_effect != 0 && defender.has(barkskin_effect) ? 1 : 0;
     modifier -= attacker.has(dkk_effect::smoked) ? 2 : 0;
     if (defender.has(dkk_effect::dispel_evil_ward) &&
         (attacker.numbers.traits & trait::dispel_evil))
@@ -2172,7 +2172,7 @@ void Session::start_aiming(Fighter &caster, int spell_number)
 // downed but not the dead, Secret's Stone to Flesh a statue.
 bool Session::reachable_by_spell(const Fighter &caster, const Fighter &target, int spell) const
 {
-    constexpr int heal = 236, druid_cure = 298, stone_to_flesh = 313;
+    constexpr int druid_cure = 298;
     const auto &known = *game_spell(spell);
     const bool heals = spell == 3 || spell == heal || spell == druid_cure;
     const bool slows_poison =
@@ -4161,9 +4161,8 @@ bool resists_magic_at_all(const Fighter &target)
 void Session::cast_secret_spell(Fighter &caster, int number, int level,
                                 const std::vector<EntityId> &targets, Cell aim)
 {
-    constexpr int heal = 236, harm = 256, barkskin = 290, death_spell = 310, disintegrate = 311,
-                  stone_to_flesh = 313, flesh_to_stone = 314, delayed_blast_fireball = 315,
-                  mass_invisibility = 316, power_word_stun = 317;
+    constexpr int harm = 256, death_spell = 310, disintegrate = 311, flesh_to_stone = 314,
+                  delayed_blast_fireball = 315, mass_invisibility = 316, power_word_stun = 317;
     constexpr int diseased = 34;
     const auto &known = *game_spell(number);
     const auto roll_dice = [this](int count, int sides)
@@ -4330,7 +4329,7 @@ void Session::cast_secret_spell(Fighter &caster, int number, int level,
 void Session::cast_strength_spell(Fighter &caster, int number, int level,
                                   const std::vector<EntityId> &targets)
 {
-    constexpr int enlarge = 12, reduce = 13, giant_strength = 59;
+    constexpr int giant_strength = 59;
     const auto &known = *game_spell(number);
     const int minutes = known.minutes_fixed + known.minutes_per_level * level;
     const auto game = game_of(identity_);
@@ -4467,7 +4466,6 @@ void Session::delayed_blast_goes_off(Fighter &caster, int index)
 // Point but 1d4; one already that close to its maximum gains none.
 void Session::heal_all_but_1d4(Fighter &target)
 {
-    constexpr int feebleminded = 268;
     bool cured = false;
     for (const int disease : {31, 34, 43, 44})
     {
@@ -4525,9 +4523,8 @@ void Session::cast_darkness_spell(Fighter &caster, int number, int level,
                                   const std::vector<EntityId> &targets, Cell aim)
 {
     constexpr int blade_barrier = 301, energy_drain = 303, destruction = 304, hold_animal = 308,
-                  protection_from_fire = 309, mass_charm = 320, irresistible_dance = 321,
-                  power_word_blind = 323, meteor_swarm = 324, power_word_kill = 325,
-                  monster_summoning = 326;
+                  mass_charm = 320, irresistible_dance = 321, power_word_blind = 323,
+                  meteor_swarm = 324, power_word_kill = 325, monster_summoning = 326;
     const auto &known = *game_spell(number);
     switch (number)
     {
@@ -7393,10 +7390,10 @@ int saving_throw_modifier(const Combatant &saver, int save, int modifier, int el
     // (effects.c, fx_barkskin).
     const bool native = game == GoldBoxGame::dark_queen_of_krynn;
     modifier += has(effect::luck) && !native ? 1 : 0;
-    const int barkskin = barkskin_spell_effect(game);
+    const int barkskin_effect = barkskin_spell_effect(game);
     const bool helps_save =
         game == GoldBoxGame::death_knights_of_krynn ? !spell_uses_spell_save : !(element & 8);
-    modifier += barkskin != 0 && helps_save && has(barkskin) ? 1 : 0;
+    modifier += barkskin_effect != 0 && helps_save && has(barkskin_effect) ? 1 : 0;
     modifier += has(effect::shield) ? 1 : 0;
     modifier -= has(effect::blind) ? 4 : 0;
     modifier -= has(effect::bestow_curse) ? 4 : 0;
@@ -8226,7 +8223,7 @@ std::vector<rules::Command> Session::legal_commands() const
                 }
             reader->current_abilities = abilities_with_items(*actor->record, worn);
         }
-        const auto offer = [&](const UsableItem &item)
+        const auto offer_item = [&](const UsableItem &item)
         {
             const bool readable = !item.scroll || item.identified ||
                                   actor->has(effect::read_magic) || (cleric && item.slot == 12);
@@ -8266,7 +8263,7 @@ std::vector<rules::Command> Session::legal_commands() const
             const auto n = static_cast<std::size_t>(item.ordinal);
             if (n < actor->worked_from.size() && actor->held[actor->worked_from[n]].was_bundle())
                 continue;
-            offer(item);
+            offer_item(item);
         }
         for (std::size_t at = 0; at < actor->held.size(); ++at)
         {
@@ -8278,7 +8275,7 @@ std::vector<rules::Command> Session::legal_commands() const
                 {
                     entry.ordinal = bundle_ordinal + static_cast<int>(at);
                     entry.readied = true;
-                    offer(entry);
+                    offer_item(entry);
                 }
         }
     }

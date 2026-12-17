@@ -2098,7 +2098,7 @@ void installed_launchers_use_their_titles_ammunition(GoldBoxGame game)
         // Both games' treasure and monster lists carry bows and arrows.
         // Where a crossbow or quarrel has no reward record, build its plain
         // inventory record against that game's installed ITEMS definition.
-        for (const std::uint8_t type : {12, 27})
+        for (const std::uint8_t type : {std::uint8_t{12}, std::uint8_t{27}})
         {
             por::ItemRecord item;
             item.type = item.raw[46] = type;
@@ -7996,7 +7996,7 @@ void animal_invisibility_observes_native_targeting()
             attacker.effects.push_back({24, 20, 1, false});
         auto record = kobold_record();
         record.game = game;
-        record.creature_type_flags = subject_flags;
+        record.creature_type_flags = static_cast<std::uint8_t>(subject_flags);
         auto defender = original::combatant_from_record(record);
         if (ward)
             defender.effects.push_back({269, 20, 1, false});
@@ -8715,7 +8715,8 @@ void disintegrate_destroys_equipment_in_the_later_games()
                             head.write_item_fields();
                             por::ItemRecord child;
                             child.type = 39;
-                            child.effect_codes[0] = original::native_spell(14, game);
+                            child.effect_codes[0] =
+                                static_cast<std::uint8_t>(original::native_spell(14, game));
                             child.write_item_fields();
                             rules::LinkedScroll scroll{por::original_item_key(child), "Scroll", 0,
                                                        0};
@@ -8729,7 +8730,7 @@ void disintegrate_destroys_equipment_in_the_later_games()
                         for (unsigned i : {0, 1})
                         {
                             por::ItemRecord item;
-                            item.type = 8 + i;
+                            item.type = static_cast<std::uint8_t>(8 + i);
                             item.write_item_fields();
                             unit.inventory.push_back({11 + i, por::original_item_key(item), 1,
                                                       i == 0 ? 0 : -1,
@@ -10445,7 +10446,7 @@ void later_cloudkill_uses_each_occupant_once()
         {
             por::CharacterRecord record;
             record.game = game;
-            record.highest_level_raw = hd;
+            record.highest_level_raw = static_cast<std::uint8_t>(hd);
             record.target_flags = proof ? 0x10 : 0;
             auto creature = victim(100);
             const auto native = original::combatant_from_record(record);

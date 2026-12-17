@@ -124,7 +124,10 @@ void CharacterPoolDialog::open()
     }
     list->select(pool_index_);
     select(pool_index_);
-    popup_centered();
+    // Not popup_centered: Godot clamps that to the physical screen, which can
+    // be narrower than the stretched view the wide sheet is fitted to.
+    move_to_center();
+    popup();
     list->grab_focus();
 }
 

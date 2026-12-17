@@ -2268,7 +2268,7 @@ void simultaneous_ground_guards_follow_the_movers_target_list()
     struct Case
     {
         Cell near_cell{6, 4}, far_cell{10, 4};
-        int hit_points{100};
+        std::uint16_t hit_points{100};
         bool reverse_roster{}, mover_last{}, first_misses{}, flying{}, short_range{}, wall{};
         Footprint near_size{};
     };

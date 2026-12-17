@@ -353,11 +353,12 @@ void native_creation_and_progression_tables()
 void native_spell_numbers_reuse_existing_mechanics()
 {
     using namespace opengold::original;
-    const int barkskin = canonical_spell(2, game);
-    const int resurrection = canonical_spell(7, game);
-    check(spell(barkskin) && spell(barkskin)->caster_class == SpellClass::druid &&
-              spell_id(resurrection) == "cleric:resurrection" &&
-              native_spell(barkskin, game) == 2 && native_spell(resurrection, game) == 7,
+    const int barkskin_spell = canonical_spell(2, game);
+    const int resurrection_spell = canonical_spell(7, game);
+    check(spell(barkskin_spell) && spell(barkskin_spell)->caster_class == SpellClass::druid &&
+              spell_id(resurrection_spell) == "cleric:resurrection" &&
+              native_spell(barkskin_spell, game) == 2 &&
+              native_spell(resurrection_spell, game) == 7,
           "Changed native slots select the correct existing mechanics in both directions");
     check(canonical_spell(36, game) == 0 && !spell(canonical_spell(36, game), game),
           "Empty native slots do not become an unrelated earlier spell");
@@ -864,11 +865,11 @@ void native_monster_effects_and_casting_survive_combat()
     for (const auto title : {game, GoldBoxGame::champions_of_krynn})
     {
         const auto full = moon_duration(0, title), low = moon_duration(18, title);
-        const auto *enlarge = spell(12, title);
+        const auto *enlarge_spell = spell(12, title);
         check(full.first + static_cast<int>(full.second) ==
-                      enlarge->minutes_fixed + 9 * enlarge->minutes_per_level &&
+                      enlarge_spell->minutes_fixed + 9 * enlarge_spell->minutes_per_level &&
                   low.first + static_cast<int>(low.second) ==
-                      enlarge->minutes_fixed + 7 * enlarge->minutes_per_level,
+                      enlarge_spell->minutes_fixed + 7 * enlarge_spell->minutes_per_level,
               "A real battle Enlarge uses the robe's high or low moon caster level");
     }
 

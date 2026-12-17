@@ -2036,7 +2036,11 @@ void RolfTourView::open_member_sheet(std::int64_t index)
                 " / Save " + std::to_string(s.saving_throws[ability]) + "\n";
     }
     required_node<RichTextLabel>(*this, "MemberSheet/%Text").set_text(String::utf8(text.c_str()));
-    required_node<Window>(*this, "MemberSheet").popup_centered();
+    // Not popup_centered: Godot clamps that to the physical screen, which can
+    // be narrower than the stretched view the sheet is fitted to.
+    auto &sheet = required_node<Window>(*this, "MemberSheet");
+    sheet.move_to_center();
+    sheet.popup();
 }
 
 void RolfTourView::select_buyer(unsigned slot)

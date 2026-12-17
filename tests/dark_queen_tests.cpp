@@ -674,9 +674,9 @@ void native_readied_eyes_resist_stone_to_flesh()
         party->restore(initial);
         if (mode > 0)
             party->take_item(id, item);
-        const auto items = party->member(id).character.inventory().items();
+        const auto member_items = party->member(id).character.inventory().items();
         if (mode == 2)
-            (void)party->equip(id, items.back().id);
+            (void)party->equip(id, member_items.back().id);
         auto stoned = party->state();
         stoned.roster.front().vitals.description = stoned_description;
         stoned.roster.front().vitals.hit_points = 0;
@@ -711,7 +711,7 @@ void native_readied_eyes_resist_stone_to_flesh()
         check(
             v.hit_points == (mode == 2 ? 0 : 1) &&
                 (v.description == stoned_description) == (mode == 2) &&
-                party->member(id).character.inventory().items().size() == items.size() &&
+                party->member(id).character.inventory().items().size() == member_items.size() &&
                 (mode != 2 || temple.snapshot().dialogue == "The spell has no effect on Statue."),
             "The free temple service gives one HP or reports failure while the Eyes and statue persist");
         rules::CharacterSheet mage = party->member(id).character.sheet();
@@ -864,15 +864,15 @@ void native_potions_can_be_prepared_before_combat()
     }
 }
 
-void native_fire_shield_can_be_prepared_before_combat(opengold::GoldBoxGame game)
+void native_fire_shield_can_be_prepared_before_combat(opengold::GoldBoxGame title)
 {
     using namespace opengold;
     using namespace original;
     Content content;
-    content.game = game;
+    content.game = title;
     const auto module = rules_module(content);
     rules::CharacterSheet mage;
-    mage.identity = identity(game);
+    mage.identity = identity(title);
     mage.name = "Shielded mage";
     mage.level = 17;
     mage.hit_points = 50;
@@ -882,10 +882,10 @@ void native_fire_shield_can_be_prepared_before_combat(opengold::GoldBoxGame game
         mage.base[ability] = mage.scores[ability] = 18;
     }
     mage.original = rules::CharacterSheet::Original{};
-    mage.original->race = static_cast<int>(krynn_game(game) ? Race::krynn_human : Race::human);
+    mage.original->race = static_cast<int>(krynn_game(title) ? Race::krynn_human : Race::human);
     mage.original->profession = static_cast<int>(Profession::magic_user);
     mage.original->class_levels[5] = 17;
-    mage.original->robe_order = krynn_game(game) ? 1 : 0;
+    mage.original->robe_order = krynn_game(title) ? 1 : 0;
     mage.original->known_spells = {185};
     mage.prepared_spells = {"magic_user:fire_shield"};
     for (const bool cold : {false, true})
@@ -900,7 +900,7 @@ void native_fire_shield_can_be_prepared_before_combat(opengold::GoldBoxGame game
               "Native Fire Shield offers both flame choices before combat");
         RandomState random{19};
         module->use_camp_action(mage, state, other, neighbour, action, random);
-        const auto conditions = carried_state(state.resources, game).conditions;
+        const auto conditions = carried_state(state.resources, title).conditions;
         const auto flames = std::ranges::find(conditions, cold ? 254 : 250, &Effect::code);
         const auto retaliation = std::ranges::find(conditions, 343, &Effect::code);
         check(flames != conditions.end() && retaliation != conditions.end() &&
@@ -910,7 +910,7 @@ void native_fire_shield_can_be_prepared_before_combat(opengold::GoldBoxGame game
               "Fire Shield spends one spell and protects its caster, retaining both timed effects");
         const auto duration = flames->minutes;
         module->pass_time(state, mage, 0, static_cast<std::uint64_t>(duration));
-        const auto expired = carried_state(state.resources, game).conditions;
+        const auto expired = carried_state(state.resources, title).conditions;
         check(std::ranges::none_of(expired,
                                    [](const Effect &effect)
                                    {
@@ -1526,7 +1526,7 @@ void native_quest_inventory_reads_live_campaign_flags()
     world.campaign_party(party);
     world.advance(1);
     check(world.can_view_quest_items() && world.quest_items().empty(), "INV opens empty");
-    auto run = [&](unsigned key, unsigned talisman)
+    auto run = [&](std::uint16_t key, std::uint16_t talisman)
     {
         test::TourAccess::set_variable(world, EclAddress{0xC9}, key);
         test::TourAccess::set_variable(world, EclAddress{0xCA}, talisman);
@@ -2762,15 +2762,15 @@ void installed_records_decode()
             outcome.outcome = rules::Outcome::fled;
             for (const auto id : {hero, survivor, companion})
             {
-                rules::CombatantView member;
-                member.id = id;
-                member.name = party->member(id).character.sheet().name;
-                member.side =
+                rules::CombatantView member_view;
+                member_view.id = id;
+                member_view.name = party->member(id).character.sheet().name;
+                member_view.side =
                     id == hero && scenario != 0 ? rules::Side::opposition : rules::Side::party;
-                member.hit_points = party->member(id).vitals.hit_points;
-                member.persistent = party->member(id).vitals;
-                member.fled = id == survivor || (id == companion && scenario == 0);
-                outcome.combatants.push_back(std::move(member));
+                member_view.hit_points = party->member(id).vitals.hit_points;
+                member_view.persistent = party->member(id).vitals;
+                member_view.fled = id == survivor || (id == companion && scenario == 0);
+                outcome.combatants.push_back(std::move(member_view));
             }
             rules::CombatantView enemy;
             enemy.id = flight.pending_encounter()->enemies.front().id;
@@ -3019,11 +3019,11 @@ void installed_records_decode()
     std::vector<opengold::rules::Participant> whole_burning;
     for (const unsigned id : {2U, 1U})
     {
-        opengold::rules::Participant member;
-        member.id = id;
-        member.character_profile = burning_profile.encode();
-        member.state = opengold::rules::VitalState{500, false, burning_profile.encode(), {}};
-        whole_burning.push_back(std::move(member));
+        opengold::rules::Participant participant;
+        participant.id = id;
+        participant.character_profile = burning_profile.encode();
+        participant.state = opengold::rules::VitalState{500, false, burning_profile.encode(), {}};
+        whole_burning.push_back(std::move(participant));
     }
     auto sliced_burning = whole_burning;
     opengold::RandomState whole_random{67}, sliced_random{67};

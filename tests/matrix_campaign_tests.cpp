@@ -943,7 +943,7 @@ bool plasma_supplies_ready(const Campaign &campaign)
             ++equipped;
         }
     }
-    return equipped == (campaign.carries_comatose ? 4 : 2);
+    return equipped == (campaign.carries_comatose ? 4U : 2U);
 }
 
 // The offered member best at `skill`, the first of equals, whom a player

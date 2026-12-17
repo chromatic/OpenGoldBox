@@ -137,7 +137,11 @@ void TownSheetDialog::show_member(std::int64_t slot)
     // the keyboard; the text sheets stay dialogs.
     if (has_character_sheet(campaign) && view_size_ != Vector2())
     {
-        popup(Rect2i(Vector2i(), Vector2i(view_size_)));
+        // Godot clamps popup(rect) to the physical screen, which can be narrower
+        // than the stretched view; place and size the page first instead.
+        set_position(Vector2i());
+        set_size(Vector2i(view_size_));
+        popup();
         required_node<Button>(*this, "Close").grab_focus();
         return;
     }
