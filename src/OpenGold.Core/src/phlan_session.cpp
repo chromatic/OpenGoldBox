@@ -183,6 +183,9 @@ constexpr int locked_door_difficulty = 15, wizard_locked_difficulty = 35;
 // original rules play (ORIGINAL-RULES.md, Decisions).
 constexpr EclAddress secret_play_level{0x4CF4};
 constexpr std::uint16_t secret_veteran_level = 2;
+// Pools of Darkness's Limbo, whose REST (PROGRAM 9) rests a night without the
+// camp the original opens (handle_town_host).
+constexpr unsigned darkness_limbo_script = 18;
 // The price level a Secret or Curse shop's script sets (zone 1's price mode,
 // types.pas).
 constexpr EclAddress shop_price_level{0x7F6D};
@@ -4267,11 +4270,14 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         }
         // The original inn invokes its pre-camp subroutine before PROGRAM 9.
         read_character();
-        // The Challenge Ship's captain offers the party a chance to prepare
-        // before his one-way voyage (ECL1:24 0x869E, peaceful Phlan's only
-        // PROGRAM 9). The camp opens as the original's does; the script goes
-        // on with his question once the party leaves it (decline_camp).
-        if (game() == GoldBoxGame::pools_of_darkness && current_script_ == 24)
+        // Pools of Darkness's PROGRAM 9 opens the camp, and ends the script
+        // after it only while the map pane is on (cell 24h); elsewhere the
+        // script goes on once the party leaves the camp (eclvm.pas,
+        // EclProgram and EnterCamp; decline_camp): the Challenge Ship's
+        // captain asks his question (ECL1:24 0x869E), the inn's free room
+        // returns to the town's menu (ECL1:27 0x80D4).
+        if (game() == GoldBoxGame::pools_of_darkness && current_script_ != darkness_limbo_script &&
+            machine_.variable(EclAddress{0x24}) != 1)
         {
             script_after_camp_ = machine_.address();
             snapshot_.camp_offered = true;
@@ -4279,13 +4285,13 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
             reply.exit = true;
             break;
         }
-        // Pools of Darkness's PROGRAM 9 camps and then goes on with the
-        // script, ending it only on the area map (eclvm.pas, EclProgram):
-        // Elminster's rest in Limbo. Native PROGRAM 9 likewise resumes
-        // unless its separate wilderness-view flag (24h) is exactly one.
-        // Here the party rests a night, as at
-        // Pool of Radiance's inn, and chooses its spells after it.
-        if ((game() == GoldBoxGame::pools_of_darkness && !vga_area_map()) ||
+        // Elminster's REST in Limbo (ECL1:18 0x8565) camps in the original
+        // too; here the party rests a night, as at Pool of Radiance's inn,
+        // chooses its spells after it, and the script goes on. Native
+        // PROGRAM 9 likewise resumes unless its separate wilderness-view flag
+        // (24h) is exactly one.
+        if ((game() == GoldBoxGame::pools_of_darkness &&
+             current_script_ == darkness_limbo_script) ||
             (game() == GoldBoxGame::dark_queen_of_krynn &&
              machine_.variable(EclAddress{0x24}) != 1) ||
             (game() == GoldBoxGame::death_knights_of_krynn &&
