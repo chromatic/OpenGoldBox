@@ -508,6 +508,8 @@ void RolfTourView::prepare_view()
         .connect("pressed", presentation::guarded(this, &RolfTourView::right));
     required_node<Button>(*this, "%Forward")
         .connect("pressed", presentation::guarded(this, &RolfTourView::forward));
+    required_node<Button>(*this, "%TurnAround")
+        .connect("pressed", presentation::guarded(this, &RolfTourView::turn_around));
     required_node<Button>(*this, "%Look")
         .connect("pressed", presentation::guarded(this, &RolfTourView::look));
     required_node<Button>(*this, "%Camp")
@@ -966,6 +968,11 @@ void RolfTourView::right()
 void RolfTourView::forward()
 {
     movement(on_overland() ? ExplorationCommand::north : ExplorationCommand::forward);
+}
+
+void RolfTourView::turn_around()
+{
+    movement(on_overland() ? ExplorationCommand::south : ExplorationCommand::turn_around);
 }
 
 void RolfTourView::toggle_search()
@@ -2256,16 +2263,20 @@ void RolfTourView::respond_to_input(const Ref<InputEvent> &event)
         next();
         break;
     case Key::KEY_LEFT:
+    case Key::KEY_KP_4:
         left();
         break;
     case Key::KEY_RIGHT:
+    case Key::KEY_KP_6:
         right();
         break;
     case Key::KEY_UP:
+    case Key::KEY_KP_8:
         forward();
         break;
     case Key::KEY_DOWN:
-        movement(on_overland() ? ExplorationCommand::south : ExplorationCommand::turn_around);
+    case Key::KEY_KP_2:
+        turn_around();
         break;
     // The wilderness map's diagonal steps: Home, Page Up, End and Page Down, or
     // the keypad's corners.
@@ -3160,7 +3171,7 @@ void RolfTourView::refresh()
         .set_text(note_seconds_ > 0 ? note_
                                     : i18n::text(completed ? N_("Explore  /  arrow keys")
                                                            : N_("Movement paused")));
-    for (const char *name : {"%Left", "%Forward", "%Right", "%Camp", "%Cast", "%Search"})
+    for (const char *name : {"%Left", "%Forward", "%Right", "%TurnAround", "%Camp", "%Cast", "%Search"})
     {
         required_node<Button>(*this, name).set_disabled(!completed);
     }
@@ -3168,13 +3179,6 @@ void RolfTourView::refresh()
     required_node<Button>(*this, "%QuestItems").set_visible(dax() && dax()->can_view_quest_items());
     // Pressed while Search mode is on, whether the button or S turned it on.
     required_node<Button>(*this, "%Search").set_pressed_no_signal(s.searching);
-    const bool overland = s.overland;
-    required_node<Button>(*this, "%Left")
-        .set_text(i18n::text(overland ? N_("← West") : N_("← Turn")));
-    required_node<Button>(*this, "%Forward")
-        .set_text(i18n::text(overland ? N_("↑ North") : N_("↑ Step")));
-    required_node<Button>(*this, "%Right")
-        .set_text(i18n::text(overland ? N_("East →") : N_("Turn →")));
     required_node<Button>(*this, "%LeaveShop").set_visible(shopping);
     required_node<Button>(*this, "%DetectMagic")
         .set_visible(treasure && campaign_ && campaign_->selected() &&

@@ -762,6 +762,10 @@ if(OPENGOLD_BUILD_TESTS)
         "-DARGS=--game=buck-rogers-countdown-to-doomsday\;--rules=original\;--load-save=${CMAKE_BINARY_DIR}/countdown-solar-map.ogs")
     set_tests_properties(opengold_godot_solar_map PROPERTIES
         FIXTURES_REQUIRED "godot_project;countdown_solar_map")
+    opengold_settings_check(wilderness_movement wilderness_movement_tests "Wilderness movement passed"
+        "-DARGS=--game=buck-rogers-matrix-cubed\;--rules=original\;--load-save=${CMAKE_BINARY_DIR}/matrix-wilderness.ogs")
+    set_tests_properties(opengold_godot_wilderness_movement PROPERTIES
+        FIXTURES_REQUIRED "godot_project;matrix_wilderness")
     # A Buck Rogers ground fight on the combat screen, with Countdown's item
     # names: a chaff grenade readied, launched and spent.
     opengold_settings_check(buck_combat buck_combat_view_tests "Buck Rogers combat view checks passed"

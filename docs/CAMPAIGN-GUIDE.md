@@ -1822,9 +1822,9 @@ adjustments and returns to assignment.
 
 | Key | Does |
 | --- | --- |
-| Up | Step forward. |
-| Down | Turn around. |
-| Left / Right | Turn left / right. |
+| Up or Numpad 8 | Step forward. |
+| Down or Numpad 2 | Turn around in place. |
+| Left / Right or Numpad 4 / 6 | Turn left / right. |
 | L | Look. |
 | S | Search mode on or off: each step searches as Look does and takes ten minutes more, as the original's Search command did. "Searching" shows beside the party's coordinates. |
 | Escape | First closes what is open on top: the inventory or the spell list while exploring, or, in a fight, the area or creatures being aimed at. With nothing open it brings up the in-game menu, on the party screen, while exploring and in a fight: Return to game, Save game, Load game, Quick save (F5), Quick load (F9), Options, Exit to main menu (the party screen) and Exit to desktop. The game waits while it is open. Escape again closes it; over Options, Escape goes back to the menu. The Menu button at the top of the exploring screen opens it too. |
@@ -1840,11 +1840,11 @@ adjustments and returns to assignment.
 
 | Key | Does |
 | --- | --- |
-| Up / Right / Down / Left | Step north, east, south or west (half a day). |
+| Up / Right / Down / Left or Numpad 8 / 6 / 2 / 4 | Step north, east, south or west (half a day). |
 | Home / Page Up / End / Page Down | Step northwest, northeast, southwest or southeast. |
 | Keypad 7 / 9 / 1 / 3 | The same diagonal steps. |
 
-The three movement buttons step west, north and east there.
+The wilderness movement pad offers all eight directions. Its digits match the numpad.
 
 These keys do nothing while the Inventory, the Cast menu or the Camp dialog is
 open. While an answer is being typed, or while several choices are on screen,

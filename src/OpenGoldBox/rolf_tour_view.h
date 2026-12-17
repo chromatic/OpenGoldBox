@@ -324,6 +324,7 @@ class RolfTourView : public godot::Control
     void left();
     void right();
     void forward();
+    void turn_around();
     [[nodiscard]] bool on_overland() const;
     // The Buck Rogers games' solar map (rolf_tour_solar_map.cpp): the map in
     // the 3D view's place; the body's picture, the rocket, the fuel and the
@@ -335,7 +336,7 @@ class RolfTourView : public godot::Control
     [[nodiscard]] bool flies_at_once() const;
     void fly_rocket(opengold::por::ExplorationCommand command);
     // A pad button's step, its ExplorationCommand as a number.
-    void fly_pad(std::int64_t command);
+    void step_pad(std::int64_t command);
     void toggle_rocket_move();
     void view_rocket();
     void change_settings();

@@ -478,40 +478,42 @@ layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"HBoxContainerGap6"
 
-[node name="Menu" type="VBoxContainer" parent="Layout/Page/Body/Side/SolarFlight"]
+[node name="RocketMenu" type="VBoxContainer" parent="Layout/Page/Body/Side/SolarFlight"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 theme_type_variation = &"VBoxContainerGap8"
 
-[node name="RocketMove" type="Button" parent="Layout/Page/Body/Side/SolarFlight/Menu"]
+[node name="RocketMove" type="Button" parent="Layout/Page/Body/Side/SolarFlight/RocketMenu"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 34)
 layout_mode = 2
 tooltip_text = "Move: the pad and the arrow keys fly the rocket until Done."
 text = "Move [M]"
 
-[node name="RocketView" type="Button" parent="Layout/Page/Body/Side/SolarFlight/Menu"]
+[node name="RocketView" type="Button" parent="Layout/Page/Body/Side/SolarFlight/RocketMenu"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 34)
 layout_mode = 2
 tooltip_text = "The team's ship: its systems as they are now and whole."
 text = "Rocket [R]"
 
-[node name="RocketChange" type="Button" parent="Layout/Page/Body/Side/SolarFlight/Menu"]
+[node name="RocketChange" type="Button" parent="Layout/Page/Body/Side/SolarFlight/RocketMenu"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 34)
 layout_mode = 2
 tooltip_text = "Change the game's settings: the difficulty and the other Options."
 text = "Change [C]"
 
-[node name="Pad" type="GridContainer" parent="Layout/Page/Body/Side/SolarFlight"]
+[node name="DirectionPad" type="GridContainer" parent="Layout/Page/Body/Side/SolarFlight"]
+unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"GridContainerGap6x4"
 columns = 3
 
-[node name="PadNorthwest" type="Button" parent="Layout/Page/Body/Side/SolarFlight/Pad"]
+[node name="PadNorthwest" type="Button" parent="Layout/Page/Body/Side/SolarFlight/DirectionPad"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(44, 34)
 layout_mode = 2
@@ -519,7 +521,7 @@ size_flags_horizontal = 3
 tooltip_text = "Fly north-west (Home, keypad 7)."
 text = "↖"
 
-[node name="PadNorth" type="Button" parent="Layout/Page/Body/Side/SolarFlight/Pad"]
+[node name="PadNorth" type="Button" parent="Layout/Page/Body/Side/SolarFlight/DirectionPad"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(44, 34)
 layout_mode = 2
@@ -527,7 +529,7 @@ size_flags_horizontal = 3
 tooltip_text = "Fly north (Up, keypad 8)."
 text = "↑"
 
-[node name="PadNortheast" type="Button" parent="Layout/Page/Body/Side/SolarFlight/Pad"]
+[node name="PadNortheast" type="Button" parent="Layout/Page/Body/Side/SolarFlight/DirectionPad"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(44, 34)
 layout_mode = 2
@@ -535,7 +537,7 @@ size_flags_horizontal = 3
 tooltip_text = "Fly north-east (Page Up, keypad 9)."
 text = "↗"
 
-[node name="PadWest" type="Button" parent="Layout/Page/Body/Side/SolarFlight/Pad"]
+[node name="PadWest" type="Button" parent="Layout/Page/Body/Side/SolarFlight/DirectionPad"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(44, 34)
 layout_mode = 2
@@ -543,7 +545,7 @@ size_flags_horizontal = 3
 tooltip_text = "Fly west (Left, keypad 4)."
 text = "←"
 
-[node name="PadCenter" type="Button" parent="Layout/Page/Body/Side/SolarFlight/Pad"]
+[node name="PadCenter" type="Button" parent="Layout/Page/Body/Side/SolarFlight/DirectionPad"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(44, 34)
 layout_mode = 2
@@ -552,7 +554,7 @@ disabled = true
 focus_mode = 0
 text = "○"
 
-[node name="PadEast" type="Button" parent="Layout/Page/Body/Side/SolarFlight/Pad"]
+[node name="PadEast" type="Button" parent="Layout/Page/Body/Side/SolarFlight/DirectionPad"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(44, 34)
 layout_mode = 2
@@ -560,7 +562,7 @@ size_flags_horizontal = 3
 tooltip_text = "Fly east (Right, keypad 6)."
 text = "→"
 
-[node name="PadSouthwest" type="Button" parent="Layout/Page/Body/Side/SolarFlight/Pad"]
+[node name="PadSouthwest" type="Button" parent="Layout/Page/Body/Side/SolarFlight/DirectionPad"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(44, 34)
 layout_mode = 2
@@ -568,7 +570,7 @@ size_flags_horizontal = 3
 tooltip_text = "Fly south-west (End, keypad 1)."
 text = "↙"
 
-[node name="PadSouth" type="Button" parent="Layout/Page/Body/Side/SolarFlight/Pad"]
+[node name="PadSouth" type="Button" parent="Layout/Page/Body/Side/SolarFlight/DirectionPad"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(44, 34)
 layout_mode = 2
@@ -576,7 +578,7 @@ size_flags_horizontal = 3
 tooltip_text = "Fly south (Down, keypad 2)."
 text = "↓"
 
-[node name="PadSoutheast" type="Button" parent="Layout/Page/Body/Side/SolarFlight/Pad"]
+[node name="PadSoutheast" type="Button" parent="Layout/Page/Body/Side/SolarFlight/DirectionPad"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(44, 34)
 layout_mode = 2
@@ -584,31 +586,57 @@ size_flags_horizontal = 3
 tooltip_text = "Fly south-east (Page Down, keypad 3)."
 text = "↘"
 
-[node name="Turns" type="HBoxContainer" parent="Layout/Page/Body/Side"]
+[node name="Turns" type="GridContainer" parent="Layout/Page/Body/Side"]
 layout_mode = 2
 mouse_filter = 2
-theme_type_variation = &"HBoxContainerGap6"
+theme_type_variation = &"GridContainerGap6x4"
+columns = 3
 
-[node name="Left" type="Button" parent="Layout/Page/Body/Side/Turns"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 40)
+[node name="AcrossFromStepLeft" type="Control" parent="Layout/Page/Body/Side/Turns"]
 layout_mode = 2
 size_flags_horizontal = 3
-text = "← Turn"
+mouse_filter = 2
 
 [node name="Forward" type="Button" parent="Layout/Page/Body/Side/Turns"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 size_flags_horizontal = 3
-text = "↑ Step"
+autowrap_mode = 3
+tooltip_text = "Step forward with Up or numpad 8."
+text = "↑ Step\nNum 8"
+
+[node name="AcrossFromStepRight" type="Control" parent="Layout/Page/Body/Side/Turns"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="Left" type="Button" parent="Layout/Page/Body/Side/Turns"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+size_flags_horizontal = 3
+autowrap_mode = 3
+tooltip_text = "Turn left with Left or numpad 4."
+text = "← Turn\nNum 4"
+
+[node name="TurnAround" type="Button" parent="Layout/Page/Body/Side/Turns"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+size_flags_horizontal = 3
+autowrap_mode = 3
+tooltip_text = "Turn around with Down or numpad 2."
+text = "↓ Turn around\nNum 2"
 
 [node name="Right" type="Button" parent="Layout/Page/Body/Side/Turns"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 size_flags_horizontal = 3
-text = "Turn →"
+autowrap_mode = 3
+tooltip_text = "Turn right with Right or numpad 6."
+text = "Turn →\nNum 6"
 
 [node name="Restart" type="Button" parent="Layout/Page/Body/Side"]
 unique_name_in_owner = true

@@ -6554,7 +6554,8 @@ void venus_arrival_save_protocol(const std::filesystem::path &folder)
 
 // An isolated installed-program regression. The full earned route reaches
 // this same controller through the real assignment and Solar arrival.
-void installed_wilderness_save_protocol(const std::filesystem::path &folder)
+void installed_wilderness_save_protocol(const std::filesystem::path &folder,
+                                        const std::filesystem::path &view_fixture = {})
 {
     auto campaign = fresh_campaign(folder);
     const auto read_pages = [&](Campaign &reading)
@@ -6594,6 +6595,13 @@ void installed_wilderness_save_protocol(const std::filesystem::path &folder)
     const auto world = opengold::test::TourAccess::program(campaign.session, 32);
     opengold::test::TourAccess::run_from(campaign.session, 32, world->entries().at(4));
     read_pages(campaign);
+    if (!view_fixture.empty())
+    {
+        opengold::write_campaign_file(
+            view_fixture, opengold::encode_campaign(*campaign.party, &campaign.session,
+                                                    opengold::campaign_asset_identity(folder), matrix));
+        return;
+    }
     retained_wilderness_save_checks(campaign, folder);
     const auto y = campaign.session.script_variable(opengold::por::EclAddress{0x4BC4});
     check(campaign.session.explore(opengold::por::ExplorationCommand::north),
@@ -7011,6 +7019,11 @@ int main(int argc, char **argv)
         if (folder.empty())
         {
             std::cout << "Matrix Cubed's files are not here.\n";
+            return 0;
+        }
+        if (const char *view_fixture = std::getenv("OPENGOLD_MATRIX_WILDERNESS_SAVE"))
+        {
+            installed_wilderness_save_protocol(folder, view_fixture);
             return 0;
         }
         if (argc > 1 && std::string_view(argv[1]) == "--buck-solo-loss-protocol")

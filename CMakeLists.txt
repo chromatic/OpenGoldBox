@@ -549,6 +549,11 @@ if(OPENGOLD_BUILD_TESTS)
     target_link_libraries(opengold_matrix_campaign_tests PRIVATE opengold_core
         opengold_rules_original)
     add_test(NAME opengold_matrix_campaign_tests COMMAND opengold_matrix_campaign_tests)
+    add_test(NAME opengold_matrix_wilderness_fixture COMMAND opengold_matrix_campaign_tests)
+    set_tests_properties(opengold_matrix_wilderness_fixture PROPERTIES
+        FIXTURES_SETUP matrix_wilderness
+        SKIP_REGULAR_EXPRESSION "Matrix Cubed's files are not here"
+        ENVIRONMENT "OPENGOLD_MATRIX_WILDERNESS_SAVE=${PROJECT_BINARY_DIR}/matrix-wilderness.ogs")
     add_test(NAME opengold_matrix_cubed_earned_opening
         COMMAND opengold_matrix_campaign_tests --earned-opening)
     add_test(NAME opengold_matrix_cubed_earned_caloris_preparation
