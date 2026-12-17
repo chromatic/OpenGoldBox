@@ -1083,6 +1083,26 @@ EclHostReply RolfTourSession::character_reply(PartySlot slot) const
     return reply;
 }
 
+void RolfTourSession::note_failed_member_search(EclHostReply &reply) const
+{
+    // Curse, Gateway, Secret and Champions keep the failed search, and their
+    // record's status reads 0 until the next member is loaded (SpecialReadZ1
+    // 100h, characterNotFound); the other games' flag is never read.
+    const auto g = game();
+    if (g != GoldBoxGame::curse_of_the_azure_bonds &&
+        g != GoldBoxGame::gateway_to_the_savage_frontier &&
+        g != GoldBoxGame::secret_of_the_silver_blades && g != GoldBoxGame::champions_of_krynn)
+    {
+        return;
+    }
+    const auto status =
+        std::ranges::find(reply.writes, game_cell(ecl_character_status), &EclMemoryWrite::address);
+    if (status != reply.writes.end())
+    {
+        status->value = 0;
+    }
+}
+
 bool RolfTourSession::dismissed_companion() const
 {
     if (!campaign_ || selected_character_.index >= 8)
@@ -2874,11 +2894,20 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
             (void)machine_.consume_script_write(game_cell(ecl_character_allegiance));
             break;
         }
-        // An index past the last staged monster, as the free-for-all's
-        // picks (8 to 52) are for a small party, names no creature: the
-        // current one stays current (EclLoadCharacter).
-        if ((arg(0) & 127) >= 8 && (arg(0) & 127) < 8 + encounters_.staged_enemies().size())
+        // A number past the party, and in Pool of Radiance past its staged
+        // monsters too (the free-for-all's picks, 8 to 52, for a small
+        // party), names no one: the current character or creature stays
+        // current (EclLoadCharacter).
+        if (campaign_ &&
+            script_member_slot(static_cast<unsigned>(arg(0) & 127)).index >= ecl_scanned_slots)
         {
+            if (current_staged_monster_)
+            {
+                break;
+            }
+            read_character();
+            reply = character_reply(selected_character_);
+            note_failed_member_search(reply);
             break;
         }
         current_staged_monster_.reset();
