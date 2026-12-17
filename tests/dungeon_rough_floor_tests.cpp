@@ -18,6 +18,7 @@
 #include "tour_access.h"
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <deque>
 #include <filesystem>
@@ -268,7 +269,7 @@ void the_event_byte_decides()
         }
         const std::string title(game_title(example.game));
         const bool gateway = example.game == GoldBoxGame::gateway_to_the_savage_frontier;
-        for (const std::uint8_t event : {0x40, 0x80, 0xC0, 0x00})
+        for (const std::uint8_t event : std::array<std::uint8_t, 4>{0x40, 0x80, 0xC0, 0x00})
         {
             Dice dice;
             (void)field_of(only_event_at(*map, example.square, event), example.square, example.game,
@@ -654,7 +655,7 @@ void later_titles_roughen_like_curse()
                   squares_showing(bounded, title.rough_edge) == std::set<Cell>{{26, 12}},
               name + ": 5 roughens a spot and 6 does not; 9 roughens beside it and 10 does not");
 
-        for (const std::uint8_t event : {0x40, 0x80, 0xC0, 0x00})
+        for (const std::uint8_t event : std::array<std::uint8_t, 4>{0x40, 0x80, 0xC0, 0x00})
         {
             Dice dice;
             (void)field_of(only_event_at(walled, title.square, event), title.square, title.game,
