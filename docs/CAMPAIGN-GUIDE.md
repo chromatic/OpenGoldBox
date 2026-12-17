@@ -194,7 +194,10 @@ LOAD CHARACTER's temporary script cursor can scan every member without changing
 the player's selection; WHO and the roster explicitly change that selection.
 A script's member number counts the members in order, skipping empty
 positions, as every original walks its party list (#930); in Pool of Radiance
-the numbers past the last member go on to the staged monsters.
+the numbers past the last member go on to the staged monsters. A number past
+them all names no one: the current character stays current, and in Curse,
+Gateway, Secret and Champions its record's status reads 0 until the next
+member is loaded, as their failed search does (#932).
 Event rollback restores the whole party as well as VM state.
 
 The PC 1.3 command contracts are described in sections 7.14 and 12.3 of

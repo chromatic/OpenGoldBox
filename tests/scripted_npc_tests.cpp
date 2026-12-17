@@ -10,7 +10,9 @@
 #include "opengold/campaign_save.h"
 #include "opengold/campaign_session.h"
 #include "opengold/character_creator.h"
+#include "opengold/ecl.h"
 #include "opengold/ecl_address.h"
+#include "opengold/rolf_tour.h"
 #include "opengold/original.h"
 #include "opengold/original_content.h"
 #include "installed_games.h"
@@ -378,6 +380,77 @@ void scripts_count_members_in_list_order()
           "The elf's record names him member 4");
 }
 
+// LOAD CHARACTER with a number past the party names no one: the current
+// character stays current and its record stays the script's (#932). Curse,
+// Gateway, Secret and Champions note the failed search, and the record's
+// status reads 0 (SpecialReadZ1 100h, characterNotFound); Pool of Radiance
+// keeps no such state (eclvm.pas, EclLoadCharacter). The script, on a
+// party of six, is LOAD CHARACTER 1; LOAD CHARACTER 7; SAVE the record's
+// status into the game's loop variable (6E7Ah, 7F79h); EXIT.
+void a_number_past_the_party_keeps_the_current_character()
+{
+    using namespace opengold::por;
+    for (const auto game : {GoldBoxGame::pool_of_radiance, GoldBoxGame::curse_of_the_azure_bonds})
+    {
+        const auto campaign = start(game);
+        if (!campaign)
+        {
+            std::cout << opengold::game_title(game) << "'s files are not here.\n";
+            continue;
+        }
+        // A DAX record's two-byte prefix, five entries that go to the body,
+        // then the body.
+        std::vector<std::uint8_t> bytes{0, 0};
+        const auto body = ecl_memory(game).origin + 5 * 4;
+        for (unsigned entry = 0; entry < 5; ++entry)
+        {
+            bytes.insert(bytes.end(), {1, 1, static_cast<std::uint8_t>(body & 0xFF),
+                                       static_cast<std::uint8_t>(body >> 8)});
+        }
+        const auto status_cell = game_address(ecl_character_status, game).location;
+        const EclAddress kept_status{game == GoldBoxGame::pool_of_radiance ? std::uint16_t{0x6E7A}
+                                                                           : std::uint16_t{0x7F79}};
+        const auto low = [](unsigned word)
+        {
+            return static_cast<std::uint8_t>(word & 0xFF);
+        };
+        const auto high = [](unsigned word)
+        {
+            return static_cast<std::uint8_t>(word >> 8);
+        };
+        bytes.insert(bytes.end(), {10, 0, 1, 10, 0, 7, 9, 1, low(status_cell), high(status_cell), 1,
+                                   low(kept_status.location), high(kept_status.location), 0});
+        const auto program = std::make_shared<const EclProgram>(
+            EclProgram::decode(bytes, "A number past the party", game));
+        auto resources = std::make_shared<PhlanResources>();
+        resources->opening_script = 4;
+        resources->programs.emplace(4, program);
+        resources->script_banks.emplace(4, 1);
+        resources->bank = 1;
+        resources->map = GeoMap{};
+        resources->creatures = campaign->session.resources()->creatures;
+        resources->item_definitions = campaign->session.resources()->item_definitions;
+        RolfTourSession session(*resources->map, program, {}, program->entries()[4], {}, resources);
+        session.campaign_party(campaign->party);
+        session.advance(1);
+        const auto what = std::string(opengold::game_title(game)) + "'s LOAD CHARACTER 7";
+        check(session.snapshot().phase == TourPhase::completed,
+              what + " runs: " + session.snapshot().diagnostic);
+        check(TourAccess::selected_character(session) == PartySlot{1},
+              what + " keeps the second member current");
+        const auto machine = TourAccess::machine(session);
+        const auto record = game_address(ecl_character_record, game);
+        const auto name_digit =
+            machine.variable(EclAddress(static_cast<std::uint16_t>(record.location + 8)));
+        check(name_digit == '2', what + " leaves the second member's record to the script");
+        const auto status = machine.variable(kept_status);
+        const bool notes_failure = game == GoldBoxGame::curse_of_the_azure_bonds;
+        check(status == (notes_failure ? 0 : 1),
+              what + (notes_failure ? " reads the failed search as status 0"
+                                    : " reads the member's own status"));
+    }
+}
+
 int main()
 {
     try
@@ -400,6 +473,7 @@ int main()
         }
         room_counts_members_not_positions();
         scripts_count_members_in_list_order();
+        a_number_past_the_party_keeps_the_current_character();
         std::cout << "Scripted NPCs join as the original games add them.\n";
     }
     catch (const std::exception &error)
