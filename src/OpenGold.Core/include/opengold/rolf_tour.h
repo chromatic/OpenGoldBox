@@ -613,8 +613,9 @@ class RolfTourSession final : private TourHost
     void configure_town();
     // Secret's own cells of the member at `slot` added to its record `reply`.
     void add_secret_record(PartySlot slot, EclHostReply &reply) const;
-    // Gateway and both Buck Rogers games walk the occupied party in order.
-    // An index past their last member returns the empty place 8.
+    // A script's member number counts the occupied positions in order, as
+    // every game's LOAD CHARACTER walks its party list. An index past the
+    // last member returns the empty place 8.
     [[nodiscard]] PartySlot script_member_slot(unsigned index) const;
     [[nodiscard]] unsigned script_member_index(PartySlot slot) const override;
     // Where Secret's throne room on mine level 6 goes on after `request`
