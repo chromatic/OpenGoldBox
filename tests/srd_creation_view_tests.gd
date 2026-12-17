@@ -212,28 +212,30 @@ func choose(text: String) -> void:
 			return
 	require(false, "Missing choice: " + text)
 
-func choose_first_eligible() -> void:
-	var list: ItemList = node("Choices")
-	for i in list.item_count:
-		if not list.is_item_disabled(i):
-			list.select(i)
-			list.item_selected.emit(i)
-			await settle()
-			return
-	require(false, "No eligible choice")
-
 # Every choice still open on the Training and spell pages, then on to the
 # Character sheet.
 func to_sheet() -> void:
-	for attempt in 10:
+	for attempt in 64:
 		if node("PageTitle").text == "Character sheet":
 			return
+		if not node("Next").disabled:
+			await press("Next")
+			continue
+		# Learning a spell can add a prepared-spell control. Look up the
+		# choices afresh after each selection, as the player reads them.
+		var choice: CheckBox
 		for path in ["Training/Rows", "SpellChoices/Rows"]:
 			for entry in node(path).find_children("*", "CheckBox", true, false):
-				if node("Next").disabled and entry.is_visible_in_tree() and not entry.disabled and not entry.button_pressed:
-					entry.set_pressed(true)
-					await settle()
-		await press("Next")
+				if entry.is_visible_in_tree() and not entry.disabled and not entry.button_pressed:
+					choice = entry
+					break
+			if choice:
+				break
+		if not choice:
+			require(false, "The page needs another choice but offers none: " + node("PageTitle").text)
+			return
+		choice.set_pressed(true)
+		await settle()
 	require(false, "The Character sheet did not follow: " + node("PageTitle").text)
 
 # The classic SRD sheet: each ability's score, modifier and saving throw,
@@ -362,12 +364,23 @@ func run_checks() -> void:
 	await check_frame(alignment)
 	await press("Roll")
 	await check_keyboard_assignment()
+	# Make a Wizard so this check exercises both spell learning and the
+	# preparation choices that appear as spells are learned.
+	var best := 3
+	for i in range(1, 6):
+		if (node("Score%d" % i) as Button).text.to_int() > (node("Score%d" % best) as Button).text.to_int():
+			best = i
+	if best != 3:
+		node("Ability%d" % best).grab_focus()
+		await key(KEY_ENTER)
+		node("Ability3").grab_focus()
+		await key(KEY_ENTER)
 	await press("Next")
 	await check_adjust_page()
 	await check_score_limits()
 	await preload("creation_points.gd").finish(self)
 	await settle()
-	await choose_first_eligible()
+	await choose("Wizard")
 	await check_class_page(alignment)
 	await press("Next")
 	require((node("Training") as Control).is_visible_in_tree(), "Training did not follow Class")
