@@ -4222,6 +4222,7 @@ void CombatView::draw_view()
                                   " / " + i18n::text(sheet.gender);
                 entry["hp"] = hp;
                 entry["maximum"] = maximum;
+                entry["hp_color"] = presentation::hp_color_name(hp, maximum);
                 entry["quick"] = is_quick(id);
                 entry["quick_text"] = i18n::text(N_("QUICK"));
                 if (const auto portrait = portraits_.find(id); portrait != portraits_.end())

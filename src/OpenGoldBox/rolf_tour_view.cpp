@@ -6,6 +6,7 @@
 #include "game_lifecycle.h"
 #include "character_text.h"
 #include "character_sheet_text.h"
+#include "hp_presentation.h"
 #include "localization.h"
 #include "game_resources.h"
 #include "shop_data_files.h"
@@ -3512,20 +3513,6 @@ PackedStringArray armor_and_hit_points(int armor_class, int current, int maximum
     return {line.substr(0, at), String::num_int64(current), line.substr(at + marker.length())};
 }
 
-// The palette color for the current hit points: yellow under a fifth of the
-// maximum, red under a tenth, none otherwise.
-StringName low_hit_points_color(int current, int maximum)
-{
-    if (current * 10 < maximum)
-    {
-        return "hp_critical";
-    }
-    if (current * 5 < maximum)
-    {
-        return "hp_low";
-    }
-    return {};
-}
 } // namespace
 
 // Each member's card, the same while exploring and in a shop: the portrait,
@@ -3561,13 +3548,15 @@ void RolfTourView::show_party_rows()
         const auto &cs = m.character.sheet();
         const auto name = (leader ? String::utf8("★ ") : String()) + String::utf8(cs.name.c_str());
         const auto gear = gear_lines(*campaign_, m);
+        const auto maximum = campaign_->hit_point_maximum(id);
         const auto health = armor_and_hit_points(campaign_->profile(id).armor_class,
-                                                 m.vitals.hit_points, cs.hit_points);
+                                                 m.vitals.hit_points, maximum);
         button->call(
             "show_member",
             portraits_->texture(m.character.appearance(), m.character.creation_data()),
             PackedStringArray({name, i18n::text(cs.race) + " / " + i18n::class_summary(cs)}),
-            health, low_hit_points_color(m.vitals.hit_points, cs.hit_points), PackedStringArray(),
+            health, StringName(presentation::hp_color_name(m.vitals.hit_points, maximum)),
+            PackedStringArray(),
             leader, session_ && session_->turns_on_party(id));
         button->set_tooltip_text(String("\n").join(PackedStringArray(
             {name, i18n::class_summary(cs), i18n::text(cs.race), i18n::text(cs.gender),

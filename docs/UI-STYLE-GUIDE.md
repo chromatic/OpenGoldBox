@@ -279,12 +279,10 @@ Level-up choices (`LevelUpChoice`) have their own states. Corner radius is 3 px.
 
 | Color | Theme name | Used for |
 |---|---|---|
-| `#F3D55B` | `OpenGoldPalette/score_positive` | A positive score change. In character creation, a modifier or effect that helps the character ([§6.2](#62-make-the-effect-legible)). Hit points below maximum and above one fifth. |
-| `#F08080` | `OpenGoldPalette/score_negative` | A negative score change. In character creation, a modifier or effect that hurts the character ([§6.2](#62-make-the-effect-legible)). Hit points at or below one fifth of maximum, or at 0 or below. |
+| `#F3D55B` | `OpenGoldPalette/score_positive` | A positive score change. In character creation, a modifier or effect that helps the character ([§6.2](#62-make-the-effect-legible)). Hit points below maximum and above one fifth, in combat and exploration. |
+| `#F08080` | `OpenGoldPalette/score_negative` | A negative score change. In character creation, a modifier or effect that hurts the character ([§6.2](#62-make-the-effect-legible)). Hit points at or below one fifth of maximum, or at 0 or below, in combat and exploration. |
 | `#E0E0E0` | `OpenGoldPalette/score_neutral` | A score change of 0. |
 | `#80D99A` | `OpenGoldPalette/hp_full` | Hit points at maximum. |
-| `#F3D55B` | `OpenGoldPalette/hp_low` | Exploration: hit points below one fifth of maximum. |
-| `#F08080` | `OpenGoldPalette/hp_critical` | Exploration: hit points below one tenth of maximum. |
 | `#10171C`, border `#687D88` | `ScoreNormal` | A score field that meets its requirement. |
 | `#10171C`, border `#E6C28A` | `ScoreNormal` hover and pressed | The active score field. |
 | `#651F27`, border `#687D88` | `ScoreUnmet`, `OpenGoldPalette/score_unmet_bg` | A score below the class requirement. |

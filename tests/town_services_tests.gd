@@ -505,7 +505,7 @@ func check_hit_point_colors() -> void:
 		var found := hp_pattern.search(row.tooltip_text)
 		var current := int(found.get_string(1))
 		var maximum := int(found.get_string(2))
-		var expected := &"hp_critical" if current * 10 < maximum else &"hp_low" if current * 5 < maximum else &""
+		var expected := &"score_negative" if current <= 0 or current * 5 <= maximum else (&"score_positive" if current < maximum else &"hp_full")
 		if row.get("_health_color") != expected:
 			bug("a card colors its hit points wrongly", str(current) + "/" + str(maximum) + " shows '" + str(row.get("_health_color")) + "'")
 
@@ -878,7 +878,7 @@ func run() -> void:
 		trail = []
 		if not await load_fixture(file): continue
 		places += 1
-		if party == "wounded": check_hit_point_colors()
+		check_hit_point_colors()
 		if places == 1:
 			await check_party_cards("while exploring")
 			await check_portrait_change()
