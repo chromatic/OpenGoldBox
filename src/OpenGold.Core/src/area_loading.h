@@ -149,9 +149,9 @@ class AreaFiles
 // WALLDEF and 8X8D files: bank 255 leaves a slot blank, and a bank of several
 // blocks fills that many slots. A slot's tiles number 70, or 210 for Gateway
 // to the Savage Frontier's large sets.
-[[nodiscard]] WallArtSet load_wall_art(const AreaFiles &files, unsigned disk,
-                                       const std::array<unsigned, 3> &pieces,
-                                       const WallArtReplacements &new_wall_art);
+[[nodiscard]] DistrictWalls load_wall_art(const AreaFiles &files, unsigned disk,
+                                          const std::array<unsigned, 3> &pieces,
+                                          const WallArtReplacements &new_wall_art);
 
 // The 256-color engine's walls: the wall sets of the view's three slots, each
 // WALLDEF1 record drawn from the tiles of the 8X8D1 record of its number in the

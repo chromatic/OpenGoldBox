@@ -352,7 +352,8 @@ RolfTourSession load_dark_queen_campaign(const std::filesystem::path &folder)
             set.glyphs = std::move(tiles.glyphs);
             art.sets[slot] = std::move(set);
         }
-        district->wall_art = ua::wall_art(art);
+
+        district->wall_art = DistrictWalls{ua::wall_art(art)};
         root->districts.emplace(entry.number, std::move(district));
     }
     auto opening = root->programs.at(4);
