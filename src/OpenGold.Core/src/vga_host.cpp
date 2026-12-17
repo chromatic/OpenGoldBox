@@ -277,7 +277,8 @@ EclHostReply VgaHost::vga_spell(TourHost &tour, unsigned spell, EclAddress place
         }
     }
     reply.writes.push_back({place, found});
-    reply.writes.push_back({member, caster_slot});
+    reply.writes.push_back(
+        {member, static_cast<std::uint16_t>(tour.script_member_index(PartySlot{caster_slot}))});
     return reply;
 }
 
@@ -403,7 +404,9 @@ EclHostReply VgaHost::vga_find_npc(const TourHost &tour, const std::string &name
                                });
         if (member_name == name)
         {
-            found = static_cast<std::uint16_t>(n | (member.vitals.dead ? out_of_play : 0));
+            found = static_cast<std::uint16_t>(
+                tour.script_member_index(PartySlot{static_cast<unsigned>(n)}) |
+                (member.vitals.dead ? out_of_play : 0));
         }
     }
     EclHostReply reply;

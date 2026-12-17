@@ -190,8 +190,11 @@ The town adapter now connects LOAD CHARACTER/store, WHO, FIND ITEM,
 PARTYSTRENGTH, movement CHECKPARTY and explicitly profiled ADD NPC requests to
 the shared party. WHO presents actual members. Empty slots read as empty.
 Purchases charge the selected member and synchronize the VM on shop exit.
-LOAD CHARACTER's temporary script cursor can scan every slot without changing
+LOAD CHARACTER's temporary script cursor can scan every member without changing
 the player's selection; WHO and the roster explicitly change that selection.
+A script's member number counts the members in order, skipping empty
+positions, as every original walks its party list (#930); in Pool of Radiance
+the numbers past the last member go on to the staged monsters.
 Event rollback restores the whole party as well as VM state.
 
 The PC 1.3 command contracts are described in sections 7.14 and 12.3 of
