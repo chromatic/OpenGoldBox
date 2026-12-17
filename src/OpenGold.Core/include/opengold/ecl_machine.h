@@ -175,6 +175,12 @@ class EclMachine
     // Whether a script instruction (not a host reply or binding) wrote the
     // cell since the last call for it, such as a script setting the clock.
     [[nodiscard]] bool consume_script_write(EclAddress address);
+    // The next script instruction that reads the bound cell gets its value,
+    // and then the cell holds `after`: a read the original's engine answers
+    // and then changes, as Curse's record status clears a failed search.
+    void replace_after_read(EclAddress address, std::uint16_t after);
+    void cancel_read_replacement(EclAddress address);
+    [[nodiscard]] bool read_replacement_pending(EclAddress address) const;
     [[nodiscard]] std::string string(EclAddress address) const;
     bool start(std::size_t entry_slot);
     // Load another script while idle, keeping the variables, as the original's
@@ -249,6 +255,19 @@ class EclMachine
     [[nodiscard]] EclAddress named(EclAddress address) const;
     // Cells script instructions wrote, and whether one is executing now.
     std::set<EclAddress> script_writes_;
+
+    // replace_after_read's cells: the value each takes once read, and whether
+    // the executing instruction has read it. Reads are const, so they only
+    // note it; the instruction's end applies the change.
+    struct ReadReplacement
+    {
+        std::uint16_t after{};
+        bool read{};
+    };
+
+    mutable std::map<std::uint16_t, ReadReplacement> read_replacements_;
+    void note_script_read(EclAddress address) const;
+    void apply_read_replacements();
     bool executing_{};
     std::map<std::uint32_t, std::uint32_t> instruction_spans_;
     std::vector<std::uint32_t> stack_, trace_;

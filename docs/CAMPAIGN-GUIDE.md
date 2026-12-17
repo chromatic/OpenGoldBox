@@ -195,9 +195,11 @@ the player's selection; WHO and the roster explicitly change that selection.
 A script's member number counts the members in order, skipping empty
 positions, as every original walks its party list (#930); in Pool of Radiance
 the numbers past the last member go on to the staged monsters. A number past
-them all names no one: the current character stays current, and in Curse,
-Gateway, Secret and Champions its record's status reads 0 until the next
-member is loaded, as their failed search does (#932).
+them all names no one: the current character stays current (#932). Curse,
+Gateway, Secret and Champions note the failed search, which the record's
+status then reads as 0: once in Curse and Gateway, whose read clears the
+note, and in Secret and Champions until a member is loaded or WHO is asked.
+The note outlives the event, as in the originals, but not a save (#933).
 Event rollback restores the whole party as well as VM state.
 
 The PC 1.3 command contracts are described in sections 7.14 and 12.3 of

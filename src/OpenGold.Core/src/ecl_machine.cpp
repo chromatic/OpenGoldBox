@@ -394,6 +394,48 @@ bool EclMachine::consume_script_write(EclAddress address)
     return script_writes_.erase(named(address)) > 0;
 }
 
+void EclMachine::replace_after_read(EclAddress address, std::uint16_t after)
+{
+    read_replacements_[named(address).location] = ReadReplacement{after, false};
+}
+
+void EclMachine::cancel_read_replacement(EclAddress address)
+{
+    read_replacements_.erase(named(address).location);
+}
+
+bool EclMachine::read_replacement_pending(EclAddress address) const
+{
+    return read_replacements_.contains(named(address).location);
+}
+
+void EclMachine::note_script_read(EclAddress address) const
+{
+    if (!executing_ || read_replacements_.empty())
+    {
+        return;
+    }
+    if (const auto replacement = read_replacements_.find(named(address).location);
+        replacement != read_replacements_.end())
+    {
+        replacement->second.read = true;
+    }
+}
+
+void EclMachine::apply_read_replacements()
+{
+    for (auto replacement = read_replacements_.begin(); replacement != read_replacements_.end();)
+    {
+        if (!replacement->second.read)
+        {
+            ++replacement;
+            continue;
+        }
+        (void)refresh_bound_variable(EclAddress{replacement->first}, replacement->second.after);
+        replacement = read_replacements_.erase(replacement);
+    }
+}
+
 void EclMachine::write(EclAddress cell, std::uint16_t v)
 {
     const auto address = named(cell);
@@ -470,6 +512,7 @@ std::uint16_t EclMachine::value(const EclOperand &a) const
     }
     if (a.tag == 1 || a.tag == 3)
     {
+        note_script_read(EclAddress{a.value});
         return variable(EclAddress{a.value});
     }
     throw EclError("Numeric operand required");
@@ -1085,8 +1128,10 @@ std::int64_t EclMachine::operand_value(const EclOperand &a) const
     case 129:
         return a.value;
     case 1:
+        note_script_read(EclAddress{a.value});
         return variable(EclAddress{a.value}) & 255;
     case 3:
+        note_script_read(EclAddress{a.value});
         return variable(EclAddress{a.value});
     case 4:
         return static_cast<std::int32_t>(a.value | static_cast<std::uint32_t>(a.high_word) << 16);
@@ -1391,6 +1436,7 @@ EclRunResult EclMachine::run(std::size_t budget)
             executing_ = true;
             execute(instruction);
             executing_ = false;
+            apply_read_replacements();
         }
         catch (const EclError &error)
         {

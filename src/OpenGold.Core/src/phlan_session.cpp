@@ -1053,6 +1053,7 @@ EclHostReply RolfTourSession::character_reply(PartySlot slot) const
         {
             vga_.add_vga_record(*this, slot, reply);
         }
+        hide_status_after_failed_search(reply);
         return reply;
     }
     EclHostReply reply;
@@ -1083,23 +1084,73 @@ EclHostReply RolfTourSession::character_reply(PartySlot slot) const
     return reply;
 }
 
-void RolfTourSession::note_failed_member_search(EclHostReply &reply) const
+// Curse and Gateway read a failed search's status as 0 once: that read
+// clears it (SpecialReadZ1 100h). Secret and Champions read 0 until a member
+// is loaded or WHO is asked. The other games' flag is never read.
+namespace
 {
-    // Curse, Gateway, Secret and Champions keep the failed search, and their
-    // record's status reads 0 until the next member is loaded (SpecialReadZ1
-    // 100h, characterNotFound); the other games' flag is never read.
-    const auto g = game();
-    if (g != GoldBoxGame::curse_of_the_azure_bonds &&
-        g != GoldBoxGame::gateway_to_the_savage_frontier &&
-        g != GoldBoxGame::secret_of_the_silver_blades && g != GoldBoxGame::champions_of_krynn)
+bool status_read_clears_failed_search(GoldBoxGame game)
+{
+    return game == GoldBoxGame::curse_of_the_azure_bonds ||
+           game == GoldBoxGame::gateway_to_the_savage_frontier;
+}
+
+bool status_shows_failed_search(GoldBoxGame game)
+{
+    return game == GoldBoxGame::secret_of_the_silver_blades ||
+           game == GoldBoxGame::champions_of_krynn;
+}
+} // namespace
+
+bool RolfTourSession::failed_member_search() const
+{
+    return status_read_clears_failed_search(game())
+               ? machine_.read_replacement_pending(game_cell(ecl_character_status))
+               : member_search_failed_;
+}
+
+void RolfTourSession::note_failed_member_search()
+{
+    if (status_shows_failed_search(game()))
+    {
+        member_search_failed_ = true;
+    }
+    else if (status_read_clears_failed_search(game()))
+    {
+        // The flag is the pending read: the first read gives 0, and then the
+        // cell holds the current character's own status.
+        arm_failed_search_read();
+    }
+}
+
+void RolfTourSession::arm_failed_search_read()
+{
+    const auto cell = game_cell(ecl_character_status);
+    machine_.cancel_read_replacement(cell);
+    const auto record = character_reply(selected_character_);
+    const auto status = std::ranges::find(record.writes, cell, &EclMemoryWrite::address);
+    machine_.replace_after_read(cell, status == record.writes.end() ? 0 : status->value);
+}
+
+void RolfTourSession::clear_failed_member_search()
+{
+    member_search_failed_ = false;
+    machine_.cancel_read_replacement(game_cell(ecl_character_status));
+}
+
+void RolfTourSession::hide_status_after_failed_search(EclHostReply &reply) const
+{
+    if (!failed_member_search())
     {
         return;
     }
-    const auto status =
-        std::ranges::find(reply.writes, game_cell(ecl_character_status), &EclMemoryWrite::address);
-    if (status != reply.writes.end())
+    const auto status = game_cell(ecl_character_status);
+    for (auto &write : reply.writes)
     {
-        status->value = 0;
+        if (write.address == status)
+        {
+            write.value = 0;
+        }
     }
 }
 
@@ -1584,6 +1635,12 @@ void RolfTourSession::begin_event(EventTrigger trigger, std::optional<std::size_
     if (campaign_)
     {
         selected_character_ = campaign_->state().selected_slot;
+        // A search that failed in an earlier event still reads as failed,
+        // now for the member who is current (characterNotFound outlives EXIT).
+        if (status_read_clears_failed_search(game()) && failed_member_search())
+        {
+            arm_failed_search_read();
+        }
         for (const auto &w : character_reply(selected_character_).writes)
         {
             machine_.bind_variable(w.address, w.value);
@@ -1606,7 +1663,8 @@ void RolfTourSession::begin_event(EventTrigger trigger, std::optional<std::size_
                                         .map = map_,
                                         .pending_loot = treasure_service_.pending_loot(),
                                         .snapshot = snapshot_,
-                                        .selected_character = selected_character_};
+                                        .selected_character = selected_character_,
+                                        .member_search_failed = member_search_failed_};
     if (campaign_ && takes.count() > 0)
     {
         pass_time(takes);
@@ -2657,6 +2715,16 @@ bool RolfTourSession::choose(std::uint64_t ticket, std::size_t choice)
     {
         const auto slot = who_slots_.at(choice);
         const auto previous = std::exchange(selected_character_, slot);
+        // Secret's and Champions' WHO ends a failed search (EclWho); Curse's
+        // and Gateway's leaves it for the new member's first status read.
+        if (status_shows_failed_search(game()))
+        {
+            member_search_failed_ = false;
+        }
+        else if (failed_member_search())
+        {
+            arm_failed_search_read();
+        }
         auto reply = character_reply(slot);
         if (!machine_.resume_host(who_request_, reply))
         {
@@ -2906,11 +2974,13 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
                 break;
             }
             read_character();
+            note_failed_member_search();
             reply = character_reply(selected_character_);
-            note_failed_member_search(reply);
             break;
         }
         current_staged_monster_.reset();
+        // Every path on names a member, which ends a failed search.
+        clear_failed_member_search();
         // Gateway's LOAD CHARACTER with bit 7 makes the member at its position
         // current and, when the script has cleared the name and status,
         // removes that member (its EclLoadCharacter): Erek leaves with
