@@ -3,14 +3,19 @@
 // DecorateCell lays it: on the squares their GEO maps flag, with set dice, and
 // in a fight under the original rules, where it costs 2 to enter and lifts
 // the eye of one standing on it over a wall.
+#include "opengold/campaign_party.h"
 #include "opengold/campaign_session.h"
+#include "opengold/character_creator.h"
 #include "opengold/dungeon_battlefield.h"
 #include "opengold/map_catalog.h"
 #include "opengold/original.h"
 #include "opengold/original_combat.h"
+#include "opengold/original_content.h"
 #include "opengold/vga_picture.h"
 #include "installed_games.h"
+#include "original_creation_support.h"
 #include "test_support.h"
+#include "tour_access.h"
 
 #include <algorithm>
 #include <cctype>
@@ -749,9 +754,9 @@ bool same_pixels(const std::vector<Image> &first, const std::vector<Image> &seco
 // Each later title's indoor fights draw the tiles its LoadCombatTileSet loads
 // (combatst.pas): DUNGCOM record 1's in the EGA titles, with RANDCOM's first
 // two frames drawing Curse's, Gateway's and Champions' rough floor; the
-// record of the area's first wall set in Pools of Darkness and Treasures.
-// Every tile a field lays has its art, but Death Knights' rough floor, whose
-// slots it never loads.
+// record of the area's first wall set in Pools of Darkness and, while its
+// scripts name none in cell 52h, Treasures. Every tile a field lays has its
+// art, but Death Knights' rough floor, whose slots it never loads.
 void each_title_draws_its_indoor_tiles()
 {
     const struct
@@ -823,6 +828,164 @@ void each_title_draws_its_indoor_tiles()
         }
         check(drawn > 0, name + ": its areas draw their indoor fights");
     }
+}
+
+// A fighter's party in Treasures, made under its original rules, that has
+// played its opening; none without Treasures' files.
+struct TreasuresParty
+{
+    por::RolfTourSession session;
+    std::shared_ptr<CampaignParty> party;
+    MemberId fighter{};
+};
+
+// Plays the script on until the party may move or a fight stops it, taking
+// the first choice of each menu (ATTACK before FLEE) and leaving any treasure.
+void settle(por::RolfTourSession &session)
+{
+    for (int step = 0; step < 400 && !session.can_leave(); ++step)
+    {
+        const auto &shown = session.snapshot();
+        if (shown.phase == por::TourPhase::running)
+        {
+            session.advance(1.0);
+        }
+        else if (shown.phase == por::TourPhase::awaiting_continue)
+        {
+            check(session.choose(shown.continue_ticket, 0), "The words go on");
+        }
+        else if (shown.phase == por::TourPhase::treasure)
+        {
+            check(session.leave_treasure(shown.continue_ticket), "The party leaves the pile");
+        }
+        else
+        {
+            return;
+        }
+    }
+}
+
+std::optional<TreasuresParty> treasures_party()
+{
+    const auto game = GoldBoxGame::treasures_of_the_savage_frontier;
+    const auto folder = test::installed_game_folder(game);
+    if (folder.empty())
+    {
+        return std::nullopt;
+    }
+
+    TreasuresParty town{load_campaign(folder, game), nullptr, {}};
+    const std::shared_ptr<const rules::CharacterRules> creation =
+        original::character_rules(original::default_aging, game);
+    town.party = std::make_shared<CampaignParty>(
+        original::rules_module(load_original_content(folder, game)), creation);
+    CharacterCreator creator(creation, 80);
+    creator.select(rules::CreationField::race, "human");
+    creator.select(rules::CreationField::character_class, "fighter");
+    creator.name("Fighter");
+    test::walk_original_creation(creator);
+    town.fighter = town.party->add_pc(creator.create_character());
+    town.session.campaign_party(town.party);
+    settle(town.session);
+    check(town.session.can_leave(), "Treasures' opening ends with the party free to move");
+    return town;
+}
+
+// The tiles of the fight under way, which the party then wins.
+std::vector<Image> win_fight(TreasuresParty &town, const std::string &what)
+{
+    auto &session = town.session;
+    (void)session.start_encounter();
+    check(session.snapshot().phase == por::TourPhase::combat && session.pending_encounter(),
+          what + " starts: " + session.snapshot().diagnostic);
+    auto tiles = session.pending_encounter()->terrain_art;
+
+    rules::Snapshot won;
+    won.identity = town.party->identity();
+    won.outcome = rules::Outcome::victory;
+    rules::CombatantView fighter;
+    fighter.id = town.fighter;
+    fighter.side = rules::Side::party;
+    fighter.hit_points = town.party->member(town.fighter).vitals.hit_points;
+    fighter.persistent = town.party->member(town.fighter).vitals;
+    won.combatants.push_back(fighter);
+    for (const auto &enemy : session.pending_encounter()->enemies)
+    {
+        rules::CombatantView fallen;
+        fallen.id = enemy.id;
+        fallen.side = rules::Side::opposition;
+        fallen.dead = true;
+        won.combatants.push_back(fallen);
+    }
+    check(session.resolve_combat(won), "The party wins " + what);
+    settle(session);
+    check(session.can_leave(), what + "'s script ends: " + session.snapshot().dialogue);
+    return tiles;
+}
+
+// The tiles of the fight `script` starts from `address`.
+std::vector<Image> fight_tiles(TreasuresParty &town, unsigned script, std::uint32_t address,
+                               const std::string &what)
+{
+    test::TourAccess::run_from(town.session, script, address);
+    settle(town.session);
+    return win_fight(town, what);
+}
+
+// Treasures' fights indoors draw the DUNGCOM record their script names in cell
+// 52h (combatst.pas LoadCombatTileSet reads game state 51h, combatWallSet;
+// the script memory counts from 1), read as each fight begins: map 27's
+// fights draw record 2 once a square of its script switches to it and 4 when
+// another switches back. An area whose first wall set DUNGCOM lacks (map 16)
+// draws the record its script names too.
+void treasures_fights_draw_the_tiles_their_script_names()
+{
+    auto town = treasures_party();
+    if (!town)
+    {
+        std::cout << "Treasures' files are not here; its fights' tiles are not checked.\n";
+        return;
+    }
+
+    const auto dungcom = archive_bytes(
+        test::installed_game_folder(GoldBoxGame::treasures_of_the_savage_frontier), "DUNGCOM.DAX");
+    const auto record = [&dungcom](std::uint8_t id)
+    {
+        return dungcom_tiles(dungcom, id, 25, true);
+    };
+    const auto draws =
+        [&](const std::vector<Image> &tiles, std::uint8_t id, const std::string &what)
+    {
+        check(tiles.size() == 25 && same_pixels(tiles, record(id)),
+              what + " draws DUNGCOM record " + std::to_string(id));
+    };
+    constexpr por::EclAddress combat_tile_set{0x52};
+    auto &session = town->session;
+
+    test::TourAccess::enter(session, 18, {1, 1, por::MapDirection::north});
+    settle(session);
+    check(session.script_variable(combat_tile_set) == 4, "Map 18's entry names record 4");
+    const std::string shapes = "Map 18's fight with the formless shapes";
+    draws(fight_tiles(*town, 18, 0x818E, shapes), 4, shapes);
+
+    test::TourAccess::enter(session, 16, {1, 1, por::MapDirection::north});
+    settle(session);
+    check(session.resources()->districts.at(16)->terrain_art.empty(),
+          "DUNGCOM has no record of map 16's first wall set");
+    const std::string tower = "Map 16's fight as the party steps into the old tower";
+    draws(win_fight(*town, tower), 7, tower);
+
+    test::TourAccess::enter(session, 27, {1, 1, por::MapDirection::north});
+    settle(session);
+    const std::string ogres = "Map 27's fight with the ogres";
+    draws(fight_tiles(*town, 27, 0x8210, ogres), 4, ogres + ", as the party enters");
+    test::TourAccess::run_from(session, 27, 0x82F4);
+    settle(session);
+    check(session.script_variable(combat_tile_set) == 2, "A square of map 27 names record 2");
+    draws(fight_tiles(*town, 27, 0x8210, ogres), 2, ogres + ", past that square");
+    test::TourAccess::run_from(session, 27, 0x8306);
+    settle(session);
+    draws(fight_tiles(*town, 27, 0x8210, ogres), 4, ogres + ", back past the other square");
 }
 
 original::Combatant lightning_caster()
@@ -929,6 +1092,7 @@ int main()
         later_titles_roughen_like_curse();
         later_titles_rough_floor_in_a_fight();
         each_title_draws_its_indoor_tiles();
+        treasures_fights_draw_the_tiles_their_script_names();
         std::cout << "Dungeon rough floor: Curse's, Gateway's, Champions', Death Knights' and "
                      "Secret's rough floor, its gates, dice, terrain table and an original-rules "
                      "fight on it passed\n";

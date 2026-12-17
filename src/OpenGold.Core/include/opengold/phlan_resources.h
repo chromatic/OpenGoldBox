@@ -123,6 +123,10 @@ struct PhlanResources
     std::map<unsigned, WallTiles> symbol_sets;
     std::vector<std::uint8_t> combat_archive;
     std::vector<Image> terrain_art;
+    // On the town only: Pools of Darkness's and Treasures' indoor battlefield
+    // tiles, by DUNGCOM record. A Treasures fight draws the record its script
+    // names in cell 52h, when it names one (vga_dungeon_tile_sets).
+    std::map<unsigned, std::vector<Image>> dungeon_tile_sets;
     // On the town only: the wilderness from START.EXE, SQRPACI's 256 overland
     // tiles, the party's overland icon and the wilderness battlefield art
     // (WILDCOM, then RANDCOM). Null without START.EXE.

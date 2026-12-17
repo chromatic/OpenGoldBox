@@ -571,8 +571,11 @@ described in [Original dungeon combat geometry](PROJECT-REFERENCE.md#docs-combat
 their indoor fields with their own DUNGCOM tiles, as each one's
 `LoadCombatTileSet` loads them (#913): record 1's first 25 (*Secret*'s 30),
 with RANDCOM's first frames drawing *Curse*'s, *Gateway*'s and *Champions*'
-rough floor; *Pools of Darkness* and *Treasures* the 256-color record
-numbered as the area's first wall set, none when there is no such record.
+rough floor; *Pools of Darkness* the 256-color record numbered as the area's
+first wall set; *Treasures* the record its script names in cell 52h when the
+fight begins (the original's `combatWallSet`), which every area script sets
+on entry and a few change as the party moves, or the first wall set's when
+the cell is 0.
 *Death Knights* never loads the tiles of its rough floor (38 and 39), which
 are drawn as plain colored squares. The party and the enemies
 start where the original engine put them ([PLACE-1](SRD-CONTENT-REFERENCE.md#docs-srd-decisions-place-1-2026-10-10-starting-positions-as-the-original-game-had-them)):
