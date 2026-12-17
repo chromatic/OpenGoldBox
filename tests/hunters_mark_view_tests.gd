@@ -1,27 +1,12 @@
-extends SceneTree
+extends "save_fixture.gd"
 var captures := ""
 var fixtures := ""
-var originals := {}
 var save_path := ""
 func _initialize() -> void:
     for arg in OS.get_cmdline_user_args():
         if arg.begins_with("--ranger-capture="): captures = arg.trim_prefix("--ranger-capture=")
         if arg.begins_with("--ranger-fixtures="): fixtures = arg.trim_prefix("--ranger-fixtures=")
     call_deferred("run_checks")
-func restore_files() -> void:
-    for path in originals:
-        if originals[path] == null:
-            if FileAccess.file_exists(path): DirAccess.remove_absolute(path)
-        else:
-            var file := FileAccess.open(path, FileAccess.WRITE)
-            file.store_buffer(originals[path]); file.close()
-    originals.clear()
-func require(ok: bool, message: String) -> void:
-    if not ok:
-        restore_files()
-        push_error(message)
-        quit(1)
-        assert(ok, message)
 func settle() -> void:
     for frame in range(4): await process_frame
 func load_fixture(which: String) -> void:
@@ -68,7 +53,7 @@ func run_checks() -> void:
         var label := "Hunter's Mark (Favored Enemy)" if locale == "en" else "Marca del cazador (Enemigo predilecto)"
         require(await cycle_to(combat, label), "The A cycle offers the free Hunter's Mark: " + locale)
         await click_cell(Vector2(6, 1))
-        var log: String = combat.get_node("LogStack/Log").get_parsed_text()
+        var log: String = combat.get_node("%Log").get_parsed_text()
         var cast := "Ranger casts Hunter's Mark (Favored Enemy)." if locale == "en" else "Ranger lanza Marca del cazador (Enemigo predilecto)."
         require(log.contains(cast), "Clicking the enemy marks it: " + locale)
         require(not await cycle_to(combat, label), "The spent Bonus Action ends further marking: " + locale)
@@ -81,7 +66,7 @@ func run_checks() -> void:
         require(await cycle_to(combat, horde), "The A cycle offers Horde Breaker after the attack: " + locale)
         await click_cell(Vector2(2, 2))
         var broke := "Ranger uses Horde Breaker." if locale == "en" else "Ranger usa Rompehordas."
-        require(combat.get_node("LogStack/Log").get_parsed_text().contains(broke), "Clicking the second enemy attacks it: " + locale)
+        require(combat.get_node("%Log").get_parsed_text().contains(broke), "Clicking the second enemy attacks it: " + locale)
     TranslationServer.set_locale("en")
     restore_files()
     print("Hunter's Mark view checks passed")

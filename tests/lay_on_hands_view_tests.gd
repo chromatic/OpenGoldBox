@@ -1,27 +1,12 @@
-extends SceneTree
+extends "save_fixture.gd"
 var captures := ""
 var fixtures := ""
-var originals := {}
 var save_path := ""
 func _initialize() -> void:
     for arg in OS.get_cmdline_user_args():
         if arg.begins_with("--lay-capture="): captures = arg.trim_prefix("--lay-capture=")
         if arg.begins_with("--lay-fixtures="): fixtures = arg.trim_prefix("--lay-fixtures=")
     call_deferred("run_checks")
-func restore_files() -> void:
-    for path in originals:
-        if originals[path] == null:
-            if FileAccess.file_exists(path): DirAccess.remove_absolute(path)
-        else:
-            var file := FileAccess.open(path, FileAccess.WRITE)
-            file.store_buffer(originals[path]); file.close()
-    originals.clear()
-func require(ok: bool, message: String) -> void:
-    if not ok:
-        restore_files()
-        push_error(message)
-        quit(1)
-        assert(ok, message)
 func settle() -> void:
     for frame in range(4): await process_frame
 func load_fixture(which: String) -> void:
@@ -61,17 +46,17 @@ func run_checks() -> void:
         await settle()
         await load_fixture("adjacent")
         var label := "Lay On Hands" if locale == "en" else "Imposición de manos"
-        var choice: OptionButton = combat.get_node("CunningAction")
+        var choice: OptionButton = combat.get_node("%CunningAction")
         var found := -1
         for i in range(choice.item_count):
             if choice.get_item_text(i) == label: found = i
         require(found >= 0 and not choice.is_item_disabled(found), "The Bonus Action list offers Lay On Hands: " + locale)
         choice.select(found); choice.item_selected.emit(found); await settle()
-        combat.get_node("UseCunningAction").pressed.emit(); await settle()
+        combat.get_node("%UseCunningAction").pressed.emit(); await settle()
         await click_cell(Vector2(2, 1))
-        var log: String = combat.get_node("LogStack/Log").get_parsed_text()
+        var log: String = combat.get_node("%Log").get_parsed_text()
         require(log.contains(label) and log.contains("Ally"), "Clicking the wounded ally lays hands on it: " + locale)
-        require(choice.disabled or combat.get_node("UseCunningAction").disabled, "The spent Bonus Action ends further use this turn")
+        require(choice.disabled or combat.get_node("%UseCunningAction").disabled, "The spent Bonus Action ends further use this turn")
     TranslationServer.set_locale("en")
     restore_files()
     print("Lay On Hands view checks passed")

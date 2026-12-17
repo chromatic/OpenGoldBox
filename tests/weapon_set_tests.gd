@@ -1,4 +1,4 @@
-extends SceneTree
+extends "save_fixture.gd"
 
 # Original-data integration: OPENGOLD_GAME_DIR must point at the installed game the
 # fixture was written for. The fixture is the party east of the Slums' four
@@ -7,7 +7,6 @@ extends SceneTree
 # stands in its staged set and holds the set it attacks with, its bow to shoot.
 const SLOT = "Weapon set fixture"
 var fixture := ""
-var originals := {}
 
 func _initialize() -> void:
     for arg in OS.get_cmdline_user_args():
@@ -16,18 +15,6 @@ func _initialize() -> void:
 
 func slot_path(slot: String) -> String:
     return ProjectSettings.globalize_path("user://saves/" + slot.to_utf8_buffer().hex_encode() + ".ogs")
-
-func restore_files() -> void:
-    for path in originals:
-        if originals[path] == null:
-            if FileAccess.file_exists(path): DirAccess.remove_absolute(path)
-        else:
-            var f := FileAccess.open(path, FileAccess.WRITE); f.store_buffer(originals[path]); f.close()
-    originals.clear()
-
-func require(ok: bool, message: String) -> void:
-    if not ok:
-        restore_files(); push_error(message); quit(1); assert(ok, message)
 
 func settle(frames := 5) -> void:
     for frame in range(frames): await process_frame
@@ -42,16 +29,6 @@ func town() -> Control:
 
 func in_combat() -> bool:
     return current_scene.has_node("CampaignCombat") and current_scene.get_node("CampaignCombat").is_visible_in_tree()
-
-func open_slot(slot: String) -> void:
-    var list: ItemList = current_scene.get_node("SaveSlots/Slots")
-    var index := -1
-    for i in range(list.item_count):
-        if list.get_item_text(i) == slot: index = i
-    require(index >= 0, "Save slot listed: " + slot)
-    list.select(index); list.item_selected.emit(index)
-    await press("SaveSlots/Action"); await press("SaveSlots/Action")
-    require(not current_scene.get_node("SaveSlots").visible, "Save loaded: " + slot)
 
 # Steps into the orcs and fights them.
 func start_the_fight() -> void:
@@ -81,8 +58,11 @@ var missile_drawn := false
 func shown_on_screen(combat: Control, missile: Dictionary, screen: Image) -> bool:
     var visuals: Dictionary = combat.battlefield_visuals()
     var size: float = combat.get_node("CombatLayout").base_tile * visuals["zoom"]
-    var to_screen: Transform2D = combat.get_node("BattlefieldScroll/Canvas").get_global_transform_with_canvas()
-    var visible_area: Rect2 = combat.get_node("BattlefieldScroll").get_global_rect()
+    # The window's stretch takes the canvas to the screen's pixels: a window
+    # smaller than 1920 x 1080, as on a narrower screen, draws the canvas scaled.
+    var stretch: Transform2D = root.get_final_transform()
+    var to_screen: Transform2D = stretch * combat.get_node("BattlefieldScroll/Canvas").get_global_transform_with_canvas()
+    var visible_area: Rect2 = stretch * combat.get_node("BattlefieldScroll").get_global_rect()
     var art: Image = missile["texture"].get_image()
     var opaque := 0
     var matching := 0
@@ -136,7 +116,7 @@ func check_weapon_sets() -> bool:
         check_missiles(combat)
         if sets.values().has("ranged") and hit_seen and miss_seen and missile_drawn: return true
         if combat.get_node("StatusStack/Turn").text.contains(tr("Party incapacitated / defeat")): return false
-        for name in ["Decline", "End"]:
+        for name in ["%Decline", "%End"]:
             var b: Button = combat.get_node(name)
             if b.is_visible_in_tree() and not b.disabled:
                 b.pressed.emit(); break

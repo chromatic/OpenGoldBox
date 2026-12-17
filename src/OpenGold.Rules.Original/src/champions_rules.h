@@ -16,12 +16,13 @@ inline constexpr int champions_reptile_trait = 0x800;
     return race >= Race::silvanesti_elf && race <= Race::krynn_human;
 }
 
-// Borrowed record data: raw Champions race and robe codes, not canonical combat races.
-[[nodiscard]] std::optional<std::string_view>
-champions_ready_refusal(const por::ItemRecord &item, unsigned race, unsigned robe) noexcept;
-
 // A Krynn race's row in the Krynn games' tables; throws for any other race.
 [[nodiscard]] std::size_t krynn_race_index(Race race);
+
+// All three Krynn titles use these Constitution steps. The EGA titles add
+// the result once after choosing the best class save, Dark Queen after each class.
+[[nodiscard]] int krynn_constitution_save_raise(Race race, int constitution,
+                                                bool dwarven_girdle = false);
 
 // The three Krynn games share a cleric's deity: its gifts and the way it
 // favors the cleric in a fight.
@@ -98,7 +99,7 @@ template <typename RaceRow>
 [[nodiscard]] AbilityLimits champions_ability_limits(Race race, Gender gender);
 [[nodiscard]] std::span<const Profession> champions_professions(Race race);
 [[nodiscard]] std::array<int, 4> champions_age_categories(Race race);
-[[nodiscard]] int champions_starting_age(Race race, Profession profession, RandomState &random);
+[[nodiscard]] StartingAgeDice champions_starting_age_dice(Race race, Profession profession);
 [[nodiscard]] std::array<int, 8> champions_thief_adjustments(Race race);
 [[nodiscard]] int champions_thac0(const ClassLevels &levels);
 [[nodiscard]] std::array<int, 5> champions_saving_throws(const ClassLevels &levels);

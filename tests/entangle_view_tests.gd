@@ -1,27 +1,12 @@
-extends SceneTree
+extends "save_fixture.gd"
 var captures := ""
 var fixtures := ""
-var originals := {}
 var save_path := ""
 func _initialize() -> void:
     for arg in OS.get_cmdline_user_args():
         if arg.begins_with("--entangle-capture="): captures = arg.trim_prefix("--entangle-capture=")
         if arg.begins_with("--entangle-fixtures="): fixtures = arg.trim_prefix("--entangle-fixtures=")
     call_deferred("run_checks")
-func restore_files() -> void:
-    for path in originals:
-        if originals[path] == null:
-            if FileAccess.file_exists(path): DirAccess.remove_absolute(path)
-        else:
-            var file := FileAccess.open(path, FileAccess.WRITE)
-            file.store_buffer(originals[path]); file.close()
-    originals.clear()
-func require(ok: bool, message: String) -> void:
-    if not ok:
-        restore_files()
-        push_error(message)
-        quit(1)
-        assert(ok, message)
 func settle() -> void:
     for frame in range(4): await process_frame
 func load_fixture(which: String) -> void:
@@ -66,7 +51,7 @@ func run_checks() -> void:
         await settle()
         await load_fixture("entangle")
         var label := "Entangle" if locale == "en" else "Enmarañar"
-        var aim := "Aim the spell." if locale == "en" else "Apunta el conjuro."
+        var aim := "Aim the spell." if locale == "en" else "Elige dónde apuntar el conjuro."
         require(await cycle_to(combat, label), "The A cycle offers Entangle: " + locale)
         await key(KEY_SPACE)
         require(combat.get_node("Prompt").text.contains(aim), "Space starts aiming: " + locale)
@@ -78,7 +63,7 @@ func run_checks() -> void:
         require(combat.get_node("Prompt").text.contains(aim), "A left click starts aiming at the square: " + locale)
         await click_cell(Vector2(6, 1), MOUSE_BUTTON_RIGHT)
         var cast := "Ranger casts Entangle." if locale == "en" else "Ranger lanza Enmarañar."
-        require(combat.get_node("LogStack/Log").get_parsed_text().contains(cast), "A right click casts: " + locale)
+        require(combat.get_node("%Log").get_parsed_text().contains(cast), "A right click casts: " + locale)
     TranslationServer.set_locale("en")
     restore_files()
     print("Entangle view checks passed")

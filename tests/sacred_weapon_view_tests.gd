@@ -1,27 +1,12 @@
-extends SceneTree
+extends "save_fixture.gd"
 var captures := ""
 var fixtures := ""
-var originals := {}
 var save_path := ""
 func _initialize() -> void:
     for arg in OS.get_cmdline_user_args():
         if arg.begins_with("--sacred-capture="): captures = arg.trim_prefix("--sacred-capture=")
         if arg.begins_with("--sacred-fixtures="): fixtures = arg.trim_prefix("--sacred-fixtures=")
     call_deferred("run_checks")
-func restore_files() -> void:
-    for path in originals:
-        if originals[path] == null:
-            if FileAccess.file_exists(path): DirAccess.remove_absolute(path)
-        else:
-            var file := FileAccess.open(path, FileAccess.WRITE)
-            file.store_buffer(originals[path]); file.close()
-    originals.clear()
-func require(ok: bool, message: String) -> void:
-    if not ok:
-        restore_files()
-        push_error(message)
-        quit(1)
-        assert(ok, message)
 func settle() -> void:
     for frame in range(4): await process_frame
 func load_fixture(which: String) -> void:
@@ -70,7 +55,7 @@ func run_checks() -> void:
         require(await cycle_to(combat, radiant), "The A cycle offers Sacred Weapon's Radiant choice: " + locale)
         require(await cycle_to(combat, label), "The A cycle offers Sacred Weapon: " + locale)
         await key(KEY_SPACE)
-        var log: String = combat.get_node("LogStack/Log").get_parsed_text()
+        var log: String = combat.get_node("%Log").get_parsed_text()
         var used := "Paladin uses Sacred Weapon." if locale == "en" else "Paladin usa Arma sagrada."
         require(log.contains(used), "Space uses Sacred Weapon: " + locale)
         require(not await cycle_to(combat, label), "Sacred Weapon is not offered again while it lasts: " + locale)

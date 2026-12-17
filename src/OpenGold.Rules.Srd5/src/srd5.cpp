@@ -38,6 +38,16 @@ int ability_modifier(int score) noexcept
     return static_cast<int>(std::floor((static_cast<double>(score) - 10) / 2.0));
 }
 
+int initiative_bonus(const CharacterProfile &profile)
+{
+    return detail::character_definition(profile.data).initiative;
+}
+
+int proficiency_bonus(int level) noexcept
+{
+    return 2 + (level - 1) / 4;
+}
+
 std::vector<HitDice> hit_dice(const CharacterSheet &sheet)
 {
     std::vector<HitDice> result;
@@ -70,10 +80,15 @@ int minimum_save_roll(int difficulty_class, int bonus) noexcept
         std::clamp(static_cast<long long>(difficulty_class) - bonus, 1LL, 21LL));
 }
 
+int minimum_attack_roll(int bonus, int armor_class, int critical_from) noexcept
+{
+    const auto needed = static_cast<std::int64_t>(armor_class) - bonus;
+    return static_cast<int>(std::clamp<std::int64_t>(needed, 2, critical_from));
+}
+
 bool attack_hits(int natural_roll, int bonus, int armor_class) noexcept
 {
-    return natural_roll == 20 ||
-           (natural_roll != 1 && static_cast<std::int64_t>(natural_roll) + bonus >= armor_class);
+    return natural_roll >= minimum_attack_roll(bonus, armor_class, 20);
 }
 
 bool usable_outside_combat(std::string_view item) noexcept

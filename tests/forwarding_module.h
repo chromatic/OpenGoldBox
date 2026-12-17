@@ -25,6 +25,11 @@ class ForwardingModule : public rules::RulesModule, public rules::RestResourceRu
         return rules_->rest_resources() ? this : nullptr;
     }
 
+    const rules::SheetDisplayRules *sheet_display() const override
+    {
+        return rules_->sheet_display();
+    }
+
     rules::Identity identity() const override
     {
         return rules_->identity();
@@ -74,11 +79,11 @@ class ForwardingModule : public rules::RulesModule, public rules::RestResourceRu
         return rules_->gear_rating(sheet, gear, target_armor_class);
     }
 
-    std::optional<rules::WeaponAttackView>
-    weapon_attack(const rules::CharacterSheet &sheet,
-                  std::span<const std::string> gear) const override
+    std::optional<rules::WeaponAttackView> weapon_attack(const rules::CharacterSheet &sheet,
+                                                         std::span<const std::string> gear,
+                                                         int target_armor_class) const override
     {
-        return rules_->weapon_attack(sheet, gear);
+        return rules_->weapon_attack(sheet, gear, target_armor_class);
     }
 
     bool suits(const rules::CharacterSheet &sheet, std::string_view key) const override
@@ -110,6 +115,13 @@ class ForwardingModule : public rules::RulesModule, public rules::RestResourceRu
                                                    rules::SpellChoiceContext context) const override
     {
         return rules_->spell_choice_options(sheet, context);
+    }
+
+    void validate_rest_preparations(const rules::CharacterSheet &sheet,
+                                    const rules::SpellChoices &choices,
+                                    rules::SpellChoiceContext context) const override
+    {
+        rules_->validate_rest_preparations(sheet, choices, context);
     }
 
     void apply_spell_choices(rules::CharacterSheet &sheet, const rules::SpellChoices &choices,
@@ -323,6 +335,13 @@ class ForwardingModule : public rules::RulesModule, public rules::RestResourceRu
         return rules_->status_effects(sheet, state);
     }
 
+    bool camp_action_needs_confirmation(const rules::CharacterSheet &sheet,
+                                        const rules::VitalState &state,
+                                        std::string_view action) const override
+    {
+        return rules_->camp_action_needs_confirmation(sheet, state, action);
+    }
+
     std::vector<rules::CampAction> camp_actions(const rules::CharacterSheet &sheet,
                                                 const rules::VitalState &state) const override
     {
@@ -432,6 +451,325 @@ class ForwardingModule : public rules::RulesModule, public rules::RestResourceRu
                                 std::string_view spell) const override
     {
         rules_->cast_exploration_spell(caster, state, spell);
+    }
+
+    void play_unplayed_gazes(bool played) override
+    {
+        rules_->play_unplayed_gazes(played);
+    }
+
+    void move_as_the_original(bool on) override
+    {
+        rules_->move_as_the_original(on);
+    }
+
+    void spare_elves_from_ghouls(bool on) override
+    {
+        rules_->spare_elves_from_ghouls(on);
+    }
+
+    void harm_stone_golem_only_by_plus_two(bool on) override
+    {
+        rules_->harm_stone_golem_only_by_plus_two(on);
+    }
+
+    void limit_party_area_spells(const rules::AreaSpellLimits &limits) override
+    {
+        rules_->limit_party_area_spells(limits);
+    }
+
+    void forget_spells_past_worn_slots(bool on) override
+    {
+        rules_->forget_spells_past_worn_slots(on);
+    }
+
+    void forget_spells_lost_with_gear(rules::VitalState &state, const rules::CharacterSheet &sheet,
+                                      std::span<const std::string> gear_before,
+                                      std::span<const std::string> gear_after) const override
+    {
+        rules_->forget_spells_lost_with_gear(state, sheet, gear_before, gear_after);
+    }
+
+    rules::CharacterSheet sheet_as_worn(const rules::CharacterSheet &sheet,
+                                        std::span<const std::string> gear) const override
+    {
+        return rules_->sheet_as_worn(sheet, gear);
+    }
+
+    rules::CharacterSheet spell_target_as_worn(const rules::CharacterSheet &sheet,
+                                               std::span<const std::string> gear) const override
+    {
+        return rules_->spell_target_as_worn(sheet, gear);
+    }
+
+    std::string equipment_note(const rules::CharacterSheet &sheet,
+                               std::string_view item) const override
+    {
+        return rules_->equipment_note(sheet, item);
+    }
+
+    bool usable_outside_combat(std::string_view item) const override
+    {
+        return rules_->usable_outside_combat(item);
+    }
+
+    bool cursed_item(std::string_view item) const override
+    {
+        return rules_->cursed_item(item);
+    }
+
+    bool plays_original_records() const override
+    {
+        return rules_->plays_original_records();
+    }
+
+    bool original_scroll_item(unsigned type, unsigned slot) const override
+    {
+        return rules_->original_scroll_item(type, slot);
+    }
+
+    std::size_t price_coin() const override
+    {
+        return rules_->price_coin();
+    }
+
+    std::array<std::uint64_t, 5> coin_worth() const override
+    {
+        return rules_->coin_worth();
+    }
+
+    rules::AbilityCheckRoll roll_ability_check_against(const rules::CharacterSheet &sheet,
+                                                       const rules::VitalState &state,
+                                                       std::span<const std::string> gear,
+                                                       rules::Ability ability,
+                                                       std::string_view skill, int difficulty,
+                                                       RandomState &random_state) const override
+    {
+        return rules_->roll_ability_check_against(sheet, state, gear, ability, skill, difficulty,
+                                                  random_state);
+    }
+
+    std::optional<bool> script_has_effect(const rules::CharacterProfile &profile,
+                                          const rules::VitalState &state,
+                                          unsigned effect) const override
+    {
+        return rules_->script_has_effect(profile, state, effect);
+    }
+
+    bool trains_at_halls() const override
+    {
+        return rules_->trains_at_halls();
+    }
+
+    std::vector<std::string> classes_to_train(const rules::CharacterSheet &sheet,
+                                              unsigned experience) const override
+    {
+        return rules_->classes_to_train(sheet, experience);
+    }
+
+    bool ready_to_advance(const rules::CharacterSheet &sheet, unsigned experience) const override
+    {
+        return rules_->ready_to_advance(sheet, experience);
+    }
+
+    void roll_advancement(const rules::CharacterSheet &sheet, unsigned experience,
+                          rules::AdvancementChoice &choice,
+                          RandomState &random_state) const override
+    {
+        rules_->roll_advancement(sheet, experience, choice, random_state);
+    }
+
+    unsigned experience_after_advance(const rules::CharacterSheet &before,
+                                      unsigned experience) const override
+    {
+        return rules_->experience_after_advance(before, experience);
+    }
+
+    std::optional<rules::VitalState> imported_state(const rules::CharacterSheet &from,
+                                                    const rules::VitalState &state,
+                                                    const rules::CharacterSheet &to) const override
+    {
+        return rules_->imported_state(from, state, to);
+    }
+
+    std::optional<rules::AdvancementChoice> scripted_level_drain(const rules::CharacterSheet &sheet,
+                                                                 RandomState &random) const override
+    {
+        return rules_->scripted_level_drain(sheet, random);
+    }
+
+    std::vector<rules::AdvancementChoice>
+    lasting_changes(const rules::CharacterSheet &sheet,
+                    const rules::VitalState &after_fight) const override
+    {
+        return rules_->lasting_changes(sheet, after_fight);
+    }
+
+    unsigned experience_after_lasting_change(const rules::CharacterSheet &after,
+                                             const rules::AdvancementChoice &change,
+                                             unsigned experience) const override
+    {
+        return rules_->experience_after_lasting_change(after, change, experience);
+    }
+
+    std::vector<rules::AdvancementChoice> clock_changes(const rules::CharacterSheet &sheet,
+                                                        const rules::VitalState &state,
+                                                        std::uint64_t from,
+                                                        std::uint64_t to) const override
+    {
+        return rules_->clock_changes(sheet, state, from, to);
+    }
+
+    std::vector<rules::AdvancementChoice> revival_changes(const rules::CharacterSheet &sheet,
+                                                          rules::Revival by,
+                                                          rules::VitalState &state) const override
+    {
+        return rules_->revival_changes(sheet, by, state);
+    }
+
+    bool receives_experience(const rules::CharacterSheet &sheet,
+                             const rules::VitalState &state) const override
+    {
+        return rules_->receives_experience(sheet, state);
+    }
+
+    unsigned experience_share(const rules::CharacterSheet &sheet, unsigned award) const override
+    {
+        return rules_->experience_share(sheet, award);
+    }
+
+    bool rests_any_length() const override
+    {
+        return rules_->rests_any_length();
+    }
+
+    void recover_days(rules::VitalState &state, const rules::CharacterSheet &sheet,
+                      unsigned days) const override
+    {
+        rules_->recover_days(state, sheet, days);
+    }
+
+    void end_rest(rules::VitalState &state, const rules::CharacterSheet &sheet) const override
+    {
+        rules_->end_rest(state, sheet);
+    }
+
+    std::vector<std::string> memorized_spells(const rules::CharacterSheet &sheet,
+                                              const rules::VitalState &state) const override
+    {
+        return rules_->memorized_spells(sheet, state);
+    }
+
+    std::vector<rules::MemorizedAnew>
+    memorizing_anew(const rules::CharacterSheet &sheet, const rules::VitalState &state,
+                    const rules::SpellChoices &choices) const override
+    {
+        return rules_->memorizing_anew(sheet, state, choices);
+    }
+
+    std::optional<rules::AdvancementChoice> join_calendar(const rules::CharacterSheet &sheet,
+                                                          std::uint64_t minute) const override
+    {
+        return rules_->join_calendar(sheet, minute);
+    }
+
+    void pass_time(rules::VitalState &state, const rules::CharacterSheet &sheet, std::uint64_t from,
+                   std::uint64_t to) const override
+    {
+        rules_->pass_time(state, sheet, from, to);
+    }
+
+    bool item_lasts(const rules::VitalState &state, const rules::CharacterSheet &sheet,
+                    std::string_view definition) const override
+    {
+        return rules_->item_lasts(state, sheet, definition);
+    }
+
+    void turn_to_stone(rules::VitalState &state, const rules::CharacterSheet &sheet) const override
+    {
+        rules_->turn_to_stone(state, sheet);
+    }
+
+    std::optional<int> saving_throw_bonus(const rules::CharacterSheet &sheet,
+                                          std::span<const std::string> gear,
+                                          rules::Ability ability) const override
+    {
+        return rules_->saving_throw_bonus(sheet, gear, ability);
+    }
+
+    bool reveals_scroll(const rules::CharacterSheet &sheet, const rules::VitalState &state,
+                        unsigned slot) const override
+    {
+        return rules_->reveals_scroll(sheet, state, slot);
+    }
+
+    bool use_original_scroll(const rules::CharacterSheet &user, rules::VitalState &user_state,
+                             const rules::CharacterSheet &target, rules::VitalState &target_state,
+                             std::string_view scroll, std::string_view action,
+                             RandomState &random_state, bool underwater = false) const override
+    {
+        return rules_->use_original_scroll(user, user_state, target, target_state, scroll, action,
+                                           random_state, underwater);
+    }
+
+    bool use_original_party_scroll(const rules::CharacterSheet &user, rules::VitalState &user_state,
+                                   std::span<rules::CampTarget> party, std::string_view scroll,
+                                   std::string_view action,
+                                   RandomState &random_state) const override
+    {
+        return rules_->use_original_party_scroll(user, user_state, party, scroll, action, random_state);
+    }
+
+    int friends_bonus(const rules::CharacterSheet &sheet, const rules::VitalState &state) const override
+    {
+        return rules_->friends_bonus(sheet, state);
+    }
+    rules::CampSpellOutcome camp_spell_outcome(const rules::CharacterSheet &caster,
+                                               std::string_view action,
+                                               const rules::VitalState &state = {}) const override
+    {
+        return rules_->camp_spell_outcome(caster, action, state);
+    }
+
+    std::vector<rules::ScrollCopy> scroll_copies(const rules::CharacterSheet &sheet,
+                                                 const rules::VitalState &state,
+                                                 std::string_view scroll,
+                                                 std::optional<unsigned> bundle_name_flags = {}) const override
+    {
+        return rules_->scroll_copies(sheet, state, scroll, bundle_name_flags);
+    }
+
+    std::chrono::minutes copying_time(unsigned level) const override
+    {
+        return rules_->copying_time(level);
+    }
+
+    std::vector<rules::ScrollCopy> pending_scribing(const rules::CharacterSheet &sheet,
+                                                    std::string_view scroll) const override
+    {
+        return rules_->pending_scribing(sheet, scroll);
+    }
+
+    std::vector<std::chrono::minutes>
+    preparation_finishes(std::span<const unsigned> levels) const override
+    {
+        return rules_->preparation_finishes(levels);
+    }
+
+    bool offers_temple_repair() const override
+    {
+        return rules_->offers_temple_repair();
+    }
+
+    std::optional<rules::AdvancementChoice> repair_temple_member(const rules::CharacterSheet &sheet,
+                                                                 rules::VitalState &state) const override
+    {
+        return rules_->repair_temple_member(sheet, state);
+    }
+
+    bool offers_temple_service(rules::TempleService service) const override
+    {
+        return rules_->offers_temple_service(service);
     }
 
   private:
