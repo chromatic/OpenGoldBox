@@ -234,6 +234,67 @@ void add_wilderness_art(const std::filesystem::path &folder, por::PhlanResources
     }
 }
 
+// The tiles an EGA title's indoor fight draws (combatst.pas,
+// LoadCombatTileSet): DUNGCOM record 1's first 25, all of Secret's (it asks
+// for 32, past the record's 30). Curse, Gateway and Champions also load
+// RANDCOM's six into slots 34 to 39, which draw their rough floor; the slots
+// between, which an indoor field never shows, are left clear. Death Knights
+// draws its rough floor from slots 38 and 39, which it never loads.
+std::vector<Image> ega_dungeon_art(const std::filesystem::path &folder, GoldBoxGame game)
+{
+    const auto frames_of = [&folder](const char *name, unsigned count, std::vector<Image> &art)
+    {
+        const auto archive = por::detail::read_archive(por::detail::resolve_archive(folder, name));
+        for (unsigned frame = 0; frame < count; ++frame)
+        {
+            auto tile = decode_ega_combat_icon(archive, 1, static_cast<std::uint8_t>(frame));
+            if (!tile)
+            {
+                throw EclError(std::string("Invalid dungeon battlefield tile in ") + name);
+            }
+            art.push_back(std::move(tile.image));
+        }
+    };
+    std::vector<Image> art;
+    frames_of("DUNGCOM.DAX", game == GoldBoxGame::secret_of_the_silver_blades ? 30 : 25, art);
+    if (game == GoldBoxGame::curse_of_the_azure_bonds ||
+        game == GoldBoxGame::gateway_to_the_savage_frontier ||
+        game == GoldBoxGame::champions_of_krynn)
+    {
+        constexpr unsigned first_rough_floor_slot = 34;
+        art.resize(first_rough_floor_slot,
+                   Image{24, 24, 0, 0, std::vector<std::uint8_t>(24 * 24 * 4)});
+        frames_of("RANDCOM.DAX", 6, art);
+    }
+    return art;
+}
+
+// Pools of Darkness's and Treasures' indoor tiles (combatst.pas,
+// LoadCombatTileSet): the first 25 of the DUNGCOM record numbered as the
+// area's first wall set, in the colors it sets; none when the archive lacks
+// it. No Treasures script sets the cell (51h) that would choose another.
+std::vector<Image> vga_dungeon_art(const por::detail::AreaFiles &files, unsigned first_wall_set)
+{
+    const auto &records = files.archive("DUNGCOM.DAX").records;
+    const auto record = std::ranges::find(records, first_wall_set, &DaxRecord::id);
+    if (record == records.end())
+    {
+        return {};
+    }
+    const auto picture = decode_vga_picture(record->bytes);
+    if (!picture || picture->frames.size() < 25)
+    {
+        throw EclError("Invalid dungeon battlefield tiles in DUNGCOM.DAX");
+    }
+    const auto colors = vga_color_table(picture->palette);
+    std::vector<Image> art;
+    for (unsigned frame = 0; frame < 25; ++frame)
+    {
+        art.push_back(vga_rgba(picture->frames[frame], colors));
+    }
+    return art;
+}
+
 void add_curse_wilderness(const std::filesystem::path &folder,
                           std::span<const std::uint8_t> start_image, por::PhlanResources &root)
 {
@@ -1146,6 +1207,9 @@ por::RolfTourSession load_later_campaign(const std::filesystem::path &folder, Go
         files.pictures(name, pictures);
         files.animations(name, animations);
     }
+    const bool vga_dungeon = game == GoldBoxGame::pools_of_darkness || treasures;
+    const bool ega_dungeon = !vga_dungeon && !is_buck_rogers(game);
+    const auto ega_art = ega_dungeon ? ega_dungeon_art(folder, game) : std::vector<Image>{};
     // Each map once, held by the scripts that load it; its walls until a
     // script's LOAD PIECES replaces them are the first such script's.
     for (const auto &[map_id, map] : maps.all())
@@ -1243,7 +1307,8 @@ por::RolfTourSession load_later_campaign(const std::filesystem::path &folder, Go
         const por::detail::AreaSource area{scripts.front(), map_disk, {}};
         const por::detail::DistrictMap geo{
             map_id.record, walls, {scripts.begin() + 1, scripts.end()}};
-        auto district = por::detail::load_district(files, maps, area, geo, {}, {});
+        auto district = por::detail::load_district(
+            files, maps, area, geo, {}, vga_dungeon ? vga_dungeon_art(files, walls[0]) : ega_art);
         if (game == GoldBoxGame::gateway_to_the_savage_frontier)
         {
             mend_gateway_items(files, *district);

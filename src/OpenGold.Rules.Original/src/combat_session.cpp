@@ -5131,12 +5131,29 @@ bool Session::turns_bolt(Cell cell) const
     return board_.contains(cell) && board_.at(cell) == rules::Terrain::obstacle;
 }
 
+// Whether a bolt's leg ends on a square (magic.pas, LightningPath): ground
+// costing more than a plain step, such as a wall or Curse's rough dungeon
+// floor (terrain 26). The board's own costs count where each leg pays only
+// its own ground (bolt_legs_count_apart, and Treasures); where each pays all
+// the bolt has walked, a leg ending on rough ground would shorten the bolt,
+// so there only the terrain does.
+bool Session::ends_bolt_leg(Cell cell) const
+{
+    if (!board_.contains(cell) || board_.at(cell) != rules::Terrain::open)
+    {
+        return true;
+    }
+    const auto square = static_cast<std::size_t>(cell.y * board_.width + cell.x);
+    return (bolt_legs_count_apart() || treasures()) && !board_.move_cost.empty() &&
+           board_.move_cost[square] > 1;
+}
+
 // The bolt runs on from the aim, away from the caster (magic.pas,
 // LightningPath): each leg goes to the next creature, the field's edge (where
 // the bolt ends), rough ground, or the end of its length; a wall turns it back
 // past the caster, costing 8 more when the wall is within 4 squares of it.
-// Each leg takes the whole distance walked so far from what is left, as the
-// original counts it.
+// Each leg takes the whole distance walked so far from what is left, as Pool
+// of Radiance counts it; Curse and the games after it take only the leg's own.
 void Session::lightning_path(Cell origin, Cell aim, int length, int damage, int level, bool bounce,
                              int save, int element, int spell_number)
 {

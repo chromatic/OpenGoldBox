@@ -163,10 +163,9 @@ bool blocked(unsigned tile)
 }
 
 // Tiles the original's dungeon field shows: the arena it starts from is
-// terrain 22, drawn with tile 21; plain floor is tile 22; rough floor is
-// terrain 26 and the floor beside it terrain 27, drawn with RANDCOM's first
-// two frames in tile slots 34 and 35 (gdconsts.pas, terrainInfo).
-constexpr std::uint8_t undrawn_tile = 21, floor_tile = 22, rough_tile = 34, rough_edge_tile = 35;
+// terrain 22, drawn with tile 21; plain floor is tile 22 (gdconsts.pas,
+// terrainInfo). Each title draws rough floor its own way (RoughFloor).
+constexpr std::uint8_t undrawn_tile = 21, floor_tile = 22;
 
 // The field around the party's square from the sides `edge_of` gives, by
 // column, row and direction from that square; `sky_of` says which squares are
@@ -274,8 +273,7 @@ bool plain_floor(const std::vector<std::uint8_t> &tiles, rules::Cell cell)
 // Roughens the floor of the block of the square `column` and `row` squares
 // from the party's (DecorateCell): its six middle spots, two across and
 // three down, each skewed a column further east a row down.
-void roughen_block(std::vector<std::uint8_t> &tiles, int column, int row,
-                   const std::function<int(int, int)> &roll)
+void roughen_block(std::vector<std::uint8_t> &tiles, int column, int row, const RoughFloor &rough)
 {
     const auto set = [&tiles](rules::Cell cell, std::uint8_t tile)
     {
@@ -286,17 +284,17 @@ void roughen_block(std::vector<std::uint8_t> &tiles, int column, int row,
         for (int down = 2; down <= 4; ++down)
         {
             const rules::Cell spot{21 + 6 * column + 5 * row + across + down, 10 + 5 * row + down};
-            if (!plain_floor(tiles, spot) || roll(1, 10) > 5)
+            if (!plain_floor(tiles, spot) || rough.roll(1, 10) > 5)
             {
                 continue;
             }
-            set(spot, rough_tile);
+            set(spot, rough.rough.tile);
             for (unsigned direction = 0; direction < 4; ++direction)
             {
                 const rules::Cell beside{spot.x + dx[direction], spot.y + dy[direction]};
-                if (plain_floor(tiles, beside) && roll(1, 10) <= 9)
+                if (plain_floor(tiles, beside) && rough.roll(1, 10) <= 9)
                 {
-                    set(beside, rough_edge_tile);
+                    set(beside, rough.rough_edge.tile);
                 }
             }
         }
@@ -305,8 +303,8 @@ void roughen_block(std::vector<std::uint8_t> &tiles, int column, int row,
 
 // Each square's movement cost and heights for sight from the original's
 // terrain table (gdconsts.pas, terrainInfo): a wall costs 255 and stands 2
-// high, rough floor costs 2 and lifts the eye to 2, other floor costs 1.
-void add_terrain_table(DungeonBattlefield &field)
+// high, rough floor as the title has it, other floor costs 1.
+void add_terrain_table(DungeonBattlefield &field, const RoughFloor &rough)
 {
     auto &geometry = field.geometry;
     const auto squares = field.tiles.size();
@@ -320,10 +318,16 @@ void add_terrain_table(DungeonBattlefield &field)
             geometry.move_cost[square] = 255;
             geometry.blocking[square] = 2;
         }
-        else if (field.tiles[square] == rough_tile)
+        else
         {
-            geometry.move_cost[square] = 2;
-            geometry.clearance[square] = 2;
+            for (const auto &terrain : {rough.rough, rough.rough_edge})
+            {
+                if (field.tiles[square] == terrain.tile)
+                {
+                    geometry.move_cost[square] = terrain.move_cost;
+                    geometry.clearance[square] = terrain.clearance;
+                }
+            }
         }
     }
 }
@@ -340,6 +344,18 @@ RoughFloor rough_floor(GoldBoxGame game, unsigned script, bool underwater,
         return {RoughFloorEvent::bit_40h, script != 0 && script != 10, std::move(roll)};
     case GoldBoxGame::champions_of_krynn:
         return {RoughFloorEvent::bit_40h, script != 0 && script != 80, std::move(roll)};
+    case GoldBoxGame::death_knights_of_krynn:
+        return {RoughFloorEvent::bit_40h,
+                script != 0 && script != 80,
+                std::move(roll),
+                {38, 2, 2},
+                {39, 1, 1}};
+    case GoldBoxGame::secret_of_the_silver_blades:
+        return {RoughFloorEvent::bit_40h,
+                script != 0 && script != 80,
+                std::move(roll),
+                {25, 1, 1},
+                {26, 1, 1}};
     case GoldBoxGame::gateway_to_the_savage_frontier:
         if (underwater)
         {
@@ -373,7 +389,7 @@ DungeonBattlefield dungeon_battlefield(const GeoMap &map, unsigned x, unsigned y
         {
             return;
         }
-        roughen_block(tiles, column, row, rough.roll);
+        roughen_block(tiles, column, row, rough);
     };
     auto field = laid_out_field(
         FieldLayout::dax, edge_of,
@@ -388,7 +404,7 @@ DungeonBattlefield dungeon_battlefield(const GeoMap &map, unsigned x, unsigned y
         roughen);
     if (rough.event != RoughFloorEvent::none)
     {
-        add_terrain_table(field);
+        add_terrain_table(field, rough);
     }
     return field;
 }
