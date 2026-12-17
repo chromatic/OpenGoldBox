@@ -518,6 +518,23 @@ RoughFloor dungeon_rough_floor(TourHost &tour, std::function<int(int, int)> roll
                             tour.script_machine().variable(gateway_underwater) != 0;
     return rough_floor(tour.game(), tour.current_script(), underwater, std::move(roll));
 }
+
+// The tiles of an indoor fight: the area's, save in Treasures, whose scripts
+// name their DUNGCOM record in cell 52h (game state 51h, its combatWallSet)
+// and change it as they run; 0 there leaves the area's first wall set. The
+// shipped scripts name only records DUNGCOM holds.
+const std::vector<Image> &indoor_terrain_art(TourHost &tour)
+{
+    constexpr EclAddress treasures_combat_tile_set{0x52};
+    if (tour.game() != GoldBoxGame::treasures_of_the_savage_frontier)
+    {
+        return tour.area_resources().terrain_art;
+    }
+
+    const auto &tile_sets = tour.town_resources().dungeon_tile_sets;
+    const auto named = tile_sets.find(tour.script_machine().variable(treasures_combat_tile_set));
+    return named == tile_sets.end() ? tour.area_resources().terrain_art : named->second;
+}
 } // namespace
 
 bool EncounterHost::resolve_combat(TourHost &tour, const rules::Snapshot &result)
@@ -1614,7 +1631,7 @@ bool EncounterHost::fight(TourHost &tour, const EclRequest &request)
             std::move(staged_art_),
             tour.overland() || curse_outdoors || gateway_outdoors || treasures_wild
                 ? tour.town_resources().wilderness_art
-                : tour.area_resources().terrain_art,
+                : indoor_terrain_art(tour),
             tour.overland() ? wilderness_facing : p.facing,
             script_surprise(
                 tour.script_machine().variable(tour.game_cell(ecl_encounter_surprise)))};
