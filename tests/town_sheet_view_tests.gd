@@ -441,6 +441,16 @@ func check_portrait() -> void:
 		portraits.hide(); await settle()
 	dialog().get_node("Close").grab_focus(); await settle()
 
+func check_town_card_health() -> void:
+	for slot in [0, 1]:
+		var text: RichTextLabel = member(slot).get("_large_text")
+		var health := "AC 4 / HP 20/24" if slot == 0 else "HP 27/27"
+		require(text.get_parsed_text().contains(health),
+			"The exploration card includes the exact health: " + text.get_parsed_text())
+		require(text.size.y + 1 >= text.get_content_height() and
+			member(slot).get_rect().size.y >= text.get_rect().end.y - 1,
+			"The exploration card contains its full wrapped text")
+
 func run_checks() -> void:
 	require(not fixture.is_empty(), "--sheet-fixture required")
 	var path := ProjectSettings.globalize_path("user://saves/" + SLOT.to_utf8_buffer().hex_encode() + ".ogs")
@@ -533,6 +543,7 @@ func run_checks() -> void:
 
 	# 1120 x 800 stacks the sections, advancement under the identity.
 	await resize(1120, 800)
+	check_town_card_health()
 	require(section("SavingThrows").global_position.y >= section("Abilities").get_global_rect().end.y, "At 1120 x 800 the sections stack")
 	require(section("Group1").global_position.y >= section("Group0").get_global_rect().end.y, "At 1120 x 800 the spells follow the thief skills")
 	var identity := section("Identity")
@@ -551,6 +562,7 @@ func run_checks() -> void:
 	# At 200% the chart splits where the Armor Class turns negative and each
 	# weapon is a labelled block; nothing is lost.
 	await resize(1120, 800, 200)
+	check_town_card_health()
 	var large: String = page().sheet_text()
 	require(large.contains("Target AC 10 9 8 7 6 5 4 3 2 1 0\n") and large.contains("Target AC -1 -2 -3 -4 -5 -6 -7 -8 -9 -10")
 		and large.count("Roll to hit") == 2, "At 200% the attack chart splits into 10..0 and -1..-10, its labels repeated:\n" + large)
