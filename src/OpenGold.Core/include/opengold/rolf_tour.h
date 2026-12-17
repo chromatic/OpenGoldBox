@@ -585,7 +585,8 @@ class RolfTourSession final : private TourHost
     // the camp event running is that rest, made from the open menu.
     bool camp_opening_{}, camp_menu_open_{}, camp_from_menu_{};
     // Where the script goes on once the party leaves the camp its PROGRAM 9
-    // offered (the Challenge Ship's captain); rests in that camp keep it.
+    // offered (Pools of Darkness's captain and inn); rests in that camp keep
+    // it, and a save keeps it.
     std::optional<std::uint32_t> script_after_camp_;
     bool start_camp(RestKind kind, std::optional<std::chrono::minutes> length);
     // The party is idle where it may camp, out of a fight and any rest.

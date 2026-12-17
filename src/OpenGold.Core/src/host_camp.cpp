@@ -9,7 +9,8 @@ void RolfTourSession::decline_camp()
 {
     // The script that offered the camp goes on where its PROGRAM 9 left it,
     // as the original's does once its camp menu closes (eclvm.pas,
-    // EclProgram): the Challenge Ship's captain asks his question.
+    // EclProgram): the Challenge Ship's captain asks his question, the inn
+    // shows the town's menu again.
     if (snapshot_.phase == TourPhase::completed && snapshot_.camp_offered && script_after_camp_)
     {
         begin_event(EventTrigger::look, std::nullopt, {}, *std::exchange(script_after_camp_, {}));
