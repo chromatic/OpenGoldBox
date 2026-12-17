@@ -558,6 +558,15 @@ func inventory_count() -> int:
 func inventory_status() -> String:
 	return town().get_node("InventoryPanel/%Status").text
 
+func check_party_summary(count: int) -> void:
+	var lines := (town().get_node("%Party") as Label).text.split("\n")
+	var owner := str(buyer()[0])
+	var items := "%d item" % count if count == 1 else "%d items" % count
+	if lines.size() != 2 or not lines[0].begins_with(owner + " / HP ") \
+			or not lines[0].ends_with(" / " + items) or lines[1] != "party %d gp" % buyer()[1]:
+		bug("the party summary does not identify the item's owner and the party's gold", str(lines))
+
+
 # In the inventory, Sell's first press shows the shop's offer and the second
 # sells for it; Drop's first press warns and the second drops the item, unpaid.
 func check_sell_and_drop() -> void:
@@ -570,6 +579,7 @@ func check_sell_and_drop() -> void:
 		bug("the buyer has too few items to sell and drop", str(count))
 		await press("CampaignTown/InventoryPanel/%Close")
 		return
+	check_party_summary(count)
 	# In a shop, every line already says what it sells for.
 	for index in range(count):
 		if not sale_line_pattern.search(items.get_item_text(index)):
@@ -598,6 +608,7 @@ func check_sell_and_drop() -> void:
 		bug("Drop does not drop the item", str(count) + " -> " + str(inventory_count()) + " items, gold " + str(gold) + " -> " + str(party_gold()) + " '" + inventory_status() + "'")
 	print(context, ": sold for ", offer, " gp and dropped an item")
 	await press("CampaignTown/InventoryPanel/%Close")
+	check_party_summary(count - 1)
 
 # --- Temples ----------------------------------------------------------------
 
