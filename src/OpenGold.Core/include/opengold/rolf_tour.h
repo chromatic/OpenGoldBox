@@ -640,6 +640,9 @@ class RolfTourSession final : private TourHost
     // Scripts change coins relative to the view they were given, so the script
     // must receive a fresh character_reply after every read before it continues.
     void read_character() override;
+    // A LOAD CHARACTER past the party: the record `reply` reads as its game
+    // reads a failed search.
+    void note_failed_member_search(EclHostReply &reply) const;
     // Whether the script blanked the selected companion's record to send it away.
     [[nodiscard]] bool dismissed_companion() const;
     // The staged monster a Pool of Radiance LOAD CHARACTER index names, its
