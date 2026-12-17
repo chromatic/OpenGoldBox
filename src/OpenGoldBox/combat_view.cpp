@@ -1576,6 +1576,7 @@ void CombatView::select_mode(const String &verb)
         immediate(verb);
         return;
     }
+    required_node<ScrollContainer>(*this, "BattlefieldScroll").grab_focus();
     refresh();
 }
 
@@ -2672,16 +2673,13 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
         return;
     }
     const Ref<InputEventKey> key = event;
-    if (key.is_valid() &&
-        (key->get_keycode() == Key::KEY_ENTER || key->get_keycode() == Key::KEY_KP_ENTER ||
-         key->get_keycode() == Key::KEY_SPACE))
+    const bool activates_control = key.is_valid() && (key->get_keycode() == Key::KEY_ENTER ||
+                                                      key->get_keycode() == Key::KEY_KP_ENTER ||
+                                                      key->get_keycode() == Key::KEY_SPACE);
+    if (activates_control &&
+        bool(required_node<Control>(*this, "PartyRowsBounds").call("member_has_focus")))
     {
-        auto *focus = get_viewport()->gui_get_focus_owner();
-        if (bool(required_node<Control>(*this, "PartyRowsBounds").call("member_has_focus")) ||
-            (focus && required_node<Control>(*this, "CommandScroll").is_ancestor_of(focus)))
-        {
-            return;
-        }
+        return;
     }
     // While fleeing, the AI acts for the party; keys and clicks do not.
     if (const Ref<InputEventMouseButton> click = event;
@@ -2812,18 +2810,9 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
             return;
         }
     }
-    if (key.is_valid() &&
-        (required_node<Button>(*this, "%Throw").has_focus() ||
-         required_node<Button>(*this, "%Stabilize").has_focus() ||
-         required_node<Button>(*this, "%StandUp").has_focus() ||
-         required_node<Button>(*this, "%Nick").has_focus() ||
-         required_node<Button>(*this, "%UseCunningAction").has_focus() ||
-         required_node<Button>(*this, "%ActionChoices/ActionSurge").has_focus() ||
-         required_node<Button>(*this, "%ActionChoices/AdrenalineRush").has_focus() ||
-         required_node<Button>(*this, "%ActionChoices/Dash").has_focus() ||
-         required_node<Button>(*this, "%ActionChoices/Spells/CastCantrip").has_focus()) &&
-        (key->get_keycode() == Key::KEY_ENTER || key->get_keycode() == Key::KEY_KP_ENTER ||
-         key->get_keycode() == Key::KEY_SPACE))
+    if (auto *focus = get_viewport()->gui_get_focus_owner();
+        activates_control && focus &&
+        required_node<Control>(*this, "CommandScroll").is_ancestor_of(focus))
     {
         return;
     }
@@ -3436,7 +3425,7 @@ void CombatView::refresh()
         }
         if (!conditions.is_empty())
         {
-            stats += "\n" + presentation::bbcode_literal(String(" · ").join(conditions));
+            stats += "\n" + presentation::bbcode_literal(String::utf8(" · ").join(conditions));
         }
         label->call("render", stats);
     }
