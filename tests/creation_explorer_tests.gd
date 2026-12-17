@@ -112,6 +112,13 @@ func press(path: String) -> bool:
 	trail.append("[" + path + "]")
 	button.pressed.emit()
 	await settle()
+	var allocation = node("Attributes")
+	if allocation.visible:
+		if path == "Back":
+			allocation._buttons.Back.pressed.emit()
+		elif path == "Next":
+			await preload("creation_points.gd").finish(self)
+		await settle()
 	return true
 
 func list_items(path: String) -> Array:
@@ -711,7 +718,7 @@ func make_character(race: String, species_picks: Dictionary, background: String,
 
 # The sheet names the character and shows every choice the pages hold.
 func check_sheet(klass: String) -> void:
-	var sheet: String = node("Description").get_parsed_text()
+	var sheet: String = node("Sheet").sheet_text()
 	if not sheet.contains("Supported training choices complete"):
 		bug("sheet says training is not complete", klass)
 		if show_trail: print("    sheet: ", sheet.replace("\n", " / ").substr(0, 3000))

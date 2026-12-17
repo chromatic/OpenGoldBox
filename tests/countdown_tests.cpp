@@ -1,8 +1,8 @@
-// Buck Rogers: Countdown to Doomsday, plan steps B1 and B2 (docs/BUCK-ROGERS.md):
+// Buck Rogers: Countdown to Doomsday, plan steps B1 and B2 (docs/PROJECT-REFERENCE.md):
 // its script commands, its records, what its scripts ask of the engine and
 // the rules of its characters (careers, skills, creation, training), first
 // on made-up bytes, then on the game's own files when its folder is found
-// (installed_games.h, docs/games/countdown.md). The whole census
+// (installed_games.h, docs/PROJECT-REFERENCE.md). The whole census
 // of the real files also runs in tests/game_census.cmake.
 #include "opengold/buck_rogers_battlefield.h"
 #include "opengold/buck_rogers_combat.h"
@@ -243,7 +243,7 @@ void items_ships_and_types_are_read()
           "A ship holds six systems, its type and eight weapon mounts");
 }
 
-// The rules of step B2 (docs/games/countdown.md, "Rules"). Each test names
+// The rules of step B2 (docs/PROJECT-REFERENCE.md, "Rules"). Each test names
 // the routine of the original it follows.
 
 namespace br = opengold::buck_rogers;
@@ -896,7 +896,7 @@ void records_round_trip()
     check(decoded && br::encode_items(*decoded) == items, "Items encode back to their bytes");
 }
 
-// Ground combat (step B2; docs/games/countdown.md, "Ground combat"): each
+// Ground combat (step B2; docs/PROJECT-REFERENCE.md, "Ground combat"): each
 // check names the routine of the original it follows.
 
 // ITEMS' rows the checks use, as the game's file has them (checked against
@@ -1400,7 +1400,7 @@ void the_new_commands_are_offered()
 void every_difficulty_level()
 {
     // fxengine.pas AttackRoll and eclvm.pas EclLoadMonster;
-    // docs/BUCK-ROGERS.md, Difficulty.
+    // docs/PROJECT-REFERENCE.md, Difficulty.
     using og::BuckRogersDifficulty;
     using opengold::DifficultySetting;
     const std::array<int, 6> to_hit{2, 1, 0, -1, -2, -3};
@@ -1851,8 +1851,9 @@ void buck_personal_credits(GoldBoxGame game)
     visit.choose("Two");
     visit.amount("30");
     check(visit.record(0).creature.credits == 70 && visit.record(1).creature.credits == 40 &&
-              visit.session->snapshot().taking_credits,
-          "The personal transfer keeps this recipient for another amount");
+              visit.session->snapshot().taking_credits &&
+              visit.session->pooled_buck_rogers_credits() == 14,
+          "The transfer keeps its recipient and leaves the displayed pool undisturbed");
     visit.amount("");
     visit.choose("One");
     check(visit.session->snapshot().dialogue.find("pool holds 14") != std::string::npos,
@@ -1937,6 +1938,8 @@ void buck_booty_and_shop_transactions(GoldBoxGame game)
     RolfTourSession session({}, script, {}, 0x8014, {}, town);
     session.campaign_party(party);
     session.advance(0);
+    check(session.pooled_buck_rogers_credits() == 100,
+          "The exploration balance reports the script's pooled credits");
     const auto choose = [&](std::string_view label)
     {
         const auto s = session.snapshot();
@@ -1990,8 +1993,9 @@ void buck_booty_and_shop_transactions(GoldBoxGame game)
     check(session.input(session.snapshot().continue_ticket, "30"), "Take thirty credits");
     transfer(1, "20");
     revisit(); // Money only.
-    check(get(0).creature.credits == 30 && get(1).creature.credits == 20,
-          "Separate recipients take only their chosen amounts");
+    check(get(0).creature.credits == 30 && get(1).creature.credits == 20 &&
+              session.pooled_buck_rogers_credits() == 50,
+          "Separate recipients take only their chosen amounts and the displayed pool falls");
     choose("Divvy");
     check(get(0).creature.credits == 47 && get(1).creature.credits == 37 &&
               get(2).creature.credits == 0,
@@ -2268,7 +2272,7 @@ void simultaneous_ground_guards_follow_the_movers_target_list()
     struct Case
     {
         Cell near_cell{6, 4}, far_cell{10, 4};
-        int hit_points{100};
+        std::uint16_t hit_points{100};
         bool reverse_roster{}, mover_last{}, first_misses{}, flying{}, short_range{}, wall{};
         Footprint near_size{};
     };

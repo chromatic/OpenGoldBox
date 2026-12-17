@@ -1,5 +1,5 @@
 // Telling the Gold Box games apart and reading what Curse of the Azure Bonds
-// changed (docs/GAMES.md, docs/games/curse.md). The census of the real files
+// changed (docs/CAMPAIGN-GUIDE.md, docs/PROJECT-REFERENCE.md). The census of the real files
 // runs in tests/game_census.cmake.
 #include "opengold/campaign_party.h"
 #include "opengold/campaign_save.h"
@@ -623,7 +623,7 @@ void the_loaders_read_curse()
 
 // Curse's opening, as the game plays it: its first script wakes the party in a
 // small room, shows picture 10, then leaves it on its first map, square (7,13)
-// facing east, with the view drawn (docs/GAMES.md, phase 3 step 1).
+// facing east, with the view drawn (docs/CAMPAIGN-GUIDE.md, phase 3 step 1).
 void curse_opening_reaches_the_first_map()
 {
     using opengold::por::TourPhase;
@@ -1070,7 +1070,7 @@ void shared_map_saves_reload(GoldBoxGame game)
     }
 }
 
-// Curse's step 2 (docs/GAMES.md): every square of the map the party stands on,
+// Curse's step 2 (docs/CAMPAIGN-GUIDE.md): every square of the map the party stands on,
 // each of its events run to its end, answering the first choice; prints what
 // the scripts still need. Run with --curse-walk.
 // True when every event it reached ran: no script needs a command or form
@@ -1143,7 +1143,7 @@ const std::vector<RouteBeat> &curse_route()
         // The guild's secret training hall, eight levels over (an award stops
         // short of the level after next), to levels 10 and 11: Dracandros's
         // guards, whom the original's AI left behind his courtyard's walls,
-        // all reach the party (docs/DEVIATIONS.md, the computer's way round
+        // all reach the party (docs/PROJECT-REFERENCE.md, the computer's way round
         // walls).
         {3, 14, 6, D::north, train_everyone(), false, false, false, std::nullopt, 60000, 7000},
         {3, 14, 6, D::north, train_everyone(), false, false, false, std::nullopt, 60000, 7000},
@@ -1637,7 +1637,7 @@ void rest_in_scribes_office(std::vector<RouteBeat> &beats)
 }
 
 // Secret's route plays to the game's end, the soul gem shattered (since
-// 2026-11-14; docs/GAMES.md, phase 4 step 4); were this false, it would stop
+// 2026-11-14; docs/CAMPAIGN-GUIDE.md, phase 4 step 4); were this false, it would stop
 // on this map.
 constexpr bool secret_route_ends_the_game = true;
 constexpr unsigned secret_route_stops_on_map = 98;
@@ -2460,6 +2460,38 @@ std::vector<RouteBeat> secret_earned_route(SecretProgress progress)
                 hasten_for_gem.waiting = true;
                 hasten_for_gem.cast_after = {"haste"};
                 beats.insert(gem, hasten_for_gem);
+                // The Dreadlord's legion arrayed across the corridor at 14,6
+                // must be fought through, before this party has trained for
+                // the crevasses. Its wizards' Hold Monster and Disintegrate
+                // (their native AI priorities) overwhelm an unprepared party,
+                // and the magic-user's own Quick turns spend its Haste on the
+                // way. A player camps short of the legion for Haste, Prayer
+                // and Bless and casts them before stepping into its corridor.
+                const auto legion = std::find_if(beats.begin() + first_ending_beat, beats.end(),
+                                                 [](const RouteBeat &beat)
+                                                 {
+                                                     return beat.map == 82 && beat.x == 14 &&
+                                                            beat.y == 6;
+                                                 });
+                check(legion != beats.end(), "The earned route meets the legion at 14,6");
+                RouteBeat legion_camp{82, 13, 6, D::east, {}};
+                legion_camp.arrive_only = true;
+                legion_camp.searching = false;
+                legion_camp.rest_first = true;
+                legion_camp.rest_for_spells = true;
+                // The second Haste is the magic-user's own in the fight.
+                legion_camp.memorize_first_of = {"haste", "haste", "prayer", "bless"};
+                std::vector<RouteBeat> legion_preparation{legion_camp};
+                for (const char *spell : {"haste", "prayer", "bless"})
+                {
+                    RouteBeat buff{82, 13, 6, D::east, {}};
+                    buff.waiting = true;
+                    buff.camp_broken = true;
+                    buff.searching = false;
+                    buff.cast_after = {spell};
+                    legion_preparation.push_back(std::move(buff));
+                }
+                beats.insert(legion, legion_preparation.begin(), legion_preparation.end());
                 for (auto at = first_ending_beat; at < beats.size(); ++at)
                 {
                     auto &beat = beats[at];
@@ -3407,7 +3439,9 @@ const std::vector<RouteBeat> &secret_route()
         sanctum_rest.rest_for_spells = true;
         sanctum_rest.ward_memorized = "globe_of_invulnerability";
         sanctum_rest.ward_members = {"magic_user 6"};
-        sanctum_rest.memorize_first_of = {"mass_invisibility", "mirror_image", "haste"};
+        // A second Haste: the magic-user's own Quick turns may spend one
+        // against the hydras before the Dreadlord's door.
+        sanctum_rest.memorize_first_of = {"mass_invisibility", "mirror_image", "haste", "haste"};
         sanctum_rest.keep_preparation = true;
         route.push_back(sanctum_rest);
         // The lightning across the door at 13,9 is an illusion a member
@@ -3590,7 +3624,7 @@ std::vector<std::string> train_darkness_party(int levels, std::vector<std::strin
 }
 
 // Pools of Darkness's route plays to the game's end, Gothmenes fallen and
-// Bane's crystal dust (since 2026-11-16; docs/GAMES.md, Pools of Darkness,
+// Bane's crystal dust (since 2026-11-16; docs/CAMPAIGN-GUIDE.md, Pools of Darkness,
 // step 5); were this false, it would stop on this map.
 constexpr bool darkness_route_ends_the_game = true;
 constexpr unsigned darkness_route_stops_on_map = 52;
@@ -6957,7 +6991,7 @@ std::vector<std::string> train_gateway_party()
 }
 
 // Gateway's route plays to the game's end once this is true; until then it
-// stops on this map (docs/GAMES.md, phase 5 step 5).
+// stops on this map (docs/CAMPAIGN-GUIDE.md, phase 5 step 5).
 constexpr bool gateway_route_ends_the_game = true;
 constexpr unsigned gateway_route_stops_on_map = 20;
 
@@ -7675,6 +7709,17 @@ std::vector<RouteBeat> gateway_earned_route()
              {"Chain Mail (unidentified magic)", "cleric 5"}});
     take_at(beats, {2, 10, 3}, 1, {{"+2 Long Sword", "paladin 1"}});
     take_at(beats, {9, 14, 1}, 1, {{"Bracers", "magic_user 6"}});
+    // The Kraken fortress's guards fight on its rough floor (#892): the step
+    // into them plays with other dice, as a player reloads where the ranger
+    // fell.
+    const auto kraken_guards = std::ranges::find_if(beats,
+                                                    [](const RouteBeat &beat)
+                                                    {
+                                                        return beat.map == 13 && beat.x == 4 &&
+                                                               beat.y == 9 &&
+                                                               beat.facing == D::west;
+                                                    });
+    kraken_guards->reloads = 1;
     for (auto &beat : beats)
     {
         beat.test_experience = 0;
@@ -7704,6 +7749,12 @@ std::vector<RouteBeat> gateway_earned_route()
             // first finds.
             beat.answers = {"YES",       "cleric 4", "cleric 5", "magic_user 6", "paladin 1",
                             "paladin 2", "ranger 3", "Krevish",  "Leave"};
+        }
+        else if (beat.map == 11 && beat.x == 13 && beat.y == 10)
+        {
+            // Training leaves too little for the sailor's 300 gold pieces.
+            // Turning away makes him offer 150 (ECL4:11 0x85EA, 0x8608).
+            beat.answers = {"NEVERWINTER", "LEAVE", "PAY"};
         }
         else if (beat.map == 11 && beat.x == 10 && beat.y == 3)
         {
@@ -7738,7 +7789,7 @@ std::vector<RouteBeat> gateway_earned_route()
 }
 
 // Treasures' route plays to the game's end once this is true; until then it
-// stops on this map (docs/GAMES.md, Treasures, step 6).
+// stops on this map (docs/CAMPAIGN-GUIDE.md, Treasures, step 6).
 constexpr bool treasure_route_ends_the_game = true;
 constexpr unsigned treasure_route_stops_on_map = 30;
 
@@ -9595,6 +9646,13 @@ std::vector<RouteBeat> treasure_earned_route()
         stairway->reload_event = true;
         stairway->reloads_until_won = 600;
     }
+    // The upstairs fights spend the clerics' cures, and a road fight that
+    // knocks the magic-user out then leaves him down the whole way: he earns
+    // none of the road's experience and misses the eighth level the hall
+    // trains, without which Redbeard's captors beat the party. The party
+    // rests for its spells in the upstairs room before taking the stairs.
+    downstairs.rest_first = true;
+    downstairs.rest_for_spells = true;
     std::vector<RouteBeat> second_training{downstairs};
     second_training.insert(second_training.end(), training_trip.begin(),
                            training_trip.begin() + static_cast<std::ptrdiff_t>(trip_to_the_hall));
@@ -9639,7 +9697,7 @@ const std::vector<RouteBeat> &route_for(GoldBoxGame game)
 
 // Secret of the Silver Blades starts with script 17 of disk 2: a vision of
 // the valley over picture 119, then NEW ECL 16 on disk 1: New Verdigris
-// (docs/games/secret.md).
+// (docs/PROJECT-REFERENCE.md).
 void secret_opening_reaches_the_first_map()
 {
     using opengold::por::TourPhase;
@@ -12373,8 +12431,27 @@ void walk_earned_campaign(opengold::por::RolfTourSession &session, unsigned tx, 
         {
             return;
         }
+        const auto stood = session.snapshot().pose;
         check(session.explore(C::forward), "The earned party can attempt its next step");
         settle();
+        constexpr std::uint8_t wizard_locked_door = 3;
+        const auto after_step = session.snapshot();
+        if (session.game() == opengold::GoldBoxGame::champions_of_krynn &&
+            after_step.phase != opengold::por::TourPhase::defeated &&
+            after_step.script_id == script && after_step.pose == stood &&
+            session.map().at(stood.x, stood.y).doors[facing] == wizard_locked_door)
+        {
+            // A member too weak to force a wizard lock takes Bash away until
+            // the party steps again (explore.pas, BashDoor and
+            // MovePartyForward3D). Step back so the next approach may Bash.
+            for (unsigned turns = 0; turns < 2; ++turns)
+            {
+                check(session.explore(C::turn_right), "The earned party can turn back");
+                settle();
+            }
+            check(session.explore(C::forward), "The earned party can step back");
+            settle();
+        }
         if ((session.game() == opengold::GoldBoxGame::dark_queen_of_krynn ||
              session.game() == opengold::GoldBoxGame::treasures_of_the_savage_frontier ||
              (session.game() == opengold::GoldBoxGame::death_knights_of_krynn && script == 33 &&
@@ -13786,7 +13863,9 @@ std::vector<RouteBeat> champions_earned_route(ChampionsProgress progress)
         report.area_steps = {C::southeast, C::southeast};
         beats.push_back(report);
         RouteBeat maya{64, 15, 7, D::west, {"YES", "COMMANDANT", "YES"}};
-        maya.area_steps = {C::look};
+        // The wilderness has no stationary Look (explore.pas offers only
+        // Move and Encamp), so step off the outpost and back to enter again.
+        maya.area_steps = {C::northwest, C::southeast};
         maya.reload_event = true;
         maya.cure_first = true;
         maya.expect_cell = script_cell(0x4C8B, 1);
@@ -17504,7 +17583,7 @@ bool CensusWalk::run(GoldBoxGame game) const
     // which frees it with no save as the original Treasures' does, or Dispel
     // Magic, which ends a charm or a hold as the original's dispel does,
     // where a caster has it memorized. Dispel Magic goes where the party's
-    // own outlook and the default limits judge best (docs/ORIGINAL-RULES.md,
+    // own outlook and the default limits judge best (docs/CAMPAIGN-GUIDE.md,
     // Party area spells), so it strips no member's Haste or Globe for
     // nothing, and is cast only where some aim beside the bound would pass.
     const auto free_the_bound =
@@ -20040,6 +20119,30 @@ bool CensusWalk::run(GoldBoxGame game) const
         }
         return weapons;
     };
+    const auto is_readied = [&](opengold::MemberId id, std::uint64_t item)
+    {
+        return std::ranges::find(party->member(id).equipped, item) !=
+               party->member(id).equipped.end();
+    };
+    // An unreadied item the member carries of the offered item's type and at
+    // least its enchantment.
+    const auto carried_spare =
+        [&](opengold::MemberId id,
+            const opengold::por::ItemRecord &offered) -> std::optional<std::uint64_t>
+    {
+        const auto &holder = party->member(id);
+        for (const auto &item : holder.character.inventory().items())
+        {
+            const auto source = holder.item_sources.find(item.id);
+            if (item.original_type == offered.type && source != holder.item_sources.end() &&
+                source->second.stored.magic_bonus >= offered.magic_bonus &&
+                !is_readied(id, item.id))
+            {
+                return item.id;
+            }
+        }
+        return std::nullopt;
+    };
     // A shield readied over a two-handed weapon leaves the member's hands
     // without one: a player then draws the best one-handed melee weapon the
     // member carries, or, carrying none, takes up the old weapon again.
@@ -20136,6 +20239,15 @@ bool CensusWalk::run(GoldBoxGame game) const
                 {
                     continue;
                 }
+                // The game refuses an item its taker cannot carry; offer it to
+                // a member who can, as a player reads its weight first.
+                if ((earned_champions || earned_death_knights || earned_dark_queen) &&
+                    std::uint64_t{party->carried_weight(id)} +
+                            party->preview(id, pile[at]).weight_hundredths >
+                        std::uint64_t{party->carrying_capacity(id)} * 100u)
+                {
+                    continue;
+                }
                 int best = -1;
                 for (const auto &item : holder.character.inventory().items())
                 {
@@ -20176,6 +20288,30 @@ bool CensusWalk::run(GoldBoxGame game) const
             {
                 const auto id = members[*taker];
                 const auto label = pile[at].label();
+                if (found_defense && (earned_champions || earned_death_knights || earned_dark_queen))
+                {
+                    // A member who put away its shield for a two-handed weapon
+                    // readies that shield again rather than hoarding another
+                    // as good, which would fill its pack.
+                    const auto spare = carried_spare(id, offered);
+                    const auto held_weapons = readied_melee_weapons(id);
+                    if (spare)
+                    {
+                        ready_in_place(id, *spare);
+                    }
+                    if (spare && is_readied(id, *spare))
+                    {
+                        std::cout << "  " << party->member(id).character.sheet().name
+                                  << " readies its carried "
+                                  << party->member(id).character.inventory().find(*spare)->get().name
+                                  << " instead of taking " << label << "\n";
+                        if (!held_weapons.empty() && readied_melee_weapons(id).empty())
+                        {
+                            keep_a_weapon_in_hand(id, held_weapons.front());
+                        }
+                        return true;
+                    }
+                }
                 party->select(opengold::PartySlot{static_cast<unsigned>(*taker)});
                 if (session.take_treasure(session.snapshot().continue_ticket, at))
                 {
@@ -24595,25 +24731,25 @@ bool CensusWalk::run(GoldBoxGame game) const
         if (game == GoldBoxGame::secret_of_the_silver_blades && !secret_route_ends_the_game)
         {
             std::cout << "Secret's route stops on map " << end.area_id
-                      << ", short of the game's end (docs/GAMES.md, phase 4 step 4).\n";
+                      << ", short of the game's end (docs/CAMPAIGN-GUIDE.md, phase 4 step 4).\n";
             return played && end.area_id == secret_route_stops_on_map;
         }
         if (game == GoldBoxGame::pools_of_darkness && !darkness_route_ends_the_game)
         {
             std::cout << "Pools of Darkness's route stops on map " << end.area_id
-                      << ", short of the game's end (docs/GAMES.md, Pools of Darkness).\n";
+                      << ", short of the game's end (docs/CAMPAIGN-GUIDE.md, Pools of Darkness).\n";
             return played && end.area_id == darkness_route_stops_on_map;
         }
         if (game == GoldBoxGame::gateway_to_the_savage_frontier && !gateway_route_ends_the_game)
         {
             std::cout << "Gateway's route stops on map " << end.area_id
-                      << ", short of the game's end (docs/GAMES.md, phase 5 step 5).\n";
+                      << ", short of the game's end (docs/CAMPAIGN-GUIDE.md, phase 5 step 5).\n";
             return played && end.area_id == gateway_route_stops_on_map;
         }
         if (game == GoldBoxGame::treasures_of_the_savage_frontier && !treasure_route_ends_the_game)
         {
             std::cout << "Treasures' route stops on map " << end.area_id
-                      << ", short of the game's end (docs/GAMES.md, Treasures, step 6).\n";
+                      << ", short of the game's end (docs/CAMPAIGN-GUIDE.md, Treasures, step 6).\n";
             return played && end.area_id == treasure_route_stops_on_map;
         }
         // Pools of Darkness's script 75 goes on past the win to Elminster's

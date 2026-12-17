@@ -3009,7 +3009,7 @@ Bytes packed_text(std::string_view text)
 }
 
 // A training hall's YES: the script names its class word, then PROGRAM 0 lists
-// the hall's services until the party leaves (docs/TRAINING-HALL.md).
+// the hall's services until the party leaves (docs/RECOVERY-GUIDE.md).
 void training_hall_service()
 {
     auto party = std::make_shared<CampaignParty>(module());
@@ -3469,7 +3469,7 @@ void original_loot()
           "Failed collection changes neither reward history nor inventory");
 }
 
-// PARTY STRENGTH reads equivalent AD&D values (docs/PARTY.md): Gold Box THAC0 by
+// PARTY STRENGTH reads equivalent AD&D values (docs/CAMPAIGN-GUIDE.md): Gold Box THAC0 by
 // class group and level, AC of worn armor, current HP and spellcaster levels.
 void party_strength()
 {

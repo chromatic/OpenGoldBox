@@ -777,6 +777,8 @@ void CombatView::_ready()
     {
         return;
     }
+    required_node<Control>(*this, "PartyRowsBounds")
+        .connect("member_selected", presentation::guarded(this, &CombatView::select_party_slot));
     for (const auto &[node, verb] : action_buttons)
     {
         required_node<Button>(*this, node)
@@ -1574,6 +1576,7 @@ void CombatView::select_mode(const String &verb)
         immediate(verb);
         return;
     }
+    required_node<ScrollContainer>(*this, "BattlefieldScroll").grab_focus();
     refresh();
 }
 
@@ -1767,6 +1770,15 @@ void CombatView::adjust_zoom(int percentage_points)
     refresh();
     // ScrollContainer applies its new child bounds during the layout pass.
     zoom_center_frames_ = 2;
+}
+
+void CombatView::select_party_slot(int slot)
+{
+    if (campaign_ && !flee_mode_ && slot >= 0 &&
+        static_cast<unsigned>(slot) < campaign_->state().slots.size())
+    {
+        select_party(campaign_->state().slots[static_cast<unsigned>(slot)]);
+    }
 }
 
 void CombatView::select_party(EntityId id)
@@ -2661,6 +2673,14 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
         return;
     }
     const Ref<InputEventKey> key = event;
+    const bool activates_control = key.is_valid() && (key->get_keycode() == Key::KEY_ENTER ||
+                                                      key->get_keycode() == Key::KEY_KP_ENTER ||
+                                                      key->get_keycode() == Key::KEY_SPACE);
+    if (activates_control &&
+        bool(required_node<Control>(*this, "PartyRowsBounds").call("member_has_focus")))
+    {
+        return;
+    }
     // While fleeing, the AI acts for the party; keys and clicks do not.
     if (const Ref<InputEventMouseButton> click = event;
         flee_mode_ &&
@@ -2790,18 +2810,9 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
             return;
         }
     }
-    if (key.is_valid() &&
-        (required_node<Button>(*this, "%Throw").has_focus() ||
-         required_node<Button>(*this, "%Stabilize").has_focus() ||
-         required_node<Button>(*this, "%StandUp").has_focus() ||
-         required_node<Button>(*this, "%Nick").has_focus() ||
-         required_node<Button>(*this, "%UseCunningAction").has_focus() ||
-         required_node<Button>(*this, "%ActionChoices/ActionSurge").has_focus() ||
-         required_node<Button>(*this, "%ActionChoices/AdrenalineRush").has_focus() ||
-         required_node<Button>(*this, "%ActionChoices/Dash").has_focus() ||
-         required_node<Button>(*this, "%ActionChoices/Spells/CastCantrip").has_focus()) &&
-        (key->get_keycode() == Key::KEY_ENTER || key->get_keycode() == Key::KEY_KP_ENTER ||
-         key->get_keycode() == Key::KEY_SPACE))
+    if (auto *focus = get_viewport()->gui_get_focus_owner();
+        activates_control && focus &&
+        required_node<Control>(*this, "CommandScroll").is_ancestor_of(focus))
     {
         return;
     }
@@ -2823,6 +2834,17 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
     if (key.is_valid() && key->is_pressed() && !key->is_echo() && !key->is_ctrl_pressed() &&
         demo_->has_combat())
     {
+        // Pool of Radiance's STING (combat.pas, ManualControl): launched with
+        // --sting, Alt+X on a member's turn under the player wins the fight.
+        if (key->get_keycode() == Key::KEY_X && key->is_alt_pressed() &&
+            settings::flag("--sting") && !quick_turn(demo_.snapshot()) &&
+            demo_.change().sting_victory())
+        {
+            mode_ = "move";
+            refresh();
+            get_viewport()->set_input_as_handled();
+            return;
+        }
         if (quick_key(key->get_keycode()))
         {
             get_viewport()->set_input_as_handled();
@@ -3017,21 +3039,6 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
     }
     const auto local =
         get_global_transform_with_canvas().affine_inverse().xform(mouse->get_position());
-    if (mouse->is_pressed() && mouse->get_button_index() == MouseButton::MOUSE_BUTTON_LEFT &&
-        campaign_)
-    {
-        const int slot =
-            required_node<Control>(*this, "PartyRowsBounds").call("slot_at_root", local);
-        if (slot >= 0)
-        {
-            if (const auto id = campaign_->state().slots[static_cast<unsigned>(slot)])
-            {
-                select_party(id);
-            }
-            get_viewport()->set_input_as_handled();
-            return;
-        }
-    }
     // Keep clicks on the scrollbars out of combat targeting.
     if (!scroll->get_rect().has_point(local))
     {
@@ -3073,6 +3080,7 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
     {
         return;
     }
+    scroll->grab_focus();
     if (aiming || aims_area(mode_))
     {
         if (!aiming)
@@ -3395,9 +3403,31 @@ void CombatView::refresh()
             continue;
         }
         const auto &a = *found;
-        label->call("render", presentation::hp_text(a.hit_points, a.max_hit_points, a.dead,
-                                                    a.temporary_hp, a.hp_messages) +
-                                  "  " + i18n::format("AC {ac}", {{"ac", a.armor_class}}));
+        auto stats = presentation::hp_text(a.hit_points, a.max_hit_points, a.dead, a.temporary_hp,
+                                           a.hp_messages) +
+                     "  " + i18n::format("AC {ac}", {{"ac", a.armor_class}});
+        PackedStringArray conditions;
+        const auto add_condition = [&conditions](const rules::Message &message)
+        {
+            const auto name = i18n::render(message);
+            if (!name.is_empty() && !conditions.has(name))
+            {
+                conditions.append(name);
+            }
+        };
+        for (const auto &condition : a.conditions)
+        {
+            add_condition(condition);
+        }
+        for (const auto &effect : a.status_effects)
+        {
+            add_condition(effect.name);
+        }
+        if (!conditions.is_empty())
+        {
+            stats += "\n" + presentation::bbcode_literal(String::utf8(" · ").join(conditions));
+        }
+        label->call("render", stats);
     }
     const auto active = std::find_if(s.combatants.begin(), s.combatants.end(),
                                      [&](const auto &a)
@@ -3563,7 +3593,7 @@ void CombatView::refresh()
     static const std::vector<Command> no_commands;
     const auto &offered = loaded ? demo_.legal_commands() : no_commands;
     // The original rules aim a spell as it goes off: its creatures or square
-    // are clicked on the battlefield (docs/ORIGINAL-RULES.md, step 8a).
+    // are clicked on the battlefield (docs/CAMPAIGN-GUIDE.md, step 8a).
     if (std::any_of(offered.begin(), offered.end(),
                     [](const auto &c)
                     {
@@ -3715,7 +3745,7 @@ void CombatView::refresh()
                 item_verbs_.push_back(command.verb);
             }
         }
-        // The original rules' own actions (docs/ORIGINAL-RULES.md): a spell to
+        // The original rules' own actions (docs/CAMPAIGN-GUIDE.md): a spell to
         // cast or an item's power to use, Guard, Delay, turning undead and
         // bandaging, and what a spell asks as it goes off: Fire Shield's
         // flames, a Delayed Blast Fireball's delay, Done and Abort; and the
@@ -4154,6 +4184,7 @@ void CombatView::refresh()
         required_node<Button>(*this, "%End").hide();
     }
     required_node<Control>(*this, "BattlefieldScroll/Canvas").queue_redraw();
+    required_node<Node>(*this, "CombatLayout").call_deferred("fit_decision_area");
     queue_redraw();
     update_hover(get_viewport()->get_mouse_position());
 }
@@ -4206,11 +4237,17 @@ void CombatView::draw_view()
                                         : found->max_hit_points;
                 const auto &sheet = member.character.sheet();
                 entry["selected"] = id == selected_;
+                if (id == snapshot.actor && snapshot.outcome == Outcome::ongoing)
+                {
+                    entry["acting"] =
+                        i18n::text(snapshot.reaction_pending ? N_("Reaction") : N_("Acting"));
+                }
                 entry["name"] = gs(sheet.name);
                 entry["detail"] = i18n::class_summary(sheet) + " / " + i18n::text(sheet.race) +
                                   " / " + i18n::text(sheet.gender);
                 entry["hp"] = hp;
                 entry["maximum"] = maximum;
+                entry["hp_color"] = presentation::hp_color_name(hp, maximum);
                 entry["quick"] = is_quick(id);
                 entry["quick_text"] = i18n::text(N_("QUICK"));
                 if (const auto portrait = portraits_.find(id); portrait != portraits_.end())

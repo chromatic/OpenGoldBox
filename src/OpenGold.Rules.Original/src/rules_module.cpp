@@ -11,11 +11,13 @@
 #include "opengold/dice.h"
 #include "opengold/original.h"
 #include "opengold/dark_queen_records.h"
+#include "opengold/original_class_facts.h"
 #include "opengold/original_combat.h"
 #include "opengold/original_spells.h"
 #include "camp_magic.h"
 #include "check_dice.h"
 #include "rules_module.h"
+#include "sheet_display.h"
 
 #include <algorithm>
 #include <array>
@@ -32,7 +34,7 @@
 #include <utility>
 
 // The original rules as the rules module the game's fights and party run
-// through (docs/ORIGINAL-RULES.md, plan step 4). A fight and a character's
+// through (docs/CAMPAIGN-GUIDE.md, plan step 4). A fight and a character's
 // numbers in it are built; camp, magic, training and the temple come with the
 // plan's later steps, and say so until then.
 namespace opengold::original
@@ -112,7 +114,7 @@ std::optional<int> class_experience(const CharacterSheet &sheet, ClassSlot slot,
 // The classes the character would train in at a hall with this much
 // experience. Curse, Gateway and Treasures train one a visit: the ready class whose next
 // level needs the most experience (their TrainingMenu, which read every class
-// at the last one's level; each is read at its own here, docs/ORIGINAL-RULES.md, Bugs).
+// at the last one's level; each is read at its own here, docs/CAMPAIGN-GUIDE.md, Bugs).
 std::vector<ClassSlot> ready_classes(const CharacterSheet &sheet, unsigned experience)
 {
     const auto &numbers = original_numbers(sheet);
@@ -140,9 +142,7 @@ std::vector<ClassSlot> ready_classes(const CharacterSheet &sheet, unsigned exper
             }
         }
     }
-    if (ready.size() > 1 && (game == GoldBoxGame::curse_of_the_azure_bonds ||
-                             game == GoldBoxGame::gateway_to_the_savage_frontier ||
-                             game == GoldBoxGame::treasures_of_the_savage_frontier))
+    if (ready.size() > 1 && trains_one_class_a_visit(game))
     {
         const auto needed = [&](ClassSlot slot)
         {
@@ -153,6 +153,71 @@ std::vector<ClassSlot> ready_classes(const CharacterSheet &sheet, unsigned exper
         ready = {most};
     }
     return ready;
+}
+
+// Each class the character has levels in and why it gains none now, for its
+// sheet: the tests ready_classes makes, one class at a time, so a class reads
+// "ready" here exactly when a hall could train it. Curse, Gateway and
+// Treasures train one ready class a visit; the others stay ready.
+std::vector<AdvancementRow> advancement_rows(const CharacterSheet &sheet, unsigned experience)
+{
+    const auto &numbers = original_numbers(sheet);
+    const auto capped = std::min<unsigned>(experience, std::numeric_limits<int>::max());
+    const auto game = game_of(sheet.identity);
+    const auto race = static_cast<Race>(numbers.race);
+    // The levels its fights count: an earlier class's too once it counts again.
+    const auto counting = active_class_levels(numbers);
+    std::vector<AdvancementRow> rows;
+    for (std::size_t at = 0; at < class_slot_count; ++at)
+    {
+        const auto slot = static_cast<ClassSlot>(at);
+        const int level = numbers.class_levels[at], earlier = numbers.earlier_class_levels[at];
+        if (level == 0 && earlier == 0)
+        {
+            continue;
+        }
+        const std::string label(krynn_game(game) && slot == ClassSlot::monk
+                                    ? std::string_view("Knight")
+                                    : class_slot_label(slot));
+        AdvancementRow row{std::string(class_slot_id(slot, game)),
+                           {"{class}", {{"class", label, true}}, {}, {}},
+                           level > 0 ? level : earlier,
+                           counting[at] > level ? AdvancementState::earlier_class_counting
+                                                : AdvancementState::earlier_class_dormant,
+                           {},
+                           {}};
+        if (level > 0)
+        {
+            const auto needed = class_experience(sheet, slot, level + 1);
+            const auto orders = krynn_orders(sheet);
+            const bool native = game == GoldBoxGame::dark_queen_of_krynn;
+            const auto limit = native
+                                   ? std::optional<int>{dark_queen_level_limit(race, slot, orders)}
+                                   : racial_level_limit(race, slot, sheet.scores, game);
+            const auto cap = krynn_game(game) ? std::nullopt : class_level_cap(slot, game);
+            // Dark Queen's Sword knight stops at its order's level, which the
+            // Rose passes (dark_queen_level_limit); a Rose knight's and an
+            // unlimited class's 40 is the table's end.
+            const bool order_stops = native && slot == ClassSlot::monk && orders.knight == 2;
+            // The first cause that holds names the stop: no further level,
+            // then the game's cap, which no race passes, then the race or order.
+            row.state = !needed                    ? AdvancementState::table_end
+                        : cap && level >= *cap     ? AdvancementState::game_cap
+                        : limit && level >= *limit ? (order_stops ? AdvancementState::order_limit
+                                                                  : AdvancementState::race_limit)
+                        : *needed <= static_cast<int>(capped) ? AdvancementState::ready
+                                                              : AdvancementState::needs_experience;
+            if (needed && (row.state == AdvancementState::ready ||
+                           row.state == AdvancementState::needs_experience))
+            {
+                row.next_level_experience = static_cast<unsigned>(*needed);
+                row.experience_needed =
+                    static_cast<unsigned>(std::max(0, *needed - static_cast<int>(capped)));
+            }
+        }
+        rows.push_back(std::move(row));
+    }
+    return rows;
 }
 
 // Pool of Radiance's choice of the class Restoration raises (magic.pas,
@@ -337,7 +402,7 @@ void recount_levels(CharacterSheet &sheet)
 // A character's record as the original keeps one, from its sheet: what
 // RecalcStats starts from before the items (chargen.pas sets these at
 // creation). Its coins are the party's, which OpenGoldBox shares, so they
-// weigh nothing here (docs/DEVIATIONS.md).
+// weigh nothing here (docs/PROJECT-REFERENCE.md).
 por::CharacterRecord character_record(const CharacterSheet &sheet)
 {
     const auto &original = original_numbers(sheet);
@@ -365,38 +430,7 @@ por::CharacterRecord character_record(const CharacterSheet &sheet)
     // paladin strikes four times above level 12, a ranger above 14
     // (classcal.pas, RecalcClassStats).
     record.strength_bonus_flag_raw = 1;
-    const auto l = active_class_levels(original);
-    const auto fighter = level_in(l, ClassSlot::fighter);
-    // Curse and Gateway give a paladin above level 6 and a ranger above 7
-    // the same (their RecalcClassStats).
-    const auto game = game_of(sheet.identity);
-    int attacks = fighter > 6 ? 3 : 2;
-    if (game != GoldBoxGame::pool_of_radiance)
-    {
-        const bool warrior = std::max({fighter, level_in(l, ClassSlot::paladin),
-                                       krynn_game(game) ? level_in(l, ClassSlot::monk) : 0}) > 6;
-        attacks = warrior || level_in(l, ClassSlot::ranger) > 7 ? 3 : 2;
-    }
-    // Pools of Darkness's are Secret's.
-    if (game == GoldBoxGame::secret_of_the_silver_blades || vga_engine(game))
-    {
-        const auto warrior = std::max(fighter, level_in(l, ClassSlot::paladin));
-        const auto ranger = level_in(l, ClassSlot::ranger);
-        attacks = std::max({2, warrior > 6 ? 3 : 2, warrior > 12 ? 4 : 2, ranger > 7 ? 3 : 2,
-                            ranger > 14 ? 4 : 2});
-    }
-    if (game == GoldBoxGame::death_knights_of_krynn || game == GoldBoxGame::dark_queen_of_krynn)
-    {
-        const auto warrior =
-            std::max({fighter, level_in(l, ClassSlot::paladin), level_in(l, ClassSlot::monk)});
-        attacks = std::max(
-            warrior > 12  ? 4
-            : warrior > 6 ? 3
-                          : 2,
-            game == GoldBoxGame::dark_queen_of_krynn && level_in(l, ClassSlot::ranger) > 14 ? 4
-            : level_in(l, ClassSlot::ranger) > 7                                            ? 3
-                                                                                            : 2);
-    }
+    const int attacks = melee_attack_rate(active_class_levels(original), game_of(sheet.identity));
     record.base_attacks[0] = {static_cast<std::uint8_t>(attacks), {1, 2, 0}};
     record.base_thac0 = original.thac0;
     record.base_armor_class = 10;
@@ -419,20 +453,8 @@ por::CharacterRecord character_record(const CharacterSheet &sheet)
     record.robe_order = static_cast<std::uint8_t>(original.robe_order);
     record.knight_order = static_cast<std::uint8_t>(original.knight_order);
     record.alignment = static_cast<std::uint8_t>(original.alignment);
-    // Dwarves, gnomes and halflings stand one square short (chargen.pas).
-    const auto race = static_cast<Race>(original.race);
-    const bool short_folk = race == Race::dwarf || race == Race::gnome || race == Race::halfling ||
-                            race == Race::mountain_dwarf || race == Race::hill_dwarf ||
-                            race == Race::kender;
-    record.icon_size_raw = short_folk ? 1 : 2;
-    // The 256-color engine's fights (Pools of Darkness's and Treasures')
-    // stand every character on one square, a tall one too (their
-    // chargen.pas: the icon's height is only drawn), so no weapon strikes
-    // one as large and every size check passes it.
-    if (vga_engine(record.game) || krynn_game(record.game))
-    {
-        record.icon_size_raw = 1;
-    }
+    record.icon_size_raw =
+        stands_two_squares_tall(static_cast<Race>(original.race), record.game) ? 2 : 1;
     for (const auto &id : sheet.prepared_spells)
     {
         if (const auto number = spell_number(id, game_of(sheet.identity)))
@@ -451,7 +473,7 @@ por::CharacterRecord character_record(const CharacterSheet &sheet)
 // The memorized magic-user spells a character has slots for, the first
 // memorized first: those past the slots a Ring of Wizardry put away leaves
 // are not cast (the original forgot them as the ring came off,
-// docs/DEVIATIONS.md). Only the games whose rings double slots trim them;
+// docs/PROJECT-REFERENCE.md). Only the games whose rings double slots trim them;
 // Dark Queen's moons give slots of their own, so its spells are kept whole.
 std::vector<std::string> spells_with_slots(const CharacterSheet &sheet)
 {
@@ -558,7 +580,96 @@ NativeProgression native_progression_of(const CharacterSheet &sheet)
 
 } // namespace
 
-Combatant character_combatant(const CharacterSheet &sheet, std::span<const CarriedItem> carried)
+// The Constitution saves against poison (90) and against spells and wands
+// (97), and the elf's and half-elf's resistance to sleep and charm (107,
+// 124). A dwarf's and a gnome's bonus against their foes (26, 18), their
+// defense against giants (47), and a gnome's against bugbears (48).
+// Secret gives no one the save against poison and a gnome no defense
+// against giants (its chargen.pas), nor does Unlimited Adventures (the
+// kit's create.c, race_start), whose gnome strikes its foes (its effect
+// 7) as the gnome's 18 does.
+std::vector<int> innate_race_effects(int race, GoldBoxGame game)
+{
+    constexpr int dwarf = 1, elf = 2, gnome = 3, half_elf = 4, halfling = 5;
+    constexpr int dwarf_attack = 26, gnome_attack = 18, giant_defense = 47, bugbear_defense = 48;
+    std::vector<int> effects;
+    const bool secret_or_kit =
+        game == GoldBoxGame::secret_of_the_silver_blades ||
+        game == GoldBoxGame::unlimited_adventures;
+    if (krynn_game(game))
+    {
+        if (race == dwarf || race == halfling)
+        {
+            effects.push_back(494); // Constitution against poison, spells and wands.
+        }
+        if (race == halfling) // The canonical combat race of a kender.
+        {
+            effects.push_back(492); // Fearless.
+        }
+        if (race == dwarf)
+        {
+            effects.push_back(dwarf_attack);
+            effects.push_back(giant_defense);
+        }
+        if (race == elf)
+        {
+            effects.push_back(107);
+        }
+        if (race == half_elf)
+        {
+            effects.push_back(124);
+        }
+    }
+    else
+    {
+        if (!secret_or_kit && (race == dwarf || race == halfling))
+        {
+            effects.push_back(90);
+        }
+        if (race == dwarf || race == halfling || race == gnome)
+        {
+            effects.push_back(97);
+        }
+        if (race == dwarf)
+        {
+            effects.push_back(dwarf_attack);
+        }
+        if (race == gnome)
+        {
+            effects.push_back(gnome_attack);
+            effects.push_back(bugbear_defense);
+        }
+        if (race == dwarf || (race == gnome && !secret_or_kit))
+        {
+            effects.push_back(giant_defense);
+        }
+        if (race == elf)
+        {
+            effects.push_back(107);
+        }
+        if (race == half_elf)
+        {
+            effects.push_back(124);
+        }
+    }
+    return effects;
+}
+
+bool stands_two_squares_tall(Race race, GoldBoxGame game)
+{
+    // Dwarves, gnomes and halflings stand one square short (chargen.pas).
+    const bool short_folk = race == Race::dwarf || race == Race::gnome || race == Race::halfling ||
+                            race == Race::mountain_dwarf || race == Race::hill_dwarf ||
+                            race == Race::kender;
+    // The 256-color engine's fights (Pools of Darkness's and Treasures')
+    // stand every character on one square, a tall one too (their
+    // chargen.pas: the icon's height is only drawn), so no weapon strikes
+    // one as large and every size check passes it.
+    return !short_folk && !vga_engine(game) && !krynn_game(game);
+}
+
+Combatant character_combatant(const CharacterSheet &sheet, std::span<const CarriedItem> carried,
+                              CombatantBreakdown *breakdown)
 {
     // Its own scores, which its items change as the record's (abilities_with_items),
     // and the spells it has slots for with them.
@@ -566,7 +677,7 @@ Combatant character_combatant(const CharacterSheet &sheet, std::span<const Carri
     const auto worn = worn_sheet(sheet, carried);
     memorizing.prepared_spells = worn.prepared_spells;
     memorizing.original->saving_throws = worn.original->saving_throws;
-    auto c = combatant_from_record(character_record(memorizing), carried);
+    auto c = combatant_from_record(character_record(memorizing), carried, {}, breakdown);
     if (game_of(sheet.identity) == GoldBoxGame::unlimited_adventures)
         c.traits |= trait::mammal | trait::mind_spell_target; // create.c:1641
     if (uses_native_drain(game_of(sheet.identity)))
@@ -577,16 +688,6 @@ Combatant character_combatant(const CharacterSheet &sheet, std::span<const Carri
         // charm or hold may take; the sheet keeps no immunities of its own.
         c.traits |= trait::mind_spell_target;
     }
-    // The Constitution saves against poison (90) and against spells and wands
-    // (97), and the elf's and half-elf's resistance to sleep and charm (107,
-    // 124). A dwarf's and a gnome's bonus against their foes (26, 18), their
-    // defense against giants (47), and a gnome's against bugbears (48).
-    // Secret gives no one the save against poison and a gnome no defense
-    // against giants (its chargen.pas), nor does Unlimited Adventures (the
-    // kit's create.c, race_start), whose gnome strikes its foes (its effect
-    // 7) as the gnome's 18 does.
-    constexpr int dwarf = 1, elf = 2, gnome = 3, half_elf = 4, halfling = 5;
-    constexpr int dwarf_attack = 26, gnome_attack = 18, giant_defense = 47, bugbear_defense = 48;
     const auto innate = [&c](int code)
     {
         c.effects.push_back({code, 0, 255, false});
@@ -602,68 +703,13 @@ Combatant character_combatant(const CharacterSheet &sheet, std::span<const Carri
                 4 * n.robe_order + n.krynn_moon_phases[static_cast<std::size_t>(n.robe_order - 1)];
         }
     }
-    const bool secret_or_kit =
-        game_of(sheet.identity) == GoldBoxGame::secret_of_the_silver_blades ||
-        game_of(sheet.identity) == GoldBoxGame::unlimited_adventures;
-    if (krynn_game(game_of(sheet.identity)))
+    for (const int code : innate_race_effects(c.race, game_of(sheet.identity)))
     {
-        if (c.race == dwarf || c.race == halfling)
-        {
-            innate(494); // Constitution against poison, spells and wands.
-        }
-        if (c.race == halfling) // The canonical combat race of a kender.
-        {
-            innate(492); // Fearless.
-        }
-        if (c.race == dwarf)
-        {
-            innate(dwarf_attack);
-            innate(giant_defense);
-        }
-        if (c.race == elf)
-        {
-            innate(107);
-        }
-        if (c.race == half_elf)
-        {
-            innate(124);
-        }
-    }
-    else
-    {
-        if (!secret_or_kit && (c.race == dwarf || c.race == halfling))
-        {
-            innate(90);
-        }
-        if (c.race == dwarf || c.race == halfling || c.race == gnome)
-        {
-            innate(97);
-        }
-        if (c.race == dwarf)
-        {
-            innate(dwarf_attack);
-        }
-        if (c.race == gnome)
-        {
-            innate(gnome_attack);
-            innate(bugbear_defense);
-        }
-        if (c.race == dwarf || (c.race == gnome && !secret_or_kit))
-        {
-            innate(giant_defense);
-        }
-        if (c.race == elf)
-        {
-            innate(107);
-        }
-        if (c.race == half_elf)
-        {
-            innate(124);
-        }
+        innate(code);
     }
     // Curse's paladin is protected from evil, and its ranger strikes giants
     // harder (createPlayer in its reconstruction).
-    if (c.class_levels[static_cast<std::size_t>(ClassSlot::paladin)] > 0)
+    if (protected_from_evil(c.class_levels))
     {
         innate(8);
     }
@@ -679,7 +725,7 @@ Combatant character_combatant(const CharacterSheet &sheet, std::span<const Carri
 namespace
 {
 
-class OriginalModule final : public RulesModule
+class OriginalModule final : public RulesModule, public SheetDisplayRules
 {
   public:
     explicit OriginalModule(Content content) : content_(std::move(content))
@@ -710,6 +756,9 @@ class OriginalModule final : public RulesModule
                                                    std::span<const std::string> candidates,
                                                    unsigned selected,
                                                    EquipmentOperation) const override;
+    [[nodiscard]] std::vector<unsigned> readied_in_the_way(const CharacterSheet &,
+                                                           std::span<const std::string> readied,
+                                                           std::string_view item) const override;
     [[nodiscard]] GearRating gear_rating(const CharacterSheet &, std::span<const std::string> gear,
                                          int target_armor_class) const override;
     [[nodiscard]] std::optional<WeaponAttackView>
@@ -966,6 +1015,48 @@ class OriginalModule final : public RulesModule
                                                   std::string_view) const override;
     void cast_exploration_spell(const CharacterSheet &caster, VitalState &state,
                                 std::string_view spell) const override;
+
+    [[nodiscard]] const SheetDisplayRules *sheet_display() const override
+    {
+        return this;
+    }
+    [[nodiscard]] ArmorClassParts armor_class_parts(const CharacterSheet &sheet,
+                                                    std::span<const std::string> gear) const override
+    {
+        return sheet_armor_class_parts(sheet, readied(gear));
+    }
+    [[nodiscard]] AttackDisplay attack_display(const CharacterSheet &sheet,
+                                               std::span<const std::string> gear) const override
+    {
+        return sheet_attack(sheet, readied(gear));
+    }
+    [[nodiscard]] int movement(const CharacterSheet &sheet, std::span<const std::string> gear,
+                               const VitalState &state) const override
+    {
+        return sheet_movement(sheet, readied(gear), state);
+    }
+    [[nodiscard]] std::array<SavingThrowDisplay, 5>
+    saving_throws(const CharacterSheet &sheet, std::span<const std::string> gear,
+                  const VitalState &state) const override
+    {
+        return sheet_saving_throws(sheet, readied(gear), state);
+    }
+    [[nodiscard]] std::vector<AdvancementRow> advancement(const CharacterSheet &sheet,
+                                                          unsigned experience) const override
+    {
+        return advancement_rows(sheet, experience);
+    }
+    [[nodiscard]] std::optional<ThiefSkillDisplay>
+    thief_skills(const CharacterSheet &sheet, std::span<const std::string> gear) const override
+    {
+        return sheet_thief_skills(sheet, readied(gear));
+    }
+    [[nodiscard]] std::vector<SpellListDisplay>
+    spell_lists(const CharacterSheet &sheet, std::span<const std::string> gear,
+                std::span<const std::string> memorized) const override
+    {
+        return sheet_spell_lists(sheet, readied(gear), memorized);
+    }
 
   private:
     // An item of this game, by its key: its record and its type.
@@ -1321,6 +1412,23 @@ EquipmentChange OriginalModule::equipment_change(const CharacterSheet &sheet,
     }
     change.indices.push_back(selected);
     return change;
+}
+
+std::vector<unsigned> OriginalModule::readied_in_the_way(const CharacterSheet &sheet,
+                                                         std::span<const std::string> readied,
+                                                         std::string_view item) const
+{
+    std::vector<CarriedItem> held;
+    for (const auto &key : readied)
+    {
+        held.push_back(item_for(key));
+    }
+    std::vector<unsigned> indices;
+    for (const auto at : items_in_the_way(item_for(item), held, game_of(sheet.identity)))
+    {
+        indices.push_back(static_cast<unsigned>(at));
+    }
+    return indices;
 }
 
 // The gear's rating for auto-equip: its Armor Class, which falls as it gets
@@ -1765,7 +1873,7 @@ AdvancementOptions OriginalModule::advancement_options(const CharacterSheet &she
     const int ranger = level_in(numbers.class_levels, ClassSlot::ranger);
     // Unlimited Adventures' ranger learns one too as its ranger level rises
     // past 8, of a level its next ranger level casts (train.c); its training
-    // offers the spell only when the ranger level rises (docs/ORIGINAL-RULES.md,
+    // offers the spell only when the ranger level rises (docs/CAMPAIGN-GUIDE.md,
     // Bugs).
     const bool kit_ranger =
         magic_user == 0 && game == GoldBoxGame::unlimited_adventures && ranger >= 8;
@@ -2615,7 +2723,7 @@ void OriginalModule::age_character(CharacterSheet &sheet, int years) const
     if (numbers.aging_changes_scores)
     {
         const auto race = static_cast<Race>(numbers.race);
-        const auto gender = next.gender == "Female" ? Gender::female : Gender::male;
+        const auto gender = gender_from_label(next.gender);
         const auto limits = ability_limits(race, gender, game_of(next.identity));
         const auto then = age_changes(Aging::add, race, before);
         const auto now = age_changes(Aging::add, race, numbers.age);
@@ -3197,7 +3305,7 @@ void OriginalModule::pass_time(VitalState &state, const CharacterSheet &sheet, s
 }
 
 // Under AD&D aging a character grows a year older for each year the clock
-// passes (the Aging setting, docs/ORIGINAL-RULES.md); the original's clock
+// passes (the Aging setting, docs/CAMPAIGN-GUIDE.md); the original's clock
 // ages no one until its year count overflows (gametime.pas, ValidateClock).
 // Native green fire: one minute to its first flare, then ten minutes on
 // the road. The unused native strength retains subminute timer precision in
@@ -4518,7 +4626,7 @@ bool OriginalModule::reveals_scroll(const CharacterSheet &sheet, const VitalStat
 {
     return sheet.original &&
            (condition(conditions_of(sheet, state), 16) ||
-            (slot == 12 && scroll_cleric(character_record(sheet))));
+            reads_unidentified_scroll(slot, character_record(sheet)));
 }
 
 // The spells a member may read from a scroll it carries outside a fight

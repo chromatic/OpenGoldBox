@@ -1,4 +1,6 @@
 #include "opengold/original.h"
+#include "opengold/original_race_facts.h"
+#include "opengold/original_class_facts.h"
 #include "camp_magic.h"
 #include "opengold/buck_rogers_characters.h"
 #include "opengold/buck_rogers_creation.h"
@@ -39,35 +41,30 @@ template <class Enum> struct Named
 // The six races the original's creation offers; it skips the half-orc.
 constexpr std::array<Named<Race>, 13> races{{
     {Race::dwarf, "dwarf", "Dwarf",
-     "Stout, hardy folk who resist poison and magic and fight giants and goblins well. A dwarf "
-     "may be a fighter, a thief or both."},
+     "Stout, hardy folk of the mountains and hills."},
     {Race::elf, "elf", "Elf",
-     "Graceful, long-lived folk who shrug off sleep and charm magic and are deadly with bows and "
-     "swords. An elf may combine fighter, magic-user and thief."},
+     "Graceful, long-lived folk."},
     {Race::gnome, "gnome", "Gnome",
-     "Small, clever folk who resist magic and fight kobolds and goblins well. A gnome may be a "
-     "fighter, a thief or both."},
+     "Small, clever folk of the hills."},
     {Race::half_elf, "half_elf", "Half-Elf",
-     "Folk of both human and elven blood, partly proof against sleep and charm magic, with the "
-     "widest choice of classes."},
+     "Folk of both human and elven blood."},
     {Race::halfling, "halfling", "Halfling",
-     "Small, nimble folk who resist poison and magic. A halfling may be a fighter, a thief or "
-     "both."},
+     "Small, nimble folk."},
     {Race::human, "human", "Human",
-     "The most common folk of the Realms, who may follow any one class with no limit on their "
-     "levels."},
+     "The most common folk of the Realms."},
     {Race::silvanesti_elf, "silvanesti_elf", "Silvanesti Elf", "An elf of Silvanesti."},
     {Race::qualinesti_elf, "qualinesti_elf", "Qualinesti Elf", "An elf of Qualinesti."},
     {Race::krynn_half_elf, "krynn_half_elf", "Half-Elf", "A half-elf of Krynn."},
     {Race::mountain_dwarf, "mountain_dwarf", "Mountain Dwarf", "A dwarf of the mountain clans."},
     {Race::hill_dwarf, "hill_dwarf", "Hill Dwarf", "A dwarf of the hill clans."},
-    {Race::kender, "kender", "Kender", "Nimble, fearless folk whose taunts provoke enemies."},
+    {Race::kender, "kender", "Kender", "Nimble, fearless folk."},
     {Race::krynn_human, "krynn_human", "Human", "A human of Krynn."},
 }};
 
-constexpr std::array<Named<Gender>, 2> genders{{
-    {Gender::male, "male", "Male", "A female's Strength may be lower than a male's."},
-    {Gender::female, "female", "Female", "A female's Strength may be lower than a male's."},
+constexpr std::array<Named<Gender>, 3> genders{{
+    {Gender::male, "male", "Male", "Gender has no effect on ability scores."},
+    {Gender::female, "female", "Female", "Gender has no effect on ability scores."},
+    {Gender::nonbinary, "nonbinary", "Nonbinary", "Gender has no effect on ability scores."},
 }};
 
 constexpr std::array<Named<Profession>, 16> professions{{
@@ -736,7 +733,7 @@ class OriginalCharacterRules final : public rules::CharacterRules
         }
         const auto &o = *from.original;
         const auto race = static_cast<Race>(o.race);
-        const auto gender = from.gender == "Female" ? Gender::female : Gender::male;
+        const auto gender = gender_from_label(from.gender);
         const auto limits = ability_limits(race, gender, game_);
         const auto earlier = game_of(from.identity);
         const bool from_pool = earlier == GoldBoxGame::pool_of_radiance &&
@@ -1026,6 +1023,54 @@ class OriginalCharacterRules final : public rules::CharacterRules
     std::array<rules::AbilityRoll, 6> roll(RandomState &) const override
     {
         throw std::logic_error("The original rules roll each ability in place");
+    }
+
+    [[nodiscard]] std::optional<CharacterDraft>
+    allocate_points(const CharacterDraft &roll,
+                    const rules::AbilityArray<int> &points) const override
+    {
+        if (is_buck_rogers(game_) || !roll.rolled)
+            return std::nullopt;
+        if (points == rules::AbilityArray<int>{})
+            return roll;
+        const auto sheet = evaluate(roll, rules::NameRequirement::optional);
+        const auto rolled = decode(roll.rules_data, game_);
+        const auto stepped = stepped_scores(roll, sheet, points);
+        if (!stepped)
+            return std::nullopt;
+        auto values = stepped->values;
+        if (points[Ability::constitution] != 0)
+        {
+            // Reuse the actual Hit Dice, including titles that start trained.
+            const auto chosen = read_choices(roll, game_);
+            const auto alignment = require_id(alignments, roll.alignment, "alignment");
+            const int deity = static_cast<int>(find_id(deities, roll.background).value_or(0));
+            auto scores = sheet.scores;
+            scores[Ability::constitution] = values.scores[Ability::constitution];
+            const auto trained =
+                starting_training(chosen.race, chosen.profession, scores, rolled, game_,
+                                  experience_of(chosen.profession, roll.alignment),
+                                  {deity, static_cast<int>(alignment) % 3 == 0 ? 1 : 2,
+                                   chosen.profession == Profession::knight ? 1 : 0});
+            values.hit_points =
+                first_level_hit_points(chosen.profession, rolled, scores[Ability::constitution],
+                                       game_, {deity, 0, 0}) +
+                trained.hit_points;
+        }
+        auto draft = roll;
+        draft.rules_data = with_modified(roll.rules_data, values);
+        return draft;
+    }
+
+    [[nodiscard]] rules::AbilityArray<int>
+    point_costs(const CharacterDraft &roll, const rules::AbilityArray<int> &steps) const override
+    {
+        // Only Strength's steps can cost more than a point each.
+        if (is_buck_rogers(game_) || !roll.rolled || steps[Ability::strength] == 0)
+            return steps;
+        const auto stepped =
+            stepped_scores(roll, evaluate(roll, rules::NameRequirement::optional), steps);
+        return stepped ? stepped->costs : steps;
     }
 
     [[nodiscard]] rules::AbilityGeneration ability_generation() const override
@@ -1475,13 +1520,81 @@ class OriginalCharacterRules final : public rules::CharacterRules
     }
 
   private:
+    // The rolled scores after each ability's net steps, with the creation
+    // points those steps cost (negative for points given back); none when a
+    // step meets a limit.
+    struct SteppedScores
+    {
+        ModifiedNumbers values;
+        rules::AbilityArray<int> costs{};
+    };
+
+    // What a Strength step costs by its higher end: two points above 18/70,
+    // one otherwise.
+    [[nodiscard]] static int strength_step_cost(const ModifiedNumbers &higher_end)
+    {
+        constexpr int single_point_percentile = 70;
+        return higher_end.scores[Ability::strength] == 18 &&
+                       higher_end.exceptional_strength > single_point_percentile
+                   ? 2
+                   : 1;
+    }
+
+    [[nodiscard]] std::optional<SteppedScores>
+    stepped_scores(const CharacterDraft &roll, const CharacterSheet &sheet,
+                   const rules::AbilityArray<int> &steps) const
+    {
+        const auto character = modified_character(roll, sheet);
+        const auto rolled = decode(roll.rules_data, game_);
+        SteppedScores stepped{
+            {sheet.scores, sheet.original->exceptional_strength, sheet.hit_points}, {}};
+        auto &values = stepped.values;
+        for (const auto ability : rules::all_abilities)
+        {
+            const auto change = steps[ability];
+            const auto step = change > 0 ? rules::ModifyStep::raise : rules::ModifyStep::lower;
+            for (int i = 0; i != change; i += change > 0 ? 1 : -1)
+            {
+                auto next = modify_step(values, character, static_cast<rules::ModifyRow>(ability),
+                                        step, game_);
+                // A clamp to the same score cannot yield a point, even if
+                // the legacy editor also clamped Hit Points.
+                if (next.exceptional_strength == values.exceptional_strength &&
+                    (change > 0 ? next.scores[ability] <= values.scores[ability]
+                                : next.scores[ability] >= values.scores[ability]))
+                    return std::nullopt;
+                if (ability == Ability::strength)
+                {
+                    if (next.exceptional_strength != values.exceptional_strength)
+                    {
+                        // Modify steps percentiles by one. A point steps by 20.
+                        const auto max = ability_limits(character.race, character.gender, game_)
+                                             .exceptional_strength_maximum;
+                        next.exceptional_strength = std::clamp(
+                            values.exceptional_strength + (change > 0 ? 20 : -20), 0, max);
+                    }
+                    else if (next.scores[ability] == 18)
+                        next.exceptional_strength =
+                            exceptional_strength(character.race, character.gender,
+                                                 character.profession, rolled, 18, game_);
+                    stepped.costs[ability] += change > 0 ? strength_step_cost(next)
+                                                         : -strength_step_cost(values);
+                }
+                else
+                    stepped.costs[ability] += change > 0 ? 1 : -1;
+                values = next;
+            }
+        }
+        return stepped;
+    }
+
     // The character Modify changes, by its sheet.
     [[nodiscard]] static ModifiedCharacter modified_character(const CharacterDraft &draft,
                                                               const CharacterSheet &sheet)
     {
         const auto &numbers = *sheet.original;
         return {static_cast<Race>(numbers.race),
-                draft.gender == "female" ? Gender::female : Gender::male,
+                gender_from_id(draft.gender),
                 static_cast<Profession>(numbers.profession),
                 numbers.class_levels,
                 {numbers.deity, numbers.robe_order, numbers.knight_order}};
@@ -1510,7 +1623,7 @@ class OriginalCharacterRules final : public rules::CharacterRules
         sheet.identity = identity();
         sheet.name = draft.name;
         sheet.race = std::string(named(races, race).label);
-        sheet.gender = draft.gender == "female" ? "Female" : "Male";
+        sheet.gender = std::string(named(genders, gender_from_id(draft.gender)).label);
         sheet.character_class = std::string(named(professions, profession).label);
         sheet.alignment =
             std::string(named(alignments, static_cast<Alignment>(from.alignment)).label);
@@ -1612,7 +1725,7 @@ class OriginalCharacterRules final : public rules::CharacterRules
         sheet.identity = identity();
         sheet.name = draft.name;
         sheet.race = std::string(named(races, race).label);
-        sheet.gender = draft.gender == "female" ? "Female" : "Male";
+        sheet.gender = std::string(named(genders, gender_from_id(draft.gender)).label);
         sheet.character_class = std::string(named(professions, profession).label);
         sheet.alignment = std::string(named(alignments, alignment).label);
         sheet.base = record_scores(record.abilities);
@@ -1747,6 +1860,26 @@ class OriginalCharacterRules final : public rules::CharacterRules
     std::optional<StartingStock> start_;
 };
 } // namespace
+
+std::optional<Race> race_of_choice(std::string_view id)
+{
+    return find_id(races, id);
+}
+
+std::optional<Race> creation_race(std::string_view id)
+{
+    return find_id(races, id);
+}
+
+std::string_view profession_label(Profession profession)
+{
+    return named(professions, profession).label;
+}
+
+std::optional<Profession> creation_profession(std::string_view id)
+{
+    return find_id(professions, id);
+}
 
 std::unique_ptr<rules::CharacterRules> character_rules(Aging aging, GoldBoxGame game)
 {

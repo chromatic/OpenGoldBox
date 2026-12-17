@@ -1245,6 +1245,17 @@ void CombatDemo::attack_allies(rules::EntityId attacker)
     impl_->combat_->turn_against_party(turning);
 }
 
+bool CombatDemo::sting_victory()
+{
+    if (!impl_->combat_ || !impl_->combat_->sting_victory())
+    {
+        return false;
+    }
+    synchronize_party();
+    finish_combat();
+    return true;
+}
+
 void CombatDemo::revisit()
 {
     if (!script_complete() || !impl_->combat_ ||

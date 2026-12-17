@@ -1,5 +1,5 @@
 #include "opengold/dark_queen_records.h"
-// Fights under the original rules (docs/ORIGINAL-RULES.md, plan step 4).
+// Fights under the original rules (docs/CAMPAIGN-GUIDE.md, plan step 4).
 #include "opengold/creature_catalog.h"
 #include "opengold/formats.h"
 #include "opengold/dice.h"
@@ -692,7 +692,7 @@ void move_as(Fight &fight, bool original)
     fight.session = fight.module->restore(fight.session->save());
 }
 
-// The Original movement option, on by default (docs/ORIGINAL-RULES.md). On, a
+// The Original movement option, on by default (docs/CAMPAIGN-GUIDE.md). On, a
 // fight moves as the original (Curse's cbtacts.pas CombatMoveCreature,
 // cbtmap.pas ProbeDirection, combatai.pas AiCanStep, combat.pas's move menu):
 // a square costs its terrain table's cost, a diagonal step may pass a wall's
@@ -1032,7 +1032,7 @@ void delayed_turns_keep_their_order()
 // A thief behind a defender that has stopped turning to face its attackers
 // backstabs: against its Armor Class from behind (cbtacts.pas, IsBackstab),
 // for (level - 1) div 4 + 2 times the damage, x2 to level 4, x3 to 8 and x4
-// from 9, with Pool's level div 4 + 2 fixed (docs/DEVIATIONS.md,
+// from 9, with Pool's level div 4 + 2 fixed (docs/PROJECT-REFERENCE.md,
 // BACKSTAB-1). Another in that place does not.
 void a_thief_backstabs_from_behind()
 {
@@ -1535,6 +1535,36 @@ void native_scrolls_after_class_changes()
                 "The native combat class-change rule accepts exactly the eligible former casters");
         }
     }
+}
+
+// Pool of Radiance's STING victory (cbtacts.pas, VictoryCheat), Alt+X on a
+// member's turn: every enemy drops dead and the fight is won. Not on an
+// enemy's turn, not twice, and not in another game.
+void sting_wins_the_fight()
+{
+    const std::vector<Placed> placed{
+        {"Fighter", rules::Side::party, {3, 3}, creature(50)},
+        {"Kobold", rules::Side::opposition, {6, 3}, creature(50, 0)},
+        {"Orc", rules::Side::opposition, {7, 4}, creature(50, 0)}};
+    auto fight = arrange(placed, 3);
+    auto &session = *fight.session;
+    until_turn_of(session, "Kobold");
+    check(!session.sting_victory() && session.snapshot().outcome == rules::Outcome::ongoing,
+          "An enemy's turn has no STING victory");
+    until_turn_of(session, "Fighter");
+    check(session.sting_victory(), "A member's turn has the STING victory");
+    const auto won = session.snapshot();
+    check(won.outcome == rules::Outcome::victory && view_of(won, "Kobold").dead &&
+              view_of(won, "Orc").dead && !view_of(won, "Fighter").dead &&
+              logged(session, "The Gods intervene!") == 1,
+          "The Gods intervene: every enemy is dead and the party wins");
+    check(!session.sting_victory(), "A won fight has no second STING victory");
+
+    auto secret = arrange(placed, 3, {}, 100, GoldBoxGame::secret_of_the_silver_blades);
+    until_turn_of(*secret.session, "Fighter");
+    check(!secret.session->sting_victory() &&
+              secret.session->snapshot().outcome == rules::Outcome::ongoing,
+          "Only Pool of Radiance's fights have the STING victory");
 }
 
 // A member of the party's side may strike its own side, which the original
@@ -2068,7 +2098,7 @@ void installed_launchers_use_their_titles_ammunition(GoldBoxGame game)
         // Both games' treasure and monster lists carry bows and arrows.
         // Where a crossbow or quarrel has no reward record, build its plain
         // inventory record against that game's installed ITEMS definition.
-        for (const std::uint8_t type : {12, 27})
+        for (const std::uint8_t type : {std::uint8_t{12}, std::uint8_t{27}})
         {
             por::ItemRecord item;
             item.type = item.raw[46] = type;
@@ -4440,6 +4470,48 @@ void treasures_bolt_counts_each_step_once()
     };
     check(far_hit(GoldBoxGame::treasures_of_the_savage_frontier),
           "Treasures' bolt runs on past four creatures to one 8 squares beyond its aim");
+    check(!far_hit(GoldBoxGame::pool_of_radiance),
+          "Pool of Radiance's bolt, its length taken at each creature, ends before it");
+}
+
+// Curse's, Secret's, Gateway's and Champions' bolts (their magic.pas,
+// LightningPath) take only each leg's own walk from what is left, so
+// creatures on the way do not shorten them; Pool of Radiance's, the whole
+// distance walked at each, ends before the far creature.
+void later_bolts_count_each_leg_apart()
+{
+    using original::ClassSlot;
+    const auto far_hit = [](GoldBoxGame game)
+    {
+        auto fight =
+            arrange({{"Mage", rules::Side::party, {0, 3}, caster(ClassSlot::magic_user, 5, {51})},
+                     {"Near", rules::Side::opposition, {1, 3}, victim(100)},
+                     {"Second", rules::Side::opposition, {2, 3}, victim(100)},
+                     {"Third", rules::Side::opposition, {3, 3}, victim(100)},
+                     {"Fourth", rules::Side::opposition, {4, 3}, victim(100)},
+                     {"Far", rules::Side::opposition, {8, 3}, victim(100)}},
+                    127, {}, 100, game, false, false,
+                    [](rules::Encounter &encounter)
+                    {
+                        encounter.battlefield = {
+                            16, 8, std::vector<rules::Terrain>(128, rules::Terrain::open)};
+                    });
+        auto &session = *fight.session;
+        cast_now(session, "Mage", 51,
+                 [&]
+                 {
+                     return aim_at_cell(session, {1, 3});
+                 });
+        return view_of(session.snapshot(), "Far").hit_points < 100;
+    };
+    for (const auto game :
+         {GoldBoxGame::curse_of_the_azure_bonds, GoldBoxGame::secret_of_the_silver_blades,
+          GoldBoxGame::gateway_to_the_savage_frontier, GoldBoxGame::champions_of_krynn})
+    {
+        check(far_hit(game), std::string(game_title(game)) +
+                                 "'s bolt runs on past four creatures to one 7 squares beyond "
+                                 "its aim");
+    }
     check(!far_hit(GoldBoxGame::pool_of_radiance),
           "Pool of Radiance's bolt, its length taken at each creature, ends before it");
 }
@@ -7271,7 +7343,7 @@ void native_save_bonuses_follow_their_trigger_group()
     check(near(native_foe_sickened(magic_stone), plain), "A magic stone does not help the save");
 }
 
-// A party member's outlook for its Fireball (docs/ORIGINAL-RULES.md, Party
+// A party member's outlook for its Fireball (docs/CAMPAIGN-GUIDE.md, Party
 // area spells): each creature's 5d6, rolled once for all, weighed with its
 // save, the whole on a failed one and half on a made one; a friend's Hit
 // Points as they are, a foe's estimated from its Hit Dice (4.5 a die).
@@ -7476,7 +7548,7 @@ void a_quick_mage_weighs_a_wand_at_the_wands_level()
 
 // Secret's Dispel Magic tries each creature in its area once, as the rules
 // play it (the original tried its first target again and again:
-// docs/ORIGINAL-RULES.md, Bugs), and the outlook weighs each so: a friend's
+// docs/CAMPAIGN-GUIDE.md, Bugs), and the outlook weighs each so: a friend's
 // Haste lost is a cost, a held friend freed and a foe's Haste lost gains.
 void secret_dispel_outlook_weighs_each_creature()
 {
@@ -7615,7 +7687,7 @@ void the_ai_never_shares_a_square()
 
 // A monster whose turn leaves it stuck with no way to fight takes the
 // shortest way round walls (a departure from the original,
-// docs/DEVIATIONS.md): a kobold in a cup that opens away from the fighter
+// docs/PROJECT-REFERENCE.md): a kobold in a cup that opens away from the fighter
 // walks out of it and reaches him.
 void the_ai_walks_around_walls()
 {
@@ -7924,7 +7996,7 @@ void animal_invisibility_observes_native_targeting()
             attacker.effects.push_back({24, 20, 1, false});
         auto record = kobold_record();
         record.game = game;
-        record.creature_type_flags = subject_flags;
+        record.creature_type_flags = static_cast<std::uint8_t>(subject_flags);
         auto defender = original::combatant_from_record(record);
         if (ward)
             defender.effects.push_back({269, 20, 1, false});
@@ -8534,7 +8606,7 @@ void secret_heal_and_harm()
 
 // Secret's Periapt of Health: readied, its effect (76) keeps disease off its
 // wearer, from Cause Disease and from Harm, though the original's handler for
-// it is empty (the user, 2026-12-01; docs/DEVIATIONS.md). Put away, it does
+// it is empty (the user, 2026-12-01; docs/PROJECT-REFERENCE.md). Put away, it does
 // nothing.
 void secret_periapt_of_health_keeps_disease_off()
 {
@@ -8643,7 +8715,8 @@ void disintegrate_destroys_equipment_in_the_later_games()
                             head.write_item_fields();
                             por::ItemRecord child;
                             child.type = 39;
-                            child.effect_codes[0] = original::native_spell(14, game);
+                            child.effect_codes[0] =
+                                static_cast<std::uint8_t>(original::native_spell(14, game));
                             child.write_item_fields();
                             rules::LinkedScroll scroll{por::original_item_key(child), "Scroll", 0,
                                                        0};
@@ -8657,7 +8730,7 @@ void disintegrate_destroys_equipment_in_the_later_games()
                         for (unsigned i : {0, 1})
                         {
                             por::ItemRecord item;
-                            item.type = 8 + i;
+                            item.type = static_cast<std::uint8_t>(8 + i);
                             item.write_item_fields();
                             unit.inventory.push_back({11 + i, por::original_item_key(item), 1,
                                                       i == 0 ? 0 : -1,
@@ -9246,7 +9319,7 @@ void native_summoning_reserves()
                     play(*replay);
                     check(session.save() == replay->save(),
                           "The saved reserve roster and eligible terrain replay identically");
-                    constexpr std::array<rules::Cell, 3> expected{{{1, 0}, {1, 1}, {0, 1}}};
+                    static constexpr std::array<rules::Cell, 3> expected{{{1, 0}, {1, 1}, {0, 1}}};
                     for (unsigned n = 0; n < count; ++n)
                     {
                         const auto current = session.snapshot();
@@ -10373,7 +10446,7 @@ void later_cloudkill_uses_each_occupant_once()
         {
             por::CharacterRecord record;
             record.game = game;
-            record.highest_level_raw = hd;
+            record.highest_level_raw = static_cast<std::uint8_t>(hd);
             record.target_flags = proof ? 0x10 : 0;
             auto creature = victim(100);
             const auto native = original::combatant_from_record(record);
@@ -11177,7 +11250,7 @@ void difficulty_changes_the_monsters()
 
 // Gateway's effects by the fight's numbers are Curse's, but for its own; Pools
 // of Darkness' and Treasures' are Secret's, but for those their engine moved
-// and its own (canonical_effect, docs/ORIGINAL-RULES.md).
+// and its own (canonical_effect, docs/CAMPAIGN-GUIDE.md).
 void later_games_effects_take_their_own_numbers()
 {
     constexpr auto gateway = GoldBoxGame::gateway_to_the_savage_frontier;
@@ -11384,7 +11457,7 @@ Fight gateway_fight(const original::Combatant &attacker, const original::Combata
     return fight;
 }
 
-// Gateway's two options (docs/CONFIGURATION.md), both off by default as its
+// Gateway's two options (docs/CAMPAIGN-GUIDE.md), both off by default as its
 // original plays: a ghoul's touch paralyzes an elf, and its stone golem
 // takes harm from any magic weapon. On, an elf is spared the ghoul, as the
 // AD&D 2nd edition rule has it, and only a weapon of +2 or better harms the
@@ -11855,7 +11928,7 @@ void write_view_fixture()
     check(bool(move_fixture), "The view's mid-move fixture is written");
 }
 
-// One of the kit's own effects (docs/games/ua.md, Monsters' effects), at its
+// One of the kit's own effects (docs/PROJECT-REFERENCE.md, Monsters' effects), at its
 // code past the kit's (kit_effect_offset).
 original::Effect kit_effect(int code, int strength = 0)
 {
@@ -12186,7 +12259,7 @@ void the_kits_mummy_rots()
 
 // The kit's monster types (+BFh): a ranger beside a ranger's foe adds its
 // level to the blow (105); a giant the kit does not call one takes it as it is.
-// The kit's items' effects while readied (docs/games/ua.md, Items' special
+// The kit's items' effects while readied (docs/PROJECT-REFERENCE.md, Items' special
 // effects): a vorpal blade beheads with a blow of a natural 17 or more but a
 // creature proof against it (115); a giant-slaying sword strikes its quarry
 // 1 better for 6d6 (75); a ring of fire resistance takes 2 a die off magical
@@ -12375,7 +12448,7 @@ void secret_boots_of_speed_guard_their_wearer()
 }
 
 // The kit's monsters where its effects differ from every game's
-// (docs/games/ua.md, Monsters' effects): the need of a +1 or +3 weapon, as
+// (docs/PROJECT-REFERENCE.md, Monsters' effects): the need of a +1 or +3 weapon, as
 // its +2 (103, 60); a ghoul's paralysing blow, never on an elf (224), and a
 // second blow's beside it (88); 2d6 of fire with a second blow (108); and
 // its terror, for those below 6 Hit Dice that fail a
@@ -13187,6 +13260,7 @@ int main()
         a_drained_ranger_loses_the_arcane_scroll_menu();
         the_party_may_continue_the_battle();
         a_member_may_attack_an_ally();
+        sting_wins_the_fight();
         a_fighter_sweeps_level_0_enemies();
         pools_and_treasures_keep_ordinary_melee_targets();
         champions_sweeps_use_native_warrior_levels();
@@ -13294,6 +13368,7 @@ int main()
         missiles_turned_away();
         lightning_runs_on();
         treasures_bolt_counts_each_step_once();
+        later_bolts_count_each_leg_apart();
         treasures_bolt_turns_only_indoors();
         a_lovers_kills_move_the_others_love();
         treasures_dispel_keeps_its_own();

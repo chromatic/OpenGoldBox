@@ -1783,6 +1783,7 @@
   "Train",
   "Choose a spell for {name} to learn.",
   "Congratulations... {name} has trained.",
+  "I Understand, master...",
   "Cleric",
   "Druid",
   "Fighter",
@@ -2149,5 +2150,6 @@
   "Item 39",
   "Inventory is full",
   "Too many bundles",
-  "Cannot trade that item."
+  "Cannot trade that item.",
+  "Knight"
 ]

@@ -56,6 +56,31 @@ bool postcombat_pays_experience(const TourHost &tour)
     }
 }
 
+// Treasures fights out of doors while its overland is shown (cell 40h, its
+// gameState overMap), as its LoadCombatTileSet decides. It also does so
+// outside any location (cell 22h), but GameInit sets that cell and no script
+// of the game changes it.
+bool treasures_outdoors(const TourHost &tour)
+{
+    constexpr EclAddress overland_shown{0x40};
+    return tour.game() == GoldBoxGame::treasures_of_the_savage_frontier &&
+           tour.town_resources().treasures_wilderness &&
+           tour.script_machine().variable(overland_shown) != 0;
+}
+
+// Treasures' field out of doors: its BuildWildernessArena always takes the
+// class of terrain 15, and lays a river only when cell 33h (arenaRiver) is set.
+DungeonBattlefield treasures_battlefield(const TourHost &tour,
+                                         const std::function<int(int, int)> &roll)
+{
+    constexpr EclAddress arena_river{0x33};
+    constexpr std::size_t arena_terrain = 15;
+    const auto &wilderness = *tour.town_resources().treasures_wilderness;
+    return wide_river_wilderness_battlefield(
+        wilderness.combat_tiles, wilderness.terrain_classes.at(arena_terrain),
+        tour.script_machine().variable(arena_river) != 0, roll);
+}
+
 using Coins = std::array<unsigned, 7>;
 
 // The NPCs' part of a won fight's coins, and the NPCs who take it.
@@ -482,6 +507,33 @@ unsigned escaped_hostiles(const rules::Snapshot &result)
             const bool ran = unit.fled && unit.status != "waiting" && !left_behind;
             return unit.side == rules::Side::opposition && (ran || unit.surrendered);
         }));
+}
+
+// The rough floor of a dungeon fight in the running script, Gateway's not
+// underwater (cell 4CF7h, as its BuildDungeonArena reads it).
+RoughFloor dungeon_rough_floor(TourHost &tour, std::function<int(int, int)> roll)
+{
+    constexpr EclAddress gateway_underwater{0x4CF7};
+    const bool underwater = tour.game() == GoldBoxGame::gateway_to_the_savage_frontier &&
+                            tour.script_machine().variable(gateway_underwater) != 0;
+    return rough_floor(tour.game(), tour.current_script(), underwater, std::move(roll));
+}
+
+// The tiles of an indoor fight: the area's, save in Treasures, whose scripts
+// name their DUNGCOM record in cell 52h (game state 51h, its combatWallSet)
+// and change it as they run; 0 there leaves the area's first wall set. The
+// shipped scripts name only records DUNGCOM holds.
+const std::vector<Image> &indoor_terrain_art(TourHost &tour)
+{
+    constexpr EclAddress treasures_combat_tile_set{0x52};
+    if (tour.game() != GoldBoxGame::treasures_of_the_savage_frontier)
+    {
+        return tour.area_resources().terrain_art;
+    }
+
+    const auto &tile_sets = tour.town_resources().dungeon_tile_sets;
+    const auto named = tile_sets.find(tour.script_machine().variable(treasures_combat_tile_set));
+    return named == tile_sets.end() ? tour.area_resources().terrain_art : named->second;
 }
 } // namespace
 
@@ -1439,6 +1491,33 @@ void EncounterHost::open_menu(TourHost &tour, const EclRequest &request)
     show_encounter_menu(tour);
 }
 
+namespace
+{
+// Death Knights' script byte that lays a river across its wilderness fields
+// (zone0's combat decoration): its wilderness controller clears it, and sets
+// it on the coast, before each random encounter.
+constexpr EclAddress death_knights_combat_decoration{0x4BF3};
+
+// The field out of doors of Gateway and the two Krynn games that share its
+// terrain tables, each grown by its own BuildWildernessArena.
+DungeonBattlefield gateway_kin_wilderness(const TourHost &tour, unsigned ground_class,
+                                          const std::function<int(int, int)> &roll)
+{
+    const auto &tiles = tour.town_resources().gateway_wilderness->combat_tiles;
+    switch (tour.game())
+    {
+    case GoldBoxGame::champions_of_krynn:
+        return champions_wilderness_battlefield(tiles, ground_class, roll);
+    case GoldBoxGame::death_knights_of_krynn:
+        return wide_river_wilderness_battlefield(
+            tiles, ground_class,
+            tour.script_machine().variable(death_knights_combat_decoration) != 0, roll);
+    default:
+        return gateway_wilderness_battlefield(tiles, ground_class, roll);
+    }
+}
+} // namespace
+
 bool EncounterHost::fight(TourHost &tour, const EclRequest &request)
 {
     if (mirror_duel_ && tour.campaign())
@@ -1505,6 +1584,7 @@ bool EncounterHost::fight(TourHost &tour, const EclRequest &request)
             const std::size_t ground = tour.script_machine().variable(gateway_ground) & 0xFFu;
             return ground < classes.size() ? classes[ground] : 0U;
         };
+        const bool treasures_wild = treasures_outdoors(tour);
         std::vector<Image> native_terrain;
         auto field = [&]
         {
@@ -1540,21 +1620,21 @@ bool EncounterHost::fight(TourHost &tour, const EclRequest &request)
                    : curse_outdoors   ? wilderness_battlefield(
                                             tour.town_resources().curse_wilderness->combat_tiles,
                                             curse_place_flags(), roll)
-                   : gateway_outdoors ? gateway_wilderness_battlefield(
-                                            tour.town_resources().gateway_wilderness->combat_tiles,
-                                            gateway_ground_class(), roll)
-                                      : dungeon_battlefield(tour.loaded_map(), p.x, p.y);
+                   : gateway_outdoors ? gateway_kin_wilderness(tour, gateway_ground_class(), roll)
+                   : treasures_wild   ? treasures_battlefield(tour, roll)
+                                      : dungeon_battlefield(tour.loaded_map(), p.x, p.y,
+                                                            dungeon_rough_floor(tour, roll));
         }();
-        encounter_ =
-            opengold::CampaignEncounter{std::move(field),
-                                        std::move(staged_enemies_),
-                                        std::move(staged_art_),
-                                        tour.overland() || curse_outdoors || gateway_outdoors
-                                            ? tour.town_resources().wilderness_art
-                                            : tour.area_resources().terrain_art,
-                                        tour.overland() ? wilderness_facing : p.facing,
-                                        script_surprise(tour.script_machine().variable(
-                                            tour.game_cell(ecl_encounter_surprise)))};
+        encounter_ = opengold::CampaignEncounter{
+            std::move(field),
+            std::move(staged_enemies_),
+            std::move(staged_art_),
+            tour.overland() || curse_outdoors || gateway_outdoors || treasures_wild
+                ? tour.town_resources().wilderness_art
+                : indoor_terrain_art(tour),
+            tour.overland() ? wilderness_facing : p.facing,
+            script_surprise(
+                tour.script_machine().variable(tour.game_cell(ecl_encounter_surprise)))};
         if (tour.town_resources().dark_queen)
         {
             encounter_->terrain_art = std::move(native_terrain);
@@ -1571,7 +1651,8 @@ bool EncounterHost::fight(TourHost &tour, const EclRequest &request)
         encounter_->party_resting = tour.party_resting();
         const auto hour = clock_minute_of_day(tour.campaign()->state().time_minutes) / 60;
         encounter_->daylight = hour >= 6 && hour < 18;
-        encounter_->outdoors = tour.overland() || curse_outdoors || gateway_outdoors;
+        encounter_->outdoors =
+            tour.overland() || curse_outdoors || gateway_outdoors || treasures_wild;
         if (tour.town_resources().dark_queen)
         {
             encounter_->outdoors = tour.script_machine().variable(EclAddress{0x22}) == 0;
@@ -1582,8 +1663,8 @@ bool EncounterHost::fight(TourHost &tour, const EclRequest &request)
         const bool queen = tour.game() == GoldBoxGame::dark_queen_of_krynn;
         if (tour.plays_original_records() && (pools || queen))
         {
-            constexpr std::array<unsigned, 5> pools_ids{59, 6, 2, 8, 59};
-            constexpr std::array<unsigned, 7> queen_ids{20, 20, 42, 17, 61, 21, 7};
+            static constexpr std::array<unsigned, 5> pools_ids{59, 6, 2, 8, 59};
+            static constexpr std::array<unsigned, 7> queen_ids{20, 20, 42, 17, 61, 21, 7};
             const auto ids =
                 pools ? std::span<const unsigned>(pools_ids) : std::span<const unsigned>(queen_ids);
             const unsigned realm =

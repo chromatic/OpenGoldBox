@@ -151,8 +151,8 @@ void GameMenuView::open_options_alone()
 {
     options_alone_ = true;
     may_change_art_folder_ = true;
-    // Before a game, the settings are there for the SRD games to come.
-    srd_rules_ = true;
+    // Until a campaign is active, show the options for the new-game default.
+    srd_rules_ = new_game_rules.set == GameRules::Set::srd;
     required_node<Control>(*this, "Menu").hide();
     show();
     open_options();
@@ -517,7 +517,7 @@ void GameMenuView::ability_selected(std::int64_t index, std::int64_t row)
 
 // The encounter challenge and the monster abilities balance the SRD rules
 // only: under the original rules every difficulty plays the original's fights
-// as they were (docs/ORIGINAL-RULES.md), but in an Unlimited Adventures
+// as they were (docs/CAMPAIGN-GUIDE.md), but in an Unlimited Adventures
 // design, where Design difficulty says how it plays.
 void GameMenuView::show_srd_balance()
 {

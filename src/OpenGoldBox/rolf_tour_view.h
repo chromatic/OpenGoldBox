@@ -60,7 +60,7 @@ class RolfTourView : public godot::Control
         return dax();
     }
 
-    // A design's play as a save keeps it (docs/games/ua.md, Saving and loading
+    // A design's play as a save keeps it (docs/PROJECT-REFERENCE.md, Saving and loading
     // a game); nullopt for a DAX campaign.
     [[nodiscard]] std::optional<opengold::DesignSave> saved_design() const;
 
@@ -170,7 +170,7 @@ class RolfTourView : public godot::Control
     void advance_frame(double delta);
     void respond_to_input(const godot::Ref<godot::InputEvent> &event);
     // The adventure played: a DAX game's campaign or an Unlimited Adventures
-    // design (docs/games/ua.md, The seam).
+    // design (docs/PROJECT-REFERENCE.md, The seam).
     std::unique_ptr<opengold::ExplorationSession> session_;
     opengold::MemberId return_to_crew_sheet_{};
 
@@ -324,6 +324,7 @@ class RolfTourView : public godot::Control
     void left();
     void right();
     void forward();
+    void turn_around();
     [[nodiscard]] bool on_overland() const;
     // The Buck Rogers games' solar map (rolf_tour_solar_map.cpp): the map in
     // the 3D view's place; the body's picture, the rocket, the fuel and the
@@ -335,7 +336,7 @@ class RolfTourView : public godot::Control
     [[nodiscard]] bool flies_at_once() const;
     void fly_rocket(opengold::por::ExplorationCommand command);
     // A pad button's step, its ExplorationCommand as a number.
-    void fly_pad(std::int64_t command);
+    void step_pad(std::int64_t command);
     void toggle_rocket_move();
     void view_rocket();
     void change_settings();
@@ -348,7 +349,7 @@ class RolfTourView : public godot::Control
     solar_cell_at(godot::Vector2 point) const;
     // The side column, labels and buttons while the solar map shows, and
     // the normal screen's back once it does not.
-    void show_solar_map(const opengold::por::TourSnapshot &s);
+    void show_solar_map(const opengold::por::TourSnapshot &s, bool reading);
     // What TourVisuals draws for the solar map, added to `data`.
     void solar_visuals(godot::Dictionary &data);
     // Move mode is on (the original's, while Fly at once is off); the ship's
@@ -453,6 +454,8 @@ class RolfTourView : public godot::Control
     void party_selected(std::int64_t index);
     // A double click also opens the member's sheet.
     void open_member_sheet(std::int64_t index);
+    // The party list's Make leader: the selected member leads the party.
+    void make_selected_leader();
     // A shop or a treasure is showing, which lays the screen out for its list.
     [[nodiscard]] bool shop_layout() const;
     void show_party_rows();

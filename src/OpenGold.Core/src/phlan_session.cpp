@@ -29,10 +29,10 @@ using namespace host_services;
 // an attack roll with the SRD 5.2.1 Kobold Warrior's +4 ranged bonus.
 constexpr int hidden_archer_attack_bonus = 4;
 // The 256-color engine's PLAY SOUND, a host command only there
-// (docs/games/darkness.md, Scripts).
+// (docs/PROJECT-REFERENCE.md, Scripts).
 constexpr std::uint8_t vga_play_sound_command = 0x2C;
 // The three commands Treasures of the Savage Frontier adds
-// (docs/games/treasure.md, Scripts).
+// (docs/PROJECT-REFERENCE.md, Scripts).
 constexpr std::uint8_t treasures_load_wall_sets_command = 0x42,
                        treasures_find_named_item_command = 0x43,
                        treasures_take_named_item_command = 0x44;
@@ -183,6 +183,9 @@ constexpr int locked_door_difficulty = 15, wizard_locked_difficulty = 35;
 // original rules play (ORIGINAL-RULES.md, Decisions).
 constexpr EclAddress secret_play_level{0x4CF4};
 constexpr std::uint16_t secret_veteran_level = 2;
+// Pools of Darkness's Limbo, whose REST (PROGRAM 9) rests a night without the
+// camp the original opens (handle_town_host).
+constexpr unsigned darkness_limbo_script = 18;
 // The price level a Secret or Curse shop's script sets (zone 1's price mode,
 // types.pas).
 constexpr EclAddress shop_price_level{0x7F6D};
@@ -464,7 +467,7 @@ void RolfTourSession::configure_town()
     bind_range(0x6DA8, 0x6EFF);
     bind_range(0x9800, 0x98FF);
     // The 256-color engine's own memory: its game cells and the current
-    // character's record (docs/games/darkness.md, Script memory).
+    // character's record (docs/PROJECT-REFERENCE.md, Script memory).
     if (vga_engine(game()))
     {
         constexpr std::uint16_t first_cell = 0x0001, last_cell = 0x0800;
@@ -780,10 +783,12 @@ void RolfTourSession::add_secret_record(PartySlot slot, EclHostReply &reply) con
                                          : okay;
 }
 
+// Every game's LOAD CHARACTER walks its party list that many links from the
+// head (eclvm.pas EclLoadCharacter, Dark Queen's cmd_load_char), so a
+// script's number counts the members in order, whatever positions are free.
 PartySlot RolfTourSession::script_member_slot(unsigned index) const
 {
-    if (!campaign_ || (game() != GoldBoxGame::gateway_to_the_savage_frontier &&
-                       !is_buck_rogers(game())))
+    if (!campaign_)
     {
         return PartySlot{index};
     }
@@ -806,8 +811,7 @@ PartySlot RolfTourSession::script_member_slot(unsigned index) const
 
 unsigned RolfTourSession::script_member_index(PartySlot slot) const
 {
-    if (!campaign_ || (game() != GoldBoxGame::gateway_to_the_savage_frontier &&
-                       !is_buck_rogers(game())))
+    if (!campaign_)
     {
         return slot.index;
     }
@@ -905,7 +909,8 @@ EclHostReply RolfTourSession::character_reply(PartySlot slot) const
                 };
                 at(0x15) = static_cast<std::uint16_t>(
                     member.character.sheet().scores[rules::Ability::intelligence]);
-                at(0xD6) = member.character.creation_data().gender == "female" ? 1 : 0;
+                at(0xD6) = static_cast<std::uint16_t>(
+                    original::gender_from_id(member.character.creation_data().gender));
                 if (game() == GoldBoxGame::curse_of_the_azure_bonds &&
                     member.character.sheet().original)
                 {
@@ -1048,6 +1053,7 @@ EclHostReply RolfTourSession::character_reply(PartySlot slot) const
         {
             vga_.add_vga_record(*this, slot, reply);
         }
+        hide_status_after_failed_search(reply);
         return reply;
     }
     EclHostReply reply;
@@ -1078,6 +1084,76 @@ EclHostReply RolfTourSession::character_reply(PartySlot slot) const
     return reply;
 }
 
+// Curse and Gateway read a failed search's status as 0 once: that read
+// clears it (SpecialReadZ1 100h). Secret and Champions read 0 until a member
+// is loaded or WHO is asked. The other games' flag is never read.
+namespace
+{
+bool status_read_clears_failed_search(GoldBoxGame game)
+{
+    return game == GoldBoxGame::curse_of_the_azure_bonds ||
+           game == GoldBoxGame::gateway_to_the_savage_frontier;
+}
+
+bool status_shows_failed_search(GoldBoxGame game)
+{
+    return game == GoldBoxGame::secret_of_the_silver_blades ||
+           game == GoldBoxGame::champions_of_krynn;
+}
+} // namespace
+
+bool RolfTourSession::failed_member_search() const
+{
+    return status_read_clears_failed_search(game())
+               ? machine_.read_replacement_pending(game_cell(ecl_character_status))
+               : member_search_failed_;
+}
+
+void RolfTourSession::note_failed_member_search()
+{
+    if (status_shows_failed_search(game()))
+    {
+        member_search_failed_ = true;
+    }
+    else if (status_read_clears_failed_search(game()))
+    {
+        // The flag is the pending read: the first read gives 0, and then the
+        // cell holds the current character's own status.
+        arm_failed_search_read();
+    }
+}
+
+void RolfTourSession::arm_failed_search_read()
+{
+    const auto cell = game_cell(ecl_character_status);
+    machine_.cancel_read_replacement(cell);
+    const auto record = character_reply(selected_character_);
+    const auto status = std::ranges::find(record.writes, cell, &EclMemoryWrite::address);
+    machine_.replace_after_read(cell, status == record.writes.end() ? 0 : status->value);
+}
+
+void RolfTourSession::clear_failed_member_search()
+{
+    member_search_failed_ = false;
+    machine_.cancel_read_replacement(game_cell(ecl_character_status));
+}
+
+void RolfTourSession::hide_status_after_failed_search(EclHostReply &reply) const
+{
+    if (!failed_member_search())
+    {
+        return;
+    }
+    const auto status = game_cell(ecl_character_status);
+    for (auto &write : reply.writes)
+    {
+        if (write.address == status)
+        {
+            write.value = 0;
+        }
+    }
+}
+
 bool RolfTourSession::dismissed_companion() const
 {
     if (!campaign_ || selected_character_.index >= 8)
@@ -1102,9 +1178,7 @@ std::optional<std::size_t> RolfTourSession::staged_monster_index(unsigned index)
                                                                         {
                                                                             return id != MemberId{};
                                                                         }));
-    const bool members_place = index < slots.size() && slots[index];
-    if (index < party_size || members_place ||
-        index - party_size >= encounters_.staged_enemies().size())
+    if (index < party_size || index - party_size >= encounters_.staged_enemies().size())
     {
         return std::nullopt;
     }
@@ -1271,7 +1345,7 @@ void RolfTourSession::read_character()
 // 7C00h plus the spell's place (ECL4:34 0x87EF), in the record's name rather
 // than its spells at 7C20h as the Shrine of Bane does (ECL4:33 0x8E60): a
 // slip in the original, which left the spell memorized. The clearing spends
-// it here (docs/ORIGINAL-RULES.md, Bugs).
+// it here (docs/CAMPAIGN-GUIDE.md, Bugs).
 void RolfTourSession::spend_misplaced_spell(std::span<const std::string> spells)
 {
     if (!found_spell_ || found_spell_->caster != selected_character_)
@@ -1471,7 +1545,8 @@ bool RolfTourSession::move_party(ExplorationCommand command, bool pass_lock)
 }
 
 void RolfTourSession::begin_event(EventTrigger trigger, std::optional<std::size_t> entry,
-                                  std::chrono::minutes takes)
+                                  std::chrono::minutes takes,
+                                  std::optional<std::uint32_t> from_address)
 {
     // The original refreshes the current square before accepting the next
     // command. A Treasure script may have moved the party within the map
@@ -1541,6 +1616,11 @@ void RolfTourSession::begin_event(EventTrigger trigger, std::optional<std::size_
     snapshot_.secret_door_searches.clear();
     snapshot_.secret_door_found = false;
     snapshot_.camp_offered = false;
+    // Only a rest in the camp keeps the script waiting for the party to leave it.
+    if (trigger != EventTrigger::camp)
+    {
+        script_after_camp_.reset();
+    }
     snapshot_.host_dialogue.clear();
     if (diagnostic_log_enabled())
     {
@@ -1555,6 +1635,12 @@ void RolfTourSession::begin_event(EventTrigger trigger, std::optional<std::size_
     if (campaign_)
     {
         selected_character_ = campaign_->state().selected_slot;
+        // A search that failed in an earlier event still reads as failed,
+        // now for the member who is current (characterNotFound outlives EXIT).
+        if (status_read_clears_failed_search(game()) && failed_member_search())
+        {
+            arm_failed_search_read();
+        }
         for (const auto &w : character_reply(selected_character_).writes)
         {
             machine_.bind_variable(w.address, w.value);
@@ -1577,7 +1663,8 @@ void RolfTourSession::begin_event(EventTrigger trigger, std::optional<std::size_
                                         .map = map_,
                                         .pending_loot = treasure_service_.pending_loot(),
                                         .snapshot = snapshot_,
-                                        .selected_character = selected_character_};
+                                        .selected_character = selected_character_,
+                                        .member_search_failed = member_search_failed_};
     if (campaign_ && takes.count() > 0)
     {
         pass_time(takes);
@@ -1629,7 +1716,8 @@ void RolfTourSession::begin_event(EventTrigger trigger, std::optional<std::size_
     {
         camp_resumes_ = true;
     }
-    else if (!machine_.start(entry.value_or(static_cast<std::size_t>(trigger))))
+    else if (!(from_address ? machine_.start_at_for_inspection(*from_address)
+                            : machine_.start(entry.value_or(static_cast<std::size_t>(trigger)))))
     {
         fail("Unable to start town script");
         return;
@@ -2243,7 +2331,7 @@ void RolfTourSession::finish_event()
     }
     // These offered safe camps wait for the player to leave; that decision,
     // rather than the first night's rest, resumes the native story.
-    if (in_champions_story_rest() &&
+    if ((in_champions_story_rest() || script_after_camp_) &&
         (event_stage_ == EventStage::pre_camp || event_stage_ == EventStage::camp_interrupted))
     {
         snapshot_.camp_offered = true;
@@ -2266,7 +2354,7 @@ void RolfTourSession::finish_event()
     }
     // Secret and Treasures have no ending of their own: the scripts tell of
     // the soul's freeing or of Freezefire's fall and the game goes on. The
-    // event that does it wins the game as it ends (docs/DEVIATIONS.md), and the
+    // event that does it wins the game as it ends (docs/PROJECT-REFERENCE.md), and the
     // win is shown until the player goes on.
     if (const auto won = traits(game()).won_cell;
         won && won_cell_at_event_start_ == 0 && machine_.variable(*won) == 1)
@@ -2526,6 +2614,17 @@ void RolfTourSession::await_continue(std::uint64_t request)
     ++snapshot_.revision;
 }
 
+bool RolfTourSession::use_sting(std::uint64_t ticket)
+{
+    if (snapshot_.phase != TourPhase::awaiting_continue || !ticket ||
+        ticket != snapshot_.continue_ticket || !hall_service_.use_sting(*this))
+    {
+        return false;
+    }
+    log_player("presses J under STING");
+    return true;
+}
+
 bool RolfTourSession::choose(std::uint64_t ticket, std::size_t choice)
 {
     if (snapshot_.phase != TourPhase::awaiting_continue || !ticket ||
@@ -2616,6 +2715,16 @@ bool RolfTourSession::choose(std::uint64_t ticket, std::size_t choice)
     {
         const auto slot = who_slots_.at(choice);
         const auto previous = std::exchange(selected_character_, slot);
+        // Secret's and Champions' WHO ends a failed search (EclWho); Curse's
+        // and Gateway's leaves it for the new member's first status read.
+        if (status_shows_failed_search(game()))
+        {
+            member_search_failed_ = false;
+        }
+        else if (failed_member_search())
+        {
+            arm_failed_search_read();
+        }
         auto reply = character_reply(slot);
         if (!machine_.resume_host(who_request_, reply))
         {
@@ -2853,14 +2962,25 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
             (void)machine_.consume_script_write(game_cell(ecl_character_allegiance));
             break;
         }
-        // An index past the last staged monster, as the free-for-all's
-        // picks (8 to 52) are for a small party, names no creature: the
-        // current one stays current (EclLoadCharacter).
-        if ((arg(0) & 127) >= 8 && (arg(0) & 127) < 8 + encounters_.staged_enemies().size())
+        // A number past the party, and in Pool of Radiance past its staged
+        // monsters too (the free-for-all's picks, 8 to 52, for a small
+        // party), names no one: the current character or creature stays
+        // current (EclLoadCharacter).
+        if (campaign_ &&
+            script_member_slot(static_cast<unsigned>(arg(0) & 127)).index >= ecl_scanned_slots)
         {
+            if (current_staged_monster_)
+            {
+                break;
+            }
+            read_character();
+            note_failed_member_search();
+            reply = character_reply(selected_character_);
             break;
         }
         current_staged_monster_.reset();
+        // Every path on names a member, which ends a failed search.
+        clear_failed_member_search();
         // Gateway's LOAD CHARACTER with bit 7 makes the member at its position
         // current and, when the script has cleared the name and status,
         // removes that member (its EclLoadCharacter): Erek leaves with
@@ -2901,12 +3021,12 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         if (arg(0) >= 128 && vga_engine(game()))
         {
             read_character();
-            selected_character_ = PartySlot{static_cast<unsigned>(arg(0) & 127)};
+            selected_character_ = script_member_slot(static_cast<unsigned>(arg(0) & 127));
             reply = character_reply(selected_character_);
         }
         else if (arg(0) >= 128)
         {
-            if (static_cast<unsigned>(arg(0) & 127) != selected_character_.index)
+            if (script_member_slot(static_cast<unsigned>(arg(0) & 127)) != selected_character_)
             {
                 throw EclError("Selected character store mismatch");
             }
@@ -3119,7 +3239,7 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
     case 52:
         // ECL CLOCK: time passes while a script holds the party. Pool's
         // original read its amount from an unset value (eclvm.pas, EclClock);
-        // here it passes the time of arg(0) steps (docs/audits/nomad-camp.md:
+        // here it passes the time of arg(0) steps (docs/PROJECT-REFERENCE.md:
         // the nomad camp's escort, ECL7:17 0x9D37). The later games' pass
         // arg(0) of the clock unit arg(1) names: rounds, minutes, tens of
         // minutes, hours, days, months or years (eclvm.pas EclClock,
@@ -3191,7 +3311,9 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
                 }
             }
             reply.writes.push_back({address_arg(1), place});
-            reply.writes.push_back({address_arg(2), slot});
+            // The caster as LOAD CHARACTER would name it (EclSpell).
+            reply.writes.push_back(
+                {address_arg(2), static_cast<std::uint16_t>(script_member_index(PartySlot{slot}))});
             break;
         }
         // Curse's asks for Find Traps (22): at the Shrine of Bane's altar
@@ -3224,7 +3346,9 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
                 }
             }
             reply.writes.push_back({address_arg(1), place});
-            reply.writes.push_back({address_arg(2), slot});
+            // The caster as LOAD CHARACTER would name it (EclSpell).
+            reply.writes.push_back(
+                {address_arg(2), static_cast<std::uint16_t>(script_member_index(PartySlot{slot}))});
             break;
         }
         // The 256-color engine asks for any spell: whoever has it memorized casts it.
@@ -3261,6 +3385,13 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         // MON3CHA, whose record 24 has no conversion. Secret keeps one
         // creature file for every disk.
         read_character();
+        // The original adds no one to a party of eight before it loads the
+        // creature, and the script goes on (AddCreatureToParty, mon_add).
+        if (!campaign_->has_room_for_npc())
+        {
+            reply = character_reply(selected_character_);
+            break;
+        }
         const unsigned bank = [&]
         {
             if (game() == GoldBoxGame::dark_queen_of_krynn)
@@ -3313,13 +3444,6 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         {
             throw EclError("NPC needs an explicit supported conversion/allegiance profile");
         }
-        // The later games' original adds no one to a full party
-        // (AddCreatureToParty: eight members at most).
-        const auto &slots = campaign_->state().slots;
-        if (game() != GoldBoxGame::pool_of_radiance && slots[6] && slots[7])
-        {
-            break;
-        }
         // Secret's and Gateway's NPC joins as its record stands, with its
         // experience and its Hit Points (AddCreatureToParty): Vala with hers,
         // Sir Deric hurt, Krevish with 3,005 experience.
@@ -3333,9 +3457,14 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
                                                                       original->stored.current
                                                                           .hit_points_raw}}
                 : std::nullopt;
+        const auto roster_before = campaign_->state().roster.size();
         const auto joined =
             campaign_->recruit("por:MON" + std::to_string(bank) + "CHA:" + std::to_string(arg(0)),
                                std::move(*companion), arg(1), standing);
+        // An NPC who has been with the party before rejoins with what he
+        // carries. The original builds him afresh from his record each time
+        // (mon_add), so he never holds his record's gear twice.
+        const bool first_join = campaign_->state().roster.size() > roster_before;
         // Under the original rules it brings its record's own gear, with what
         // the record has readied in use.
         std::vector<std::uint64_t> readied;
@@ -3348,7 +3477,7 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
             }
             return ids;
         };
-        if (original)
+        if (original && first_join)
         {
             for (const auto &item : original->equipment)
             {
@@ -3387,9 +3516,14 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
             {
             }
         }
-        // The script may be looking at the slot the companion just took. The
-        // record it holds must show the new member, or reading it back would
-        // find a member with no money and charge the party for the difference.
+        // The newcomer is the current character (AddCharToParty), whose
+        // record the script holds: reading it back must find the new member,
+        // or it would find one with no money and charge the party the
+        // difference.
+        const auto &slots = campaign_->state().slots;
+        selected_character_ =
+            PartySlot{static_cast<unsigned>(std::ranges::find(slots, joined) - slots.begin())};
+        campaign_->select(selected_character_);
         reply = character_reply(selected_character_);
         break;
     }
@@ -4243,13 +4377,28 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         }
         // The original inn invokes its pre-camp subroutine before PROGRAM 9.
         read_character();
-        // Pools of Darkness's PROGRAM 9 camps and then goes on with the
-        // script, ending it only on the area map (eclvm.pas, EclProgram):
-        // Elminster's rest in Limbo. Native PROGRAM 9 likewise resumes
-        // unless its separate wilderness-view flag (24h) is exactly one.
-        // Here the party rests a night, as at
-        // Pool of Radiance's inn, and chooses its spells after it.
-        if ((game() == GoldBoxGame::pools_of_darkness && !vga_area_map()) ||
+        // Pools of Darkness's PROGRAM 9 opens the camp, and ends the script
+        // after it only while the map pane is on (cell 24h); elsewhere the
+        // script goes on once the party leaves the camp (eclvm.pas,
+        // EclProgram and EnterCamp; decline_camp): the Challenge Ship's
+        // captain asks his question (ECL1:24 0x869E), the inn's free room
+        // returns to the town's menu (ECL1:27 0x80D4).
+        if (game() == GoldBoxGame::pools_of_darkness && current_script_ != darkness_limbo_script &&
+            machine_.variable(EclAddress{0x24}) != 1)
+        {
+            script_after_camp_ = machine_.address();
+            snapshot_.camp_offered = true;
+            reply = character_reply(selected_character_);
+            reply.exit = true;
+            break;
+        }
+        // Elminster's REST in Limbo (ECL1:18 0x8565) camps in the original
+        // too; here the party rests a night, as at Pool of Radiance's inn,
+        // chooses its spells after it, and the script goes on. Native
+        // PROGRAM 9 likewise resumes unless its separate wilderness-view flag
+        // (24h) is exactly one.
+        if ((game() == GoldBoxGame::pools_of_darkness &&
+             current_script_ == darkness_limbo_script) ||
             (game() == GoldBoxGame::dark_queen_of_krynn &&
              machine_.variable(EclAddress{0x24}) != 1) ||
             (game() == GoldBoxGame::death_knights_of_krynn &&

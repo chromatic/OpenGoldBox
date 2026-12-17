@@ -915,6 +915,14 @@ bool secret_backstab_weapon(const CarriedItem *weapon, GoldBoxGame game)
 
 } // namespace
 
+int fight_race_code(Race race, GoldBoxGame game)
+{
+    por::CharacterRecord record;
+    record.game = game;
+    record.race = static_cast<std::uint8_t>(record_race(race, game));
+    return combat_race(record);
+}
+
 // The items a creature can use: a scroll (an item whose type sits in slots
 // 11 to 13) with a spell, or another item with a spell or power. In Pool of
 // Radiance numbers above 56 are item powers 23 down (viewchar.pas, UseItem;
@@ -1025,7 +1033,7 @@ int darkness_canonical_effect(int code) noexcept
 }
 
 // Unlimited Adventures' monsters' effects by the fight's numbers (the
-// kit's effects.c and fxcombat.c, judged by what each does; docs/games/ua.md,
+// kit's effects.c and fxcombat.c, judged by what each does; docs/PROJECT-REFERENCE.md,
 // Monsters' effects). The kit numbers its effects as the Krynn games do, so
 // none keeps its number by chance; those no game's effect plays are
 // kit_effect_offset higher.
@@ -1084,7 +1092,7 @@ int kit_canonical_effect(int code) noexcept
         {217, 101},
         {220, 296},
         {223, 480},
-        // Its items' (docs/games/ua.md, Items' special effects): resisting
+        // Its items' (docs/PROJECT-REFERENCE.md, Items' special effects): resisting
         // cold, a curse, a ring of invisibility and a luckstone.
         {10, 10},
         {36, 36},
@@ -1342,9 +1350,14 @@ int canonical_effect(int code, GoldBoxGame game) noexcept
 
 Combatant combatant_from_record(const por::CharacterRecord &record,
                                 std::span<const CarriedItem> carried,
-                                std::span<const por::EffectRecord> effects)
+                                std::span<const por::EffectRecord> effects,
+                                CombatantBreakdown *breakdown)
 {
     Combatant c;
+    // The parts a sheet explains, noted as each is taken; unread otherwise.
+    CombatantBreakdown unread;
+    auto &parts = breakdown ? *breakdown : unread;
+    parts = {};
     const bool kit = record.game == GoldBoxGame::unlimited_adventures;
     c.kit_spell_table = kit;
     const auto scores = abilities_with_items(record, carried);
@@ -1360,12 +1373,13 @@ Combatant combatant_from_record(const por::CharacterRecord &record,
         c.attacks[form] = {attack.attacks_per_two_rounds, attack.damage.count, attack.damage.sides,
                            attack.damage.modifier};
     }
-    c.thac0 = record.base_thac0;
-    const auto *weapon = readied_in(carried, weapon_slot);
+    c.thac0 = parts.base_thac0 = record.base_thac0;
+    const auto *weapon = parts.weapon = readied_in(carried, weapon_slot);
     if (!weapon && uses_strength)
     {
-        c.thac0 -= strength_to_hit_bonus(strength, exceptional);
-        c.attacks[0].modifier += strength_damage_bonus(strength, exceptional);
+        c.thac0 -= parts.strength_to_hit = strength_to_hit_bonus(strength, exceptional);
+        c.attacks[0].modifier += parts.strength_damage =
+            strength_damage_bonus(strength, exceptional);
     }
     if (weapon)
     {
@@ -1373,28 +1387,33 @@ Combatant combatant_from_record(const por::CharacterRecord &record,
         const auto &type = weapon->type;
         if (type.has(bit::dexterity_missile))
         {
-            c.thac0 -= dexterity_missile_bonus(dexterity);
+            c.thac0 -= parts.dexterity_to_hit = dexterity_missile_bonus(dexterity);
         }
         c.attacks[0].dice = type.small_medium_damage.count;
         c.attacks[0].sides = type.small_medium_damage.sides;
         c.attacks[0].modifier = type.small_medium_damage.modifier;
         if (type.has(bit::strength_bonus) && uses_strength)
         {
-            c.thac0 -= strength_to_hit_bonus(strength, exceptional);
-            c.attacks[0].modifier += strength_damage_bonus(strength, exceptional);
+            c.thac0 -= parts.strength_to_hit = strength_to_hit_bonus(strength, exceptional);
+            c.attacks[0].modifier += parts.strength_damage =
+                strength_damage_bonus(strength, exceptional);
         }
         int plus = weapon->item.magic_bonus;
+        parts.enchantment_to_hit = parts.enchantment_damage = plus;
         const auto ammunition = ammunition_types(record.game);
         const auto *bolts = readied_quarrels(carried, ammunition);
         const auto *arrows = readied_of_type(carried, ammunition.arrows);
         if (type.has(bit::fires_quarrels) && bolts)
         {
             plus += bolts->item.magic_bonus;
+            parts.ammunition_to_hit += bolts->item.magic_bonus;
         }
         if (type.has(bit::fires_arrows) && arrows)
         {
             plus += arrows->item.magic_bonus;
+            parts.ammunition_to_hit += arrows->item.magic_bonus;
         }
+        parts.ammunition_damage = parts.ammunition_to_hit;
         c.attacks[0].modifier += plus;
         // Against a large creature the weapon's large dice and modifier take
         // the small ones' place (cbtacts.pas, RollAttacks).
@@ -1404,10 +1423,12 @@ Combatant combatant_from_record(const por::CharacterRecord &record,
         if (combat_race(record) == elf_race && elf_weapon(weapon->item.type, record.game))
         {
             ++plus;
+            parts.race_skill_to_hit = 1;
         }
         if (krynn_game(record.game) && record.race == 5 && weapon->item.type == 67)
         {
             plus += 2; // Kender's hoopak accuracy, after damage's bonus was applied.
+            parts.hoopak_to_hit = 2;
         }
         c.thac0 -= plus;
     }
@@ -1425,6 +1446,7 @@ Combatant combatant_from_record(const por::CharacterRecord &record,
         if (r.type.worn_location == shield_slot)
         {
             adjustments[1] = protection + r.item.magic_bonus;
+            parts.shield = &r;
         }
         else if (protection == 0)
         {
@@ -1438,12 +1460,18 @@ Combatant combatant_from_record(const por::CharacterRecord &record,
             }
             c.save_bonus += r.item.save_bonus;
         }
-        else
+        else if (protection + r.item.magic_bonus > adjustments[4])
         {
-            adjustments[4] = std::max(adjustments[4], protection + r.item.magic_bonus);
+            adjustments[4] = protection + r.item.magic_bonus;
+            parts.armor = &r;
         }
     }
-    adjustments[4] = std::max(adjustments[4], stored(record.base_armor_class));
+    if (stored(record.base_armor_class) >= adjustments[4])
+    {
+        adjustments[4] = stored(record.base_armor_class);
+        parts.armor = nullptr;
+    }
+    parts.armor_adjustments = adjustments;
     c.movement = encumbered_movement(c.movement, load_of(record, carried),
                                      weight_allowance(strength, exceptional));
     c.armor_class =
@@ -2389,31 +2417,41 @@ std::optional<ReadyRefusal> class_refusal(const CarriedItem &chosen, const ItemU
     return std::nullopt;
 }
 
+namespace
+{
+// Whether `other`, readied, holds the place `chosen` would take: one place
+// up to the boots, or one stack of arrows or of quarrels.
+bool holds_place_of(const CarriedItem &chosen, const CarriedItem &other, GoldBoxGame game)
+{
+    constexpr std::uint8_t boots_slot = 8;
+    const auto place = chosen.type.worn_location;
+    const auto ammunition = ammunition_types(game);
+    const bool shot =
+        chosen.item.type == ammunition.arrows || ammunition.shot_as_quarrel(chosen.item.type);
+    const bool same_place = place <= boots_slot && other.type.worn_location == place;
+    // Quarrels and blessed bolts fill the one bolt place.
+    const bool same_stack = shot && (other.item.type == chosen.item.type ||
+                                     (ammunition.shot_as_quarrel(other.item.type) &&
+                                      ammunition.shot_as_quarrel(chosen.item.type)));
+    return same_place || same_stack;
+}
+} // namespace
+
 std::optional<ReadyRefusal> readying_refusal(const CarriedItem &chosen,
                                              std::span<const CarriedItem> readied,
                                              const ItemUser &user, GoldBoxGame game)
 {
-    constexpr std::uint8_t boots_slot = 8;
     if (const auto refusal = class_refusal(chosen, user, game))
     {
         return refusal;
     }
     const auto place = chosen.type.worn_location;
-    const auto ammunition = ammunition_types(game);
-    const bool shot =
-        chosen.item.type == ammunition.arrows || ammunition.shot_as_quarrel(chosen.item.type);
     unsigned hands = chosen.type.hands, rings = 0;
     for (const auto &other : readied)
     {
         hands += other.type.hands;
-        const auto other_place = other.type.worn_location;
-        rings += other_place == first_ring_slot ? 1 : 0;
-        const bool same_place = place <= boots_slot && other_place == place;
-        // Quarrels and blessed bolts fill the one bolt place.
-        const bool same_stack = shot && (other.item.type == chosen.item.type ||
-                                         (ammunition.shot_as_quarrel(other.item.type) &&
-                                          ammunition.shot_as_quarrel(chosen.item.type)));
-        if (same_place || same_stack)
+        rings += other.type.worn_location == first_ring_slot ? 1 : 0;
+        if (holds_place_of(chosen, other, game))
         {
             return ReadyRefusal::place_taken;
         }
@@ -2427,6 +2465,72 @@ std::optional<ReadyRefusal> readying_refusal(const CarriedItem &chosen,
         return ReadyRefusal::hands_full;
     }
     return std::nullopt;
+}
+
+namespace
+{
+// The one readied item that holds the place `chosen` would take; none when
+// the place is free or more than one holds it.
+std::optional<std::size_t> item_in_place(const CarriedItem &chosen,
+                                         std::span<const CarriedItem> readied, GoldBoxGame game)
+{
+    std::optional<std::size_t> holder;
+    for (std::size_t at = 0; at < readied.size(); ++at)
+    {
+        if (!holds_place_of(chosen, readied[at], game))
+        {
+            continue;
+        }
+        if (holder)
+        {
+            return std::nullopt;
+        }
+        holder = at;
+    }
+    return holder;
+}
+} // namespace
+
+std::vector<std::size_t> items_in_the_way(const CarriedItem &chosen,
+                                          std::span<const CarriedItem> readied, GoldBoxGame game)
+{
+    constexpr unsigned all_hands = 2;
+    std::vector<std::size_t> in_the_way;
+    const auto holder = item_in_place(chosen, readied, game);
+    if (holder)
+    {
+        in_the_way.push_back(*holder);
+    }
+    unsigned hands = chosen.type.hands;
+    std::vector<std::size_t> holding;
+    for (std::size_t at = 0; at < readied.size(); ++at)
+    {
+        if (at != holder && readied[at].type.hands > 0)
+        {
+            hands += readied[at].type.hands;
+            holding.push_back(at);
+        }
+    }
+    if (hands <= all_hands)
+    {
+        return in_the_way;
+    }
+    if (chosen.type.hands >= all_hands)
+    {
+        in_the_way.insert(in_the_way.end(), holding.begin(), holding.end());
+        return in_the_way;
+    }
+    // A one-handed item takes a hand from the one two-handed item readied.
+    const auto two_handed = std::ranges::find_if(holding,
+                                                 [&](std::size_t at)
+                                                 {
+                                                     return readied[at].type.hands >= all_hands;
+                                                 });
+    if (two_handed != holding.end() && hands - readied[*two_handed].type.hands <= all_hands)
+    {
+        in_the_way.push_back(*two_handed);
+    }
+    return in_the_way;
 }
 
 namespace

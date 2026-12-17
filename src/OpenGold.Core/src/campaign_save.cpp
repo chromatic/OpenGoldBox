@@ -30,6 +30,10 @@ std::optional<unsigned> readable_version(std::string_view header)
     {
         return save_version;
     }
+    if (header == "63")
+    {
+        return 63;
+    }
     if (header == "62")
     {
         return 62;
@@ -1326,6 +1330,46 @@ template <class Codec, class Tour> void RolfTourSession::save(Codec &codec, Tour
                     "Missing visited district knowledge");
         }
     }
+    // The camp a script's PROGRAM 9 offered stays open, and the script goes
+    // on from its saved place once the party leaves it (version 64). Every
+    // field after it starts with a number, so the tag leaves a save without
+    // such a camp as earlier versions wrote it.
+    bool camp_continues = tour.script_after_camp_.has_value();
+    if constexpr (Codec::reading)
+    {
+        codec.stream >> std::ws;
+        camp_continues = codec.source_version >= 64 && codec.stream.peek() == 'C';
+        tour.script_after_camp_.reset();
+    }
+    if (const auto camp = codec.part("tag C (a camp its script goes on from)", camp_continues))
+    {
+        std::uint32_t address = tour.script_after_camp_.value_or(0);
+        if constexpr (Codec::reading)
+        {
+            codec.stream.get();
+        }
+        else if (!codec.describing)
+        {
+            codec.stream << "C ";
+        }
+        codec.field(address);
+        if constexpr (Codec::reading)
+        {
+            bool continues = false;
+            try
+            {
+                (void)Codec::program(tour.machine_).instruction(address);
+                continues = true;
+            }
+            catch (const por::EclError &)
+            {
+                // No instruction there: a damaged save.
+            }
+            require(continues, "Invalid saved camp continuation");
+            tour.script_after_camp_ = address;
+            s.camp_offered = true;
+        }
+    }
     if constexpr (Codec::reading)
     {
         s.phase = por::TourPhase::completed;
@@ -1523,9 +1567,9 @@ por::Equipment dark_queen_legacy_missiles(bool arrows)
     item.value = arrows ? 1500 : 500;
     item.stack_size = 40;
     item.write_item_fields();
-    constexpr std::array<std::uint8_t, 16> arrow_type{10, 0, 1, 6, 0,  2,   0,  1,
+    static constexpr std::array<std::uint8_t, 16> arrow_type{10, 0, 1, 6, 0,  2,   0,  1,
                                                       0,  1, 6, 0, 22, 252, 18, 0};
-    constexpr std::array<std::uint8_t, 16> bolt_type{10,  0, 1, 4, 0, 1,   0,  1,
+    static constexpr std::array<std::uint8_t, 16> bolt_type{10,  0, 1, 4, 0, 1,   0,  1,
                                                      128, 1, 4, 0, 0, 248, 18, 0};
     equipment.base = por::decode_item_templates(arrows ? arrow_type : bolt_type,
                                                 GoldBoxGame::dark_queen_of_krynn)
@@ -1706,7 +1750,7 @@ SavedCampaign decode_campaign(std::string_view bytes, const rules::CharacterRule
     rules::Identity identity;
     std::string asset;
     in.fields(identity, asset);
-    // Only the save version decides whether a save loads (docs/SAVES.md): the
+    // Only the save version decides whether a save loads (docs/CAMPAIGN-GUIDE.md): the
     // rules module is checked because a save is read by the module it names,
     // not the module's version or content.
     require(identity.module == module.identity().module, "Campaign rules module mismatch");
@@ -1842,7 +1886,7 @@ std::string campaign_asset_identity(const std::filesystem::path &directory)
         return out.str();
     }
     // Unlimited Adventures' kit has no DAX archives: its saves hold the
-    // kit's item types and items (docs/games/ua.md, Saving and loading a game).
+    // kit's item types and items (docs/PROJECT-REFERENCE.md, Saving and loading a game).
     if (ua::is_kit_folder(directory))
     {
         std::ostringstream out;

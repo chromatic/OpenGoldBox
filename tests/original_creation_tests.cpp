@@ -18,6 +18,7 @@
 #include "installed_games.h"
 #include "original_creation_support.h"
 #include "test_support.h"
+#include <algorithm>
 #include <chrono>
 #include <cstdlib>
 #include <fstream>
@@ -32,6 +33,354 @@ using rules::CreationField;
 
 namespace
 {
+void creation_points()
+{
+    using rules::Ability;
+    using rules::ModifyStep;
+    const auto raise = ModifyStep::raise, lower = ModifyStep::lower;
+    const auto str = Ability::strength, con = Ability::constitution;
+    for (const auto difficulty : {Difficulty::easy, Difficulty::normal, Difficulty::hard,
+                                  Difficulty::nightmare, Difficulty::infernal})
+    {
+        CharacterCreator creator(original::character_rules(), 72);
+        creator.enable_attribute_points(difficulty);
+        creator.name("Rowan");
+        creator.select(CreationField::race, "human");
+        creator.select(CreationField::gender, "male");
+        creator.select(CreationField::character_class, "fighter");
+        for (int i = 0; i < 3; ++i)
+            creator.next();
+        creator.roll();
+        const int budget = 6 - 3 * static_cast<int>(difficulty);
+        check(creator.points_left() == budget, "The difficulty sets the total pool");
+        check(creator.allocation_complete() == (budget >= 0), "Only deductions are required");
+        if (budget < 0)
+            check(throws(
+                      [&]
+                      {
+                          creator.next();
+                      }),
+                  "A legal adjustment remains");
+        if (budget < 0)
+        {
+            check(!creator.preview_point(str, raise), "Penalties can only lower scores");
+            for (int i = 0; i < -budget; ++i)
+            {
+                for (auto a : rules::all_abilities)
+                    if (creator.preview_point(a, lower))
+                    {
+                        creator.adjust_point(a, lower);
+                        break;
+                    }
+            }
+            check(creator.points_left() == 0 && !creator.preview_point(con, lower),
+                  "The deduction stops at three or six total");
+            const auto deducted = std::ranges::find_if(rules::all_abilities,
+                                                       [&](auto a)
+                                                       {
+                                                           return creator.points_on(a) < 0;
+                                                       });
+            const auto untouched = std::ranges::find_if(rules::all_abilities,
+                                                        [&](auto a)
+                                                        {
+                                                            return creator.points_on(a) == 0;
+                                                        });
+            check(!creator.preview_point(*untouched, raise), "No score rises above its roll");
+            creator.adjust_point(*deducted, raise);
+            check(creator.points_left() == -1 && !creator.allocation_complete(),
+                  "Raising undoes a deduction, which is owed again");
+            creator.adjust_point(*deducted, lower);
+            creator.next();
+            continue;
+        }
+        if (budget == 0)
+        {
+            check(creator.allocation_complete() && !creator.preview_point(con, raise),
+                  "Hard starts at zero");
+            const auto before = creator.sheet();
+            creator.adjust_point(con, lower);
+            check(creator.points_left() == 1, "Lowering releases a point on Hard");
+            creator.adjust_point(con, raise);
+            check(creator.sheet().scores == before.scores &&
+                      creator.sheet().hit_points == before.hit_points,
+                  "Undo restores Constitution and HP");
+            continue;
+        }
+        for (int i = 0; i < 10000 && creator.sheet().original->exceptional_strength != 76; ++i)
+            creator.roll();
+        check(creator.sheet().original->exceptional_strength == 76,
+              "Seeded human Fighter reaches 18/76");
+        creator.adjust_point(str, raise);
+        check(creator.sheet().original->exceptional_strength == 96,
+              "A step buys twenty percentile ranks");
+        if (budget >= 4)
+        {
+            creator.adjust_point(str, raise);
+            check(creator.sheet().original->exceptional_strength == 100 &&
+                      !creator.preview_point(str, raise),
+                  "00 is the cap");
+            creator.adjust_point(str, lower);
+            check(creator.sheet().original->exceptional_strength == 96 &&
+                      creator.points_left() == budget - 2,
+                  "Undo exactly refunds a capped step");
+        }
+        creator.roll();
+        check(creator.points_left() == budget && creator.points_on(str) == 0,
+              "A reroll resets all allocations");
+    }
+}
+
+// A human fighter on the Attributes page, rolled until its Strength is 18/76.
+CharacterCreator fighter_with_18_76(Difficulty difficulty)
+{
+    CharacterCreator creator(original::character_rules(), 72);
+    creator.enable_attribute_points(difficulty);
+    creator.name("Rowan");
+    creator.select(CreationField::race, "human");
+    creator.select(CreationField::gender, "male");
+    creator.select(CreationField::character_class, "fighter");
+    for (int i = 0; i < 3; ++i)
+        creator.next();
+    creator.roll();
+    for (int i = 0; i < 10000 && creator.sheet().original->exceptional_strength != 76; ++i)
+        creator.roll();
+    check(creator.sheet().original->exceptional_strength == 76,
+          "Seeded human Fighter reaches 18/76");
+    return creator;
+}
+
+// A fighter of the race and class on the Attributes page, on Easy, rolled up
+// to `rolls` times until `wanted` holds.
+template <class Wanted>
+CharacterCreator rolled_fighter(GoldBoxGame game, const std::string &race,
+                                const std::string &character_class, int rolls, Wanted wanted)
+{
+    CharacterCreator creator(original::character_rules(original::default_aging, game), 72);
+    creator.enable_attribute_points(Difficulty::easy);
+    creator.name("Rowan");
+    creator.select(CreationField::race, race);
+    creator.select(CreationField::gender, "female");
+    creator.select(CreationField::character_class, character_class);
+    for (int i = 0; i < 3; ++i)
+        creator.next();
+    creator.roll();
+    for (int i = 0; i < rolls && !wanted(creator); ++i)
+        creator.roll();
+    return creator;
+}
+
+// AD&D's rule in place of the originals' limits by race: every race's
+// fighter, multi-class or not, can be brought to 18/00 at creation, but a
+// halfling's and a kender's. Creation offers no half-orc; its limit is
+// tested with the rules (original_rules_tests.cpp).
+void every_fighter_but_a_halfling_can_reach_18_00()
+{
+    const auto str = rules::Ability::strength;
+    const auto raise = rules::ModifyStep::raise;
+    // From 18/41 three steps reach 18/00 for the five points Easy leaves.
+    const auto strong_enough = [](const CharacterCreator &creator)
+    {
+        return creator.sheet().original->exceptional_strength >= 41;
+    };
+    struct Case
+    {
+        GoldBoxGame game;
+        std::string race, character_class;
+    };
+    for (const auto &[game, race, character_class] :
+         {Case{GoldBoxGame::pool_of_radiance, "dwarf", "fighter"},
+          Case{GoldBoxGame::pool_of_radiance, "elf", "fighter"},
+          Case{GoldBoxGame::pool_of_radiance, "gnome", "fighter"},
+          Case{GoldBoxGame::pool_of_radiance, "half_elf", "fighter"},
+          Case{GoldBoxGame::pool_of_radiance, "dwarf", "fighter_thief"},
+          Case{GoldBoxGame::curse_of_the_azure_bonds, "elf", "fighter_magic_user"},
+          Case{GoldBoxGame::champions_of_krynn, "qualinesti_elf", "fighter"},
+          Case{GoldBoxGame::dark_queen_of_krynn, "mountain_dwarf", "fighter"}})
+    {
+        const auto who = race + " " + character_class;
+        auto creator = rolled_fighter(game, race, character_class, 20000, strong_enough);
+        check(strong_enough(creator), "A seeded roll gives exceptional Strength: " + who);
+        while (creator.preview_point(str, raise))
+            creator.adjust_point(str, raise);
+        check(creator.sheet().scores[str] == 18 &&
+                  creator.sheet().original->exceptional_strength == 100,
+              "Points bring the fighter to 18/00: " + who);
+    }
+    for (const auto &[game, race, character_class] :
+         {Case{GoldBoxGame::pool_of_radiance, "halfling", "fighter"},
+          Case{GoldBoxGame::champions_of_krynn, "kender", "fighter"}})
+    {
+        const auto who = race + " " + character_class;
+        const int top = race == "kender" ? 16 : 17;
+        const auto at_top = [top](const CharacterCreator &creator)
+        {
+            return creator.sheet().scores[rules::Ability::strength] == top;
+        };
+        auto creator = rolled_fighter(game, race, character_class, 20000, at_top);
+        check(at_top(creator), "A seeded roll gives the race's highest Strength: " + who);
+        check(!creator.preview_point(str, raise) &&
+                  creator.sheet().original->exceptional_strength == 0,
+              "No point raises it further, and it has no exceptional Strength: " + who);
+    }
+}
+
+// A Strength step costs two points when its higher end is above 18/70, and
+// gives two back when lowered; every other step is one point.
+void strength_above_18_70_costs_two_points()
+{
+    using rules::Ability;
+    using rules::ModifyStep;
+    const auto raise = ModifyStep::raise, lower = ModifyStep::lower;
+    const auto str = Ability::strength, con = Ability::constitution, dex = Ability::dexterity;
+    const auto percentile = [](const CharacterCreator &creator)
+    {
+        return creator.sheet().original->exceptional_strength;
+    };
+    {
+        auto creator = fighter_with_18_76(Difficulty::easy);
+        check(creator.step_cost(str, raise) == 2 && creator.step_cost(con, raise) == 1,
+              "The step from 18/76 to 18/96 costs two points, a Constitution step one");
+        creator.adjust_point(str, raise);
+        check(percentile(creator) == 96 && creator.points_on(str) == 2 &&
+                  creator.points_left() == 4,
+              "18/76 to 18/96 spends two points");
+        creator.adjust_point(str, raise);
+        check(percentile(creator) == 100 && creator.points_on(str) == 4 &&
+                  creator.points_left() == 2 && creator.step_cost(str, raise) == 0,
+              "18/96 to 18/00 spends two more, and 18/00 is the top");
+        creator.adjust_point(str, lower);
+        creator.adjust_point(str, lower);
+        check(percentile(creator) == 76 && creator.points_on(str) == 0 &&
+                  creator.points_left() == 6,
+              "Lowering both steps gives all four points back");
+        check(creator.step_cost(str, lower) == 2, "Lowering 18/76 gives two points back");
+        creator.adjust_point(str, lower);
+        check(percentile(creator) == 56 && creator.points_on(str) == -2 &&
+                  creator.points_left() == 8 && creator.step_cost(str, lower) == 1 &&
+                  creator.step_cost(str, raise) == 2,
+              "18/76 to 18/56 frees two points; 18/56 to 18/36 would free one");
+        creator.adjust_point(str, lower);
+        check(percentile(creator) == 36 && creator.points_on(str) == -3 &&
+                  creator.step_cost(str, raise) == 1,
+              "Steps at or below 18/70 are one point each way");
+    }
+    {
+        // Hard: no points until a score is lowered.
+        auto creator = fighter_with_18_76(Difficulty::hard);
+        creator.adjust_point(con, lower);
+        check(creator.points_left() == 1 && !creator.preview_point(str, raise) &&
+                  creator.step_cost(str, raise) == 2 &&
+                  throws(
+                      [&]
+                      {
+                          creator.adjust_point(str, raise);
+                      }),
+              "A two-point step is unavailable with one point left");
+        creator.adjust_point(dex, lower);
+        check(creator.preview_point(str, raise).has_value(), "Two points left buy the step");
+        creator.adjust_point(str, raise);
+        check(percentile(creator) == 96 && creator.points_left() == 0, "The step takes both");
+    }
+    {
+        // Nightmare deducts three: a step down from above 18/70 counts as two.
+        auto creator = fighter_with_18_76(Difficulty::nightmare);
+        check(creator.points_left() == -3 && !creator.preview_point(str, raise),
+              "Nightmare owes three points and raises nothing");
+        creator.adjust_point(str, lower);
+        check(percentile(creator) == 56 && creator.points_on(str) == -2 &&
+                  creator.points_left() == -1 && !creator.allocation_complete(),
+              "18/76 to 18/56 counts as two points deducted");
+        creator.adjust_point(str, lower);
+        check(percentile(creator) == 36 && creator.points_left() == 0 &&
+                  creator.allocation_complete(),
+              "18/56 to 18/36 counts as one");
+        creator.adjust_point(str, raise);
+        creator.adjust_point(str, raise);
+        check(percentile(creator) == 76 && creator.points_left() == -3,
+              "Restoring both steps owes all three again");
+        creator.adjust_point(con, lower);
+        creator.adjust_point(con, lower);
+        check(creator.points_left() == -1 && !creator.preview_point(str, lower) &&
+                  creator.preview_point(dex, lower).has_value(),
+              "With one point owed, a two-point deduction is unavailable");
+    }
+}
+
+// Store keeps the whole roll with the points spent on it; Restore brings it
+// back after another roll. A change of race, gender or class, and starting
+// over, drop the stored roll.
+void a_stored_roll_is_restored_whole()
+{
+    using rules::Ability;
+    using rules::ModifyStep;
+    auto creator = fighter_with_18_76(Difficulty::easy);
+    check(!creator.has_stored_roll() && throws(
+                                            [&]
+                                            {
+                                                creator.restore_roll();
+                                            }),
+          "Nothing is stored before Store");
+    creator.adjust_point(Ability::strength, ModifyStep::raise);
+    creator.adjust_point(Ability::constitution, ModifyStep::lower);
+    creator.store_roll();
+    const auto stored = creator.sheet();
+    const auto stored_gold = creator.starting_gold();
+    const auto stored_platinum = creator.starting_platinum();
+    const auto same_as_stored = [&]
+    {
+        const auto sheet = creator.sheet();
+        return sheet.scores == stored.scores &&
+               sheet.original->exceptional_strength == stored.original->exceptional_strength &&
+               sheet.hit_points == stored.hit_points &&
+               sheet.original->age == stored.original->age &&
+               sheet.original->gold == stored.original->gold &&
+               sheet.original->platinum == stored.original->platinum &&
+               creator.starting_gold() == stored_gold &&
+               creator.starting_platinum() == stored_platinum &&
+               creator.points_on(Ability::strength) == 2 &&
+               creator.points_on(Ability::constitution) == -1 && creator.points_left() == 5;
+    };
+    check(creator.has_stored_roll() && same_as_stored(), "Storing changes nothing");
+    for (int i = 0; i < 100 && creator.sheet().scores == stored.scores; ++i)
+        creator.roll();
+    check(!same_as_stored() && creator.has_stored_roll(),
+          "Another roll replaces the scores and keeps the stored roll");
+    creator.restore_roll();
+    check(same_as_stored(), "Restore brings back the scores, Hit Points, age, money and points");
+    creator.adjust_point(Ability::constitution, ModifyStep::raise);
+    check(creator.sheet().scores[Ability::constitution] ==
+                  stored.scores[Ability::constitution] + 1 &&
+              creator.points_left() == 4,
+          "The restored points can be changed");
+    creator.restore_roll();
+    check(same_as_stored() && creator.has_stored_roll(), "The stored roll can be restored again");
+
+    for (const auto &[field, other] :
+         {std::pair{CreationField::race, "dwarf"}, std::pair{CreationField::gender, "female"},
+          std::pair{CreationField::character_class, "cleric"}})
+    {
+        auto changed = fighter_with_18_76(Difficulty::easy);
+        changed.store_roll();
+        changed.select(field, other);
+        check(!changed.has_stored_roll() && throws(
+                                                [&]
+                                                {
+                                                    changed.restore_roll();
+                                                }),
+              "A change of race, gender or class drops the stored roll");
+    }
+    creator.restart();
+    check(!creator.has_stored_roll(), "Starting over drops the stored roll");
+
+    CharacterCreator unrolled(original::character_rules(), 72);
+    check(throws(
+              [&]
+              {
+                  unrolled.store_roll();
+              }),
+          "Only a rolled character can be stored");
+}
+
 // The original's creation, as its pages ask it: race and gender with the
 // name, class, alignment, the roll kept or rolled again, the icon, the
 // portrait and the sheet.
@@ -682,6 +1031,111 @@ std::uint64_t carried(CampaignParty &party, MemberId id, const por::Equipment &i
 
 // A dual-class human brought to the next game keeps its earlier class's
 // levels and the level it changed class at, so the earlier class still counts.
+// The Class page's item kinds come from the game's own item data: its
+// definitions' names, or the game's word for a plain item of the type.
+void item_kinds_name_the_games_own_items()
+{
+    using original::ItemPlace;
+    const auto named = [](const std::vector<original::ItemKind> &kinds, std::uint8_t type)
+    {
+        const auto found = std::ranges::find(kinds, type, &original::ItemKind::type);
+        return found == kinds.end() ? std::string("(none)") : found->name;
+    };
+    // Champions of Krynn's numbers, which Secret keeps.
+    std::vector<por::ItemTemplate> types(72);
+    std::vector<std::string> words(124);
+    const auto add_type = [&](std::uint8_t type, std::uint8_t place, std::uint8_t classes,
+                              std::string word)
+    {
+        types[type].worn_location = place;
+        types[type].class_restrictions = classes;
+        words[type] = std::move(word);
+    };
+    add_type(1, 0, 0xFF, "Battle Axe");
+    add_type(2, 0, 0xF8, "Hand Axe");
+    add_type(29, 0, 0xFA, "Staff");
+    add_type(31, 2, 0xFE, "Leather");
+    add_type(37, 1, 0xDA, "Shield");
+    add_type(39, 10, 0x05, "Mage Scroll");
+    add_type(40, 10, 0x02, "Cler Scroll");
+    add_type(41, 4, 0xFE, "Helm");
+    add_type(65, 9, 0x01, "Wizardry");
+    add_type(71, 0, 0xF8, "Halberd");
+    words[28] = "Sling";
+    words[46] = "Ring";
+    words[47] = "Mail";
+    words[48] = "Armor";
+    const auto secret = item_kinds(types, {}, words, GoldBoxGame::secret_of_the_silver_blades);
+    check(named(secret, 1) == "Battle Axe" && named(secret, 31) == "Leather Armor" &&
+              named(secret, 29) == "Staff Sling" && named(secret, 71) == "Halberd",
+          "Secret names a plain kind as its random treasure does");
+    check(named(secret, 2) == "(none)" && named(secret, 41) == "(none)" &&
+              named(secret, 39) != "(none)",
+          "A kind the game never hands out is left out, but not its scrolls");
+    const auto champions = item_kinds(types, {}, words, GoldBoxGame::champions_of_krynn);
+    check(named(champions, 29) == "Staff" && named(champions, 71) == "Halberd",
+          "Champions names a random staff sling by its own word alone");
+    const auto item_of = [](std::uint8_t type, std::array<std::uint8_t, 3> name_words,
+                            std::uint8_t hidden)
+    {
+        por::Equipment item;
+        item.stored.type = type;
+        item.stored.name_components = name_words;
+        item.stored.hidden_name_words = hidden;
+        return item;
+    };
+    // A fixed list's staff sling, and a helm and a ring of wizardry from
+    // monsters' gear.
+    std::vector<por::Equipment> shown{item_of(29, {0, 28, 29}, 0), item_of(41, {0, 0, 41}, 0)};
+    words[90] = "of";
+    shown.push_back(item_of(65, {65, 90, 46}, 6));
+    shown.back().stored.effect_codes[0] = 1;
+    const auto listed = item_kinds(types, shown, words, GoldBoxGame::champions_of_krynn);
+    const auto wizardry = std::ranges::find(listed, 65, &original::ItemKind::type);
+    check(named(listed, 29) == "Staff Sling" && named(listed, 41) == "Helm" &&
+              wizardry != listed.end() && wizardry->name == "Ring" &&
+              wizardry->known_name == "Ring of Wizardry" && wizardry->place == ItemPlace::ring,
+          "A kind the game hands out is named as its items are, before and once identified");
+    std::vector<por::ItemTemplate> pool_types(63);
+    std::vector<std::string> pool_words(256);
+    pool_types[50].worn_location = pool_types[52].worn_location = 2;
+    pool_types[50].class_restrictions = pool_types[52].class_restrictions = 0xDE;
+    pool_types[61].worn_location = 11;
+    pool_types[61].class_restrictions = 0x01;
+    pool_words[49] = "Armor";
+    pool_words[50] = "Leather";
+    pool_words[52] = "Studded";
+    const auto pool = item_kinds(pool_types, {}, pool_words, GoldBoxGame::pool_of_radiance);
+    check(pool.size() == 3 && named(pool, 50) == "Leather Armor" &&
+              named(pool, 52) == "Studded Leather" && pool[2].place == ItemPlace::scroll,
+          "Pool names its plain armor by its words, and its scrolls by their place");
+    por::Equipment leather;
+    leather.stored.type = 31;
+    leather.decoded_name = "Leather Armor +2";
+    leather.unidentified_name = "Leather Armor";
+    const std::vector<por::Equipment> catalogue{leather};
+    check(named(item_kinds(types, catalogue, words, GoldBoxGame::pools_of_darkness), 31) ==
+              "Leather Armor",
+          "A kind is named as its definitions are, without their bonus");
+    const auto darkness = test::installed_game_folder(GoldBoxGame::pools_of_darkness);
+    if (!darkness.empty())
+    {
+        const auto kinds = load_item_kinds(darkness, GoldBoxGame::pools_of_darkness);
+        check(named(kinds, 31) == "Leather Armor" && named(kinds, 36) == "Plate Mail" &&
+                  named(kinds, 39) == "Mage Scroll" && named(kinds, 41) == "Helm",
+              "Pools of Darkness names its kinds by its definitions");
+    }
+    const auto krynn = test::installed_game_folder(GoldBoxGame::champions_of_krynn);
+    if (!krynn.empty())
+    {
+        const auto kinds = load_item_kinds(krynn, GoldBoxGame::champions_of_krynn);
+        check(named(kinds, 67) == "Hoopak" && named(kinds, 68) == "Solamnic Plate" &&
+                  named(kinds, 69) == "Footman's Dragonlance" && named(kinds, 70) == "Flail" &&
+                  named(kinds, 71) == "Halberd" && named(kinds, 2) == "(none)",
+              "Champions lists its own later kinds, and none it never hands out");
+    }
+}
+
 void a_dual_class_keeps_its_earlier_levels()
 {
     rules::CharacterSheet source;
@@ -764,6 +1218,40 @@ void characters_ready_original_gear()
               }),
           "A two-handed sword leaves no hand for a shield");
 
+    // The character sheet's click swaps a weapon for the one readied in its
+    // place (#884); asked first, the party names nothing to refuse.
+    const auto refusal = [&](MemberId id, std::uint64_t item)
+    {
+        return party
+            .equipment_refusal(id, item, rules::EquipmentOperation::equip, TakenPlace::swap)
+            .value_or("");
+    };
+    const auto readied = [&](MemberId id)
+    {
+        auto equipped = party.member(id).equipped;
+        std::ranges::sort(equipped);
+        return equipped;
+    };
+    check(refusal(fighter, sword).empty(), "The long sword may take the two-handed sword's place");
+    party.equip(fighter, sword, rules::EquipmentOperation::equip, TakenPlace::swap);
+    check(readied(fighter) == std::vector{sword, armor},
+          "The long sword is readied in the two-handed sword's place; the armor stays");
+    party.equip(fighter, held, rules::EquipmentOperation::equip, TakenPlace::swap);
+    check(readied(fighter) == std::vector{sword, armor, held},
+          "A shield in a free hand is readied beside the sword");
+    // A two-handed sword needs both hands: the sword and the shield go.
+    check(refusal(fighter, big).empty(), "The two-handed sword may take both hands: " +
+                                             refusal(fighter, big));
+    party.equip(fighter, big, rules::EquipmentOperation::equip, TakenPlace::swap);
+    check(readied(fighter) == std::vector{armor, big},
+          "The two-handed sword is readied; the sword and the shield go to the pack");
+    // A shield takes a hand from the two-handed sword, which goes.
+    check(refusal(fighter, held).empty(), "The shield may take the two-handed sword's hand: " +
+                                              refusal(fighter, held));
+    party.equip(fighter, held, rules::EquipmentOperation::equip, TakenPlace::swap);
+    check(readied(fighter) == std::vector{armor, held},
+          "The shield is readied; the two-handed sword goes to the pack");
+
     const auto mage = member_with(party, creation, "magic_user", "Mira");
     const auto blade = carried(party, mage, original_item(types, long_sword, 60));
     check(!party.can_use(mage, original_item(types, long_sword, 60)) &&
@@ -773,6 +1261,19 @@ void characters_ready_original_gear()
                       party.equip(mage, blade, rules::EquipmentOperation::equip);
                   }),
           "A magic-user cannot ready a long sword");
+    constexpr std::uint8_t dagger_type = 8;
+    const auto mage_knife = carried(party, mage, original_item(types, dagger_type, 10));
+    party.equip(mage, mage_knife, rules::EquipmentOperation::equip);
+    check(refusal(mage, blade) == "Wrong Class" &&
+              throws(
+                  [&]
+                  {
+                      party.equip(mage, blade, rules::EquipmentOperation::equip,
+                                  TakenPlace::swap);
+                  }) &&
+              party.member(mage).equipped == std::vector{mage_knife},
+          "A swap does not ready what the class may not use; the dagger stays: " +
+              refusal(mage, blade));
 
     // A multi-class character may ready what any of its classes may
     // (chargen.pas, itemLimits): a cleric/fighter/magic-user a dagger through
@@ -805,8 +1306,67 @@ void characters_ready_original_gear()
                   party.unequip(warrior, stuck);
               }),
           "A cursed sword cannot be put away");
+    // Nor is it swapped out: the plain sword is refused as the original
+    // refuses a second weapon.
+    const auto plain = carried(party, warrior, original_item(types, long_sword, 60));
+    check(refusal(warrior, plain) == "Already using another item there" &&
+              throws(
+                  [&]
+                  {
+                      party.equip(warrior, plain, rules::EquipmentOperation::equip,
+                                  TakenPlace::swap);
+                  }) &&
+              party.member(warrior).equipped == std::vector{stuck},
+          "A cursed sword readied is not swapped for another: " + refusal(warrior, plain));
     party.temple_service(warrior, rules::TempleService::remove_curse, 0);
     check(party.member(warrior).equipped.empty(), "Remove Curse lets its wearer put it down");
+
+    // Nothing cursed is put away for a two-handed weapon or a shield: where
+    // one of the items in the way is cursed, all stay and the click is
+    // refused as the original refuses it.
+    const auto cursed = [&](std::uint8_t type, std::uint16_t weight)
+    {
+        auto item = original_item(types, type, weight);
+        std::array<std::uint8_t, 63> bytes{};
+        bytes[46] = type;
+        bytes[54] = 1;
+        item.stored = por::decode_items(bytes)->front();
+        return item;
+    };
+    const auto refused_swap = [&](MemberId id, std::uint64_t item, std::string_view reason)
+    {
+        const auto before = party.member(id).equipped;
+        return refusal(id, item) == reason &&
+               throws(
+                   [&]
+                   {
+                       party.equip(id, item, rules::EquipmentOperation::equip, TakenPlace::swap);
+                   }) &&
+               party.member(id).equipped == before;
+    };
+    // A cursed sword in hand stays beside a plain shield.
+    const auto kept_sword = carried(party, warrior, cursed(long_sword, 60));
+    const auto warrior_shield = carried(party, warrior, original_item(types, shield, 100));
+    party.equip(warrior, kept_sword, rules::EquipmentOperation::equip);
+    party.equip(warrior, warrior_shield, rules::EquipmentOperation::equip);
+    const auto warrior_big = carried(party, warrior, original_item(types, two_handed_sword, 150));
+    check(refused_swap(warrior, warrior_big, "Already using another item there"),
+          "A cursed sword is not put away for a two-handed one: " + refusal(warrior, warrior_big));
+    // A cursed shield stays beside a plain sword.
+    party.unequip(fighter, held);
+    const auto kept_shield = carried(party, fighter, cursed(shield, 100));
+    party.equip(fighter, kept_shield, rules::EquipmentOperation::equip);
+    party.equip(fighter, sword, rules::EquipmentOperation::equip);
+    check(refused_swap(fighter, big, "Already using another item there"),
+          "A cursed shield is not put away for a two-handed sword: " + refusal(fighter, big));
+    // A cursed two-handed sword stays when a shield is clicked.
+    const auto wielder = member_with(party, creation, "fighter", "Wielder");
+    const auto kept_big = carried(party, wielder, cursed(two_handed_sword, 150));
+    party.equip(wielder, kept_big, rules::EquipmentOperation::equip);
+    const auto wielder_shield = carried(party, wielder, original_item(types, shield, 100));
+    check(refused_swap(wielder, wielder_shield, "Your hands are full!"),
+          "A cursed two-handed sword is not put away for a shield: " +
+              refusal(wielder, wielder_shield));
 }
 
 // The Character Pool under the original rules: four of each class a race may
@@ -1958,7 +2518,7 @@ void original_saved_characters_come_to_curse()
 // PaladinHeal, AffectRangerVsGiant in its reconstruction).
 // Secret of the Silver Blades makes its characters with 200,000 experience
 // a single class, trained up at once, and reads THAC0, saving throws and
-// experience from its own longer tables (docs/ORIGINAL-RULES.md).
+// experience from its own longer tables (docs/CAMPAIGN-GUIDE.md).
 void secret_characters_start_trained()
 {
     const auto creation = original::character_rules(original::default_aging,
@@ -2103,7 +2663,7 @@ void gateway_characters_start_low_and_stop_at_caps()
 
 // Pools of Darkness starts a single class at 1,500,001 experience, trained
 // up at once, with 200 platinum, and reads its own tables to level 40
-// (docs/ORIGINAL-RULES.md, Pools of Darkness).
+// (docs/CAMPAIGN-GUIDE.md, Pools of Darkness).
 void darkness_characters_start_high()
 {
     const auto darkness = GoldBoxGame::pools_of_darkness;
@@ -2158,7 +2718,7 @@ void darkness_characters_start_high()
               original::class_minimums(Profession::fighter)[rules::Ability::charisma] == 0,
           "Darkness asks a Charisma of 6 of every class");
     // A paladin or a ranger of Strength 18 rolls Exceptional Strength, in
-    // every game (docs/DEVIATIONS.md).
+    // every game (docs/PROJECT-REFERENCE.md).
     original::RolledCharacter strong;
     strong.strength_percentile = 50;
     for (const auto game : {darkness, GoldBoxGame::curse_of_the_azure_bonds,
@@ -4545,7 +5105,7 @@ void items_are_readied_mid_fight()
           "The inventory keeps the bow readied and the sword put away");
 }
 
-// An Unlimited Adventures black pudding's acid (the kit's 186, docs/games/ua.md,
+// An Unlimited Adventures black pudding's acid (the kit's 186, docs/PROJECT-REFERENCE.md,
 // Monsters' effects): each blow on a member in armor eats a plus off the armor
 // and does no harm, then dissolves the armor; the inventory keeps what the
 // fight leaves of it.
@@ -5723,7 +6283,8 @@ void original_inventory_scrolls_use_each_games_table(
                                                            }));
             arcane.stored.raw[53] = (krynn_game(game) ? 0x30 : 0) | (identified ? 0 : 1);
             for (std::size_t n = 0; n < spells.size(); ++n)
-                arcane.stored.raw[60 + n] = spells[n] ? original::native_spell(spells[n], game) : 0;
+                arcane.stored.raw[60 + n] = static_cast<std::uint8_t>(
+                    spells[n] ? original::native_spell(spells[n], game) : 0);
             arcane.stored = por::decode_items(arcane.stored.raw)->front();
             return arcane;
         };
@@ -5757,7 +6318,7 @@ void original_inventory_scrolls_use_each_games_table(
             bundle.stored.stack_size = 5;
             bundle.stored.write_item_fields();
             party.take_item(mage, bundle, ItemAcquisition::native_import);
-            const auto id = party.member(mage).character.inventory().items().back().id;
+            const auto bundle_id = party.member(mage).character.inventory().items().back().id;
             if (!fixture_folder.empty())
             {
                 const auto &slots = party.state().slots;
@@ -5784,31 +6345,31 @@ void original_inventory_scrolls_use_each_games_table(
                 check(party.copyable_spells(mage, denied).empty(),
                       "Dark Queen tests the bundle head's robe marks before listing its children");
             }
-            const auto copies = party.copyable_spells(mage, id);
+            const auto copies = party.copyable_spells(mage, bundle_id);
             for (const unsigned entry : {10U, 13U})
             {
                 check(std::ranges::find(copies, entry, &rules::ScrollCopy::entry) != copies.end(),
                       "A later linked scroll offers the correct physical slot for scribing");
-                party.copy_scroll_spell(mage, id, entry);
+                party.copy_scroll_spell(mage, bundle_id, entry);
             }
-            const DesignSave design{"SCROLL.DSN", {}};
-            auto saved =
-                encode_campaign(party, nullptr, "scribe-bundle", game,
-                                game == GoldBoxGame::unlimited_adventures ? &design : nullptr);
-            party.restore(
-                decode_campaign(saved, *creation, party.rule_module(), "scribe-bundle", nullptr)
-                    .party);
-            const auto &marked = party.member(mage).item_sources.at(id).bundle_scrolls;
+            const DesignSave bundle_design{"SCROLL.DSN", {}};
+            auto bundle_saved = encode_campaign(
+                party, nullptr, "scribe-bundle", game,
+                game == GoldBoxGame::unlimited_adventures ? &bundle_design : nullptr);
+            party.restore(decode_campaign(bundle_saved, *creation, party.rule_module(),
+                                          "scribe-bundle", nullptr)
+                              .party);
+            const auto &marked = party.member(mage).item_sources.at(bundle_id).bundle_scrolls;
             check((marked[3].stored.effect_codes[1] & 128) &&
                       (marked[4].stored.effect_codes[1] & 128) &&
-                      party.copyable_spells(mage, id).empty(),
+                      party.copyable_spells(mage, bundle_id).empty(),
                   "Pending marks survive reload and cannot be queued again");
             check(party.rest(), "The scribe rests");
             party.choose_spells(mage, {{}, std::vector<std::string>{"magic_user:read_magic"}});
             const auto &book = party.member(mage).character.sheet().original->known_spells;
             check(std::ranges::find(book, learnable[0]) != book.end() &&
                       std::ranges::find(book, learnable[1]) != book.end() &&
-                      party.member(mage).item_sources.at(id).bundle_scrolls.size() == 3,
+                      party.member(mage).item_sources.at(bundle_id).bundle_scrolls.size() == 3,
                   "Scribing both spells consumes their separate records after the chain shortens");
             party.restore(before_scribing);
             const auto first_id =
@@ -6333,6 +6894,10 @@ int main(int argc, char **argv)
             original_inventory_scrolls_use_each_games_table(argv[2], argv[3]);
             return 0;
         }
+        creation_points();
+        strength_above_18_70_costs_two_points();
+        every_fighter_but_a_halfling_can_reach_18_00();
+        a_stored_roll_is_restored_whole();
         the_original_pages_in_their_order();
         a_fighter_trains_and_keeps_the_level();
         ua_fixed_hit_points_survive_replay();
@@ -6340,6 +6905,7 @@ int main(int argc, char **argv)
         curse_humans_change_class();
         sequel_humans_change_class();
         characters_ready_original_gear();
+        item_kinds_name_the_games_own_items();
         a_dual_class_keeps_its_earlier_levels();
         realms_sequels_keep_permanent_scores_and_rolled_hit_points();
         secret_filters_the_curse_spellbook();

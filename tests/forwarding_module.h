@@ -25,6 +25,11 @@ class ForwardingModule : public rules::RulesModule, public rules::RestResourceRu
         return rules_->rest_resources() ? this : nullptr;
     }
 
+    const rules::SheetDisplayRules *sheet_display() const override
+    {
+        return rules_->sheet_display();
+    }
+
     rules::Identity identity() const override
     {
         return rules_->identity();

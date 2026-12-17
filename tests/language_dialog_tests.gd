@@ -52,8 +52,7 @@ func pick_game(folder := "POOLRAD") -> void:
 		game_menu.get_node("Buttons/NewParty").pressed.emit()
 		await settle()
 
-# The new game's first question (docs/ORIGINAL-RULES.md): the rules it plays
-# by, the SRD's offered first for now; Begin starts the game with them.
+# Begin with the default Original rules in each language.
 func answer_rules() -> void:
 	await settle()
 	await pass_title()

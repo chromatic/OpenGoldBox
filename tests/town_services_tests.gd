@@ -46,6 +46,8 @@ var armor_hovers := 0
 # Rich parties buy their first item with a double click.
 var double_click_buys := 0
 var sale_line_pattern := RegEx.new()
+# Pool of Radiance's quarrels and arrows (original_item::is_ammunition).
+const POOL_AMMUNITION := [28, 73]
 
 func _initialize() -> void:
 	hp_pattern.compile("HP (-?\\d+)/(\\d+)")
@@ -262,9 +264,13 @@ func check_shop(x: int, y: int, party: String) -> void:
 	if record.is_empty():
 		bug("a shop door has no shop record", "(" + str(x) + "," + str(y) + ") sells the original list of " + str(stock.size()))
 	else:
+		# The fixtures' parties play SRD rules, which have no ammunition: the
+		# shop leaves out the arrows and quarrels its record keeps for the
+		# original rules (AMMO-UNLIMITED, ShopService::shops).
 		var expected := []
 		for offering in record["offerings"]:
-			if int(offering["quantity"]) != 0: expected.append(offering)
+			if int(offering["quantity"]) != 0 and not int(offering["item_type"]) in POOL_AMMUNITION:
+				expected.append(offering)
 		if stock.size() != expected.size():
 			bug("the shop lists other stock than its record", record["id"] + ": " + str(stock.size()) + " listed, " + str(expected.size()) + " in the record")
 		# The list is the record's stock in alphabetical order.
@@ -371,7 +377,7 @@ func check_portrait_change() -> void:
 
 # A save of any other version, older or newer, is refused on the Load screen
 # with a message naming its version and the one this build reads, in the
-# player's language (docs/SAVES.md).
+# player's language (docs/CAMPAIGN-GUIDE.md).
 func check_other_versions_refused(file: String) -> void:
 	var text := FileAccess.get_file_as_bytes(fixtures.path_join(file)).get_string_from_utf8()
 	var magic := "OPENGOLD-CAMPAIGN "
@@ -499,7 +505,7 @@ func check_hit_point_colors() -> void:
 		var found := hp_pattern.search(row.tooltip_text)
 		var current := int(found.get_string(1))
 		var maximum := int(found.get_string(2))
-		var expected := &"hp_critical" if current * 10 < maximum else &"hp_low" if current * 5 < maximum else &""
+		var expected := &"score_negative" if current <= 0 or current * 5 <= maximum else (&"score_positive" if current < maximum else &"hp_full")
 		if row.get("_health_color") != expected:
 			bug("a card colors its hit points wrongly", str(current) + "/" + str(maximum) + " shows '" + str(row.get("_health_color")) + "'")
 
@@ -552,6 +558,15 @@ func inventory_count() -> int:
 func inventory_status() -> String:
 	return town().get_node("InventoryPanel/%Status").text
 
+func check_party_summary(count: int) -> void:
+	var lines := (town().get_node("%Party") as Label).text.split("\n")
+	var owner := str(buyer()[0])
+	var items := "%d item" % count if count == 1 else "%d items" % count
+	if lines.size() != 2 or not lines[0].begins_with(owner + " / HP ") \
+			or not lines[0].ends_with(" / " + items) or lines[1] != "party %d gp" % buyer()[1]:
+		bug("the party summary does not identify the item's owner and the party's gold", str(lines))
+
+
 # In the inventory, Sell's first press shows the shop's offer and the second
 # sells for it; Drop's first press warns and the second drops the item, unpaid.
 func check_sell_and_drop() -> void:
@@ -564,6 +579,7 @@ func check_sell_and_drop() -> void:
 		bug("the buyer has too few items to sell and drop", str(count))
 		await press("CampaignTown/InventoryPanel/%Close")
 		return
+	check_party_summary(count)
 	# In a shop, every line already says what it sells for.
 	for index in range(count):
 		if not sale_line_pattern.search(items.get_item_text(index)):
@@ -592,6 +608,7 @@ func check_sell_and_drop() -> void:
 		bug("Drop does not drop the item", str(count) + " -> " + str(inventory_count()) + " items, gold " + str(gold) + " -> " + str(party_gold()) + " '" + inventory_status() + "'")
 	print(context, ": sold for ", offer, " gp and dropped an item")
 	await press("CampaignTown/InventoryPanel/%Close")
+	check_party_summary(count - 1)
 
 # --- Temples ----------------------------------------------------------------
 
@@ -861,7 +878,7 @@ func run() -> void:
 		trail = []
 		if not await load_fixture(file): continue
 		places += 1
-		if party == "wounded": check_hit_point_colors()
+		check_hit_point_colors()
 		if places == 1:
 			await check_party_cards("while exploring")
 			await check_portrait_change()
