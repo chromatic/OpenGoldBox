@@ -1,29 +1,14 @@
-extends SceneTree
+extends "save_fixture.gd"
 # Issue #5's representative encounter in the combat view: the fixture from
 # wizard_spell_tests.cpp is the Wizard's second turn, both foes scorched by
 # Burning Hands. Casting Web through the view must catch both, as the native
 # run of the same checkpoint does.
 var fixtures := ""
-var originals := {}
 var save_path := ""
 func _initialize() -> void:
     for arg in OS.get_cmdline_user_args():
         if arg.begins_with("--wizard-fixtures="): fixtures = arg.trim_prefix("--wizard-fixtures=")
     call_deferred("run_checks")
-func restore_files() -> void:
-    for path in originals:
-        if originals[path] == null:
-            if FileAccess.file_exists(path): DirAccess.remove_absolute(path)
-        else:
-            var file := FileAccess.open(path, FileAccess.WRITE)
-            file.store_buffer(originals[path]); file.close()
-    originals.clear()
-func require(ok: bool, message: String) -> void:
-    if not ok:
-        restore_files()
-        push_error(message)
-        quit(1)
-        assert(ok, message)
 func settle() -> void:
     for frame in range(4): await process_frame
 func load_fixture() -> void:
@@ -71,10 +56,10 @@ func run_checks() -> void:
         require(await cycle_to(combat, "Web" if english else "Telaraña"), "The A cycle offers Web: " + locale)
         await click_cell(Vector2(3, 1))
         await click_cell(Vector2(3, 1), MOUSE_BUTTON_RIGHT)
-        var log_text: String = combat.get_node("LogStack/Log").get_parsed_text()
+        var log_text: String = combat.get_node("%Log").get_parsed_text()
         require(log_text.contains("Wizard casts Web." if english else "Wizard lanza Telaraña."), "A right click casts Web: " + locale)
         for foe in ["First", "Second"]:
-            var held: String = foe + (" is Restrained by the webs." if english else " queda apresado por las telarañas.")
+            var held: String = (foe + " is Restrained by the webs.") if english else ("Las telarañas inmovilizan a " + foe + ".")
             require(log_text.contains(held), "The webs catch " + foe + ": " + locale)
     TranslationServer.set_locale("en")
     restore_files()

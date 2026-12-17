@@ -1,4 +1,4 @@
-// Auto-equip (EQUIP-1 in docs/SRD-DECISIONS.md): a weapon, armor, shield or
+// Auto-equip (EQUIP-1 in docs/SRD-CONTENT-REFERENCE.md): a weapon, armor, shield or
 // worn item a member gains goes on when the gear it makes is better, by the
 // member's preference for defense or damage, and a worn item in a free place
 // unless it is worse; untrained or too heavy armor, ranged weapons, known
@@ -298,6 +298,13 @@ void shop_previews()
               sword.attack->two_handed_sides == 10 && sword.attack->damage_bonus == strength &&
               sword.attack->damage_type == "Slashing" && !sword.armor_class,
           "A Long Sword: d8 + Strength, d10 with both hands, trained");
+    check(sword.attack->target_armor_class == 13 &&
+              sword.attack->minimum_roll == 13 - sword.attack->attack_bonus,
+          "The campaign preview carries the benchmark AC and the rules module's threshold");
+    check(srd5::minimum_attack_roll(0, 13, 20) == 13 &&
+              srd5::minimum_attack_roll(100, 13, 20) == 2 &&
+              srd5::minimum_attack_roll(-100, 13, 20) == 20,
+          "SRD benchmark and natural-roll limits");
     check(sword.weight_hundredths == 300, "A Long Sword weighs 3 pounds");
     const auto magic = party.preview(id, item(long_sword, 2));
     check(magic.attack->attack_bonus == strength + 4 && magic.attack->damage_bonus == strength + 2,

@@ -252,6 +252,15 @@ void grants_and_checks()
 
 void critical_and_movement()
 {
+    const auto preview_rules = module();
+    const auto champion = hero();
+    const std::array<std::string, 1> sword{"longsword"}, bow{"longbow"};
+    for (const auto &gear : {sword, bow})
+    {
+        const auto attack = preview_rules->weapon_attack(champion.sheet(), gear, 100);
+        check(attack && attack->target_armor_class == 100 && attack->minimum_roll == 19,
+              "Improved Critical sets the minimum roll for melee and ranged shop previews");
+    }
     auto rules = custom();
     for (unsigned level = 1; level <= 4; ++level)
     {

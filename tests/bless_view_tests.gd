@@ -1,27 +1,12 @@
-extends SceneTree
+extends "save_fixture.gd"
 var captures := ""
 var fixtures := ""
-var originals := {}
 var save_path := ""
 func _initialize() -> void:
     for arg in OS.get_cmdline_user_args():
         if arg.begins_with("--bless-capture="): captures = arg.trim_prefix("--bless-capture=")
         if arg.begins_with("--bless-fixtures="): fixtures = arg.trim_prefix("--bless-fixtures=")
     call_deferred("run_checks")
-func restore_files() -> void:
-    for path in originals:
-        if originals[path] == null:
-            if FileAccess.file_exists(path): DirAccess.remove_absolute(path)
-        else:
-            var file := FileAccess.open(path, FileAccess.WRITE)
-            file.store_buffer(originals[path]); file.close()
-    originals.clear()
-func require(ok: bool, message: String) -> void:
-    if not ok:
-        restore_files()
-        push_error(message)
-        quit(1)
-        assert(ok, message)
 func settle() -> void:
     for frame in range(4): await process_frame
 func load_fixture(which: String) -> void:
@@ -70,15 +55,15 @@ func run_checks() -> void:
         await click_cell(Vector2(2, 1))
         var prompt: String = combat.get_node("Prompt").text
         require(prompt.contains("Ally"), "Clicking the ally chooses it: " + locale)
-        require(combat.get_node("End").text == ("Cast spell" if locale == "en" else "Lanzar conjuro"), "End becomes Cast spell: " + locale)
+        require(combat.get_node("%End").text == ("Cast spell" if locale == "en" else "Lanzar conjuro"), "End becomes Cast spell: " + locale)
         await key(KEY_ESCAPE)
-        require(not combat.get_node("Prompt").text.contains("Ally") and not combat.get_node("LogStack/Log").get_parsed_text().contains(label + "."), "Escape cancels without casting: " + locale)
+        require(not combat.get_node("Prompt").text.contains("Ally") and not combat.get_node("%Log").get_parsed_text().contains(label + "."), "Escape cancels without casting: " + locale)
         require(await cycle_to(combat, label), "Bless can be chosen again: " + locale)
         await click_cell(Vector2(2, 1))
         await click_cell(Vector2(1, 1))
-        combat.get_node("End").pressed.emit()
+        combat.get_node("%End").pressed.emit()
         await settle()
-        require(combat.get_node("LogStack/Log").get_parsed_text().contains(label), "Cast spell blesses the chosen creatures: " + locale)
+        require(combat.get_node("%Log").get_parsed_text().contains(label), "Cast spell blesses the chosen creatures: " + locale)
     TranslationServer.set_locale("en")
     restore_files()
     print("Bless view checks passed")
