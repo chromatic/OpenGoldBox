@@ -182,6 +182,10 @@ class RolfTourSession final : private TourHost
     {
         return buck_rogers_menus_.gear_open();
     }
+    [[nodiscard]] std::uint32_t pooled_buck_rogers_credits() const noexcept
+    {
+        return buck_rogers_menus_.pooled_credits();
+    }
     void advance(double seconds) override;
     // Treasures' overland colors turn (VgaHost::turn_colors).
     bool turn_colors(double seconds);

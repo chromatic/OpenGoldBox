@@ -1851,8 +1851,9 @@ void buck_personal_credits(GoldBoxGame game)
     visit.choose("Two");
     visit.amount("30");
     check(visit.record(0).creature.credits == 70 && visit.record(1).creature.credits == 40 &&
-              visit.session->snapshot().taking_credits,
-          "The personal transfer keeps this recipient for another amount");
+              visit.session->snapshot().taking_credits &&
+              visit.session->pooled_buck_rogers_credits() == 14,
+          "The transfer keeps its recipient and leaves the displayed pool undisturbed");
     visit.amount("");
     visit.choose("One");
     check(visit.session->snapshot().dialogue.find("pool holds 14") != std::string::npos,
@@ -1937,6 +1938,8 @@ void buck_booty_and_shop_transactions(GoldBoxGame game)
     RolfTourSession session({}, script, {}, 0x8014, {}, town);
     session.campaign_party(party);
     session.advance(0);
+    check(session.pooled_buck_rogers_credits() == 100,
+          "The exploration balance reports the script's pooled credits");
     const auto choose = [&](std::string_view label)
     {
         const auto s = session.snapshot();
@@ -1990,8 +1993,9 @@ void buck_booty_and_shop_transactions(GoldBoxGame game)
     check(session.input(session.snapshot().continue_ticket, "30"), "Take thirty credits");
     transfer(1, "20");
     revisit(); // Money only.
-    check(get(0).creature.credits == 30 && get(1).creature.credits == 20,
-          "Separate recipients take only their chosen amounts");
+    check(get(0).creature.credits == 30 && get(1).creature.credits == 20 &&
+              session.pooled_buck_rogers_credits() == 50,
+          "Separate recipients take only their chosen amounts and the displayed pool falls");
     choose("Divvy");
     check(get(0).creature.credits == 47 && get(1).creature.credits == 37 &&
               get(2).creature.credits == 0,
