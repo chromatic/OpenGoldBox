@@ -10,6 +10,7 @@
 #include "opengold/campaign_save.h"
 #include "opengold/campaign_session.h"
 #include "opengold/character_creator.h"
+#include "opengold/ecl_address.h"
 #include "opengold/original.h"
 #include "opengold/original_content.h"
 #include "installed_games.h"
@@ -324,6 +325,59 @@ void room_counts_members_not_positions()
           "Six player characters leave room for an NPC and refuse a seventh");
 }
 
+// A script's member number is a place in the party's list, as every game's
+// LOAD CHARACTER walks the list from its head (#930). Curse's secret-door
+// search (ECL2:4 86E7h) loads members 0 to the party's size less one and
+// rolls for an elf or half-elf among them. Four fighters and an elf companion
+// in the first NPC position make five members, positions 5 and 6 empty: the
+// elf is member 4, so the search reaches him and, on some roll, finds the
+// door, and his record names him member 4.
+void scripts_count_members_in_list_order()
+{
+    constexpr auto curse = GoldBoxGame::curse_of_the_azure_bonds;
+    auto campaign = start(curse);
+    if (!campaign)
+    {
+        std::cout << "Curse's files are not here.\n";
+        return;
+    }
+    constexpr unsigned secret_door_script = 4;
+    enter_quietly(*campaign, secret_door_script, map_loading(*campaign, secret_door_script));
+    auto &party = *campaign->party;
+    const auto &slots = party.state().slots;
+    party.remove(slots[5]);
+    party.remove(slots[4]);
+    opengold::CharacterCreator creator(
+        opengold::original::character_rules(opengold::original::default_aging, curse), 930);
+    creator.select(opengold::rules::CreationField::race, "elf");
+    creator.select(opengold::rules::CreationField::character_class, "fighter");
+    creator.name("Elf");
+    opengold::test::walk_original_creation(creator);
+    const auto elf = party.recruit("check:elf", creator.create_character(), 50);
+    check(slots[6] == elf && !slots[4] && !slots[5], "The elf stands after two empty positions");
+    auto &session = campaign->session;
+    bool found = false;
+    for (std::uint32_t seed = 1; seed <= 60 && !found; ++seed)
+    {
+        TourAccess::seed_dice(session, seed);
+        TourAccess::run_from(session, secret_door_script, 0x86E7);
+        while (session.snapshot().phase == TourPhase::running)
+        {
+            session.advance(1.0);
+        }
+        found = session.snapshot().dialogue.find("SECRET DOOR") != std::string::npos;
+        play_on(*campaign, "Curse's secret-door search");
+    }
+    check(found, "The search reaches the elf, member 4, and finds the door on some roll");
+    const auto place = opengold::por::game_address(opengold::por::EclAddress{0x6DB1}, curse);
+    TourAccess::select_character(campaign->session, PartySlot{6});
+    const auto record = TourAccess::character_reply(campaign->session, PartySlot{6});
+    const auto number =
+        std::ranges::find(record.writes, place, &opengold::por::EclMemoryWrite::address);
+    check(number != record.writes.end() && number->value == 4,
+          "The elf's record names him member 4");
+}
+
 int main()
 {
     try
@@ -345,6 +399,7 @@ int main()
             }
         }
         room_counts_members_not_positions();
+        scripts_count_members_in_list_order();
         std::cout << "Scripted NPCs join as the original games add them.\n";
     }
     catch (const std::exception &error)
