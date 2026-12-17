@@ -15,6 +15,7 @@
 #include "game_wall_art.h"
 #include "rolf_tour_view.h"
 #include "rolf_tour_view_internal.h"
+#include "opengold/buck_rogers_characters.h"
 #include "opengold/campaign_session.h"
 #include "opengold/original_rules.h"
 #include "opengold/diagnostic_log.h"
@@ -3414,18 +3415,36 @@ void RolfTourView::refresh()
     }
     if (loaded && campaign_ && campaign_->selected())
     {
-        const auto &m = campaign_->member(campaign_->selected());
+        const auto id = campaign_->selected();
+        const auto &member = campaign_->member(id);
+        const bool buck_rogers = opengold::is_buck_rogers(game);
+        const auto crew =
+            buck_rogers ? opengold::original::buck_rogers_record_of(campaign_->game_record(id))
+                        : std::nullopt;
+        const auto item_count =
+            crew ? crew->items.size() : member.character.inventory().items().size();
+        const auto identity =
+            i18n::format(N_("{name} / HP {current}/{maximum} / {items}"),
+                         {{"name", String::utf8(member.character.sheet().name.c_str())},
+                          {"current", member.vitals.hit_points},
+                          {"maximum", campaign_->hit_point_maximum(id)},
+                          {"items", i18n::plural("{count} item", "{count} items",
+                                                 static_cast<int>(item_count))}});
+        auto funds = String{};
+        if (crew && dax())
+        {
+            funds = i18n::format(
+                N_("Personal credits {credits} / Pooled credits {pool}"),
+                {{"credits", static_cast<std::int64_t>(crew->creature.credits)},
+                 {"pool", static_cast<std::int64_t>(dax()->pooled_buck_rogers_credits())}});
+        }
+        else if (!buck_rogers)
+        {
+            funds = i18n::format(champions ? N_("party {gold} steel") : N_("party {gold} gp"),
+                                 {{"gold", campaign_->purse_gold()}});
+        }
         required_node<Label>(*this, "%Party")
-            .set_text(i18n::format(
-                champions ? N_("{name} / HP {current}/{maximum} / {items}\nparty {gold} steel")
-                          : N_("{name} / HP {current}/{maximum} / {items}\nparty {gold} gp"),
-                {{"name", String::utf8(m.character.sheet().name.c_str())},
-                 {"current", m.vitals.hit_points},
-                 {"maximum", campaign_->hit_point_maximum(campaign_->selected())},
-                 {"gold", campaign_->purse_gold()},
-                 {"items",
-                  i18n::plural("{count} item", "{count} items",
-                               static_cast<int>(m.character.inventory().items().size()))}}));
+            .set_text(funds.is_empty() ? identity : identity + String("\n") + funds);
     }
     show_solar_map(s);
     show_party_rows();
