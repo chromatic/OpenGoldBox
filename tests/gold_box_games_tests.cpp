@@ -9646,6 +9646,13 @@ std::vector<RouteBeat> treasure_earned_route()
         stairway->reload_event = true;
         stairway->reloads_until_won = 600;
     }
+    // The upstairs fights spend the clerics' cures, and a road fight that
+    // knocks the magic-user out then leaves him down the whole way: he earns
+    // none of the road's experience and misses the eighth level the hall
+    // trains, without which Redbeard's captors beat the party. The party
+    // rests for its spells in the upstairs room before taking the stairs.
+    downstairs.rest_first = true;
+    downstairs.rest_for_spells = true;
     std::vector<RouteBeat> second_training{downstairs};
     second_training.insert(second_training.end(), training_trip.begin(),
                            training_trip.begin() + static_cast<std::ptrdiff_t>(trip_to_the_hall));
