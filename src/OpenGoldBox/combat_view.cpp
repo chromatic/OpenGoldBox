@@ -777,6 +777,8 @@ void CombatView::_ready()
     {
         return;
     }
+    required_node<Control>(*this, "PartyRowsBounds")
+        .connect("member_selected", presentation::guarded(this, &CombatView::select_party_slot));
     for (const auto &[node, verb] : action_buttons)
     {
         required_node<Button>(*this, node)
@@ -1769,6 +1771,15 @@ void CombatView::adjust_zoom(int percentage_points)
     zoom_center_frames_ = 2;
 }
 
+void CombatView::select_party_slot(int slot)
+{
+    if (campaign_ && !flee_mode_ && slot >= 0 &&
+        static_cast<unsigned>(slot) < campaign_->state().slots.size())
+    {
+        select_party(campaign_->state().slots[static_cast<unsigned>(slot)]);
+    }
+}
+
 void CombatView::select_party(EntityId id)
 {
     if (!demo_ || !demo_->has_combat())
@@ -2661,6 +2672,13 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
         return;
     }
     const Ref<InputEventKey> key = event;
+    if (key.is_valid() && (key->get_keycode() == Key::KEY_ENTER ||
+                           key->get_keycode() == Key::KEY_KP_ENTER ||
+                           key->get_keycode() == Key::KEY_SPACE) &&
+        bool(required_node<Control>(*this, "PartyRowsBounds").call("member_has_focus")))
+    {
+        return;
+    }
     // While fleeing, the AI acts for the party; keys and clicks do not.
     if (const Ref<InputEventMouseButton> click = event;
         flee_mode_ &&
@@ -3028,21 +3046,6 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
     }
     const auto local =
         get_global_transform_with_canvas().affine_inverse().xform(mouse->get_position());
-    if (mouse->is_pressed() && mouse->get_button_index() == MouseButton::MOUSE_BUTTON_LEFT &&
-        campaign_)
-    {
-        const int slot =
-            required_node<Control>(*this, "PartyRowsBounds").call("slot_at_root", local);
-        if (slot >= 0)
-        {
-            if (const auto id = campaign_->state().slots[static_cast<unsigned>(slot)])
-            {
-                select_party(id);
-            }
-            get_viewport()->set_input_as_handled();
-            return;
-        }
-    }
     // Keep clicks on the scrollbars out of combat targeting.
     if (!scroll->get_rect().has_point(local))
     {
@@ -3084,6 +3087,7 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
     {
         return;
     }
+    scroll->grab_focus();
     if (aiming || aims_area(mode_))
     {
         if (!aiming)

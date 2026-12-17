@@ -1,16 +1,30 @@
 extends ScrollContainer
 
+signal member_selected(slot: int)
+
 # The eight party slots keep their share of the sidebar until wrapped names
 # and statistics need taller cards. Then the list scrolls within that region.
 const WRAP := TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
 
 var _rows: Array = []
 var _heights := PackedFloat32Array()
+var _buttons: Array[Button] = []
+var _ink := Control.new()
 @onready var cards: Control = $Cards
 
 
 func _ready() -> void:
-    cards.draw.connect(_draw_cards)
+    for slot in 8:
+        var button := Button.new()
+        button.name = "Member%d" % slot
+        button.theme_type_variation = &"ButtonText16"
+        button.pressed.connect(member_selected.emit.bind(slot))
+        cards.add_child(button)
+        cards.move_child(button, slot)
+        _buttons.append(button)
+    _ink.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    cards.add_child(_ink)
+    _ink.draw.connect(_draw_cards)
     cards.resized.connect(_measure)
     resized.connect(_measure)
     theme_changed.connect(_measure)
@@ -59,6 +73,8 @@ func _measure() -> void:
         return
     _heights.clear()
     var total := 0.0
+    for slot in range(_rows.size(), _buttons.size()):
+        _buttons[slot].hide()
     for slot in _rows.size():
         var entry: Dictionary = _rows[slot]
         var hp := cards.get_node("PartyHP%d" % slot) as RichTextLabel
@@ -72,25 +88,25 @@ func _measure() -> void:
             needed += hp.size.y
         var height := maxf(size.y / 8, needed)
         _heights.append(height)
+        var button := _buttons[slot]
+        button.disabled = entry.is_empty()
+        button.theme_type_variation = &"SelectedMemberRow" if entry.get("selected", false) else &"ButtonText16"
+        button.tooltip_text = _name(entry) + "\n" + hp.get_parsed_text() if not entry.is_empty() else ""
+        button.position = Vector2(0, total)
+        button.size = Vector2(cards.size.x, height - _metric("combat_party_row_gap"))
+        button.show()
         total += height
     cards.custom_minimum_size.y = ceilf(total)
     cards.visible = not _rows.is_empty()
     if _rows.is_empty():
         scroll_vertical = 0
         queue_sort()
-    cards.queue_redraw()
+    _ink.queue_redraw()
 
 
-func slot_at_root(local: Vector2) -> int:
-    if not get_rect().has_point(local) or (get_v_scroll_bar().visible and
-            get_v_scroll_bar().get_rect().has_point(local - position)):
-        return -1
-    var y := local.y - position.y + scroll_vertical
-    for slot in _heights.size():
-        y -= _heights[slot]
-        if y < 0:
-            return slot
-    return -1
+func member_has_focus() -> bool:
+    var focused := get_viewport().gui_get_focus_owner() as Button
+    return focused != null and focused.get_parent() == cards
 
 
 func _draw_cards() -> void:
@@ -101,29 +117,27 @@ func _draw_cards() -> void:
     for slot in _heights.size():
         var entry: Dictionary = _rows[slot]
         var height := _heights[slot]
-        cards.draw_rect(Rect2(0, top, cards.size.x, height - _metric("combat_party_row_gap")),
-            _color("combat_row_selected" if entry.get("selected", false) else "combat_row"))
         if not entry.is_empty():
             var side := minf(_metric("combat_party_portrait_max"),
                 height - _metric("combat_party_portrait_height_reserve"))
             var portrait := Rect2(_metric("combat_party_portrait_left"),
                 top + _metric("combat_party_portrait_top"), side, side)
-            cards.draw_rect(portrait, _color("creation_field"))
+            _ink.draw_rect(portrait, _color("creation_field"))
             if entry.get("portrait"):
-                cards.draw_texture_rect(entry["portrait"], portrait, false)
+                _ink.draw_texture_rect(entry["portrait"], portrait, false)
             var hp: int = entry["hp"]
             var maximum := maxi(1, entry["maximum"])
             var bar := Rect2(portrait.position.x, portrait.end.y + _metric("combat_party_hp_gap"),
                 side, _metric("combat_party_hp_height"))
-            cards.draw_rect(bar, _color("combat_hp_track"))
+            _ink.draw_rect(bar, _color("combat_hp_track"))
             bar.size.x *= clampf(float(hp) / maximum, 0, 1)
-            cards.draw_rect(bar, _color(entry["hp_color"]))
+            _ink.draw_rect(bar, _color(entry["hp_color"]))
             var x := _metric("combat_party_text_left")
             var y := top + 4
-            cards.draw_multiline_string(font, Vector2(x, y + font.get_ascent(name_size)), _name(entry),
+            _ink.draw_multiline_string(font, Vector2(x, y + font.get_ascent(name_size)), _name(entry),
                 HORIZONTAL_ALIGNMENT_LEFT, _text_width(), name_size, -1, _color("combat_name"), WRAP)
             y += _text_height(_name(entry), name_size) + 2
-            cards.draw_multiline_string(font, Vector2(x, y + font.get_ascent(detail_size)),
+            _ink.draw_multiline_string(font, Vector2(x, y + font.get_ascent(detail_size)),
                 entry["detail"], HORIZONTAL_ALIGNMENT_LEFT, _text_width(), detail_size, -1,
                 _color("combat_detail"), WRAP)
         top += height
