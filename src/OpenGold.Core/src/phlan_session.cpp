@@ -783,10 +783,12 @@ void RolfTourSession::add_secret_record(PartySlot slot, EclHostReply &reply) con
                                          : okay;
 }
 
+// Every game's LOAD CHARACTER walks its party list that many links from the
+// head (eclvm.pas EclLoadCharacter, Dark Queen's cmd_load_char), so a
+// script's number counts the members in order, whatever positions are free.
 PartySlot RolfTourSession::script_member_slot(unsigned index) const
 {
-    if (!campaign_ || (game() != GoldBoxGame::gateway_to_the_savage_frontier &&
-                       !is_buck_rogers(game())))
+    if (!campaign_)
     {
         return PartySlot{index};
     }
@@ -809,8 +811,7 @@ PartySlot RolfTourSession::script_member_slot(unsigned index) const
 
 unsigned RolfTourSession::script_member_index(PartySlot slot) const
 {
-    if (!campaign_ || (game() != GoldBoxGame::gateway_to_the_savage_frontier &&
-                       !is_buck_rogers(game())))
+    if (!campaign_)
     {
         return slot.index;
     }
@@ -1106,9 +1107,7 @@ std::optional<std::size_t> RolfTourSession::staged_monster_index(unsigned index)
                                                                         {
                                                                             return id != MemberId{};
                                                                         }));
-    const bool members_place = index < slots.size() && slots[index];
-    if (index < party_size || members_place ||
-        index - party_size >= encounters_.staged_enemies().size())
+    if (index < party_size || index - party_size >= encounters_.staged_enemies().size())
     {
         return std::nullopt;
     }
@@ -2923,12 +2922,12 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         if (arg(0) >= 128 && vga_engine(game()))
         {
             read_character();
-            selected_character_ = PartySlot{static_cast<unsigned>(arg(0) & 127)};
+            selected_character_ = script_member_slot(static_cast<unsigned>(arg(0) & 127));
             reply = character_reply(selected_character_);
         }
         else if (arg(0) >= 128)
         {
-            if (static_cast<unsigned>(arg(0) & 127) != selected_character_.index)
+            if (script_member_slot(static_cast<unsigned>(arg(0) & 127)) != selected_character_)
             {
                 throw EclError("Selected character store mismatch");
             }
@@ -3213,7 +3212,9 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
                 }
             }
             reply.writes.push_back({address_arg(1), place});
-            reply.writes.push_back({address_arg(2), slot});
+            // The caster as LOAD CHARACTER would name it (EclSpell).
+            reply.writes.push_back(
+                {address_arg(2), static_cast<std::uint16_t>(script_member_index(PartySlot{slot}))});
             break;
         }
         // Curse's asks for Find Traps (22): at the Shrine of Bane's altar
@@ -3246,7 +3247,9 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
                 }
             }
             reply.writes.push_back({address_arg(1), place});
-            reply.writes.push_back({address_arg(2), slot});
+            // The caster as LOAD CHARACTER would name it (EclSpell).
+            reply.writes.push_back(
+                {address_arg(2), static_cast<std::uint16_t>(script_member_index(PartySlot{slot}))});
             break;
         }
         // The 256-color engine asks for any spell: whoever has it memorized casts it.
