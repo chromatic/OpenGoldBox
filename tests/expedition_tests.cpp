@@ -7420,6 +7420,24 @@ void write_slums_fixtures(const std::filesystem::path &save, const std::filesyst
         write_campaign_file(folder / "hobgoblins.ogs",
                             encode_campaign(*hobgoblins.party, &hobgoblins.town,
                                             campaign_asset_identity(directory)));
+        namespace fx = srd5::detail;
+        auto state = hobgoblins.party->checkpoint();
+        auto &healthy = state.roster.at(0);
+        auto &poisoned = state.roster.at(1);
+        const int hit_points = std::min(healthy.vitals.hit_points, poisoned.vitals.hit_points);
+        opengold::test::set_condition(hobgoblins.party->rule_module(), healthy, hit_points, false);
+        opengold::test::set_condition(hobgoblins.party->rule_module(), poisoned, hit_points, false,
+                                      [](fx::EffectState &effects)
+                                      {
+                                          // The UI check uses the six-second step setting. That
+                                          // leaves one round of venom to see on the combat card.
+                                          fx::apply_poisoned(effects, {.scope = 9, .actor = 99},
+                                                             "Venom", 12'000);
+                                      });
+        hobgoblins.party->restore(std::move(state));
+        write_campaign_file(folder / "hobgoblins-conditions.ogs",
+                            encode_campaign(*hobgoblins.party, &hobgoblins.town,
+                                            campaign_asset_identity(directory)));
     }
     // The trolls' room at (0, 14) opens only to the south.
     walk_to(town, party, 0, 15, bash, true, true);

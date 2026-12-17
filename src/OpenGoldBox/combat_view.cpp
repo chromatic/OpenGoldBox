@@ -2672,12 +2672,16 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
         return;
     }
     const Ref<InputEventKey> key = event;
-    if (key.is_valid() && (key->get_keycode() == Key::KEY_ENTER ||
-                           key->get_keycode() == Key::KEY_KP_ENTER ||
-                           key->get_keycode() == Key::KEY_SPACE) &&
-        bool(required_node<Control>(*this, "PartyRowsBounds").call("member_has_focus")))
+    if (key.is_valid() &&
+        (key->get_keycode() == Key::KEY_ENTER || key->get_keycode() == Key::KEY_KP_ENTER ||
+         key->get_keycode() == Key::KEY_SPACE))
     {
-        return;
+        auto *focus = get_viewport()->gui_get_focus_owner();
+        if (bool(required_node<Control>(*this, "PartyRowsBounds").call("member_has_focus")) ||
+            (focus && required_node<Control>(*this, "CommandScroll").is_ancestor_of(focus)))
+        {
+            return;
+        }
     }
     // While fleeing, the AI acts for the party; keys and clicks do not.
     if (const Ref<InputEventMouseButton> click = event;
@@ -3410,9 +3414,31 @@ void CombatView::refresh()
             continue;
         }
         const auto &a = *found;
-        label->call("render", presentation::hp_text(a.hit_points, a.max_hit_points, a.dead,
-                                                    a.temporary_hp, a.hp_messages) +
-                                  "  " + i18n::format("AC {ac}", {{"ac", a.armor_class}}));
+        auto stats = presentation::hp_text(a.hit_points, a.max_hit_points, a.dead, a.temporary_hp,
+                                           a.hp_messages) +
+                     "  " + i18n::format("AC {ac}", {{"ac", a.armor_class}});
+        PackedStringArray conditions;
+        const auto add_condition = [&conditions](const rules::Message &message)
+        {
+            const auto name = i18n::render(message);
+            if (!name.is_empty() && !conditions.has(name))
+            {
+                conditions.append(name);
+            }
+        };
+        for (const auto &condition : a.conditions)
+        {
+            add_condition(condition);
+        }
+        for (const auto &effect : a.status_effects)
+        {
+            add_condition(effect.name);
+        }
+        if (!conditions.is_empty())
+        {
+            stats += "\n" + presentation::bbcode_literal(String(" · ").join(conditions));
+        }
+        label->call("render", stats);
     }
     const auto active = std::find_if(s.combatants.begin(), s.combatants.end(),
                                      [&](const auto &a)
@@ -4169,6 +4195,7 @@ void CombatView::refresh()
         required_node<Button>(*this, "%End").hide();
     }
     required_node<Control>(*this, "BattlefieldScroll/Canvas").queue_redraw();
+    required_node<Node>(*this, "CombatLayout").call_deferred("fit_decision_area");
     queue_redraw();
     update_hover(get_viewport()->get_mouse_position());
 }
@@ -4221,6 +4248,11 @@ void CombatView::draw_view()
                                         : found->max_hit_points;
                 const auto &sheet = member.character.sheet();
                 entry["selected"] = id == selected_;
+                if (id == snapshot.actor && snapshot.outcome == Outcome::ongoing)
+                {
+                    entry["acting"] =
+                        i18n::text(snapshot.reaction_pending ? N_("Reaction") : N_("Acting"));
+                }
                 entry["name"] = gs(sheet.name);
                 entry["detail"] = i18n::class_summary(sheet) + " / " + i18n::text(sheet.race) +
                                   " / " + i18n::text(sheet.gender);

@@ -408,62 +408,81 @@ layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
 
-[node name="Commands" type="GridContainer" parent="Layout/Page/Body/Side"]
+[node name="ToolsScroll" type="ScrollContainer" parent="Layout/Page/Body/Side"]
+unique_name_in_owner = true
 layout_mode = 2
+horizontal_scroll_mode = 0
+follow_focus = true
+
+[node name="Commands" type="GridContainer" parent="Layout/Page/Body/Side/ToolsScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
 mouse_filter = 2
 theme_type_variation = &"GridContainerGap6x4"
 columns = 3
 
-[node name="Cast" type="Button" parent="Layout/Page/Body/Side/Commands"]
+[node name="Cast" type="Button" parent="Layout/Page/Body/Side/ToolsScroll/Commands"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 34)
 layout_mode = 2
 size_flags_horizontal = 3
 tooltip_text = "Cast a spell or use a feature outside combat."
+clip_text = true
+autowrap_mode = 3
 text = "Cast [M]"
 
-[node name="Search" type="Button" parent="Layout/Page/Body/Side/Commands"]
+[node name="Search" type="Button" parent="Layout/Page/Body/Side/ToolsScroll/Commands"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 34)
 layout_mode = 2
 size_flags_horizontal = 3
 tooltip_text = "Search mode: each step searches the square, as Look does, and takes ten minutes more."
 toggle_mode = true
+clip_text = true
+autowrap_mode = 3
 text = "Search [S]"
 
-[node name="CommandGap" type="Control" parent="Layout/Page/Body/Side/Commands"]
+[node name="CommandGap" type="Control" parent="Layout/Page/Body/Side/ToolsScroll/Commands"]
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 
-[node name="Look" type="Button" parent="Layout/Page/Body/Side/Commands"]
+[node name="Look" type="Button" parent="Layout/Page/Body/Side/ToolsScroll/Commands"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 34)
 layout_mode = 2
 size_flags_horizontal = 3
+clip_text = true
+autowrap_mode = 3
 text = "Look [L]"
 
-[node name="Camp" type="Button" parent="Layout/Page/Body/Side/Commands"]
+[node name="Camp" type="Button" parent="Layout/Page/Body/Side/ToolsScroll/Commands"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 34)
 layout_mode = 2
 size_flags_horizontal = 3
 tooltip_text = "Run the area's pre-camp check and attempt an eight-hour long rest."
+clip_text = true
+autowrap_mode = 3
 text = "Camp [C]"
 
-[node name="Inventory" type="Button" parent="Layout/Page/Body/Side/Commands"]
+[node name="Inventory" type="Button" parent="Layout/Page/Body/Side/ToolsScroll/Commands"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 34)
 layout_mode = 2
 size_flags_horizontal = 3
+clip_text = true
+autowrap_mode = 3
 text = "Inventory"
 
-[node name="QuestItems" type="Button" parent="Layout/Page/Body/Side/Commands"]
+[node name="QuestItems" type="Button" parent="Layout/Page/Body/Side/ToolsScroll/Commands"]
 unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(0, 34)
 layout_mode = 2
 size_flags_horizontal = 3
+clip_text = true
+autowrap_mode = 3
 text = "Quest items [I]"
 
 [node name="Movement" type="Label" parent="Layout/Page/Body/Side"]
@@ -604,6 +623,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 autowrap_mode = 3
 tooltip_text = "Step forward with Up or numpad 8."
+clip_text = true
 text = "↑ Step\nNum 8"
 
 [node name="AcrossFromStepRight" type="Control" parent="Layout/Page/Body/Side/Turns"]
@@ -618,6 +638,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 autowrap_mode = 3
 tooltip_text = "Turn left with Left or numpad 4."
+clip_text = true
 text = "← Turn\nNum 4"
 
 [node name="TurnAround" type="Button" parent="Layout/Page/Body/Side/Turns"]
@@ -627,6 +648,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 autowrap_mode = 3
 tooltip_text = "Turn around with Down or numpad 2."
+clip_text = true
 text = "↓ Turn around\nNum 2"
 
 [node name="Right" type="Button" parent="Layout/Page/Body/Side/Turns"]
@@ -636,6 +658,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 autowrap_mode = 3
 tooltip_text = "Turn right with Right or numpad 6."
+clip_text = true
 text = "Turn →\nNum 6"
 
 [node name="Restart" type="Button" parent="Layout/Page/Body/Side"]

@@ -8,6 +8,8 @@ extends MarginContainer
 
 # The member card the party's list keeps in view: the selected member's.
 var _shown_card: Control
+var _turn_labels := PackedStringArray()
+var _reading := false
 
 
 func _ready() -> void:
@@ -15,6 +17,49 @@ func _ready() -> void:
     party.resized.connect(fit_party_columns)
     theme_changed.connect(fit_party_columns, CONNECT_DEFERRED)
     party.resized.connect(_scroll_to_shown_card)
+    var tools: ScrollContainer = get_node("%ToolsScroll")
+    tools.get_node("Commands").minimum_size_changed.connect(_fit_controls, CONNECT_DEFERRED)
+    tools.resized.connect(_fit_controls, CONNECT_DEFERRED)
+    theme_changed.connect(_fit_controls, CONNECT_DEFERRED)
+    _fit_controls.call_deferred()
+
+
+func _fit_controls() -> void:
+    var display := get_node_or_null("/root/DisplayLayout") if is_inside_tree() else null
+    if not display:
+        return
+    var tools: ScrollContainer = get_node("%ToolsScroll")
+    var commands: GridContainer = tools.get_node("Commands")
+    var compact: bool = display.percent > 125
+    var command_width := 1.0
+    for control in commands.get_children():
+        var button := control as Button
+        if button and button.visible:
+            var font := button.get_theme_font("font")
+            var width := font.get_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT,
+                -1, button.get_theme_font_size("font_size")).x
+            command_width = maxf(command_width, width + button.get_theme_stylebox("normal").get_minimum_size().x)
+    var gap := commands.get_theme_constant("h_separation")
+    var available := tools.size.x - tools.get_v_scroll_bar().get_combined_minimum_size().x
+    if available > 0:
+        commands.columns = clampi(int((available + gap) / (command_width + gap)), 1, 3)
+    commands.get_node("CommandGap").visible = commands.columns == 3 and not _reading
+    var limit := get_viewport_rect().size.y * 0.14
+    var wanted := commands.get_combined_minimum_size().y
+    tools.custom_minimum_size.y = minf(limit, wanted) if compact else wanted
+    var turns := ["Forward", "Left", "TurnAround", "Right"]
+    if _turn_labels.is_empty():
+        for turn in turns:
+            _turn_labels.append((get_node("%" + turn) as Button).text)
+    var keys := ["↑ 8", "← 4", "↓ 2", "→ 6"]
+    for i in turns.size():
+        (get_node("%" + turns[i]) as Button).text = keys[i] if compact else _turn_labels[i]
+    (get_node("%Footer") as Label).visible = not (_reading or compact)
+
+
+func set_interrupted(reading: bool) -> void:
+    _reading = reading
+    _fit_controls()
 
 
 func apply_layout(shopping: bool) -> void:
