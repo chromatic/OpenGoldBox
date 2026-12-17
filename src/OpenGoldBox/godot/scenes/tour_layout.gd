@@ -12,13 +12,14 @@ var _shown_card: Control
 
 func _ready() -> void:
     var party: Control = get_node("%PartyList")
-    party.resized.connect(_fit_party_columns)
+    party.resized.connect(fit_party_columns)
+    theme_changed.connect(fit_party_columns, CONNECT_DEFERRED)
     party.resized.connect(_scroll_to_shown_card)
 
 
 func apply_layout(shopping: bool) -> void:
     get_node("%DialogueBounds").call("fit_shop", shopping)
-    _fit_party_columns()
+    fit_party_columns()
 
 
 # Scrolls the party's list to a member's card, and back to it whenever the
@@ -32,7 +33,11 @@ func show_party_member(card: Control) -> void:
 func _scroll_to_shown_card() -> void:
     await get_tree().process_frame
     if is_instance_valid(_shown_card) and _shown_card.visible:
-        (get_node("%PartyList") as ScrollContainer).ensure_control_visible(_shown_card)
+        var party := get_node("%PartyList") as ScrollContainer
+        if _shown_card.size.y > party.size.y:
+            party.scroll_vertical = int(_shown_card.position.y)
+        else:
+            party.ensure_control_visible(_shown_card)
 
 
 # Six characters and two NPCs, two to a row.
@@ -41,13 +46,18 @@ const PARTY_ROWS := 4
 const CARD_HEIGHT := 112.0
 
 
-func _fit_party_columns() -> void:
-    var party: Control = get_node("%PartyList")
+func fit_party_columns() -> void:
+    var party: ScrollContainer = get_node("%PartyList")
     var rows: GridContainer = party.get_node("Rows")
-    var two_fit := party.size.x >= get_theme_constant("tour_party_two_column_width", "OpenGoldMetrics")
-    rows.columns = 2 if two_fit else 1
+    var width := 0.0
+    for card in rows.get_children():
+        if card.visible:
+            width = maxf(width, card.compact_width())
+    var two_columns := width * 2 + rows.get_theme_constant("h_separation")
+    var available := party.size.x - party.get_v_scroll_bar().get_combined_minimum_size().x
+    var baseline := get_theme_constant("tour_party_two_column_width", "OpenGoldMetrics")
+    rows.columns = 2 if available >= maxf(two_columns, baseline) else 1
     var gap := rows.get_theme_constant("v_separation")
     var fitted := floorf((party.size.y - gap * (PARTY_ROWS - 1)) / PARTY_ROWS)
     for card in rows.get_children():
-        var least: float = card.call("compact_height")
-        (card as Control).custom_minimum_size.y = maxf(least, minf(fitted, CARD_HEIGHT))
+        card.set_preferred_height(clampf(fitted, 0.0, CARD_HEIGHT))

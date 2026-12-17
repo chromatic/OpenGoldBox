@@ -3555,6 +3555,8 @@ void RolfTourView::show_party_rows()
         const auto maximum = campaign_->hit_point_maximum(id);
         const auto health = armor_and_hit_points(campaign_->profile(id).armor_class,
                                                  m.vitals.hit_points, maximum);
+        auto *arrow = &required_node<Button>(*button, "Advance");
+        arrow->set_visible(embedded_party_ && campaign_->can_advance(id) && session_->can_leave());
         button->call(
             "show_member",
             portraits_->texture(m.character.appearance(), m.character.creation_data()),
@@ -3565,15 +3567,14 @@ void RolfTourView::show_party_rows()
         button->set_tooltip_text(String("\n").join(PackedStringArray(
             {name, i18n::class_summary(cs), i18n::text(cs.race), i18n::text(cs.gender),
              String().join(health), gear.weapons, gear.armor})));
-        auto *arrow = &required_node<Button>(*button, "Advance");
         arrow->call("place_in_member_row", name);
-        arrow->set_visible(embedded_party_ && campaign_->can_advance(id) && session_->can_leave());
         if (slot == selected && shown_selected_slot_ != slot)
         {
             shown_selected_slot_ = slot;
             required_node<Node>(*this, "Layout").call("show_party_member", button);
         }
     }
+    required_node<Node>(*this, "Layout").call("fit_party_columns");
 }
 
 void RolfTourView::forget_portraits()
