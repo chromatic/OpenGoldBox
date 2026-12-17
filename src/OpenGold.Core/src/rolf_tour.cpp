@@ -1081,6 +1081,7 @@ void RolfTourSession::roll_back_event()
     appraisal_service_.close();
     hall_service_.close();
     selected_character_ = saved.selected_character;
+    member_search_failed_ = saved.member_search_failed;
     pending_movement_.reset();
     transition_ = false;
     delayed_request_ = 0;
