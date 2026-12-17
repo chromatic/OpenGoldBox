@@ -571,7 +571,14 @@ automatically. Victory resumes the waiting script and exploration; defeat opens
 the saved-game reload / Exit to OS screen.
 
 The arena uses the verified 50 by 25 dungeon geometry and original DUNGCOM tiles
-described in [Original dungeon combat geometry](PROJECT-REFERENCE.md#docs-combat-geometry). The party and the enemies
+described in [Original dungeon combat geometry](PROJECT-REFERENCE.md#docs-combat-geometry). The later titles draw
+their indoor fields with their own DUNGCOM tiles, as each one's
+`LoadCombatTileSet` loads them (#913): record 1's first 25 (*Secret*'s 30),
+with RANDCOM's first frames drawing *Curse*'s, *Gateway*'s and *Champions*'
+rough floor; *Pools of Darkness* and *Treasures* the 256-color record
+numbered as the area's first wall set, none when there is no such record.
+*Death Knights* never loads the tiles of its rough floor (38 and 39), which
+are drawn as plain colored squares. The party and the enemies
 start where the original engine put them ([PLACE-1](SRD-CONTENT-REFERENCE.md#docs-srd-decisions-place-1-2026-10-10-starting-positions-as-the-original-game-had-them)):
 two groups facing each other, the enemies as many exploration squares ahead as
 the script's encounter distance, which never reaches past a wall ahead.
@@ -2132,15 +2139,20 @@ original does, from *Pool of Radiance*'s combat units (`combat.pas`,
   spending its last half-moves and a last half-move kept. The fight boards
   carry each square's cost (Buck Rogers' arenas, and Pool's, Curse's,
   Gateway's, Champions', Death Knights' and Treasures' fields out of doors; indoors,
-  Curse's, Gateway's and Champions' rough floor, the rest costing 1). Those
-  three titles roughen the floor of an enclosed square their map flags
-  (`combatst.pas`, DecorateCell; #892): a square with a wall, no doorway and
-  no two opposite walls unless all four, whose event byte has bit 40h
-  (*Curse*, *Champions*) or is 80h (*Gateway*, not underwater). Each of the
-  square's middle spots still plain floor becomes terrain 26 (tile 34) on 1-5
-  of a d10, costing 2 with clearance 2, so one standing on it sees over a
-  wall; each plain floor square beside it terrain 27 (tile 35) on 1-9,
-  costing 1. The fixed-dice route tests play with it on:
+  Curse's, Gateway's, Champions' and Death Knights' rough floor, the rest
+  costing 1). Those titles and *Secret* roughen the floor of an enclosed
+  square their map flags (`combatst.pas`, DecorateCell; #892, #912): a square
+  with a wall, no doorway and no two opposite walls unless all four, whose
+  event byte has bit 40h (*Curse*, *Champions*, *Death Knights*, *Secret*) or
+  is 80h (*Gateway*, not underwater). Each of the square's middle spots still
+  plain floor becomes terrain 26 on 1-5 of a d10, costing 2 with clearance 2,
+  so one standing on it sees over a wall; each plain floor square beside it
+  terrain 27 on 1-9, costing 1. *Curse*, *Gateway* and *Champions* draw them
+  with tiles 34 and 35, *Death Knights* with 38 and 39; *Secret* draws them
+  with tiles 25 and 26 and both cost a plain step there. In the shipped
+  *Death Knights* and *Secret* maps every flagged square has a door in its
+  walls, so it stays plain; a square past the map's edge, walled all round,
+  can still roughen from the flagged square it reads across the map. The fixed-dice route tests play with it on:
   Pool's earned campaign (its fixed fight seed chosen for it), Curse's
   routes ([games/curse.md](PROJECT-REFERENCE.md#docs-games-curse), Original movement), Secret's
   story route and earned ending ([games/secret.md](PROJECT-REFERENCE.md#docs-games-secret)), Pools
@@ -2504,8 +2516,12 @@ gear.
      Radiance*'s cumulative count does; indoors a wall or rough square turns
      it back, a first turn within 8 of the caster costing the distance
      walked so far again; out of doors (the overland) it runs on through
-     them; the field's edge ends it (Bugs). The other games keep *Pool of
-     Radiance*'s path.
+     them; the field's edge ends it (Bugs). *Curse*'s, *Secret*'s,
+     *Gateway*'s and *Champions*' legs likewise each cost only the distance
+     they walk (no least 2), since 2026-12-16 (#892): a leg also ends on
+     ground costing more than a plain step, such as their rough dungeon
+     floor, and the bolt runs on from there no shorter (Bugs). The other
+     games keep *Pool of Radiance*'s path.
    - ***Gateway*'s alike-numbered effects** (2026-11-15; its `effhndlr.pas`,
      `cbtacts.pas`, against *Curse*'s, handler by handler and condition by
      condition): its shambling mound engulfs on 1 to 4 of a d10 at each hit
@@ -3185,6 +3201,7 @@ scales Hit Points takes only the table's to-hit and Armor Class.
 | *Treasures* and *Pools of Darkness:* the computer's choice of spell sorts the memorized spells from the second, so the first memorized is never cast (their `combatai.pas`, PickCastableSpell) | Every memorized spell is weighed |
 | *Treasures:* the stone guardian's proofing against thrown weapons (effect 141) reads the weapon type's properties for a bare blow too, from no item (`effhndlr.pas`, EffResistItemTypes) | Only a weapon's type is read |
 | *Treasures:* Lightning Bolt keeps the distance its legs walked before it turns at a wall and takes it, in a byte that wraps, from its first leg after, so a turned bolt most often ends at the first creature it meets (`magic.pas`, LightningPath; *Pools of Darkness*' the same) | Each walk counts its own legs: the turned bolt runs on for what is left |
+| *Curse*, *Secret*, *Gateway*, *Champions:* Lightning Bolt keeps the distance its legs walked before it turns at a wall and takes it, in a byte that wraps, from its first leg after, so a turned bolt most often ends there (`magic.pas`, LightningPath) | Each walk counts its own legs, as *Treasures*' does |
 | *Treasures:* Lightning Bolt at the field's edge strikes the square before the edge again, so the creature it has just struck there is struck twice (`magic.pas`, LightningPath) | The edge ends the bolt; no one is struck again |
 | *Treasures:* the camp tells the romance's lovers at bands 4 and 3 with the scene of 3 and 3 (LUCK 112, a kiss), where every other pair of bands is told alike either way round and 3 and 4 is 113 (`romance.pas`, UpdateRelationship) | 4 and 3 is told as 3 and 4 (113) |
 | *Gateway:* a giant squid's constricting hold (effect 156) has its squeeze, two blows of 1d2, but the fight never calls it, so the squid only holds (`effhndlr.pas`, condition 14; `cbtacts.pas`, `AttackConstrict`) | It squeezes with them, as the owlbear's hug does |

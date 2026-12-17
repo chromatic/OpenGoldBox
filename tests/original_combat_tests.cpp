@@ -4474,6 +4474,48 @@ void treasures_bolt_counts_each_step_once()
           "Pool of Radiance's bolt, its length taken at each creature, ends before it");
 }
 
+// Curse's, Secret's, Gateway's and Champions' bolts (their magic.pas,
+// LightningPath) take only each leg's own walk from what is left, so
+// creatures on the way do not shorten them; Pool of Radiance's, the whole
+// distance walked at each, ends before the far creature.
+void later_bolts_count_each_leg_apart()
+{
+    using original::ClassSlot;
+    const auto far_hit = [](GoldBoxGame game)
+    {
+        auto fight =
+            arrange({{"Mage", rules::Side::party, {0, 3}, caster(ClassSlot::magic_user, 5, {51})},
+                     {"Near", rules::Side::opposition, {1, 3}, victim(100)},
+                     {"Second", rules::Side::opposition, {2, 3}, victim(100)},
+                     {"Third", rules::Side::opposition, {3, 3}, victim(100)},
+                     {"Fourth", rules::Side::opposition, {4, 3}, victim(100)},
+                     {"Far", rules::Side::opposition, {8, 3}, victim(100)}},
+                    127, {}, 100, game, false, false,
+                    [](rules::Encounter &encounter)
+                    {
+                        encounter.battlefield = {
+                            16, 8, std::vector<rules::Terrain>(128, rules::Terrain::open)};
+                    });
+        auto &session = *fight.session;
+        cast_now(session, "Mage", 51,
+                 [&]
+                 {
+                     return aim_at_cell(session, {1, 3});
+                 });
+        return view_of(session.snapshot(), "Far").hit_points < 100;
+    };
+    for (const auto game :
+         {GoldBoxGame::curse_of_the_azure_bonds, GoldBoxGame::secret_of_the_silver_blades,
+          GoldBoxGame::gateway_to_the_savage_frontier, GoldBoxGame::champions_of_krynn})
+    {
+        check(far_hit(game), std::string(game_title(game)) +
+                                 "'s bolt runs on past four creatures to one 7 squares beyond "
+                                 "its aim");
+    }
+    check(!far_hit(GoldBoxGame::pool_of_radiance),
+          "Pool of Radiance's bolt, its length taken at each creature, ends before it");
+}
+
 // Treasures' bolt turns at a wall only indoors (its magic.pas, LightningPath:
 // location 1, not overMap); out of doors it runs on through the wall. Turned,
 // it strikes the creature it struck before again.
@@ -13325,6 +13367,7 @@ int main()
         missiles_turned_away();
         lightning_runs_on();
         treasures_bolt_counts_each_step_once();
+        later_bolts_count_each_leg_apart();
         treasures_bolt_turns_only_indoors();
         a_lovers_kills_move_the_others_love();
         treasures_dispel_keeps_its_own();
