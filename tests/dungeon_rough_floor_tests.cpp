@@ -3,20 +3,27 @@
 // DecorateCell lays it: on the squares their GEO maps flag, with set dice, and
 // in a fight under the original rules, where it costs 2 to enter and lifts
 // the eye of one standing on it over a wall.
+#include "opengold/campaign_session.h"
 #include "opengold/dungeon_battlefield.h"
 #include "opengold/map_catalog.h"
 #include "opengold/original.h"
 #include "opengold/original_combat.h"
+#include "opengold/vga_picture.h"
 #include "installed_games.h"
 #include "test_support.h"
 
 #include <algorithm>
+#include <cctype>
 #include <deque>
+#include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <map>
 #include <memory>
 #include <optional>
 #include <set>
+#include <span>
+#include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
@@ -685,6 +692,139 @@ void later_titles_rough_floor_in_a_fight()
     }
 }
 
+// An archive of the title's files, its name in any case.
+std::vector<std::uint8_t> archive_bytes(const std::filesystem::path &folder, std::string name)
+{
+    for (const auto &file : std::filesystem::directory_iterator(folder))
+    {
+        auto found = file.path().filename().string();
+        std::ranges::transform(found, found.begin(),
+                               [](unsigned char c)
+                               {
+                                   return static_cast<char>(std::toupper(c));
+                               });
+        if (found == name)
+        {
+            std::ifstream input(file.path(), std::ios::binary);
+            return {std::istreambuf_iterator<char>(input), {}};
+        }
+    }
+    throw std::runtime_error(name + " is missing");
+}
+
+// The first `count` tiles of a DUNGCOM record as the title's original
+// draws them: EGA icons, or a 256-color strip in the colors it sets.
+std::vector<Image> dungcom_tiles(std::span<const std::uint8_t> archive, std::uint8_t record,
+                                 std::size_t count, bool vga)
+{
+    std::vector<Image> tiles;
+    if (vga)
+    {
+        const auto picture = decode_vga_picture(*decode_dax_record(archive, record));
+        const auto colors = vga_color_table(picture->palette);
+        for (std::size_t frame = 0; frame < count; ++frame)
+        {
+            tiles.push_back(vga_rgba(picture->frames.at(frame), colors));
+        }
+        return tiles;
+    }
+    for (std::size_t frame = 0; frame < count; ++frame)
+    {
+        tiles.push_back(
+            decode_ega_combat_icon(archive, record, static_cast<std::uint8_t>(frame)).image);
+    }
+    return tiles;
+}
+
+bool same_pixels(const std::vector<Image> &first, const std::vector<Image> &second)
+{
+    return std::ranges::equal(first, second,
+                              [](const Image &one, const Image &other)
+                              {
+                                  return one.width == other.width && one.height == other.height &&
+                                         one.rgba == other.rgba;
+                              });
+}
+
+// Each later title's indoor fights draw the tiles its LoadCombatTileSet loads
+// (combatst.pas): DUNGCOM record 1's in the EGA titles, with RANDCOM's first
+// two frames drawing Curse's, Gateway's and Champions' rough floor; the
+// record of the area's first wall set in Pools of Darkness and Treasures.
+// Every tile a field lays has its art, but Death Knights' rough floor, whose
+// slots it never loads.
+void each_title_draws_its_indoor_tiles()
+{
+    const struct
+    {
+        GoldBoxGame game;
+        std::size_t tiles;
+    } titles[]{
+        {GoldBoxGame::curse_of_the_azure_bonds, 40},
+        {GoldBoxGame::gateway_to_the_savage_frontier, 40},
+        {GoldBoxGame::champions_of_krynn, 40},
+        {GoldBoxGame::death_knights_of_krynn, 25},
+        {GoldBoxGame::secret_of_the_silver_blades, 30},
+        {GoldBoxGame::pools_of_darkness, 25},
+        {GoldBoxGame::treasures_of_the_savage_frontier, 25},
+    };
+
+    for (const auto &title : titles)
+    {
+        const auto folder = test::installed_game_folder(title.game);
+        const std::string name(game_title(title.game));
+        if (folder.empty())
+        {
+            std::cout << name << "'s files are not here; its indoor tiles are not checked.\n";
+            continue;
+        }
+        const auto session = load_campaign(folder, title.game);
+        const auto dungcom = archive_bytes(folder, "DUNGCOM.DAX");
+        const auto &town = *session.resources();
+        const bool vga = title.game == GoldBoxGame::pools_of_darkness ||
+                         title.game == GoldBoxGame::treasures_of_the_savage_frontier;
+        const bool randcom = title.tiles == 40;
+        unsigned drawn = 0;
+        for (const auto &[id, district] : town.districts)
+        {
+            const auto &art = district->terrain_art;
+            if (vga && art.empty())
+            {
+                continue;
+            }
+            ++drawn;
+            check(art.size() == title.tiles, name + ": a district has its indoor tiles");
+            const auto record = static_cast<std::uint8_t>(vga ? district->pieces[0] : 1);
+            const auto from_dungcom = static_cast<std::ptrdiff_t>(
+                title.game == GoldBoxGame::secret_of_the_silver_blades ? 30 : 25);
+            const std::vector<Image> drawn_from(art.begin(), art.begin() + from_dungcom);
+            check(same_pixels(drawn_from, dungcom_tiles(dungcom, record, drawn_from.size(), vga)),
+                  name + ": its walls and floor are DUNGCOM record " + std::to_string(record) +
+                      "'s");
+            if (randcom)
+            {
+                check(art[34].rgba == town.wilderness_art.at(34).rgba &&
+                          art[35].rgba == town.wilderness_art.at(35).rgba,
+                      name + ": RANDCOM's first two frames draw the rough floor");
+            }
+            Dice rolling_ones({}, 1);
+            const auto field = por::dungeon_battlefield(
+                *district->map, 8, 8, por::rough_floor(title.game, 1, false, rolling_ones));
+            const auto rough = por::rough_floor(title.game, 1, false, {});
+            check(std::ranges::all_of(field.tiles,
+                                      [&](std::uint8_t shown)
+                                      {
+                                          const bool unloaded =
+                                              title.game == GoldBoxGame::death_knights_of_krynn &&
+                                              (shown == rough.rough.tile ||
+                                               shown == rough.rough_edge.tile);
+                                          return unloaded || shown < art.size();
+                                      }),
+                  name + ": every tile its field lays has art");
+        }
+        check(drawn > 0, name + ": its areas draw their indoor fights");
+    }
+}
+
 original::Combatant lightning_caster()
 {
     auto numbers = creature(30);
@@ -788,6 +928,7 @@ int main()
         a_bolt_crosses_rough_floor();
         later_titles_roughen_like_curse();
         later_titles_rough_floor_in_a_fight();
+        each_title_draws_its_indoor_tiles();
         std::cout << "Dungeon rough floor: Curse's, Gateway's, Champions', Death Knights' and "
                      "Secret's rough floor, its gates, dice, terrain table and an original-rules "
                      "fight on it passed\n";

@@ -567,7 +567,14 @@ automatically. Victory resumes the waiting script and exploration; defeat opens
 the saved-game reload / Exit to OS screen.
 
 The arena uses the verified 50 by 25 dungeon geometry and original DUNGCOM tiles
-described in [Original dungeon combat geometry](PROJECT-REFERENCE.md#docs-combat-geometry). The party and the enemies
+described in [Original dungeon combat geometry](PROJECT-REFERENCE.md#docs-combat-geometry). The later titles draw
+their indoor fields with their own DUNGCOM tiles, as each one's
+`LoadCombatTileSet` loads them (#913): record 1's first 25 (*Secret*'s 30),
+with RANDCOM's first frames drawing *Curse*'s, *Gateway*'s and *Champions*'
+rough floor; *Pools of Darkness* and *Treasures* the 256-color record
+numbered as the area's first wall set, none when there is no such record.
+*Death Knights* never loads the tiles of its rough floor (38 and 39), which
+are drawn as plain colored squares. The party and the enemies
 start where the original engine put them ([PLACE-1](SRD-CONTENT-REFERENCE.md#docs-srd-decisions-place-1-2026-10-10-starting-positions-as-the-original-game-had-them)):
 two groups facing each other, the enemies as many exploration squares ahead as
 the script's encounter distance, which never reaches past a wall ahead.
