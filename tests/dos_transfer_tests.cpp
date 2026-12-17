@@ -287,7 +287,7 @@ void verify(const fs::path &root, const fs::path &source, const fs::path &destin
                     buck_rogers::decode_creature(i == 0 ? second.record : first.record);
                 check(source_record && r && r->creature.skills == source_record->skills,
                       "Every skill keeps its native value through the Matrix conversion");
-                check(r && r->creature.credits == (i == 0 ? 837 : 1994) &&
+                check(r && r->creature.credits == (i == 0 ? 837U : 1994U) &&
                           r->effects == std::vector<original::GroundEffect>{{23, 4, 151, 0}},
                       "Matrix preserves native credits and effect fields");
                 check(i == 0 ? (r->items.empty() && r->alternate_items.size() == 1 &&
@@ -377,7 +377,8 @@ void verify(const fs::path &root, const fs::path &source, const fs::path &destin
               "Death Knights characters with no separate spell bank still import");
         write(folder / "veteran.WIZ", first.sidecars.at("WIZ"));
     }
-    std::ofstream names(root / game_folder(link.earlier) / "names.txt");
+    // Binary: a Windows line ending would stay on each name the Godot check reads.
+    std::ofstream names(root / game_folder(link.earlier) / "names.txt", std::ios::binary);
     names << first.name << '\n' << second.name << '\n';
     if (link.earlier == countdown_to_doomsday)
         names << "Ally\n";

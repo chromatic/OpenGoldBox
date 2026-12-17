@@ -106,8 +106,12 @@ func run_checks() -> void:
 		await settle()
 	require(text_size.get_selected_id() == 200 and GameLifecycle.text_size_percent() == 200, "Keyboard text resizing saves 200%")
 	require(text_size.get_theme_font_size("font_size") >= 2 * original_font - 1, "The text size changes immediately")
-	require(board.get_global_rect().is_equal_approx(original_rect) and canvas.custom_minimum_size.is_equal_approx(original_tiles),
-		"Text resizing preserves battlefield geometry and zoom")
+	var larger_text_rect := board.get_global_rect()
+	require(larger_text_rect.position.is_equal_approx(original_rect.position) and
+		is_equal_approx(larger_text_rect.size.x, original_rect.size.x) and
+		larger_text_rect.size.y <= original_rect.size.y + 1 and
+		canvas.custom_minimum_size.is_equal_approx(original_tiles),
+		"Text resizing can give commands room while preserving the map width, origin and zoom")
 	var problems := preload("ui_audit_checks.gd").audit(menu.get_node("Options"), root.get_visible_rect().size)
 	require(problems.is_empty(), "Interface options fit at 200%: " + str(problems))
 	for name in ["SoundEffects", "Music"]:

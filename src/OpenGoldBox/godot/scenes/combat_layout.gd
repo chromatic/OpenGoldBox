@@ -15,6 +15,13 @@ func _ready() -> void:
         log_view.custom_minimum_size.y = ceilf(font.get_height(log_view.get_theme_font_size("normal_font_size")) * 2)
     log_view.theme_changed.connect(fit_log)
     fit_log.call()
+    var status := _view().get_node("LogStack/Content") as Control
+    var commands := _view().get_node("CommandScroll/Rows") as Control
+    status.minimum_size_changed.connect(fit_decision_area, CONNECT_DEFERRED)
+    commands.minimum_size_changed.connect(fit_decision_area, CONNECT_DEFERRED)
+    _view().resized.connect(fit_decision_area, CONNECT_DEFERRED)
+    _scroll().resized.connect(_resize, CONNECT_DEFERRED)
+    fit_decision_area.call_deferred()
     get_window().size_changed.connect(_resize, CONNECT_DEFERRED)
     get_window().dpi_changed.connect(_resize, CONNECT_DEFERRED)
     _view().add_to_group("tactical_maps")
@@ -34,6 +41,31 @@ func _scroll() -> ScrollContainer:
 func _resize() -> void:
     if is_inside_tree() and _board != Vector2i.ZERO:
         apply_layout(_board, _zoom)
+
+
+func fit_decision_area() -> void:
+    var height := _view().size.y
+    if height <= 0:
+        return
+    var log_stack := _view().get_node("LogStack") as ScrollContainer
+    var command_scroll := _view().get_node("CommandScroll") as ScrollContainer
+    var commands := command_scroll.get_node("Rows") as VBoxContainer
+    var log_height := (log_stack.get_node("Content") as Control).get_combined_minimum_size().y
+    var command_height := 0.0
+    for name in ["TurnCommands", "ActionChoices"]:
+        var row := commands.get_node(name) as Control
+        if row.visible:
+            command_height += row.get_combined_minimum_size().y + commands.get_theme_constant("separation")
+    # Start at the normal map size and give wrapped prompts and commands more
+    # room as needed. Both panes still scroll when their content is taller.
+    var command_share := clampf((command_height + 10) / height, 0.116851852, 0.25)
+    var status_share := clampf(log_height / height, 0.15, minf(0.56, 0.79 - command_share))
+    var status_top := 0.99 - status_share
+    var map_bottom := status_top - command_share
+    log_stack.anchor_top = status_top
+    command_scroll.anchor_top = map_bottom
+    command_scroll.anchor_bottom = status_top
+    _scroll().anchor_bottom = map_bottom
 
 
 func apply_layout(board: Vector2i, zoom: float) -> void:

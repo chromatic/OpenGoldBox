@@ -943,7 +943,7 @@ bool plasma_supplies_ready(const Campaign &campaign)
             ++equipped;
         }
     }
-    return equipped == (campaign.carries_comatose ? 4 : 2);
+    return equipped == (campaign.carries_comatose ? 4U : 2U);
 }
 
 // The offered member best at `skill`, the first of equals, whom a player
@@ -6554,7 +6554,8 @@ void venus_arrival_save_protocol(const std::filesystem::path &folder)
 
 // An isolated installed-program regression. The full earned route reaches
 // this same controller through the real assignment and Solar arrival.
-void installed_wilderness_save_protocol(const std::filesystem::path &folder)
+void installed_wilderness_save_protocol(const std::filesystem::path &folder,
+                                        const std::filesystem::path &view_fixture = {})
 {
     auto campaign = fresh_campaign(folder);
     const auto read_pages = [&](Campaign &reading)
@@ -6594,6 +6595,13 @@ void installed_wilderness_save_protocol(const std::filesystem::path &folder)
     const auto world = opengold::test::TourAccess::program(campaign.session, 32);
     opengold::test::TourAccess::run_from(campaign.session, 32, world->entries().at(4));
     read_pages(campaign);
+    if (!view_fixture.empty())
+    {
+        opengold::write_campaign_file(
+            view_fixture, opengold::encode_campaign(*campaign.party, &campaign.session,
+                                                    opengold::campaign_asset_identity(folder), matrix));
+        return;
+    }
     retained_wilderness_save_checks(campaign, folder);
     const auto y = campaign.session.script_variable(opengold::por::EclAddress{0x4BC4});
     check(campaign.session.explore(opengold::por::ExplorationCommand::north),
@@ -6766,6 +6774,77 @@ void retained_ship_wall_refreshes_before_the_next_command(const std::filesystem:
 }
 
 // Installed-source failure protocol only; never an earned campaign win.
+// Buck's rescue in the prison (ECL1:80 89A0h ADD NPC), as the DOS game adds
+// anyone to a team of fewer than eight, whatever its members are
+// (saveload.pas AddCreatureToParty; #898): with both NPC positions taken Buck
+// joins last in the team's order and is the selected member, as
+// AddCharToParty appends him (#914); a team of eight takes no one, and his
+// story goes on with the team and its selected member as they were.
+void bucks_rescue_joins_any_team_below_eight(const std::filesystem::path &folder)
+{
+    for (const bool eight : {false, true})
+    {
+        auto campaign = fresh_campaign(folder);
+        auto &party = *campaign.party;
+        auto &session = campaign.session;
+        const auto read_to_rest = [&](const std::string &what)
+        {
+            for (unsigned step = 0; step < 1000; ++step)
+            {
+                session.advance(100);
+                const auto &state = session.snapshot();
+                check(state.phase != TourPhase::faulted, what + " runs: " + state.diagnostic);
+                if (state.phase == TourPhase::completed)
+                {
+                    return;
+                }
+                if (state.phase == TourPhase::awaiting_continue)
+                {
+                    read_page_or_exit(session, what + " goes on");
+                }
+            }
+            throw std::runtime_error(what + " does not stop");
+        };
+        read_to_rest("Matrix's opening");
+        const auto prison = opengold::test::TourAccess::program(session, 80);
+        opengold::test::TourAccess::run_from(session, 80, prison->entries().at(4));
+        read_to_rest("The prison's initialization");
+        const auto model = party.state().slots[0];
+        for (const auto *source : {"check:first-npc", "check:second-npc"})
+        {
+            auto record = og::buck_rogers_record_of(party.game_record(model)).value();
+            record.creature.npc = 0x80 | 50;
+            const auto id = party.recruit(source,
+                                          opengold::Character(*party.character_rules(),
+                                                              og::buck_rogers_draft(record),
+                                                              opengold::por::CharacterAppearance{}),
+                                          50);
+            party.keep_game_record(id, og::encode_ground_record(record));
+        }
+        if (!eight)
+        {
+            party.remove(party.state().slots[2]);
+        }
+        opengold::test::TourAccess::select_character(session, opengold::PartySlot{1});
+        const auto before = party.state().slots;
+        opengold::test::TourAccess::run_from(session, 80, 0x89A0);
+        read_to_rest("Buck's rescue");
+        const auto buck = std::ranges::find(party.state().roster, std::string{"buck-rogers:57"},
+                                            &opengold::PartyMember::npc_source);
+        if (eight)
+        {
+            check(party.state().slots == before && buck == party.state().roster.end(),
+                  "A team of eight takes Buck in no position");
+            check(opengold::test::TourAccess::selected_character(session).index == 1,
+                  "The refused ADD NPC keeps the selected member");
+            continue;
+        }
+        check(buck != party.state().roster.end() && party.state().slots[7] == buck->id &&
+                  party.state().selected_slot.index == 7,
+              "Buck joins last in the team's order, selected");
+    }
+}
+
 void authored_solo_loss_preserves_the_rest_of_the_team(const std::filesystem::path &folder)
 {
     for (const bool solo : {true, false})
@@ -6942,6 +7021,11 @@ int main(int argc, char **argv)
             std::cout << "Matrix Cubed's files are not here.\n";
             return 0;
         }
+        if (const char *view_fixture = std::getenv("OPENGOLD_MATRIX_WILDERNESS_SAVE"))
+        {
+            installed_wilderness_save_protocol(folder, view_fixture);
+            return 0;
+        }
         if (argc > 1 && std::string_view(argv[1]) == "--buck-solo-loss-protocol")
         {
             authored_solo_loss_preserves_the_rest_of_the_team(folder);
@@ -6988,6 +7072,7 @@ int main(int argc, char **argv)
             every_game_writes_the_save_version(folder);
             retained_ship_wall_refreshes_before_the_next_command(folder);
             authored_solo_loss_preserves_the_rest_of_the_team(folder);
+            bucks_rescue_joins_any_team_below_eight(folder);
             actual_program_two_is_a_saved_terminal_win(folder);
             std::cout << "Authored Matrix ending protocol roundtrip passed (diagnostic only).\n";
         }

@@ -182,11 +182,18 @@ class RolfTourSession final : private TourHost
     {
         return buck_rogers_menus_.gear_open();
     }
+    [[nodiscard]] std::uint32_t pooled_buck_rogers_credits() const noexcept
+    {
+        return buck_rogers_menus_.pooled_credits();
+    }
     void advance(double seconds) override;
     // Treasures' overland colors turn (VgaHost::turn_colors).
     bool turn_colors(double seconds);
     bool continue_dialogue(std::uint64_t ticket);
     bool choose(std::uint64_t ticket, std::size_t choice);
+    // J at a training hall's menu in a game launched with --sting
+    // (HallService::use_sting); false where the hall has no STING training.
+    bool use_sting(std::uint64_t ticket);
     bool input(std::uint64_t ticket, std::string_view value);
     bool buy(std::uint64_t ticket, std::size_t item);
     bool leave_shop(std::uint64_t ticket);
@@ -373,7 +380,7 @@ class RolfTourSession final : private TourHost
     bool reject_combat(std::string diagnostic);
 
     // Reads `tour` from a campaign save, or writes a const one, only while
-    // the party is idle between events (campaign_save.cpp, docs/SAVES.md).
+    // the party is idle between events (campaign_save.cpp, docs/CAMPAIGN-GUIDE.md).
     template <class Codec, class Tour> static void save(Codec &codec, Tour &tour);
 
   private:
@@ -581,6 +588,10 @@ class RolfTourSession final : private TourHost
     // menu is open, and the next camp event rests without running the entry;
     // the camp event running is that rest, made from the open menu.
     bool camp_opening_{}, camp_menu_open_{}, camp_from_menu_{};
+    // Where the script goes on once the party leaves the camp its PROGRAM 9
+    // offered (Pools of Darkness's captain and inn); rests in that camp keep
+    // it, and a save keeps it.
+    std::optional<std::uint32_t> script_after_camp_;
     bool start_camp(RestKind kind, std::optional<std::chrono::minutes> length);
     // The party is idle where it may camp, out of a fight and any rest.
     [[nodiscard]] bool can_camp() const;
@@ -613,8 +624,9 @@ class RolfTourSession final : private TourHost
     void configure_town();
     // Secret's own cells of the member at `slot` added to its record `reply`.
     void add_secret_record(PartySlot slot, EclHostReply &reply) const;
-    // Gateway and both Buck Rogers games walk the occupied party in order.
-    // An index past their last member returns the empty place 8.
+    // A script's member number counts the occupied positions in order, as
+    // every game's LOAD CHARACTER walks its party list. An index past the
+    // last member returns the empty place 8.
     [[nodiscard]] PartySlot script_member_slot(unsigned index) const;
     [[nodiscard]] unsigned script_member_index(PartySlot slot) const override;
     // Where Secret's throne room on mine level 6 goes on after `request`
@@ -630,8 +642,11 @@ class RolfTourSession final : private TourHost
     // `entry` starts another script slot than the trigger's, such as a town's entry.
     // `takes` is the time the command that starts the event takes (Look's
     // ten minutes), passed inside the event so a failed event takes it back.
+    // `from_address` goes on with the script at that instruction instead of
+    // starting an entry (script_after_camp_).
     void begin_event(EventTrigger trigger, std::optional<std::size_t> entry = std::nullopt,
-                     std::chrono::minutes takes = {});
+                     std::chrono::minutes takes = {},
+                     std::optional<std::uint32_t> from_address = std::nullopt);
     void finish_event();
     bool handle_town_host(const EclRequest &request) override;
     // Matrix's ending is done (BuckRogersHost::matrix_ending_completed).
@@ -639,6 +654,18 @@ class RolfTourSession final : private TourHost
     // Scripts change coins relative to the view they were given, so the script
     // must receive a fresh character_reply after every read before it continues.
     void read_character() override;
+    // A LOAD CHARACTER past the party, as the games that read it keep it
+    // (characterNotFound): until a member is loaded, the record's status
+    // reads 0, once in Curse and Gateway, always in Secret and Champions.
+    [[nodiscard]] bool failed_member_search() const;
+    void note_failed_member_search();
+    // Curse's and Gateway's next status read gives 0, and then the current
+    // character's own status.
+    void arm_failed_search_read();
+    void clear_failed_member_search();
+    void hide_status_after_failed_search(EclHostReply &reply) const;
+    // Secret's and Champions' failed search, which WHO or a load ends.
+    bool member_search_failed_{};
     // Whether the script blanked the selected companion's record to send it away.
     [[nodiscard]] bool dismissed_companion() const;
     // The staged monster a Pool of Radiance LOAD CHARACTER index names, its

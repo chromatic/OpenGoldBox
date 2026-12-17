@@ -16,8 +16,9 @@ func check_form_rows() -> bool:
     var creation := load("res://scenes/character_creation.tscn").instantiate() as Control
     var form: Control = creation.get_node("LargeTextForm")
     var valid: String = form.row_configuration_error()
-    var ok: bool = valid.is_empty() and form.reflow_when_visible == creation.get_node("DiceHint")
-    if not ok: push_error("Character creation must declare valid rows and its visible reflow trigger: " + valid)
+    # The dice page stacks its rows only when every other step does.
+    var ok: bool = valid.is_empty() and form.reflow_when_visible == null
+    if not ok: push_error("Character creation must declare valid rows and no page of its own that always reflows: " + valid)
     var cases := [
         [[], "no form rows"],
         [["Name", " "], "row 2 is empty"],
@@ -98,12 +99,15 @@ func _initialize() -> void:
             child.owner = null
             authored.remove_child(child)
             window.add_child(child)
-        var animation: AnimationPlayer = window.get_node("Layout")
+        var layout: Node = window.get_node("Layout")
         var names := ["single", "multiple"] if group == "OptionalEffect" else ["plain", "options"]
         var heights := []
         for variant in names:
-            animation.play(variant)
-            animation.advance(0)
+            if group == "OptionalEffect":
+                layout.arrange(variant == "multiple")
+            else:
+                layout.play(variant)
+                layout.advance(0)
             heights.append(window.size.y if group == "OptionalEffect" else window.get_node("Info").size.y)
         if (group == "OptionalEffect" and heights[1] <= heights[0]) or (group == "RestDialog" and heights[1] >= heights[0]):
             _fail("Dialog state layout did not change: " + group)

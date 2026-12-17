@@ -899,31 +899,101 @@ MemberId CampaignParty::spokesman() const
     return 0;
 }
 
+unsigned CampaignParty::player_characters_in(const PartyState &state)
+{
+    return static_cast<unsigned>(
+        std::ranges::count_if(state.slots,
+                              [&](MemberId id)
+                              {
+                                  return id && member_in(state, id).npc_source.empty();
+                              }));
+}
+
+std::optional<unsigned> CampaignParty::free_position(bool npc) const
+{
+    if (!npc && npc_positions_ == NpcPositions::shared && player_characters_in(state_) >= 6)
+    {
+        return std::nullopt;
+    }
+    const auto free = std::ranges::find(state_.slots, MemberId{});
+    return free == state_.slots.end()
+               ? std::nullopt
+               : std::optional<unsigned>{static_cast<unsigned>(free - state_.slots.begin())};
+}
+
+unsigned CampaignParty::make_last_position()
+{
+    const auto occupied = [&](unsigned slot)
+    {
+        return state_.slots[slot] != MemberId{};
+    };
+    unsigned after_everyone = 0;
+    for (unsigned slot = 0; slot < 8; ++slot)
+    {
+        if (occupied(slot))
+        {
+            after_everyone = slot + 1;
+        }
+    }
+    for (const unsigned npc_position : {6U, 7U})
+    {
+        if (npc_position >= after_everyone && !occupied(npc_position))
+        {
+            return npc_position;
+        }
+    }
+    if (after_everyone < 8)
+    {
+        return after_everyone;
+    }
+    // The members after the last free position move up one, the selected
+    // one keeping its selection.
+    const auto selected_member = selected();
+    auto gap = 7U;
+    while (occupied(gap))
+    {
+        --gap;
+    }
+    std::shift_left(state_.slots.begin() + gap, state_.slots.end(), 1);
+    state_.slots[7] = MemberId{};
+    if (selected_member)
+    {
+        state_.selected_slot = PartySlot{static_cast<unsigned>(
+            std::ranges::find(state_.slots, selected_member) - state_.slots.begin())};
+    }
+    return 7;
+}
+
+const char *CampaignParty::no_position_reason(bool npc) const
+{
+    const bool six_player_characters =
+        npc_positions_ == NpcPositions::shared && player_characters_in(state_) >= 6;
+    return !npc && six_player_characters ? "All six PC positions are occupied"
+                                         : "All eight positions are occupied";
+}
+
 void CampaignParty::join(MemberId id, bool npc)
 {
     if (std::find(state_.slots.begin(), state_.slots.end(), id) != state_.slots.end())
     {
         throw std::runtime_error("Already in party");
     }
-    const bool open = npc_positions_ == NpcPositions::open_to_player_characters;
-    const auto start = npc ? 6 : 0, end = npc || open ? 8 : 6;
-    for (int i = start; i < end; ++i)
+    auto position = free_position(npc);
+    if (!position)
     {
-        if (!state_.slots[i])
-        {
-            match_campaign_calendar(member_in(state_, id), *rules_, state_.time_minutes);
-            state_.slots[i] = id;
-            reconcile_wealth(state_);
-            if (!selected())
-            {
-                state_.selected_slot = PartySlot{static_cast<unsigned>(i)};
-            }
-            return;
-        }
+        throw std::runtime_error(no_position_reason(npc));
     }
-    throw std::runtime_error(npc    ? "Both NPC positions are occupied"
-                             : open ? "All eight positions are occupied"
-                                    : "All six PC positions are occupied");
+    if (npc)
+    {
+        position = make_last_position();
+    }
+    match_campaign_calendar(member_in(state_, id), *rules_, state_.time_minutes);
+    state_.slots[*position] = id;
+    reconcile_wealth(state_);
+    if (!selected())
+    {
+        state_.selected_slot = PartySlot{*position};
+    }
 }
 
 void CampaignParty::require_party_admission(const rules::CharacterSheet &candidate) const
@@ -953,14 +1023,9 @@ MemberId CampaignParty::insert_pc(Character character, std::optional<rules::Vita
     {
         throw std::runtime_error("Roster is full");
     }
-    const auto pc_positions = npc_positions_ == NpcPositions::open_to_player_characters ? 8 : 6;
-    if (std::none_of(state_.slots.begin(), state_.slots.begin() + pc_positions,
-                     [](auto id)
-                     {
-                         return !id;
-                     }))
+    if (!free_position(false))
     {
-        throw std::runtime_error("All six PC positions are occupied");
+        throw std::runtime_error(no_position_reason(false));
     }
     const auto id = state_.next_id;
     auto hp = character.sheet().hit_points;
@@ -1156,9 +1221,9 @@ MemberId CampaignParty::recruit(std::string source, Character converted, unsigne
     {
         throw std::runtime_error("Roster is full");
     }
-    if (state_.slots[6] && state_.slots[7])
+    if (!has_room_for_npc())
     {
-        throw std::runtime_error("Both NPC positions are occupied");
+        throw std::runtime_error(no_position_reason(true));
     }
     (void)rules_->character_profile(converted.sheet(),
                                     {}); // Reject unknown conversion before recruitment.
@@ -1174,6 +1239,16 @@ MemberId CampaignParty::recruit(std::string source, Character converted, unsigne
     ++state_.next_id;
     join(id, true);
     return id;
+}
+
+bool CampaignParty::has_room_for_npc() const
+{
+    return free_position(true).has_value();
+}
+
+bool CampaignParty::has_room_for_player_character() const
+{
+    return free_position(false).has_value();
 }
 
 MemberId CampaignParty::create_simulacrum(MemberId caster, MemberId original,
@@ -1498,7 +1573,8 @@ std::vector<rules::EquipmentChoice> CampaignParty::equipment_choices(MemberId id
 }
 
 std::optional<rules::HazardAttackResult> CampaignParty::equip(MemberId id, std::uint64_t item,
-                                                              rules::EquipmentOperation operation)
+                                                              rules::EquipmentOperation operation,
+                                                              TakenPlace taken_place)
 {
     if (operation == rules::EquipmentOperation::unequip)
     {
@@ -1508,7 +1584,7 @@ std::optional<rules::HazardAttackResult> CampaignParty::equip(MemberId id, std::
     {
         return burn;
     }
-    change_equipment(id, item, operation);
+    change_equipment(id, item, operation, taken_place);
     return std::nullopt;
 }
 
@@ -1546,8 +1622,52 @@ void CampaignParty::unequip(MemberId id, std::uint64_t item)
     change_equipment(id, item, rules::EquipmentOperation::unequip);
 }
 
-void CampaignParty::change_equipment(MemberId id, std::uint64_t item,
-                                     rules::EquipmentOperation operation)
+std::optional<std::string> CampaignParty::equipment_refusal(MemberId id, std::uint64_t item,
+                                                            rules::EquipmentOperation operation,
+                                                            TakenPlace taken_place) const
+{
+    try
+    {
+        (void)equipment_outcome(id, item, operation, taken_place);
+        return std::nullopt;
+    }
+    catch (const std::exception &refusal)
+    {
+        return refusal.what();
+    }
+}
+
+std::vector<std::uint64_t> CampaignParty::swapped_out(MemberId id, std::uint64_t item) const
+{
+    const auto &m = member(id);
+    const auto chosen = m.character.inventory().find(item);
+    if (!chosen)
+    {
+        return {};
+    }
+    std::vector<std::string> readied;
+    for (const auto worn : m.equipped)
+    {
+        readied.push_back(m.character.inventory().find(worn)->get().definition_id);
+    }
+    std::vector<std::uint64_t> out;
+    for (const auto at : rules_->readied_in_the_way(m.character.sheet(), readied,
+                                                    chosen->get().definition_id))
+    {
+        if (at >= m.equipped.size() ||
+            equipment_refusal(id, m.equipped[at], rules::EquipmentOperation::unequip))
+        {
+            return {};
+        }
+        out.push_back(m.equipped[at]);
+    }
+    return out;
+}
+
+std::optional<CampaignParty::EquipmentOutcome>
+CampaignParty::equipment_outcome(MemberId id, std::uint64_t item,
+                                 rules::EquipmentOperation operation,
+                                 TakenPlace taken_place) const
 {
     editable();
     const auto &before = member(id);
@@ -1555,11 +1675,18 @@ void CampaignParty::change_equipment(MemberId id, std::uint64_t item,
     const auto found = std::find(candidates.begin(), candidates.end(), item);
     if (operation == rules::EquipmentOperation::equip && found != candidates.end())
     {
-        return;
+        return std::nullopt;
     }
     if (operation == rules::EquipmentOperation::unequip && found == candidates.end())
     {
-        return;
+        return std::nullopt;
+    }
+    if (operation == rules::EquipmentOperation::equip && taken_place == TakenPlace::swap)
+    {
+        for (const auto out : swapped_out(id, item))
+        {
+            std::erase(candidates, out);
+        }
     }
     const unsigned selected = operation != rules::EquipmentOperation::unequip
                                   ? static_cast<unsigned>(candidates.size())
@@ -1579,57 +1706,67 @@ void CampaignParty::change_equipment(MemberId id, std::uint64_t item,
         keys.push_back(entry->get().definition_id);
     }
     const auto plan = rules_->equipment_change(before.character.sheet(), keys, selected, operation);
-    auto inventory = before.character.inventory();
-    auto sources = before.item_sources;
-    bool inventory_changed = false;
+    EquipmentOutcome outcome{{}, before.character.inventory(), before.item_sources, false};
     if (plan.separate_selected_unit)
     {
-        const auto unit = inventory.find(item)->get();
+        const auto unit = outcome.inventory.find(item)->get();
         if (unit.quantity > 1)
         {
-            inventory_changed = true;
-            inventory.remove(item, 1);
-            candidates[selected] = inventory.add({.definition_id = unit.definition_id,
-                                                  .name = unit.name,
-                                                  .quantity = 1,
-                                                  .original_type = unit.original_type});
-            if (const auto source = sources.find(item); source != sources.end())
+            outcome.inventory_changed = true;
+            outcome.inventory.remove(item, 1);
+            candidates[selected] = outcome.inventory.add({.definition_id = unit.definition_id,
+                                                          .name = unit.name,
+                                                          .quantity = 1,
+                                                          .original_type = unit.original_type});
+            if (const auto source = outcome.sources.find(item); source != outcome.sources.end())
             {
-                sources.emplace(candidates[selected], source->second);
+                outcome.sources.emplace(candidates[selected], source->second);
             }
         }
     }
-    std::vector<std::uint64_t> next;
-    next.reserve(plan.indices.size());
+    outcome.equipped.reserve(plan.indices.size());
     for (auto index : plan.indices)
     {
         if (index >= candidates.size() ||
-            std::find(next.begin(), next.end(), candidates[index]) != next.end())
+            std::find(outcome.equipped.begin(), outcome.equipped.end(), candidates[index]) !=
+                outcome.equipped.end())
         {
             throw std::runtime_error("Invalid equipment result from rules module");
         }
-        next.push_back(candidates[index]);
+        outcome.equipped.push_back(candidates[index]);
     }
     // A cursed item cannot be put down until Remove Curse is cast on its
     // wielder (MAGIC-1).
     for (const auto worn : before.equipped)
     {
         const auto &definition = before.character.inventory().find(worn)->get().definition_id;
-        if (std::find(next.begin(), next.end(), worn) == next.end() &&
+        if (std::find(outcome.equipped.begin(), outcome.equipped.end(), worn) ==
+                outcome.equipped.end() &&
             rules::parse_item_key(definition).power == rules::ItemPower::cursed)
         {
             throw std::runtime_error("This item is cursed. It cannot be unequipped until Remove "
                                      "Curse is cast on its wielder.");
         }
     }
-    const auto gear_before = equipped_definitions(before);
-    auto &target = edit(id);
-    if (inventory_changed)
+    return outcome;
+}
+
+void CampaignParty::change_equipment(MemberId id, std::uint64_t item,
+                                     rules::EquipmentOperation operation, TakenPlace taken_place)
+{
+    auto outcome = equipment_outcome(id, item, operation, taken_place);
+    if (!outcome)
     {
-        target.character.replace_inventory(std::move(inventory));
-        target.item_sources = std::move(sources);
+        return;
     }
-    target.equipped = std::move(next);
+    const auto gear_before = equipped_definitions(member(id));
+    auto &target = edit(id);
+    if (outcome->inventory_changed)
+    {
+        target.character.replace_inventory(std::move(outcome->inventory));
+        target.item_sources = std::move(outcome->sources);
+    }
+    target.equipped = std::move(outcome->equipped);
     forget_spells_lost_with_gear(target, gear_before);
 }
 
@@ -2134,8 +2271,13 @@ bool CampaignParty::can_use(MemberId id, const por::Equipment &item) const
 CampaignParty::GearInPlace CampaignParty::gear_in_place(const PartyMember &m,
                                                         const por::Equipment &item) const
 {
+    return gear_in_place(m, rules_key(item_definition(*rules_, item), item));
+}
+
+CampaignParty::GearInPlace CampaignParty::gear_in_place(const PartyMember &m, std::string key) const
+{
     using rules::EquipmentSlot;
-    GearInPlace result{.key = rules_key(item_definition(*rules_, item), item)};
+    GearInPlace result{.key = std::move(key)};
     if (const auto parsed = rules::parse_item_key(result.key); parsed.unidentified)
     {
         result.key = std::string(parsed.base);
@@ -2167,6 +2309,24 @@ CampaignParty::GearInPlace CampaignParty::gear_in_place(const PartyMember &m,
                   });
     result.gear.push_back(result.key);
     return result;
+}
+
+std::vector<std::string> CampaignParty::readied_gear(MemberId id) const
+{
+    return equipped_definitions(member(id));
+}
+
+std::vector<std::string> CampaignParty::gear_with_weapon(MemberId id, std::uint64_t item) const
+{
+    const auto &m = member(id);
+    const auto carried = m.character.inventory().find(item);
+    if (!carried)
+    {
+        throw std::invalid_argument("The member carries no such item");
+    }
+    auto in_place = gear_in_place(m, rules_definition(m, carried->get()));
+    return in_place.slot == rules::EquipmentSlot::weapon ? std::move(in_place.gear)
+                                                         : std::vector<std::string>{};
 }
 
 bool CampaignParty::adds_no_armor_class(MemberId id, const por::Equipment &item) const
@@ -2639,7 +2799,7 @@ std::uint64_t CampaignParty::purse_gold() const
 // The original lowered the chance for good at the first heavy item, so every
 // item after it went at the lower chance too: a slip, since the weight is
 // the item's own. Each item's chance is lowered by its own weight here
-// (docs/ORIGINAL-RULES.md, Bugs).
+// (docs/CAMPAIGN-GUIDE.md, Bugs).
 void CampaignParty::rob_items(MemberId id, unsigned chance_percent)
 {
     editable();
@@ -3195,6 +3355,45 @@ void CampaignParty::train_at_hall_level(MemberId id, unsigned class_mask,
     reconcile_wealth(state_);
 }
 
+CampaignParty::HallTraining CampaignParty::sting_training(MemberId id) const
+{
+    HallTraining offer;
+    if (std::ranges::find(state_.slots, id) == state_.slots.end())
+    {
+        offer.denial = TrainingDenial::not_active;
+        return offer;
+    }
+    // Any experience is enough: only the race's limit and the end of the
+    // class's experience table hold a class back.
+    offer.classes = rules_->classes_to_train(member(id).character.sheet(),
+                                             std::numeric_limits<unsigned>::max());
+    if (offer.classes.empty())
+    {
+        offer.denial = TrainingDenial::highest_level;
+    }
+    return offer;
+}
+
+void CampaignParty::train_by_sting(MemberId id, std::vector<std::string> spells)
+{
+    editable();
+    if (sting_training(id).denial != TrainingDenial::none)
+    {
+        throw std::runtime_error("No class of this member can rise");
+    }
+    const auto &before = member(id);
+    auto choice = rules_->default_advancement(before.character.sheet());
+    choice.spells = std::move(spells);
+    auto random = state_.random_state;
+    rules_->roll_advancement(before.character.sheet(), std::numeric_limits<unsigned>::max(),
+                             choice, random);
+    auto advanced = preview_level(id, choice);
+    advanced.experience =
+        rules_->experience_after_advance(before.character.sheet(), before.experience);
+    edit(id) = std::move(advanced);
+    state_.random_state = random;
+}
+
 rules::TrainingChoiceGroup CampaignParty::hall_lessons(MemberId id, unsigned class_mask) const
 {
     if (!rules_->trains_at_halls())
@@ -3422,6 +3621,11 @@ PartyMember CampaignParty::preview_advancement(MemberId id,
     {
         throw std::runtime_error("This character is not ready to level up");
     }
+    return preview_level(id, choice);
+}
+
+PartyMember CampaignParty::preview_level(MemberId id, const rules::AdvancementChoice &choice) const
+{
     auto next = member(id);
     const auto level = next.character.sheet().level;
     // The rules check a level taken in another class (MULTI-1) themselves.
@@ -5205,13 +5409,11 @@ void CampaignParty::validate(const PartyState &state, NpcPositions npc_positions
             {
                 throw std::runtime_error("Invalid active party checkpoint");
             }
-            const bool npc = !member_in(state, id).npc_source.empty();
-            if (npc ? slot < 6
-                    : slot >= 6 && npc_positions != NpcPositions::open_to_player_characters)
-            {
-                throw std::runtime_error("Invalid PC/NPC checkpoint position");
-            }
         }
+    }
+    if (npc_positions == NpcPositions::shared && player_characters_in(state) > 6)
+    {
+        throw std::runtime_error("Invalid PC/NPC checkpoint position");
     }
     if (!active.empty() && !state.slots[state.selected_slot.index])
     {

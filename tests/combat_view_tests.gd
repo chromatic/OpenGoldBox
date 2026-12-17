@@ -60,8 +60,10 @@ func run_checks() -> void:
             Vector2i(3440, 1440), Vector2i(3840, 2160)]:
         root.size = dimensions
         await settle()
-        require((scroll.size / combat.size).is_equal_approx(Vector2(1490.0/1920, 765.0/1080)),
-            "Battlefield occupies its reference share at %s" % dimensions)
+        require(is_equal_approx(scroll.size.x / combat.size.x, 1490.0 / 1920) and
+            scroll.size.y <= combat.size.y * 765.0 / 1080 + 1 and
+            scroll.size.y >= combat.cell_pixels() * 2,
+            "Battlefield keeps its reference width and useful height at %s" % dimensions)
         var visible_columns: float = scroll.size.x / combat.cell_pixels()
         require(visible_columns > previous_columns, "Wider window shows additional terrain")
         previous_columns = visible_columns
@@ -79,8 +81,9 @@ func run_checks() -> void:
     require(display.set_text_size(200), "Save maximum text size")
     await settle()
     require(log_text.get_theme_font_size("normal_font_size") >= initial_text * 2 - 1 and
-        scroll.get_rect().is_equal_approx(map_rect) and is_equal_approx(tile_before, combat.cell_pixels()),
-        "Larger log text keeps the map framing and tile size")
+        scroll.position.is_equal_approx(map_rect.position) and is_equal_approx(scroll.size.x, map_rect.size.x) and
+        scroll.size.y <= map_rect.size.y + 1 and is_equal_approx(tile_before, combat.cell_pixels()),
+        "Larger text can use more vertical space while keeping the map origin, width, and tile size")
     require(display.set_text_size(100), "Restore standard text size")
     root.size = Vector2i(1920, 1080)
     await settle()

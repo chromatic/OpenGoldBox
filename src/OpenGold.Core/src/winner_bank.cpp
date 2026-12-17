@@ -20,12 +20,9 @@ bool is_winner(const PartyState &party, const PartyMember &member)
     {
         return false;
     }
-    const bool npc_position = position - party.slots.begin() >= 6;
-    if (member.npc_source.empty())
-    {
-        return !npc_position;
-    }
-    return npc_position && !member.vitals.dead;
+    // By its kind, not its position: a Buck Rogers party's members stand in
+    // any of its eight positions.
+    return member.npc_source.empty() || !member.vitals.dead;
 }
 
 std::vector<MemberId> winners(const PartyState &party)

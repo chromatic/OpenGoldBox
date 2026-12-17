@@ -2,7 +2,7 @@
 #include "camp_magic.h"
 
 // A fight under the original rules, as Pool of Radiance's combat units play it
-// (docs/ORIGINAL-RULES.md, "Combat"): melee and missiles.
+// (docs/CAMPAIGN-GUIDE.md, "Combat"): melee and missiles.
 namespace opengold::original::detail
 {
 
@@ -747,14 +747,14 @@ void Session::make_attack(Fighter &attacker, Fighter &defender, bool from_behind
     // Blindness leaves both Armor Classes 4 worse (effhndlr.pas, EffBlind);
     // coughing leaves the rear one 2 worse, no worse than 10, and the front as
     // bad (EffCoughing).
-    // Faerie Fire leaves both 2 worse (Curse made them better, docs/ORIGINAL-RULES.md, Bugs).
+    // Faerie Fire leaves both 2 worse (Curse made them better, docs/CAMPAIGN-GUIDE.md, Bugs).
     // Pools of Darkness's dance leaves both 4 worse and Iron Skin 4 better
     // (effhndlr.pas, EffDancing, EffIronSkin). Secret's boots of speed leave
     // both 2 better, after Shield's (EffBootsOfSpeed, last of condition 11).
-    const int blind = (defender.has(effect::blind) ? 4 : 0) + (defender.has(207) ? 2 : 0) +
-                      (defender.has(effect::dancing) ? 4 : 0) -
-                      (defender.has(effect::iron_skin) ? 4 : 0) -
-                      (secret() && defender.has(effect::boots_of_speed) ? 2 : 0);
+    const int sight_penalty = (defender.has(effect::blind) ? 4 : 0) + (defender.has(207) ? 2 : 0) +
+                              (defender.has(effect::dancing) ? 4 : 0) -
+                              (defender.has(effect::iron_skin) ? 4 : 0) -
+                              (secret() && defender.has(effect::boots_of_speed) ? 2 : 0);
     const bool coughs = defender.has(effect::coughing);
     const int rear = coughs ? std::max(std::min(defender.numbers.rear_armor_class + 2, 10),
                                        defender.numbers.rear_armor_class)
@@ -767,7 +767,7 @@ void Session::make_attack(Fighter &attacker, Fighter &defender, bool from_behind
                              : behind ? rear
                              : coughs ? rear
                                       : front) +
-                            blind;
+                            sight_penalty;
     if (defender.helpless())
     {
         slay_helpless(attacker, defender);
@@ -839,7 +839,7 @@ void Session::make_attack(Fighter &attacker, Fighter &defender, bool from_behind
             }
             // A backstab multiplies the blow by (thief level - 1) div 4 + 2: x2
             // at levels 1-4, x3 at 5-8, x4 from 9 (CalcWeaponDamage). Pool's
-            // own level div 4 + 2 is a bug fixed (docs/DEVIATIONS.md,
+            // own level div 4 + 2 is a bug fixed (docs/PROJECT-REFERENCE.md,
             // BACKSTAB-1). Secret multiplies after the effects on the blow, so
             // the multiple covers a ranger's bonus too; Pools of Darkness by 5
             // at most.
@@ -947,8 +947,8 @@ int attack_modifier(const Fighter &attacker, const Fighter &defender, GoldBoxGam
     // Blindness and Bestow Curse take 4 from the attacker's rolls (effhndlr.pas, 33, 36).
     modifier -= attacker.has(effect::blind) ? 4 : 0;
     modifier -= animal_invisibility_penalty(attacker, defender, game) ? 4 : 0;
-    const int barkskin = barkskin_spell_effect(game);
-    modifier -= barkskin != 0 && defender.has(barkskin) ? 1 : 0;
+    const int barkskin_effect = barkskin_spell_effect(game);
+    modifier -= barkskin_effect != 0 && defender.has(barkskin_effect) ? 1 : 0;
     modifier -= attacker.has(dkk_effect::smoked) ? 2 : 0;
     if (defender.has(dkk_effect::dispel_evil_ward) &&
         (attacker.numbers.traits & trait::dispel_evil))
@@ -2172,7 +2172,7 @@ void Session::start_aiming(Fighter &caster, int spell_number)
 // downed but not the dead, Secret's Stone to Flesh a statue.
 bool Session::reachable_by_spell(const Fighter &caster, const Fighter &target, int spell) const
 {
-    constexpr int heal = 236, druid_cure = 298, stone_to_flesh = 313;
+    constexpr int druid_cure = 298;
     const auto &known = *game_spell(spell);
     const bool heals = spell == 3 || spell == heal || spell == druid_cure;
     const bool slows_poison =
@@ -3052,7 +3052,7 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
     case 194:
     {
         // Hold Monster: Hold Person's saves, on any creature (Curse let it
-        // hold only what Hold Person can, docs/ORIGINAL-RULES.md, Bugs).
+        // hold only what Hold Person can, docs/CAMPAIGN-GUIDE.md, Bugs).
         const int count = static_cast<int>(targets.size());
         const int modifier = count == 1 ? -3 : count == 2 ? -1 : 0;
         for (auto id = targets.rbegin(); id != targets.rend(); ++id)
@@ -4161,9 +4161,8 @@ bool resists_magic_at_all(const Fighter &target)
 void Session::cast_secret_spell(Fighter &caster, int number, int level,
                                 const std::vector<EntityId> &targets, Cell aim)
 {
-    constexpr int heal = 236, harm = 256, barkskin = 290, death_spell = 310, disintegrate = 311,
-                  stone_to_flesh = 313, flesh_to_stone = 314, delayed_blast_fireball = 315,
-                  mass_invisibility = 316, power_word_stun = 317;
+    constexpr int harm = 256, death_spell = 310, disintegrate = 311, flesh_to_stone = 314,
+                  delayed_blast_fireball = 315, mass_invisibility = 316, power_word_stun = 317;
     constexpr int diseased = 34;
     const auto &known = *game_spell(number);
     const auto roll_dice = [this](int count, int sides)
@@ -4330,7 +4329,7 @@ void Session::cast_secret_spell(Fighter &caster, int number, int level,
 void Session::cast_strength_spell(Fighter &caster, int number, int level,
                                   const std::vector<EntityId> &targets)
 {
-    constexpr int enlarge = 12, reduce = 13, giant_strength = 59;
+    constexpr int giant_strength = 59;
     const auto &known = *game_spell(number);
     const int minutes = known.minutes_fixed + known.minutes_per_level * level;
     const auto game = game_of(identity_);
@@ -4467,7 +4466,6 @@ void Session::delayed_blast_goes_off(Fighter &caster, int index)
 // Point but 1d4; one already that close to its maximum gains none.
 void Session::heal_all_but_1d4(Fighter &target)
 {
-    constexpr int feebleminded = 268;
     bool cured = false;
     for (const int disease : {31, 34, 43, 44})
     {
@@ -4525,9 +4523,8 @@ void Session::cast_darkness_spell(Fighter &caster, int number, int level,
                                   const std::vector<EntityId> &targets, Cell aim)
 {
     constexpr int blade_barrier = 301, energy_drain = 303, destruction = 304, hold_animal = 308,
-                  protection_from_fire = 309, mass_charm = 320, irresistible_dance = 321,
-                  power_word_blind = 323, meteor_swarm = 324, power_word_kill = 325,
-                  monster_summoning = 326;
+                  mass_charm = 320, irresistible_dance = 321, power_word_blind = 323,
+                  meteor_swarm = 324, power_word_kill = 325, monster_summoning = 326;
     const auto &known = *game_spell(number);
     switch (number)
     {
@@ -5131,12 +5128,29 @@ bool Session::turns_bolt(Cell cell) const
     return board_.contains(cell) && board_.at(cell) == rules::Terrain::obstacle;
 }
 
+// Whether a bolt's leg ends on a square (magic.pas, LightningPath): ground
+// costing more than a plain step, such as a wall or Curse's rough dungeon
+// floor (terrain 26). The board's own costs count where each leg pays only
+// its own ground (bolt_legs_count_apart, and Treasures); where each pays all
+// the bolt has walked, a leg ending on rough ground would shorten the bolt,
+// so there only the terrain does.
+bool Session::ends_bolt_leg(Cell cell) const
+{
+    if (!board_.contains(cell) || board_.at(cell) != rules::Terrain::open)
+    {
+        return true;
+    }
+    const auto square = static_cast<std::size_t>(cell.y * board_.width + cell.x);
+    return (bolt_legs_count_apart() || treasures()) && !board_.move_cost.empty() &&
+           board_.move_cost[square] > 1;
+}
+
 // The bolt runs on from the aim, away from the caster (magic.pas,
 // LightningPath): each leg goes to the next creature, the field's edge (where
 // the bolt ends), rough ground, or the end of its length; a wall turns it back
 // past the caster, costing 8 more when the wall is within 4 squares of it.
-// Each leg takes the whole distance walked so far from what is left, as the
-// original counts it.
+// Each leg takes the whole distance walked so far from what is left, as Pool
+// of Radiance counts it; Curse and the games after it take only the leg's own.
 void Session::lightning_path(Cell origin, Cell aim, int length, int damage, int level, bool bounce,
                              int save, int element, int spell_number)
 {
@@ -5167,7 +5181,7 @@ void Session::lay_cloud(Fighter &caster, int level, Cell aim, CloudKind kind)
     std::vector<EntityId> occupants;
     // patchDirections starts at the center, then walks clockwise from east.
     // Keep the stored coverage indices compatible with existing checkpoints.
-    constexpr std::array<std::size_t, 9> clockwise{0, 5, 8, 7, 6, 4, 1, 2, 3};
+    static constexpr std::array<std::size_t, 9> clockwise{0, 5, 8, 7, 6, 4, 1, 2, 3};
     for (std::size_t n = 0; n < squares.size(); ++n)
     {
         const auto at = later_spell_clouds() && kind == CloudKind::deadly ? clockwise[n] : n;
@@ -6052,10 +6066,10 @@ void Session::attached_turn(Fighter &f)
 
     // A shambling mound crushes its engulfed victim with two blows of 2d8;
     // an owlbear squeezes its hugged one with one (Curse; its owlbear's
-    // squeeze was never called, docs/ORIGINAL-RULES.md, Bugs).
+    // squeeze was never called, docs/CAMPAIGN-GUIDE.md, Bugs).
     // Gateway's owlbear squeezes with two (its BiteAndHold), its stirge
     // drinks with two blows of 1d4, and its squid squeezes with two of 1d2
-    // (its 156 was never called, docs/ORIGINAL-RULES.md, Bugs).
+    // (its 156 was never called, docs/CAMPAIGN-GUIDE.md, Bugs).
     struct Squeeze
     {
         int code, blows, sides;
@@ -7376,10 +7390,10 @@ int saving_throw_modifier(const Combatant &saver, int save, int modifier, int el
     // (effects.c, fx_barkskin).
     const bool native = game == GoldBoxGame::dark_queen_of_krynn;
     modifier += has(effect::luck) && !native ? 1 : 0;
-    const int barkskin = barkskin_spell_effect(game);
+    const int barkskin_effect = barkskin_spell_effect(game);
     const bool helps_save =
         game == GoldBoxGame::death_knights_of_krynn ? !spell_uses_spell_save : !(element & 8);
-    modifier += barkskin != 0 && helps_save && has(barkskin) ? 1 : 0;
+    modifier += barkskin_effect != 0 && helps_save && has(barkskin_effect) ? 1 : 0;
     modifier += has(effect::shield) ? 1 : 0;
     modifier -= has(effect::blind) ? 4 : 0;
     modifier -= has(effect::bestow_curse) ? 4 : 0;
@@ -8209,7 +8223,7 @@ std::vector<rules::Command> Session::legal_commands() const
                 }
             reader->current_abilities = abilities_with_items(*actor->record, worn);
         }
-        const auto offer = [&](const UsableItem &item)
+        const auto offer_item = [&](const UsableItem &item)
         {
             const bool readable = !item.scroll || item.identified ||
                                   actor->has(effect::read_magic) || (cleric && item.slot == 12);
@@ -8249,7 +8263,7 @@ std::vector<rules::Command> Session::legal_commands() const
             const auto n = static_cast<std::size_t>(item.ordinal);
             if (n < actor->worked_from.size() && actor->held[actor->worked_from[n]].was_bundle())
                 continue;
-            offer(item);
+            offer_item(item);
         }
         for (std::size_t at = 0; at < actor->held.size(); ++at)
         {
@@ -8261,7 +8275,7 @@ std::vector<rules::Command> Session::legal_commands() const
                 {
                     entry.ordinal = bundle_ordinal + static_cast<int>(at);
                     entry.readied = true;
-                    offer(entry);
+                    offer_item(entry);
                 }
         }
     }
@@ -8620,6 +8634,36 @@ void Session::turn_against_party(const std::vector<EntityId> &turning)
         }
     }
     ++revision_;
+}
+
+// Alt+X under STING on a party member's turn (combat.pas, ManualControl;
+// cbtacts.pas, VictoryCheat): each enemy still on the field drops dead, no
+// effect of its death running, and every creature's actions end, so the
+// round ends with the party's win.
+bool Session::sting_victory()
+{
+    const auto *actor = find(actor_);
+    if (game_of(identity_) != GoldBoxGame::pool_of_radiance ||
+        outcome_ != rules::Outcome::ongoing || !actor || actor->side != Side::party)
+    {
+        return false;
+    }
+    log({"The Gods intervene!", {}});
+    for (auto &f : fighters_)
+    {
+        const bool on_the_field = f.condition == Condition::okay ||
+                                  f.condition == Condition::unconscious ||
+                                  f.condition == Condition::dying;
+        if (f.side == Side::opposition && on_the_field)
+        {
+            f.condition = Condition::dead;
+            f.hit_points = 0;
+        }
+        end_actions(f);
+    }
+    ++revision_;
+    next_actor();
+    return true;
 }
 
 namespace

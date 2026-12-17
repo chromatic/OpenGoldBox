@@ -12,6 +12,7 @@
 #include "godot_text.h"
 #include "guarded_handlers.h"
 #include "localization.h"
+#include "party_room_text.h"
 #include "save_slots.h"
 #include "opengold/campaign_save.h"
 #include "opengold/campaign_session.h"
@@ -95,7 +96,7 @@ EarlierSave saved_party(const settings::Settings &settings, const std::filesyste
 
 // The original games whose saved characters a campaign's party screen
 // offers: Curse's Add Character, From Where: Curse or Pool (its
-// AddCharacterMenu; Hillsfar's are not read, docs/DEVIATIONS.md).
+// AddCharacterMenu; Hillsfar's are not read, docs/PROJECT-REFERENCE.md).
 std::vector<GoldBoxGame> original_games_of(GoldBoxGame campaign)
 {
     if (campaign == GoldBoxGame::curse_of_the_azure_bonds)
@@ -589,27 +590,19 @@ void EarlierGameDialog::show_member_state()
     {
         return;
     }
-    // A player character takes one of the six PC positions, an NPC one of the
-    // two NPC positions.
-    const auto &slots = campaign_().state().slots;
+    const auto &party = campaign_();
     const bool npc = chosen_is_npc();
-    const auto first = slots.begin() + (npc ? 6 : 0);
-    const bool full = std::none_of(first, first + (npc ? 2 : 6),
-                                   [](auto id)
-                                   {
-                                       return !id;
-                                   });
+    const bool full = npc ? !party.has_room_for_npc() : !party.has_room_for_player_character();
     const bool brought = brought_.at(member_index_);
     required_node<Button>(*this, "Margin/Rows/Buttons/Add").set_disabled(brought || full);
     const bool own_game = chosen_original_ == original::game_of(campaign_().identity());
     const auto *const arrival =
-        npc ? N_("Joins in an NPC position with its levels and experience. Its money stays behind.")
+        npc        ? N_("Joins as an NPC with its levels and experience. Its money stays behind.")
         : own_game ? N_("Joins as it was saved: its levels, experience, spells, items and money.")
                    : texts_of(earlier_game()).arrival;
     required_node<Label>(*this, "Margin/Rows/Status")
         .set_text(i18n::text(brought ? N_("Brought into the party.")
-                             : full  ? (npc ? N_("Both NPC positions are occupied.")
-                                            : N_("All six PC positions are occupied."))
+                             : full  ? i18n::party_full_reason(party)
                                      : arrival));
 }
 

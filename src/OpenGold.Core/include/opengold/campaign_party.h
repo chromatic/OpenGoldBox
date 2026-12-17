@@ -150,6 +150,17 @@ enum class GearPreference : std::uint8_t
     damage   // the higher damage first, then the higher Armor Class
 };
 
+// What readying an item does when readied items stand in its way, holding
+// its place or the hands it needs: the change is refused, as the original
+// refuses it, or they are put away for it, as a click on the character sheet
+// swaps them (#884). Where one of them may not be put away, such as a cursed
+// one, all stay and the change is refused.
+enum class TakenPlace : std::uint8_t
+{
+    refuse,
+    swap
+};
+
 // Whether auto-equip puts on a magic item the party has not identified.
 enum class UnidentifiedMagic : std::uint8_t
 {
@@ -236,11 +247,16 @@ struct PartyState
     bool spells_after_short_rest{};
 };
 
-// Who may stand in the party's two NPC positions: NPCs only, as in the game,
-// or player characters too, for a developer tool's party of eight.
+// How the party's eight positions are shared. Every DOS game keeps its
+// members in one list: an NPC joins while fewer than eight are in it
+// (AddCreatureToParty, mon_add), a player character while fewer than six of
+// them are (the Add Character menu). A joining NPC stands after every
+// member, as the games append it to their list, in one of the last two
+// positions, the NPC positions, when it can. A developer tool's party of
+// eight opens all eight to player characters.
 enum class NpcPositions
 {
-    npcs_only,
+    shared,
     open_to_player_characters
 };
 
@@ -337,7 +353,7 @@ class CampaignParty
     // into one of the two NPC positions as an NPC, with its morale: its
     // numbers and items as bring_across takes a player character's, and no
     // money. Its source is `from_game`'s, so this game's own NPCs are never
-    // taken for it (docs/DEVIATIONS.md, Winning NPCs). Throws for a player
+    // taken for it (docs/PROJECT-REFERENCE.md, Winning NPCs). Throws for a player
     // character or when both NPC positions are taken.
     MemberId bring_npc_across(const PartyMember &from, std::string_view from_game,
                               const ItemConversion &convert_item = {},
@@ -375,6 +391,11 @@ class CampaignParty
     // rejoins as it is.
     MemberId recruit(std::string source, Character converted, unsigned morale = 100,
                      std::optional<RecordedStanding> standing = std::nullopt);
+    // Whether an NPC could join: fewer than eight members are in the party.
+    [[nodiscard]] bool has_room_for_npc() const;
+    // Whether a player character could join: fewer than six of them and
+    // fewer than eight members are in the party.
+    [[nodiscard]] bool has_room_for_player_character() const;
     // Simulacrum from camp (LEVELS-3): `action`, one of the caster's camp
     // actions for the spell, makes a copy of `original` named `name` that
     // joins the party in an NPC position. The caster's earlier simulacrum is
@@ -410,8 +431,14 @@ class CampaignParty
     // is returned; otherwise nothing is returned.
     std::optional<rules::HazardAttackResult>
     equip(MemberId id, std::uint64_t item,
-          rules::EquipmentOperation operation = rules::EquipmentOperation::equip);
+          rules::EquipmentOperation operation = rules::EquipmentOperation::equip,
+          TakenPlace taken_place = TakenPlace::refuse);
     void unequip(MemberId id, std::uint64_t item);
+    // Why equip() or unequip() would refuse this change now, in the words it
+    // throws; none when it would go through. Changes nothing.
+    [[nodiscard]] std::optional<std::string>
+    equipment_refusal(MemberId id, std::uint64_t item, rules::EquipmentOperation operation,
+                      TakenPlace taken_place = TakenPlace::refuse) const;
     [[nodiscard]] rules::EquipmentInfo equipment_info(MemberId id, std::uint64_t item) const;
     // The party's gold pays; the item goes to the member. The first asks
     // the item's stored value, the second the shop's `price_gp`.
@@ -438,6 +465,15 @@ class CampaignParty
     // Unarmored Defense is as good. A shop shows such an item in gray.
     [[nodiscard]] bool adds_no_armor_class(MemberId id, const por::Equipment &item) const;
     [[nodiscard]] ItemPreview preview(MemberId id, const por::Equipment &item) const;
+    // The rules keys of the gear the member has readied, as profile() gives
+    // them to the rules: one for each of PartyMember::equipped, in its order,
+    // then any the party adds. For a sheet that explains the profile's
+    // numbers (rules::SheetDisplayRules).
+    [[nodiscard]] std::vector<std::string> readied_gear(MemberId id) const;
+    // The member's gear as the party knows it with a weapon it carries in
+    // place of the one it holds, the weapon last, as preview() tries an
+    // item: nothing is readied. Empty when the item is no weapon.
+    [[nodiscard]] std::vector<std::string> gear_with_weapon(MemberId id, std::uint64_t item) const;
     // Where the rules put an original item: a weapon, armor, a shield, worn
     // or carried; a shop's filter sorts its stock by it.
     [[nodiscard]] rules::EquipmentSlot equipment_slot(const por::Equipment &item) const;
@@ -564,6 +600,16 @@ class CampaignParty
     // throws, changing nothing, when the hall cannot.
     void train_at_hall_level(MemberId id, TrainingHall hall, std::vector<std::string> spells);
     void train_at_hall_level(MemberId id, unsigned class_mask, std::vector<std::string> spells);
+    // Pool of Radiance's training under STING (chargen.pas, TrainingMenu with
+    // stingMode): free, whatever the member's state, the hall's classes and
+    // its experience, in each class its race's limit and the experience
+    // table let rise. None when no class can.
+    [[nodiscard]] HallTraining sting_training(MemberId id) const;
+    // Trains the member a level in the classes sting_training() names, a
+    // magic-user's learning `spells` (one); the experience stays, cut short
+    // of the level after next as any training cuts it. Atomic: throws,
+    // changing nothing, when no class can rise.
+    void train_by_sting(MemberId id, std::vector<std::string> spells);
     // Rules-provided petitions at an Original Rules hall, recorded for save replay.
     [[nodiscard]] rules::TrainingChoiceGroup hall_lessons(MemberId id, unsigned class_mask) const;
     void train_hall_lesson(MemberId id, unsigned class_mask, const std::string &grant);
@@ -808,9 +854,9 @@ class CampaignParty
 
     void restore(PartyState state);
     static void validate(const PartyState &state,
-                         NpcPositions npc_positions = NpcPositions::npcs_only);
+                         NpcPositions npc_positions = NpcPositions::shared);
     static void validate_rest_choices(const PartyState &state, const rules::RulesModule &rules,
-                                      NpcPositions npc_positions = NpcPositions::npcs_only);
+                                      NpcPositions npc_positions = NpcPositions::shared);
     [[nodiscard]] std::vector<rules::Participant> participants() const;
     void begin_combat();
     // Combat changes vitals only: characters keep their gear throughout.
@@ -864,8 +910,31 @@ class CampaignParty
     // The member's next level, or 0 at its rules cap or the Training Hall's
     // limit (LEVELS-2).
     [[nodiscard]] unsigned next_level(const PartyMember &m) const;
+    // The member with the level `choice` takes, whether or not it is ready
+    // for one; preview_advancement() checks that first.
+    [[nodiscard]] PartyMember preview_level(MemberId id,
+                                            const rules::AdvancementChoice &choice) const;
     [[nodiscard]] std::vector<DoorAttempt> cast_knock(int difficulty);
-    void change_equipment(MemberId id, std::uint64_t item, rules::EquipmentOperation operation);
+    // What an equipment change leaves the member with: the items readied
+    // and, where a unit left its stack, the inventory and its item sources.
+    struct EquipmentOutcome
+    {
+        std::vector<std::uint64_t> equipped;
+        Inventory inventory;
+        std::map<std::uint64_t, por::Equipment> sources;
+        bool inventory_changed{};
+    };
+
+    // Works a change out without making it; none when the item is already as
+    // asked. Throws the reason a change is refused.
+    [[nodiscard]] std::optional<EquipmentOutcome>
+    equipment_outcome(MemberId id, std::uint64_t item, rules::EquipmentOperation operation,
+                      TakenPlace taken_place) const;
+    void change_equipment(MemberId id, std::uint64_t item, rules::EquipmentOperation operation,
+                          TakenPlace taken_place = TakenPlace::refuse);
+    // The readied items a swap puts away for `item`: those the rules name in
+    // its way, when every one may be put away; none otherwise.
+    [[nodiscard]] std::vector<std::uint64_t> swapped_out(MemberId id, std::uint64_t item) const;
     // One way auto-equip could put an item on: equipment changes in order.
     using EquipmentPlan = std::vector<std::pair<std::uint64_t, rules::EquipmentOperation>>;
     [[nodiscard]] std::vector<EquipmentPlan>
@@ -887,6 +956,7 @@ class CampaignParty
     };
 
     [[nodiscard]] GearInPlace gear_in_place(const PartyMember &m, const por::Equipment &item) const;
+    [[nodiscard]] GearInPlace gear_in_place(const PartyMember &m, std::string key) const;
     std::optional<rules::HazardAttackResult> refuse_bound_weapon(MemberId id, std::uint64_t item);
     std::unique_ptr<rules::RulesModule> rules_;
     std::shared_ptr<const rules::CharacterRules> creation_;
@@ -894,7 +964,7 @@ class CampaignParty
     // The last rest's length with its memorizing (last_rest_minutes), kept
     // only while its camp ends: not part of the party's state.
     std::uint64_t last_rest_minutes_{};
-    NpcPositions npc_positions_{NpcPositions::npcs_only};
+    NpcPositions npc_positions_{NpcPositions::shared};
     bool combat_{};
     bool combat_registered_{};
     std::uint64_t combat_elapsed_{};
@@ -958,6 +1028,16 @@ class CampaignParty
     [[nodiscard]] rules::SpellChoices rest_to_memorize(MemberId id,
                                                        const rules::SpellChoices &choices);
     PartyMember &edit(MemberId id);
+    // The position a joining member takes under the party's layout, if one is free.
+    [[nodiscard]] std::optional<unsigned> free_position(bool npc) const;
+    // A free position after every member, for a joining NPC: the DOS games
+    // append each newcomer to their list, the party's order (AddCharToParty).
+    // An NPC position comes first; with none after everyone, the members
+    // after the last free position move up one and the last one is freed.
+    unsigned make_last_position();
+    // Why free_position finds none.
+    [[nodiscard]] const char *no_position_reason(bool npc) const;
+    [[nodiscard]] static unsigned player_characters_in(const PartyState &state);
     void join(MemberId id, bool npc);
     void take_revival_changes(PartyMember &raised, rules::Revival by) const;
     bool read_original_scroll(MemberId user, std::uint64_t item, MemberId target,

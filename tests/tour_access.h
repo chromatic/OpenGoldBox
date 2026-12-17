@@ -122,6 +122,27 @@ struct TourAccess
         return town.character_reply(slot);
     }
 
+    // The member the script takes as selected, and choosing it.
+    static PartySlot selected_character(const por::RolfTourSession &town)
+    {
+        return town.selected_character();
+    }
+
+    static void select_character(por::RolfTourSession &town, PartySlot slot)
+    {
+        town.select_character(slot);
+    }
+
+    // Reloads the selected character's record from the party, as each event's
+    // start does, for a test that changes the party between run_from calls.
+    static void reload_selected_record(por::RolfTourSession &town)
+    {
+        for (const auto &write : town.character_reply(town.selected_character_).writes)
+        {
+            town.machine_.bind_variable(write.address, write.value);
+        }
+    }
+
     // Isolated protocol checks only: executes an actual instruction of the
     // installed script without claiming that its prerequisites were earned.
     static void inspect_instruction(por::RolfTourSession &town, unsigned script,

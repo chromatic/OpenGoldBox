@@ -126,7 +126,7 @@ struct MenuGame
     bool plays = true;
 };
 
-// The games the startup menu offers, in release order (docs/GAMES.md); the
+// The games the startup menu offers, in release order (docs/CAMPAIGN-GUIDE.md); the
 // picker lists them under their worlds, in this order within each.
 constexpr std::array<MenuGame, 12> playable_games{
     {{opengold::GoldBoxGame::pool_of_radiance, N_("Pool of Radiance"), World::forgotten_realms},
@@ -389,7 +389,7 @@ void StartupView::game_chosen(std::int64_t chosen)
 }
 
 // The game's folder, and Pool of Radiance's: the party's portraits and
-// combat art still come from its files (docs/GAMES.md). Unlimited Adventures'
+// combat art still come from its files (docs/CAMPAIGN-GUIDE.md). Unlimited Adventures'
 // folder is the kit's, and then its design is asked.
 void StartupView::choose_folders(opengold::GoldBoxGame game, AfterFolders after)
 {
@@ -1026,7 +1026,6 @@ void StartupView::ask_rules()
         {
             rules.add_item(i18n::text(name));
         }
-        rules.select(new_game_rules.set == GameRules::Set::original ? 0 : 1);
         rules.connect("item_selected", presentation::guarded(this, &StartupView::show_rules_notes));
         auto &aging = required_node<OptionButton>(*dialog, "Rows/Aging");
         for (const auto *name : aging_names)
@@ -1046,10 +1045,8 @@ void StartupView::ask_rules()
                                opengold::is_buck_rogers(game) ||
                                game == opengold::GoldBoxGame::dark_queen_of_krynn;
     rules.set_item_disabled(1, original_only);
-    if (original_only)
-    {
-        rules.select(0);
-    }
+    // The dialog is reused. A cancelled selection must not carry into a new game.
+    rules.select(original_only || new_game_rules.set == GameRules::Set::original ? 0 : 1);
     show_rules_notes(0);
     dialog->popup_centered();
     required_node<Button>(*dialog, "Rows/Begin").grab_focus();

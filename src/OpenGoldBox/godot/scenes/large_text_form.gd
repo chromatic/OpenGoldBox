@@ -73,6 +73,7 @@ func _ready() -> void:
                 "longest": control.fit_to_longest_item if control is OptionButton else false,
                 "clip": control.clip_text if control is Button else false,
                 "wrap": control.autowrap_mode if control is Label else 0,
+                "align": control.horizontal_alignment if control is Label else 0,
                 "reference": control.get_meta("layout_reference", control.get_rect()).size,
             }
             control.visibility_changed.connect(_queue)
@@ -89,6 +90,12 @@ func _ready() -> void:
 func handles_layout() -> bool:
     return _scroll != null and (always_reflow or (reflow_when_visible and reflow_when_visible.visible)
         or get_node("/root/DisplayLayout").percent > 100 or get_tree().root.size.x <= 1600)
+
+
+# Scrolls the stacked page back to its first row.
+func show_top() -> void:
+    if _scroll != null:
+        _scroll.value = 0
 
 
 func reveal(field: Control) -> void:
@@ -126,6 +133,7 @@ func _layout() -> void:
                 control.set_offset(side, field.offsets[side])
             if control is Label:
                 control.autowrap_mode = field.wrap
+                control.horizontal_alignment = field.align
             if control is OptionButton:
                 control.fit_to_longest_item = field.longest
                 control.clip_text = field.clip
@@ -165,6 +173,11 @@ func _layout() -> void:
             control.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
             if control is Label:
                 control.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+                # Rows read from the left edge here, so a label set against a
+                # control at the right edge, as a status sits by Next, starts
+                # at the left instead.
+                if item.align == HORIZONTAL_ALIGNMENT_RIGHT:
+                    control.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
             if control is OptionButton:
                 control.fit_to_longest_item = false
                 control.clip_text = true
@@ -182,10 +195,20 @@ func _layout() -> void:
                 line_height = 0
             control.size.x = field_width
             var height := control.get_combined_minimum_size().y
-            if control is RichTextLabel:
+            if control is RichTextLabel and control.get_meta("form_full_height", false):
+                # The page scrolls, so this text shows every line.
+                height = maxf(height, control.get_content_height() + 8)
+            elif control is RichTextLabel:
                 height = maxf(height, minf(extent.y * 0.55,
                     maxf(control.get_content_height() + 8, control.get_theme_font("normal_font").get_height(
                         control.get_theme_font_size("normal_font_size")) * 2)))
+            elif control is ItemList and control.auto_height:
+                # As tall as its rows: the page scrolls, not the list.
+                control.force_update_list_size()
+                height = maxf(height, control.get_minimum_size().y)
+            elif control.has_meta("form_height"):
+                # The control fits its own height to the width it is given.
+                height = maxf(height, (control.get_meta("form_height") as Callable).call(field_width))
             elif control is ScrollContainer or control is ItemList:
                 height = maxf(height, minf(extent.y * 0.55, maxf(item.reference.y, 180)))
             elif control is TextureRect or control.get_class() == "Control":

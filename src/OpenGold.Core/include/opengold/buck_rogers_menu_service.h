@@ -81,6 +81,11 @@ class BuckRogersMenuService
         buck_rogers_pool_ += credits;
     }
 
+    [[nodiscard]] std::uint32_t pooled_credits() const noexcept
+    {
+        return buck_rogers_pool_;
+    }
+
     // The item comes first in the booty, as the original inserts it.
     void add_booty(buck_rogers::Item item)
     {

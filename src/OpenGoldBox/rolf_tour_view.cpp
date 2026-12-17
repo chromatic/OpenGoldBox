@@ -6,6 +6,7 @@
 #include "game_lifecycle.h"
 #include "character_text.h"
 #include "character_sheet_text.h"
+#include "hp_presentation.h"
 #include "localization.h"
 #include "game_resources.h"
 #include "shop_data_files.h"
@@ -15,6 +16,7 @@
 #include "game_wall_art.h"
 #include "rolf_tour_view.h"
 #include "rolf_tour_view_internal.h"
+#include "opengold/buck_rogers_characters.h"
 #include "opengold/campaign_session.h"
 #include "opengold/original_rules.h"
 #include "opengold/diagnostic_log.h"
@@ -196,7 +198,7 @@ constexpr EclAddress curse_town_cell{0x4C9B};
     }
 }
 
-// Gateway's maps as the cluebook's sections name them (docs/games/gateway.md,
+// Gateway's maps as the cluebook's sections name them (docs/PROJECT-REFERENCE.md,
 // Area names): one map a place, the overland's six by their region, and the
 // final battle's four as Ascore.
 [[nodiscard]] const char *gateway_area_name(unsigned area_id)
@@ -443,6 +445,7 @@ void RolfTourView::_bind_methods()
     // The solar map's Change: the host opens the Options.
     ADD_SIGNAL(MethodInfo("options_requested"));
     ADD_SIGNAL(MethodInfo("party_member_selected", PropertyInfo(Variant::INT, "slot")));
+    ADD_SIGNAL(MethodInfo("leader_changed"));
     ADD_SIGNAL(MethodInfo("level_up_requested", PropertyInfo(Variant::INT, "id")));
     // Reincarnate from camp: the new body's pages belong to the creation view.
     ADD_SIGNAL(MethodInfo("reincarnation_requested", PropertyInfo(Variant::INT, "caster"),
@@ -505,6 +508,8 @@ void RolfTourView::prepare_view()
         .connect("pressed", presentation::guarded(this, &RolfTourView::right));
     required_node<Button>(*this, "%Forward")
         .connect("pressed", presentation::guarded(this, &RolfTourView::forward));
+    required_node<Button>(*this, "%TurnAround")
+        .connect("pressed", presentation::guarded(this, &RolfTourView::turn_around));
     required_node<Button>(*this, "%Look")
         .connect("pressed", presentation::guarded(this, &RolfTourView::look));
     required_node<Button>(*this, "%Camp")
@@ -532,6 +537,8 @@ void RolfTourView::prepare_view()
                        presentation::guarded(this, &RolfTourView::level_up_requested).bind(slot));
         presentation::attach_child(*member, std::move(arrow));
     }
+    required_node<Button>(*this, "%MakeLeader")
+        .connect("pressed", presentation::guarded(this, &RolfTourView::make_selected_leader));
     required_node<ItemList>(*this, "%Choices")
         .connect("gui_input", presentation::guarded(this, &RolfTourView::choices_input));
     auto &filter = required_node<OptionButton>(*this, "%ShopFilter");
@@ -733,7 +740,7 @@ void RolfTourView::restart()
         else if (settings.chosen_game() == opengold::GoldBoxGame::unlimited_adventures)
         {
             // A design made with the kit, from the kit's folder and the
-            // design's (docs/games/ua.md, From the startup menu).
+            // design's (docs/PROJECT-REFERENCE.md, From the startup menu).
             session_ = std::make_unique<opengold::ua::UaSession>(
                 opengold::ua::UaSession::start(opengold::ua::DesignFiles(
                     presentation::path_from_godot(settings.game_folder(settings.chosen_game())),
@@ -961,6 +968,11 @@ void RolfTourView::right()
 void RolfTourView::forward()
 {
     movement(on_overland() ? ExplorationCommand::north : ExplorationCommand::forward);
+}
+
+void RolfTourView::turn_around()
+{
+    movement(on_overland() ? ExplorationCommand::south : ExplorationCommand::turn_around);
 }
 
 void RolfTourView::toggle_search()
@@ -1994,6 +2006,17 @@ void RolfTourView::party_selected(std::int64_t index)
     refresh();
 }
 
+void RolfTourView::make_selected_leader()
+{
+    if (!campaign_ || !campaign_->selected())
+    {
+        return;
+    }
+    campaign_->make_leader(campaign_->selected());
+    refresh();
+    emit_signal("leader_changed");
+}
+
 void RolfTourView::open_member_sheet(std::int64_t index)
 {
     party_selected(index);
@@ -2022,7 +2045,11 @@ void RolfTourView::open_member_sheet(std::int64_t index)
                 " / Save " + std::to_string(s.saving_throws[ability]) + "\n";
     }
     required_node<RichTextLabel>(*this, "MemberSheet/%Text").set_text(String::utf8(text.c_str()));
-    required_node<Window>(*this, "MemberSheet").popup_centered();
+    // Not popup_centered: Godot clamps that to the physical screen, which can
+    // be narrower than the stretched view the sheet is fitted to.
+    auto &sheet = required_node<Window>(*this, "MemberSheet");
+    sheet.move_to_center();
+    sheet.popup();
 }
 
 void RolfTourView::select_buyer(unsigned slot)
@@ -2211,6 +2238,15 @@ void RolfTourView::respond_to_input(const Ref<InputEvent> &event)
         get_viewport()->set_input_as_handled();
         return;
     }
+    // Pool of Radiance's STING (chargen.pas, MainMenu): launched with --sting,
+    // J at a training hall's menu trains for nothing.
+    if (key->get_keycode() == Key::KEY_J && settings::flag("--sting") && dax() &&
+        dax()->use_sting(dax()->snapshot().continue_ticket))
+    {
+        refresh();
+        get_viewport()->set_input_as_handled();
+        return;
+    }
     if (session_ && (session_->snapshot().choices.size() > 1 || listing) &&
         key->get_keycode() != Key::KEY_ENTER)
     {
@@ -2227,16 +2263,20 @@ void RolfTourView::respond_to_input(const Ref<InputEvent> &event)
         next();
         break;
     case Key::KEY_LEFT:
+    case Key::KEY_KP_4:
         left();
         break;
     case Key::KEY_RIGHT:
+    case Key::KEY_KP_6:
         right();
         break;
     case Key::KEY_UP:
+    case Key::KEY_KP_8:
         forward();
         break;
     case Key::KEY_DOWN:
-        movement(on_overland() ? ExplorationCommand::south : ExplorationCommand::turn_around);
+    case Key::KEY_KP_2:
+        turn_around();
         break;
     // The wilderness map's diagonal steps: Home, Page Up, End and Page Down, or
     // the keypad's corners.
@@ -3001,6 +3041,7 @@ void RolfTourView::refresh()
     const bool shopping = loaded && (s.phase == TourPhase::shopping || treasure);
     const bool answer = loaded && s.phase == TourPhase::awaiting_input;
     const bool multiple = waiting && s.choices.size() > 1;
+    const bool reading = waiting || answer || fight_waits_on_picture_;
     const String district = place_name(application_settings(*this).chosen_game(), session_.get());
     // While a shopkeeper greets or serves the party, the shopkeeper's name
     // and the shop's type stand over the portrait.
@@ -3128,24 +3169,21 @@ void RolfTourView::refresh()
                   : s.tour_finished || waiting ? String()
                                                : i18n::text("Following the guide"));
     required_node<Label>(*this, "%Movement")
-        .set_text(note_seconds_ > 0 ? note_
-                                    : i18n::text(completed ? N_("Explore  /  arrow keys")
-                                                           : N_("Movement paused")));
-    for (const char *name : {"%Left", "%Forward", "%Right", "%Camp", "%Cast", "%Search"})
+        .set_text(note_seconds_ > 0
+                      ? note_
+                      : i18n::text(completed ? N_("Arrows / numpad") : N_("Movement paused")));
+    for (const char *name : {"%Left", "%Forward", "%Right", "%TurnAround", "%Camp", "%Cast", "%Search"})
     {
         required_node<Button>(*this, name).set_disabled(!completed);
     }
     required_node<Button>(*this, "%Look").set_disabled(!completed || (dax() && !dax()->can_look()));
+    for (const char *name : {"%Cast", "%Search", "%Look", "%Camp"})
+    {
+        required_node<Button>(*this, name).set_visible(!reading);
+    }
     required_node<Button>(*this, "%QuestItems").set_visible(dax() && dax()->can_view_quest_items());
     // Pressed while Search mode is on, whether the button or S turned it on.
     required_node<Button>(*this, "%Search").set_pressed_no_signal(s.searching);
-    const bool overland = s.overland;
-    required_node<Button>(*this, "%Left")
-        .set_text(i18n::text(overland ? N_("← West") : N_("← Turn")));
-    required_node<Button>(*this, "%Forward")
-        .set_text(i18n::text(overland ? N_("↑ North") : N_("↑ Step")));
-    required_node<Button>(*this, "%Right")
-        .set_text(i18n::text(overland ? N_("East →") : N_("Turn →")));
     required_node<Button>(*this, "%LeaveShop").set_visible(shopping);
     required_node<Button>(*this, "%DetectMagic")
         .set_visible(treasure && campaign_ && campaign_->selected() &&
@@ -3387,20 +3425,39 @@ void RolfTourView::refresh()
     }
     if (loaded && campaign_ && campaign_->selected())
     {
-        const auto &m = campaign_->member(campaign_->selected());
+        const auto id = campaign_->selected();
+        const auto &member = campaign_->member(id);
+        const bool buck_rogers = opengold::is_buck_rogers(game);
+        const auto crew =
+            buck_rogers ? opengold::original::buck_rogers_record_of(campaign_->game_record(id))
+                        : std::nullopt;
+        const auto item_count =
+            crew ? crew->items.size() : member.character.inventory().items().size();
+        const auto identity =
+            i18n::format(N_("{name} / HP {current}/{maximum} / {items}"),
+                         {{"name", String::utf8(member.character.sheet().name.c_str())},
+                          {"current", member.vitals.hit_points},
+                          {"maximum", campaign_->hit_point_maximum(id)},
+                          {"items", i18n::plural("{count} item", "{count} items",
+                                                 static_cast<int>(item_count))}});
+        auto funds = String{};
+        if (crew && dax())
+        {
+            funds = i18n::format(
+                N_("Personal credits {credits} / Pooled credits {pool}"),
+                {{"credits", static_cast<std::int64_t>(crew->creature.credits)},
+                 {"pool", static_cast<std::int64_t>(dax()->pooled_buck_rogers_credits())}});
+        }
+        else if (!buck_rogers)
+        {
+            funds = i18n::format(champions ? N_("party {gold} steel") : N_("party {gold} gp"),
+                                 {{"gold", campaign_->purse_gold()}});
+        }
         required_node<Label>(*this, "%Party")
-            .set_text(i18n::format(
-                champions ? N_("{name} / HP {current}/{maximum}\nparty {gold} steel / {items}")
-                          : N_("{name} / HP {current}/{maximum}\nparty {gold} gp / {items}"),
-                {{"name", String::utf8(m.character.sheet().name.c_str())},
-                 {"current", m.vitals.hit_points},
-                 {"maximum", campaign_->hit_point_maximum(campaign_->selected())},
-                 {"gold", campaign_->purse_gold()},
-                 {"items",
-                  i18n::plural("{count} item", "{count} items",
-                               static_cast<int>(m.character.inventory().items().size()))}}));
+            .set_text(funds.is_empty() ? identity : identity + String("\n") + funds);
     }
-    show_solar_map(s);
+    show_solar_map(s, reading);
+    dialogue_box.call("read_passage", reading);
     show_party_rows();
     required_node<Control>(*this, "TourVisuals").queue_redraw();
     // Marked shown only once everything above succeeded, so a failed refresh
@@ -3466,20 +3523,6 @@ PackedStringArray armor_and_hit_points(int armor_class, int current, int maximum
     return {line.substr(0, at), String::num_int64(current), line.substr(at + marker.length())};
 }
 
-// The palette color for the current hit points: yellow under a fifth of the
-// maximum, red under a tenth, none otherwise.
-StringName low_hit_points_color(int current, int maximum)
-{
-    if (current * 10 < maximum)
-    {
-        return "hp_critical";
-    }
-    if (current * 5 < maximum)
-    {
-        return "hp_low";
-    }
-    return {};
-}
 } // namespace
 
 // Each member's card, the same while exploring and in a shop: the portrait,
@@ -3490,6 +3533,11 @@ StringName low_hit_points_color(int current, int maximum)
 void RolfTourView::show_party_rows()
 {
     const auto selected = campaign_ ? campaign_->state().selected_slot.index : 0U;
+    // The game's party has a leader to choose; the town on its own has not.
+    auto &make_leader = required_node<Button>(*this, "%MakeLeader");
+    make_leader.set_visible(embedded_party_ && campaign_);
+    make_leader.set_disabled(!campaign_ || !campaign_->state().slots[selected] ||
+                             campaign_->state().slots[selected] == campaign_->leader());
     for (unsigned slot = 0; slot < 8; ++slot)
     {
         auto *button = &required_node<Button>(*this, String("%PartyList/Rows/Member") +
@@ -3510,26 +3558,28 @@ void RolfTourView::show_party_rows()
         const auto &cs = m.character.sheet();
         const auto name = (leader ? String::utf8("★ ") : String()) + String::utf8(cs.name.c_str());
         const auto gear = gear_lines(*campaign_, m);
+        const auto maximum = campaign_->hit_point_maximum(id);
         const auto health = armor_and_hit_points(campaign_->profile(id).armor_class,
-                                                 m.vitals.hit_points, cs.hit_points);
+                                                 m.vitals.hit_points, maximum);
+        auto *arrow = &required_node<Button>(*button, "Advance");
+        arrow->set_visible(embedded_party_ && campaign_->can_advance(id) && session_->can_leave());
         button->call(
             "show_member",
             portraits_->texture(m.character.appearance(), m.character.creation_data()),
             PackedStringArray({name, i18n::text(cs.race) + " / " + i18n::class_summary(cs)}),
-            health, low_hit_points_color(m.vitals.hit_points, cs.hit_points), PackedStringArray(),
+            health, StringName(presentation::hp_color_name(m.vitals.hit_points, maximum)),
+            PackedStringArray(),
             leader, session_ && session_->turns_on_party(id));
         button->set_tooltip_text(String("\n").join(PackedStringArray(
             {name, i18n::class_summary(cs), i18n::text(cs.race), i18n::text(cs.gender),
              String().join(health), gear.weapons, gear.armor})));
-        auto *arrow = &required_node<Button>(*button, "Advance");
-        arrow->call("place_in_member_row", name);
-        arrow->set_visible(embedded_party_ && campaign_->can_advance(id) && session_->can_leave());
         if (slot == selected && shown_selected_slot_ != slot)
         {
             shown_selected_slot_ = slot;
             required_node<Node>(*this, "Layout").call("show_party_member", button);
         }
     }
+    required_node<Node>(*this, "Layout").call("fit_party_columns");
 }
 
 void RolfTourView::forget_portraits()
@@ -3586,7 +3636,7 @@ Dictionary RolfTourView::tour_visuals()
     data["wall"] = wall_view_;
     // The image itself: a headless check cannot read a texture's pixels back.
     data["wall_image"] = wall_image_;
-    // A design has no portraits or sprites (docs/games/ua.md).
+    // A design has no portraits or sprites (docs/PROJECT-REFERENCE.md).
     const auto *campaign = dax();
     if (campaign && fight_waits_on_picture_ && !monster_frames_.empty())
     {
