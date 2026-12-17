@@ -117,9 +117,7 @@ func _draw_cards() -> void:
                 side, _metric("combat_party_hp_height"))
             cards.draw_rect(bar, _color("combat_hp_track"))
             bar.size.x *= clampf(float(hp) / maximum, 0, 1)
-            var shade := "score_negative" if hp * 100 <= maximum * _metric("combat_low_hp_percent") \
-                else "score_positive" if hp < maximum else "hp_full"
-            cards.draw_rect(bar, _color(shade))
+            cards.draw_rect(bar, _color(entry["hp_color"]))
             var x := _metric("combat_party_text_left")
             var y := top + 4
             cards.draw_multiline_string(font, Vector2(x, y + font.get_ascent(name_size)), _name(entry),
