@@ -94,6 +94,18 @@ func check_identity(name: String, identity: String) -> void:
 		require(heading.get_global_rect().end.y <= title.get_global_rect().position.y + 1,
 			"The character's name comes before the step's title")
 
+# A refresh that changes no step leaves the rows as they are; a step moved on
+# builds them again.
+func check_steps_rebuilt_only_on_change() -> void:
+	var list = current_scene.get_node("StepList")
+	var steps: String = current_scene.get_node("Steps").text
+	var rows: Array = list._steps.get_children()
+	list.show_steps(list._title.text, list._rules.text, steps, list._name.text, list._identity.text)
+	require(not rows.is_empty() and list._steps.get_children() == rows, "Unchanged steps keep their rows")
+	list.show_steps(list._title.text, list._rules.text, steps.replace("> ", "  "), list._name.text, list._identity.text)
+	await settle()
+	require(list._steps.get_child_count() == rows.size() and list._steps.get_child(0) != rows[0], "Changed steps build their rows again")
+
 # At 1120 wide the title stays as much bigger than the instruction as at
 # 1920 x 1080 (25 and 16 px), and the instruction is not under 16 px.
 func check_stacked_text_sizes() -> void:
@@ -672,6 +684,7 @@ func run_checks() -> void:
 	require(choices.item_count == 6 and item("Half-Elf") >= 0, "The original's six races")
 	check_stacked_panel()
 	check_stacked_text_sizes()
+	await check_steps_rebuilt_only_on_change()
 	await check_distance_field_text()
 	check_stacked_buttons("Next")
 	var name: LineEdit = current_scene.get_node("Name")

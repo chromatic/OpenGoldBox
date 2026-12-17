@@ -12,6 +12,9 @@ var _rules := Label.new()
 var _name := Label.new()
 var _identity := Label.new()
 var _steps := VBoxContainer.new()
+# What the rows were last built from. A refresh that changes none of it
+# leaves the rows alone: building them is most of a refresh.
+var _built := []
 
 
 func _ready() -> void:
@@ -53,6 +56,10 @@ func show_steps(title: String, rules: String, steps: String, name := "",
     _name.visible = not name.is_empty()
     _identity.text = identity
     _identity.visible = not identity.is_empty()
+    var wanted := [steps, get_theme_font_size("font_size", "CreationStep")]
+    if wanted == _built:
+        return
+    _built = wanted
     for child in _steps.get_children():
         _steps.remove_child(child)
         child.queue_free()
