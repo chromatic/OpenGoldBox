@@ -30,6 +30,10 @@ std::optional<unsigned> readable_version(std::string_view header)
     {
         return save_version;
     }
+    if (header == "63")
+    {
+        return 63;
+    }
     if (header == "62")
     {
         return 62;
@@ -1324,6 +1328,46 @@ template <class Codec, class Tour> void RolfTourSession::save(Codec &codec, Tour
         {
             require(tour.seen_areas_.contains(id) && (cells & ~tour.seen_areas_.at(id)).none(),
                     "Missing visited district knowledge");
+        }
+    }
+    // The camp a script's PROGRAM 9 offered stays open, and the script goes
+    // on from its saved place once the party leaves it (version 64). Every
+    // field after it starts with a number, so the tag leaves a save without
+    // such a camp as earlier versions wrote it.
+    bool camp_continues = tour.script_after_camp_.has_value();
+    if constexpr (Codec::reading)
+    {
+        codec.stream >> std::ws;
+        camp_continues = codec.source_version >= 64 && codec.stream.peek() == 'C';
+        tour.script_after_camp_.reset();
+    }
+    if (const auto camp = codec.part("tag C (a camp its script goes on from)", camp_continues))
+    {
+        std::uint32_t address = tour.script_after_camp_.value_or(0);
+        if constexpr (Codec::reading)
+        {
+            codec.stream.get();
+        }
+        else if (!codec.describing)
+        {
+            codec.stream << "C ";
+        }
+        codec.field(address);
+        if constexpr (Codec::reading)
+        {
+            bool continues = false;
+            try
+            {
+                (void)Codec::program(tour.machine_).instruction(address);
+                continues = true;
+            }
+            catch (const por::EclError &)
+            {
+                // No instruction there: a damaged save.
+            }
+            require(continues, "Invalid saved camp continuation");
+            tour.script_after_camp_ = address;
+            s.camp_offered = true;
         }
     }
     if constexpr (Codec::reading)
