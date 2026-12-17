@@ -273,8 +273,7 @@ bool plain_floor(const std::vector<std::uint8_t> &tiles, rules::Cell cell)
 // Roughens the floor of the block of the square `column` and `row` squares
 // from the party's (DecorateCell): its six middle spots, two across and
 // three down, each skewed a column further east a row down.
-void roughen_block(std::vector<std::uint8_t> &tiles, int column, int row,
-                   const RoughFloor &rough)
+void roughen_block(std::vector<std::uint8_t> &tiles, int column, int row, const RoughFloor &rough)
 {
     const auto set = [&tiles](rules::Cell cell, std::uint8_t tile)
     {
@@ -346,11 +345,17 @@ RoughFloor rough_floor(GoldBoxGame game, unsigned script, bool underwater,
     case GoldBoxGame::champions_of_krynn:
         return {RoughFloorEvent::bit_40h, script != 0 && script != 80, std::move(roll)};
     case GoldBoxGame::death_knights_of_krynn:
-        return {RoughFloorEvent::bit_40h, script != 0 && script != 80, std::move(roll),
-                {38, 2, 2}, {39, 1, 1}};
+        return {RoughFloorEvent::bit_40h,
+                script != 0 && script != 80,
+                std::move(roll),
+                {38, 2, 2},
+                {39, 1, 1}};
     case GoldBoxGame::secret_of_the_silver_blades:
-        return {RoughFloorEvent::bit_40h, script != 0 && script != 80, std::move(roll),
-                {25, 1, 1}, {26, 1, 1}};
+        return {RoughFloorEvent::bit_40h,
+                script != 0 && script != 80,
+                std::move(roll),
+                {25, 1, 1},
+                {26, 1, 1}};
     case GoldBoxGame::gateway_to_the_savage_frontier:
         if (underwater)
         {

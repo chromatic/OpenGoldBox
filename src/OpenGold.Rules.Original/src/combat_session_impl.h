@@ -1989,8 +1989,7 @@ void Session::bolt_walk(Cell origin, Cell aim, int length, bool bounce, const St
                 bounce = false;
                 last = 0;
             }
-            const int leg =
-                bolt_legs_count_apart() ? walk.distance - walked_before : walk.distance;
+            const int leg = bolt_legs_count_apart() ? walk.distance - walked_before : walk.distance;
             budget = leg < budget ? budget - leg : 0;
             walked_before = walk.distance;
         } while (!blocked && budget > 0);
