@@ -3482,7 +3482,7 @@ its win for `opengold_winner_bank_matrix_from_countdown`.
 ### Save versions and migration
 
 A campaign save (`.ogs`) starts with its format version, followed by the
-checksum of the body. The current writer uses version 63. Versions 59 through 63 load for every game.
+checksum of the body. The current writer uses version 64. Versions 59 through 64 load for every game.
 When loading a pre-62 Original Dark Queen save, each owner of an ordinary bow
 or crossbow receives one native starter bundle of forty +2 arrows or bolts if
 that owner has none of the matching ammunition. If the matching launcher is
@@ -3493,6 +3493,11 @@ Version 63 preserves the individual native records inside linked scroll bundles 
 campaigns and vaults. Earlier saves retain the equipment they recorded. When a
 pre-63 Original save counted spells on an ordinary slot-10 scroll as wand charges,
 loading restores the scroll's physical quantity from its native item record.
+Version 64 keeps a camp that a script's PROGRAM 9 offered and goes on from
+once the party leaves it, such as *Pools of Darkness*'s Challenge Ship
+captain or a Moonsea town's free inn. Such a save loads back to the open
+camp, and leaving it resumes the script where it stopped. The field is tagged
+`C`, so a save made outside such a camp keeps the version 63 layout.
 
 Original Champions of Krynn saves retain each active character's seven personal
 balances for scripted payments such as a knight's tithe. Migration from 59
@@ -3530,7 +3535,8 @@ it as text included. Its layout is committed for each version as
 save, recording each value's type in order, one element of each collection
 and optional value, and, under its condition, each part only some saves have
 (a town, a design, Dark Queen's native state, the vault of the games whose
-original keeps one with each saved game, Matrix's victory). The records the
+original keeps one with each saved game, Matrix's victory, a camp a script
+goes on from). The records the
 rules modules keep as text include the SRD's `SRD13` with `FX9` effects,
 Original AD&D's `combatant14` and `combatant15`, the `combatant16`,
 `combatant17` and `rested2` forms retaining DOS effect IDs, and Buck Rogers'
