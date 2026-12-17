@@ -380,17 +380,46 @@ void scripts_count_members_in_list_order()
           "The elf's record names him member 4");
 }
 
+// A synthetic DAX script whose five entries go to its body, `body`.
+std::shared_ptr<const opengold::por::EclProgram> synthetic_script(GoldBoxGame game,
+                                                                  std::vector<std::uint8_t> body)
+{
+    std::vector<std::uint8_t> bytes{0, 0}; // a DAX record's two-byte prefix
+    const auto start = opengold::por::ecl_memory(game).origin + 5 * 4;
+    for (unsigned entry = 0; entry < 5; ++entry)
+    {
+        bytes.insert(bytes.end(), {1, 1, static_cast<std::uint8_t>(start & 0xFF),
+                                   static_cast<std::uint8_t>(start >> 8)});
+    }
+    bytes.insert(bytes.end(), body.begin(), body.end());
+    return std::make_shared<const opengold::por::EclProgram>(
+        opengold::por::EclProgram::decode(bytes, "A number past the party", game));
+}
+
+std::uint8_t low(unsigned word)
+{
+    return static_cast<std::uint8_t>(word & 0xFF);
+}
+
+std::uint8_t high(unsigned word)
+{
+    return static_cast<std::uint8_t>(word >> 8);
+}
+
 // LOAD CHARACTER with a number past the party names no one: the current
 // character stays current and its record stays the script's (#932). Curse,
-// Gateway, Secret and Champions note the failed search, and the record's
-// status reads 0 (SpecialReadZ1 100h, characterNotFound); Pool of Radiance
-// keeps no such state (eclvm.pas, EclLoadCharacter). The script, on a
-// party of six, is LOAD CHARACTER 1; LOAD CHARACTER 7; SAVE the record's
-// status into the game's loop variable (6E7Ah, 7F79h); EXIT.
+// Gateway, Secret and Champions note the failed search (characterNotFound):
+// their record's status reads 0, once in Curse and Gateway, whose read clears
+// the note, and until a member is loaded in Secret and Champions (SpecialReadZ1
+// 100h); Pool of Radiance keeps no note (eclvm.pas, EclLoadCharacter). The
+// note outlives the event (#933). On a party of six, one event runs LOAD
+// CHARACTER 1; LOAD CHARACTER 7; SAVE the status twice; EXIT. Another fails
+// the same way and ends; the next one only saves the status twice.
 void a_number_past_the_party_keeps_the_current_character()
 {
     using namespace opengold::por;
-    for (const auto game : {GoldBoxGame::pool_of_radiance, GoldBoxGame::curse_of_the_azure_bonds})
+    for (const auto game : {GoldBoxGame::pool_of_radiance, GoldBoxGame::curse_of_the_azure_bonds,
+                            GoldBoxGame::secret_of_the_silver_blades})
     {
         const auto campaign = start(game);
         if (!campaign)
@@ -398,30 +427,30 @@ void a_number_past_the_party_keeps_the_current_character()
             std::cout << opengold::game_title(game) << "'s files are not here.\n";
             continue;
         }
-        // A DAX record's two-byte prefix, five entries that go to the body,
-        // then the body.
-        std::vector<std::uint8_t> bytes{0, 0};
-        const auto body = ecl_memory(game).origin + 5 * 4;
-        for (unsigned entry = 0; entry < 5; ++entry)
+        // The game's loop variables keep what the script reads.
+        const unsigned kept = game == GoldBoxGame::pool_of_radiance ? 0x6E7A : 0x7F79;
+        const auto status = game_address(ecl_character_status, game).location;
+        const auto save_status = [&](unsigned into) -> std::vector<std::uint8_t>
         {
-            bytes.insert(bytes.end(), {1, 1, static_cast<std::uint8_t>(body & 0xFF),
-                                       static_cast<std::uint8_t>(body >> 8)});
+            return {9, 1, low(status), high(status), 1, low(into), high(into)};
+        };
+        std::vector<std::uint8_t> body{10, 0, 1, 10, 0, 7};
+        for (const unsigned into : {kept, kept + 2U})
+        {
+            const auto save = save_status(into);
+            body.insert(body.end(), save.begin(), save.end());
         }
-        const auto status_cell = game_address(ecl_character_status, game).location;
-        const EclAddress kept_status{game == GoldBoxGame::pool_of_radiance ? std::uint16_t{0x6E7A}
-                                                                           : std::uint16_t{0x7F79}};
-        const auto low = [](unsigned word)
+        body.push_back(0);
+        const auto failing_event = ecl_memory(game).origin + 5 * 4 + body.size();
+        body.insert(body.end(), {10, 0, 1, 10, 0, 7, 0});
+        const auto next_event = ecl_memory(game).origin + 5 * 4 + body.size();
+        for (const unsigned into : {kept + 4U, kept + 6U})
         {
-            return static_cast<std::uint8_t>(word & 0xFF);
-        };
-        const auto high = [](unsigned word)
-        {
-            return static_cast<std::uint8_t>(word >> 8);
-        };
-        bytes.insert(bytes.end(), {10, 0, 1, 10, 0, 7, 9, 1, low(status_cell), high(status_cell), 1,
-                                   low(kept_status.location), high(kept_status.location), 0});
-        const auto program = std::make_shared<const EclProgram>(
-            EclProgram::decode(bytes, "A number past the party", game));
+            const auto save = save_status(into);
+            body.insert(body.end(), save.begin(), save.end());
+        }
+        body.push_back(0);
+        const auto program = synthetic_script(game, body);
         auto resources = std::make_shared<PhlanResources>();
         resources->opening_script = 4;
         resources->programs.emplace(4, program);
@@ -438,16 +467,31 @@ void a_number_past_the_party_keeps_the_current_character()
               what + " runs: " + session.snapshot().diagnostic);
         check(TourAccess::selected_character(session) == PartySlot{1},
               what + " keeps the second member current");
-        const auto machine = TourAccess::machine(session);
+        const auto read = [&](unsigned cell)
+        {
+            return TourAccess::machine(session).variable(
+                EclAddress{static_cast<std::uint16_t>(cell)});
+        };
         const auto record = game_address(ecl_character_record, game);
-        const auto name_digit =
-            machine.variable(EclAddress(static_cast<std::uint16_t>(record.location + 8)));
-        check(name_digit == '2', what + " leaves the second member's record to the script");
-        const auto status = machine.variable(kept_status);
-        const bool notes_failure = game == GoldBoxGame::curse_of_the_azure_bonds;
-        check(status == (notes_failure ? 0 : 1),
-              what + (notes_failure ? " reads the failed search as status 0"
-                                    : " reads the member's own status"));
+        check(read(record.location + 8U) == '2',
+              what + " leaves the second member's record to the script");
+        const bool once = game == GoldBoxGame::curse_of_the_azure_bonds;
+        const bool until_load = game == GoldBoxGame::secret_of_the_silver_blades;
+        const std::uint16_t first = once || until_load ? 0 : 1;
+        const std::uint16_t second = until_load ? 0 : 1;
+        check(read(kept) == first && read(kept + 2U) == second,
+              what + ": the status reads " + std::to_string(read(kept)) + " then " +
+                  std::to_string(read(kept + 2U)) + ", as the original reads a failed search");
+        for (const auto event : {failing_event, next_event})
+        {
+            TourAccess::run_from(session, 4, static_cast<std::uint32_t>(event));
+            check(session.snapshot().phase == TourPhase::completed,
+                  what + ": the next events run: " + session.snapshot().diagnostic);
+        }
+        check(read(kept + 4U) == first && read(kept + 6U) == second,
+              what + ": the next event's status reads " + std::to_string(read(kept + 4U)) +
+                  " then " + std::to_string(read(kept + 6U)) +
+                  ", as the failed search outlives the event");
     }
 }
 
