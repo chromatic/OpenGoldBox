@@ -1286,4 +1286,13 @@ foreach(game_test IN LISTS game_tests)
     # Portraits are decoded once for the whole run, not once by each check.
     set_property(TEST ${game_test} APPEND PROPERTY ENVIRONMENT
         "OPENGOLD_DECODED_IMAGE_CACHE=${PROJECT_BINARY_DIR}/decoded-images")
+    # The games are looked for once for the whole run (tests/find_games.cmake).
+    set_property(TEST ${game_test} APPEND PROPERTY FIXTURES_REQUIRED found_games)
+    set_property(TEST ${game_test} APPEND PROPERTY ENVIRONMENT
+        "OPENGOLD_FOUND_GAMES_FILE=${PROJECT_BINARY_DIR}/found-games.txt")
 endforeach()
+add_test(NAME opengold_find_games COMMAND "${CMAKE_COMMAND}"
+    "-DGAME_FINDER=$<TARGET_FILE:opengold_census>" "-DCHECKOUT=${PROJECT_SOURCE_DIR}"
+    "-DOUTPUT=${PROJECT_BINARY_DIR}/found-games.txt"
+    -P "${PROJECT_SOURCE_DIR}/tests/find_games_once.cmake")
+set_tests_properties(opengold_find_games PROPERTIES FIXTURES_SETUP found_games TIMEOUT 120)

@@ -13,8 +13,17 @@
 # it back (cmake -E env HOME=...), so it finds the same games.
 get_filename_component(found_games_checkout "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
 set(found_games_home "$ENV{HOME}")
-execute_process(COMMAND "${GAME_FINDER}" --find "${found_games_checkout}"
-    RESULT_VARIABLE found_games_result OUTPUT_VARIABLE found_games ERROR_VARIABLE found_games_errors)
+# A run's setup test (opengold_find_games) looks once and names its answer in
+# OPENGOLD_FOUND_GAMES_FILE: without every game, the search walks three levels of
+# the home folder, which takes a CPU-second for each of about 185 checks.
+if(NOT "$ENV{OPENGOLD_FOUND_GAMES_FILE}" STREQUAL "" AND EXISTS "$ENV{OPENGOLD_FOUND_GAMES_FILE}")
+    file(READ "$ENV{OPENGOLD_FOUND_GAMES_FILE}" found_games)
+    set(found_games_result 0)
+    set(found_games_errors "")
+else()
+    execute_process(COMMAND "${GAME_FINDER}" --find "${found_games_checkout}"
+        RESULT_VARIABLE found_games_result OUTPUT_VARIABLE found_games ERROR_VARIABLE found_games_errors)
+endif()
 if(NOT found_games_result STREQUAL "0")
     message(FATAL_ERROR "The games' folders could not be looked for (${found_games_result}): ${found_games_errors}")
 endif()
