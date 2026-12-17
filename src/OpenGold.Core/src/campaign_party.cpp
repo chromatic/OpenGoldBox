@@ -12,7 +12,6 @@
 #include "opengold/magic_item_catalog.h"
 #include "opengold/original_combat.h"
 #include <algorithm>
-#include <array>
 #include <limits>
 #include <set>
 #include <stdexcept>
@@ -912,21 +911,57 @@ unsigned CampaignParty::player_characters_in(const PartyState &state)
 
 std::optional<unsigned> CampaignParty::free_position(bool npc) const
 {
-    // An NPC takes an NPC position first, then the last free PC position,
-    // nearest the NPCs, as the DOS games add it last.
-    static constexpr std::array<unsigned, 8> pc_order{0, 1, 2, 3, 4, 5, 6, 7};
-    static constexpr std::array<unsigned, 8> npc_order{6, 7, 5, 4, 3, 2, 1, 0};
     if (!npc && npc_positions_ == NpcPositions::shared && player_characters_in(state_) >= 6)
     {
         return std::nullopt;
     }
-    const auto &order = npc ? npc_order : pc_order;
-    const auto free = std::ranges::find_if(order,
-                                           [&](unsigned slot)
-                                           {
-                                               return !state_.slots[slot];
-                                           });
-    return free == order.end() ? std::nullopt : std::optional<unsigned>{*free};
+    const auto free = std::ranges::find(state_.slots, MemberId{});
+    return free == state_.slots.end()
+               ? std::nullopt
+               : std::optional<unsigned>{static_cast<unsigned>(free - state_.slots.begin())};
+}
+
+unsigned CampaignParty::make_last_position()
+{
+    const auto occupied = [&](unsigned slot)
+    {
+        return state_.slots[slot] != MemberId{};
+    };
+    unsigned after_everyone = 0;
+    for (unsigned slot = 0; slot < 8; ++slot)
+    {
+        if (occupied(slot))
+        {
+            after_everyone = slot + 1;
+        }
+    }
+    for (const unsigned npc_position : {6U, 7U})
+    {
+        if (npc_position >= after_everyone && !occupied(npc_position))
+        {
+            return npc_position;
+        }
+    }
+    if (after_everyone < 8)
+    {
+        return after_everyone;
+    }
+    // The members after the last free position move up one, the selected
+    // one keeping its selection.
+    const auto selected_member = selected();
+    auto gap = 7U;
+    while (occupied(gap))
+    {
+        --gap;
+    }
+    std::shift_left(state_.slots.begin() + gap, state_.slots.end(), 1);
+    state_.slots[7] = MemberId{};
+    if (selected_member)
+    {
+        state_.selected_slot = PartySlot{static_cast<unsigned>(
+            std::ranges::find(state_.slots, selected_member) - state_.slots.begin())};
+    }
+    return 7;
 }
 
 const char *CampaignParty::no_position_reason(bool npc) const
@@ -943,10 +978,14 @@ void CampaignParty::join(MemberId id, bool npc)
     {
         throw std::runtime_error("Already in party");
     }
-    const auto position = free_position(npc);
+    auto position = free_position(npc);
     if (!position)
     {
         throw std::runtime_error(no_position_reason(npc));
+    }
+    if (npc)
+    {
+        position = make_last_position();
     }
     match_campaign_calendar(member_in(state_, id), *rules_, state_.time_minutes);
     state_.slots[*position] = id;
@@ -1205,6 +1244,11 @@ MemberId CampaignParty::recruit(std::string source, Character converted, unsigne
 bool CampaignParty::has_room_for_npc() const
 {
     return free_position(true).has_value();
+}
+
+bool CampaignParty::has_room_for_player_character() const
+{
+    return free_position(false).has_value();
 }
 
 MemberId CampaignParty::create_simulacrum(MemberId caster, MemberId original,
