@@ -1470,7 +1470,8 @@ Linux (see [Building OpenGoldBox and the demos](PROJECT-REFERENCE.md#docs-build-
 
 `build-opengoldbox.cmd` also runs the tests; `build.sh` runs none unless given
 `--test` or `--test-all`. Quit the game before building again on macOS and
-Linux. The other flags below go after the same `--`.
+Linux. The other flags below go after the same `--`; every option the game
+reads is listed in [Command-line options](CAMPAIGN-GUIDE.md#docs-configuration-command-line-options).
 
 The normal language and game-folder setup runs first. The demo then opens the
 same campaign combat screen and encounter handoff with six level-one heroes:
@@ -4272,7 +4273,8 @@ See [Translation and language support](PROJECT-REFERENCE.md#docs-localization) f
 save identity checks. `settings.cfg` in the user data folder, beside the saves, stores the
 path and language; missing/invalid values prompt before splashes, language first.
 The development editor uses an ignored project-local config. `--reset-game-path`
-and `--reset-lang` force selection without deleting prior values. `OPENGOLD_LANG`
+and `--reset-lang` force selection without deleting prior values
+([all command-line options](CAMPAIGN-GUIDE.md#docs-configuration-command-line-options)). `OPENGOLD_LANG`
 overrides the language; explicit selections and reset flags take precedence for
 the current run. A game's folder, when none is saved, is found by its files
 (below). MD5 checks against a bundled

@@ -35,7 +35,8 @@ then build and start the game for your platform:
 
 On first use, choose a language and point the game at your original game's
 folder. See [first-run configuration](docs/CAMPAIGN-GUIDE.md#docs-configuration),
-[keyboard shortcuts](docs/CAMPAIGN-GUIDE.md#docs-keyboard), and
+[keyboard shortcuts](docs/CAMPAIGN-GUIDE.md#docs-keyboard),
+[command-line options](docs/CAMPAIGN-GUIDE.md#docs-configuration-command-line-options), and
 [builds and player packages](docs/PROJECT-REFERENCE.md#docs-build) for details.
 
 ## Documentation

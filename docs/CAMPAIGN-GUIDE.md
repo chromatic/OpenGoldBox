@@ -1123,7 +1123,7 @@ going back returns to the import. A party still takes its portraits and combat
 art from *Pool of Radiance*'s files, so choosing another game asks for that
 folder too when it is not set ([Games, support and data locations](CAMPAIGN-GUIDE.md#docs-games)). `--game=` with a game's folder name (`--game=POOLRAD`, `--game=CURSE`, `--game=COK` and so on)
 on the command line picks the game without the menu, as the packaged game's own checks
-do.
+do ([Command-line options](#docs-configuration-command-line-options)).
 
 `--sting` turns on *Pool of Radiance*'s STING commands under the original
 rules, as `START STING` did in DOS
@@ -1491,6 +1491,69 @@ of the run. On the next ordinary launch, environment overrides apply again.
 the usual one, for that launch. The Godot checks give each check its own, so
 they run at the same time without sharing settings.
 Every game view and campaign-save identity check uses the same resolved path.
+
+<a id="docs-configuration-command-line-options"></a>
+### Command-line options
+
+Options go after a `--`, which separates them from Godot's own options:
+
+```bash
+./mac-package/OpenGoldBox.app/Contents/MacOS/OpenGoldBox -- --sting --game=POOLRAD
+open mac-package/OpenGoldBox.app --args -- --sting --game=POOLRAD
+```
+
+```bat
+win-package\opengoldbox.exe -- --reset-lang
+```
+
+Most options are read only after the `--`. `--reset-lang`, `--reset-game-path`,
+`--game=`, `--rules=`, `--original-rules`, `--sting`, `--no-fog`,
+`--combat-demo`, `--conditions`, `--adrenaline-check` and `--crash-check` are
+also read before it. None of them is saved: each lasts for the launch it is
+given to.
+
+Options for players:
+
+| Option | Effect |
+| --- | --- |
+| `--reset-lang` | Asks for the language again ([Startup and reset controls](#docs-configuration-startup-and-reset-controls)). |
+| `--reset-game-path` | Asks for *Pool of Radiance*'s folder again, skipping the question about a folder found. |
+| `--game=FOLDER` | Starts that game at once, without the titles and the menus: `POOLRAD`, `CURSE`, `COK`, `SECRET`, `buck-rogers-countdown-to-doomsday`, `DKK`, `GATEWAY`, `DARKNESS`, `buck-rogers-matrix-cubed`, `TREASURE`, `DQK` or `UA`. It may start a game whose button still waits for an earned ending. |
+| `--rules=srd`, `--rules=original` | Answers the new game's rules question; `original` takes the original aging. |
+| `--load-save=PATH` | When a new game begins, loads that save instead, as **Continue** does: at once with `--game=` and `--rules=`. `PATH` is a file path or a `user://` path. |
+| `--default-party` | When a new game begins, plays it with the game's default party instead of character creation: at once with `--game=` and `--rules=`. |
+| `--sting` | *Pool of Radiance*'s STING commands under the original rules: **J** at a training hall and **Alt+X** in a fight ([First-run setup and configuration](#docs-configuration)). |
+| `--no-fog` | Draws the whole area map, the squares not yet seen included. |
+| `--combat-demo` | Opens the combat demo ([Combat demo](PROJECT-REFERENCE.md#docs-combat-demo)). |
+| `--combat-demo-party=CLASS,...` | The demo's party: up to six pool characters of these classes. |
+| `--combat-demo-level=N` | Their level, 1 to 4. |
+| `--combat-demo-enemies=NAME,...` | These combat definitions in place of the kobold ring. |
+| `--combat-demo-gear=ITEM,...` | One of each item for every member (`oil`, `alchemists_fire`, `acid`). |
+
+Options for the game's checks. CTest passes most of them
+(`src/OpenGoldBox/CMakeLists.txt` and `tests/*.cmake`); the `demos/review-*.cmd`
+commands pass others, for a person to look. A `-check` option plays its part of
+the game, prints that it passed and quits:
+
+| Option | Effect |
+| --- | --- |
+| `--original-rules` | Character creation starts under the original rules. |
+| `--fixed-seed` | Character creation rolls the same dice every time, so screenshots compare. |
+| `--character-check`, `--portrait-check` | Plays character creation, or its portraits. |
+| `--party-check` | Makes a party and plays the start of the campaign. |
+| `--adrenaline-check` | With `--party-check`: the party's Fighter is an Orc, and the check uses Adrenaline Rush. |
+| `--advancement-check` | Plays the level-up screen. `--champion-creator` starts it with a ready-made Fighter; `--level-up-review` stops after its first step, for a person to look. |
+| `--equipment-art-check`, `--defeat-check`, `--expedition-check`, `--reincarnate-check` | Plays equipment art, a lost fight, the expedition or Reincarnation. |
+| `--save-check-write`, `--save-check-read` | Writes the check's saves, or loads them and goes on. |
+| `--tour-check`, `--town-check` | Plays the town's tour; `--town-check` goes on through its doors, a shop purchase and the inventory. |
+| `--rest-check`, `--mastery-rest-check` | Plays resting; `--rest-captures=FOLDER` and `--mastery-rest-captures=FOLDER` save its screenshots there. |
+| `--combat-check` | Plays the practice fight, or with `--slums` the Slums fight. `--conditions` makes the practice fight show conditions. |
+| `--capture` | The check also saves screenshots. |
+| `--crash-check` | Crashes at startup on purpose, to check [crash reports](#docs-configuration-crash-reports). |
+
+The Godot test scripts in `tests/` read options of their own, such as
+`--opening=`, `--save-as=` and `--playtest-out=`; each script's first lines
+say which.
 
 <a id="docs-configuration-md5-compatibility-warning"></a>
 ### MD5 compatibility warning
