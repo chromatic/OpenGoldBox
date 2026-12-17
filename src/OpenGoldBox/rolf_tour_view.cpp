@@ -3417,8 +3417,8 @@ void RolfTourView::refresh()
         const auto &m = campaign_->member(campaign_->selected());
         required_node<Label>(*this, "%Party")
             .set_text(i18n::format(
-                champions ? N_("{name} / HP {current}/{maximum}\nparty {gold} steel / {items}")
-                          : N_("{name} / HP {current}/{maximum}\nparty {gold} gp / {items}"),
+                champions ? N_("{name} / HP {current}/{maximum} / {items}\nparty {gold} steel")
+                          : N_("{name} / HP {current}/{maximum} / {items}\nparty {gold} gp"),
                 {{"name", String::utf8(m.character.sheet().name.c_str())},
                  {"current", m.vitals.hit_points},
                  {"maximum", campaign_->hit_point_maximum(campaign_->selected())},
