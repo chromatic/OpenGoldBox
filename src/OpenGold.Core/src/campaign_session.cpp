@@ -270,29 +270,37 @@ std::vector<Image> ega_dungeon_art(const std::filesystem::path &folder, GoldBoxG
 }
 
 // Pools of Darkness's and Treasures' indoor tiles (combatst.pas,
-// LoadCombatTileSet): the first 25 of the DUNGCOM record numbered as the
-// area's first wall set, in the colors it sets; none when the archive lacks
-// it. No Treasures script sets the cell (51h) that would choose another.
-std::vector<Image> vga_dungeon_art(const por::detail::AreaFiles &files, unsigned first_wall_set)
+// LoadCombatTileSet), by DUNGCOM record: each record's first 25, in the colors
+// it sets. Pools draws the record numbered as the area's first wall set;
+// Treasures the one its scripts name in cell 52h, else that one.
+std::map<unsigned, std::vector<Image>> vga_dungeon_tile_sets(const por::detail::AreaFiles &files)
 {
-    const auto &records = files.archive("DUNGCOM.DAX").records;
-    const auto record = std::ranges::find(records, first_wall_set, &DaxRecord::id);
-    if (record == records.end())
+    std::map<unsigned, std::vector<Image>> tile_sets;
+    for (const auto &record : files.archive("DUNGCOM.DAX").records)
     {
-        return {};
+        const auto picture = decode_vga_picture(record.bytes);
+        if (!picture || picture->frames.size() < 25)
+        {
+            throw EclError("Invalid dungeon battlefield tiles in DUNGCOM.DAX");
+        }
+
+        const auto colors = vga_color_table(picture->palette);
+        auto &art = tile_sets[record.id];
+        for (unsigned frame = 0; frame < 25; ++frame)
+        {
+            art.push_back(vga_rgba(picture->frames[frame], colors));
+        }
     }
-    const auto picture = decode_vga_picture(record->bytes);
-    if (!picture || picture->frames.size() < 25)
-    {
-        throw EclError("Invalid dungeon battlefield tiles in DUNGCOM.DAX");
-    }
-    const auto colors = vga_color_table(picture->palette);
-    std::vector<Image> art;
-    for (unsigned frame = 0; frame < 25; ++frame)
-    {
-        art.push_back(vga_rgba(picture->frames[frame], colors));
-    }
-    return art;
+    return tile_sets;
+}
+
+// The tiles of an area whose first wall set is `first_wall_set`: none when
+// DUNGCOM has no such record.
+std::vector<Image> first_wall_set_art(const std::map<unsigned, std::vector<Image>> &tile_sets,
+                                      unsigned first_wall_set)
+{
+    const auto found = tile_sets.find(first_wall_set);
+    return found == tile_sets.end() ? std::vector<Image>{} : found->second;
 }
 
 void add_curse_wilderness(const std::filesystem::path &folder,
@@ -1210,6 +1218,10 @@ por::RolfTourSession load_later_campaign(const std::filesystem::path &folder, Go
     const bool vga_dungeon = game == GoldBoxGame::pools_of_darkness || treasures;
     const bool ega_dungeon = !vga_dungeon && !is_buck_rogers(game);
     const auto ega_art = ega_dungeon ? ega_dungeon_art(folder, game) : std::vector<Image>{};
+    if (vga_dungeon)
+    {
+        root->dungeon_tile_sets = vga_dungeon_tile_sets(files);
+    }
     // Each map once, held by the scripts that load it; its walls until a
     // script's LOAD PIECES replaces them are the first such script's.
     for (const auto &[map_id, map] : maps.all())
@@ -1308,7 +1320,8 @@ por::RolfTourSession load_later_campaign(const std::filesystem::path &folder, Go
         const por::detail::DistrictMap geo{
             map_id.record, walls, {scripts.begin() + 1, scripts.end()}};
         auto district = por::detail::load_district(
-            files, maps, area, geo, {}, vga_dungeon ? vga_dungeon_art(files, walls[0]) : ega_art);
+            files, maps, area, geo, {},
+            vga_dungeon ? first_wall_set_art(root->dungeon_tile_sets, walls[0]) : ega_art);
         if (game == GoldBoxGame::gateway_to_the_savage_frontier)
         {
             mend_gateway_items(files, *district);
