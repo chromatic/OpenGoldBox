@@ -182,7 +182,7 @@ func run_checks() -> void:
 	for text in ["Mathew", "Paladin 5 "]:
 		require(sheet.contains(text), "Mathew's sheet shows " + text + ":\n" + sheet)
 
-	# Three more of the Pool save fill the party's six PC positions; then the
+	# Three more of the Pool save make six player characters; then the
 	# cleric cannot come.
 	await pick(saves, 0)
 	for index in range(2, 5):
@@ -190,8 +190,8 @@ func run_checks() -> void:
 		await press(dialog, "Margin/Rows/Buttons/Add")
 	require(roster.item_count == 6, "The party holds six characters: " + str(roster.item_count))
 	await pick(members, 1)
-	require(add.disabled and status.text == "All six PC positions are occupied.",
-		"No one comes when the six PC positions are taken: " + status.text)
+	require(add.disabled and status.text == "The party already has six player characters.",
+		"No seventh player character comes: " + status.text)
 	await press(dialog, "Margin/Rows/Buttons/Close")
 	require(not dialog.visible, "Close puts the dialog away")
 	print("Curse from Pool passed: the save's characters, their levels, the fighter brought in with its sword, the original games' Dramene and Mathew, and a full party.")

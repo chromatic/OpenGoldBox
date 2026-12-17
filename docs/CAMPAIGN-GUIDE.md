@@ -78,9 +78,12 @@ travel, automatic combat, original tactical geometry and persistent rewards.
 2. Select **Create character** to make additional PCs. The party has eight
    positions, shared as in every original game: a PC joins while fewer than
    six PCs are in the party, an NPC while fewer than eight members are. An NPC
-   takes one of the last two positions, the NPC positions, when one is free,
-   and otherwise a free PC position. A script that adds an NPC to a party of
-   eight adds no one and goes on (#898, #909, #910). Adding retains the finished character
+   joins after every member, as the originals append it to their party list,
+   in one of the last two positions, the NPC positions, when it can; with
+   none free after the last member, the members after the last free position
+   move up one. A script's NPC becomes the selected character. A script that
+   adds an NPC to a party of eight adds no one and goes on (#898, #909, #910,
+   #914). Adding retains the finished character
    by value; subsequently editing the creator's draft does not edit that member.
 3. Select a roster member by name to see the same character sheet as the creator,
    including gender between race and class, portrait, scores, saving throws,
@@ -3107,6 +3110,7 @@ scales Hit Points takes only the table's to-hit and Armor Class.
 | *Unlimited Adventures:* a price rate above 19 reads past the kit's rate tables (`temple.c`, `rate_price`) | Taken as rate 19, a hundred times the price |
 | *Unlimited Adventures:* a wrong password says "wrong, try agin." (`evcmds.c`, the password event) | Spelt "Wrong, try again." |
 | *Unlimited Adventures:* an NPC refused by a full party still has its Hit Points set, on whichever member was current (`evcmds.c`, the NPC event) | A full party changes no one |
+| Every Gold Box game but *Unlimited Adventures:* an ADD NPC refused by a party of eight still gives the NPC's morale and NPC flag to whichever member is current, and in *Pool of Radiance* its hostility too (`eclvm.pas` `EclAddNpc` in *Pool of Radiance*, *Curse*, *Secret*, *Pools*, *Champions*, *Death Knights*, *Gateway*, *Treasures*, *Countdown* and *Matrix Cubed*; `eclcmds.c` `cmd_add_npc` in *Dark Queen*) | A full party changes no one (#898, #909, #910) |
 | *Unlimited Adventures:* a ghast's stench (effect 137) gives its -2 to attacks (148) to the ghast itself, though it names each enemy that fails its save as affected (`effects.c`, `fx_adjacent_save_aura`) | Each enemy that fails its save takes it |
 | *Unlimited Adventures:* a gorgon spends one of its four breaths (203) at every turn of its AI, whether it breathes or not (`effects.c`, `fx_gorgon_breath`) | Only a breath spends one, as the kit's dragons' do |
 | *Unlimited Adventures:* a mummy's and an efreeti's fire by the die (168, 219) count the dice of whatever was rolled last, so a breath, which rolls none, is weighed by an earlier roll's (`effects.c`, `damage_dice_count`) | A spell's own dice; damage with none is weighed by none |
@@ -3529,8 +3533,8 @@ saves. A winning party offers its winners (`opengold::winners`): its player
 characters and its permanent NPCs, the living NPCs in the party, marked
 "(NPC)"; another save offers its player
 characters, as before. Each comes across as that game takes one in
-(`opengold::bring_into_sequel`, [Games, support and data locations](CAMPAIGN-GUIDE.md#docs-games)); an NPC joins in one of
-the two NPC positions, or in a free PC position once both are taken
+(`opengold::bring_into_sequel`, [Games, support and data locations](CAMPAIGN-GUIDE.md#docs-games)); an NPC joins after every
+member, in one of the two NPC positions when it can
 ([Deviations from the original game](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DEVIATIONS.md#party-and-parley),
 Winning NPCs).
 

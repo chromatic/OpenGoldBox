@@ -3,6 +3,7 @@
 #include "class_text.h"
 #include "character_pool_dialog.h"
 #include "character_sheet_data.h"
+#include "party_room_text.h"
 #include "character_sheet_model.h"
 #include "character_sheet_text.h"
 #include "godot_images.h"
@@ -160,18 +161,14 @@ void CharacterPoolDialog::select(std::int64_t index)
     show_character(character);
     const bool added =
         std::find(pool_added_.begin(), pool_added_.end(), pool_index_) != pool_added_.end();
-    const auto &slots = campaign_().state().slots;
-    const bool full = std::none_of(slots.begin(), slots.begin() + 6,
-                                   [](auto id)
-                                   {
-                                       return !id;
-                                   });
+    const bool full = !campaign_().has_room_for_player_character();
     required_node<Button>(*this, "Add").set_disabled(added || full);
     required_node<Label>(*this, "Status")
         .set_text(i18n::text(
-            added  ? N_("Already added. Use Rejoin party for a reserved member.")
-            : full ? N_("All six PC positions are occupied.")
-                   : N_("Starts with 3d6 x 10 gp to buy its gear. Preview portraits and both combat poses before adding.")));
+            added ? N_("Already added. Use Rejoin party for a reserved member.")
+            : full
+                ? i18n::party_full_reason(campaign_())
+                : N_("Starts with 3d6 x 10 gp to buy its gear. Preview portraits and both combat poses before adding.")));
 }
 
 void CharacterPoolDialog::show_character(const Character &character)
