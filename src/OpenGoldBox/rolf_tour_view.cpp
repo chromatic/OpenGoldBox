@@ -3041,6 +3041,7 @@ void RolfTourView::refresh()
     const bool shopping = loaded && (s.phase == TourPhase::shopping || treasure);
     const bool answer = loaded && s.phase == TourPhase::awaiting_input;
     const bool multiple = waiting && s.choices.size() > 1;
+    const bool reading = waiting || answer || fight_waits_on_picture_;
     const String district = place_name(application_settings(*this).chosen_game(), session_.get());
     // While a shopkeeper greets or serves the party, the shopkeeper's name
     // and the shop's type stand over the portrait.
@@ -3168,14 +3169,18 @@ void RolfTourView::refresh()
                   : s.tour_finished || waiting ? String()
                                                : i18n::text("Following the guide"));
     required_node<Label>(*this, "%Movement")
-        .set_text(note_seconds_ > 0 ? note_
-                                    : i18n::text(completed ? N_("Explore  /  arrow keys")
-                                                           : N_("Movement paused")));
+        .set_text(note_seconds_ > 0
+                      ? note_
+                      : i18n::text(completed ? N_("Arrows / numpad") : N_("Movement paused")));
     for (const char *name : {"%Left", "%Forward", "%Right", "%TurnAround", "%Camp", "%Cast", "%Search"})
     {
         required_node<Button>(*this, name).set_disabled(!completed);
     }
     required_node<Button>(*this, "%Look").set_disabled(!completed || (dax() && !dax()->can_look()));
+    for (const char *name : {"%Cast", "%Search", "%Look", "%Camp"})
+    {
+        required_node<Button>(*this, name).set_visible(!reading);
+    }
     required_node<Button>(*this, "%QuestItems").set_visible(dax() && dax()->can_view_quest_items());
     // Pressed while Search mode is on, whether the button or S turned it on.
     required_node<Button>(*this, "%Search").set_pressed_no_signal(s.searching);
@@ -3451,7 +3456,8 @@ void RolfTourView::refresh()
         required_node<Label>(*this, "%Party")
             .set_text(funds.is_empty() ? identity : identity + String("\n") + funds);
     }
-    show_solar_map(s);
+    show_solar_map(s, reading);
+    dialogue_box.call("read_passage", reading);
     show_party_rows();
     required_node<Control>(*this, "TourVisuals").queue_redraw();
     // Marked shown only once everything above succeeded, so a failed refresh
@@ -3567,7 +3573,6 @@ void RolfTourView::show_party_rows()
         button->set_tooltip_text(String("\n").join(PackedStringArray(
             {name, i18n::class_summary(cs), i18n::text(cs.race), i18n::text(cs.gender),
              String().join(health), gear.weapons, gear.armor})));
-        arrow->call("place_in_member_row", name);
         if (slot == selected && shown_selected_slot_ != slot)
         {
             shown_selected_slot_ = slot;

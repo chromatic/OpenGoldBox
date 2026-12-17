@@ -349,7 +349,7 @@ class RolfTourView : public godot::Control
     solar_cell_at(godot::Vector2 point) const;
     // The side column, labels and buttons while the solar map shows, and
     // the normal screen's back once it does not.
-    void show_solar_map(const opengold::por::TourSnapshot &s);
+    void show_solar_map(const opengold::por::TourSnapshot &s, bool reading);
     // What TourVisuals draws for the solar map, added to `data`.
     void solar_visuals(godot::Dictionary &data);
     // Move mode is on (the original's, while Fly at once is off); the ship's

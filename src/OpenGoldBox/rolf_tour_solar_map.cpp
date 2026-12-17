@@ -302,7 +302,7 @@ void RolfTourView::solar_map_pointer(const Ref<InputEvent> &event)
     }
 }
 
-void RolfTourView::show_solar_map(const TourSnapshot &s)
+void RolfTourView::show_solar_map(const TourSnapshot &s, bool reading)
 {
     const bool solar = on_solar_map();
     const bool wilderness = !solar && s.overland;
@@ -311,14 +311,16 @@ void RolfTourView::show_solar_map(const TourSnapshot &s)
     {
         required_node<Control>(*this, name).set_visible(solar);
     }
-    required_node<Control>(*this, "%SolarFlight").set_visible(solar || wilderness);
+    required_node<Control>(*this, "%SolarFlight").set_visible(!reading && (solar || wilderness));
     required_node<Control>(*this, "%DirectionPad")
         .set_h_size_flags(solar ? Control::SIZE_FILL : Control::SIZE_EXPAND_FILL);
     auto &pad_center = required_node<Button>(*this, "%PadCenter");
     pad_center.set_flat(!solar);
     pad_center.set_text(solar ? String::utf8("○") : String());
-    required_node<Control>(*this, "Layout/Page/Body/Side/Turns").set_visible(!solar && !wilderness);
-    for (const char *name : {"%Party", "Layout/Page/Body/Side/Commands"})
+    required_node<Control>(*this, "Layout/Page/Body/Side/Turns")
+        .set_visible(!reading && !solar && !wilderness);
+    required_node<Node>(*this, "Layout").call("set_interrupted", reading);
+    for (const char *name : {"%Party", "%ToolsScroll"})
     {
         required_node<Control>(*this, name).set_visible(!solar);
     }

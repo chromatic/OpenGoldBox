@@ -39,6 +39,8 @@ func show_member(portrait: Texture2D, identity: PackedStringArray, health: Packe
     _condition = condition
     _leader = leader
     _hostile = hostile
+    accessibility_name = identity[0] if not identity.is_empty() else ""
+    accessibility_description = "".join(health)
     _format_card()
 
 
@@ -112,7 +114,7 @@ func set_preferred_height(height: float) -> void:
     _layout_card()
 
 
-func text_left() -> float:
+func _text_left() -> float:
     return get_theme_stylebox("normal").get_margin(SIDE_LEFT) + _portrait_side() + PORTRAIT_GAP
 
 
@@ -121,8 +123,13 @@ func _layout_card() -> void:
         return
     var style := get_theme_stylebox("normal")
     var top := style.get_margin(SIDE_TOP)
-    _large_text.position = Vector2(text_left(), top)
-    _large_text.size.x = maxf(1.0, size.x - text_left() - style.get_margin(SIDE_RIGHT) - _arrow_room())
+    var right := style.get_margin(SIDE_RIGHT)
+    var arrow := get_node_or_null("Advance") as Button
+    if arrow and arrow.visible:
+        arrow.size = arrow.get_combined_minimum_size()
+        arrow.position = Vector2(size.x - right - arrow.size.x, top)
+    _large_text.position = Vector2(_text_left(), top)
+    _large_text.size.x = maxf(1.0, size.x - _text_left() - right - _arrow_room())
     var content := float(_large_text.get_content_height())
     _large_text.size.y = content
     var height := ceilf(maxf(content, _portrait_side()) + top + style.get_margin(SIDE_BOTTOM))

@@ -111,15 +111,25 @@ func load_slums(name: String) -> bool:
     return town().visible
 
 # The town, then the hobgoblins' story with its choices, then their fight.
-func campaign() -> void:
+func campaign(conditions := false) -> void:
     await open("res://scenes/character_creation.tscn")
     await press("Party")
-    if not await load_slums("hobgoblins"): return
-    await audit("town", town())
+    if not await load_slums("hobgoblins-conditions" if conditions else "hobgoblins"): return
+    if not conditions:
+        await audit("town", town())
     for step in range(3):
         await press("CampaignTown/%Forward")
         if not (town().get_node("%Continue") as Button).disabled or in_combat(): break
-    await audit("story", town())
+    if not conditions:
+        await audit("story", town())
+    if root.get_node("DisplayLayout").percent == 200:
+        var passage: RichTextLabel = town().get_node("%Dialogue")
+        var proceed: Button = town().get_node("%Continue")
+        if passage.get_parsed_text().is_empty() or passage.get_content_height() > passage.size.y + 1:
+            findings.append("The short hobgoblin passage needs to fit at 200%% in %s (%d px in %.0f px)" %
+                [locale, passage.get_content_height(), passage.size.y])
+        if proceed.disabled or not root.get_visible_rect().encloses(proceed.get_global_rect()):
+            findings.append("The hobgoblin passage needs its response button at 200% in " + locale)
     # The town's script runs on the clock, and a window kept in the background
     # draws frames far faster than a sixtieth, so the wait is timed.
     var fight_choices := ["FIGHT", "BASH", str(TranslationServer.translate("Fight")).to_upper(), str(TranslationServer.translate("Bash")).to_upper()]
@@ -141,9 +151,46 @@ func campaign() -> void:
     for frame in range(600):
         if (combat.get_node("%End") as Button).is_visible_in_tree(): break
         await process_frame
+    if conditions:
+        await combat_conditions(combat)
+        return
     await audit("campaign-combat", combat)
+    if root.get_node("DisplayLayout").percent == 200:
+        var rows: ScrollContainer = combat.get_node("PartyRowsBounds")
+        var slot: int = rows.get("_acting_slot")
+        var hp := rows.get_node_or_null("Cards/Member%d/PartyHP%d" % [slot, slot]) as RichTextLabel
+        if hp == null or not rows.get_global_rect().encloses(hp.get_global_rect()):
+            findings.append("The acting character's HP and AC must be in view at 200% in " + locale)
     (combat.get_node("%Quick") as Button).pressed.emit()
     await audit("campaign-combat-quick", combat)
+
+func combat_conditions(combat: Control) -> void:
+    var rows: ScrollContainer = combat.get_node("PartyRowsBounds")
+    var healthy := rows.get_node("Cards/Member0/PartyHP0") as RichTextLabel
+    var poisoned := rows.get_node("Cards/Member1/PartyHP1") as RichTextLabel
+    var card := poisoned.get_parent() as Button
+    await audit("combat-conditions", combat)
+    var entries: Array = rows.get("_rows")
+    if entries[0]["hp"] != entries[1]["hp"] or rows.get("_acting_slot") == 1 or \
+            healthy.get_parsed_text().contains("Poisoned") or not poisoned.get_parsed_text().contains("Poisoned"):
+        findings.append("Only the off-turn poisoned member should show Poisoned at matching HP: " +
+            healthy.get_parsed_text() + " / " + poisoned.get_parsed_text())
+        return
+    (healthy.get_parent() as Button).grab_focus()
+    await send_key(root, KEY_TAB)
+    if not card.has_focus() or not rows.get_global_rect().encloses(poisoned.get_global_rect()):
+        findings.append("The off-turn condition must be visible on its focusable card")
+    var until := Time.get_ticks_msec() + 20000
+    var end: Button = combat.get_node("%End")
+    while Time.get_ticks_msec() < until and poisoned.get_parsed_text().contains("Poisoned"):
+        var decline: Button = combat.get_node("%Decline")
+        if decline.is_visible_in_tree() and not decline.disabled:
+            decline.pressed.emit()
+        elif end.is_visible_in_tree() and not end.disabled:
+            end.pressed.emit()
+        await create_timer(0.05).timeout
+    if poisoned.get_parsed_text().contains("Poisoned") or card.tooltip_text.contains("Poisoned"):
+        findings.append("The party card must clear Poisoned when its duration ends")
 
 func drag(from: Vector2, to: Vector2) -> void:
     var down := InputEventMouseButton.new()
@@ -300,6 +347,15 @@ func large_spanish_text() -> void:
             locale = "fr"
             await campaign()
         display.set_text_size(previous_percent)
+        if not slums.is_empty():
+            config.set_value("interface", "language", "en")
+            config.set_value("step_time", "POOLRAD", 6)
+            if config.save(settings) == OK:
+                locale = "en"
+                root.size = Vector2i(1920, 1080)
+                await campaign(true)
+            else:
+                findings.append("Could not configure the six-second approach to the condition check")
     if had_path: OS.set_environment("OPENGOLD_SETTINGS_FILE", previous_path)
     else: OS.unset_environment("OPENGOLD_SETTINGS_FILE")
 

@@ -468,6 +468,19 @@ func run_checks() -> void:
 	roster.select(0); roster.item_selected.emit(0); await settle()
 	await press("PartyPanel/ActionRow2/Explore")
 	await settle(20)
+	await resize(1120, 800, 200)
+	var passage := current_scene.get_node("CampaignTown/%Dialogue") as RichTextLabel
+	var proceed := current_scene.get_node("CampaignTown/%Continue") as Button
+	var deadline := Time.get_ticks_msec() + 8000
+	while proceed.disabled and Time.get_ticks_msec() < deadline:
+		await create_timer(0.05).timeout
+	await settle()
+	require(passage.get_parsed_text().to_upper().contains("GREETINGS, COURAGEOUS") and
+		passage.get_visible_line_count() >= mini(3, passage.get_line_count()),
+		"Rolf's welcome shows at least three lines at 200%: " + passage.get_parsed_text())
+	require(not proceed.disabled and root.get_visible_rect().encloses(proceed.get_global_rect()) and
+		not current_scene.get_node("CampaignTown/%Forward").is_visible_in_tree(),
+		"Continue is reachable while movement is paused")
 	# Make leader is on the town's party list, for the selected member, who
 	# is the first; the guide's talk keeps the selection where it is.
 	var make := town_leader()
