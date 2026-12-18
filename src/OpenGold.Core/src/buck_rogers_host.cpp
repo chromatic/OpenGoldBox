@@ -1505,7 +1505,7 @@ bool EncounterHost::resolve_buck_rogers_combat(TourHost &tour, const rules::Snap
         ++tour.screen().revision;
         return true;
     }
-    auto &after = buck_aftermath_.emplace();
+    auto &after = buck_aftermath_.emplace(BuckGroundAftermath{});
     if (won && loot_experience > 0)
     {
         // Shared by the members who can still act (AwardExperience), all of

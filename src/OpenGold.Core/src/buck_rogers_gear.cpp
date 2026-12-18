@@ -42,7 +42,7 @@ bool BuckRogersMenuService::open_gear(TownServiceHost &host, MemberId owner, boo
     {
         return false;
     }
-    gear_.emplace();
+    gear_.emplace(GearMenu{});
     gear_->page = trade_credits ? GearMenu::Page::credit_recipient : GearMenu::Page::list;
     gear_->owner = owner;
     gear_->previous_dialogue = host.screen().dialogue;
