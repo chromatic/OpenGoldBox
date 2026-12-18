@@ -114,6 +114,14 @@ spell choice on Windows only (4f8c55d2). Declare every function-local table
 `static constexpr`. `tools/static_tables.py` finds the ones that are not, and
 the `opengold_static_tables` test fails when a new one appears.
 
+### GCC 14 reports what Clang does not
+
+The Linux packages build with GCC 14 at `-O2`, also with every warning an
+error. Its `-Warray-bounds` misfires on a vector assigned from a one-element
+braced list: `groups = {picked};` stopped the Linux build (9101eb95). Write
+`groups.assign(1, picked);`. A Mac or Windows build doesn't show these
+warnings; the Linux job on GitHub Actions does.
+
 ## Arithmetic and randomness must match everywhere
 
 The campaign routes and earned endings replay the same dice on every platform,
