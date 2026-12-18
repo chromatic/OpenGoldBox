@@ -722,7 +722,9 @@ Clang and GCC (plus `-Wshorten-64-to-32` on Clang, which reports the narrowing
 MSVC warns about) and `/W4 /permissive-` with MSVC. Every warning in them is an
 error, in the native core, the game, the demo and the dev tools alike. Fetched
 code such as godot-cpp keeps its own flags. To build past a warning while
-investigating it, configure with `--compile-no-warning-as-error`.
+investigating it, configure with `--compile-no-warning-as-error`. The
+[cross-platform guide](CROSS-PLATFORM-GUIDE.md) lists the warnings MSVC reports
+that Clang and GCC let through, and what to write instead.
 
 When running these by hand, check the build output for errors before trusting
 `ctest`: a target that fails to relink leaves its previous binary in place, and

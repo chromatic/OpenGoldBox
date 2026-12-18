@@ -75,7 +75,9 @@ func item(item_name: String) -> BaseButton:
 func item_text(item_name: String) -> String:
 	return item(item_name).get_parent().get_meta("sheet_text")
 
-# A click of the mouse on a control of the sheet's page.
+# A click of the mouse on a control of the sheet's page. Press and release go
+# in together: in a frame between them a real mouse move, which Windows sends
+# when another window opens under the cursor, would cancel the click.
 func click(control: Control) -> void:
 	for pressed in [true, false]:
 		var event := InputEventMouseButton.new()
@@ -83,8 +85,7 @@ func click(control: Control) -> void:
 		event.pressed = pressed
 		event.position = root.get_final_transform() * (Vector2(dialog().position) + control.get_global_rect().get_center())
 		event.global_position = event.position
-		Input.parse_input_event(event)
-		await process_frame
+		root.push_input(event)
 	await settle()
 
 func focused() -> Control:

@@ -385,9 +385,18 @@ func check_budget_row(page) -> void:
 	page._arrow(2, false).pressed.emit()
 	await settle()
 
+# The engine's errors while it is added, such as a signal connected twice.
+class RaisedErrors extends Logger:
+	var messages: Array[String] = []
+
+	func _log_error(_function: String, _file: String, _line: int, code: String, rationale: String, _editor_notify: bool, _error_type: int, _script_backtraces: Array[ScriptBacktrace]) -> void:
+		messages.append(rationale if not rationale.is_empty() else code)
+
 # On the stacked page at 200% text, adjusting a score pins the budget row and
 # that score's effects to the bottom of the window, below the score (#824).
 func check_pinned_strip(page) -> void:
+	var errors := RaisedErrors.new()
+	OS.add_logger(errors)
 	root.get_node("DisplayLayout").set_text_size(200)
 	await settle()
 	var strength: Control = page._rows[0].get_child(3)
@@ -408,6 +417,9 @@ func check_pinned_strip(page) -> void:
 	page._buttons.Back.grab_focus()
 	await settle()
 	require(not strip.visible and page._budget.get_parent() == page.get_node("%ScoresColumn") and page._budget.get_index() == 1, "Leaving the scores puts the budget row back under them")
+	OS.remove_logger(errors)
+	# The game's action log watches each button once, however often it moves.
+	require(errors.messages.is_empty(), "Moving the budget row raises no engine errors: " + str(errors.messages))
 	root.get_node("DisplayLayout").set_text_size(100)
 	await settle()
 
@@ -443,8 +455,11 @@ func check_hard() -> void:
 	var lowered := -1
 	for i in 6:
 		require(page._arrow(i, true).disabled, "Nothing to spend on Hard yet")
-		if lowered < 0 and not page._arrow(i, false).disabled:
+		# Not Strength: a step down from above 18/70 frees two points, and
+		# the roll decides whether the fighter has such Strength.
+		if lowered < 0 and i > 0 and not page._arrow(i, false).disabled:
 			lowered = i
+	require(lowered > 0, "A score other than Strength can be lowered on Hard")
 	page._arrow(lowered, false).pressed.emit()
 	await settle()
 	require(page._data.remaining == "1" and page._data.remaining_of == "of 1 reclaimed", "The freed point can be spent: " + page._data.remaining_of)

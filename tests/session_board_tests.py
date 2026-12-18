@@ -45,6 +45,7 @@ class SessionBoardTests(unittest.TestCase):
                            OPENGOLD_MAIN_CHECKOUT=str(self.checkout), OPENGOLD_TRASH=str(self.trash))
         environment.pop("CLAUDE_CODE_SESSION_ID", None)
         environment.pop("FAKE_GH_OFFLINE", None)
+        environment.pop("GH_REPO", None)
         if self.offline:
             environment["FAKE_GH_OFFLINE"] = "1"
         if session:
@@ -108,6 +109,11 @@ class SessionBoardTests(unittest.TestCase):
                       "**Raises:** campaign format", "**Last active:**"):
             self.assertIn(words, issue["body"])
         self.assertEqual(self.stored(issue)["host"], platform.node())
+
+    def test_the_board_names_its_repository_to_gh(self):
+        # A remote with the repository's old name would otherwise list no claims.
+        self.run_board("first", "claim", "--task", "Wand traps")
+        self.assertEqual(self.state()["repository"], "stdarg/OpenGoldBox")
 
     def test_claims_show_on_the_board_and_overlaps_warn(self):
         self.run_board("first", "claim", "--task", "Wand traps", "--name", "opengold-08",

@@ -69,6 +69,10 @@ import subprocess
 import sys
 import time
 
+# The board lives in this repository's issues. gh is told so rather than left
+# to infer it from the remote: a checkout whose remote still names the
+# repository's old name, OpenGold, gets an empty issue list without an error.
+REPOSITORY = "stdarg/OpenGoldBox"
 LABEL = "claim"
 # A claim idle this long is shown as stale; one idle much longer is a closed
 # session's leftover, and the next session to read the board closes it.
@@ -100,8 +104,11 @@ def gh(*args, cwd=None):
     """Runs the GitHub CLI. OPENGOLD_GH names another program for tests."""
     program = os.environ.get("OPENGOLD_GH", "gh")
     command = [sys.executable, program] if program.endswith(".py") else [program]
+    environment = dict(os.environ)
+    environment.setdefault("GH_REPO", REPOSITORY)
     try:
-        result = subprocess.run([*command, *args], cwd=cwd, capture_output=True, text=True, timeout=20)
+        result = subprocess.run([*command, *args], cwd=cwd, env=environment, capture_output=True, text=True,
+                                timeout=20)
     except (OSError, subprocess.TimeoutExpired) as error:
         raise GitHubUnavailable(str(error)) from error
     if result.returncode != 0:

@@ -62,6 +62,7 @@ def main():
     state = json.loads(path.read_text()) if path.exists() else {"next": 1, "issues": [], "calls": []}
     args = sys.argv[1:]
     state["calls"].append(args[:2])
+    state["repository"] = os.environ.get("GH_REPO")
     code = run(args, state)
     path.write_text(json.dumps(state))
     return code

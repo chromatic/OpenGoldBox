@@ -103,23 +103,34 @@ void log_ui(const std::string &what)
 {
     opengold::log_diagnostic(opengold::LogPriority::info, "ui", what);
 }
+
+// The tree announces a node again each time it moves to a new parent, as a
+// page does when it reparents a row; the first connection serves it for life.
+void connect_once(Node &node, const StringName &signal, const Callable &callable)
+{
+    if (!node.is_connected(signal, callable))
+    {
+        node.connect(signal, callable);
+    }
+}
 } // namespace
 
 void GameLifecycle::watch_control(Node *node)
 {
     if (Object::cast_to<BaseButton>(node))
     {
-        node->connect("pressed", presentation::guarded(this, &GameLifecycle::log_pressed).bind(node));
+        connect_once(*node, "pressed",
+                     presentation::guarded(this, &GameLifecycle::log_pressed).bind(node));
     }
     if (Object::cast_to<ItemList>(node) || Object::cast_to<OptionButton>(node))
     {
-        node->connect("item_selected",
-                      presentation::guarded(this, &GameLifecycle::log_selected).bind(node));
+        connect_once(*node, "item_selected",
+                     presentation::guarded(this, &GameLifecycle::log_selected).bind(node));
     }
     if (Object::cast_to<LineEdit>(node))
     {
-        node->connect("text_submitted",
-                      presentation::guarded(this, &GameLifecycle::log_submitted).bind(node));
+        connect_once(*node, "text_submitted",
+                     presentation::guarded(this, &GameLifecycle::log_submitted).bind(node));
     }
 }
 
@@ -158,8 +169,8 @@ void GameLifecycle::watch_window(Node *node)
     // Windows remain scene-owned. Signal connections are removed with their objects.
     if (auto *window = Object::cast_to<Window>(node))
     {
-        window->connect("window_input",
-                        presentation::guarded(this, &GameLifecycle::window_input).bind(window));
+        connect_once(*window, "window_input",
+                     presentation::guarded(this, &GameLifecycle::window_input).bind(window));
     }
 }
 
