@@ -209,7 +209,7 @@ Turning, looking, blocked steps and menus consume no time. Lasting effects
 advance during movement, combat, waits and rests; see [status effects](RECOVERY-GUIDE.md#status-effects). General
 campaign scheduling remains open; script treasure money follows [Original quests](CAMPAIGN-GUIDE.md#docs-quests-reward).
 
-[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DOCUMENTATION-HISTORY.md#recovery).
+[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DOCUMENTATION-HISTORY.md#recovery).
 
 <a id="rest-resources"></a>
 ## Rest resources
@@ -340,7 +340,7 @@ A rest has no persistent activity: the camp and inn services call the one-step
 `rest(kind)`, and an interruption advances only its own time and grants nothing
 ([SIMPLIFY-1](SRD-CONTENT-REFERENCE.md#docs-srd-decisions-simplify-1-2026-09-30-tabletop-time-and-body-simulation)).
 
-[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DOCUMENTATION-HISTORY.md#rest-resources).
+[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DOCUMENTATION-HISTORY.md#rest-resources).
 
 <a id="status-effects"></a>
 ## Status effects
@@ -456,7 +456,7 @@ keyboard focus and targeting interaction as existing spells. Save rolls and
 recovery messages appear in the existing log. The character sheet's persistent
 state summary also reports blindness carried out of combat.
 
-[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DOCUMENTATION-HISTORY.md#status-effects).
+[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DOCUMENTATION-HISTORY.md#status-effects).
 
 <a id="temporary-hp"></a>
 ## Temporary Hit Points
@@ -543,7 +543,7 @@ and Core/Godot do not decode the SRD resource string. Rules remain C++20 and
 independent of Godot. No new runtime or framework is introduced. Godot controls display rules-owned
 queries; Core and presentation never parse SRD13 themselves.
 
-[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DOCUMENTATION-HISTORY.md#temporary-hp).
+[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DOCUMENTATION-HISTORY.md#temporary-hp).
 
 <a id="unconscious-transit"></a>
 ## Movement through unconscious creatures
@@ -580,7 +580,7 @@ lies Prone and is Incapacitated for transit as above. Prone does not outlast
 combat: when a fight is won everyone stands. `downed_keeps_gear` in
 `opengold_posture_tests` covers an actual knockout.
 
-[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DOCUMENTATION-HISTORY.md#unconscious-transit).
+[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DOCUMENTATION-HISTORY.md#unconscious-transit).
 
 <a id="action-surge"></a>
 ## Action Surge
@@ -628,7 +628,7 @@ survives training, advancement, healing, elapsed time and campaign handoff.
 Player saving follows [SAVE-1](SRD-CONTENT-REFERENCE.md#docs-srd-decisions-save-1-2026-10-25-save-wherever-exploration-is-idle): wherever exploration is idle, never in combat. Internal combat checkpoints are
 for deterministic continuation and tests.
 
-[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DOCUMENTATION-HISTORY.md#action-surge).
+[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DOCUMENTATION-HISTORY.md#action-surge).
 
 ## Consolidated topics
 
@@ -705,7 +705,7 @@ its melee and ranged weapons as item keys on the participant, and the weapon's
 dice, damage type and enchantment replace the stat line's while its bonuses
 stay ([MON-1](SRD-CONTENT-REFERENCE.md#docs-srd-decisions-mon-1-2026-10-02-original-monsters-as-srd-stat-blocks)).
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/CREATURE-EQUIPMENT.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/CREATURE-EQUIPMENT.md).
 
 <a id="docs-damage"></a>
 ## Typed damage and defenses
@@ -831,7 +831,7 @@ text contains +4, and reloads the campaign to verify the same dialog text.
 English/Spanish localization validates 743 messages. Existing control placement
 and styling are unchanged.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DAMAGE.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DAMAGE.md).
 
 <a id="docs-reactions"></a>
 ## Reactions to damage
@@ -872,7 +872,7 @@ cannot stop play to ask.
 Verification: `opengold_warlock_tests` (Magic Missile asks for Hellish Rebuke
 once) and `opengold_species_tests` (Stone's Endurance against a dart).
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/REACTIONS.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/REACTIONS.md).
 
 <a id="docs-recovery-clocks"></a>
 ## Death saves and recovery clocks
@@ -1004,7 +1004,7 @@ SIMPLIFY-1 evidence: `bandaged_at_victory` and `campaign_death_saves` in
 combat keeps turn-entry saves; `opengold_campaign_recovery_tests` checks the
 immediate outside-combat resolution with fixed rolls and RNG values.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/RECOVERY-CLOCKS.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/RECOVERY-CLOCKS.md).
 
 <a id="docs-srd-coverage"></a>
 ## SRD delivery and verification ledger
@@ -1131,7 +1131,7 @@ Verified integrated runtime: all78 checks (51native/tool,27Godot), main/demo
 asset-backed advancement and exact native-save comparison, both-size rendered
 combat/advancement checks,934-message localization validation. The full training
 suite passed again after the final recruited/malformed-save test additions.
-Commands and limits: [batch evidence](https://github.com/stdarg/OpenGoldBox/blob/3c91d5c7902a8d350f7a257a6c1907f2b679087b/docs/ROGUE-ATTACKS.md#verified-implementation-and-remaining-work).
+Commands and limits: [batch evidence](https://github.com/stdarg/OpenGoldBox/blob/ebf180e7d50527e4b993d6fb47306e9775bb4a71/docs/ROGUE-ATTACKS.md#verified-implementation-and-remaining-work).
 Mechanics and durable tests: [Sneak Attack](FEATS-GUIDE.md#docs-sneak-attack).
 
 <a id="docs-srd-coverage-rogue-steady-aim-114"></a>
@@ -1149,7 +1149,7 @@ Disengage and Aim—match independent native saved results under keyboard use;
 spent budgets disable controls. Main EN/ES and demo EN render/input checks pass
 at1120×800 and1920×1080. Demo neighbor controls and layout checks pass. Ordinary
 advancement/rest/reload through4 and recruited routes use the same tested rules.
-See [batch evidence](https://github.com/stdarg/OpenGoldBox/blob/3c91d5c7902a8d350f7a257a6c1907f2b679087b/docs/ROGUE-ATTACKS.md#approved-demo-completion--2026-09-26).
+See [batch evidence](https://github.com/stdarg/OpenGoldBox/blob/ebf180e7d50527e4b993d6fb47306e9775bb4a71/docs/ROGUE-ATTACKS.md#approved-demo-completion--2026-09-26).
 Rules runtime7f3ab30; final demo completion runtime8ee62fe.
 #116 remains open for full Rogue completion; Thief, Hide and mastery are not
 claimed complete.
@@ -1185,7 +1185,7 @@ alternatives. Whole Paladin/Ranger classes and later levels remain incomplete.
 
 Runtime/test commit `69771eb`, rules0.6.55, delivers the three original
 requirements on `codex/srd-light-attacks`. All three issues are closed after push.
-The [fixed packet](https://github.com/stdarg/OpenGoldBox/blob/3c91d5c7902a8d350f7a257a6c1907f2b679087b/docs/LIGHT-ATTACKS.md#integrated-implementation--rules0655) records
+The [fixed packet](https://github.com/stdarg/OpenGoldBox/blob/ebf180e7d50527e4b993d6fb47306e9775bb4a71/docs/LIGHT-ATTACKS.md#integrated-implementation--rules0655) records
 mechanics, scope, commands, compatibility and timings. Actual two-hand equipment
 was delivered in`c539347`.
 
@@ -1257,7 +1257,7 @@ preserves vitals, inventory and advancement.
 Fresh native51/51 passes (4.03s). MainEN/ES and demoEN rest controls pass at both
 sizes, including keyboard/Cancel, sequential members, spell-before-training and
 pending-codec reload; the existing full rest-control suite also passes.976 messages
-validate. See [packet evidence](https://github.com/stdarg/OpenGoldBox/blob/3c91d5c7902a8d350f7a257a6c1907f2b679087b/docs/WEAPON-MASTERY.md#long-rest-implementation-evidence-wip).
+validate. See [packet evidence](https://github.com/stdarg/OpenGoldBox/blob/ebf180e7d50527e4b993d6fb47306e9775bb4a71/docs/WEAPON-MASTERY.md#long-rest-implementation-evidence-wip).
 Combat masteries remain unfinished. Saving pending choices is verified in the
 codec, but an accessible Save button in the modal awaits MASTERY-7 approval.
 No issue closure or completed full mastery implementation is claimed.
@@ -1269,7 +1269,7 @@ conditional FX6 persistence. Native coverage includes all applicable weapons,
 PC/NPC physical/Light/thrown attacks, reactions, Surge, Sneak/Savage/Champion
 continuation, bounds and legacy rejection. **51/51 native PASS**, mainEN/ES and
 demoEN visible attack/log flows at both sizes pass;980 messages validate.
-See [packet](https://github.com/stdarg/OpenGoldBox/blob/3c91d5c7902a8d350f7a257a6c1907f2b679087b/docs/WEAPON-MASTERY.md#sap-and-vex-combat-checkpoint) and
+See [packet](https://github.com/stdarg/OpenGoldBox/blob/ebf180e7d50527e4b993d6fb47306e9775bb4a71/docs/WEAPON-MASTERY.md#sap-and-vex-combat-checkpoint) and
 [tests](../tests/mastery_combat_checks.h). Six combat properties and pending
 MASTERY-5/6/7 remain; #60/#85 are not closed. No added scope or new issues.
 
@@ -1281,7 +1281,7 @@ action timing, Surge, Two-Weapon Fighting, thrown items, Sneak/Savage/Vex/Champi
 and combat continuation have native evidence. **51/51
 native PASS**; mainEN/ES and demoEN Nick and neighboring Light UI/native checks
 pass at both sizes;988 messages validate. See
-[packet](https://github.com/stdarg/OpenGoldBox/blob/3c91d5c7902a8d350f7a257a6c1907f2b679087b/docs/WEAPON-MASTERY.md#nick-combat-checkpoint) and
+[packet](https://github.com/stdarg/OpenGoldBox/blob/ebf180e7d50527e4b993d6fb47306e9775bb4a71/docs/WEAPON-MASTERY.md#nick-combat-checkpoint) and
 [tests](../tests/nick_attack_checks.h). Three of eight properties are delivered;
 Cleave/Graze/Push/Slow/Topple and MASTERY-5/6/7 remain. #60/#85 stay open.
 
@@ -1289,7 +1289,7 @@ Cleave/Graze/Push/Slow/Topple and MASTERY-5/6/7 remain. #60/#85 stay open.
 Slow lifecycle checkpoint (commit containing this entry) supplies bounded sourced
 Slow effects, stacking/expiry and shared movement/persistence consumers in SRD
 rules0.6.58. **51/51 native PASS**,989 messages validate.
-[Evidence](https://github.com/stdarg/OpenGoldBox/blob/3c91d5c7902a8d350f7a257a6c1907f2b679087b/docs/WEAPON-MASTERY.md#slow-effect-lifecycle-checkpoint-combat-integration-incomplete).
+[Evidence](https://github.com/stdarg/OpenGoldBox/blob/ebf180e7d50527e4b993d6fb47306e9775bb4a71/docs/WEAPON-MASTERY.md#slow-effect-lifecycle-checkpoint-combat-integration-incomplete).
 This is partial rules support: the weapon-hit decision is not integrated and
 Slow is not counted as a fourth playable property. No issue closure or new UI
 verification is claimed. MASTERY-5/6/7 remain pending.
@@ -1301,7 +1301,7 @@ the entitlement and original grants; Apply then resolves it. Newly loaded town
 views stay hidden while SaveSlots owns the exclusive window. MainEN/ES and
 demoEN controls pass at1120×800/1920×1080; native grants/rest/save checks3/3 and
 neighboring rest controls pass.989 localization messages validate.
-[Evidence and commands](https://github.com/stdarg/OpenGoldBox/blob/3c91d5c7902a8d350f7a257a6c1907f2b679087b/docs/WEAPON-MASTERY.md#pending-mastery-save-control). MASTERY-5/6
+[Evidence and commands](https://github.com/stdarg/OpenGoldBox/blob/ebf180e7d50527e4b993d6fb47306e9775bb4a71/docs/WEAPON-MASTERY.md#pending-mastery-save-control). MASTERY-5/6
 are now approved but their combat implementation remains. No issue closed.
 
 Graze checkpoint (commit containing this entry): both eligible weapons now offer
@@ -1309,7 +1309,7 @@ Use/Skip after a miss, retaining Action/Reaction costs and applying only the
 attack ability modifier with the approved reduction/cap policy. Main/demo actual
 controls and retained pending/reaction continuation work. All51 native checks,
 mainEN/ES + demoEN at both sizes, neighboring Savage/Champion controls and993
-localized messages pass. [Evidence](https://github.com/stdarg/OpenGoldBox/blob/3c91d5c7902a8d350f7a257a6c1907f2b679087b/docs/WEAPON-MASTERY.md#graze-playable-checkpoint)
+localized messages pass. [Evidence](https://github.com/stdarg/OpenGoldBox/blob/ebf180e7d50527e4b993d6fb47306e9775bb4a71/docs/WEAPON-MASTERY.md#graze-playable-checkpoint)
 and [native tests](../tests/graze_checks.h). Four of eight mastery properties are
 playable. Slow/Topple choices, Cleave, Push and simultaneous ordering remain;
 #60/#85 are still open. No added issue or scope.
@@ -1318,12 +1318,12 @@ playable. Slow/Topple choices, Cleave, Push and simultaneous ordering remain;
 #### Weapon Mastery integration complete (#60/#85)
 
 The commit containing this record completes all eight mastery properties in the
-[approved batch](https://github.com/stdarg/OpenGoldBox/blob/3c91d5c7902a8d350f7a257a6c1907f2b679087b/docs/WEAPON-MASTERY.md#frozen-batch), including creation/review,
+[approved batch](https://github.com/stdarg/OpenGoldBox/blob/ebf180e7d50527e4b993d6fb47306e9775bb4a71/docs/WEAPON-MASTERY.md#frozen-batch), including creation/review,
 Fighter's fourth kind at4, Long Rest replacement and retained-save continuation.
 Slow/Topple/Cleave/Push now use actual hits and the approved optional controls;
 simultaneous Champion movement preserves separate entitlements and interrupted
 routes. All calculations and decisions stay in the static SRD library.
-[Mechanics, commands and evidence](https://github.com/stdarg/OpenGoldBox/blob/3c91d5c7902a8d350f7a257a6c1907f2b679087b/docs/WEAPON-MASTERY.md#optional-hit-mastery-integration).
+[Mechanics, commands and evidence](https://github.com/stdarg/OpenGoldBox/blob/ebf180e7d50527e4b993d6fb47306e9775bb4a71/docs/WEAPON-MASTERY.md#optional-hit-mastery-integration).
 
 51/51 native checks pass; mainEN/ES and demoEN rendered controls
 pass at1120×800/1920×1080;1005 localized messages validate. This completes #60 and
@@ -1358,7 +1358,7 @@ branch delivery is not a merge or release claim.
 <a id="docs-srd-coverage-skilled-complete-77"></a>
 #### Skilled complete (#77)
 
-Tested implementation on `srd-skilled`, branched from `main` at 066be00. Skilled
+Tested implementation on `srd-skilled`, branched from `main` at 11d3efd. Skilled
 is offered at every supported level-four feat entitlement and grants three
 proficiencies chosen from the whole catalog: 18 skills and 37 tool variants, the
 latter completed here with Disguise Kit, Forgery Kit, Navigator's Tools and
@@ -1411,7 +1411,7 @@ built. #84 starting equipment, #89 other Fighter 4 acceptance, #97/#165 spellboo
 and missing spells, and #98/#101 Wizard work remain their original issues.
 Human's independent extra Origin-feat source remains #71.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/SRD-COVERAGE.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/SRD-COVERAGE.md).
 
 <a id="docs-training-hall"></a>
 ## Training halls
@@ -1505,7 +1505,7 @@ The halls teach skills and Expertise only unless that decision changes.
 #### Paying
 
 Every fee is paid from the party's coins, any of them with change, like the
-shops', the temples' and the inns' prices ([party gold](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DEVIATIONS.md#money),
+shops', the temples' and the inns' prices ([party gold](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DEVIATIONS.md#money),
 [coin payments](CAMPAIGN-GUIDE.md#phlan-coin-payments)). A purchase is all or nothing: a
 refused session or lesson charges nothing and changes nothing.
 
@@ -1578,7 +1578,7 @@ writes numbers: "1,000 gp" in English, "1.000 po" in Spanish.
 ### Decisions (2026-10-13)
 
 The user decided, departing from the original
-([Deviations from the original game](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DEVIATIONS.md#advancement-and-training)):
+([Deviations from the original game](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DEVIATIONS.md#advancement-and-training)):
 
 1. Halls train the SRD classes by AD&D 2nd edition class group.
 2. Levels are gained anywhere; halls grant experience and teach skills.
@@ -1621,4 +1621,4 @@ The user decided, departing from the original
   the training area, in English and Spanish, with a refused session, a bought
   one that then shows as bought, and a lesson).
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/TRAINING-HALL.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/TRAINING-HALL.md).

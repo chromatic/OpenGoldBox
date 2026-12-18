@@ -15,7 +15,7 @@ This reference consolidates the three spell/class inventories. Their baseline ve
 ## Spells through character level four
 
 Tracking issue: [#165](https://github.com/stdarg/OpenGoldBox/issues/165). Inventory
-baseline: rules **0.6.21**, commit **1e89c1c**. It began as a work inventory;
+baseline: rules **0.6.21**, commit **3518c1c**. It began as a work inventory;
 as checked for the final reconciliation
 ([#185](https://github.com/stdarg/OpenGoldBox/issues/185), 2026-10-29), every
 spell it lists is implemented, and the partial and missing counts below are its
@@ -429,7 +429,7 @@ original's spell
 
 This work includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.
 
-[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DOCUMENTATION-HISTORY.md#spell-inventory).
+[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DOCUMENTATION-HISTORY.md#spell-inventory).
 
 <a id="levels-5-10-inventory"></a>
 ## Levels five through ten
@@ -453,7 +453,7 @@ every spell entry was re-read from a single-column (`pdftotext` reading-order
 or column-cropped) extraction of the same PDF. Repo context: `docs/SRD-CONTENT-REFERENCE.md`
 (DM-1, DM-2, DM-3, SCOPE-1, SCOPE-2, CLASS-2, CLASS-10, CLASS-11, COVER-1,
 MELEE-1, HIDE-1), `docs/SRD-CONTENT-REFERENCE.md` and `docs/PROJECT-REFERENCE.md`
-at `866be313`.
+at `cac3d9fa`.
 
 **Already decided upstream (no new approval needed):** DM-2 (2026-09-30)
 already cuts these level 3–5 spells by name: Clairvoyance, Major Image,
@@ -1162,7 +1162,7 @@ https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative
 Commons Attribution 4.0 International License, available at
 https://creativecommons.org/licenses/by/4.0/legalcode.
 
-[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DOCUMENTATION-HISTORY.md#levels-5-10-inventory).
+[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DOCUMENTATION-HISTORY.md#levels-5-10-inventory).
 
 <a id="levels-11-15-inventory"></a>
 ## Levels eleven through fifteen
@@ -1188,7 +1188,7 @@ with headers the reading order mixed re-read from the layout text (see
 "Cross-checks done"). Repo context: `docs/SRD-CONTENT-REFERENCE.md` (SCOPE-1, SCOPE-2,
 DM-1, DM-2, DM-3, LEVELS-1, CAP-1, CLASS-2, CLASS-5, CLASS-8, CLASS-11,
 COVER-1, DEAF-1, WILD-1, BARD-1, HEROIC-1, ADAPT-1, PUSH-1, FLEE-1) and the
-levels 5–10 inventory, at `0f1c5aa9`.
+levels 5–10 inventory, at `18e7e7bb`.
 
 **Feature note key.** **Existing** = works with a system the game has, or one
 the approved levels 5–10 plan builds (LEVELS-1). **New system** = needs
@@ -1833,7 +1833,7 @@ https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative
 Commons Attribution 4.0 International License, available at
 https://creativecommons.org/licenses/by/4.0/legalcode.
 
-[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DOCUMENTATION-HISTORY.md#levels-11-15-inventory).
+[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DOCUMENTATION-HISTORY.md#levels-11-15-inventory).
 
 ## Consolidated topics
 
@@ -2327,7 +2327,7 @@ Sources: [official SRD](https://www.dndbeyond.com/srd),
 [SRD 5.2.1 PDF](https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf),
 [Open5E API documentation](https://open5e.com/api-docs).
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/data/rules/srd-5.2.1/README.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/data/rules/srd-5.2.1/README.md).
 
 <a id="docs-srd-decisions"></a>
 ## Approved decision register
@@ -2504,24 +2504,24 @@ The Spellbook button/pending knowledge dialog was removed by the 2026-09-30 save
 **ROGUE-1/2/3 — APPROVED, #112/#114/#116, 2026-09-25, visible questions 1–3:**
 Sneak Attack hit dialog (replaces Q25 proposal), Steady Aim in the existing
 Bonus Action row, and ordinary Rogue3/4 advancement using the existing dialog.
-[Exact controls and preserved exclusions](https://github.com/stdarg/OpenGoldBox/blob/3c91d5c7902a8d350f7a257a6c1907f2b679087b/docs/ROGUE-ATTACKS.md#approved-controls).
+[Exact controls and preserved exclusions](https://github.com/stdarg/OpenGoldBox/blob/ebf180e7d50527e4b993d6fb47306e9775bb4a71/docs/ROGUE-ATTACKS.md#approved-controls).
 User answered the new Rogue questions “1. Approved. 2. Approved. 3. Approved.”
 This supersedes Q25; earlier Wizard approvals remain independently recorded.
 The ROGUE-1 Sneak Attack dialog is itself superseded by
 [AUTO-1](SRD-CONTENT-REFERENCE.md#docs-srd-decisions-auto-1-2026-09-30-automatic-choices-with-logging); ROGUE-2/3 stand.
 
 **ROGUE-DEMO-1 — APPROVED 2026-09-26:** User answered “1. yes.” New demo Bonus Action row below battlefield and above
-Wake/Stabilize, as specified in [the packet](https://github.com/stdarg/OpenGoldBox/blob/3c91d5c7902a8d350f7a257a6c1907f2b679087b/docs/ROGUE-ATTACKS.md#demo-placement-discovery--rogue-demo-1-approved).
+Wake/Stabilize, as specified in [the packet](https://github.com/stdarg/OpenGoldBox/blob/ebf180e7d50527e4b993d6fb47306e9775bb4a71/docs/ROGUE-ATTACKS.md#demo-placement-discovery--rogue-demo-1-approved).
 This separate approval authorizes the new placement and shared keyboard/disabled behavior.
 
 **STYLE-1/2 — APPROVED 2026-09-26:** User replied “1. Yes. 2. yes.”
-[Fighting Style routes](https://github.com/stdarg/OpenGoldBox/blob/3c91d5c7902a8d350f7a257a6c1907f2b679087b/docs/FIGHTING-STYLE-ROUTES.md#approved-decisions) records the
+[Fighting Style routes](https://github.com/stdarg/OpenGoldBox/blob/ebf180e7d50527e4b993d6fb47306e9775bb4a71/docs/FIGHTING-STYLE-ROUTES.md#approved-decisions) records the
 exact main/demo controls and source routes. STYLE-1 supersedes Q23 and selects
 automatic beneficial die replacement; STYLE-2 approves the Training/Review
 Training additions and the separate advancement dropdown.
 
 LIGHT-1/2/3 APPROVED2026-09-26: the user approved2/3 with “2. Yes. 3. Yes”
-and then1 with “1. Yes.” [Exact scope](https://github.com/stdarg/OpenGoldBox/blob/3c91d5c7902a8d350f7a257a6c1907f2b679087b/docs/LIGHT-ATTACKS.md#approved-controls)
+and then1 with “1. Yes.” [Exact scope](https://github.com/stdarg/OpenGoldBox/blob/ebf180e7d50527e4b993d6fb47306e9775bb4a71/docs/LIGHT-ATTACKS.md#approved-controls)
 covers the equipment hand-choice dialog, Weapon/Light combat controls, and
 TWF selectors/automatic benefit. Do not ask these again.
 
@@ -2569,7 +2569,7 @@ User instruction 2026-09-25: restart visible question numbering at 1 for each ne
 STYLE-1/2 APPROVED2026-09-26: user replied “1. Yes. 2. yes.”
 Implementation continues in the frozen batch; no repeated approval needed.
 
-MASTERY-1–4 APPROVED2026-09-26: user replied “1. Yes. 2. Yes. 3. Yes. 4. Yes.” [exact proposed controls](https://github.com/stdarg/OpenGoldBox/blob/3c91d5c7902a8d350f7a257a6c1907f2b679087b/docs/WEAPON-MASTERY.md#approved-controls)
+MASTERY-1–4 APPROVED2026-09-26: user replied “1. Yes. 2. Yes. 3. Yes. 4. Yes.” [exact proposed controls](https://github.com/stdarg/OpenGoldBox/blob/ebf180e7d50527e4b993d6fb47306e9775bb4a71/docs/WEAPON-MASTERY.md#approved-controls)
 cover Training/fourth Fighter choice, completed Long Rest replacement, optional
 combat mastery decisions and Nick attack. All four proposals are explicitly approved.
 
@@ -2578,8 +2578,8 @@ MASTERY-5–7 APPROVED2026-09-26: user replied “1. Approved. 2. Approved.
 selector, separate Cleave critical movement entitlements, and enemy-turn ordering.
 MASTERY-6 approves Graze's ability-modifier cap after typed defenses, including
 Vulnerability. MASTERY-7 approves the rest-window Save game button and return to
-the same pending choice. See [combat proposals](https://github.com/stdarg/OpenGoldBox/blob/3c91d5c7902a8d350f7a257a6c1907f2b679087b/docs/WEAPON-MASTERY.md#additional-combat-decisions-approved)
-and [rest proposal](https://github.com/stdarg/OpenGoldBox/blob/3c91d5c7902a8d350f7a257a6c1907f2b679087b/docs/WEAPON-MASTERY.md#long-rest-implementation-evidence-wip).
+the same pending choice. See [combat proposals](https://github.com/stdarg/OpenGoldBox/blob/ebf180e7d50527e4b993d6fb47306e9775bb4a71/docs/WEAPON-MASTERY.md#additional-combat-decisions-approved)
+and [rest proposal](https://github.com/stdarg/OpenGoldBox/blob/ebf180e7d50527e4b993d6fb47306e9775bb4a71/docs/WEAPON-MASTERY.md#long-rest-implementation-evidence-wip).
 These decisions resolve the recorded approval blockers; do not ask again.
 
 <a id="docs-srd-decisions-alert-1--approved2026-09-26"></a>
@@ -2634,7 +2634,7 @@ dialog, Q30's per-die Hit Die spending and Q1 / Grip.
   second weapon), otherwise one-handed. The damage line of a Versatile melee hit
   names the grip used. A two-handed Versatile grip frees the other hand between
   attacks, so it never blocks a Somatic component; a shield or second weapon
-  still does. See [Party](https://github.com/stdarg/OpenGoldBox/blob/3c91d5c7902a8d350f7a257a6c1907f2b679087b/docs/PARTY.md#versatile-grip) and
+  still does. See [Party](https://github.com/stdarg/OpenGoldBox/blob/ebf180e7d50527e4b993d6fb47306e9775bb4a71/docs/PARTY.md#versatile-grip) and
   [Spell components](SPELLCASTING-GUIDE.md#docs-spell-components).
 
 <a id="docs-srd-decisions-simplify-1-2026-09-30-tabletop-time-and-body-simulation"></a>
@@ -3553,7 +3553,7 @@ it:
 - **Aura of Protection** in the combat log: each save line names the aura's
   share of the bonus ("+ 5 (Aura of Protection +3)").
 - **Revivify** reaches 10 feet, the adjacent square and one more (the
-  original's squares are 10 feet, see [DEVIATIONS](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DEVIATIONS.md#rules-and-combat)),
+  original's squares are 10 feet, see [DEVIATIONS](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DEVIATIONS.md#rules-and-combat)),
   in place of the SRD's touch. It is cast in a fight, or in camp right after
   one while the death is less than a minute old.
 - **Magic Circle**: one A-cycle entry per creature type, aimed at a square,
@@ -4815,7 +4815,7 @@ weight and Strength, not by a count of items (the 16-item limit is gone):
 - **Weights** are the SRD's for weapons, armor, shields and adventuring gear;
   an item the SRD gives no weight, such as a magic item, weighs what its
   original record says, ten coins to the pound. Coins weigh nothing (the
-  2026-10-22 decision in [DEVIATIONS](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DEVIATIONS.md#money)).
+  2026-10-22 decision in [DEVIATIONS](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DEVIATIONS.md#money)).
 
 <a id="docs-srd-decisions-equip-1-2026-11-05-auto-equip-better-gear"></a>
 ### EQUIP-1 (2026-11-05): auto-equip better gear
@@ -4975,4 +4975,4 @@ and Wild Shape, Action Surge and Focus and the like). A later class's prepared
 spells are recorded with its name ("fireball@sorcerer"), and a rest prepares
 each class's spells in its own section.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/SRD-DECISIONS.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/SRD-DECISIONS.md).

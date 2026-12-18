@@ -127,7 +127,7 @@ service as an SRD 5.2.1 spell; Original-rule campaigns use the original service 
 
 Shop and temple stock, service prices and location data are described in [the data reference](README.md#data-shops-readme).
 
-[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DOCUMENTATION-HISTORY.md#shop-manager).
+[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DOCUMENTATION-HISTORY.md#shop-manager).
 
 ## Consolidated topics
 
@@ -174,7 +174,7 @@ original's nine services and OpenGoldBox's Resurrection, which the game offers
 only on Easy and Normal. `opengold_shop_data_tests` reads these files as the
 game does.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/data/shops/README.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/data/shops/README.md).
 
 <a id="dev_tools-shop_manager-portraits-prompts"></a>
 ## Temple portrait generation prompts
@@ -198,7 +198,7 @@ deity roles follow the [D&D Basic Rules deity table](https://www.dndbeyond.com/s
 
 > Create one finished portrait asset for the same classic fantasy RPG shop-and-temple manager portrait collection: the attendant of the hidden Temple of Ilmater, lawful good god of endurance and relief from suffering. An older South Asian woman with rich medium-brown skin, lined compassionate face, dark eyes, and silver-streaked black hair tied back. She is a humble healer-priest, practical and resilient rather than regal or divine. Plain soft gray and undyed linen robes with a faded red cord at the wrists; her hands are gently held together in front, and a small clear emblem of TWO HANDS BOUND AT THE WRISTS WITH RED CORD is stitched on her stole, the established symbol of Ilmater. Simple bandage rolls and healing herbs on a nearby shelf in a quiet hidden sanctuary, muted natural light. Convey empathy, perseverance, healing, and safety; no gore, no shackles, no torture. Bust to waist centered portrait with direct gentle gaze; traditional NPC portrait head and shoulders scale, full-bleed vertical 5:6 opaque background. Late-1990s hand-painted fantasy RPG pixel art: intentionally crisp chunky pixels, controlled muted palette, expressive eyes and textured fabric, no photorealism, no smooth digital illustration, no 3D, no frame border, no letters, no watermark, exactly one character.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/dev_tools/shop_manager/portraits/PROMPTS.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/dev_tools/shop_manager/portraits/PROMPTS.md).
 
 <a id="dev_tools-shop_manager-portraits-readme"></a>
 ## Temple portraits
@@ -227,4 +227,4 @@ portrait, with one attendant, no text or border. The deity themes and symbols
 follow the [D&D Basic Rules deity table](https://www.dndbeyond.com/sources/dnd/basic-rules-2014/appendix-b-gods-of-the-multiverse).
 The exact generation prompts are in [`README.md`](README.md#dev_tools-shop_manager-portraits-prompts).
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/dev_tools/shop_manager/portraits/README.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/dev_tools/shop_manager/portraits/README.md).

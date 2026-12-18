@@ -232,4 +232,4 @@ navigation, original-size PNG export, metadata fields, build requirements, and
 headless checks (`--viewer-check`, `--map-check`, `--metadata-check`, and
 `--replacement-check`).
 
-[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DOCUMENTATION-HISTORY.md#tile-art-viewer).
+[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DOCUMENTATION-HISTORY.md#tile-art-viewer).

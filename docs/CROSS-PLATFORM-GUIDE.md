@@ -39,8 +39,8 @@ Each rule comes from a real break; the commits named show the fix.
 Every project target builds with every warning as an error: `-Wall -Wextra` on
 Clang and GCC, `/W4 /permissive-` on MSVC. MSVC's `/W4` reports several things
 that `-Wall -Wextra` does not, so code that builds cleanly on a Mac stops the
-Windows build. This has happened after almost every busy week (8479ed55,
-f1d0b8a3, 52ad46cc, 40b1be10, 27f34bd5, e777d444). The warnings, most common
+Windows build. This has happened after almost every busy week (01b0b207,
+b593ef60, 1607b5c9, e2701307, d40a3cd4, eeff84bb). The warnings, most common
 first:
 
 ### Narrowing conversions (C4244)
@@ -76,7 +76,7 @@ nothing without `-Wshadow`.
 The trap is that the hiding can start in a file you never touched. When
 `combat_session.cpp` began to include `camp_magic.h`, the header's
 namespace-scope `constexpr int heal = 236, barkskin = 290, ...` made a dozen
-locals with the same names in `combat_session.cpp` into errors (27f34bd5).
+locals with the same names in `combat_session.cpp` into errors (d40a3cd4).
 
 - Before adding a namespace-scope constant or function to a header, search the
   files that include it (and those that will) for locals of the same name.
@@ -110,7 +110,7 @@ fails on Windows. Write `const auto it = ...`.
 MSVC gives a lambda its own copy of a plain `constexpr` local array, so
 `std::ranges::find(table, x) != table.end()` inside the lambda compares
 iterators into two different arrays and is wrong for every `x`. It broke
-spell choice on Windows only (4f8c55d2). Declare every function-local table
+spell choice on Windows only (466645a5). Declare every function-local table
 `static constexpr`. `tools/static_tables.py` finds the ones that are not, and
 the `opengold_static_tables` test fails when a new one appears.
 
@@ -118,7 +118,7 @@ the `opengold_static_tables` test fails when a new one appears.
 
 The Linux packages build with GCC 14 at `-O2`, also with every warning an
 error. Its `-Warray-bounds` misfires on a vector assigned from a one-element
-braced list: `groups = {picked};` stopped the Linux build (9101eb95). Write
+braced list: `groups = {picked};` stopped the Linux build (538a7f3d). Write
 `groups.assign(1, picked);`. A Mac or Windows build doesn't show these
 warnings; the Linux job on GitHub Actions does.
 
@@ -127,13 +127,13 @@ warnings; the Linux job on GitHub Actions does.
 The campaign routes and earned endings replay the same dice on every platform,
 and a single differently rounded number sends a route down another path.
 
-- Every target compiles with `-ffp-contract=off` (32f0d635). Clang on arm64
+- Every target compiles with `-ffp-contract=off` (d201e475). Clang on arm64
   otherwise fuses `a * b + c` into one instruction that rounds once, and an
   area-spell aim fell the other way on Macs only. Don't remove the flag, and
   don't rely on `std::fma` or `-ffast-math` in rules code.
 - Don't store a standard random engine with its stream operators: libc++, MSVC
   and libstdc++ write `std::mt19937` differently, and saves failed to load
-  across platforms (bd25a4ec). Use the project's `MersenneTwister`.
+  across platforms (9cc3d58a). Use the project's `MersenneTwister`.
 - Don't use the standard distributions (`std::uniform_int_distribution` and the
   rest) in anything a save, a route or a test result depends on: each standard
   library may turn the same engine output into different numbers.
@@ -152,7 +152,7 @@ and a single differently rounded number sends a route down another path.
 - **Write fixtures in binary.** `std::ofstream` in text mode writes `\r\n` on
   Windows. A fixture another program reads (a Godot check splitting it into
   lines, a byte comparison) must be opened with `std::ios::binary`. The DOS
-  transfer checks failed on Windows because `names.txt` was not (27f34bd5).
+  transfer checks failed on Windows because `names.txt` was not (d40a3cd4).
 - **Paths are not ASCII.** `std::filesystem::path::string()` throws on Windows
   for a character outside the system code page. Use `opengold::path_text()`
   (`opengold/path_text.h`). Test sources are not compiled as UTF-8 on MSVC:
@@ -177,11 +177,11 @@ and a single differently rounded number sends a route down another path.
   smaller than 1920 x 1080 and the canvas is scaled. A check that needs a size
   must set it (`root.size = Vector2i(1920, 1080)`). A check that reads rendered
   pixels must map canvas positions through `root.get_final_transform()`
-  (27f34bd5, `weapon_set_tests.gd`).
+  (d40a3cd4, `weapon_set_tests.gd`).
 - **Popups clamp to the physical screen.** Godot's `Window.popup(rect)` and
   `popup_centered()` shrink a window to the screen's usable size, even a window
   embedded in the game's view. A window fitted to the view (the character
-  sheets) came up short on smaller screens (27f34bd5). Size and place such a
+  sheets) came up short on smaller screens (d40a3cd4). Size and place such a
   window first, then call `popup()` with no rectangle, or `move_to_center()`
   and then `popup()`.
 - **Don't change a theme in use item by item.** Each `set_font_size` or
@@ -196,7 +196,7 @@ and a single differently rounded number sends a route down another path.
   to a method; Godot drops those when the node goes.
 - **Give back what you hand to the engine.** A logger added with `add_logger`
   that the game never removed made the engine call into freed code at exit, an
-  "Access violation" after the check had passed (dd23778b).
+  "Access violation" after the check had passed (4c3965e6).
 - **Screenshot checks need a window.** Run them without `--headless`; on
   Windows they hang under it.
 

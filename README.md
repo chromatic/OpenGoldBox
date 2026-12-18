@@ -87,7 +87,7 @@ combat mechanics, character creation and advancement. The fixed party and the Sl
 leaders' armor and weapons are authored additions. The character creator's unlimited full-set
 attribute rerolls are an OpenGoldBox customization.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/data/rules/srd-5.2.1/NOTICE.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/data/rules/srd-5.2.1/NOTICE.md).
 
 <a id="demos-godot-shaders-hqx-readme"></a>
 ## HQ4x shader attribution and source
@@ -116,4 +116,4 @@ with nearest filtering, lossless import, and no mipmaps.
 This is HQ4x at a fixed 4x scale, not two successive HQ2x passes. Like the xBR
 comparison, it filters an image composited onto the demo background first.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/demos/godot/shaders/hqx/README.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/demos/godot/shaders/hqx/README.md).

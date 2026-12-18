@@ -208,4 +208,4 @@ instances. `opengold_godot_ui_audit` covers the review app, sheet, save controls
 and dialog in English and Spanish at 1120×800, 1600×1000, and 1920×1080. The
 game's existing advancement check remains a separate production-path check.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/LEVEL-UP-LAB.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/LEVEL-UP-LAB.md).

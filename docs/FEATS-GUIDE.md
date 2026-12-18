@@ -66,63 +66,63 @@ Levels are gained at training halls, not with the **↑** button
 
 Alert adds proficiency to Initiative. Before the first turn, an eligible holder may keep the result or swap with an eligible willing ally; neither participant may be Incapacitated. The rules module validates the choice and preserves the remaining holders, totals and RNG in the combat checkpoint. The approved dialog and its keyboard behavior are recorded under ALERT-1 in [the decision register](SRD-CONTENT-REFERENCE.md#docs-srd-decisions).
 
-[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DOCUMENTATION-HISTORY.md#alert).
+[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DOCUMENTATION-HISTORY.md#alert).
 
 <a id="asi-conformance"></a>
 ## Ability Score Improvement
 
 Ability Score Improvement uses the normal level-up entitlement and allocation controls. Preserve the feat’s eligibility, score cap and repeatability rules; see [advancement](FEATS-GUIDE.md#docs-advancement). The original conformance record and independent native/UI checks are retained in the historical source linked below.
 
-[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DOCUMENTATION-HISTORY.md#asi-conformance).
+[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DOCUMENTATION-HISTORY.md#asi-conformance).
 
 <a id="champion"></a>
 ## Champion
 
 Champion grants Improved Critical and Remarkable Athlete, including the optional movement after a critical hit. See [Fighter](FEATS-GUIDE.md#docs-fighter) for progression through level 15. Combat offers the rules-owned free-movement budget and completes or cancels that movement before unrelated actions; the historical record preserves the approved controls and tests.
 
-[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DOCUMENTATION-HISTORY.md#champion).
+[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DOCUMENTATION-HISTORY.md#champion).
 
 <a id="fighting-style-routes"></a>
 ## Fighting Style choices
 
 Fighter, Paladin and Ranger receive Fighting Style choices through their class entitlements. Starting choices and later replacements use the shared training and advancement services. See [Fighter styles](FEATS-GUIDE.md#docs-fighter-styles), [Archery](FEATS-GUIDE.md#docs-archery), [Great Weapon Fighting](FEATS-GUIDE.md#docs-great-weapon-fighting), [Paladin](FEATS-GUIDE.md#docs-paladin) and [Ranger](FEATS-GUIDE.md#docs-ranger).
 
-[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DOCUMENTATION-HISTORY.md#fighting-style-routes).
+[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DOCUMENTATION-HISTORY.md#fighting-style-routes).
 
 <a id="light-attacks"></a>
 ## Light attacks and Two-Weapon Fighting
 
 Light attacks require the qualifying attack and a different eligible weapon. Nick changes the action used by the extra attack, and Two-Weapon Fighting changes its damage modifier. Equipment changes and attack legality belong to the rules module; Core applies inventory transactions. The original acceptance and approved hand-equipment controls are preserved in the historical source. See [weapon properties](FEATS-GUIDE.md#docs-weapon-catalog) and [Fighting Styles](FEATS-GUIDE.md#docs-fighter-styles).
 
-[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DOCUMENTATION-HISTORY.md#light-attacks).
+[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DOCUMENTATION-HISTORY.md#light-attacks).
 
 <a id="medicine-tactical-mind"></a>
 ## Medicine and Tactical Mind
 
 The Help action can stabilize a nearby dying creature using its helper’s Wisdom/Medicine check. Fighter Tactical Mind can improve a failed ability check, spending Second Wind only when the revised result succeeds. See [Fighter](FEATS-GUIDE.md#docs-fighter) and [recovery](RECOVERY-GUIDE.md). Q38/Q39 and the original acceptance evidence are retained in the decision register and historical record.
 
-[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DOCUMENTATION-HISTORY.md#medicine-tactical-mind).
+[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DOCUMENTATION-HISTORY.md#medicine-tactical-mind).
 
 <a id="rogue-attacks"></a>
 ## Rogue attacks
 
 Sneak Attack and Steady Aim are reached through ordinary Rogue progression. Sneak Attack now applies automatically when eligible under AUTO-1; the old optional-hit prompt is historical. Current class progression, Thief and Cunning Action are in [Rogue](FEATS-GUIDE.md#docs-rogue), [Sneak Attack](FEATS-GUIDE.md#docs-sneak-attack), [Cunning Action](FEATS-GUIDE.md#docs-cunning-action) and [Hide](FEATS-GUIDE.md#docs-hide).
 
-[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DOCUMENTATION-HISTORY.md#rogue-attacks).
+[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DOCUMENTATION-HISTORY.md#rogue-attacks).
 
 <a id="scholar"></a>
 ## Wizard Scholar
 
 At Wizard level 2, Scholar grants Expertise in one eligible proficient skill: Arcana, History, Investigation, Medicine, Nature or Religion. The selection retains its class source and uses normal advancement and skill-check evaluation. See [Wizard](FEATS-GUIDE.md#docs-wizard); SCHOLAR-1 and its original UI/persistence verification remain in the historical record.
 
-[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DOCUMENTATION-HISTORY.md#scholar).
+[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DOCUMENTATION-HISTORY.md#scholar).
 
 <a id="skilled"></a>
 ## Skilled
 
 Skilled grants three distinct skills not already held and is repeatable through eligible feat entitlements. Tool proficiencies were removed by DM-1; the original mixed skill/tool proposal is historical. Choices use the normal advancement flow and sourced grants. See [training](FEATS-GUIDE.md#docs-training), [advancement](FEATS-GUIDE.md#docs-advancement) and [decisions](SRD-CONTENT-REFERENCE.md#docs-srd-decisions).
 
-[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DOCUMENTATION-HISTORY.md#skilled).
+[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DOCUMENTATION-HISTORY.md#skilled).
 
 <a id="thrown-weapons"></a>
 ## Thrown weapons
@@ -138,14 +138,14 @@ Original-rule campaigns apply their own weapon and ammunition rules
 [the ammunition policy](#docs-ammunition) and
 [SIMPLIFY-1](SRD-CONTENT-REFERENCE.md#docs-srd-decisions-simplify-1-2026-09-30-tabletop-time-and-body-simulation).
 
-[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DOCUMENTATION-HISTORY.md#thrown-weapons).
+[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DOCUMENTATION-HISTORY.md#thrown-weapons).
 
 <a id="weapon-mastery"></a>
 ## Weapon mastery
 
 Mastery choices come from class entitlements and are validated against the selected weapon kind and proficiency. The eight properties are Cleave, Graze, Nick, Push, Sap, Slow, Topple and Vex. Their outcomes are decided by the SRD module; the UI presents its available choices. See [weapon catalog](FEATS-GUIDE.md#docs-weapon-catalog), the individual class pages, and [coverage](RECOVERY-GUIDE.md#docs-srd-coverage). The full property acceptance, approved controls and integration evidence remain available in the historical record.
 
-[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DOCUMENTATION-HISTORY.md#weapon-mastery).
+[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DOCUMENTATION-HISTORY.md#weapon-mastery).
 
 ## Consolidated topics
 
@@ -240,7 +240,7 @@ does not become conscious merely by leveling. No XP is deducted.
 Each class takes the SRD's one subclass for it at level 3. Slots by level and
 casting from higher slots are in [spell slots](SPELLCASTING-GUIDE.md#docs-spell-slots); each class's
 features by level are on its page, linked from the
-[player overview](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/PLAYER-OVERVIEW.md#current-status).
+[player overview](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/PLAYER-OVERVIEW.md#current-status).
 
 <a id="docs-advancement-multiclassing"></a>
 ### Multiclassing
@@ -347,7 +347,7 @@ prerequisites, duplicates, forged sources and malformed saved choices.
 Rules 0.6.15 also persists Orc Adrenaline Rush uses and pending Temporary HP
 replacement; see [Temporary HP](RECOVERY-GUIDE.md#temporary-hp).
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/ADVANCEMENT.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/ADVANCEMENT.md).
 
 <a id="docs-ammunition"></a>
 ## Unlimited ranged ammunition — approved SRD exception
@@ -409,7 +409,7 @@ Weapon Mastery.
   Normal Missiles while a Longbow +1's can.
 - `opengold_thrown_weapon_tests` verifies that throwing keeps the weapon.
 
-The 2026-09-25 checks ran on runtime `79558fd`; the ammunition item test they
+The 2026-09-25 checks ran on runtime `a45b417`; the ammunition item test they
 included was removed with the items.
 
 <a id="docs-ammunition-execution-record"></a>
@@ -419,7 +419,7 @@ One batch and owner, branch `codex/srd-ammunition`; no new issues/tasks/agents.
 Recorded Astra/high assignment was retained for the save-compatibility work;
 actual settings were not independently verified and no model/runtime switch
 occurred. Preparation began 17:58:09 UTC; prior-writer captures committed in
-`1fe531d`; inventory compatibility committed in `79558fd` around 18:18 UTC.
+`372a856`; inventory compatibility committed in `a45b417` around 18:18 UTC.
 Then execution awaited AMMO-1/AMMO-2. The user's explicit requirement change was
 handled around 18:51 UTC, before the original 18:58:09 checkpoint. The initial
 fixture experiment used unsupported authored keys and was corrected to use
@@ -427,7 +427,7 @@ original-item acquisition before freezing; no production codec or compatibility
 check was weakened. Preparation is not counted as delivery of SRD ammunition
 tracking, and administrative closure is not a new implemented feature.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/AMMUNITION.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/AMMUNITION.md).
 
 <a id="docs-archery"></a>
 ## Archery feat
@@ -484,7 +484,7 @@ Archery; English/Spanish dialogs were rendered and inspected at 1120×800 and
 The advancement test's existing bonus-source assertions now use translated
 message templates so that the same checks can run in Spanish.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/ARCHERY.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/ARCHERY.md).
 
 <a id="docs-armor"></a>
 ## SRD armor catalog and starting training
@@ -555,7 +555,7 @@ combinations in real combat, AC/Strength boundaries, ability checks, saving-thro
 penalties, spell restrictions, shields, stale commands and campaign continuation.
 The Godot localization checks cover readable armor names and Stealth explanations.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/ARMOR.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/ARMOR.md).
 
 <a id="docs-background-training"></a>
 ## Acolyte and Soldier fixed training
@@ -597,7 +597,7 @@ creation/party flow passes, with both backgrounds rendered and inspected at
 1120×800 and 1920×1080 in English and Spanish. Main and demo extensions build;
 747 localization messages validate. Scope/architecture review and diff checks pass.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/BACKGROUND-TRAINING.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/BACKGROUND-TRAINING.md).
 
 <a id="docs-barbarian"></a>
 ## Barbarian
@@ -734,7 +734,7 @@ attack roll, as the SRD has it, now that a turn can hold two.
   Relentless Rage, Staggering and Sundering Blows, Intimidating Presence and
   Frightened movement, Persistent Rage).
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/BARBARIAN.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/BARBARIAN.md).
 
 <a id="docs-bard"></a>
 ## Bard
@@ -884,7 +884,7 @@ The Bard advances to level 15, the cap
   each die, Font of Inspiration, Countercharm against a rival's Charm Person,
   Magical Secrets' Fireball and Spirit Guardians).
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/BARD.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/BARD.md).
 
 <a id="docs-class-skills"></a>
 ## Starting class skill choices
@@ -963,7 +963,7 @@ and full main/demo party flows pass. English/Spanish Bard and Wizard skill lists
 were rendered and inspected at 1120×800 and 1920×1080. Main/demo extensions build;
 all 777 localization messages validate.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/CLASS-SKILLS.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/CLASS-SKILLS.md).
 
 <a id="docs-cleric"></a>
 ## Cleric
@@ -1441,7 +1441,7 @@ Rest) and
   members healed from one level-two slot, refused again before a Long Rest
   without change, healing again after one).
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/CLERIC.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/CLERIC.md).
 
 <a id="docs-cunning-action"></a>
 ## Rogue level two and Cunning Action
@@ -1505,7 +1505,7 @@ ROGUE-2 approves the main-game caption Bonus Action and adds Steady Aim from
 level three, using the same dropdown/button. ROGUE-DEMO-1 separately approves the demo row below the battlefield and above
 Wake/Stabilize; it is implemented and verified with the same three commands.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/CUNNING-ACTION.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/CUNNING-ACTION.md).
 
 <a id="docs-druid"></a>
 ## Druid
@@ -1780,7 +1780,7 @@ The Druid advances to level 15, the cap ([LEVELS-1](SRD-CONTENT-REFERENCE.md#doc
   of Thorns, Nature's Sanctuary and its move, Animal Shapes' Tiger and its
   end).
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DRUID.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DRUID.md).
 
 <a id="docs-fighter-styles"></a>
 ## Fighter starting Fighting Style
@@ -1816,7 +1816,7 @@ default. Replacement requires an existing class-granted style.
 
 The [style-route packet](FEATS-GUIDE.md#fighting-style-routes) also covers actual Paladin and
 Ranger level-two entitlements and level-four feat selection. #85 is now completed by Two-Weapon Fighting and the
-[Weapon Mastery integration](https://github.com/stdarg/OpenGoldBox/blob/3c91d5c7902a8d350f7a257a6c1907f2b679087b/docs/WEAPON-MASTERY.md#optional-hit-mastery-integration).
+[Weapon Mastery integration](https://github.com/stdarg/OpenGoldBox/blob/ebf180e7d50527e4b993d6fb47306e9775bb4a71/docs/WEAPON-MASTERY.md#optional-hit-mastery-integration).
 #140/#147 later completed the Paladin and Ranger style and mastery choices.
 
 Verification: all 41 native/tool checks pass across the regression run and the
@@ -1829,7 +1829,7 @@ rendering; English/Spanish layouts were inspected at 1120×800 and 1920×1080.
 All 755 localization messages validate. The full-party test's temporary Wizard
 fixture clears the Fighter-only choice, preserving the real class restriction.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/FIGHTER-STYLES.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/FIGHTER-STYLES.md).
 
 <a id="docs-fighter"></a>
 ## Fighter
@@ -1890,7 +1890,7 @@ masteries, the Proficiency Bonus, save and reload, Extra Attack and Two Extra
 Attacks with Action Surge and a checkpoint, Tactical Shift, Tactical Master,
 Heroic Warrior, Indomitable, Studied Attacks, Superior Critical).
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/FIGHTER.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/FIGHTER.md).
 
 <a id="docs-great-weapon-fighting"></a>
 ## Great Weapon Fighting
@@ -1937,7 +1937,7 @@ The [delivery packet](FEATS-GUIDE.md#fighting-style-routes) records acceptance a
 [coverage](RECOVERY-GUIDE.md#docs-srd-coverage) is the completion record. Full Paladin/Ranger features,
 other styles, mastery, level5+ and multiclassing remain outside this increment.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/GREAT-WEAPON-FIGHTING.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/GREAT-WEAPON-FIGHTING.md).
 
 <a id="docs-heavy-weapons"></a>
 ## Heavy weapons
@@ -1973,7 +1973,7 @@ opportunity attacks, stale commands, equipment rejection, level-four ASI and
 campaign reconstruction. Below-threshold
 creation cases respect the project's existing class-entry house prerequisites.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/HEAVY-WEAPONS.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/HEAVY-WEAPONS.md).
 
 <a id="docs-hide"></a>
 ## Hide
@@ -2049,7 +2049,7 @@ hiding on an attack, the AI searching instead of attacking with both outcomes,
 and a cantrip without an attack roll ending hiding. The Godot Cunning Action and
 Rogue attack checks cover the dropdown.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/HIDE.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/HIDE.md).
 
 <a id="docs-level-swaps"></a>
 ## Replacing choices on gaining a level
@@ -2113,7 +2113,7 @@ not a level-5 one, a refused swap and save replay; with original files it writes
 the fixture `opengold_godot_creation_discovery_swap` loads to make the swap
 through the window in English and Spanish and find it on the next level's page.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/LEVEL-SWAPS.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/LEVEL-SWAPS.md).
 
 <a id="docs-magic-initiate"></a>
 ## Magic Initiate
@@ -2239,7 +2239,7 @@ invocations and Metamagic options.
 `opengold_character_tests` walks an Acolyte Cleric through creation. The
 creation, level-up and rest Godot checks pass with the original game data.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/MAGIC-INITIATE.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/MAGIC-INITIATE.md).
 
 <a id="docs-magic_items"></a>
 ## Original magic items
@@ -2689,7 +2689,7 @@ records the decisions.
 3. **Pre-made parties.** The `SAVE` folder's characters were not checked for
    magic items.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/MAGIC_ITEMS.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/MAGIC_ITEMS.md).
 
 <a id="docs-monk"></a>
 ## Monk
@@ -2833,7 +2833,7 @@ The Training Hall trains a Monk, like every class, to level 15, the game's cap
   Heightened Focus and the carried ally, Fleet Step and its checkpoint,
   Deflect Energy, Disciplined Survivor's reroll, Perfect Focus).
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/MONK.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/MONK.md).
 
 <a id="docs-paladin"></a>
 ## Paladin
@@ -3210,7 +3210,7 @@ and a save round trip. `tests/training_view_tests.gd` confirms a Paladin reaches
 Spell Choices after Training. `paladin_choices_checks.h` tests the one-swap
 Long Rest rule.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/PALADIN.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/PALADIN.md).
 
 <a id="docs-ranger"></a>
 ## Ranger
@@ -3531,7 +3531,7 @@ pool, the one-spell Long Rest window, save round trip),
 `opengold_spell_table_tests` (Ranger probes) and `opengold_godot_hunters_mark`
 (A cycle and click, English and Spanish).
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/RANGER.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/RANGER.md).
 
 <a id="docs-rogue"></a>
 ## Rogue
@@ -3613,7 +3613,7 @@ Attack, Uncanny Dodge, Evasion against a Dragonborn's breath, Reliable Talent
 while hiding, Stealth Attack from hiding, paired effects, Daze, Knock Out and
 Obscure with checkpoints).
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/ROGUE.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/ROGUE.md).
 
 <a id="docs-sage-training"></a>
 ## Sage fixed training
@@ -3651,7 +3651,7 @@ check verifies fixed Training and final character-sheet text; rendered Training 
 745 localization messages validate. New profiles cannot be smuggled into a
 checkpoint labeled with an older rules version.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/SAGE-TRAINING.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/SAGE-TRAINING.md).
 
 <a id="docs-savage-attacker"></a>
 ## Savage Attacker
@@ -3714,7 +3714,7 @@ defenses/Temporary HP, opportunity hits (queued and lethal), the once-per-turn
 refresh and real advancement grants. The normal party and advancement
 walkthroughs exercise acquisition and use through the existing game flow.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/SAVAGE-ATTACKER.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/SAVAGE-ATTACKER.md).
 
 <a id="docs-sneak-attack"></a>
 ## Sneak Attack
@@ -3776,7 +3776,7 @@ ASI controls and save/reload; native comparison verifies the complete resulting
 campaign. The advancement note explicitly preserves unavailable Thief/Hide/mastery.
 See the batch evidence and coverage record for tested revision and limitations.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/SNEAK-ATTACK.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/SNEAK-ATTACK.md).
 
 <a id="docs-sorcerer"></a>
 ## Sorcerer
@@ -3929,7 +3929,7 @@ The Sorcerer advances to level 15, the cap
   Magic's level-5 slot both ways, Sorcerous Restoration once per Long Rest,
   two Metamagic options on one Fireball, Dragon Wings).
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/SORCERER.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/SORCERER.md).
 
 <a id="docs-species"></a>
 ## Species
@@ -4069,7 +4069,7 @@ throw or ability check a reroll could save: the d20 is rolled again and the
 new roll stands ([HEROIC-1](SRD-CONTENT-REFERENCE.md#docs-srd-decisions-heroic-1-2026-10-14-heroic-inspiration-without-asking)).
 The rest window and combat resources show it.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/SPECIES.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/SPECIES.md).
 
 <a id="docs-training"></a>
 ## Skill grants
@@ -4198,7 +4198,7 @@ replacement; see [Temporary HP](RECOVERY-GUIDE.md#temporary-hp).
 The Bard instrument, Monk tool, Druid Herbalism Kit and Soldier Gaming Set
 proficiencies were delivered earlier (#214–#217) and removed by DM-1.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/TRAINING.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/TRAINING.md).
 
 <a id="docs-warlock"></a>
 ## Warlock
@@ -4389,7 +4389,7 @@ The Warlock advances to level 15, the cap
   Arcanum once per Long Rest, Hurl Through Hell and the return, Devouring
   Blade's three attacks).
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/WARLOCK.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/WARLOCK.md).
 
 <a id="docs-weapon-catalog"></a>
 ## SRD weapon catalog
@@ -4448,7 +4448,7 @@ include low/high Dexterity, critical hits and Savage Attacker. All nine Heavy
 weapons also pass the [threshold suite](../tests/heavy_weapon_tests.cpp), and all
 38 use their source damage types in actual immunity tests.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/WEAPON-CATALOG.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/WEAPON-CATALOG.md).
 
 <a id="docs-wizard"></a>
 ## Wizard
@@ -5276,4 +5276,4 @@ baseline), and `tests/wizard_choices_view_tests.gd`.
 - Verification: `opengold_wizard_spell_tests` (the line's squares, saves only
   in it, the push, the save at the end of a turn).
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/WIZARD.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/WIZARD.md).

@@ -74,7 +74,7 @@ spell choices changes neither vitals nor equipment, expenditure or RNG.
 
 The initial delivery used a small spell catalog. Current spell and class coverage is recorded in [Wizard](FEATS-GUIDE.md#docs-wizard), [the content reference](SRD-CONTENT-REFERENCE.md), and [coverage](RECOVERY-GUIDE.md#docs-srd-coverage). The historical source preserves the initial catalog and exclusions.
 
-[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DOCUMENTATION-HISTORY.md#wizard-spell-choices).
+[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DOCUMENTATION-HISTORY.md#wizard-spell-choices).
 
 <a id="arcane-recovery"></a>
 ## Arcane Recovery
@@ -87,7 +87,7 @@ completed Short Rest, an eligible Wizard selects expended slots from the shared
 recovery dropdown and presses **Recover slots**. A nonempty recovery spends one
 use, restored by a Long Rest; **Finish** without using it preserves the use.
 Land Druid Natural Recovery and Sorcerous Restoration also use this recovery
-interface when granted. The original level-1–4 delivery at `642c7a1` is retained
+interface when granted. The original level-1–4 delivery at `a28cbec` is retained
 in the historical verification link below, not a current level limit.
 
 <a id="arcane-recovery-rules-and-architecture"></a>
@@ -116,7 +116,7 @@ Godot controls preserve keyboard access; the result states
 what was restored. Existing camp/inn saves retain both unused eligibility and
 committed expenditure. There are no combat saving controls.
 
-[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DOCUMENTATION-HISTORY.md#arcane-recovery).
+[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DOCUMENTATION-HISTORY.md#arcane-recovery).
 
 <a id="chill-touch"></a>
 ## Chill Touch
@@ -164,7 +164,7 @@ unchanged. Q40's deferral still governs a Stable deadline reached while
 prevention lasts; in exploration it is moot because Chill Touch expires within
 seconds, long before any 1d4-hour deadline.
 
-[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DOCUMENTATION-HISTORY.md#chill-touch).
+[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DOCUMENTATION-HISTORY.md#chill-touch).
 
 <a id="cleric-preparation"></a>
 ## Cleric Preparation
@@ -233,7 +233,7 @@ character profile records the cantrips and prepared spells. Campaign compatibili
 is governed by the outer save version and supported readers, not by matching the
 old feature-delivery rules version. See [save compatibility](CAMPAIGN-GUIDE.md#docs-saves-save-versions-and-migration).
 
-[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DOCUMENTATION-HISTORY.md#cleric-preparation).
+[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DOCUMENTATION-HISTORY.md#cleric-preparation).
 
 <a id="eldritch-blast"></a>
 ## Eldritch Blast
@@ -292,7 +292,7 @@ Objects are not targets: object targeting was dropped
 ([SCOPE-2](SRD-CONTENT-REFERENCE.md#docs-srd-decisions-scope-2-2026-09-30-exploration-halves-and-marginal-features);
 [#225](https://github.com/stdarg/OpenGoldBox/issues/225) closed as not planned).
 
-[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DOCUMENTATION-HISTORY.md#eldritch-blast).
+[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DOCUMENTATION-HISTORY.md#eldritch-blast).
 
 <a id="fire-bolt"></a>
 ## Fire Bolt
@@ -330,7 +330,7 @@ High Elf
 ([#73](https://github.com/stdarg/OpenGoldBox/issues/73)) and Pact of the Tome
 ([#161](https://github.com/stdarg/OpenGoldBox/issues/161)) also offer it.
 
-[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DOCUMENTATION-HISTORY.md#fire-bolt).
+[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DOCUMENTATION-HISTORY.md#fire-bolt).
 
 <a id="healing-spells"></a>
 ## Healing Spells
@@ -380,7 +380,7 @@ Slots above level 2 came with character levels 5 to 15
 [#177](https://github.com/stdarg/OpenGoldBox/issues/177)); each slot level adds
 2d8 or 2d4.
 
-[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DOCUMENTATION-HISTORY.md#healing-spells).
+[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DOCUMENTATION-HISTORY.md#healing-spells).
 
 <a id="poison-spray"></a>
 ## Poison Spray
@@ -447,7 +447,7 @@ Spells have no components
 speech or hand blocker applies. Damage above level 4 follows
 [cantrip damage by level](SPELLCASTING-GUIDE.md#docs-spell-slots-cantrip-damage-by-level).
 
-[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DOCUMENTATION-HISTORY.md#poison-spray).
+[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DOCUMENTATION-HISTORY.md#poison-spray).
 
 <a id="ray-of-frost"></a>
 ## Ray Of Frost
@@ -496,7 +496,7 @@ Spells have no components
 speech or hand blocker applies. Damage above level 4 follows
 [cantrip damage by level](SPELLCASTING-GUIDE.md#docs-spell-slots-cantrip-damage-by-level).
 
-[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DOCUMENTATION-HISTORY.md#ray-of-frost).
+[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DOCUMENTATION-HISTORY.md#ray-of-frost).
 
 <a id="sacred-flame"></a>
 ## Sacred Flame
@@ -534,7 +534,7 @@ Cast highlights legal creatures, including allies and the caster. Clicking an
 eligible ally casts without changing party selection. The standalone combat
 demo retains its existing layout; both creators share the spell-choice control.
 
-[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DOCUMENTATION-HISTORY.md#sacred-flame).
+[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DOCUMENTATION-HISTORY.md#sacred-flame).
 
 <a id="shocking-grasp"></a>
 ## Shocking Grasp
@@ -592,7 +592,7 @@ speech or hand blocker applies; damage gains a die at levels 5 and 11.
 
 The dated test counts and render evidence are preserved in the historical record below.
 
-[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DOCUMENTATION-HISTORY.md#shocking-grasp).
+[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DOCUMENTATION-HISTORY.md#shocking-grasp).
 
 <a id="sorcerer-cantrips"></a>
 ## Sorcerer Cantrips
@@ -641,7 +641,7 @@ or class conformance claim.
 
 The dated test counts and render evidence are preserved in the historical record below.
 
-[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DOCUMENTATION-HISTORY.md#sorcerer-cantrips).
+[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DOCUMENTATION-HISTORY.md#sorcerer-cantrips).
 
 <a id="warlock-poison-spray"></a>
 ## Warlock Poison Spray
@@ -686,7 +686,7 @@ character level is done ([Spell slots](SPELLCASTING-GUIDE.md#docs-spell-slots-ca
 
 The dated test counts and render evidence are preserved in the historical record below.
 
-[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DOCUMENTATION-HISTORY.md#warlock-poison-spray).
+[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DOCUMENTATION-HISTORY.md#warlock-poison-spray).
 
 <a id="spell-access"></a>
 ## Spell Access
@@ -737,7 +737,7 @@ Campaign saves and reloads preserve wounds,
 equipment, spent slots, Hit Dice, Adrenaline Rush, Temporary HP and clocks.
 Player saving follows [SAVE-1](SRD-CONTENT-REFERENCE.md#docs-srd-decisions-save-1-2026-10-25-save-wherever-exploration-is-idle): wherever exploration is idle, never in combat.
 
-[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DOCUMENTATION-HISTORY.md#spell-access).
+[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DOCUMENTATION-HISTORY.md#spell-access).
 
 ## Consolidated topics
 
@@ -787,7 +787,7 @@ Attacker, Grip, opportunity and general combat checks cover neighboring behavior
 English/Spanish rows were rendered at 1120×800 and 1920×1080; localization
 validation covers 739 messages. The existing game extension was rebuilt.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/CANTRIP-CONTROLS.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/CANTRIP-CONTROLS.md).
 
 <a id="docs-concentration"></a>
 ## Concentration implementation
@@ -857,7 +857,7 @@ and speech-blocking sources (#39) under
 Silence is now an ordinary spell (`silence_checks` in
 [cleric_channel_tests.cpp](../tests/cleric_channel_tests.cpp)).
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/CONCENTRATION.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/CONCENTRATION.md).
 
 <a id="docs-inflict-wounds"></a>
 ## Inflict Wounds
@@ -897,7 +897,7 @@ no ally needs healing.
   Inflict Wounds beside an enemy, a click casts it, and the spent Action ends
   further casting.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/INFLICT-WOUNDS.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/INFLICT-WOUNDS.md).
 
 <a id="docs-spell-components"></a>
 ## Spell components
@@ -946,7 +946,7 @@ casts Sacred Flame from inside Silence. `tests/spell_component_view_tests.gd`
 checks that the game's spell controls and keyboard cycle offer casting with
 full hands.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/SPELL-COMPONENTS.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/SPELL-COMPONENTS.md).
 
 <a id="docs-spell-slots"></a>
 ## Spell slots by level
@@ -1038,4 +1038,4 @@ Radiant damage from level 5 (2d6 from 11), and Shillelagh's die becomes a d10
 at 5 and a d12 at 11. A Dragonborn's Breath Weapon grows the same way (2d10 at
 5, 3d10 at 11). Rules 0.6.215.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/SPELL-SLOTS.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/SPELL-SLOTS.md).

@@ -272,7 +272,7 @@ active members for its prices ([TEMPLE-1](SRD-CONTENT-REFERENCE.md#docs-srd-deci
 [service limits and checks](RECOVERY-GUIDE.md#recovery). A synthetic ADD NPC test establishes
 ownership/recruitment without inventing conversions for original content.
 
-[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DOCUMENTATION-HISTORY.md#party).
+[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DOCUMENTATION-HISTORY.md#party).
 
 <a id="phlan"></a>
 ## New Phlan
@@ -458,7 +458,7 @@ character. `ECL3.DAX` record 0, as listed by
   scratch cell and writes the result back to `[6BC3]`.
 
 The party owns all its money in one purse ([#232](https://github.com/stdarg/OpenGoldBox/issues/232),
-a [deviation](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DEVIATIONS.md#money) from the original's purse per character).
+a [deviation](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DEVIATIONS.md#money) from the original's purse per character).
 Every member a script reads shows the party purse, and every payment comes from
 it.
 
@@ -524,7 +524,7 @@ As every scripted fight, each is sized to the party. After the watch's fight
 the city's temples and shops refuse the party all service, and the watch hunts
 it in the streets (`opengold_expedition_tests` `city_watch_fight`).
 
-[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DOCUMENTATION-HISTORY.md#phlan).
+[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DOCUMENTATION-HISTORY.md#phlan).
 
 <a id="rolf"></a>
 ## Rolf’s tour
@@ -584,7 +584,7 @@ persists through movement and building visits. In the game this view also saves
 and loads, travels beyond New Phlan and runs combat; the whole campaign plays
 through it ([whole-map audit](PROJECT-REFERENCE.md#docs-audits-whole-map)).
 
-[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DOCUMENTATION-HISTORY.md#rolf).
+[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DOCUMENTATION-HISTORY.md#rolf).
 
 <a id="expedition"></a>
 ## Exploration and encounter conversion
@@ -651,7 +651,7 @@ budget.
 Once the approached monster is beside the party, its animated close-up fills the 3D
 view while the menu waits. When the script starts combat, a close-up not yet played
 through finishes one loop, then combat opens by itself; a key hurries it. See
-[close-up animations](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/graphics-format.md#close-up-animations).
+[close-up animations](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/graphics-format.md#close-up-animations).
 
 The pre-combat menu offers Fight, Wait, Flee and Advance with the script's
 response table; once the monsters are adjacent, Parley replaces Advance. The
@@ -781,7 +781,7 @@ and rests again, in both the original process and a fresh process after a
 reload. Other district transitions are outside this first expedition. The
 first-room victory and required route encounters are the acceptance target.
 
-[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DOCUMENTATION-HISTORY.md#expedition).
+[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DOCUMENTATION-HISTORY.md#expedition).
 
 <a id="rules"></a>
 ## Combat module and encounter fixtures
@@ -829,7 +829,7 @@ deterministic continuation. Older formats and other module or content identities
 are handled according to [current save migration](CAMPAIGN-GUIDE.md#docs-saves-save-versions-and-migration). Campaign saves do not contain paused combat queues.
 The Versatile grip is not stored: it follows the other hand at attack time
 ([AUTO-1](SRD-CONTENT-REFERENCE.md#docs-srd-decisions-auto-1-2026-09-30-automatic-choices-with-logging)).
-See [equipment](https://github.com/stdarg/OpenGoldBox/blob/3c91d5c7902a8d350f7a257a6c1907f2b679087b/docs/PARTY.md#versatile-grip) for the seven supported Versatile weapons.
+See [equipment](https://github.com/stdarg/OpenGoldBox/blob/ebf180e7d50527e4b993d6fb47306e9775bb4a71/docs/PARTY.md#versatile-grip) for the seven supported Versatile weapons.
 
 Profiles (PC44) store the background ID and acquired feature/feat grants after the gear list. Each
 records a stable rules ID, source ID, acquisition level and named choices.
@@ -979,14 +979,14 @@ post-combat treasure. Unknown service contexts fail rather than being simulated.
 See [manual advancement](FEATS-GUIDE.md#docs-advancement) for confirmed level-up choices, supported
 feats, Healing Word, Scorching Ray and level-two upcasting.
 
-[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DOCUMENTATION-HISTORY.md#rules).
+[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DOCUMENTATION-HISTORY.md#rules).
 
 <a id="rolf-welcome"></a>
 ## Tour presentation
 
-The native tour uses original ECL dialogue, sprite requests and a shared session snapshot for the first-person and map views. Movement is locked during the tour. Current launch instructions are in [the developer reference](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DEVELOPER-REFERENCE.md#reference-demos); [Godot themes](PROJECT-REFERENCE.md#docs-ui_godot_themes) describes current layout conventions. The earlier 960×720 design and removed HTML mockup are historical.
+The native tour uses original ECL dialogue, sprite requests and a shared session snapshot for the first-person and map views. Movement is locked during the tour. Current launch instructions are in [the developer reference](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DEVELOPER-REFERENCE.md#reference-demos); [Godot themes](PROJECT-REFERENCE.md#docs-ui_godot_themes) describes current layout conventions. The earlier 960×720 design and removed HTML mockup are historical.
 
-[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DOCUMENTATION-HISTORY.md#rolf-welcome).
+[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DOCUMENTATION-HISTORY.md#rolf-welcome).
 
 ## Consolidated topics
 
@@ -1704,7 +1704,7 @@ its own in its work folder, so the development config is never touched.
 
 See [Translation and language support](PROJECT-REFERENCE.md#docs-localization) for catalogs and translated splash assets.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/CONFIGURATION.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/CONFIGURATION.md).
 
 <a id="docs-games"></a>
 ## Games, support and data locations
@@ -1823,7 +1823,7 @@ folders are searched first:
 opened from Finder or a desktop launcher, without these variables, asks for
 each game's folder once and remembers it.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/GAMES.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/GAMES.md).
 
 <a id="docs-keyboard"></a>
 ## Keyboard shortcuts
@@ -2081,7 +2081,7 @@ items.
 - While choosing creatures for a spell that targets several, the hint mentions
   only Esc, though Space casts.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/KEYBOARD.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/KEYBOARD.md).
 
 <a id="docs-original-rules"></a>
 ## The original rules
@@ -3069,7 +3069,7 @@ gear.
    approach patterns, changing pattern, dropping the lock and stopping when
    stuck, where a monster or NPC that has not fought this turn takes the
    shortest way to an enemy instead (a departure,
-   [Deviations from the original game](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DEVIATIONS.md#the-original-rules)); a lone magic-user that is not fleeing never walks; with nothing
+   [Deviations from the original game](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DEVIATIONS.md#the-original-rules)); a lone magic-user that is not fleeing never walks; with nothing
    to do it guards (or ends, with a missile weapon). A fleeing creature runs
    first and tries to get away at the edge. The monsters' specials fire as
    it starts to move and attack: the petrifying gaze (stoned; a mirror turns
@@ -3520,7 +3520,7 @@ scales Hit Points takes only the table's to-hit and Armor Class.
 | *Pool of Radiance:* the lizard men's keep counts the giant lizards left from the pools' treasure flags (0x4A5E) instead of those killed (0x4A5F; ECL8:16 0x99AD), so the groups come at full size until ten have died | Counted from those killed (2026-11-30) |
 | *Pool of Radiance:* Stojanow Gate's alarm sets its end hour from scratch memory (0x9800) instead of the hour (ECL2:9 0x9C0C), so it most often never ends by time, or ends at once | It ends an hour after it rang (2026-11-30) |
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/ORIGINAL-RULES.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/ORIGINAL-RULES.md).
 
 <a id="docs-quests"></a>
 ## Original quests
@@ -3570,7 +3570,7 @@ door stays open during this visit) and choose GIVE. Leave by `(15,4)` east.
 ### Locked doors
 
 GEO door codes are 1 (door), 2 (locked) and 3 (wizard locked); see
-[Maps, wall artwork, and movement](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/MAPS.md#door-codes). In the Gold Box engine, as reconstructed for
+[Maps, wall artwork, and movement](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/MAPS.md#door-codes). In the Gold Box engine, as reconstructed for
 Curse of the Azure Bonds ([coab](https://github.com/simeonpilgrim/coab)
 `engine/ovr015.cs`, `locked_door`), a step into a locked edge happens after the
 pre-step script: the prompt "Locked." offers Bash, Pick (when a member has thief
@@ -3658,7 +3658,7 @@ item type numbers match Pool of Radiance's (chain mail 55, shield 59, leather
 
 Secret of the Silver Blades rolls its own tables and builds its items by its
 own type numbers and words (its `eclvm.pas` EclTreasure and `money.pas`
-GenerateRandomItem; [Secret of the Silver Blades: how its files differ](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/games/secret.md#random-treasure)). The other
+GenerateRandomItem; [Secret of the Silver Blades: how its files differ](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/games/secret.md#random-treasure)). The other
 games roll the tables above.
 
 Dice come from the script's own saved random stream at the TREASURE
@@ -3721,7 +3721,7 @@ files ([MD5 manifest](../src/OpenGoldBox/godot/config/por-pc13-md5.json)):
 OPENGOLD_GAME_DIR=/path/to/POOLRAD ctest --preset macos-universal -R 'expedition|ohlo'
 ```
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/QUESTS.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/QUESTS.md).
 
 <a id="docs-saves"></a>
 ## Campaign saves
@@ -3826,7 +3826,7 @@ characters and its permanent NPCs, the living NPCs in the party, marked
 characters, as before. Each comes across as that game takes one in
 (`opengold::bring_into_sequel`, [Games, support and data locations](CAMPAIGN-GUIDE.md#docs-games)); an NPC joins after every
 member, in one of the two NPC positions when it can
-([Deviations from the original game](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DEVIATIONS.md#party-and-parley),
+([Deviations from the original game](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DEVIATIONS.md#party-and-parley),
 Winning NPCs).
 
 `opengold_winner_bank_tests` checks the capture and every link of the
@@ -4004,7 +4004,7 @@ A campaign save stores:
   The camp/inn Rest dialog opens the Save dialog during pending Hit Die choices.
   Loading retains spent resources, clears stale displayed roll messages, and
   reopens choices on returning to the town. See
-  [rest controls](https://github.com/stdarg/OpenGoldBox/blob/3c91d5c7902a8d350f7a257a6c1907f2b679087b/docs/REST-RESOURCES.md#player-rest-controls-192).
+  [rest controls](https://github.com/stdarg/OpenGoldBox/blob/ebf180e7d50527e4b993d6fb47306e9775bb4a71/docs/REST-RESOURCES.md#player-rest-controls-192).
 - Current New Phlan script/resource context, private mutable ECL image, bound
   variables/flags, instruction spans, comparison flags, request counter and ECL
   RNG. The completed event is not replayed. Dialogue and visited cells persist;
@@ -4137,4 +4137,4 @@ lessons, and the expedition's reward and quest state are saved too, each with
 its round trip in the native tests (`save_tests`, `training_hall_tests`,
 `expedition_tests`).
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/SAVES.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/SAVES.md).

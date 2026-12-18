@@ -218,7 +218,7 @@ removed: spells have no components
 ([CLASS-11](SRD-CONTENT-REFERENCE.md#docs-srd-decisions-class-11-2026-10-06-no-spell-components)), so
 [#40](https://github.com/stdarg/OpenGoldBox/issues/40) and #39 are not planned. See [spell components](SPELLCASTING-GUIDE.md#docs-spell-components).
 
-[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DOCUMENTATION-HISTORY.md#srd-implementation).
+[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DOCUMENTATION-HISTORY.md#srd-implementation).
 
 <a id="srd-batching-review"></a>
 ## Requirement grouping and issue index
@@ -435,14 +435,14 @@ this index is a completeness check, not another independently maintained backlog
 | [#223](https://github.com/stdarg/OpenGoldBox/issues/223) | SRD S12: Implement Shocking Grasp through level 4 | B10 |
 | [#225](https://github.com/stdarg/OpenGoldBox/issues/225) | SRD: Targetable objects for Eldritch Blast and other spells | B10 |
 
-[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DOCUMENTATION-HISTORY.md#srd-batching-review).
+[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DOCUMENTATION-HISTORY.md#srd-batching-review).
 
 <a id="levels-5-10"></a>
 ## Level-cap milestones
 
 The level 4 → 10 → 15 progression work is delivered. Current class behavior is documented in the class pages, [advancement](FEATS-GUIDE.md#docs-advancement), and [coverage](RECOVERY-GUIDE.md#docs-srd-coverage). The retained content inventory below records spell and feature requirements; approved exclusions remain in [the decision register](SRD-CONTENT-REFERENCE.md#docs-srd-decisions).
 
-[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DOCUMENTATION-HISTORY.md#levels-5-10).
+[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DOCUMENTATION-HISTORY.md#levels-5-10).
 
 ## Consolidated topics
 
@@ -554,27 +554,27 @@ The demo build and all 12 native tests pass. Headless character, training combat
 map inspector, and sound-board checks pass from this directory.
 The standalone Rolf `--tour-check` starts and passes.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/demos/README.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/demos/README.md).
 
 <a id="docs-ai"></a>
 ### Combat AI
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/AI.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/AI.md).
 
 <a id="docs-architecture-review"></a>
 ### Architecture review — 2026-11-25
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/ARCHITECTURE-REVIEW.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/ARCHITECTURE-REVIEW.md).
 
 <a id="docs-art"></a>
 ### Original game artwork
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/ART.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/ART.md).
 
 <a id="docs-buck-rogers"></a>
 ### The Buck Rogers games
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/BUCK-ROGERS.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/BUCK-ROGERS.md).
 
 <a id="docs-build"></a>
 ## Building OpenGoldBox and the demos
@@ -1242,17 +1242,17 @@ comparison scene by default.
   ([Technical architecture](PROJECT-REFERENCE.md#docs-tech-finding-the-games-folders)) and skip a game not found. See
   [Native coverage and fuzz testing](PROJECT-REFERENCE.md#docs-testing) and the game README.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/BUILD.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/BUILD.md).
 
 <a id="docs-campaigns"></a>
 ### Campaign guides
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/CAMPAIGNS.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/CAMPAIGNS.md).
 
 <a id="docs-character-creation"></a>
 ### Character creation
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/CHARACTER-CREATION.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/CHARACTER-CREATION.md).
 
 <a id="docs-coding_style"></a>
 ## C++ coding style
@@ -1272,8 +1272,8 @@ cannot apply safely, required braces. Both come from the same LLVM release;
 pin one release in editors and automated checks.
 
 The whole project-owned tree follows this style: every tracked C++ file was
-formatted with clang-format 23.1.0 (c160971a) and every `if`, `else` and loop
-body braced with clang-tidy (855fc75e), each in a commit of its own. Keep it
+formatted with clang-format 23.1.0 (80a5f503) and every `if`, `else` and loop
+body braced with clang-tidy (938a1a9b), each in a commit of its own. Keep it
 that way: format every change, and keep large formatting passes in separate
 commits.
 
@@ -1472,7 +1472,7 @@ is no CI check.
 - [clang-tidy](https://clang.llvm.org/extra/clang-tidy/) and
   [readability-braces-around-statements](https://clang.llvm.org/extra/clang-tidy/checks/readability/braces-around-statements.html)
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/CODING_STYLE.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/CODING_STYLE.md).
 
 <a id="docs-combat-demo"></a>
 ## Combat demo
@@ -1649,12 +1649,12 @@ godot --path src/OpenGoldBox/godot --script ../../../tests/playtest_actions.gd -
     --playtest-out=/tmp/playtest-actions
 ```
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/COMBAT-DEMO.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/COMBAT-DEMO.md).
 
 <a id="docs-complexity-review"></a>
 ### Complexity review — 2026-09-18
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/COMPLEXITY-REVIEW.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/COMPLEXITY-REVIEW.md).
 
 <a id="docs-cpp_antipatterns"></a>
 ## C++ antipatterns
@@ -1894,22 +1894,22 @@ These are specific to this project's GDExtension code in `src/OpenGoldBox`.
   replay exactly. Calling `std::rand`, `std::random_device` or Godot's `randi`
   in rules or combat code makes results unrepeatable.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/CPP_ANTIPATTERNS.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/CPP_ANTIPATTERNS.md).
 
 <a id="docs-default-parties"></a>
 ### Default parties
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DEFAULT-PARTIES.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DEFAULT-PARTIES.md).
 
 <a id="docs-developer-reference"></a>
 ### Developer tools and reference demos
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DEVELOPER-REFERENCE.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DEVELOPER-REFERENCE.md).
 
 <a id="docs-developers"></a>
 ### Developer guide
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DEVELOPERS.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DEVELOPERS.md).
 
 <a id="docs-deviations"></a>
 ## Rules and combat
@@ -1923,23 +1923,23 @@ The importer also updates the SRD identity reported in the campaign guide.
 Original rules are the default; Pool of Radiance additionally offers SRD 5.2.1.
 Current mechanics and adaptations are described in [the campaign guide](CAMPAIGN-GUIDE.md),
 [the character guide](FEATS-GUIDE.md) and [approved SRD decisions](SRD-CONTENT-REFERENCE.md#docs-srd-decisions).
-The [earlier deviations register](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DEVIATIONS.md)
+The [earlier deviations register](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DEVIATIONS.md)
 retains the original decisions and their dates; new editor changes are recorded here.
 
 <a id="docs-documentation-history"></a>
 ### Documentation consolidation records
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DOCUMENTATION-HISTORY.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DOCUMENTATION-HISTORY.md).
 
 <a id="docs-ecl-coverage"></a>
 ### ECL command coverage
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/ECL-COVERAGE.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/ECL-COVERAGE.md).
 
 <a id="docs-ending-films"></a>
 ### Ending films
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/ENDING-FILMS.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/ENDING-FILMS.md).
 
 <a id="docs-install"></a>
 ## Development installation
@@ -2268,7 +2268,7 @@ first, except the creature edits importer, which is part of it. Run the
 commands from the repository root. Every launcher is a bash script: on Windows,
 run them from Git Bash. Each tool finds Pool of Radiance's files as the game
 does; a folder given as its first argument, or `OPENGOLD_GAME_DIR`, is looked
-in first. Godot comes from `GODOT_BIN`. The [dev tools index](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DEVELOPERS.md#readme) says what each
+in first. Godot comes from `GODOT_BIN`. The [dev tools index](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DEVELOPERS.md#readme) says what each
 one does.
 
 On Windows, start Git Bash inside the Visual Studio build environment, so that
@@ -2429,12 +2429,12 @@ cmake --build build-probe --target opengold_dos_probe opengold_dos_probe_tests
 
 See [the DOS probe guide](../dev_tools/dos_probe/README.md#dos-probe).
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/INSTALL.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/INSTALL.md).
 
 <a id="docs-krynn"></a>
 ### The Krynn games
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/KRYNN.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/KRYNN.md).
 
 <a id="docs-localization"></a>
 ## Translation and language support
@@ -2632,52 +2632,52 @@ instructions to accommodate longer wording.
 
 Reference: [Godot's gettext workflow](https://docs.godotengine.org/en/stable/tutorials/i18n/localization_using_gettext.html).
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/LOCALIZATION.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/LOCALIZATION.md).
 
 <a id="docs-maps"></a>
 ### Maps, wall artwork, and movement
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/MAPS.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/MAPS.md).
 
 <a id="docs-outdoor-areas"></a>
 ### Pool of Radiance areas: outdoor or indoor battles (for Plant Growth's Overgrowth)
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/OUTDOOR-AREAS.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/OUTDOOR-AREAS.md).
 
 <a id="docs-opengoldbox-guide"></a>
 ### OpenGoldBox documentation
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/OpenGoldBox-Guide.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/OpenGoldBox-Guide.md).
 
 <a id="docs-playability"></a>
 ### Installed-game playability verification
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/PLAYABILITY.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/PLAYABILITY.md).
 
 <a id="docs-player-overview"></a>
 ### Playing OpenGoldBox
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/PLAYER-OVERVIEW.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/PLAYER-OVERVIEW.md).
 
 <a id="docs-players"></a>
 ### Player guide
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/PLAYERS.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/PLAYERS.md).
 
 <a id="docs-portraits"></a>
 ### Portraits in the view window
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/PORTRAITS.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/PORTRAITS.md).
 
 <a id="docs-prd"></a>
 ### Product Requirements Document: OpenGoldBox
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/PRD.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/PRD.md).
 
 <a id="docs-project"></a>
 ### Project decisions and plans
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/PROJECT.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/PROJECT.md).
 
 <a id="docs-scripts"></a>
 ## ECL decoding and execution
@@ -2859,7 +2859,7 @@ campaign host it still faults.
 
 The investigation is done. LOAD PIECES is implemented in
 `src/OpenGold.Core/src/area_loading.cpp` (`load_pieces_banks` in
-`area_loading.h`; commit `a4a56b464`, November 2026). The contract:
+`area_loading.h`; commit `a3a07bea5`, November 2026). The contract:
 
 - The three operands fill **three ordered wall-set slots** in encoded order.
   Each slot holds five wall appearances, which the map's directional wall IDs
@@ -3237,7 +3237,7 @@ Then add an explicit isolated-session runner with step, continue, breakpoints,
 memory watches, and a bounded trace. Clicking a cell must not silently execute
 its script against the user's campaign state.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/SCRIPTS.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/SCRIPTS.md).
 
 <a id="docs-srd-model-routing"></a>
 ## SRD model routing policy
@@ -3336,7 +3336,7 @@ delivery. After context reset, resume from that record; do not silently fall bac
 to a default model. Update these assignments only with user authorization or an
 explicitly reported, already-authorized escalation. No unmeasured speedup claims.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/SRD-MODEL-ROUTING.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/SRD-MODEL-ROUTING.md).
 
 <a id="docs-srd-repo-map"></a>
 ## SRD repository map
@@ -3396,7 +3396,7 @@ Use [workflow](PROJECT-REFERENCE.md#docs-srd-workflow) for commands/check select
 `ctest --test-dir <build directory> -N` or targeted CMake searches; do not assume a
 previous build contains newly added targets.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/SRD-REPO-MAP.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/SRD-REPO-MAP.md).
 
 <a id="docs-tools"></a>
 ### Developer tools
@@ -3646,7 +3646,7 @@ Suggested starting message after explicit resumption:
 > Verify current repository/issue state, complete the issue's acceptance checks,
 > commit and push owned changes, and update the coverage ledger.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/SRD-WORKFLOW.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/SRD-WORKFLOW.md).
 
 <a id="docs-tech"></a>
 ## Technical architecture
@@ -4203,7 +4203,7 @@ again:
 - `Memo` (`memo.h`) keeps converted art, such as pictures, animations and wall
   sets in `area_loading.cpp`, keyed by the archives it was made from, so a
   changed archive makes a new key. Each memo holds at most 128 results and
-  drops the least recently used (commit `c854bc1c5`); a caller still holding a
+  drops the least recently used (commit `6349d17d0`); a caller still holding a
   dropped result can keep using it.
 
 A disk cache of filtered textures was planned for the filter pipeline above,
@@ -4395,7 +4395,7 @@ text size at its reference pixels on screen instead of shrinking it with the
 canvas, and draws no text under 16 px. In such a window it also draws text
 with a multichannel signed distance field copy of the default font, because
 the default rendering opens gaps inside words when the canvas is scaled down
-(commit `5f60a7ab4`); bold text keeps the default rendering. Check a layout
+(commit `912beb5d3`); bold text keeps the default rendering. Check a layout
 at 1120 x 800, 1600 x 1000 and 1920 x 1080, with 100% and 200% text. The
 [UI style guide's text sizes](UI-STYLE-GUIDE.md#82-text-sizes) and
 [review at playing size](UI-STYLE-GUIDE.md#13-review-at-playing-size) give
@@ -4738,7 +4738,7 @@ outcomes, and new dice after a load.
 `OPENGOLD_FIGHT_SEED_OFFSET=N` moves every fight's seed in
 `opengold_expedition_tests`, to measure how often the route holds on other dice.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/TECH.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/TECH.md).
 
 <a id="docs-testing"></a>
 ## Native coverage and fuzz testing
@@ -4872,7 +4872,7 @@ packaging and the developer tools' own windows use the installed Godot.
 #### Historical Godot failures (resolved)
 
 As of 2026-09-26, on Windows, two game-side Godot checks fail at the commit that
-first ran them here, and at the earlier baseline `375f58f`. They are recorded so
+first ran them here, and at the earlier baseline `b6def55`. They are recorded so
 a future change is not blamed for them:
 
 | Check | Assertion |
@@ -5033,12 +5033,12 @@ parser fuzz targets remain future opportunities.
 
 See [status effects](RECOVERY-GUIDE.md#status-effects) for the implementation and review command.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/TESTING.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/TESTING.md).
 
 <a id="docs-ui-audit"></a>
 ### UI audit
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/UI-AUDIT.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/UI-AUDIT.md).
 
 <a id="docs-ui_godot_themes"></a>
 ## OpenGoldBox UI themes
@@ -5138,277 +5138,277 @@ For review scenes, build `opengold_godot` in a demo-enabled CMake build, then la
 
 The theme is part of the game project and is included with the game's Godot resources. If using an exported build, rebuild the export to package revised resource files; the native C++ library need not be recompiled for a theme-only change.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/UI_GODOT_THEMES.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/UI_GODOT_THEMES.md).
 
 <a id="docs-verification"></a>
 ### Verification records
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/VERIFICATION.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/VERIFICATION.md).
 
 <a id="docs-asset-source-audit"></a>
 ### Asset identification: external source audit
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/asset-source-audit.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/asset-source-audit.md).
 
 <a id="docs-audits-cadorna-textile-house"></a>
 ### Cadorna Textile House audit (2026-10-24)
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/audits/cadorna-textile-house.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/audits/cadorna-textile-house.md).
 
 <a id="docs-audits-central-wilderness"></a>
 ### Central Wilderness audit (2026-10-24)
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/audits/central-wilderness.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/audits/central-wilderness.md).
 
 <a id="docs-audits-cluebook-check"></a>
 ### Cluebook check (2026-10-08)
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/audits/cluebook-check.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/audits/cluebook-check.md).
 
 <a id="docs-audits-curse-cluebook"></a>
 ### Curse of the Azure Bonds: cluebook audit (2026-11-30)
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/audits/curse-cluebook.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/audits/curse-cluebook.md).
 
 <a id="docs-audits-eastern-wilderness"></a>
 ### Eastern wilderness audit (2026-10-25)
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/audits/eastern-wilderness.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/audits/eastern-wilderness.md).
 
 <a id="docs-audits-gateway-cluebook"></a>
 ### Gateway to the Savage Frontier: cluebook audit (2026-12-02)
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/audits/gateway-cluebook.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/audits/gateway-cluebook.md).
 
 <a id="docs-audits-issue13-first-adventure"></a>
 ### First adventure audit — issue #13
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/audits/issue13-first-adventure.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/audits/issue13-first-adventure.md).
 
 <a id="docs-audits-kobold-caves"></a>
 ### Kobold caves audit (2026-10-25)
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/audits/kobold-caves.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/audits/kobold-caves.md).
 
 <a id="docs-audits-kovel-mansion"></a>
 ### Kovel Mansion audit (2026-10-24)
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/audits/kovel-mansion.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/audits/kovel-mansion.md).
 
 <a id="docs-audits-kutos-well"></a>
 ### Kuto's Well audit (2026-10-08)
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/audits/kutos-well.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/audits/kutos-well.md).
 
 <a id="docs-audits-lizard-keep"></a>
 ### Lizard men's keep audit (2026-10-25)
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/audits/lizard-keep.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/audits/lizard-keep.md).
 
 <a id="docs-audits-mendors-library"></a>
 ### Mendor's Library audit (2026-10-24)
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/audits/mendors-library.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/audits/mendors-library.md).
 
 <a id="docs-audits-monsters-without-shots"></a>
 ### Monsters without a shot: who lost it, and what it did to the fights
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/audits/monsters-without-shots.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/audits/monsters-without-shots.md).
 
 <a id="docs-audits-nomad-camp"></a>
 ### Nomad camp audit (2026-10-24)
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/audits/nomad-camp.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/audits/nomad-camp.md).
 
 <a id="docs-audits-podol-plaza"></a>
 ### Podol Plaza audit (2026-10-22)
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/audits/podol-plaza.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/audits/podol-plaza.md).
 
 <a id="docs-audits-pool-cluebook"></a>
 ### Pool of Radiance: cluebook audit (2026-11-30)
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/audits/pool-cluebook.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/audits/pool-cluebook.md).
 
 <a id="docs-audits-pyramid"></a>
 ### Pyramid audit (2026-10-24)
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/audits/pyramid.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/audits/pyramid.md).
 
 <a id="docs-audits-secret-cluebook"></a>
 ### Secret of the Silver Blades: cluebook audit (2026-11-30)
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/audits/secret-cluebook.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/audits/secret-cluebook.md).
 
 <a id="docs-audits-slums-encounter-balance"></a>
 ### Slums encounter balance audit
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/audits/slums-encounter-balance.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/audits/slums-encounter-balance.md).
 
 <a id="docs-audits-sokal-keep"></a>
 ### Sokal Keep audit (2026-10-24)
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/audits/sokal-keep.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/audits/sokal-keep.md).
 
 <a id="docs-audits-srd-521-rules"></a>
 ### SRD 5.2.1 rules audit and completion plan
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/audits/srd-5.2.1-rules.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/audits/srd-5.2.1-rules.md).
 
 <a id="docs-audits-stojanow-gate"></a>
 ### Stojanow Gate audit (2026-10-25)
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/audits/stojanow-gate.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/audits/stojanow-gate.md).
 
 <a id="docs-audits-temple-of-bane"></a>
 ### Temple of Bane audit (2026-10-24)
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/audits/temple-of-bane.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/audits/temple-of-bane.md).
 
 <a id="docs-audits-valhingen-graveyard"></a>
 ### Valhingen Graveyard audit (2026-10-25)
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/audits/valhingen-graveyard.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/audits/valhingen-graveyard.md).
 
 <a id="docs-audits-valjevo-castle"></a>
 ### Valjevo Castle audit (2026-10-25)
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/audits/valjevo-castle.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/audits/valjevo-castle.md).
 
 <a id="docs-audits-valjevo-old-town"></a>
 ### Valjevo old town audit (2026-10-25)
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/audits/valjevo-old-town.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/audits/valjevo-old-town.md).
 
 <a id="docs-audits-western-sites"></a>
 ### Western wilderness sites audit (2026-10-25)
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/audits/western-sites.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/audits/western-sites.md).
 
 <a id="docs-audits-western-wilderness"></a>
 ### Western wilderness audit (2026-10-25)
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/audits/western-wilderness.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/audits/western-wilderness.md).
 
 <a id="docs-audits-whole-map"></a>
 ### The whole map with one party (2026-10-25)
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/audits/whole-map.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/audits/whole-map.md).
 
 <a id="docs-combat-geometry"></a>
 ### Original dungeon combat geometry
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/combat-geometry.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/combat-geometry.md).
 
 <a id="docs-creature-catalog"></a>
 ### Pool of Radiance creature statistics
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/creature-catalog.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/creature-catalog.md).
 
 <a id="docs-games-champions"></a>
 ### Champions of Krynn
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/games/champions.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/games/champions.md).
 
 <a id="docs-games-countdown"></a>
 ### Buck Rogers: Countdown to Doomsday
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/games/countdown.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/games/countdown.md).
 
 <a id="docs-games-curse"></a>
 ### Curse of the Azure Bonds: how its files differ
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/games/curse.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/games/curse.md).
 
 <a id="docs-games-dark-queen"></a>
 ### The Dark Queen of Krynn
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/games/dark-queen.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/games/dark-queen.md).
 
 <a id="docs-games-darkness"></a>
 ### Pools of Darkness: how its files differ
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/games/darkness.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/games/darkness.md).
 
 <a id="docs-games-death-knights"></a>
 ### Death Knights of Krynn
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/games/death-knights.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/games/death-knights.md).
 
 <a id="docs-games-gateway"></a>
 ### Gateway to the Savage Frontier: how its files differ
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/games/gateway.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/games/gateway.md).
 
 <a id="docs-games-later-sound"></a>
 ### The later games' music and digitized sounds
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/games/later-sound.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/games/later-sound.md).
 
 <a id="docs-games-matrix-cubed"></a>
 ### Buck Rogers: Matrix Cubed
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/games/matrix-cubed.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/games/matrix-cubed.md).
 
 <a id="docs-games-secret"></a>
 ### Secret of the Silver Blades: how its files differ
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/games/secret.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/games/secret.md).
 
 <a id="docs-games-treasure"></a>
 ### Treasures of the Savage Frontier: how its files differ
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/games/treasure.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/games/treasure.md).
 
 <a id="docs-games-ua"></a>
 ### Unlimited Adventures: its files
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/games/ua.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/games/ua.md).
 
 <a id="docs-graphics-format"></a>
 ### Pool of Radiance EGA encounter and combat images
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/graphics-format.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/graphics-format.md).
 
 <a id="docs-monster-art-mapping"></a>
 ### Monster-to-art mapping investigation
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/monster-art-mapping.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/monster-art-mapping.md).
 
 <a id="docs-npc-art-identification"></a>
 ### NPC art identification
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/npc-art-identification.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/npc-art-identification.md).
 
 <a id="docs-phlan-wall-art"></a>
 ### Phlan wall artwork
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/phlan-wall-art.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/phlan-wall-art.md).
 
 <a id="docs-script-source-audit"></a>
 ### PoR script execution source audit
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/script-source-audit.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/script-source-audit.md).
 
 <a id="docs-sound-format"></a>
 ### Pool of Radiance PC sound data
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/sound-format.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/sound-format.md).
 
 <a id="movies-fr_opengoldbox_opening"></a>
 ### OpenGoldBox Opening
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/movies/FR_OpenGoldBox_Opening.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/movies/FR_OpenGoldBox_Opening.md).
 
 <a id="movies-fr_party_has_died"></a>
 ### Failure Cinematic Prompt
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/movies/FR_party_has_died.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/movies/FR_party_has_died.md).
 
 <a id="src-opengoldbox-readme"></a>
 ### OpenGoldBox game source
 
-[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/src/OpenGoldBox/README.md).
+[Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/src/OpenGoldBox/README.md).
 
 <a id="tests-fixtures-readme"></a>
 ## Test fixtures
@@ -5431,7 +5431,7 @@ table test writes it when it is missing and otherwise compares against it.
 lines of the game log: characters made one after another on one screen, a Goliath among
 them. `opengold_godot_creation_replay` repeats the clicks on the real screen
 and fails when one does not stick or shows an error (stuck Giant Ancestry,
-Elven Lineage and Divine Order radios, before f2c94a0d).
+Elven Lineage and Divine Order radios, before ff0d39bb).
 
 <a id="tests-fixtures-readme-save-migration-fixtures"></a>
 ### Save migration fixtures
@@ -5465,13 +5465,13 @@ libstdc++ (GCC 13) after seed 5489 and 1,000 draws: 624 words and the
 position, the form the project's own script dice save in.
 `opengold_mersenne_twister_tests` reads it and writes it again.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/tests/fixtures/README.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/tests/fixtures/README.md).
 
 ## Documentation audit
 
 ### 2026-12-18
 
-Audited again on 2026-12-18 against `955771e8a`, 189 commits after the previous
+Audited again on 2026-12-18 against `ef9922f62`, 189 commits after the previous
 audit. It covers the 22 tracked Markdown files, the eight guides in `docs/`
 (Easter eggs and the UI style guide are new), the `opengoldbox-ui` skill files,
 and the launcher scripts and package notices that point into the guides. Every
@@ -5495,7 +5495,7 @@ into the README.
 
 ### 2026-12-11
 
-Audited on 2026-12-11 against repository baseline `6f1911589`. The audit covers
+Audited on 2026-12-11 against repository baseline `c9b35f3a0`. The audit covers
 all 17 retained Markdown files and preserves the six guides in `docs/`.
 Current instructions were checked against source, scripts, configuration and
 tracked data; dated implementation plans, decision records and old test results

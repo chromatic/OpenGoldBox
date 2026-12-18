@@ -117,7 +117,7 @@ The JSON `source` stores these relationships as `identical_art_keys` and
 `shared_art_creature_keys`, separately from direct `linked_creature_keys`.
 `direct_script_reference_found` records whether that archive copy has a decoded
 script reference. User names and descriptions remain editable. See
-[the identified duplicate copies](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/npc-art-identification.md#identical-combat-art-in-other-archives)
+[the identified duplicate copies](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/npc-art-identification.md#identical-combat-art-in-other-archives)
 for the five formerly unidentified entries.
 
 The equipment editor labels each item **1H weapon**, **2H weapon**, **Ranged**,
@@ -516,7 +516,7 @@ hashes and refresh the preview; do not treat a cached view as proof about the
 saved files. Follow the [generation and review workflow](README.md#dev_tools-combat_sprite_catalog-generation-readme)
 before installing a corrected pair or clearing a regeneration flag.
 
-[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DOCUMENTATION-HISTORY.md#combat-sprite-catalog).
+[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DOCUMENTATION-HISTORY.md#combat-sprite-catalog).
 
 ## Consolidated topics
 
@@ -668,7 +668,7 @@ the same command without `--check`. This intentionally replaces these derived
 exports and leaves the generator's source sheets untouched. Native preparation
 was performed with Pillow 12.3.0.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/art/heads/README.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/art/heads/README.md).
 
 <a id="data-art-portraits-readme"></a>
 ## Additional portrait heads
@@ -715,7 +715,7 @@ The original portraits were used only as a local style/framing reference and
 are not included here. [prompts.json](../../data/art/portraits/prompts.json) preserves the exact prompt
 for each image. The PNGs preserve the generation outputs without resampling.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/data/art/portraits/README.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/data/art/portraits/README.md).
 
 <a id="data-companions-readme"></a>
 ## Companions
@@ -749,7 +749,7 @@ The game builds a companion when a script adds the NPC. A companion who has
 joined is the character in the save; a change applies to the next one who
 joins.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/data/companions/README.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/data/companions/README.md).
 
 <a id="data-encounters-readme"></a>
 ## Encounter data
@@ -841,7 +841,7 @@ original's. Format `opengold-encounter-chances-v1`; one entry per number:
 Which numbers make up each area's chance is in the
 [interface](README.md#dev_tools-docs-creature-stats-editor-interface-6-wandering-encounter-chances-chancesjson).
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/data/encounters/README.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/data/encounters/README.md).
 
 <a id="data-monsters-readme"></a>
 ## Exported monsters
@@ -903,7 +903,7 @@ these files; change the catalog and export again. The catalog's
 `opengold_monster_bundle_tests` reads it as the game does. Every image here
 is new art; none is copied from the original game.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/data/monsters/README.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/data/monsters/README.md).
 
 <a id="dev_tools-claude_combat_sprite_work"></a>
 ## Claude handoff: combat sprite work outside `dev_tools/`
@@ -988,7 +988,7 @@ handoff's task order: Hill Giant, 5th Lvl Fighter, Dwarven Fighter, Fire Giant,
 then the 18 shield bearers. If export or tests fail for a reason outside this
 boundary, report it rather than changing unrelated code.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/dev_tools/CLAUDE_COMBAT_SPRITE_WORK.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/dev_tools/CLAUDE_COMBAT_SPRITE_WORK.md).
 
 <a id="dev_tools-combat_sprite_catalog-art-readme"></a>
 ## Replacement monster combat sprites
@@ -1027,7 +1027,7 @@ into `new-art-pack/monsters`, the separate new art download, and each record's
 name, gear and size into [`data/monsters`](README.md#data-monsters-readme),
 which the game ships.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/dev_tools/combat_sprite_catalog/art/README.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/dev_tools/combat_sprite_catalog/art/README.md).
 
 <a id="dev_tools-combat_sprite_catalog-art-mon4cha_dax_23-default-readme"></a>
 ## MON4CHA.DAX:23 female vampire natural-attack pair
@@ -1053,7 +1053,7 @@ Ready SHA-256: `84e33b2a1bc6c28f16f4849f535efa4800a684e3deedc9a3eca57a7b5aed648e
 
 Action SHA-256: `046de4c073064edbb423265e9e1f161d822a510aa9b34f8f358efdd47b1d492a`
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/dev_tools/combat_sprite_catalog/art/mon4cha_dax_23/default/README.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/dev_tools/combat_sprite_catalog/art/mon4cha_dax_23/default/README.md).
 
 <a id="dev_tools-combat_sprite_catalog-art-pose-guide-readme"></a>
 ## Bipedal pose guide
@@ -1080,7 +1080,7 @@ again. Never approve a changed guide based only on the generator's self-review.
 The [generation workflow](README.md#dev_tools-combat_sprite_catalog-generation-readme) supplies the authoritative
 text rules, prompts, file checks and per-pair visual review requirements.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/dev_tools/combat_sprite_catalog/art/pose-guide/README.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/dev_tools/combat_sprite_catalog/art/pose-guide/README.md).
 
 <a id="dev_tools-combat_sprite_catalog-generation-readme"></a>
 ## Monster combat sprite generation and review
@@ -1479,7 +1479,7 @@ These synthetic tests require no original game art or native extension. They
 exercise prompt preparation, paired equipment selection, file rejection, pending
 guide approval, complete acceptance and invalidation after image/input changes.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/dev_tools/combat_sprite_catalog/generation/README.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/dev_tools/combat_sprite_catalog/generation/README.md).
 
 <a id="dev_tools-combat_sprite_catalog-review_candidates-mon4cha_dax_22-default-readme"></a>
 ## MON4CHA.DAX:22/default both-arm reach candidate
@@ -1497,7 +1497,7 @@ The final action's rows 88..127 match ready byte-for-byte. Check the lower-shin
 junction on light, dark, and magenta backgrounds before attesting `review.json`,
 running `accept`, and installing the pair. The currently installed art remains.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/dev_tools/combat_sprite_catalog/review_candidates/mon4cha_dax_22/default/README.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/dev_tools/combat_sprite_catalog/review_candidates/mon4cha_dax_22/default/README.md).
 
 <a id="dev_tools-docs-creature-edits-import"></a>
 ## Creature edits: from the editor to the game
@@ -1921,7 +1921,7 @@ before committing.
 - The step rolls of the areas other than the Slums, Podol Plaza and the three
   wilderness maps.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/dev_tools/docs/creature-edits-import.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/dev_tools/docs/creature-edits-import.md).
 
 <a id="dev_tools-docs-creature-stats-editor-interface"></a>
 ## Creature Stats Editor: interface with the game
@@ -2417,7 +2417,7 @@ section 6's table.
 Each step is pushed with the full test suite passing, and with no change to
 the game's behavior until the tool writes an edit.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/dev_tools/docs/creature-stats-editor-interface.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/dev_tools/docs/creature-stats-editor-interface.md).
 
 <a id="dev_tools-docs-creature-stats-editor-requirements"></a>
 ## Creature Stats Editor: requirements
@@ -2614,7 +2614,7 @@ tool's part that needs it.
 - With no overrides, every fight stages exactly as before requirements 29 and
   30 were built.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/dev_tools/docs/creature-stats-editor-requirements.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/dev_tools/docs/creature-stats-editor-requirements.md).
 
 <a id="dev_tools-docs-creature-stats-editor"></a>
 ## Creature Stats Editor
@@ -2765,7 +2765,7 @@ scenario packs ([AI lab](../ai_lab/README.md#ai-lab)).
 - Showing a creature's values with pending edits before they are published;
   Preview shows the files instead.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/dev_tools/docs/creature-stats-editor.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/dev_tools/docs/creature-stats-editor.md).
 
 <a id="dev_tools-docs-humanoid-height-audit"></a>
 ## Humanoid combat sprite height audit
@@ -2800,7 +2800,7 @@ reviewed pairs were integrated into `main` after this visual audit. The
 [generation and review workflow](README.md#dev_tools-combat_sprite_catalog-generation-readme)
 remains the acceptance procedure for any later art replacement.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/dev_tools/docs/humanoid-height-audit.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/dev_tools/docs/humanoid-height-audit.md).
 
 <a id="docs-codex_combat_sprite_work"></a>
 ## Codex: combat sprite work
@@ -3235,7 +3235,7 @@ For each task, tell the user:
 
 Do not say a task is done unless the art is approved, exported, tested and pushed.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/CODEX_COMBAT_SPRITE_WORK.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/CODEX_COMBAT_SPRITE_WORK.md).
 
 <a id="docs-combat-body-assignments"></a>
 ## Combat artwork assignments
@@ -3372,7 +3372,7 @@ and checks training and campaign encounters. Success prints
 `Equipment artwork checks passed`. Captures are written to `user://checks` as
 `equipment-art-*.png`; omit `--capture` when running with `--headless`.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/COMBAT-BODY-ASSIGNMENTS.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/COMBAT-BODY-ASSIGNMENTS.md).
 
 <a id="docs-sprite-demo"></a>
 ## Combat sprite scale demo
@@ -3489,7 +3489,7 @@ OPENGOLD_GAME_DIR=/path/to/POOLRAD godot \
   -- --installed --capture
 ```
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/SPRITE-DEMO.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/SPRITE-DEMO.md).
 
 <a id="new-art-pack-portraits-readme"></a>
 ## Character portraits
@@ -3526,7 +3526,7 @@ imply a mathematically uniform low-resolution pixel grid or a separate,
 hand-tuned 88 x 88 asset. Race and gender metadata describe picker options;
 they do not impose character-creation rules.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/new-art-pack/portraits/README.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/new-art-pack/portraits/README.md).
 
 <a id="new-art-pack-portraits-shops-readme"></a>
 ## Shop and temple portraits
@@ -3540,4 +3540,4 @@ record uses. The new art download holds them as `portraits/shops/`. Do not edit 
 copies; redraw the source and export again. `--shop-check` and
 `opengold_shop_data_tests` fail when a copy is missing or out of date.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/new-art-pack/portraits/shops/README.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/new-art-pack/portraits/shops/README.md).

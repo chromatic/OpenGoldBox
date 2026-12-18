@@ -106,7 +106,7 @@ same commands, winner, Hit Points left, members down and members dead.
 - Each fight starts from the party's save, so it does not measure a whole campaign:
   `opengold_campaign_sim` ([Campaign-arc simulator](README.md#docs-campaign-sim)) does that.
 
-[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DOCUMENTATION-HISTORY.md#ai-lab).
+[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DOCUMENTATION-HISTORY.md#ai-lab).
 
 ## Consolidated topics
 
@@ -280,4 +280,4 @@ the kit loadout) and `six-<class>` for each class.
 - `usage.csv`: how often each class chose each command, to check the policy
   uses the class features.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/CAMPAIGN-SIM.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/CAMPAIGN-SIM.md).

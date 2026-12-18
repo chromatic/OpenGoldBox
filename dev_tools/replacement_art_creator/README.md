@@ -207,7 +207,7 @@ The [tool README](README.md) gives the full
 description-editing and creation steps, export behavior, and headless checks
 (`--creator-check`, `--reference-check`, `--usage-check`, and `--export-used`).
 
-[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/docs/DOCUMENTATION-HISTORY.md#wall-art-walkthrough).
+[Historical decisions and verification](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DOCUMENTATION-HISTORY.md#wall-art-walkthrough).
 
 
 <a id="wall-art-walkthrough"></a>
@@ -432,7 +432,7 @@ Remove ALL lettering from this image and reconstruct the stone wall naturally be
 - Both outputs were saved under the built-in tool session
   `01a0a759-0ed9-7300-a3ee-61d2e1fa4d28`.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/art/OpenGoldBoxScreens.fullhd-prompts.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/art/OpenGoldBoxScreens.fullhd-prompts.md).
 
 <a id="art-opengoldboxscreenslettering-prompts"></a>
 ## Reference-style splash lettering
@@ -460,7 +460,7 @@ Create a genuinely TRANSPARENT PNG lettering overlay for a Pool of Radiance spla
 - `exec-7a898be4-689e-47d7-8d88-bd7e1882b987.png` -> `art/OpenGoldBoxGameLettering.png`.
 - Both generated files are in session `01a0a759-0ed9-7300-a3ee-61d2e1fa4d28`.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/art/OpenGoldBoxScreens.lettering-prompts.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/art/OpenGoldBoxScreens.lettering-prompts.md).
 
 <a id="art-opengoldboxscreensprovenance"></a>
 ## OpenGoldBox splash artwork provenance
@@ -522,7 +522,7 @@ legal clearance.
 given rounded corners on a transparent 1024 x 1024 canvas, the margin macOS
 expects. It carries the same unverified rights status as the background.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/art/OpenGoldBoxScreens.provenance.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/art/OpenGoldBoxScreens.provenance.md).
 
 <a id="art-opengoldboxscreensspanish-prompts"></a>
 ## Spanish splash lettering
@@ -572,7 +572,7 @@ SHA-256: `70a9ad488839fb4b6633caf08d44df15ec19bfaf6c0aa227aa39e24fe70b6b54`.
 The game fits it uniformly to the viewport and never swaps it when advancing
 between splash screens. Text fades change the lettering alpha only.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/art/OpenGoldBoxScreens.spanish-prompts.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/art/OpenGoldBoxScreens.spanish-prompts.md).
 
 <a id="art-opengoldscreensprovenance"></a>
 ## OpenGold screen review assets
@@ -602,7 +602,7 @@ Edit the supplied TitleScreen.png into an OpenGold opening splash screen. Preser
 
 Edit the supplied OpenGold splash into its matching main title screen. Preserve the background precisely: same stone wall, red banner, left torch, dragon shadow upper right, blue water, rocks, camera, framing and lighting. Change ONLY the title lettering area: replace current single-line OpenGold lettering with the exact two-line text "OPEN" then "GOLD", centered horizontally, in the same gold beveled classical serif style, grand and large but with comfortable margins. Text block occupies roughly x=27% to 72%, y=25% to 61%. Reconstruct stone wherever previous letters are removed. No other words, no franchise or publisher branding, no symbols, no subtitle, no buttons, no border. Single full-screen 16:9 image, not a contact sheet. The two screens must visibly share the same background.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/art/OpenGoldScreens.provenance.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/art/OpenGoldScreens.provenance.md).
 
 <a id="new-art-pack-readme"></a>
 ## OpenGoldBox new art
@@ -627,7 +627,7 @@ a file it could not load).
 
 The developer tools publish here.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/new-art-pack/README.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/new-art-pack/README.md).
 
 <a id="new-art-pack-closeups-readme"></a>
 ## New close-up animations
@@ -649,7 +649,7 @@ Do not edit this folder by hand. The catalog's **Export to game** writes it from
 `dev_tools/combat_sprite_catalog/closeups/art`; see
 [the catalog's guide](../combat_sprite_catalog/README.md#close-ups).
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/new-art-pack/closeups/README.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/new-art-pack/closeups/README.md).
 
 <a id="new-art-pack-walls-readme"></a>
 ## New wall art
@@ -675,4 +675,4 @@ writes these folders with **Export to game**, and the
 the game does. Every image here is new art; none is copied from the original
 game.
 
-[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/4821caa349e37b1f0c1231f1fe2b5b170ec2ea63/new-art-pack/walls/README.md).
+[Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/new-art-pack/walls/README.md).
