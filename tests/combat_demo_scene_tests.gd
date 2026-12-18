@@ -145,6 +145,21 @@ func check_resize_burst(combat: Node) -> void:
         "The center click after resizing selects Liora at (5, 5)")
 
 
+# A condition that ends changes a card's statistics line but not its row; the
+# card's tooltip follows the line.
+func check_stats_line_follows(combat: Node) -> void:
+    var rows: ScrollContainer = combat.get_node("PartyRowsBounds")
+    var card := rows.get_node("Cards/Member0") as Button
+    var stats := card.get_node("PartyHP0") as RichTextLabel
+    var shown := stats.text
+    stats.render(shown + "\nPoisoned")
+    rows.set_rows(rows.get("_rows"))
+    require(card.tooltip_text.contains("Poisoned"), "The card's tooltip shows a new condition: " + card.tooltip_text)
+    stats.render(shown)
+    rows.set_rows(rows.get("_rows"))
+    require(not card.tooltip_text.contains("Poisoned"), "The card's tooltip drops a condition that ends: " + card.tooltip_text)
+
+
 func check_cleared_sidebar(combat: Node) -> void:
     # The first slot belongs to Liora. A stale hit there would select her.
     var rows: ScrollContainer = combat.get_node("PartyRowsBounds")
@@ -470,6 +485,7 @@ func check_demo() -> void:
         "A one-square arrow cannot voluntarily end movement on an ally")
     require(combat.get_node("%End").visible and not combat.get_node("%End").disabled,
         "Allied transit keeps the existing End Turn control available")
+    check_stats_line_follows(combat)
     await check_cleared_sidebar(combat)
     await check_resize_burst(combat)
     if failed:

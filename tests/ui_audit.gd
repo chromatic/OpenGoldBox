@@ -207,6 +207,8 @@ func combat_conditions(combat: Control) -> void:
         elif end.is_visible_in_tree() and not end.disabled:
             end.pressed.emit()
         await create_timer(0.05).timeout
+    # The card's tooltip is rebuilt when the combat view next draws.
+    await process_frame
     if poisoned.get_parsed_text().contains("Poisoned") or card.tooltip_text.contains("Poisoned"):
         findings.append("The party card must clear Poisoned when its duration ends")
 

@@ -7,6 +7,7 @@ signal member_selected(slot: int)
 const WRAP := TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
 
 var _rows: Array = []
+var _stats := PackedStringArray()
 var _buttons: Array[Button] = []
 var _acting_slot := -1
 var _actor_scroll_pending := false
@@ -56,9 +57,14 @@ func _fit_below(zoom: Control) -> void:
     offset_top = zoom.get_rect().end.y + 10
 
 
+# The combat view writes each card's statistics line, with its conditions,
+# before it sends the rows, which do not hold the conditions. A condition that
+# ends changes only that line; the card's height and tooltip follow it.
 func set_rows(rows: Array) -> void:
-    if rows != _rows:
+    var stats := _stats_lines()
+    if rows != _rows or stats != _stats:
         _rows = rows
+        _stats = stats
         _measure()
         var acting_slot := -1
         for slot in _rows.size():
@@ -68,6 +74,13 @@ func set_rows(rows: Array) -> void:
         if acting_slot != _acting_slot:
             _acting_slot = acting_slot
             _show_actor()
+
+
+func _stats_lines() -> PackedStringArray:
+    var lines := PackedStringArray()
+    for button in _buttons:
+        lines.append((button.get_child(0) as RichTextLabel).text)
+    return lines
 
 
 func _resize() -> void:

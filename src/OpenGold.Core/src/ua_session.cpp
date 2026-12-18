@@ -1254,7 +1254,9 @@ void UaSession::begin_combat(const EventRecord &event, bool pick_one)
         // The kit fields the group it picks first, where it is never an ally.
         auto picked = groups[roll(static_cast<unsigned>(groups.size())) - 1];
         picked.slot = 0;
-        groups = {picked};
+        // assign rather than = {picked}: GCC 14 falsely reports that copy as
+        // reading past its one-element array (-Warray-bounds).
+        groups.assign(1, picked);
     }
     looking_ = false;
     if (groups.empty() || !party_)

@@ -220,6 +220,13 @@ machines run it more slowly than the Macs that wrote most checks.
   (`original_creation_view_tests.gd`, `check_hard`). Choose what the check
   acts on so the roll can't change the expected outcome, or roll until the
   case you need comes up, as the Constitution check does.
+- **A check that sometimes fails can be reporting a real bug.** The Slums
+  audit failed now and then because a party card's tooltip kept "Poisoned"
+  after the poison ended. The cards were laid out again only when their rows
+  changed, and the rows don't hold conditions, so the tooltip was right only
+  when the turn changed at the same moment (`combat_party_rows.gd`,
+  `set_rows`). Find out why a check fails before you loosen it. A value the
+  game updates when it draws needs one frame before a check reads it.
 - **A node announces itself again when it moves.** `SceneTree.node_added`
   fires every time a node enters the tree, including when it's reparented. A
   handler that connects signals there must check `is_connected` first, or
