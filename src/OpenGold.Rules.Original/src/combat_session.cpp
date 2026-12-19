@@ -7526,6 +7526,64 @@ int Session::highest_enemy_movement(const Fighter &f) const
     return highest;
 }
 
+namespace
+{
+// Bless adds 5 to a morale and Curse takes 5, never below 0, which fails
+// (effhndlr.pas, EffBless and EffCurse at MORALE_CHECK). 0 stays 0.
+int blessed_morale(const Fighter &f, int morale)
+{
+    if (morale == 0)
+    {
+        return 0;
+    }
+    morale += f.has(effect::bless) ? 5 : 0;
+    return f.has(effect::curse) ? std::max(morale - 5, 0) : morale;
+}
+
+// A creature's own morale (combatai.pas, CheckMorale): twice its NPC byte's
+// low 7 bits, 0 past 102.
+int own_morale(const Fighter &f)
+{
+    const int morale = static_cast<int>(f.numbers.morale & 0x7F) * 2;
+    return blessed_morale(f, morale > 102 ? 0 : morale);
+}
+
+// Its own morale holds while it is at least the share of its Hit Points lost.
+bool holds_own_morale(const Fighter &f)
+{
+    const int morale = own_morale(f);
+    return morale != 0 && morale >= 100 - f.hit_points * 100 / f.numbers.max_hit_points;
+}
+
+// The opposition's Hit Points left, as a morale the effects adjust.
+int opposition_morale(const Fighter &f, int hostile_hit_points_percent)
+{
+    return blessed_morale(f, hostile_hit_points_percent);
+}
+} // namespace
+
+// The morale a creature's last check weighed, which the original kept for
+// its moves (combatai.pas, CheckMorale's curMorale): its own when that held,
+// else the opposition's.
+int Session::checked_morale(const Fighter &f) const
+{
+    return holds_own_morale(f) ? own_morale(f) : opposition_morale(f, hostile_hit_points_percent_);
+}
+
+// An NPC ally the computer plays steps only while its morale and a d100
+// together reach the opposition's Hit Points left (combatai.pas, AiMoveStep;
+// aiturn.c in Dark Queen and the kit), even to flee. Pool's NPCs step
+// freely, as do the party's own characters and its enemies.
+bool Session::npc_dares_step(const Fighter &f)
+{
+    if (game_of(identity_) == GoldBoxGame::pool_of_radiance || f.side != Side::party || f.ground ||
+        f.numbers.morale < non_player)
+    {
+        return true;
+    }
+    return hostile_hit_points_percent_ <= checked_morale(f) + roll(100);
+}
+
 // A creature whose morale counts checks it as its turn starts (combatai.pas,
 // CheckMorale): it holds while its morale (twice the byte's low 7 bits, 0
 // past 102) is at least the share of its Hit Points it has lost; an enemy of
@@ -7561,7 +7619,10 @@ bool Session::check_morale(Fighter &f)
         log({"{name} is forced to flee.", {{"name", f.name}}});
         return false;
     }
-    if (f.ground ? f.ground->creature().companion == 0 : f.numbers.morale < non_player)
+    // Only the computer's turns check morale (combatai.pas, CombatAiControl):
+    // not a player character's, nor a led NPC's (native_leadership).
+    if (f.ground ? f.ground->creature().companion == 0
+                 : f.numbers.morale < non_player || f.has(dq_effect::led_by_leader))
     {
         return false;
     }
@@ -7570,23 +7631,11 @@ bool Session::check_morale(Fighter &f)
     {
         return false;
     }
-    int morale = static_cast<int>(f.numbers.morale & 0x7F) * 2;
-    if (morale > 102)
-    {
-        morale = 0;
-    }
-    // Bless adds 5 and Curse takes 5, never below 0, which fails (EffBless, EffCurse).
-    const auto blessed = [&f](int value)
-    {
-        value += f.has(effect::bless) ? 5 : 0;
-        return f.has(effect::curse) ? std::max(value - 5, 0) : value;
-    };
-    morale = morale == 0 ? 0 : blessed(morale);
-    if (morale != 0 && morale >= 100 - f.hit_points * 100 / f.numbers.max_hit_points)
+    if (holds_own_morale(f))
     {
         return false;
     }
-    const int group = hostile_hit_points_percent_ == 0 ? 0 : blessed(hostile_hit_points_percent_);
+    const int group = opposition_morale(f, hostile_hit_points_percent_);
     if (group != 0 && group >= 100 - static_cast<int>(morale_threshold_) &&
         f.side == Side::opposition)
     {
@@ -7710,44 +7759,43 @@ void Session::settle_outcome()
                                return f.side == side && f.able();
                            });
     };
-    // With none of the party left fighting, it fled when one of its own
-    // characters got away, and is defeated otherwise (postcbt.pas,
-    // DetermineCombatResults).
-    if (!side_standing(Side::party))
+    // Only the party's own characters keep it from defeat; its NPCs, the
+    // creatures with the NPC flag, cannot (postcbt.pas, DetermineCombatResults).
+    const auto own_character = [](const Fighter &f)
     {
-        const bool got_away =
-            std::any_of(fighters_.begin(), fighters_.end(),
-                        [](const Fighter &f)
-                        {
-                            return f.side == Side::party && f.condition == Condition::fled &&
-                                   f.arrival_round == 0 && f.numbers.morale < non_player;
-                        });
-        outcome_ = got_away ? rules::Outcome::fled : rules::Outcome::defeat;
+        return f.side == Side::party && f.numbers.morale < non_player;
+    };
+    const bool own_got_away = std::ranges::any_of(fighters_,
+                                                  [&own_character](const Fighter &f)
+                                                  {
+                                                      return own_character(f) &&
+                                                             f.condition == Condition::fled &&
+                                                             f.arrival_round == 0;
+                                                  });
+    const bool own_standing = std::ranges::any_of(fighters_,
+                                                  [&own_character](const Fighter &f)
+                                                  {
+                                                      return own_character(f) && f.able();
+                                                  });
+    // With none of the party left fighting, it fled when one of its own
+    // characters got away, and is defeated otherwise. Gateway's fight ends so
+    // as soon as none of its own characters stands (combat.pas, CountTeams'
+    // eligible count); the other games' NPCs fight on alone.
+    if (!side_standing(Side::party) || (gateway() && !own_standing))
+    {
+        outcome_ = own_got_away ? rules::Outcome::fled : rules::Outcome::defeat;
     }
     else if (!side_standing(Side::opposition))
     {
-        // Pool's postcbt.pas requires a surviving player character. Animated
-        // party members can fight, but cannot carry a defeated party to victory.
-        const bool animated_party = game_of(identity_) == GoldBoxGame::pool_of_radiance &&
-                                    std::ranges::any_of(fighters_,
-                                                        [](const Fighter &f)
-                                                        {
-                                                            return f.side == Side::party &&
-                                                                   f.able() &&
-                                                                   f.has(pool_animation);
-                                                        });
-        if (animated_party && std::ranges::none_of(fighters_,
-                                                   [](const Fighter &f)
-                                                   {
-                                                       return f.side == Side::party && f.able() &&
-                                                              f.numbers.morale < non_player;
-                                                   }))
+        // NPCs alone cannot carry a beaten party to victory, nor can Pool's
+        // animated members. A Buck Rogers fight has its companions instead.
+        if (own_standing || own_got_away || is_buck_rogers(game_of(identity_)))
         {
-            outcome_ = rules::Outcome::defeat;
+            win_fight();
         }
         else
         {
-            win_fight();
+            outcome_ = rules::Outcome::defeat;
         }
     }
     if (outcome_ != rules::Outcome::ongoing)
@@ -7981,20 +8029,16 @@ rules::Snapshot Session::snapshot() const
         // drained, effects still running), for the game to keep.
         const bool keeps = f->condition == Condition::okay || f->condition == Condition::fled;
         // A statue stays one until Stone to Flesh (status PETRIFIED).
-        // In a game with leadership the computer plays an NPC ally until a
-        // leader hands it to the player (native_leadership).
-        const bool native_npc = leading_class(game_of(identity_)).has_value() &&
-                                f->side == Side::party && f->record &&
-                                (f->record->npc_flag & 0x80) != 0;
-        // Leadership takes a Buck Rogers companion off the computer's control
-        // for the fight (ground_begin_round); nothing else does.
+        // The computer plays an NPC ally until a leader hands it to the
+        // player (forced_quick, native_leadership). Leadership takes a Buck
+        // Rogers companion off the computer's control for the fight
+        // (ground_begin_round).
         const bool led_companion = f->ground && f->side == Side::party &&
                                    f->ground->creature().companion != 0 &&
                                    !f->ground->computer_plays;
         view.player_controls_ally =
-            (native_npc && f->has(dq_effect::led_by_leader)) || led_companion;
-        view.computer_plays = forced_quick(*f) || (f->ground && f->ground->computer_plays) ||
-                              (native_npc && !view.player_controls_ally);
+            (f->side == Side::party && f->has(dq_effect::led_by_leader)) || led_companion;
+        view.computer_plays = forced_quick(*f) || (f->ground && f->ground->computer_plays);
         view.persistent = {
             keeps ? f->hit_points : 0, view.dead, f->numbers.encode(),
             f->condition == Condition::stoned ? std::string(stoned_description)
@@ -8617,7 +8661,16 @@ bool Session::submit(const rules::Command &command)
     }
     else if (command.verb == "quick" || command.verb == "quick_magic")
     {
-        ai_turn(actor, command.verb == "quick_magic");
+        // A led NPC put on Quick stays the computer's for the rest of the
+        // fight, as Space hands back only those without the NPC flag
+        // (combat.pas, ManualControl), and its turn under the computer
+        // checks its morale (combatai.pas, CombatAiControl).
+        const bool was_led = actor.has(dq_effect::led_by_leader);
+        actor.remove(dq_effect::led_by_leader);
+        if (!was_led || !check_morale(actor))
+        {
+            ai_turn(actor, command.verb == "quick_magic");
+        }
     }
     else if (command.verb == "ready" || command.verb == "unready")
     {
@@ -8879,6 +8932,8 @@ std::unique_ptr<rules::CombatSession> create_session(rules::Identity identity,
                                                      const Content &content, bool gazes_played)
 {
     std::vector<Fighter> fighters;
+    // The party's own members, who fight from their profiles.
+    std::vector<rules::EntityId> members;
     for (auto &p : encounter.participants)
     {
         Fighter f;
@@ -8914,8 +8969,20 @@ std::unique_ptr<rules::CombatSession> create_session(rules::Identity identity,
                 throw std::runtime_error("A party member has no original-rules profile: " + f.name);
             }
             f.numbers = *numbers;
+            members.push_back(f.id);
             take_counts(f, p.inventory, content);
             take_gear(f, p, content);
+            // A member the game marks as an NPC fights with the flag and its
+            // morale in its record, as ADD NPC writes them (eclvm.pas,
+            // EclAddNpc).
+            if (p.npc_byte)
+            {
+                f.numbers.morale = *p.npc_byte;
+                if (f.record)
+                {
+                    f.record->npc_flag = *p.npc_byte;
+                }
+            }
             // A member's last fight left it the spells it had not cast, which
             // it keeps until a day's rest memorizes them again, and the
             // conditions that outlast fights and rests (lasting_condition).
@@ -9031,13 +9098,15 @@ std::unique_ptr<rules::CombatSession> create_session(rules::Identity identity,
             f.numbers.effects.push_back({effect::no_magic, 0, 0, false});
         }
     }
-    // A party NPC without a morale of its own takes the encounter's (combatst.pas,
-    // InitCreatureCombatData).
+    // A creature fighting beside the party, not in it, without a morale of
+    // its own takes the encounter's (combatst.pas, InitCreatureCombatData,
+    // notPcNpc); the party's NPCs keep their own.
     const auto threshold = std::min(encounter.morale, 100U);
     for (auto &f : fighters)
     {
         const auto own = f.numbers.morale & 0x7F;
-        if (f.side == Side::party && f.numbers.morale >= non_player && (own == 0 || own > 102))
+        if (f.side == Side::party && f.numbers.morale >= non_player && (own == 0 || own > 102) &&
+            std::ranges::find(members, f.id) == members.end())
         {
             // The original stored the threshold unhalved, so an ally's morale
             // was twice the encounter's and failed every check from 52 up (an

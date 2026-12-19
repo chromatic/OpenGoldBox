@@ -1683,8 +1683,13 @@ void UaSession::add_npc_event(const EventRecord &event)
                                                    " cannot join under the kit's rules");
                             return;
                         }
+                        // It keeps its record's morale, the low bits mon_add
+                        // leaves as it sets the NPC flag (saveload.c).
+                        const auto record = files_.data("MONST", event[8]);
+                        const auto monster = record ? decode_monster(*record) : std::nullopt;
+                        const unsigned morale = monster ? (monster->raw[0x93] & 0x7FU) * 2 : 100;
                         const auto id =
-                            party_->recruit(monster_key(event[8]), std::move(*character));
+                            party_->recruit(monster_key(event[8]), std::move(*character), morale);
                         // The newcomer is the current character (mon_add).
                         party_->select(PartySlot{
                             static_cast<unsigned>(std::ranges::find(slots, id) - slots.begin())});

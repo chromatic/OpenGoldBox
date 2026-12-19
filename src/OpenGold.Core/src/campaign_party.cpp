@@ -12,6 +12,7 @@
 #include "opengold/magic_item_catalog.h"
 #include "opengold/original_combat.h"
 #include <algorithm>
+#include <cstdint>
 #include <iterator>
 #include <limits>
 #include <set>
@@ -5685,6 +5686,12 @@ std::vector<rules::Participant> CampaignParty::participants() const
                               std::move(p.data),
                               m.vitals});
             result.back().character_record = std::move(p.record);
+            // An NPC fights marked as one, with half its morale, as the
+            // originals' ADD NPC writes its record (eclvm.pas, EclAddNpc).
+            if (!m.npc_source.empty())
+            {
+                result.back().npc_byte = static_cast<std::uint8_t>(0x80U | (m.morale / 2));
+            }
             for (const auto &item : m.character.inventory().items())
             {
                 const auto equipped = std::find(m.equipped.begin(), m.equipped.end(), item.id);

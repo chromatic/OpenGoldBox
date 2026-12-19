@@ -771,7 +771,8 @@ struct Participant
     // Radiance's scripts do, through LOAD CHARACTER), which the original
     // rules play in place of the record's own: from 0x80 up the computer
     // runs the creature, and its low seven bits are half its morale. None:
-    // the record's.
+    // the record's. The campaign marks each NPC party member so, with its
+    // own morale, as the originals' ADD NPC does.
     std::optional<std::uint8_t> npc_byte;
     // It joins the fight as this round ends, where it would have stood (0:
     // there from the start): Treasures of the Savage Frontier's scripts hold

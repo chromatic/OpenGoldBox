@@ -1469,6 +1469,8 @@ class Session final : public rules::CombatSession
     void update_hostile_hit_points();
     [[nodiscard]] int highest_enemy_movement(const Fighter &f) const;
     bool check_morale(Fighter &f);
+    [[nodiscard]] int checked_morale(const Fighter &f) const;
+    [[nodiscard]] bool npc_dares_step(const Fighter &f);
     void attempt_flee(Fighter &f);
     void end_fight_by_escape(const Fighter &escaped);
     // The original's AI (combatai.pas).

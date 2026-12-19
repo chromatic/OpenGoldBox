@@ -191,8 +191,14 @@ bool Session::forced_quick(const Fighter &f) const
 {
     const auto *love = f.find_effect(effect::in_love);
     const bool frenzy = love && love->strength == effect::frenzied_love;
+    // "The computer commands NPCs in battle" (the manuals): Space hands every
+    // creature back to the player but one with the NPC flag, which stays on
+    // Quick (combat.pas, ManualControl), unless a leader took it
+    // (native_leadership). A Buck Rogers companion has its own control.
+    const bool npc =
+        !f.ground && f.numbers.morale >= non_player && !f.has(dq_effect::led_by_leader);
     return f.side == Side::party &&
-           (frenzy || f.has(effect::berserk) ||
+           (frenzy || npc || f.has(effect::berserk) ||
             (game_of(identity_) == GoldBoxGame::pool_of_radiance && f.has(pool_animation)));
 }
 

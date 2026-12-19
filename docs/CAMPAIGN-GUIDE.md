@@ -2587,12 +2587,22 @@ gear.
    (the reconstruction's comment says "twice as fast", but its arithmetic
    compares the movements themselves, and this follows the arithmetic),
    surrenders with Intelligence 6 or more, and fights on otherwise; it may
-   rally at its next turn. A party NPC without a morale of its own takes the
-   encounter's. A creature on the field's edge with a step left can flee: it
+   rally at its next turn. A creature fighting beside the party but not in
+   it, without a morale of its own (0, or past 102), takes the encounter's;
+   the party's own NPCs keep theirs, so one a script added with morale 0
+   breaks at its first turn, as in the originals (combatst.pas,
+   `InitCreatureCombatData`, which sets only `notPcNpc` creatures). Only the
+   computer's turns check morale: a led NPC's do not (combatai.pas,
+   `CombatAiControl`). A creature on the field's edge with a step left can
+   flee: it
    gets away with no enemy in sight or more movement than the fastest enemy,
    or on 1 in 2 when they tie. With none of the party left fighting, the
    party has fled when one of its own characters got away, and is defeated
-   otherwise. Where a panicked creature runs is the AI's (step 9), along the
+   otherwise. Its NPCs cannot keep it from defeat: with no player character
+   standing or got away, a party whose NPCs beat the enemy is defeated all
+   the same, and in *Gateway* the fight ends as soon as no player character
+   stands (postcbt.pas, `DetermineCombatResults`; *Gateway*'s combat.pas,
+   `CountTeams`). Where a panicked creature runs is the AI's (step 9), along the
    party's facing (step 7). Left for later: what the game does after a
    flight: the members left behind are lost, as in the original.
 6. Saving throws, then the monsters' special abilities (MONnSPC). In parts:
@@ -3171,9 +3181,25 @@ gear.
       though OpenGoldBox's *Dark Queen* logs each ally led. The character
       sheet shows a paladin's or knight's chance under Charisma. *Pool of
       Radiance*, *Curse*, *Secret*, *Gateway* and *Champions* have no
-      leadership, and their NPC allies are played as before. NPCs who joined
-      the party through a script fight without their NPC byte and stay the
-      player's in every game.
+      leadership. A led ally put on Quick stays the computer's to the
+      fight's end, as Space gives back only those without the NPC flag.
+    - **The computer commands NPCs.** "The computer commands NPCs in
+      battle. They have morale. If things are going badly for the party,
+      they may run, even if you don't want them to." (the *Pool*, *Curse*,
+      *Champions* and *Pools of Darkness* manuals). In every game an NPC
+      ally no leader took is offered nothing but Quick: the originals' Space
+      gives every creature back to the player but one with the NPC flag
+      (combat.pas, `ManualControl`, in every game; aiturn.c in *Dark Queen*
+      and the kit). An NPC in the party fights with the NPC flag and half its
+      morale in its record's NPC byte, as ADD NPC writes it (eclvm.pas,
+      `EclAddNpc`; eclcmds.c `cmd_add_npc`); an NPC of the kit keeps its
+      record's morale, as `mon_add` sets only the flag (saveload.c). The
+      game keeps each NPC's morale with the party, so saves from before
+      2026-12-19 need nothing new. On the computer's turn an NPC ally steps
+      only while its morale and a d100 together reach the opposition's Hit
+      Points left, even to flee (combatai.pas, `AiMoveStep`, in every game
+      but *Pool of Radiance*; aiturn.c). Its morale there is the one its
+      check held at, else the opposition's.
 
 
 <a id="docs-original-rules-party-area-spells"></a>
