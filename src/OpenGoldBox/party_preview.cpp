@@ -1530,11 +1530,46 @@ void CharacterCreationView::start_check_fight()
         encounter.positions.push_back(member.cell);
     }
     encounter.positions.push_back(bandit_cell);
-    presentation::attach_child(*this, campaign_combat_scene(application_settings(*this), campaign_,
-                                                            *art_, looks_or_none(body_catalog_),
-                                                            std::move(encounter)));
+    auto owned = campaign_combat_scene(application_settings(*this), campaign_, *art_,
+                                       looks_or_none(body_catalog_), std::move(encounter));
+    connect_fight_sheet(*owned);
+    presentation::attach_child(*this, std::move(owned));
     check_fight_ = true;
     leave_roster();
+}
+
+void CharacterCreationView::connect_fight_sheet(Object &combat)
+{
+    combat.connect("sheet_requested",
+                   presentation::guarded(this, &CharacterCreationView::view_fighter_sheet));
+}
+
+void CharacterCreationView::view_fighter_sheet(std::int64_t slot)
+{
+    auto *combat = Object::cast_to<CombatView>(get_node_or_null("CampaignCombat"));
+    auto &sheet = required_node<TownSheetDialog>(*this, "TownSheet");
+    if (!combat || sheet.is_visible())
+    {
+        return;
+    }
+    sheet.view_member(slot);
+    if (!sheet.is_visible())
+    {
+        return;
+    }
+    fight_processed_before_sheet_ = combat->is_processing();
+    combat->set_process(false);
+    sheet.connect("visibility_changed",
+                  presentation::guarded(this, &CharacterCreationView::resume_fight_after_sheet),
+                  Object::CONNECT_ONE_SHOT);
+}
+
+void CharacterCreationView::resume_fight_after_sheet()
+{
+    if (auto *combat = Object::cast_to<CombatView>(get_node_or_null("CampaignCombat")))
+    {
+        combat->set_process(fight_processed_before_sheet_);
+    }
 }
 
 void CharacterCreationView::party_check()
@@ -1959,6 +1994,7 @@ void CharacterCreationView::update_party_navigation()
             return;
         }
         fight = Object::cast_to<CombatView>(owned.get());
+        connect_fight_sheet(*fight);
         presentation::attach_child(*this, std::move(owned));
         town->hide();
         town->set_process(false);

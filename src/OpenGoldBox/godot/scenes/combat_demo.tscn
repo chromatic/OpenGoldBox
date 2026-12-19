@@ -566,6 +566,12 @@ text = "Quick"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(184, 36)
 text = "Quick magic: Off"
+[node name="View" type="Button" parent="CommandScroll/Rows/TurnCommands"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(130, 36)
+tooltip_text = "The selected member's character sheet (V)."
+text = "View"
 [node name="Flee" type="Button" parent="CommandScroll/Rows/TurnCommands"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(174, 36)

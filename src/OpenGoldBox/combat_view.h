@@ -11,6 +11,7 @@
 #include <array>
 #include <exception>
 #include <map>
+#include <optional>
 #include <set>
 #include <vector>
 #include "opengold/sound_player.h"
@@ -291,6 +292,12 @@ class CombatView : public godot::Control
     void select_party(opengold::rules::EntityId id);
     void select_party_slot(int slot);
     void select_acting_character();
+    // The party slot of the selected combatant, a campaign party's member;
+    // none for a monster, an ally outside the party or a fight without one.
+    [[nodiscard]] std::optional<std::size_t> selected_member_slot() const;
+    // V or View: asks the host for the selected member's sheet
+    // (sheet_requested), which a fight shows to read only.
+    void view_selected_member();
     void move_selected(opengold::rules::Cell direction);
     void use_cunning_action();
     void cunning_selected(std::int64_t);

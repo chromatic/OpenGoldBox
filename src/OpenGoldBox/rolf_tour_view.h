@@ -452,15 +452,24 @@ class RolfTourView : public godot::Control
     void check_identification_spells();
     // A click on a party row chooses the member services go to.
     void party_selected(std::int64_t index);
-    // A double click also opens the member's sheet.
+    // A double click also opens the member's sheet, as do Enter and Space on
+    // the selected member's row and V while exploring.
     void open_member_sheet(std::int64_t index);
+    // A party row has the keyboard's focus, which Enter then acts on.
+    [[nodiscard]] bool member_row_has_keyboard_focus() const;
     // The party list's Make leader: the selected member leads the party.
     void make_selected_leader();
     // A shop or a treasure is showing, which lays the screen out for its list.
     [[nodiscard]] bool shop_layout() const;
     void show_party_rows();
     void level_up_requested(int slot);
+    // Closes the town's own sheet; the control that opened it gets the
+    // keyboard back.
     void close_sheet();
+    // Escape on the town's own sheet closes it.
+    void member_sheet_input(const godot::Ref<godot::InputEvent> &event);
+    // What had keyboard focus when the town's own sheet opened.
+    godot::ObjectID sheet_opener_;
     void leave_shop();
     // In a shop that appraises (Gateway's): the appraisal menu opens.
     void appraise_at_shop();

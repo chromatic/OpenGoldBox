@@ -25,6 +25,15 @@ void PortraitDialog::_ready()
                               });
 }
 
+void PortraitDialog::_unhandled_input(const godot::Ref<godot::InputEvent> &event)
+{
+    if (event->is_action_pressed("ui_cancel"))
+    {
+        set_input_as_handled();
+        close();
+    }
+}
+
 void PortraitDialog::connect_controls()
 {
     const auto step =

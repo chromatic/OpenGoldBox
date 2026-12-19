@@ -111,15 +111,22 @@ void TownSheetDialog::_unhandled_input(const Ref<InputEvent> &event)
     presentation::run_guarded(*this,
                               [&]
                               {
-                                  if (required_node<Control>(*this, "Sheet").is_visible())
-                                  {
-                                      set_input_as_handled();
-                                      close();
-                                  }
+                                  set_input_as_handled();
+                                  close();
                               });
 }
 
 void TownSheetDialog::show_member(std::int64_t slot)
+{
+    open_member(slot, false);
+}
+
+void TownSheetDialog::view_member(std::int64_t slot)
+{
+    open_member(slot, true);
+}
+
+void TownSheetDialog::open_member(std::int64_t slot, bool read_only)
 {
     const auto &campaign = campaign_();
     if (slot < 0 || slot >= 8 || !campaign.state().slots[slot])
@@ -127,6 +134,7 @@ void TownSheetDialog::show_member(std::int64_t slot)
         return;
     }
     member_ = campaign.state().slots[slot];
+    read_only_ = read_only;
     if (const auto *parent = get_parent())
     {
         const auto *focused = parent->get_viewport()->gui_get_focus_owner();
@@ -172,12 +180,23 @@ void TownSheetDialog::show_sheet(const presentation::ItemNotice &notice)
     }
     if (character_sheet)
     {
-        auto data = presentation::character_sheet_data(
-            presentation::character_sheet::member_sheet(campaign, m), portrait,
-            combat_icon_(member_));
-        data["portrait_action"] = i18n::text(N_("Change portrait"));
+        auto contents = presentation::character_sheet::member_sheet(campaign, m);
+        if (read_only_)
+        {
+            // Nothing on this sheet changes, so no item says why it cannot.
+            contents.inventory.changeable = false;
+            for (auto &line : contents.inventory.lines)
+            {
+                line.refusal = {};
+            }
+        }
+        auto data = presentation::character_sheet_data(contents, portrait, combat_icon_(member_));
+        if (!read_only_)
+        {
+            data["portrait_action"] = i18n::text(N_("Change portrait"));
+        }
         // Settings switch auto-equip on; each member keeps its own strategy.
-        if (settings::auto_equip())
+        if (settings::auto_equip() && !read_only_)
         {
             presentation::offer_auto_equip(data, m.gear_preference);
         }
@@ -197,17 +216,18 @@ void TownSheetDialog::show_sheet(const presentation::ItemNotice &notice)
     // The character sheet has Close alone under it: its portrait is the way
     // to another, and the town's party list makes a leader.
     auto &make_leader = required_node<Button>(*this, "MakeLeader");
-    make_leader.set_visible(!character_sheet);
+    make_leader.set_visible(!character_sheet && !read_only_);
     make_leader.set_disabled(m.id == campaign.leader());
-    required_node<Button>(*this, "ChangePortrait").set_visible(!character_sheet);
+    required_node<Button>(*this, "ChangePortrait").set_visible(!character_sheet && !read_only_);
     const auto native = opengold::original::buck_rogers_record_of(campaign.game_record(member_));
     auto &gear = required_node<Button>(*this, "CrewGear");
-    gear.set_visible(native && !native->items.empty());
+    gear.set_visible(native && !native->items.empty() && !read_only_);
     gear.set_disabled(!native || !crew_menu_(member_, CrewAction::gear_available));
     auto &trade = required_node<Button>(*this, "TradeCredits");
-    trade.set_visible(native && opengold::original::may_trade_gear(native->creature));
+    trade.set_visible(native && opengold::original::may_trade_gear(native->creature) &&
+                      !read_only_);
     trade.set_disabled(!native || !crew_menu_(member_, CrewAction::trade_available));
-    const bool auto_equip = !native && !character_sheet && settings::auto_equip();
+    const bool auto_equip = !native && !character_sheet && settings::auto_equip() && !read_only_;
     required_node<Label>(*this, "GearPreferenceLabel").set_visible(auto_equip);
     auto &preference = required_node<OptionButton>(*this, "GearPreference");
     preference.set_visible(auto_equip);

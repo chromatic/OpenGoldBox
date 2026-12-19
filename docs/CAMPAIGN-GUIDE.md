@@ -1900,6 +1900,8 @@ under the Original rules ([Modify Character](#docs-original-rules-legacy-modify-
 | C | Camp: rest, and use Cast / Use. |
 | M | Cast menu: cast a spell or use a feature outside combat (the original's Magic menu). |
 | I | *The Dark Queen of Krynn* only: show the party's quest items, as the **Quest items** button does. |
+| V | View: open the selected member's character sheet. Escape or Close returns to exploring. |
+| Enter or Space, on a party row the keyboard has reached | Select that member; on the selected member, open its character sheet. |
 | J, at a training hall's menu, with `--sting` | Train each member for nothing for the rest of the visit ([`--sting`](#docs-configuration)). |
 | Enter | The bottom-right button: Continue, Choose, Submit, Buy or Leave temple. |
 | Any key | Leave the monster close-up and start the fight. |
@@ -1984,6 +1986,7 @@ None of these work with Ctrl held.
 | Enter | Continue past the encounter text; otherwise end the turn. |
 | Q | Put the whole party on Quick (the computer fights for it). |
 | M | Turn Quick magic on or off: whether members on Quick cast spells. |
+| V | View: open the selected member's character sheet, to read only, as the **View** button does. The fight waits; Escape or Close returns to it. |
 | Space, while the computer fights for a member | Take back control of the party. |
 | Alt+X, with `--sting`, on a member's turn | "The Gods intervene!": every enemy drops dead ([`--sting`](#docs-configuration)). |
 
