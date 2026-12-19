@@ -313,7 +313,13 @@ class CharacterCreationView : public godot::Control
     void end_reincarnation();
     void setup_advancement();
     void refresh_advancement_arrows();
+    // Whether the member may level up where the party is now: ready under
+    // rules that level up anywhere, out of a fight and of a town's event.
+    [[nodiscard]] bool advancement_allowed(opengold::MemberId id) const;
     void open_advancement(std::int64_t id);
+    void level_up_selected();
+    // Shows the roster's Level up button while the selected member may use it.
+    void show_level_up_button();
     void advancement_check();
     bool advancement_check_{}, advancement_review_{};
     unsigned advancement_stage_{}, advancement_frames_{};

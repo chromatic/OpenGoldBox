@@ -655,6 +655,13 @@ if(OPENGOLD_BUILD_TESTS)
         set_tests_properties(opengold_godot_creation_asi_${klass} PROPERTIES
             FIXTURES_REQUIRED "godot_project;asi_fixtures")
     endforeach()
+    # The Level up buttons in the roster, the exploration party list and the
+    # member's sheet, and Escape in the level-up window.
+    opengold_original_check(creation_level_up_buttons "Level up buttons passed"
+        -DSCRIPT=level_up_buttons_tests
+        "-DARGS=--level-up-fixture=${PROJECT_BINARY_DIR}/asi-fighter-ui.ogs")
+    set_tests_properties(opengold_godot_creation_level_up_buttons PROPERTIES
+        FIXTURES_REQUIRED "godot_project;asi_fixtures")
     foreach(klass fighter wizard)
         opengold_original_check(creation_skilled_${klass} "Skilled controls passed" -DSCRIPT=skilled_view_tests
             "-DARGS=--style-class=${klass}\;--style-fixture=${PROJECT_BINARY_DIR}/asi-${klass}-ui.ogs")

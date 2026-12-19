@@ -5483,7 +5483,7 @@ relative link and anchor resolved before and after.
 | Root README | SRD 5.2.1 offered for every game but *Unlimited Adventures*, *Buck Rogers* and *Dark Queen*; Original rules the default; Easter eggs indexed |
 | AGENTS, CLAUDE and UI skill | `tools/prepush_tests.py` builds nothing and needs `--preset` off macOS; push to main from a worktree branch; question numbers keep increasing across a session |
 | Campaign guide | New-game rules and Aging question, Original creation steps, non-binary gender, Krynn SRD scope, missing keys (quest items, STING, Buck Rogers solar map and ship combat, sheets, party cards), Text size and Gateway's money settings, Buck Rogers-only Modify character, exploration HP colours and credits |
-| Feats guide | Original-rules class facts and training; SRD-only scope of the ↑ button, magic-item conversion, ammunition and starting packages; French |
+| Feats guide | Original-rules class facts and training; SRD-only scope of the Level up button, magic-item conversion, ammunition and starting packages; French |
 | Spellcasting, Recovery and SRD content | Save writer 64; Cleric cantrips from level 10; MAGIC-6 stand-ins; Action Surge and codec versions; superseded Silence questions; missing `combat.rules` creatures |
 | Project reference | Two rule sets; save writer 64; game test directories per platform; Godot 4.7.2; Linux dev tools; in-memory caches; LOAD PIECES contract; per-game ECL routines; session board; developer tools table; `static constexpr` and `test_support.h` rules |
 | Dev tool READMEs | Importer outputs, frozen area audits, combat tester's folder argument, a creature stats editor README |

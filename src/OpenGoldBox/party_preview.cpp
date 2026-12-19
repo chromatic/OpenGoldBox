@@ -1,6 +1,7 @@
 #include "godot_text.h"
 #include "class_text.h"
 #include "inventory_label.h"
+#include <functional>
 #include <utility>
 #include <godot_cpp/classes/option_button.hpp>
 #include <godot_cpp/classes/check_box.hpp>
@@ -19,6 +20,7 @@
 #include "earlier_game_dialog.h"
 #include "modify_character_dialog.h"
 #include "town_sheet_dialog.h"
+#include "level_up_dialog.h"
 #include "character_sheet_data.h"
 #include "character_sheet_model.h"
 #include "character_sheet_text.h"
@@ -128,6 +130,8 @@ void CharacterCreationView::setup_party()
     required_node<Button>(*this, "PartyPanel/MakeLeader")
         .connect("pressed",
                  presentation::guarded(this, &CharacterCreationView::make_roster_leader));
+    required_node<Button>(*this, "PartyPanel/LevelUp")
+        .connect("pressed", presentation::guarded(this, &CharacterCreationView::level_up_selected));
     required_node<Control>(*this, "PartyPanel/CharacterSheet")
         .connect("item_activated",
                  presentation::guarded(this, &CharacterCreationView::toggle_sheet_item));
@@ -170,6 +174,16 @@ void CharacterCreationView::setup_party()
                     por::party_combat_icons(campaign_->member(member), *art_,
                                             looks_or_none(body_catalog_))
                         .ready);
+            });
+    required_node<TownSheetDialog>(*this, "TownSheet")
+        .connect_advancement(
+            [this](opengold::MemberId member)
+            {
+                return advancement_allowed(member);
+            },
+            [this](opengold::MemberId member, std::function<void()> closed)
+            {
+                required_node<LevelUpDialog>(*this, "LevelUp").open(member, std::move(closed));
             });
     required_node<Button>(*this, "PartyPanel/Pool")
         .connect("pressed", presentation::guarded(this, &CharacterCreationView::show_pool));
@@ -809,6 +823,7 @@ void CharacterCreationView::refresh_party()
         .set_disabled(!chosen || chosen == campaign_->leader() ||
                       std::find(state.slots.begin(), state.slots.end(), chosen) ==
                           state.slots.end());
+    show_level_up_button();
 }
 
 // A D&D member under the original rules has the character sheet of

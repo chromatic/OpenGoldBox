@@ -3,7 +3,9 @@
 #include "dialog_host.h"
 #include "godot_nodes.h"
 #include "opengold/campaign_party.h"
+#include <godot_cpp/classes/input_event.hpp>
 #include <godot_cpp/classes/window.hpp>
+#include <godot_cpp/core/object_id.hpp>
 #include <exception>
 #include <array>
 #include <functional>
@@ -25,7 +27,11 @@ class LevelUpDialog : public godot::Window
     void connect_host(CampaignAccess campaign, std::function<void()> advanced,
                       FailureReport report);
     // Opens on the first page for a member the host has checked can advance.
-    void open(opengold::MemberId id);
+    // Once the window closes, confirmed or not, `closed` runs when given;
+    // otherwise the keyboard goes back to the control that had it.
+    void open(opengold::MemberId id, std::function<void()> closed = {});
+    // Escape closes the window, discarding the choices made, as Cancel does.
+    void _unhandled_input(const godot::Ref<godot::InputEvent> &event) override;
 
     [[nodiscard]] const opengold::rules::AdvancementOptions &options() const
     {
@@ -60,6 +66,10 @@ class LevelUpDialog : public godot::Window
     // Warlock's invocations, then Lessons of the First Ones' Skilled).
     std::size_t skilled_index_{};
     opengold::MemberId advancing_{};
+    // What had keyboard focus when the window opened, which gets it back.
+    godot::ObjectID opener_;
+    // What follows the window's closing in place of returning to opener_.
+    std::function<void()> closed_;
     opengold::rules::AdvancementOptions advancement_options_;
     opengold::rules::AdvancementChoice advancement_choice_;
     // The Class row's classes (MULTI-1): the starting class first.
@@ -125,6 +135,10 @@ class LevelUpDialog : public godot::Window
     void drop_unoffered_learning();
     void advancement_spell_changed(bool checked, int index);
     void close();
+    // Hides the window, then returns the keyboard to the opener or runs
+    // closed_; `confirmed` tells the host of the level gained first.
+    void finish(bool confirmed);
+    void return_to_opener();
     void confirm();
 };
 #endif

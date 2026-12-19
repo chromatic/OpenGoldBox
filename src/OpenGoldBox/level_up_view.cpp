@@ -74,6 +74,7 @@ void CharacterCreationView::setup_advancement()
 
 void CharacterCreationView::refresh_advancement_arrows()
 {
+    show_level_up_button();
     auto *list = &required_node<ItemList>(*this, "PartyPanel/Roster");
     if (!list->is_visible_in_tree())
     {
@@ -93,16 +94,14 @@ void CharacterCreationView::refresh_advancement_arrows()
                 "res://scenes/control_templates/party_advance.tscn");
             owned->set_name(name);
             arrow = presentation::attach_child(*list, std::move(owned));
-            arrow->set_tooltip_text(
-                i18n::format("Level up {name}", {{"name", gs(member.character.sheet().name)}}));
             arrow->connect("pressed",
                            presentation::guarded(this, &CharacterCreationView::open_advancement)
                                .bind(member.id));
         }
+        arrow->set_text(i18n::text(N_("Level up")));
         arrow->set_tooltip_text(
             i18n::format("Level up {name}", {{"name", gs(member.character.sheet().name)}}));
-        const bool fits = arrow->call("place_in_roster", static_cast<std::int32_t>(i),
-                                      gs(member.character.sheet().name));
+        const bool fits = arrow->call("place_in_roster", static_cast<std::int32_t>(i));
         arrow->set_visible(campaign_->can_advance(member.id) && fits);
     }
     for (int n = 0; n < list->get_child_count(); ++n)
@@ -121,21 +120,60 @@ void CharacterCreationView::refresh_advancement_arrows()
             }
         }
     }
+    // The rows' last lines end short of the buttons now shown.
+    list->queue_redraw();
+}
+
+bool CharacterCreationView::advancement_allowed(opengold::MemberId id) const
+{
+    if (campaign_defeated_ || !campaign_->can_advance(id))
+    {
+        return false;
+    }
+    // An unfinished event in the town holds the party where it is.
+    const auto *town = Object::cast_to<RolfTourView>(get_node_or_null("CampaignTown"));
+    return !(town && town->is_visible() && !town->can_leave());
 }
 
 void CharacterCreationView::open_advancement(std::int64_t member)
 {
     const auto id = static_cast<opengold::MemberId>(member);
-    if (campaign_defeated_ || !campaign_->can_advance(id))
+    if (advancement_allowed(id))
+    {
+        required_node<LevelUpDialog>(*this, "LevelUp").open(id);
+    }
+}
+
+// The roster's Level up button opens the window for the selected member;
+// once it closes the keyboard returns to the button, or to the roster when
+// the member has no further level to gain.
+void CharacterCreationView::level_up_selected()
+{
+    const auto &roster = campaign_->state().roster;
+    if (roster_index_ >= roster.size() || !advancement_allowed(roster[roster_index_].id))
     {
         return;
     }
-    if (auto *town = Object::cast_to<RolfTourView>(get_node_or_null("CampaignTown"));
-        town && town->is_visible() && !town->can_leave())
-    {
-        return;
-    }
-    required_node<LevelUpDialog>(*this, "LevelUp").open(id);
+    required_node<LevelUpDialog>(*this, "LevelUp")
+        .open(roster[roster_index_].id,
+              [this]
+              {
+                  auto &button = required_node<Button>(*this, "PartyPanel/LevelUp");
+                  if (button.is_visible_in_tree())
+                  {
+                      button.grab_focus();
+                      return;
+                  }
+                  required_node<ItemList>(*this, "PartyPanel/Roster").grab_focus();
+              });
+}
+
+void CharacterCreationView::show_level_up_button()
+{
+    const auto &roster = campaign_->state().roster;
+    required_node<Button>(*this, "PartyPanel/LevelUp")
+        .set_visible(roster_index_ < roster.size() &&
+                     advancement_allowed(roster[roster_index_].id));
 }
 
 void CharacterCreationView::advancement_check()
@@ -246,8 +284,7 @@ void CharacterCreationView::advancement_check()
             }
         }
         party_action(PartyAction::open);
-        error_ =
-            "Review party: each character is ready for level 4. Click the arrow beside a name.";
+        error_ = "Review party: each character is ready for level 4. Click Level up beside a name.";
         refresh_party();
         refresh_advancement_arrows();
         if (advancement_review_)

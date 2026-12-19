@@ -45,6 +45,8 @@ void TownSheetDialog::connect_controls()
         .connect("pressed", presentation::guarded(this, &TownSheetDialog::make_leader));
     required_node<Button>(*this, "ChangePortrait")
         .connect("pressed", presentation::guarded(this, &TownSheetDialog::change_portrait));
+    required_node<Button>(*this, "LevelUp")
+        .connect("pressed", presentation::guarded(this, &TownSheetDialog::level_up));
     presentation::attach_child(*this, presentation::instantiate_control<PortraitDialog>(
                                           "res://scenes/portrait_dialog.tscn"));
     required_node<Button>(*this, "Close")
@@ -77,6 +79,16 @@ void TownSheetDialog::connect_host(CampaignAccess campaign, std::function<void()
     campaign_ = std::move(campaign);
     party_changed_ = std::move(party_changed);
     report_ = std::move(report);
+}
+
+void TownSheetDialog::connect_advancement(AdvancementAllowed allowed, OpenAdvancement open)
+{
+    if (!allowed || !open)
+    {
+        throw std::logic_error("The town sheet's Level up needs a rule and a way to open");
+    }
+    advancement_allowed_ = std::move(allowed);
+    open_advancement_ = std::move(open);
 }
 
 void TownSheetDialog::forget_portraits()
@@ -141,9 +153,14 @@ void TownSheetDialog::open_member(std::int64_t slot, bool read_only)
         opener_ = focused ? ObjectID(focused->get_instance_id()) : ObjectID();
     }
     show_sheet();
+    present();
+}
+
+void TownSheetDialog::present()
+{
     // The character sheet is a page over the whole view, Close under it with
     // the keyboard; the text sheets stay dialogs.
-    if (has_character_sheet(campaign) && view_size_ != Vector2())
+    if (has_character_sheet(campaign_()) && view_size_ != Vector2())
     {
         // Godot clamps popup(rect) to the physical screen, which can be narrower
         // than the stretched view; place and size the page first instead.
@@ -154,6 +171,35 @@ void TownSheetDialog::open_member(std::int64_t slot, bool read_only)
         return;
     }
     popup_centered();
+}
+
+// The level-up window and this sheet are both exclusive over the view, so the
+// sheet steps aside while the window is open.
+void TownSheetDialog::level_up()
+{
+    if (!member_ || read_only_ || !advancement_allowed_ || !advancement_allowed_(member_))
+    {
+        return;
+    }
+    hide();
+    open_advancement_(member_,
+                      [this]
+                      {
+                          return_from_level_up();
+                      });
+}
+
+void TownSheetDialog::return_from_level_up()
+{
+    show_sheet();
+    present();
+    auto &level_up = required_node<Button>(*this, "LevelUp");
+    if (level_up.is_visible())
+    {
+        level_up.grab_focus();
+        return;
+    }
+    required_node<Button>(*this, "Close").grab_focus();
 }
 
 void TownSheetDialog::show_sheet(const presentation::ItemNotice &notice)
@@ -219,6 +265,11 @@ void TownSheetDialog::show_sheet(const presentation::ItemNotice &notice)
     make_leader.set_visible(!character_sheet && !read_only_);
     make_leader.set_disabled(m.id == campaign.leader());
     required_node<Button>(*this, "ChangePortrait").set_visible(!character_sheet && !read_only_);
+    // The character sheet's members, under the original rules, gain levels
+    // only at a training hall.
+    required_node<Button>(*this, "LevelUp")
+        .set_visible(!character_sheet && !read_only_ && advancement_allowed_ &&
+                     advancement_allowed_(m.id));
     const auto native = opengold::original::buck_rogers_record_of(campaign.game_record(member_));
     auto &gear = required_node<Button>(*this, "CrewGear");
     gear.set_visible(native && !native->items.empty() && !read_only_);
