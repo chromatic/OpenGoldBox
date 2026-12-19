@@ -1498,6 +1498,17 @@ void combat_tables()
               weight_allowance(18, 0) == 750 && weight_allowance(18, 100) == 3000 &&
               weight_allowance(25, 0) == 15000,
           "Strength's weight allowance");
+    // charhlp.pas, ArmorMoveAdjust: the same in every AD&D Gold Box game.
+    check(armored_movement(12, 150, false) == 12 && armored_movement(12, 151, false) == 9 &&
+              armored_movement(12, 399, false) == 9 && armored_movement(12, 400, false) == 6,
+          "Armor of 151 to 399 coins sets movement 9, heavier armor 6");
+    check(armored_movement(12, 300, true) == 12 && armored_movement(12, 400, true) == 9 &&
+              armored_movement(12, 100, true) == 12,
+          "Magic armor adds 3 to a movement of 9 or less");
+    check(
+        armored_movement(6, 150, false) == 6 && armored_movement(6, 150, true) == 9 &&
+            armored_movement(6, 300, false) == 9 && armored_movement(3, 400, false) == 6,
+        "Armor sets 9 or 6 whatever the creature's own movement, and magic adds 3 to a slow one's");
     check(encumbered_movement(12, 1012, 500) == 12 && encumbered_movement(12, 1013, 500) == 9 &&
               encumbered_movement(12, 1524, 500) == 6 && encumbered_movement(12, 1525, 500) == 3,
           "A load slows in steps past 512, 768 and 1,024 coins over the allowance");

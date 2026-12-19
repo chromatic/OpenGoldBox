@@ -391,9 +391,10 @@ void recalculate_combat_strength(Combatant &numbers, GoldBoxGame game);
 // the start of every fight and turn (charhlp.pas, RecalcStats): its own
 // THAC0, Armor Class, Hit Points, movement and attacks, with Strength unarmed
 // or with a weapon that takes it, the readied weapon's dice and magic, the
-// best armor, shield, ring and protective magic, and its load of items and
-// coins on its movement. The original loads a monster's record unchanged, its
-// current Hit Points included (eclvm.pas, EclLoadMonster).
+// best armor, shield, ring and protective magic, and its readied body armor
+// and its load of items and coins on its movement. The original loads a
+// monster's record unchanged, its current Hit Points included (eclvm.pas,
+// EclLoadMonster).
 [[nodiscard]] Combatant combatant_from_record(const por::CharacterRecord &record,
                                               std::span<const CarriedItem> carried = {},
                                               std::span<const por::EffectRecord> effects = {},

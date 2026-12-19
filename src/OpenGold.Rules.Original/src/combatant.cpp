@@ -447,7 +447,7 @@ namespace
 {
 
 // The original's equipment slots (ItemTemplate::worn_location) and race codes.
-constexpr std::uint8_t weapon_slot = 0, shield_slot = 1, first_ring_slot = 9;
+constexpr std::uint8_t weapon_slot = 0, shield_slot = 1, armor_slot = 2, first_ring_slot = 9;
 // Arrows and quarrels take their places by their item type, not their type's
 // slot (charhlp.pas, RecalcStats).
 constexpr std::uint8_t monster_race = 0, elf_race = 2, human_race = 7;
@@ -1499,6 +1499,16 @@ Combatant combatant_from_record(const por::CharacterRecord &record,
         parts.armor = nullptr;
     }
     parts.armor_adjustments = adjustments;
+    // Readied body armor sets the movement from the creature's own, then the
+    // load slows it (charhlp.pas, ArmorMoveAdjust and EncumbranceAdjust).
+    for (const auto &r : carried)
+    {
+        if (r.item.readied() && r.type.worn_location == armor_slot)
+        {
+            c.movement =
+                armored_movement(record.base_movement, r.item.weight, r.item.magic_bonus != 0);
+        }
+    }
     c.movement = encumbered_movement(c.movement, load_of(record, carried),
                                      weight_allowance(strength, exceptional));
     c.armor_class =

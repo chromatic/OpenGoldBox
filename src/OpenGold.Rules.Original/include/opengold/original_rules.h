@@ -690,10 +690,15 @@ inline constexpr std::uint8_t holding_word = 186;
 }
 
 [[nodiscard]] int weight_allowance(int strength, int exceptional_strength) noexcept;
+// A creature's movement in readied body armor of this weight, in coins: its
+// own up to 150, else 9 up to 399 and 6 above, whatever its own movement;
+// armor with any plus, even a cursed one's, adds 3 to a movement of 9 or less
+// (charhlp.pas, ArmorMoveAdjust; hero.c, armor_move). Every AD&D Gold Box game
+// has it (the owner, 2026-12-19).
+[[nodiscard]] int armored_movement(int own_movement, int armor_weight, bool magic_armor) noexcept;
 // A creature's movement under this load, in coins' weight: up to 512 over its
 // allowance changes nothing, then 9, 6 to 1,024 over and 3 beyond. A load only
-// slows (charhlp.pas, EncumbranceAdjust); armor slows only by its weight in
-// the load (the user, 2026-11-12, docs/PROJECT-REFERENCE.md).
+// slows, and is weighed after the armor (charhlp.pas, EncumbranceAdjust).
 [[nodiscard]] int encumbered_movement(int movement, int load, int allowance) noexcept;
 // The attacks a rate per two rounds gives this round: an odd round, as the
 // original counts them, rounds a half attack up and an even round down.

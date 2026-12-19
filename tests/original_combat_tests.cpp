@@ -388,20 +388,66 @@ void readied_gear_counts()
     check(armed.thac0 == 20 - 1 - 1, "+1 to hit for Strength, +1 for the sword's magic");
     check(armed.armor_class == 4 && armed.rear_armor_class == 7,
           "Chain mail and a shield: Armor Class 4, and 7 from behind without the shield");
-    // Armor slows only by its weight in the load (the user, 2026-11-12): 300
-    // coins is well within Strength 18/50's 1,000.
-    check(armed.movement == 6, "Chain mail does not change a kobold's 6");
+    // The original sets 9 in armor of 151 to 399 coins whatever the
+    // creature's own movement (charhlp.pas, ArmorMoveAdjust; the owner,
+    // 2026-12-19), so a kobold of 6 moves 9 in chain mail.
+    check(armed.movement == 9, "Chain mail of 300 coins sets a kobold's movement to 9");
     record.base_movement = 12;
-    check(original::combatant_from_record(record, gear).movement == 12,
-          "Nor a creature's 12, within its allowance");
+    check(original::combatant_from_record(record, gear).movement == 9,
+          "Chain mail slows a creature of 12 to 9");
+    auto magic = gear;
+    magic[1].item.magic_bonus = 1;
+    check(original::combatant_from_record(record, magic).movement == 12,
+          "Chain mail +1 adds 3: 12");
+    magic[1].item.magic_bonus = -1;
+    check(original::combatant_from_record(record, magic).movement == 12,
+          "Any plus adds 3, a cursed armor's -1 too");
+    auto plate = gear;
+    plate[1].item.weight = 450;
+    check(original::combatant_from_record(record, plate).movement == 6,
+          "Plate mail of 450 coins sets 6");
+    plate[1].item.magic_bonus = 2;
+    check(original::combatant_from_record(record, plate).movement == 9, "Plate mail +2 moves 9");
+    auto leather = gear;
+    leather[1].item.weight = 150;
+    check(original::combatant_from_record(record, leather).movement == 12,
+          "Leather armor of 150 coins keeps the creature's own 12");
+    record.wealth[3] = 1400;
+    check(original::combatant_from_record(record, leather).movement == 9 &&
+              original::combatant_from_record(record, gear).movement == 9,
+          "1,400 gold more puts leather 550 coins over the allowance, mail 700: both move 9");
+    record.wealth[3] = 1500;
+    check(original::combatant_from_record(record, gear).movement == 6,
+          "950 coins over the allowance slows the chain mail's 9 to 6");
     record.wealth[3] = 2000;
     check(original::combatant_from_record(record, gear).movement == 3,
           "2,000 gold more is 1,300 coins over the allowance: movement 3");
     auto unready = gear;
     unready[1].item.readied_raw = 0;
+    record.wealth[3] = 0;
     check(original::combatant_from_record(record, unready).armor_class == 6 &&
-              original::combatant_from_record(record, unready).movement == 3,
-          "Mail carried but not worn protects nothing and still weighs");
+              original::combatant_from_record(record, unready).movement == 12,
+          "Mail carried but not worn protects nothing and does not set the movement");
+    record.wealth[3] = 2000;
+    check(original::combatant_from_record(record, unready).movement == 3,
+          "It still weighs in the load");
+    // The same rule in every AD&D game, the C games' armor_move included.
+    for (const auto game :
+         {GoldBoxGame::pool_of_radiance, GoldBoxGame::curse_of_the_azure_bonds,
+          GoldBoxGame::secret_of_the_silver_blades, GoldBoxGame::pools_of_darkness,
+          GoldBoxGame::champions_of_krynn, GoldBoxGame::death_knights_of_krynn,
+          GoldBoxGame::dark_queen_of_krynn, GoldBoxGame::gateway_to_the_savage_frontier,
+          GoldBoxGame::treasures_of_the_savage_frontier, GoldBoxGame::unlimited_adventures})
+    {
+        auto own = record;
+        own.game = game;
+        own.wealth[3] = 0;
+        own.base_movement = 6;
+        check(original::combatant_from_record(own, gear).movement == 9 &&
+                  original::combatant_from_record(own, plate).movement == 9 &&
+                  original::combatant_from_record(own, leather).movement == 6,
+              "Armor's movement in " + std::string(game_title(game)));
+    }
 }
 
 // Pool of Radiance's own records, when its files are here (installed_games.h):

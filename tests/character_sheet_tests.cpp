@@ -1132,6 +1132,35 @@ void movement_as_the_fight_has_it()
               display(*pool).movement(own, {},
                                       with_conditions({{boots_of_speed, 0, lasting, false}})) == 12,
           "Unburdened it moves 12, and 24 hasted");
+    // Readied armor sets the movement as the fight does (charhlp.pas,
+    // ArmorMoveAdjust): chain mail of 300 coins 9, plate mail of 450 coins 6
+    // and plate mail +1 9, before Haste doubles it.
+    constexpr std::uint8_t chain_mail = 55, plate_mail = 58;
+    const auto types = pool_items();
+    const auto id =
+        pool->add_pc(test::sheet_character(*pool, fighter(original::Race::human, 1, 0)));
+    const auto armored =
+        [&](std::uint8_t type, std::uint16_t weight, int plus, const rules::VitalState &state)
+    {
+        auto armor = test::sheet_item(types, type, plus);
+        armor.stored.weight = weight;
+        armor.stored.write_item_fields();
+        const auto worn = test::give(*pool, id, armor);
+        pool->equip(id, worn, rules::EquipmentOperation::equip);
+        const auto &member = pool->member(id);
+        const int squares =
+            display(*pool).movement(member.character.sheet(), pool->readied_gear(id), state);
+        const auto fought = original::Combatant::decode(pool->profile(id).data);
+        pool->unequip(id, worn);
+        return std::pair{squares, fought ? fought->movement : -1};
+    };
+    check(armored(chain_mail, 300, 0, {}) == std::pair{9, 9},
+          "Chain mail moves 9 on the sheet and in a fight");
+    check(armored(plate_mail, 450, 0, {}) == std::pair{6, 6} &&
+              armored(plate_mail, 450, 1, {}) == std::pair{9, 9},
+          "Plate mail moves 6, plate mail +1 9");
+    check(armored(chain_mail, 300, 0, with_conditions({{hasted, 30, 12, false}})).first == 18,
+          "Hasted in chain mail it moves 18");
     if (auto secret = party_of(GoldBoxGame::secret_of_the_silver_blades, "Secret"))
     {
         const auto runner = test::sheet_character(*secret, fighter(original::Race::human, 1, 0));
