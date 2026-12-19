@@ -3059,6 +3059,12 @@ int weight_allowance(int strength, int exceptional_strength) noexcept
     return 0;
 }
 
+int armored_movement(int own_movement, int armor_weight, bool magic_armor) noexcept
+{
+    const int movement = armor_weight <= 150 ? own_movement : armor_weight <= 399 ? 9 : 6;
+    return magic_armor && movement <= 9 ? movement + 3 : movement;
+}
+
 int encumbered_movement(int movement, int load, int allowance) noexcept
 {
     const int over = std::max(load - allowance, 0);

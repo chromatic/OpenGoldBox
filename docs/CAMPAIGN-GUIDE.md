@@ -2418,7 +2418,9 @@ original does, from *Pool of Radiance*'s combat units (`combat.pas`,
   moves a minute, each dying creature bleeds 1 and dies past −9, and a side
   with no one able to act loses.
 - **Movement** counts half-moves, twice the creature's movement: a straight
-  step costs 2, a diagonal 3, times the ground's cost. Heavy armor caps it.
+  step costs 2, a diagonal 3, times the ground's cost. The movement is the
+  creature's own, or what its readied body armor sets, then slowed by the load
+  it carries ([Encumbrance](#docs-original-rules-encumbrance)).
   The ground's cost is the terrain table's for the square stepped onto
   (`rules::Battlefield::move_cost`; *Pool*'s squares all cost 1, and its
   steps spend 2 or 3 whatever they cost). A creature larger than one square
@@ -3334,6 +3336,20 @@ item none of the buyer's classes may use is shown in red.
 <a id="docs-original-rules-encumbrance"></a>
 ### Encumbrance
 
+Readied body armor sets a creature's movement before its load is weighed
+(`charhlp.pas`, `ArmorMoveAdjust`): armor of up to 150 coins leaves the
+creature's own, armor of 151 to 399 coins sets 9 and heavier armor 6, whatever
+the creature's own movement. Armor with any plus, a cursed armor's minus too,
+adds 3 to a movement of 9 or less. So leather armor (150 coins) keeps a
+character's 12, chain mail (300) gives 9 and plate mail (450) 6, as the
+manuals' armor tables list them; chain mail +1 gives 12 and plate mail +1 9.
+Every AD&D Gold Box game has the rule, *Dark Queen*'s and *Unlimited
+Adventures*' `armor_move` (`hero.c`) too; the *Buck Rogers* games have none,
+their readied armor weighing nothing. OpenGoldBox follows it (the owner,
+2026-12-19), so a monster slower than its armor's 9 moves faster in it, as
+in the originals: *Pool of Radiance*'s kobold, goblin and orc leaders, of
+6, move 9 in their armor, and its captain of 9 moves 12 in chain mail +3.
+
 What a creature carries slows it: every item, by its weight times its
 quantity, and every coin, one coins' weight each. A readied bag of holding
 carries 5,000 coins' weight for nothing, though never less than what is
@@ -3344,8 +3360,8 @@ slows (`WeightAllowance`):
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Allowance | −350 | −250 | −150 | 0 | 100 | 200 | 350 | 500 | 750 | 1,000 | 1,250 | 1,500 | 2,000 | 3,000 | 4,000 | 5,000 | 6,000 | 7,500 | 9,000 | 12,000 | 15,000 |
 
-Beyond it, the load sets a slowest movement (`EncumbranceAdjust`); a load
-never speeds a creature up:
+Beyond it, the load sets a slowest movement (`EncumbranceAdjust`), after the
+armor's; a load never speeds a creature up:
 
 | Coins over the allowance | 0–512 | 513–768 | 769–1,024 | More |
 |---|---|---|---|---|
@@ -3449,7 +3465,6 @@ scales Hit Points takes only the table's to-hit and Armor Class.
 | The thief skill table's Dexterity adjustments break their own order at Dexterity 10 (pick pockets −19, between −15 at 9 and −5 at 11) and 16 (open locks −5, between 0 at 15 and +10 at 17) (`gdconsts.pas`, `dexAdj`) | Corrected to −10 and +5 (the user, 2026-11-12) |
 | A thief's chance is kept in a byte, so a Dexterity penalty above it wraps around: a level 1 thief of Dexterity 9 moves silently 251% of the time (`classcal.pas`, the thief skills) | Stops at 0 |
 | A hit's damage is added up in a byte, so dice plus a negative modifier below zero wrap around to more than 250 damage (`cbtacts.pas`, `CalcWeaponDamage`) | Counts as 0 damage (the user, 2026-11-12) |
-| Armor of 151 to 399 coins sets movement to 9, and heavier armor to 6, whatever the creature's own movement, so a creature slower than that moves faster in armor (`charhlp.pas`, `ArmorMoveAdjust`) | Armor slows only by its weight in the load, which only slows (the user, 2026-11-12) |
 | A missile weapon of range 3 or less counts every target as beyond two range bands, so its target's Armor Class is 5 better even next to the shooter (`cbtacts.pas`, `ApplyRangePenalty`) | No distance penalty within a weapon's range (the user, 2026-11-12) |
 | *Pool of Radiance:* a backstab multiplies the damage by the thief's level div 4 + 2, x3 already at level 4 and x4 at 8, where AD&D, the cluebook and every later game give x2 to level 4, x3 to 8 and x4 from 9 (`cbtacts.pas`, `CalcWeaponDamage`) | (level - 1) div 4 + 2, as the later games (2026-11-30) |
 | Bandage saves the first dying party member anywhere on the field (`combat.pas`, `BandageDying`) | The one who bandages must stand next to the dying member (the user, 2026-11-12) |
