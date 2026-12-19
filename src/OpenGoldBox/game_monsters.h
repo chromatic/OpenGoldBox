@@ -7,24 +7,26 @@
 #include "unloadable_art.h"
 #include "wall_art_files.h"
 #include <memory>
-#include <optional>
+#include <vector>
 
 // The Combat Sprite Catalog's export (#274): the creatures' names, gear and
-// sizes from data/monsters, with their weapon sets' art from the new art's
-// monsters/ folder. Decoded on first use and again only when the player
-// chooses another folder; every new or loaded game shares them. Art that
-// cannot be loaded is logged and shows the original.
-inline std::shared_ptr<const opengold::por::MonsterBundle> game_monsters()
+// sizes from data/monsters. Decode again when the ordered art roots change.
+// Each complete weapon set comes from a single pack.
+inline std::shared_ptr<const opengold::por::MonsterBundle>
+game_monsters(opengold::GoldBoxGame game = opengold::GoldBoxGame::pool_of_radiance)
 {
-    static std::optional<godot::String> loaded_from;
+    static std::vector<godot::String> loaded_from;
     static std::shared_ptr<const opengold::por::MonsterBundle> monsters;
-    const auto art = new_art_path("monsters");
-    if (loaded_from != art)
+    const auto art = settings::art_directories(game, "monsters");
+    if (!monsters || loaded_from != art)
     {
-        auto loaded = opengold::por::load_monster_bundle(
-            presentation::path_from_godot(game_data_path("data/monsters")),
-            art.is_empty() ? std::filesystem::path{} : presentation::path_from_godot(art),
-            decode_wall_png);
+        std::vector<std::filesystem::path> roots;
+        for (const auto &folder : art)
+        {
+            roots.push_back(presentation::path_from_godot(folder));
+        }
+        auto loaded = opengold::por::load_monster_packs(
+            presentation::path_from_godot(game_data_path("data/monsters")), roots, decode_wall_png);
         log_unloadable_art(loaded.problems);
         monsters = std::make_shared<const opengold::por::MonsterBundle>(std::move(loaded));
         loaded_from = art;

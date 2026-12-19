@@ -46,9 +46,14 @@ def extract():
     paths = sorted((ROOT / "src/OpenGoldBox").glob("*.cpp"))
     paths += sorted((ROOT / "src/OpenGoldBox").glob("*.h"))
     paths += sorted((ROOT / "src/OpenGoldBox/godot/scenes").glob("*.tscn"))
+    paths += sorted((ROOT / "src/OpenGoldBox/godot/scenes").glob("*.gd"))
     paths += [ROOT / "src/OpenGold.Rules.Srd5/src" / name for name in SRD_SOURCES]
     for path in paths:
         content = path.read_text(encoding="utf-8-sig")
+        if path.suffix == ".gd":
+            for match in re.finditer(rf'\btr\(\s*({LITERAL})\s*\)', content):
+                add(ast.literal_eval(match[1]), path, content.count("\n", 0, match.start()) + 1)
+            continue
         if path.suffix == ".tscn":
             # Each scene node can specify one context for its translatable properties.
             line = 1

@@ -33,6 +33,7 @@ void CharacterCreationView::load_portraits()
 void CharacterCreationView::reload_portraits()
 {
     fill_portrait_filters();
+    required_node<Control>(*this, "PortraitScroll/PortraitSheet").call("clear_thumbnails");
     refresh();
 }
 
@@ -125,9 +126,9 @@ void CharacterCreationView::refresh_portraits()
         const auto &p = portraits_->entries()[i];
         if (p.filename == current)
         {
+            const auto texture = portraits_->texture(creator_->appearance(), creator_->draft());
             required_node<Control>(*this, "PortraitPreview")
-                .call("show_portrait", portraits_->file_path(p.filename), caption(p),
-                      portraits_->texture(creator_->appearance(), creator_->draft()));
+                .call("show_portrait", portraits_->file_path(p.filename), caption(p), texture);
         }
         if (!matches("PortraitGender", p.gender) || !matches("PortraitClass", p.klass) ||
             !matches("PortraitRace", p.race))
@@ -143,7 +144,8 @@ void CharacterCreationView::refresh_portraits()
         captions.push_back(caption(p));
     }
     required_node<Control>(*this, "PortraitScroll/PortraitSheet")
-        .call("show_portraits", files, captions, selected, !added_to_party_);
+        .call("show_portraits", files, captions, selected, !added_to_party_,
+              portraits_->fallback_paths());
 }
 
 void CharacterCreationView::portrait_filter_selected(std::int64_t)

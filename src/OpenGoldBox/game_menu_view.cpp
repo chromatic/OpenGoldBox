@@ -13,7 +13,6 @@
 #include <godot_cpp/classes/h_slider.hpp>
 #include <godot_cpp/classes/input_event_key.hpp>
 #include <godot_cpp/classes/label.hpp>
-#include <godot_cpp/classes/file_dialog.hpp>
 #include <godot_cpp/classes/option_button.hpp>
 #include <godot_cpp/classes/scene_tree.hpp>
 #include <godot_cpp/classes/viewport.hpp>
@@ -84,10 +83,10 @@ void GameMenuView::_ready()
         .connect("pressed", presentation::guarded(this, &GameMenuView::exit_to_desktop));
     required_node<Button>(*this, "Options/Close")
         .connect("pressed", presentation::guarded(this, &GameMenuView::close_options));
+    required_node<Control>(*this, "ArtPacks")
+        .connect("closed", presentation::guarded(this, &GameMenuView::close_art_packs));
     required_node<Button>(*this, "Options/Interface/Page/Choices/NewArtChoose")
-        .connect("pressed", presentation::guarded(this, &GameMenuView::choose_new_art_folder));
-    required_node<FileDialog>(*this, "Options/Interface/NewArtDialog")
-        .connect("dir_selected", presentation::guarded(this, &GameMenuView::new_art_folder_chosen));
+        .connect("pressed", presentation::guarded(this, &GameMenuView::open_art_packs));
     required_node<Button>(*this, "Options/Gameplay/Defaults")
         .connect("pressed", presentation::guarded(this, &GameMenuView::restore_ability_defaults));
     for (std::int64_t section : {0, 1})
@@ -116,7 +115,12 @@ void GameMenuView::respond_to_input(const Ref<InputEvent> &event)
         return;
     }
     get_viewport()->set_input_as_handled();
-    if (required_node<Control>(*this, "Options").is_visible())
+    auto &packs = required_node<Control>(*this, "ArtPacks");
+    if (packs.is_visible())
+    {
+        packs.call("back");
+    }
+    else if (required_node<Control>(*this, "Options").is_visible())
     {
         close_options();
     }
@@ -134,7 +138,7 @@ void GameMenuView::open(Allowed allowed)
     required_node<Button>(*this, "Menu/QuickSave").set_disabled(!allowed.save);
     required_node<Button>(*this, "Menu/QuickLoad").set_disabled(!allowed.load);
     required_node<Button>(*this, "Menu/MainMenu").set_disabled(!allowed.main_menu);
-    may_change_art_folder_ = allowed.load;
+    may_change_art_ = allowed.load;
     srd_rules_ = allowed.srd_rules;
     required_node<Control>(*this, "Options").hide();
     required_node<Control>(*this, "Menu").show();
@@ -150,7 +154,7 @@ void GameMenuView::show_options()
 void GameMenuView::open_options_alone()
 {
     options_alone_ = true;
-    may_change_art_folder_ = true;
+    may_change_art_ = true;
     // Until a campaign is active, show the options for the new-game default.
     srd_rules_ = new_game_rules.set == GameRules::Set::srd;
     required_node<Control>(*this, "Menu").hide();
@@ -240,7 +244,7 @@ void GameMenuView::open_options()
         .select(settings::original_combat_art() ? 1 : 0);
     required_node<OptionButton>(*this, "Options/Interface/Page/Choices/PortraitArt")
         .select(settings::original_portraits() ? 1 : 0);
-    show_new_art_folder();
+    show_art_packs();
     required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/AutoEquip")
         .select(settings::auto_equip() ? 0 : 1);
     required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/UnidentifiedMagic")
@@ -628,55 +632,52 @@ void GameMenuView::portrait_art_selected(std::int64_t index)
     emit_signal("art_changed");
 }
 
-void GameMenuView::show_new_art_folder(const String &problem)
+void GameMenuView::show_art_packs()
 {
     const auto folder = settings::new_art_directory();
-    required_node<Label>(*this, "Options/Interface/Page/Choices/NewArtFolder")
-        .set_text(folder.is_empty() ? i18n::text(N_("None")) : folder);
+    const String summary =
+        required_node<Control>(*this, "ArtPacks")
+            .call("summary", settings::art_pack_root(),
+                  String(opengold::game_folder(application_settings(*this).chosen_game()).data()),
+                  folder);
+    required_node<Label>(*this, "Options/Interface/Page/Choices/NewArtFolder").set_text(summary);
     required_node<Button>(*this, "Options/Interface/Page/Choices/NewArtChoose")
-        .set_disabled(!may_change_art_folder_);
+        .set_disabled(!may_change_art_);
     required_node<Label>(*this, "Options/Interface/Page/NewArtNote")
-        .set_text(
-            !problem.is_empty() ? i18n::text(problem.utf8().get_data())
-            : !may_change_art_folder_
-                ? i18n::text(N_("Finish the fight or event to choose another folder."))
-            : folder.is_empty()
-                ? i18n::text(N_(
-                      "The original game's art shows until you choose the folder of the OpenGoldBox new art download."))
-                : i18n::text(
-                      N_("The art settings above choose the new art or the original game's.")));
+        .set_text(!may_change_art_
+                      ? i18n::text(N_("Finish the fight or event to change art packs."))
+                      : i18n::text(N_("Original always overrides art packs for that category.")));
 }
 
-void GameMenuView::choose_new_art_folder()
+void GameMenuView::open_art_packs()
 {
-    if (!may_change_art_folder_)
+    if (!may_change_art_)
     {
         return;
     }
-    auto &dialog = required_node<FileDialog>(*this, "Options/Interface/NewArtDialog");
-    const auto folder = settings::new_art_directory();
-    if (!folder.is_empty())
+    Dictionary games;
+    for (const auto game : opengold::gold_box_games)
     {
-        dialog.set_current_dir(folder);
+        games[String(opengold::game_folder(game).data())] =
+            i18n::text(opengold::game_title(game).data());
     }
-    dialog.popup_centered_ratio(.7f);
+    required_node<Control>(*this, "Options").hide();
+    required_node<Control>(*this, "ArtPacks")
+        .call("open_packs", settings::art_pack_root(), settings::new_art_directory(), games,
+              String(opengold::game_folder(application_settings(*this).chosen_game()).data()),
+              settings::original_portraits(), settings::original_wall_art(),
+              settings::original_combat_art());
 }
 
-void GameMenuView::new_art_folder_chosen(const String &folder)
+void GameMenuView::close_art_packs(bool changed)
 {
-    const auto problem = settings::new_art_problem(folder);
-    if (!problem.is_empty())
+    required_node<Control>(*this, "Options").show();
+    show_art_packs();
+    required_node<Button>(*this, "Options/Interface/Page/Choices/NewArtChoose").grab_focus();
+    if (changed)
     {
-        show_new_art_folder(problem);
-        return;
+        emit_signal("new_art_changed");
     }
-    if (!settings::save_new_art_directory(folder))
-    {
-        show_new_art_folder(N_("Cannot save the settings."));
-        return;
-    }
-    show_new_art_folder();
-    emit_signal("new_art_changed");
 }
 
 void GameMenuView::auto_equip_selected(std::int64_t index)

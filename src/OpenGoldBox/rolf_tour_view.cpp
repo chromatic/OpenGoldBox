@@ -36,6 +36,7 @@
 #include "close_up_art.h"
 #include "unloadable_art.h"
 #include <godot_cpp/classes/accept_dialog.hpp>
+#include <godot_cpp/classes/file_access.hpp>
 #include <godot_cpp/classes/audio_stream_player.hpp>
 #include <godot_cpp/classes/aspect_ratio_container.hpp>
 #include <godot_cpp/classes/button.hpp>
@@ -766,7 +767,7 @@ void RolfTourView::restart()
                 session_ =
                     std::make_unique<opengold::DaxExplorationSession>(opengold::load_campaign(
                         presentation::path_from_godot(settings.game_path()), game,
-                        {&game_encounters(), &game_wall_art(), game_monsters()}));
+                        {&game_encounters(), &game_wall_art(game), game_monsters(game)}));
             }
             else
             {
@@ -2938,23 +2939,29 @@ void RolfTourView::sync_monster_picture()
     // timing, unless the 3D view shows the original's art; a folder that cannot
     // be used leaves the original, and the log names its file.
     const auto source = dax_session().scene_animation_source();
-    const auto closeups = new_art_path("closeups");
-    if (!source || original_walls_ || closeups.is_empty())
+    if (!source || original_walls_)
     {
         return;
     }
-    const auto folder =
-        closeups.path_join(presentation::close_up_folder_name(source->first, source->second));
-    auto replacement = presentation::load_close_up_art(folder, monster_delays_);
-    if (!replacement.problem.is_empty())
+    for (const auto &closeups :
+         settings::art_directories(application_settings(*this).chosen_game(), "closeups"))
     {
-        log_unloadable_art(std::string(
-            ("Cannot load close-up art " + folder + ": " + replacement.problem).utf8().get_data()));
-    }
-    if (replacement.art)
-    {
-        monster_frames_ = std::move(replacement.art->frames);
-        monster_delays_ = std::move(replacement.art->delays);
+        const auto folder =
+            closeups.path_join(presentation::close_up_folder_name(source->first, source->second));
+        auto replacement = presentation::load_close_up_art(folder, monster_delays_);
+        if (!replacement.problem.is_empty())
+        {
+            log_unloadable_art(
+                std::string(("Cannot load close-up art " + folder + ": " + replacement.problem)
+                                .utf8()
+                                .get_data()));
+        }
+        if (replacement.art)
+        {
+            monster_frames_ = std::move(replacement.art->frames);
+            monster_delays_ = std::move(replacement.art->delays);
+            break;
+        }
     }
 }
 
@@ -3667,6 +3674,7 @@ void RolfTourView::show_party_rows()
 void RolfTourView::forget_portraits()
 {
     portraits_.reset();
+    npc_portraits_.clear();
 }
 
 // A complete NPC or shopkeeper portrait from the new art's portraits/ folder;
@@ -3674,28 +3682,39 @@ void RolfTourView::forget_portraits()
 // the view then shows the original's picture.
 Ref<Texture2D> RolfTourView::npc_portrait(std::string_view file)
 {
-    const auto folder = new_art_path("portraits");
-    if (folder.is_empty())
+    if (settings::original_portraits())
     {
         return {};
     }
-    const auto path = folder.path_join(String::utf8(std::string(file).c_str()));
-    const std::string key = path.utf8().get_data();
-    auto found = npc_portraits_.find(key);
-    if (found == npc_portraits_.end())
+    for (const auto &folder :
+         settings::art_directories(application_settings(*this).chosen_game(), "portraits"))
     {
-        const auto image = Image::load_from_file(path);
-        if (image.is_null())
+        const auto path = folder.path_join(String::utf8(std::string(file).c_str()));
+        if (!FileAccess::file_exists(path))
         {
-            log_unloadable_art("Cannot load portrait " + key);
+            continue;
         }
-        found = npc_portraits_
-                    .emplace(key, image.is_null()
-                                      ? Ref<Texture2D>()
-                                      : Ref<Texture2D>(ImageTexture::create_from_image(image)))
-                    .first;
+        const std::string key = path.utf8().get_data();
+        auto found = npc_portraits_.find(key);
+        if (found == npc_portraits_.end())
+        {
+            const auto image = Image::load_from_file(path);
+            if (image.is_null())
+            {
+                log_unloadable_art("Cannot load portrait " + key);
+            }
+            found = npc_portraits_
+                        .emplace(key, image.is_null()
+                                          ? Ref<Texture2D>()
+                                          : Ref<Texture2D>(ImageTexture::create_from_image(image)))
+                        .first;
+        }
+        if (found->second.is_valid())
+        {
+            return found->second;
+        }
     }
-    return found->second;
+    return {};
 }
 
 // The original refuses the area map (and most games the coordinates) while

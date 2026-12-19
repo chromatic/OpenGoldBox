@@ -4,23 +4,26 @@
 #include "game_resources.h"
 #include "unloadable_art.h"
 #include "wall_art_files.h"
-#include <optional>
+#include <utility>
+#include <vector>
 
-// The new art's walls (walls/ in its folder), decoded on first use and again
-// only when the player chooses another folder: every new or loaded game builds
-// its session from them. None without the new art. A set that cannot be loaded
-// is logged and shows the original.
-inline const opengold::por::WallArtReplacements &game_wall_art()
+// Merge whole, validated perspective sets. The first pack wins on duplicate keys.
+inline const opengold::por::WallArtReplacements &game_wall_art(opengold::GoldBoxGame game)
 {
-    static std::optional<godot::String> loaded_from;
+    static std::vector<godot::String> loaded_from;
     static opengold::por::WallArtReplacements art;
-    const auto folder = new_art_path("walls");
-    if (loaded_from != folder)
+    const auto folders = settings::art_directories(game, "walls");
+    if (loaded_from != folders)
     {
-        art =
-            folder.is_empty() ? opengold::por::WallArtReplacements{} : load_wall_art_files(folder);
-        log_unloadable_art(art.problems);
-        loaded_from = folder;
+        opengold::por::WallArtReplacements next;
+        for (const auto &folder : folders)
+        {
+            auto pack = load_wall_art_files(folder);
+            log_unloadable_art(pack.problems);
+            next.sets.merge(pack.sets);
+        }
+        art = std::move(next);
+        loaded_from = folders;
     }
     return art;
 }

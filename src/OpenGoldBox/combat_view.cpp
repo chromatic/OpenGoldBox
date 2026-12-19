@@ -1151,23 +1151,31 @@ namespace
 // it is in the giant's hand, so it reads in flight; it tumbles a quarter turn
 // between frames. Without the new art, or when the file cannot be read, the
 // original's boulder flies.
-std::optional<std::array<Ref<ImageTexture>, 2>> new_boulder_art()
+std::optional<std::array<Ref<ImageTexture>, 2>> new_boulder_art(opengold::GoldBoxGame game)
 {
-    const auto path = new_art_path("missiles/boulder.png");
-    if (path.is_empty() || !FileAccess::file_exists(path))
+    if (settings::original_combat_art())
     {
         return std::nullopt;
     }
-    const auto upright = godot::Image::load_from_file(path);
-    if (upright.is_null())
+    for (const auto &folder : settings::art_directories(game, "missiles"))
     {
-        log_unloadable_art(std::string(("Cannot load missile art " + path).utf8().get_data()));
-        return std::nullopt;
+        const auto path = folder.path_join("boulder.png");
+        if (!FileAccess::file_exists(path))
+        {
+            continue;
+        }
+        const auto upright = godot::Image::load_from_file(path);
+        if (upright.is_null())
+        {
+            log_unloadable_art(std::string(("Cannot load missile art " + path).utf8().get_data()));
+            continue;
+        }
+        const Ref<godot::Image> turned = upright->duplicate();
+        turned->rotate_90(CLOCKWISE);
+        return std::array{ImageTexture::create_from_image(upright),
+                          ImageTexture::create_from_image(turned)};
     }
-    const Ref<godot::Image> turned = upright->duplicate();
-    turned->rotate_90(CLOCKWISE);
-    return std::array{ImageTexture::create_from_image(upright),
-                      ImageTexture::create_from_image(turned)};
+    return std::nullopt;
 }
 } // namespace
 
@@ -1245,7 +1253,8 @@ CombatView::ArtSet CombatView::build_art(const settings::Settings &settings) con
             result.missiles.tumbling[rules::Missile::axe] = {missile_art(3), missile_art(131)};
             result.missiles.tumbling[rules::Missile::flask] = {missile_art(4), missile_art(132)};
             result.missiles.tumbling[rules::Missile::boulder] =
-                new_boulder_art().value_or(std::array{missile_art(7), missile_art(135)});
+                new_boulder_art(settings.chosen_game())
+                    .value_or(std::array{missile_art(7), missile_art(135)});
             result.missiles.tumbling[rules::Missile::stone] = {missile_art(8), missile_art(136)};
             break;
         }
@@ -1424,7 +1433,7 @@ CombatView::ArtSet CombatView::build_art(const settings::Settings &settings) con
     // Wild Shape's Beast forms and summoned creatures wear the art of the
     // creature that shares their original icon, as it stands on the battlefield
     // (#274).
-    const auto monsters = game_monsters();
+    const auto monsters = game_monsters(settings.chosen_game());
     if (std::filesystem::is_directory(directory))
     {
         for (const auto &file : std::filesystem::directory_iterator(directory))

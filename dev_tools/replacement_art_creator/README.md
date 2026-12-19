@@ -607,12 +607,28 @@ Edit the supplied OpenGold splash into its matching main title screen. Preserve 
 <a id="new-art-pack-readme"></a>
 ## OpenGoldBox new art
 
-The optional new art for OpenGoldBox, downloaded apart from the game. Choose
-this folder in the game's Options (Interface, **New art folder**); the game
-then shows its walls, close-ups, monster figures and portraits in place of the
-original game's, as the Options screen's art settings say. Without it, or for
-any piece that cannot be loaded, the game shows the original art (the log names
-a file it could not load).
+Open **Options → Interface → Manage art packs**. Choose a game and use
+**Browse** to download a pack from the [signed catalog](https://github.com/stdarg/OpenGoldBox-Packs/releases).
+**Add local pack** accepts a release ZIP or an existing v1 folder. Existing
+folders stay in place. The game works offline with installed packs or with
+the original art alone. For developer runs, `OPENGOLD_NEW_ART_DIR` still
+overrides the saved choices.
+
+In **Load order**, priority 1 wins for each replacement. Newly installed or
+re-enabled packs go last. Updates keep their position and enabled state.
+Select a pack to compare overlapping artwork and see its creators. Use
+**Move up**, **Move down**, **Disable** and **Enable** to change the order.
+Back or Escape applies the active game's changes. Finish a fight or event
+before changing packs. The **Original** choice for a category overrides
+every pack. A missing or unusable replacement falls through to the next
+usable pack, then to the original game. Profiles are separate from saves.
+
+The profile for each game lives under `user://art-packs/<game-folder>.json`.
+OpenGoldBox reads the last verified catalog there and checks GitHub when
+Browse opens after six hours. Refresh catalog requests a fresh copy. The
+first collection targets `POOLRAD`. A separate profile exists for each of
+the twelve game identifiers. Publish only for games whose rendering path
+and asset identifiers you have checked.
 
 - `new-art-pack.json`: what this folder is (`format`) and its `version`.
 - `walls/`: the 3D view's wall pieces, one folder per original appearance.
@@ -625,7 +641,66 @@ a file it could not load).
   `NPCs/` for the characters a script brings in, and `shops/` for the
   shopkeepers and temple priests.
 
-The developer tools publish here.
+### Packaging and credits
+
+Start with [the example manifest](../../new-art-pack/new-art-pack.json).
+Use a stable lowercase `id`, three numeric version components, a short
+`name`, `description`, default `author`, `license`, a `source` link, and a
+`games` list using [game folder IDs](../../src/OpenGold.Formats/include/opengold/gold_box_game.h).
+List up to four group keys in `previews`. The same keys in `credits` override
+the default artist for a whole image, wall set, animation or pair of poses.
+Credit collaborators together if they shared a group. For example, a pack
+with several artists could include this fragment.
+
+```json
+{
+  "author": "Example Studio",
+  "credits": {
+    "portraits/human-female-wizard-01.png": "A. Artist",
+    "walls/WALLDEF1_DAX_1_4": "B. Painter",
+    "monsters/mon1cha_dax_107/item_001__one_hand": "C. Artist and D. Artist"
+  }
+}
+```
+
+Keep the existing runtime paths. A player portrait needs its entry in
+`portraits/portraits.json` with `Gender`, `Class` and `Race`. Each wall set
+requires all ten views. Monster variants need both 128 × 128 frames for
+an existing equipment set. Use static PNGs at most 2048 pixels per side
+and 16 MiB per file. The pack may contain up to 10,000 runtime files and
+must fit below 2 GiB. Check ownership and redistribution rights before
+submission. Omit original game data, source prompts and executable content.
+
+From the repository root, with Python 3.11 or later and Pillow installed,
+run the following command with your source and output directories.
+
+```sh
+python3 tools/art_packs.py build new-art-pack --tag art-001 --out "$out"
+```
+
+The tool validates the groups, creates a reproducible stored ZIP and emits
+a catalog entry with previews, artist names, coverage, sizes and SHA-256.
+The installer accepts the tool's ZIP layout. Repacking in a desktop archive
+utility can change that layout. Test with **Add local pack** before sending
+the entry and source link to the [pack repository](https://github.com/stdarg/OpenGoldBox-Packs).
+
+### Maintainer release
+
+Review each entry and its art. Use a fresh release tag, a new version for
+each changed pack, and the complete set of current entries in the catalog
+checkout. Place the new ZIPs in `$out`. With OpenSSL and an authenticated
+GitHub CLI, run the publishing command from the game checkout.
+
+```sh
+python3 tools/art_packs.py publish --tag "$tag" --out "$out" --key "$private_key" "$catalog_checkout"/catalog/*.json
+```
+
+The command verifies retained release references, signs the catalog, uploads
+the changed files to a draft and verifies GitHub's digests before publishing
+it as latest. The private key stays outside both repositories. The public
+key in `art_library.gd` verifies the signed payload. Check the public
+download without credentials and compare its digest. Keep previous releases
+available for cached catalogs.
 
 [Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/new-art-pack/README.md).
 

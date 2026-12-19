@@ -5,6 +5,7 @@
 #include "png_size_only.h"
 #include "test_support.h"
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <filesystem>
 #include <fstream>
@@ -229,6 +230,16 @@ void handmade()
         << text(root / "new-art-pack/walls/WALLDEF1_DAX_1_1/far_front.png");
     left_out(small.path, wrong_size, true,
              "Art that is not 128 x 128 is left out, and the creature kept");
+    Folder backup;
+    write(backup.path, "custom_1_0", copy_record);
+    const std::array roots{small.path / "art", backup.path / "art"};
+    const auto layered = load_monster_packs(small.path / "data", roots, png_size_only);
+    check(layered.monsters.at("CUSTOM:1_0").variants.size() == 1 && layered.problems.size() == 1,
+          "A bad first pose falls back to the next pack's complete pair");
+    const std::array reversed{roots[1], roots[0]};
+    const auto preferred = load_monster_packs(small.path / "data", reversed, png_size_only);
+    check(preferred.monsters.at("CUSTOM:1_0").variants.size() == 1 && preferred.problems.empty(),
+          "The first usable pair wins without reading lower priority art");
     Folder twice;
     write(twice.path, "custom_1_0", copy_record);
     write(twice.path, "custom_1_1", copy_record);

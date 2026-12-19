@@ -10,7 +10,7 @@
 // Options screen. The host decides what the menu allows, pauses the game
 // beneath it and answers its signals: save_requested(saving),
 // quick_save_requested, quick_load_requested, main_menu_requested, closed,
-// art_changed, new_art_changed (another new art folder was chosen) and
+// art_changed, new_art_changed (the active game's load order changed) and
 // volume_changed.
 class GameMenuView : public godot::Control
 {
@@ -65,12 +65,10 @@ class GameMenuView : public godot::Control
     void wall_art_selected(std::int64_t index);
     void combat_art_selected(std::int64_t index);
     void portrait_art_selected(std::int64_t index);
-    // The new art download's folder: shown, chosen, and checked before it is
-    // kept. It changes only while the menu may load a game, since changing it
-    // loads the game again with the new art.
-    void show_new_art_folder(const godot::String &problem = {});
-    void choose_new_art_folder();
-    void new_art_folder_chosen(const godot::String &folder);
+    // Changes are applied together on return, while reloading is safe.
+    void show_art_packs();
+    void open_art_packs();
+    void close_art_packs(bool changed);
     void auto_equip_selected(std::int64_t index);
     void unidentified_magic_selected(std::int64_t index);
     void keep_quick_selected(std::int64_t index);
@@ -115,6 +113,6 @@ class GameMenuView : public godot::Control
     void show_game_options();
     // "Do not equip unidentified magic items" is offered only while auto-equip is on.
     void show_unidentified_magic(bool shown);
-    bool may_change_art_folder_{};
+    bool may_change_art_{};
 };
 #endif

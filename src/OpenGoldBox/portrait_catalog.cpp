@@ -12,6 +12,7 @@
 #include <godot_cpp/classes/json.hpp>
 #include <godot_cpp/classes/resource_loader.hpp>
 #include <godot_cpp/classes/texture2d.hpp>
+#include <godot_cpp/variant/packed_string_array.hpp>
 #include <algorithm>
 #include <stdexcept>
 using namespace godot;
@@ -43,20 +44,33 @@ PortraitCatalog PortraitCatalog::load(const settings::Settings &settings)
 {
     PortraitCatalog result;
     result.settings_ = &settings;
-    result.folder_ = new_art_path("portraits");
-    if (result.folder_.is_empty())
+    for (const auto &folder : settings::art_directories(settings.chosen_game(), "portraits"))
     {
-        return result;
+        result.add_folder(folder);
     }
+    std::sort(result.portraits_.begin(), result.portraits_.end(),
+              [](const auto &a, const auto &b)
+              {
+                  return a.filename < b.filename;
+              });
+    return result;
+}
+
+void PortraitCatalog::add_folder(const String &folder)
+{
     Ref<JSON> json;
     json.instantiate();
-    const auto catalog_file = result.folder_.path_join("portraits.json");
+    const auto catalog_file = folder.path_join("portraits.json");
+    if (!FileAccess::file_exists(catalog_file))
+    {
+        return;
+    }
     if (json->parse(FileAccess::get_file_as_string(catalog_file)) != OK ||
         json->get_data().get_type() != Variant::DICTIONARY)
     {
         log_unloadable_art(std::string("Cannot load the portrait catalog ") +
                            catalog_file.utf8().get_data());
-        return result;
+        return;
     }
     const Dictionary catalog = json->get_data();
     const Array keys = catalog.keys();
@@ -73,7 +87,7 @@ PortraitCatalog PortraitCatalog::load(const settings::Settings &settings)
                        : std::string();
         };
         Portrait p{filename, field("Gender"), field("Class"), field("Race")};
-        const auto file = result.file_path(filename);
+        const auto file = folder.path_join(gs(filename));
         // A file name a save may hold: no folders, a .png.
         const bool storable = [&]
         {
@@ -101,19 +115,38 @@ PortraitCatalog PortraitCatalog::load(const settings::Settings &settings)
                                ": the file is missing");
             continue;
         }
-        result.portraits_.push_back(std::move(p));
+        auto &paths = files_[filename];
+        if (paths.empty())
+        {
+            portraits_.push_back(std::move(p));
+        }
+        paths.push_back(file);
     }
-    std::sort(result.portraits_.begin(), result.portraits_.end(),
-              [](const auto &a, const auto &b)
-              {
-                  return a.filename < b.filename;
-              });
-    return result;
 }
 
 String PortraitCatalog::file_path(const std::string &filename) const
 {
-    return folder_.is_empty() ? String() : folder_.path_join(gs(filename));
+    const auto found = files_.find(filename);
+    return found == files_.end() ? String() : found->second.front();
+}
+
+Dictionary PortraitCatalog::fallback_paths() const
+{
+    Dictionary result;
+    for (const auto &entry : files_)
+    {
+        const auto &paths = entry.second;
+        if (paths.size() > 1)
+        {
+            PackedStringArray alternatives;
+            for (std::size_t i = 1; i < paths.size(); ++i)
+            {
+                alternatives.push_back(paths[i]);
+            }
+            result[paths.front()] = alternatives;
+        }
+    }
+    return result;
 }
 
 bool PortraitCatalog::same(const std::string &catalog_value, const std::string &draft_value)
@@ -205,19 +238,27 @@ Ref<ImageTexture> PortraitCatalog::new_texture(const std::string &filename)
     {
         return {};
     }
-    const auto path = file_path(filename);
-    const auto image = path.is_empty() ? Ref<Image>() : Image::load_from_file(path);
-    if (image.is_null())
+    const auto found = files_.find(filename);
+    if (found != files_.end())
     {
-        unloadable_.insert(filename);
-        log_unloadable_art("Cannot load portrait " + std::string(path.utf8().get_data()));
-        return {};
+        auto &paths = found->second;
+        for (auto it = paths.begin(); it != paths.end(); ++it)
+        {
+            const auto image = Image::load_from_file(*it);
+            if (image.is_null())
+            {
+                log_unloadable_art("Cannot load portrait " + std::string(it->utf8().get_data()));
+                continue;
+            }
+            paths.erase(paths.begin(), it);
+            auto result = ImageTexture::create_from_image(image);
+            result->set_name(gs(filename));
+            keep(filename, result);
+            return result;
+        }
     }
-    auto result = ImageTexture::create_from_image(image);
-    // Named for its file, so a check can tell which portrait a page draws.
-    result->set_name(gs(filename));
-    keep(filename, result);
-    return result;
+    unloadable_.insert(filename);
+    return {};
 }
 
 const opengold::por::CharacterArt &PortraitCatalog::original_art()

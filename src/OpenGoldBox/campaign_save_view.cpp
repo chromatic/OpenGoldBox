@@ -354,8 +354,8 @@ void CharacterCreationView::load_campaign_bytes(const std::string &bytes)
     }
     const auto directory = game_directory(application_settings(*this), game);
     SavedGameChoice choice(application_settings(*this), game, design_folder);
-    const auto &new_wall_art = game_wall_art();
-    const auto monsters = game_monsters();
+    const auto &new_wall_art = game_wall_art(game);
+    const auto monsters = game_monsters(game);
     // The save's own rules, which may not be the current game's.
     auto [replacement, saved] = load_campaign_under_its_rules(
         bytes, game_rules_files(application_settings(*this)), campaign_asset_identity(directory),

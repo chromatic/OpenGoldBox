@@ -1,0 +1,175 @@
+extends RefCounted
+
+# Only the stored, regular-file ZIP subset produced by tools/art_packs.py.
+# Check the names and lengths before reading content. Reconcile the directory
+# with those exact records, so readers cannot disagree on what was installed.
+const Pack := preload("res://scenes/art_pack.gd")
+var archive: FileAccess
+var records: Array[Dictionary] = []
+var info := {}
+var inventory := {}
+var stage := ""
+var installed := ""
+var index := 0
+var paths: Array = []
+var failure := ""
+var _hash := HashingContext.new()
+var _expected := {}
+var _game := ""
+
+
+static func space(root: String, needed: int) -> bool:
+    var dir := DirAccess.open(root)
+    if not dir:
+        return false
+    var free := dir.get_space_left()
+    # Some platforms cannot report free space. Always check writes as well.
+    return free <= 0 or free > needed + 8388608
+
+
+static func remove_tree(path: String) -> void:
+    var dir := DirAccess.open(path)
+    if not dir:
+        return
+    for name in dir.get_files():
+        dir.remove(name)
+    for name in dir.get_directories():
+        if dir.is_link(name):
+            dir.remove(name)
+        else:
+            remove_tree(path.path_join(name))
+    dir = null
+    DirAccess.remove_absolute(path)
+
+
+func cancel() -> void:
+    archive = null
+    if stage:
+        remove_tree(stage)
+        stage = ""
+
+
+func _fail(reason: String) -> bool:
+    failure = reason
+    cancel()
+    return false
+
+
+func start(path: String, root: String, game: String, expected := {}) -> bool:
+    archive = FileAccess.open(path, FileAccess.READ)
+    if not archive or archive.get_length() > Pack.MAX_ZIP or archive.get_length() < 100:
+        return _fail(tr("Cannot read this art pack."))
+    if expected and archive.get_length() != expected.bytes:
+        return _fail(tr("The download is incomplete."))
+    if DirAccess.make_dir_recursive_absolute(root) != OK or not space(root, archive.get_length()):
+        return _fail(tr("Check free space and write access."))
+    var token := Crypto.new().generate_random_bytes(12).hex_encode()
+    stage = root.path_join(".install-" + token)
+    installed = root.path_join(("github-" if expected else "local-") + token)
+    if DirAccess.make_dir_absolute(stage) != OK:
+        stage = ""
+        return _fail(tr("Cannot create the installation folder."))
+    _game = game
+    _expected = expected
+    _hash.start(HashingContext.HASH_SHA256)
+    return true
+
+
+func _read(count: int) -> PackedByteArray:
+    var bytes := archive.get_buffer(count)
+    _hash.update(bytes)
+    return bytes
+
+
+func _file(name: String, limit: int) -> PackedByteArray:
+    var offset := archive.get_position()
+    var header := _read(30)
+    if header.size() != 30 or header.decode_u32(0) != 0x04034b50 or header.decode_u32(6) != 0:
+        return []
+    var count := header.decode_u32(18)
+    if count == 0 or count > limit or count != header.decode_u32(22) \
+            or header.decode_u16(26) != name.length() or header.decode_u16(28) != 0 \
+            or _read(name.length()) != name.to_ascii_buffer():
+        return []
+    records.append({"offset": offset, "header": header, "name": name})
+    var data := _read(count)
+    return data if data.size() == count else PackedByteArray()
+
+
+func _directory() -> bool:
+    var start_offset := archive.get_position()
+    for record in records:
+        var header := _read(46)
+        if header.size() != 46 or header.decode_u32(0) != 0x02014b50 \
+                or header.slice(6, 32) != record.header.slice(4, 30) \
+                or header.decode_u32(32) != 0 or header.decode_u32(38) != 0x81a40000 \
+                or header.decode_u32(42) != record.offset \
+                or _read(record.name.length()) != record.name.to_ascii_buffer():
+            return false
+    var length := archive.get_position() - start_offset
+    var end := _read(22)
+    return end.size() == 22 and end.decode_u32(0) == 0x06054b50 and end.decode_u32(4) == 0 \
+        and end.decode_u16(8) == records.size() and end.decode_u16(10) == records.size() \
+        and end.decode_u32(12) == length and end.decode_u32(16) == start_offset \
+        and end.decode_u16(20) == 0 and archive.get_position() == archive.get_length()
+
+
+func _manifest() -> bool:
+    var data := _file(Pack.MANIFEST, 2097152)
+    info = Pack.parse(data)
+    if not Pack.valid(info, _game) or not info.get("files") is Dictionary or not info.get("credits") is Dictionary:
+        return _fail(tr("Invalid pack or incompatible game."))
+    if _expected:
+        for key in ["id", "version", "games", "name", "author", "license", "source", "description"]:
+            if info[key] != _expected.get(key):
+                return _fail(tr("This pack differs from the catalog."))
+    inventory = Pack.groups(info.files)
+    if not inventory:
+        return _fail(tr("Invalid or incomplete artwork."))
+    for key in info.credits:
+        if not inventory.has(key) or not info.credits[key] is String \
+                or info.credits[key].strip_edges().is_empty() or info.credits[key].length() > 200:
+            return _fail(tr("Invalid artwork credit."))
+    paths = info.files.keys()
+    paths.sort()
+    return _store(Pack.MANIFEST, data)
+
+
+func _store(path: String, data: PackedByteArray) -> bool:
+    var target := stage.path_join(path)
+    if DirAccess.make_dir_recursive_absolute(target.get_base_dir()) != OK or not Pack.save(target, data):
+        return _fail(tr("Check free space and write access."))
+    return true
+
+
+func _asset(path: String) -> bool:
+    var data := _file(path, Pack.MAX_FILE)
+    var hash := HashingContext.new()
+    hash.start(HashingContext.HASH_SHA256)
+    hash.update(data)
+    if not data or hash.finish().hex_encode() != info.files[path]:
+        return _fail(tr("Damaged file") + " · " + path)
+    if not (Pack.valid_catalog(data, inventory) if path == Pack.PORTRAITS else Pack.image(data, path) != null):
+        return _fail(tr("Invalid artwork") + " · " + path)
+    return _store(path, data)
+
+
+# Run between frames so Cancel works during decoding as well as download.
+func advance() -> bool:
+    if not info and not _manifest():
+        return true
+    var until := Time.get_ticks_msec() + 10
+    while index < paths.size():
+        if not _asset(paths[index]):
+            return true
+        index += 1
+        if Time.get_ticks_msec() >= until:
+            return false
+    if not _directory() or (_expected and _hash.finish().hex_encode() != _expected.sha256):
+        _fail(tr("Invalid ZIP or checksum."))
+    elif DirAccess.rename_absolute(stage, installed) != OK:
+        _fail(tr("Cannot activate the installation."))
+    else:
+        stage = ""
+        archive = null
+    return true

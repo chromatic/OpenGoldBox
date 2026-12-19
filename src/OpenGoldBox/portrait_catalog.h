@@ -3,6 +3,7 @@
 #include "opengold/character_art.h"
 #include "opengold/character_rules.h"
 #include <godot_cpp/classes/image_texture.hpp>
+#include <godot_cpp/variant/dictionary.hpp>
 #include <cstdint>
 #include <list>
 #include <map>
@@ -70,6 +71,7 @@ class PortraitCatalog
     // Where a new portrait's file is: an absolute path in the new art's
     // folder, or empty without the new art.
     [[nodiscard]] godot::String file_path(const std::string &filename) const;
+    [[nodiscard]] godot::Dictionary fallback_paths() const;
     // The new portrait's file: the appearance's, or the recommended one when
     // the catalog lacks it.
     [[nodiscard]] std::string shown_file(const opengold::por::CharacterAppearance &appearance,
@@ -102,7 +104,8 @@ class PortraitCatalog
         std::list<std::string>::iterator use;
     };
 
-    godot::String folder_;
+    void add_folder(const godot::String &folder);
+    std::map<std::string, std::vector<godot::String>> files_;
     std::vector<Portrait> portraits_;
     std::map<std::string, KeptTexture> textures_;
     // The kept textures' names, the most recently used first.

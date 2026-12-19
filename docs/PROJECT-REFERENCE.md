@@ -2254,7 +2254,8 @@ ignored directories such as `testdata/local/` or `user-data/`.
 The new art (walls, close-ups, monster poses and portraits) is in the
 repository's [`new-art-pack`](../dev_tools/replacement_art_creator/README.md#new-art-pack-readme), which players get as a
 separate download. A game run from a checkout shows only the original art until
-you choose that folder on the Options screen (Interface, **New art folder**), or
+you install a pack under **Options → Interface → Manage art packs**, use
+**Add local pack** to choose that folder, or
 set `OPENGOLD_NEW_ART_DIR` to it ([configuration](CAMPAIGN-GUIDE.md#docs-configuration)). The game's
 tests set it for themselves, and the Party and Combat testers use the
 repository's `new-art-pack` unless it is set. The developer tools that make new

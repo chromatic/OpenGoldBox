@@ -1229,16 +1229,16 @@ any piece of new art the game cannot load (a wall look, a close-up, a
 creature, or the party's combat looks) shows the original art it replaces,
 and the game's log names the file it could not load.
 
-The new art is a separate, optional download (`new-art-pack` in the
-repository). `directory` names its folder, absolute; the Options screen's
-**New art folder** (Interface) chooses it, accepting only a folder holding
-the download's `new-art-pack.json`, and the game shows the new art at once,
-loading the game in progress again with it. It can change whenever the menu
-could load a game, not during a fight or an event. Without a folder, or with
-one that is not the new art, the game shows only the original art, whatever
-`walls`, `combat` and `portraits` say. The environment variable
-`OPENGOLD_NEW_ART_DIR` overrides `directory`; the game's checks and developer tools set it to the
-repository's `new-art-pack`.
+Use **Options → Interface → Manage art packs** to download optional
+[art packs](https://github.com/stdarg/OpenGoldBox-Packs/releases) or add a
+local ZIP or folder. Priority 1 wins for each complete replacement. If a
+file is missing or damaged, the next usable provider wins. Each game's
+enabled and disabled lists live in `user://art-packs/<game-folder>.json`.
+Until a game has a profile, its list uses the legacy `directory` folder.
+`OPENGOLD_NEW_ART_DIR` overrides both for tools and tests. Back applies
+changes to the active game. Finish the current fight or event before
+changing packs. See the [pack guide](../dev_tools/replacement_art_creator/README.md#new-art-pack-readme)
+for offline use, credits and publishing.
 
 `[gear]` is auto-equip ([EQUIP-1](SRD-CONTENT-REFERENCE.md#docs-srd-decisions-equip-1-2026-11-05-auto-equip-better-gear)):
 `auto_equip` is `on` or `off`, and `unidentified_magic` is `skip`, which

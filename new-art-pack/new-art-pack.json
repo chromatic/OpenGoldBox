@@ -1,5 +1,17 @@
 {
     "format": "opengold-new-art-pack-v1",
-    "name": "OpenGoldBox new art",
-    "version": "0.1.0"
+    "id": "opengoldbox-pool-art",
+    "name": "Pool of Radiance • Complete Art",
+    "version": "0.1.0",
+    "author": "OpenGoldBox contributors",
+    "license": "MPL-2.0",
+    "source": "https://github.com/stdarg/OpenGoldBox/tree/221946ea641e6cb50209c08d04737a083361ba7a/new-art-pack",
+    "description": "Artwork generated with OpenAI’s image generation tools for OpenGoldBox.",
+    "games": ["POOLRAD"],
+    "credits": {},
+    "previews": [
+        "portraits/human-female-wizard-01.png",
+        "monsters/mon1cha_dax_107/item_001__one_hand",
+        "walls/WALLDEF1_DAX_1_4"
+    ]
 }

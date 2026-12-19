@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <map>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -71,6 +72,11 @@ struct MonsterBundle
 [[nodiscard]] MonsterBundle load_monster_bundle(const std::filesystem::path &folder,
                                                 const std::filesystem::path &art,
                                                 const PngDecoder &decode);
+
+// Each weapon set uses the first complete pair in player priority order.
+[[nodiscard]] MonsterBundle load_monster_packs(const std::filesystem::path &folder,
+                                               std::span<const std::filesystem::path> roots,
+                                               const PngDecoder &decode);
 
 // The weapon set to show, with the readied shield where a set has it: an
 // archer's bow, else a readied melee weapon, else any readied weapon, else

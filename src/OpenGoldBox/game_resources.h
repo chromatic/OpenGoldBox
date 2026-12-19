@@ -59,14 +59,6 @@ inline godot::String game_combat_weapon_file()
     return executable_dir.path_join(relative);
 }
 
-// A file or folder in the new art's folder, such as "walls"; empty without the
-// new art, when the game shows the original art.
-inline godot::String new_art_path(const char *relative)
-{
-    const auto folder = settings::new_art_directory();
-    return folder.is_empty() ? godot::String() : folder.path_join(relative);
-}
-
 // What each set of rules plays with: the SRD's content pack and the chosen
 // game's folder, and an Unlimited Adventures game's design.
 inline RulesFiles game_rules_files(const settings::Settings &settings)

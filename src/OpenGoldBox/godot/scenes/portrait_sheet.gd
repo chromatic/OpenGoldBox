@@ -12,10 +12,18 @@ var _captions := PackedStringArray()
 var _selected := -1
 # A file's thumbnail, or null for a file that cannot be read.
 var _thumbnails := {}
+var _fallbacks := {}
+var _resolved := {}
+
+
+func clear_thumbnails() -> void:
+    _thumbnails.clear()
+    _resolved.clear()
 
 
 func show_portraits(files: PackedStringArray, captions: PackedStringArray, selected: int,
-        choosable: bool) -> void:
+        choosable: bool, fallbacks := {}) -> void:
+    _fallbacks = fallbacks
     _files = files
     _captions = captions
     _selected = selected
@@ -76,6 +84,12 @@ func _process(_delta: float) -> void:
             continue
         # A file in the new art's folder, read as it is rather than imported.
         var image := Image.load_from_file(file)
+        if image == null:
+            for other in _fallbacks.get(file, []):
+                image = Image.load_from_file(other)
+                if image != null:
+                    _resolved[file] = other
+                    break
         if image != null:
             image.resize(_cell(), _cell(), Image.INTERPOLATE_LANCZOS)
         _thumbnails[file] = null if image == null else ImageTexture.create_from_image(image)
@@ -137,6 +151,7 @@ func _gui_input(event: InputEvent) -> void:
     accept_event()
     grab_focus()
     if click.double_click:
-        owner.get_node("PortraitZoom").call("open", _files[index], _captions[index])
+        var file := _files[index]
+        owner.get_node("PortraitZoom").call("open", _resolved.get(file, file), _captions[index])
     elif enabled:
         portrait_chosen.emit(index)

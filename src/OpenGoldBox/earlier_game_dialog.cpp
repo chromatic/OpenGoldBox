@@ -75,8 +75,8 @@ EarlierSave saved_party(const settings::Settings &settings, const std::filesyste
 {
     const auto folder = game_folder_of(settings, earlier);
     const RulesFiles files{presentation::path_from_godot(game_rules_file()), folder, earlier};
-    const auto &wall_art = game_wall_art();
-    const auto monsters = game_monsters();
+    const auto &wall_art = game_wall_art(earlier);
+    const auto monsters = game_monsters(earlier);
     auto loaded = load_campaign_under_its_rules(
         read_campaign_file(file), files, campaign_asset_identity(folder),
         [&]

@@ -42,7 +42,7 @@ func make_broken_art() -> void:
     listed.close()
 
 # Opens the game menu's Options as Escape and Options do, and picks `folder`
-# in its New art folder browser.
+# in the art pack manager.
 func choose_new_art(creation: Control, folder: String) -> void:
     var escape := InputEventKey.new()
     escape.keycode = KEY_ESCAPE
@@ -53,7 +53,16 @@ func choose_new_art(creation: Control, folder: String) -> void:
     await settle()
     var choose: Button = creation.get_node("GameMenu/Options/Interface/Page/Choices/NewArtChoose")
     require(not choose.disabled, "The new art folder can be chosen on the party screen")
-    creation.get_node("GameMenu/Options/Interface/NewArtDialog").dir_selected.emit(folder)
+    creation.get_node("GameMenu/Options/InterfaceTab").pressed.emit()
+    var packs := creation.get_node("GameMenu/ArtPacks")
+    packs.set("_next_refresh", int(Time.get_unix_time_from_system()) + 60)
+    choose.pressed.emit()
+    require(packs.is_visible_in_tree(), "Manage art packs opens from Interface")
+    packs.get_node("%File").dir_selected.emit(folder)
+    if folder == not_art:
+        require(packs.get_node("%Status").text.contains("new-art-pack.json"), "Invalid folder explained")
+    packs.get_node("%Back").pressed.emit()
+    require(choose.has_focus(), "Back restores focus")
     await settle()
     creation.get_node("GameMenu/Options/Close").pressed.emit()
     creation.get_node("GameMenu/Menu/Resume").pressed.emit()
@@ -73,7 +82,7 @@ func run_checks() -> void:
     require(creation.has_node("PartyPanel"), "Original character assets load")
     await choose_new_art(creation, broken_art)
     var folder: Label = creation.get_node("GameMenu/Options/Interface/Page/Choices/NewArtFolder")
-    require(folder.text == broken_art, "Options shows the chosen new art folder: " + folder.text)
+    require(folder.text.begins_with("1 enabled"), "Options shows the enabled count: " + folder.text)
     creation.get_node("Party").pressed.emit()
     creation.get_node("PartyPanel/Pool").pressed.emit()
     var choices: ItemList = creation.get_node("PoolModal/List")
@@ -100,9 +109,7 @@ func run_checks() -> void:
     await settle()
     # A folder that is not the new art is refused with its reason.
     await choose_new_art(creation, not_art)
-    var note: Label = creation.get_node("GameMenu/Options/Interface/Page/NewArtNote")
-    require(folder.text == broken_art and note.text.contains("new-art-pack.json"),
-            "A folder that is not the new art is refused: " + folder.text + " / " + note.text)
+    require(folder.text.begins_with("1 enabled"), "Invalid folder preserves the previous order")
     # The real new art shows the new portrait at once.
     await choose_new_art(creation, real_art)
     require(shown_portrait(creation).ends_with(".png"),

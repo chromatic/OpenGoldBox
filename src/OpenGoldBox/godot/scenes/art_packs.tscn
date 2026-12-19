@@ -1,0 +1,236 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/art_packs.gd" id="1_packs"]
+
+[node name="ArtPacks" type="Panel"]
+anchor_left = 0.035
+anchor_top = 0.05
+anchor_right = 0.965
+anchor_bottom = 0.95
+theme_type_variation = &"PanelInventory"
+script = ExtResource("1_packs")
+
+[node name="Frame" type="VBoxContainer" parent="."]
+anchor_right = 1
+anchor_bottom = 1
+offset_left = 36
+offset_right = -36
+offset_top = 24
+offset_bottom = -24
+theme_override_constants/separation = 14
+
+[node name="Top" type="HBoxContainer" parent="Frame"]
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="Frame/Top"]
+size_flags_horizontal = 3
+theme_type_variation = &"LabelGoldText27"
+text = "Art packs"
+
+[node name="GameLabel" type="Label" parent="Frame/Top"]
+theme_type_variation = &"LabelMuted"
+text = "Game"
+
+[node name="Game" type="OptionButton" parent="Frame/Top"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(640, 56)
+fit_to_longest_item = false
+
+[node name="Tabs" type="HBoxContainer" parent="Frame"]
+theme_override_constants/separation = 14
+
+[node name="Browse" type="Button" parent="Frame/Tabs"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(232, 52)
+text = "Browse"
+toggle_mode = true
+
+[node name="Order" type="Button" parent="Frame/Tabs"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(245, 52)
+text = "Load order"
+toggle_mode = true
+
+[node name="Hint" type="Label" parent="Frame/Tabs"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_type_variation = &"LabelMuted"
+autowrap_mode = 3
+horizontal_alignment = 2
+
+[node name="Refresh" type="Button" parent="Frame/Tabs"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(245, 52)
+text = "Refresh catalog"
+
+[node name="Line" type="HSeparator" parent="Frame"]
+
+[node name="Scroll" type="ScrollContainer" parent="Frame"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+size_flags_vertical = 3
+follow_focus = true
+horizontal_scroll_mode = 0
+
+[node name="Body" type="BoxContainer" parent="Frame/Scroll"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 34
+
+[node name="List" type="VBoxContainer" parent="Frame/Scroll/Body"]
+size_flags_horizontal = 3
+size_flags_vertical = 3
+size_flags_stretch_ratio = 0.82
+theme_override_constants/separation = 14
+
+[node name="Heading" type="Label" parent="Frame/Scroll/Body/List"]
+unique_name_in_owner = true
+theme_type_variation = &"LabelGoldText27"
+
+[node name="Rows" type="VBoxContainer" parent="Frame/Scroll/Body/List"]
+unique_name_in_owner = true
+theme_override_constants/separation = 14
+
+[node name="Actions" type="HFlowContainer" parent="Frame/Scroll/Body/List"]
+unique_name_in_owner = true
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
+
+[node name="Up" type="Button" parent="Frame/Scroll/Body/List/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(155, 52)
+text = "Move up"
+
+[node name="Down" type="Button" parent="Frame/Scroll/Body/List/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(155, 52)
+text = "Move down"
+
+[node name="Disable" type="Button" parent="Frame/Scroll/Body/List/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(155, 52)
+text = "Disable"
+
+[node name="DisabledTitle" type="Label" parent="Frame/Scroll/Body/List"]
+unique_name_in_owner = true
+theme_type_variation = &"LabelGoldText27"
+text = "Disabled"
+
+[node name="Disabled" type="VBoxContainer" parent="Frame/Scroll/Body/List"]
+unique_name_in_owner = true
+theme_override_constants/separation = 14
+
+[node name="Details" type="VBoxContainer" parent="Frame/Scroll/Body"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 14
+
+[node name="Name" type="Label" parent="Frame/Scroll/Body/Details"]
+unique_name_in_owner = true
+autowrap_mode = 3
+theme_type_variation = &"LabelText24"
+
+[node name="About" type="Label" parent="Frame/Scroll/Body/Details"]
+unique_name_in_owner = true
+autowrap_mode = 3
+theme_type_variation = &"LabelMuted"
+
+[node name="Source" type="Label" parent="Frame/Scroll/Body/Details"]
+unique_name_in_owner = true
+autowrap_mode = 3
+theme_type_variation = &"LabelMuted"
+
+[node name="Line" type="HSeparator" parent="Frame/Scroll/Body/Details"]
+
+[node name="Pager" type="HBoxContainer" parent="Frame/Scroll/Body/Details"]
+unique_name_in_owner = true
+theme_override_constants/separation = 14
+
+[node name="Key" type="Label" parent="Frame/Scroll/Body/Details/Pager"]
+unique_name_in_owner = true
+autowrap_mode = 3
+size_flags_horizontal = 3
+theme_type_variation = &"LabelGoldText19"
+
+[node name="Previous" type="Button" parent="Frame/Scroll/Body/Details/Pager"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(64, 52)
+text = "‹"
+tooltip_text = "Previous artwork"
+
+[node name="Position" type="Label" parent="Frame/Scroll/Body/Details/Pager"]
+unique_name_in_owner = true
+horizontal_alignment = 1
+
+[node name="Next" type="Button" parent="Frame/Scroll/Body/Details/Pager"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(64, 52)
+text = "›"
+tooltip_text = "Next artwork"
+
+[node name="Pictures" type="HBoxContainer" parent="Frame/Scroll/Body/Details"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 14
+custom_minimum_size = Vector2(0, 266)
+
+[node name="Install" type="HFlowContainer" parent="Frame/Scroll/Body/Details"]
+unique_name_in_owner = true
+alignment = 2
+theme_override_constants/h_separation = 16
+
+[node name="Size" type="Label" parent="Frame/Scroll/Body/Details/Install"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+size_flags_vertical = 4
+
+[node name="Download" type="Button" parent="Frame/Scroll/Body/Details/Install"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(285, 52)
+text = "Download and install"
+
+[node name="Lower" type="HSeparator" parent="Frame"]
+
+[node name="Footer" type="HBoxContainer" parent="Frame"]
+theme_override_constants/separation = 14
+
+[node name="Back" type="Button" parent="Frame/Footer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(170, 52)
+text = "Back"
+
+[node name="Status" type="Label" parent="Frame/Footer"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+autowrap_mode = 3
+theme_type_variation = &"LabelMuted"
+
+[node name="Cancel" type="Button" parent="Frame/Footer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 52)
+text = "Cancel"
+visible = false
+
+[node name="Local" type="Button" parent="Frame/Footer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(244, 52)
+text = "Add local pack…"
+
+[node name="File" type="FileDialog" parent="."]
+unique_name_in_owner = true
+transient = true
+exclusive = true
+title = "Add local pack…"
+visible = false
+size = Vector2i(900, 600)
+file_mode = 3
+access = 2
+filters = PackedStringArray("*.zip ; ZIP")
+
+[node name="Request" type="HTTPRequest" parent="."]
+unique_name_in_owner = true
+use_threads = true
+timeout = 30.0

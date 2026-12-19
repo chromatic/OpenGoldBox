@@ -401,9 +401,54 @@ String new_art_directory()
     return usable ? directory : String();
 }
 
-bool save_new_art_directory(const String &directory)
+String art_pack_root()
 {
-    return save("art", "directory", directory);
+    const auto override = OS::get_singleton()->get_environment("OPENGOLD_SETTINGS_FILE");
+    return override.is_empty()
+               ? ProjectSettings::get_singleton()->globalize_path("user://art-packs")
+               : path() + ".packs";
+}
+
+std::vector<String> art_directories(opengold::GoldBoxGame game, const char *category)
+{
+    const auto profile =
+        art_pack_root().path_join(String(opengold::game_folder(game).data()) + ".json");
+    std::vector<String> result;
+    if (!OS::get_singleton()->get_environment("OPENGOLD_NEW_ART_DIR").strip_edges().is_empty() ||
+        !FileAccess::file_exists(profile))
+    {
+        const auto folder = new_art_directory();
+        if (!folder.is_empty())
+        {
+            result.push_back(folder.path_join(category));
+        }
+        return result;
+    }
+    Ref<JSON> json;
+    json.instantiate();
+    if (json->parse(FileAccess::get_file_as_string(profile)) != OK ||
+        json->get_data().get_type() != Variant::DICTIONARY)
+    {
+        return result;
+    }
+    const Variant ordered = Dictionary(json->get_data()).get("enabled", Variant());
+    if (ordered.get_type() == Variant::ARRAY)
+    {
+        const Array folders = ordered;
+        for (int64_t i = 0; i < folders.size(); ++i)
+        {
+            if (folders[i].get_type() == Variant::STRING)
+            {
+                const String folder = folders[i];
+                if (folder.is_absolute_path() &&
+                    DirAccess::dir_exists_absolute(folder.path_join(category)))
+                {
+                    result.push_back(folder.path_join(category));
+                }
+            }
+        }
+    }
+    return result;
 }
 
 bool original_portraits()

@@ -6,6 +6,8 @@
 
 [ext_resource type="Script" path="res://scenes/options_layout.gd" id="3_options"]
 
+[ext_resource type="PackedScene" path="res://scenes/art_packs.tscn" id="4_packs"]
+
 [node name="GameMenu" type="GameMenuView"]
 anchor_right = 1
 anchor_bottom = 1
@@ -986,13 +988,13 @@ text = "The characters' portraits: the new pictures, or the original game's head
 size_flags_horizontal = 3
 
 [node name="NewArtLabel" type="Label" parent="Options/Interface/Page/Choices"]
-text = "New art folder"
+text = "Art packs"
+
+[node name="NewArtChoose" type="Button" parent="Options/Interface/Page/Choices"]
+text = "Manage art packs…"
 
 [node name="NewArtFolder" type="Label" parent="Options/Interface/Page/Choices"]
 text_overrun_behavior = 3
-
-[node name="NewArtChoose" type="Button" parent="Options/Interface/Page/Choices"]
-text = "Choose…"
 size_flags_horizontal = 3
 
 [node name="NewArtNote" type="Label" parent="Options/Interface/Page"]
@@ -1031,15 +1033,6 @@ value = 100.0
 [node name="MusicPercent" type="Label" parent="Options/Interface/Page/Volume"]
 theme_type_variation = &"LabelMuted"
 
-[node name="NewArtDialog" type="FileDialog" parent="Options/Interface"]
-title = "Choose the new art folder"
-size = Vector2i(900, 600)
-visible = false
-transient = true
-exclusive = true
-file_mode = 2
-access = 2
-
 [node name="Close" type="Button" parent="Options"]
 anchor_left = 1
 anchor_right = 1
@@ -1055,3 +1048,6 @@ text = "Close"
 script = ExtResource("2_form")
 always_reflow = true
 rows = PackedStringArray("Header", "Resume", "Save", "Load", "QuickSave", "QuickLoad", "Options", "MainMenu", "Desktop", "Hint")
+
+[node name="ArtPacks" parent="." instance=ExtResource("4_packs")]
+visible = false

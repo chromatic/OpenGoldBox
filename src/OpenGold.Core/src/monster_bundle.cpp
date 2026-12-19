@@ -82,10 +82,10 @@ MonsterItem item(const Json &entry)
     return result;
 }
 
-// The creature in `folder`, with its weapon sets from `art` unless `art` is
-// empty. Art it cannot use is named in `problems` and left out.
-ExportedMonster monster(const std::filesystem::path &folder, const std::filesystem::path &art,
-                        const PngDecoder &decode, std::vector<std::string> &problems)
+// Names, equipment and variant definitions always come from game data.
+ExportedMonster monster(const std::filesystem::path &folder,
+                        std::span<const std::filesystem::path> roots, const PngDecoder &decode,
+                        std::vector<std::string> &problems)
 {
     const auto file = [&]
     {
@@ -134,26 +134,29 @@ ExportedMonster monster(const std::filesystem::path &folder, const std::filesyst
     {
         throw std::runtime_error("Monster data names no creature in " + path_text(folder));
     }
-    if (art.empty())
+    for (const auto &entry : sets)
     {
-        return result;
-    }
-    const auto poses = art / folder.filename();
-    try
-    {
-        for (const auto &entry : sets)
+        for (const auto &root : roots)
         {
-            result.variants.push_back({field<std::string>(entry, "id"),
-                                       field<std::string>(entry, "weapon_id"),
-                                       field<std::string>(entry, "shield_id"),
-                                       pose(poses, field<std::string>(entry, "ready"), decode),
-                                       pose(poses, field<std::string>(entry, "action"), decode)});
+            const auto poses = root / folder.filename();
+            if (!std::filesystem::is_directory(poses / field<std::string>(entry, "id")))
+            {
+                continue;
+            }
+            try
+            {
+                result.variants.push_back(
+                    {field<std::string>(entry, "id"), field<std::string>(entry, "weapon_id"),
+                     field<std::string>(entry, "shield_id"),
+                     pose(poses, field<std::string>(entry, "ready"), decode),
+                     pose(poses, field<std::string>(entry, "action"), decode)});
+                break;
+            }
+            catch (const UnusableArtFile &error)
+            {
+                problems.emplace_back(error.what());
+            }
         }
-    }
-    catch (const UnusableArtFile &error)
-    {
-        result.variants.clear();
-        problems.emplace_back(error.what());
     }
     return result;
 }
@@ -203,6 +206,13 @@ const ExportedMonster *MonsterBundle::creature(unsigned bank, unsigned record) c
 MonsterBundle load_monster_bundle(const std::filesystem::path &folder,
                                   const std::filesystem::path &art, const PngDecoder &decode)
 {
+    return load_monster_packs(folder, std::span(&art, art.empty() ? 0U : 1U), decode);
+}
+
+MonsterBundle load_monster_packs(const std::filesystem::path &folder,
+                                 std::span<const std::filesystem::path> roots,
+                                 const PngDecoder &decode)
+{
     MonsterBundle bundle;
     if (!std::filesystem::is_directory(folder))
     {
@@ -217,7 +227,7 @@ MonsterBundle load_monster_bundle(const std::filesystem::path &folder,
         const auto data = path_text(entry.path() / "monster.json");
         try
         {
-            auto exported = monster(entry.path(), art, decode, bundle.problems);
+            auto exported = monster(entry.path(), roots, decode, bundle.problems);
             const auto key = exported.key;
             if (!bundle.monsters.emplace(key, std::move(exported)).second)
             {
