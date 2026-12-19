@@ -7,7 +7,7 @@ contributors (people and AI sessions alike) work on all three. Most work happens
 on macOS and Linux, and nothing checks a change on Windows until someone builds
 it there: GitHub Actions builds Windows only for a release tag or a manual run.
 This guide lists the mistakes that have repeatedly reached `main` from macOS and
-Linux and broken the build or the tests on Windows. It says what to write
+Linux and broken the build or the tests on Windows or Linux. It says what to write
 instead. Read it before you push C++, a Godot check or a test fixture from a
 Mac or Linux machine.
 
@@ -17,6 +17,7 @@ Each rule comes from a real break; the commits named show the fix.
 
 - [Before you push](#before-you-push)
 - [MSVC compiles what Clang and GCC accept](#msvc-compiles-what-clang-and-gcc-accept)
+- [Linux links static libraries in order](#linux-links-static-libraries-in-order)
 - [Arithmetic and randomness must match everywhere](#arithmetic-and-randomness-must-match-everywhere)
 - [Files, paths and line endings](#files-paths-and-line-endings)
 - [Godot windows and screens](#godot-windows-and-screens)
@@ -114,13 +115,48 @@ spell choice on Windows only (466645a5). Declare every function-local table
 `static constexpr`. `tools/static_tables.py` finds the ones that are not, and
 the `opengold_static_tables` test fails when a new one appears.
 
-### GCC 14 reports what Clang does not
+### GCC 14 and 16 report what Clang does not
 
 The Linux packages build with GCC 14 at `-O2`, also with every warning an
 error. Its `-Warray-bounds` misfires on a vector assigned from a one-element
 braced list: `groups = {picked};` stopped the Linux build (538a7f3d). Write
 `groups.assign(1, picked);`. A Mac or Windows build doesn't show these
 warnings; the Linux job on GitHub Actions does.
+
+GCC 16, which Linux contributors build with (Bazzite's and Homebrew's), misfires
+in three more ways, all at `-O2`. Each of these stopped the build (2b1c2357):
+
+- `-Wdangling-pointer` on a `?:` whose branches each build an object from
+  braced lists, such as
+  `return readied ? Message{"{item} (readied)", {{"item", name}}} : Message{"{item}", {{"item", name}}};`.
+  Write separate `if` statements that each `return` or assign their object.
+- `-Wdangling-reference` on a `const` reference bound to what a
+  reference-returning function gives back from a temporary argument:
+  `const auto &fields = required_node<Control>(*this, "Margin/Rows");`, where
+  the string becomes a temporary `NodePath`. Name the path first:
+  `const NodePath fields_path{"Margin/Rows"};`.
+- `-Wmaybe-uninitialized` inside `std::vector`'s destructor when vectors are
+  built inside a temporary aggregate or a nested braced list:
+  `module.create({{12, 6, std::vector<Terrain>(72)}, participants}, 5)`. Name
+  the aggregate, `const Encounter encounter{...};`, and build an inner
+  aggregate as its own variable before the outer one.
+
+## Linux links static libraries in order
+
+The game's code is split into static libraries, each linking only the ones
+below it (the comments in `CMakeLists.txt` give the layers). macOS's linker
+searches every library for a missing symbol, so a call that reaches up a layer
+links there. GNU ld on Linux reads the libraries in command-line order and fails
+with `undefined reference`: `class_facts.cpp` in `opengold_original_systems`
+called `detail::saving_throw_modifier` from `combat_session.cpp` in
+`opengold_rules_original`, and the class facts test linked on Macs only
+(2b1c2357).
+
+- Before calling a function from another library's source file, check that
+  your file's library links that library in `CMakeLists.txt`.
+- If it doesn't, move the function down into your library. Don't add the link:
+  it inverts the layers, and Core, which links the lower library alone, still
+  fails.
 
 ## Arithmetic and randomness must match everywhere
 
