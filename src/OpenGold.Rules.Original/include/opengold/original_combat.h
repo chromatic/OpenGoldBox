@@ -461,6 +461,11 @@ struct AmmunitionTypes
 };
 
 [[nodiscard]] AmmunitionTypes ammunition_types(GoldBoxGame game) noexcept;
+// Whether a launcher of the type shoots items of `ammunition`'s type, as a
+// fight finds its shot (missile_of): a bow arrows, a crossbow quarrels. A
+// thrown weapon, a sling and any other weapon shoot nothing readied.
+[[nodiscard]] bool launcher_shoots(const por::ItemTemplate &launcher, std::uint8_t ammunition,
+                                   GoldBoxGame game) noexcept;
 // Whether an elf strikes 1 better with an item of this type, a bow or a
 // sword: 36, 37 and 41 to 44, and in Secret 18, 19 and 22 to 26
 // (charhlp.pas, WeaponAdjust).

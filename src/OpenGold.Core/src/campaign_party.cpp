@@ -12,6 +12,7 @@
 #include "opengold/magic_item_catalog.h"
 #include "opengold/original_combat.h"
 #include <algorithm>
+#include <iterator>
 #include <limits>
 #include <set>
 #include <stdexcept>
@@ -2346,8 +2347,40 @@ std::vector<std::string> CampaignParty::gear_with_weapon(MemberId id, std::uint6
         throw std::invalid_argument("The member carries no such item");
     }
     auto in_place = gear_in_place(m, rules_definition(m, carried->get()));
-    return in_place.slot == rules::EquipmentSlot::weapon ? std::move(in_place.gear)
-                                                         : std::vector<std::string>{};
+    if (in_place.slot != rules::EquipmentSlot::weapon)
+    {
+        return {};
+    }
+    auto &gear = in_place.gear;
+    const auto weapon = gear.back();
+    const auto shot = [&](const std::string &key)
+    {
+        return rules_->shoots(weapon, key);
+    };
+    if (std::any_of(gear.begin(), std::prev(gear.end()), shot))
+    {
+        return std::move(gear);
+    }
+    // A bow or crossbow is compared with what it shoots readied, as the
+    // member would ready the arrows or quarrels it carries.
+    for (const auto &held : m.character.inventory().items())
+    {
+        if (held.id == item || std::ranges::find(m.equipped, held.id) != m.equipped.end())
+        {
+            continue;
+        }
+        auto key = rules_definition(m, held);
+        if (const auto parsed = rules::parse_item_key(key); parsed.unidentified)
+        {
+            key = std::string(parsed.base);
+        }
+        if (shot(key))
+        {
+            gear.insert(std::prev(gear.end()), std::move(key));
+            break;
+        }
+    }
+    return std::move(gear);
 }
 
 bool CampaignParty::adds_no_armor_class(MemberId id, const por::Equipment &item) const

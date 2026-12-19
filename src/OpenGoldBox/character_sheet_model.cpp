@@ -9,6 +9,7 @@
 #include "opengold/sheet_display.h"
 #include <algorithm>
 #include <array>
+#include <span>
 #include <stdexcept>
 #include <utility>
 
@@ -486,10 +487,18 @@ Defense defense_of(const Subject &subject)
 }
 
 // One term of the THAC0's sum, such as "- 1 for enchantment": a bonus to the
-// roll lowers the THAC0, a penalty raises it.
-Message thac0_term(const rules::AttackBonus &bonus, bool missile)
+// roll lowers the THAC0, a penalty raises it. `deity` names the god whose
+// favor is one of them.
+Message thac0_term(const rules::AttackBonus &bonus, bool missile, const char *deity)
 {
     using Source = rules::AttackBonusSource;
+    if (bonus.source == Source::deity)
+    {
+        return {N_("- {amount} for {deity}"),
+                {{"amount", std::to_string(std::abs(bonus.amount)), false}, {"deity", deity, true}},
+                {},
+                {}};
+    }
     const bool lowers = bonus.amount > 0;
     const char *source = "";
     switch (bonus.source)
@@ -513,11 +522,13 @@ Message thac0_term(const rules::AttackBonus &bonus, bool missile)
     case Source::kender_hoopak:
         source = N_("- {amount} for a kender's hoopak");
         break;
+    case Source::deity:
+        break;
     }
     return {source, {{"amount", std::to_string(std::abs(bonus.amount)), false}}, {}, {}};
 }
 
-AttackChart chart_of(const rules::AttackDisplay &attack, Message name)
+AttackChart chart_of(const rules::AttackDisplay &attack, Message name, const char *deity)
 {
     AttackChart chart;
     chart.attack_name = std::move(name);
@@ -525,7 +536,7 @@ AttackChart chart_of(const rules::AttackDisplay &attack, Message name)
         {N_("Base {thac0}"), {{"thac0", std::to_string(attack.base_thac0), false}}, {}, {}});
     for (const auto &bonus : attack.hit_bonuses)
     {
-        chart.thac0_terms.push_back(thac0_term(bonus, attack.missile_only));
+        chart.thac0_terms.push_back(thac0_term(bonus, attack.missile_only, deity));
     }
     chart.thac0_terms.push_back(
         {N_("= {thac0}"), {{"thac0", std::to_string(attack.thac0), false}}, {}, {}});
@@ -555,18 +566,29 @@ Message attacks_text(int per_two_rounds)
                                            : std::to_string(per_two_rounds) + "/2");
 }
 
+// A bow or crossbow with no arrows or quarrels says so in its status, and
+// shows no rate or range: it cannot fire.
+Message weapon_status(const rules::AttackDisplay &attack, bool readied)
+{
+    if (attack.unloaded)
+    {
+        return text(readied ? N_("Readied, no ammunition") : N_("Carried, no ammunition"));
+    }
+    return text(readied ? N_("Readied") : N_("Carried"));
+}
+
 WeaponLine weapon_line(const rules::AttackDisplay &attack, Message name, bool readied)
 {
     const int to_hit = attack.base_thac0 - attack.thac0;
     return {std::move(name),
-            text(readied ? N_("Readied") : N_("Carried")),
-            attacks_text(attack.attacks_per_two_rounds),
+            weapon_status(attack, readied),
+            attack.unloaded ? literal(no_value) : attacks_text(attack.attacks_per_two_rounds),
             literal(signed_text(to_hit)),
             literal(signed_text(attack.damage_bonus)),
             number(attack.thac0),
             dice_text(attack.small_medium),
             dice_text(attack.large),
-            attack.range ? number(*attack.range) : literal(no_value),
+            attack.range && !attack.unloaded ? number(*attack.range) : literal(no_value),
             effect_of(to_hit),
             effect_of(attack.damage_bonus),
             readied};
@@ -579,12 +601,55 @@ int strength_damage(const rules::AttackDisplay &attack)
     return strength == attack.damage_bonuses.end() ? 0 : strength->amount;
 }
 
+// A weapon's name as an argument of another message.
+rules::MessageArgument name_argument(const Message &name)
+{
+    if (name.source == "{value}" && name.arguments.size() == 1)
+    {
+        return {"weapon", name.arguments.front().value, name.arguments.front().translate};
+    }
+    return {"weapon", name.source, true};
+}
+
+// What the damage rolls include. Strength's bonus is the character's, the
+// same with every weapon that takes it; a weapon whose type takes none, such
+// as a bow, is named under the note.
+void add_damage_note(Weapons &weapons, std::span<const rules::AttackDisplay> attacks)
+{
+    int strength = 0;
+    for (const auto &attack : attacks)
+    {
+        strength = strength != 0 ? strength : strength_damage(attack);
+    }
+    if (strength == 0)
+    {
+        weapons.note = text(N_("Damage rolls include the weapon bonus"));
+        return;
+    }
+    weapons.note = Message{N_("Damage rolls include the weapon bonus and {bonus} from Strength"),
+                           {{"bonus", signed_text(strength), false}},
+                           {},
+                           {}};
+    for (std::size_t at = 0; at < attacks.size(); ++at)
+    {
+        if (strength_damage(attacks[at]) == 0)
+        {
+            weapons.note_details.push_back({N_("No Strength bonus with {weapon}"),
+                                            {name_argument(weapons.lines.at(at).name)},
+                                            {},
+                                            {}});
+        }
+    }
+}
+
 void add_attacks(CharacterSheet &result, const Subject &subject)
 {
     const auto readied = subject.display.attack_display(subject.sheet, subject.gear);
     const auto name = gear_name(subject, readied.weapon, N_("Unarmed"));
-    result.attack = chart_of(readied, name);
+    const auto deity = static_cast<std::size_t>(numbers_of(subject.sheet).deity);
+    result.attack = chart_of(readied, name, deity < deities.size() ? deities[deity] : "");
     bool shoots = readied.missile_only, reaches = readied.range.has_value();
+    std::vector<rules::AttackDisplay> attacks{readied};
     result.weapons.lines.push_back(weapon_line(readied, name, true));
     for (const auto &carried : subject.carried_weapons)
     {
@@ -592,20 +657,11 @@ void add_attacks(CharacterSheet &result, const Subject &subject)
         shoots = shoots || attack.missile_only;
         reaches = reaches || attack.range.has_value();
         result.weapons.lines.push_back(weapon_line(attack, carried.name, false));
+        attacks.push_back(attack);
     }
     result.weapons.shows_range = reaches;
     result.weapons.title = text(shoots ? N_("Weapons") : N_("Melee weapons"));
-    const int strength = strength_damage(readied);
-    if (strength == 0)
-    {
-        result.weapons.note = text(N_("Damage rolls include the weapon bonus"));
-        return;
-    }
-    result.weapons.note =
-        Message{N_("Damage rolls include the weapon bonus and {bonus} from Strength"),
-                {{"bonus", signed_text(strength), false}},
-                {},
-                {}};
+    add_damage_note(result.weapons, attacks);
 }
 
 std::vector<Fact> thief_skills_of(const Subject &subject)
@@ -833,6 +889,21 @@ CharacterSheet member_sheet(const CampaignParty &party, const PartyMember &membe
     return result;
 }
 
+std::optional<Message> armor_name(const CampaignParty &party, const PartyMember &member)
+{
+    const auto &sheet = member.character.sheet();
+    const auto armor = display_of(party.rule_module())
+                           .armor_class_parts(sheet, party.readied_gear(member.id))
+                           .armor_item;
+    // The gear holds the readied items first, in their order.
+    if (!armor || *armor >= member.equipped.size())
+    {
+        return std::nullopt;
+    }
+    const auto item = member.character.inventory().find(member.equipped[*armor]);
+    return item ? std::optional<Message>{translated(item->get().name)} : std::nullopt;
+}
+
 CharacterSheet character_sheet(const rules::RulesModule &rules, const Character &character)
 {
     const auto &sheet = character.sheet();
@@ -850,12 +921,28 @@ CharacterSheet character_sheet(const rules::RulesModule &rules, const Character 
                     static_cast<unsigned>(std::max(numbers.experience, 0)),
                     rules.memorized_spells(sheet, vitals),
                     {}};
-    for (const auto &item : character.inventory().items())
+    const auto &items = character.inventory().items();
+    for (const auto &item : items)
     {
-        if (is_usable_weapon(rules, sheet, item.definition_id))
+        if (!is_usable_weapon(rules, sheet, item.definition_id))
         {
-            subject.carried_weapons.push_back({translated(item.name), {item.definition_id}});
+            continue;
         }
+        // A bow or crossbow is compared with the arrows or quarrels carried
+        // for it readied, as CampaignParty::gear_with_weapon has it.
+        std::vector<std::string> gear;
+        const auto shot =
+            std::ranges::find_if(items,
+                                 [&](const InventoryItem &other)
+                                 {
+                                     return rules.shoots(item.definition_id, other.definition_id);
+                                 });
+        if (shot != items.end())
+        {
+            gear.push_back(shot->definition_id);
+        }
+        gear.push_back(item.definition_id);
+        subject.carried_weapons.push_back({translated(item.name), std::move(gear)});
     }
     auto result = sections(subject);
     for (const auto &item : character.inventory().items())

@@ -86,6 +86,8 @@ struct Weapons
     // "Melee weapons", or "Weapons" when one of them only shoots. The range
     // shows when any of them is shot or thrown.
     Message title, note;
+    // Under the note, each weapon that takes no Strength bonus where others do.
+    std::vector<Message> note_details;
     bool shows_range{};
     std::vector<WeaponLine> lines;
 };
@@ -173,6 +175,12 @@ struct CharacterSheet
 // Comparing the weapons it carries readies nothing.
 [[nodiscard]] CharacterSheet member_sheet(const opengold::CampaignParty &party,
                                           const opengold::PartyMember &member);
+
+// What a party member's sheet names as its armor, the first part of its
+// defense: the readied item its Armor Class counts as armor, its body armor
+// or bracers where they are better. None where nothing readied counts.
+[[nodiscard]] std::optional<Message> armor_name(const opengold::CampaignParty &party,
+                                                const opengold::PartyMember &member);
 
 // The sheet of a character that is in no party, a creation draft or a pool
 // character: from its own data only, with nothing readied, its own starting

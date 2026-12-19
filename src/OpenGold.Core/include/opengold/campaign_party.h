@@ -477,7 +477,9 @@ class CampaignParty
     [[nodiscard]] std::vector<std::string> readied_gear(MemberId id) const;
     // The member's gear as the party knows it with a weapon it carries in
     // place of the one it holds, the weapon last, as preview() tries an
-    // item: nothing is readied. Empty when the item is no weapon.
+    // item: nothing is readied. A bow or crossbow has the first arrows or
+    // quarrels the member carries for it before it, where none it shoots
+    // are readied. Empty when the item is no weapon.
     [[nodiscard]] std::vector<std::string> gear_with_weapon(MemberId id, std::uint64_t item) const;
     // Where the rules put an original item: a weapon, armor, a shield, worn
     // or carried; a shop's filter sorts its stock by it.

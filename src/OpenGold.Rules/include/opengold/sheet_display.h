@@ -41,7 +41,8 @@ enum class AttackBonusSource
     enchantment,
     ammunition,
     race_weapon_skill, // An elf's with swords and bows.
-    kender_hoopak
+    kender_hoopak,
+    deity // A Krynn god's favor: Kiri-Jolith's, or Reorx's to a dwarf.
 };
 
 // One named part: how much it adds to the attack roll or to the damage.
@@ -74,6 +75,9 @@ struct AttackDisplay
     DamageDice small_medium, large;
     // A weapon that only shoots or is only thrown, such as a bow or a dart.
     bool missile_only{};
+    // A bow or crossbow with nothing readied to shoot: it cannot fire, and
+    // its rate and range are not what a fight would give it with ammunition.
+    bool unloaded{};
     // How far it reaches, in the fight's squares; none for a melee weapon.
     std::optional<int> range;
 };

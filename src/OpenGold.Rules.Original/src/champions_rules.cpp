@@ -111,12 +111,16 @@ void learn_deity_gifts(rules::CharacterSheet::Original &numbers)
 
 void favor_thac0_by_deity(rules::CharacterSheet::Original &numbers)
 {
+    numbers.thac0 -= deity_thac0_favor(numbers);
+}
+
+int deity_thac0_favor(const rules::CharacterSheet::Original &numbers)
+{
     const auto race = static_cast<Race>(numbers.race);
-    if (numbers.deity == 3 ||
-        (numbers.deity == 6 && (race == Race::mountain_dwarf || race == Race::hill_dwarf)))
-    {
-        --numbers.thac0;
-    }
+    const bool favored =
+        numbers.deity == 3 ||
+        (numbers.deity == 6 && (race == Race::mountain_dwarf || race == Race::hill_dwarf));
+    return favored ? 1 : 0;
 }
 
 // The steps by which Constitution raises the number a character needs

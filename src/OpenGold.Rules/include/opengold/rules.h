@@ -1570,6 +1570,16 @@ class EquipmentRules
     [[nodiscard]] virtual std::optional<WeaponAttackView>
     weapon_attack(const CharacterSheet &, std::span<const std::string> gear,
                   int target_armor_class) const = 0;
+
+    // Whether the weapon shoots the item once both are readied: a bow its
+    // arrows, a crossbow its quarrels. False for any other pair, and by
+    // default.
+    [[nodiscard]] virtual bool shoots(std::string_view weapon, std::string_view ammunition) const
+    {
+        (void)weapon;
+        (void)ammunition;
+        return false;
+    }
     // Whether the character is trained with an armor or shield key and has
     // the Strength it asks; any other item suits everyone.
     [[nodiscard]] virtual bool suits(const CharacterSheet &, std::string_view key) const = 0;

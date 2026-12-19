@@ -2019,6 +2019,23 @@ AmmunitionTypes ammunition_types(GoldBoxGame game) noexcept
     return {73, 28};
 }
 
+bool launcher_shoots(const por::ItemTemplate &launcher, std::uint8_t ammunition,
+                     GoldBoxGame game) noexcept
+{
+    namespace bit = por::item_property;
+    if (launcher.has(bit::thrown) || !launcher.has(bit::fires_ammunition))
+    {
+        return false;
+    }
+    const auto types = ammunition_types(game);
+    // A launcher that takes both shoots quarrels (missile_of).
+    if (launcher.has(bit::fires_quarrels))
+    {
+        return types.shot_as_quarrel(ammunition);
+    }
+    return launcher.has(bit::fires_arrows) && ammunition == types.arrows;
+}
+
 bool elf_weapon(std::uint8_t type, GoldBoxGame game) noexcept
 {
     if (game == GoldBoxGame::dark_queen_of_krynn || game == GoldBoxGame::unlimited_adventures)

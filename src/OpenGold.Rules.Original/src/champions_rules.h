@@ -34,6 +34,8 @@ void learn_deity_gifts(rules::CharacterSheet::Original &numbers);
 // One off the number a cleric of the third deity needs to hit, and a dwarf
 // of the sixth.
 void favor_thac0_by_deity(rules::CharacterSheet::Original &numbers);
+// What favor_thac0_by_deity takes off the THAC0: 1 or 0.
+[[nodiscard]] int deity_thac0_favor(const rules::CharacterSheet::Original &numbers);
 
 // The three Krynn games lay out their thac0, spell and profession tables
 // differently but read them the same way; each passes its table as a reader.

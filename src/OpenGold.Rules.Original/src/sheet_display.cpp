@@ -1,5 +1,6 @@
 #include "sheet_display.h"
 #include "camp_magic.h"
+#include "champions_rules.h"
 #include "combat_session.h"
 #include "combat_session_impl.h"
 #include "death_knights_rules.h"
@@ -65,9 +66,15 @@ AttackDisplay sheet_attack(const CharacterSheet &sheet, std::span<const CarriedI
     const auto combatant = character_combatant(sheet, carried, &breakdown);
     AttackDisplay attack;
     attack.weapon = position(carried, breakdown.weapon);
-    attack.base_thac0 = breakdown.base_thac0;
+    // A Krynn god's favor is in the character's own THAC0 (favor_thac0_by_deity);
+    // the sheet names it apart from what the classes and levels give.
+    const int deity = krynn_game(game_of(sheet.identity)) && sheet.original
+                          ? deity_thac0_favor(*sheet.original)
+                          : 0;
+    attack.base_thac0 = breakdown.base_thac0 + deity;
     attack.thac0 = combatant.thac0;
     using Source = AttackBonusSource;
+    add_bonus(attack.hit_bonuses, Source::deity, deity);
     add_bonus(attack.hit_bonuses, Source::strength, breakdown.strength_to_hit);
     add_bonus(attack.hit_bonuses, Source::dexterity, breakdown.dexterity_to_hit);
     add_bonus(attack.hit_bonuses, Source::race_weapon_skill, breakdown.race_skill_to_hit);
@@ -93,6 +100,7 @@ AttackDisplay sheet_attack(const CharacterSheet &sheet, std::span<const CarriedI
         {
             attack.attacks_per_two_rounds = combatant.missile->rate_per_two_rounds;
         }
+        attack.unloaded = !combatant.missile->loaded;
     }
     return attack;
 }

@@ -18,8 +18,10 @@
 #include "rolf_tour_view_internal.h"
 #include "opengold/buck_rogers_characters.h"
 #include "opengold/campaign_session.h"
+#include "opengold/original_game.h"
 #include "opengold/original_rules.h"
 #include "opengold/diagnostic_log.h"
+#include "character_sheet_model.h"
 #include "inventory_label.h"
 #include "opengold/campaign_party.h"
 #include "opengold/magic_item_catalog.h"
@@ -3474,10 +3476,28 @@ struct GearLines
     String weapons, armor;
 };
 
+// Whether the member's sheet explains its Armor Class part by part
+// (rules::SheetDisplayRules): an AD&D character under the original rules.
+bool sheet_explains_armor(const opengold::CampaignParty &party, const opengold::PartyMember &member)
+{
+    const auto &sheet = member.character.sheet();
+    return party.rule_module().sheet_display() != nullptr && sheet.original.has_value() &&
+           !opengold::is_buck_rogers(opengold::original::game_of(sheet.identity));
+}
+
 GearLines gear_lines(const opengold::CampaignParty &party, const opengold::PartyMember &member)
 {
     String weapons, armor, shield;
     const auto items = member.character.inventory().items();
+    // The armor the member's sheet names, bracers too, where it has a sheet.
+    const bool sheet_names_armor = sheet_explains_armor(party, member);
+    if (sheet_names_armor)
+    {
+        if (const auto worn = presentation::character_sheet::armor_name(party, member))
+        {
+            armor = i18n::render(*worn);
+        }
+    }
     for (const auto id : member.equipped)
     {
         const auto item = std::ranges::find(items, id, &opengold::InventoryItem::id);
@@ -3492,7 +3512,10 @@ GearLines gear_lines(const opengold::CampaignParty &party, const opengold::Party
             weapons += (weapons.is_empty() ? String() : String(", ")) + name;
             break;
         case opengold::rules::EquipmentSlot::armor:
-            armor = name;
+            if (!sheet_names_armor)
+            {
+                armor = name;
+            }
             break;
         case opengold::rules::EquipmentSlot::shield:
             shield = name;

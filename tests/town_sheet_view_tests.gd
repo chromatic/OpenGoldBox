@@ -308,6 +308,47 @@ func check_wide(label: String) -> void:
 	require(page().sheet_text().count("Target AC") == 1, label + ": the attack chart is whole")
 	check_frame(label)
 
+# A purse of every coin is too long for one line at 200% text in the
+# smallest window: it wraps in its column, and the numbers at a glance stay
+# in the window beside their labels (#862).
+func check_long_money(label: String) -> void:
+	var data: Dictionary = page()._data.duplicate(true)
+	for entry in data.glance:
+		if entry[0] == "Party funds":
+			entry[1] = "7,992 steel, 10,681 platinum, 20,000 bronze, 60,000 copper, Gems 106, Jewelry 18"
+	page().present(data); await settle()
+	var scroll: ScrollContainer = page().get_node("%Scroll")
+	var identity := section("Identity")
+	for name in ["Hit points", "Armor Class", "THAC0", "Movement", "Party funds"]:
+		var value: Label = null
+		for text: Label in identity.find_children("*", "Label", true, false):
+			if text.text == name: value = text.get_parent().get_child(text.get_index() + 1)
+		require(value != null and value.is_visible_in_tree() and value.size.x > 0
+			and value.get_global_rect().end.x <= scroll.get_global_rect().end.x + 1
+			and value.global_position.x >= scroll.global_position.x,
+			label + ": %s's value stays in the window: %s in %s" % [name, value.get_global_rect() if value else null, scroll.get_global_rect()])
+		if name == "Party funds":
+			require(value.get_line_count() > 1, label + ": the long purse wraps: %d lines" % value.get_line_count())
+	check_frame(label + " with a long purse")
+
+# A list of one spell level beside a taller section starts under its heading
+# and does not stretch to the panel's height (#862).
+func check_lone_spell_level(label: String) -> void:
+	var data: Dictionary = page()._data.duplicate(true)
+	data.spells = [{"title": "Druid spells", "headers": data.spells[0].headers,
+		"levels": [{"level": "1st", "slots": "0 / 2", "spells": [["None memorized", "—", true]]}]}]
+	page().present(data); await settle()
+	require(beside(section("Group0"), section("Group1")), label + ": the druid's spells sit beside the thief skills")
+	var none: Label = null
+	for text: Label in section("Group1").find_children("*", "Label", true, false):
+		if text.text == "None memorized": none = text
+	var row: Control = none.get_parent()
+	var panel: Control = section("Group1").get_parent()
+	require(section("Group0").get_parent().size.y > row.get_combined_minimum_size().y * 4 and panel.size.y == section("Group0").get_parent().size.y,
+		label + ": the druid's panel is as tall as the thief skills'")
+	require(row.size.y <= row.get_combined_minimum_size().y + 1 and row.get_global_rect().end.y < panel.get_global_rect().get_center().y,
+		label + ": the lone level sits at the top of its panel: row %s in panel %s" % [row.get_global_rect(), panel.get_global_rect()])
+
 func check_keys() -> void:
 	var bar: VScrollBar = page().get_node("%Scroll").get_v_scroll_bar()
 	require(bar.visible, "The sheet scrolls")
@@ -491,6 +532,8 @@ func run_checks() -> void:
 	require(make.disabled and member(0).tooltip_text.begins_with("★ ") and not member(1).tooltip_text.begins_with("★ ")
 		and roster.get_item_text(0).begins_with("★ ") and not roster.get_item_text(1).begins_with("★ "),
 		"Make leader moves the star in the town and on the party roster, and is then unavailable")
+	require(member(0).tooltip_text.split("\n")[1] == "Fighter 4 / Magic-User 4 / Thief 5",
+		"The party list names each class's own level: " + member(0).tooltip_text)
 	var order := [roster.get_item_text(0), roster.get_item_text(1)]
 	var rows := [member(0).tooltip_text, member(1).tooltip_text]
 
@@ -504,6 +547,7 @@ func run_checks() -> void:
 	await check_keys()
 	await check_inventory()
 	await check_portrait()
+	await check_lone_spell_level("1920 x 1080")
 	# Escape closes the sheet and the member's row has the keyboard again.
 	await tap(KEY_ESCAPE)
 	require(not dialog().visible and root.gui_get_focus_owner() == member(0), "Escape closes the sheet and returns focus to the member's row")
@@ -601,6 +645,7 @@ func run_checks() -> void:
 		"At 200%% Enter puts the armor away, the keyboard and the place kept: %d, was %d (Armor Class %s)" % [page().get_node("%Scroll").scroll_vertical, place, glance("Armor Class")])
 	await tap(KEY_ENTER)
 	require(glance("Armor Class") == "4", "Enter readies the armor again")
+	await check_long_money("1120 x 800 at 200%")
 	await close()
 	await resize(1920, 1080)
 

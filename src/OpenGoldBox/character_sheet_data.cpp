@@ -194,7 +194,14 @@ Dictionary weapons(const Weapons &from)
     }
     Dictionary result;
     result["title"] = shown(from.title);
-    result["note"] = shown(from.note);
+    // The weapons that take no Strength bonus follow the note, each on its
+    // own line.
+    String note = shown(from.note);
+    for (const auto &detail : from.note_details)
+    {
+        note += String("\n") + shown(detail);
+    }
+    result["note"] = note;
     result["name_header"] = i18n::text(N_("Weapon"));
     result["status_header"] = i18n::text(N_("Status"));
     result["headers"] = headers;

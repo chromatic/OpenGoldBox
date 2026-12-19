@@ -838,6 +838,7 @@ class OriginalModule final : public RulesModule, public SheetDisplayRules
 
     [[nodiscard]] bool usable_outside_combat(std::string_view item) const override;
     [[nodiscard]] bool cursed_item(std::string_view item) const override;
+    [[nodiscard]] bool shoots(std::string_view weapon, std::string_view ammunition) const override;
 
     [[nodiscard]] std::vector<std::string> classes_to_train(const CharacterSheet &sheet,
                                                             unsigned experience) const override;
@@ -4480,6 +4481,17 @@ bool OriginalModule::cursed_item(std::string_view item) const
 {
     const auto record = por::item_of_original_key(item);
     return record && record->cursed_raw != 0;
+}
+
+bool OriginalModule::shoots(std::string_view weapon, std::string_view ammunition) const
+{
+    const auto launcher = por::item_of_original_key(weapon);
+    const auto shot = por::item_of_original_key(ammunition);
+    if (!launcher || !shot || launcher->type >= content_.item_types.size())
+    {
+        return false;
+    }
+    return launcher_shoots(content_.item_types[launcher->type], shot->type, content_.game);
 }
 
 // Out of a fight the original's Potion of Healing heals 2d4+2, and Keoghtum's

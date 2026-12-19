@@ -6,14 +6,19 @@
 #include "game_rules.h"
 #include "installed_games.h"
 #include "opengold/campaign_save.h"
+#include "opengold/default_party.h"
+#include "opengold/original_content.h"
 #include "opengold/original_rules.h"
 #include "opengold/sheet_display.h"
 #include "sheet_fixture.h"
 #include "test_support.h"
+#include <algorithm>
+#include <cctype>
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
 #include <iterator>
+#include <map>
 
 using namespace opengold;
 using namespace presentation::character_sheet;
@@ -1101,6 +1106,213 @@ void movement_as_the_fight_has_it()
     }
 }
 
+// The weapon line named `name` on the sheet.
+const WeaponLine &weapon_named(const CharacterSheet &sheet, std::string_view name)
+{
+    for (const auto &line : sheet.weapons.lines)
+    {
+        if (english(line.name) == name)
+        {
+            return line;
+        }
+    }
+    std::string names;
+    for (const auto &line : sheet.weapons.lines)
+    {
+        names += " [" + english(line.name) + "]";
+    }
+    throw std::runtime_error("The sheet has no weapon named " + std::string(name) + ":" + names);
+}
+
+// A bow carried with its arrows is compared as the member would shoot it,
+// the arrows readied: at the bow's rate of fire, which the game's ITEMS give
+// every long and short bow as 4 in two rounds, two attacks a round, in every
+// game (cbtacts.pas, RecalcAttacksLeft). Each default party's archer shows it.
+void bows_shoot_the_arrows_carried()
+{
+    for (const auto game :
+         {GoldBoxGame::pool_of_radiance, GoldBoxGame::curse_of_the_azure_bonds,
+          GoldBoxGame::secret_of_the_silver_blades, GoldBoxGame::gateway_to_the_savage_frontier,
+          GoldBoxGame::treasures_of_the_savage_frontier, GoldBoxGame::pools_of_darkness,
+          GoldBoxGame::champions_of_krynn, GoldBoxGame::death_knights_of_krynn,
+          GoldBoxGame::dark_queen_of_krynn})
+    {
+        auto party = party_of(game, game_title(game));
+        if (!party)
+        {
+            continue;
+        }
+        add_default_party(*party, load_default_party(std::filesystem::path(OPENGOLD_SOURCE_DIR) /
+                                                     "data/default_parties" /
+                                                     (std::string(game_folder(game)) + ".json")));
+        // These games' creation gives each member its equipment, as a new
+        // game's does (default_party_tests.cpp).
+        const bool outfitted = game == GoldBoxGame::pools_of_darkness || krynn_game(game);
+        const auto definitions = outfitted
+                                     ? load_item_definitions(files_of(game).original_game, game)
+                                     : std::map<unsigned, por::Equipment>{};
+        int bows = 0;
+        for (const auto id : party->state().slots)
+        {
+            if (!id)
+            {
+                continue;
+            }
+            if (outfitted)
+            {
+                outfit_original_character(*party, id, definitions);
+            }
+            const auto sheet = member_sheet(*party, party->member(id));
+            for (const auto &line : sheet.weapons.lines)
+            {
+                auto name = english(line.name);
+                std::ranges::transform(name, name.begin(),
+                                       [](unsigned char letter)
+                                       {
+                                           return static_cast<char>(std::tolower(letter));
+                                       });
+                if (name.find("bow") == std::string::npos ||
+                    name.find("crossbow") != std::string::npos)
+                {
+                    continue;
+                }
+                ++bows;
+                check(english(line.attacks) == "2" && english(line.range) != "—" &&
+                          (english(line.status) == "Readied" || english(line.status) == "Carried"),
+                      std::string(game_title(game)) +
+                          ": a bow with its arrows shoots twice a round: " + weapon_text(line) +
+                          " " + english(line.range));
+            }
+        }
+        std::cout << game_title(game) << ": " << bows << " bows on the default party's sheets\n";
+    }
+    // Champions' party has no archer: a fighter given its long bow (type 24)
+    // and arrows (30).
+    if (auto champions = party_of(GoldBoxGame::champions_of_krynn, "Champions"))
+    {
+        std::ifstream file(files_of(GoldBoxGame::champions_of_krynn).original_game / "ITEMS",
+                           std::ios::binary);
+        const std::vector<std::uint8_t> bytes{std::istreambuf_iterator<char>(file), {}};
+        const auto types = *por::decode_item_templates(bytes, GoldBoxGame::champions_of_krynn);
+        auto archer = fighter(original::Race::krynn_human, 1, 0);
+        const auto id = champions->add_pc(test::sheet_character(*champions, archer));
+        test::give(*champions, id, test::sheet_item(types, 24));
+        test::give(*champions, id, test::sheet_item(types, 30));
+        const auto line = member_sheet(*champions, champions->member(id)).weapons.lines.at(1);
+        check(english(line.attacks) == "2" && english(line.status) == "Carried",
+              "Champions: a long bow with its arrows shoots twice a round: " + weapon_text(line));
+    }
+
+    // A bow with no arrows cannot fire: its line says so and shows no rate
+    // or range. Arrows carried make it shoot; a bow readied without them
+    // readied shoots nothing in a fight, and its line says so too.
+    auto party = pool_party();
+    const auto types = pool_items();
+    constexpr std::uint8_t pool_long_bow = 43, pool_arrows = 73;
+    const auto id =
+        party->add_pc(test::sheet_character(*party, fighter(original::Race::human, 1, 0)));
+    const auto bow = test::give(*party, id, test::sheet_item(types, pool_long_bow));
+    const auto empty = weapon_named(member_sheet(*party, party->member(id)), "Long bow");
+    check(english(empty.status) == "Carried, no ammunition" && english(empty.attacks) == "—" &&
+              english(empty.range) == "—",
+          "A bow with no arrows says so, with no rate or range: " + weapon_text(empty) + " " +
+              english(empty.range));
+    test::give(*party, id, test::sheet_item(types, pool_arrows));
+    const auto loaded = weapon_named(member_sheet(*party, party->member(id)), "Long bow");
+    check(english(loaded.status) == "Carried" && english(loaded.attacks) == "2" &&
+              english(loaded.range) == "21",
+          "With arrows carried the bow shoots twice a round: " + weapon_text(loaded) + " " +
+              english(loaded.range));
+    party->equip(id, bow, rules::EquipmentOperation::equip);
+    const auto readied = member_sheet(*party, party->member(id)).weapons.lines.at(0);
+    check(english(readied.status) == "Readied, no ammunition" && english(readied.attacks) == "—",
+          "A bow readied without its arrows readied says so: " + weapon_text(readied));
+    check(party->member(id).equipped.size() == 1, "Comparing the bow readied nothing");
+}
+
+// Strength's damage is the character's, with every weapon whose type takes
+// it; a bow takes none (its ITEMS properties have no Strength bit), and the
+// note names it.
+void strength_only_where_the_weapon_takes_it()
+{
+    auto party = pool_party();
+    const auto types = pool_items();
+    constexpr std::uint8_t pool_long_bow = 43, pool_arrows = 73;
+    const auto id =
+        party->add_pc(test::sheet_character(*party, fighter(original::Race::human, 1, 0)));
+    const auto sword = test::give(*party, id, test::sheet_item(types, test::pool_long_sword));
+    party->equip(id, sword, rules::EquipmentOperation::equip);
+    test::give(*party, id, test::sheet_item(types, pool_long_bow));
+    test::give(*party, id, test::sheet_item(types, pool_arrows));
+    const auto sheet = member_sheet(*party, party->member(id));
+    check(english(sheet.weapons.note) ==
+                  "Damage rolls include the weapon bonus and +1 from Strength" &&
+              sheet.weapons.note_details.size() == 1 &&
+              english(sheet.weapons.note_details[0]) == "No Strength bonus with Long bow" &&
+              english(weapon_named(sheet, "Long bow").damage_bonus) == "0" &&
+              english(weapon_named(sheet, "Long sword").damage_bonus) == "+1",
+          "The note names the bow, which takes no Strength: " + english(sheet.weapons.note) +
+              " / " + joined(sheet.weapons.note_details));
+    // With only Strength's weapons, no weapon is named.
+    const auto plain = member_sheet(*party, party->member(party->add_pc(test::sheet_character(
+                                                *party, fighter(original::Race::human, 1, 0)))));
+    check(plain.weapons.note_details.empty() &&
+              english(plain.weapons.note) ==
+                  "Damage rolls include the weapon bonus and +1 from Strength",
+          "Bare hands take Strength and name no exception");
+}
+
+// A Krynn cleric's god may favor its attacks: Kiri-Jolith's 1 off the THAC0
+// is its own term, named, not part of the classes' base (champions_rules.cpp,
+// favor_thac0_by_deity).
+void a_deity_in_the_thac0()
+{
+    auto party = party_of(GoldBoxGame::champions_of_krynn, "Champions");
+    if (!party)
+    {
+        return;
+    }
+    test::SheetCharacter cleric;
+    cleric.race = original::Race::krynn_human;
+    cleric.profession = original::Profession::cleric;
+    cleric.levels[static_cast<std::size_t>(original::ClassSlot::cleric)] = 1;
+    cleric.scores = {12, 12, 12, 12, 16, 12};
+    cleric.deity = 3;
+    const auto id = party->add_pc(test::sheet_character(*party, cleric));
+    const auto sheet = member_sheet(*party, party->member(id));
+    const auto thac0 = original::Combatant::decode(party->profile(id).data)->thac0;
+    check(joined(sheet.attack.thac0_terms) ==
+                  "Base 20 - 1 for Kiri-Jolith = " + std::to_string(thac0) &&
+              thac0 == 19 && value_of(sheet.glance, "THAC0") == "19",
+          "Kiri-Jolith's favor is a term of its own: " + joined(sheet.attack.thac0_terms));
+    // Without the god's favor the base is the same 20, with no such term.
+    cleric.deity = 1;
+    const auto other = party->add_pc(test::sheet_character(*party, cleric));
+    check(joined(member_sheet(*party, party->member(other)).attack.thac0_terms) == "Base 20 = 20",
+          "Paladine's cleric has no god's term");
+}
+
+// A member in bracers and no body armor: the sheet's defense and the party
+// list's tooltip (armor_name) name the bracers, not "No armor".
+void bracers_as_armor()
+{
+    auto party = pool_party();
+    const auto types = pool_items();
+    constexpr std::uint8_t pool_bracers = 77;
+    const auto id =
+        party->add_pc(test::sheet_character(*party, fighter(original::Race::human, 1, 0)));
+    const auto bracers = test::give(*party, id, test::sheet_item(types, pool_bracers, 4));
+    check(!armor_name(*party, party->member(id)), "Nothing readied names no armor");
+    party->equip(id, bracers, rules::EquipmentOperation::equip);
+    const auto named = armor_name(*party, party->member(id));
+    const auto sheet = member_sheet(*party, party->member(id));
+    check(named && english(*named) == english(sheet.defense.parts.at(0).label) &&
+              english(*named) != "No armor",
+          "The tooltip names the armor the sheet does: " +
+              (named ? english(*named) : std::string("none")) + " / " +
+              english(sheet.defense.parts.at(0).label));
+}
+
 // A save for the view checks and captures (OPENGOLD_SHEET_FIXTURES names
 // the folder): Mira, hurt for 4, leading a human fighter with a shield and a
 // long name, with 42 gold in the party's purse.
@@ -1168,6 +1380,10 @@ int main()
         a_krynn_party();
         save_modifiers_from_conditions();
         movement_as_the_fight_has_it();
+        bows_shoot_the_arrows_carried();
+        strength_only_where_the_weapon_takes_it();
+        a_deity_in_the_thac0();
+        bracers_as_armor();
     }
     catch (const std::exception &error)
     {

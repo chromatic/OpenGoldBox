@@ -29,6 +29,7 @@ const GROW := 1
 # Sections pair up while the sheet is at least this many body-text sizes wide.
 const TWO_COLUMN_EMS := 76.0
 const NO_VALUE := "—"
+const NO_BREAK := "\u00A0"
 # The sections end this far from the sheet's right edge, as in the issue's
 # mock-ups: the scroll bar stands in it, clear of the sections.
 const BAR_ROOM := 24.0
@@ -554,7 +555,8 @@ func _identity(wide: bool) -> void:
     if wide:
         block.add_child(_rule())
         _first_fitting([_glance_fields.bind(block, 48), _glance_fields.bind(block, 28),
-            _glance_pairs.bind(block, 3), _glance_pairs.bind(block, 2), _glance_pairs.bind(block, 1)])
+            _glance_pairs.bind(block, 3), _glance_pairs.bind(block, 2),
+            _glance_pairs.bind(block, 1, true)])
         return
     # Narrow, the numbers sit beside the art while they fit there, and
     # under the name and art, across the panel, when they do not.
@@ -563,12 +565,13 @@ func _identity(wide: bool) -> void:
         beside.add_child(_rule())
         _glance_fields(beside, 48)
         return beside
-    var under_art := func(columns: int):
+    var under_art := func(columns: int, wraps: bool):
         var under := _add(content, _box(true, 6))
         under.add_child(_rule())
-        _glance_pairs(under, columns)
+        _glance_pairs(under, columns, wraps)
         return under
-    _first_fitting([beside_art, under_art.bind(3), under_art.bind(2), under_art.bind(1)])
+    _first_fitting([beside_art, under_art.bind(3, false), under_art.bind(2, false),
+        under_art.bind(1, true)])
     content.add_child(_rule())
     _advancement(content)
 
@@ -664,8 +667,10 @@ func _glance_fields(parent: Control, gap: float) -> Control:
     return fields
 
 
-# Each number beside its label, the pairs in columns that line up.
-func _glance_pairs(parent: Control, columns: int) -> Control:
+# Each number beside its label, the pairs in columns that line up. In the
+# last form a long value, such as a purse of every coin, wraps between its
+# words rather than widen the sheet past the window.
+func _glance_pairs(parent: Control, columns: int, wraps := false) -> Control:
     var pairs := GridContainer.new()
     pairs.columns = columns
     pairs.add_theme_constant_override("h_separation", _px(32))
@@ -677,6 +682,11 @@ func _glance_pairs(parent: Control, columns: int) -> Control:
         pair.add_child(_label(entry[0], MUTED))
         var value := _label(entry[1], BODY, RIGHT)
         value.size_flags_horizontal = SIZE_EXPAND_FILL
+        if wraps:
+            # A count stays with what it counts: "3,334 bronze" breaks only
+            # after a comma.
+            value.text = entry[1].replace(" ", NO_BREAK).replace("," + NO_BREAK, ", ")
+            _breaking(value)
         pair.add_child(value)
         _finish_glance(pair, value, entry)
     return pairs
@@ -1174,6 +1184,9 @@ func _spell_list(content: BoxContainer, list: Dictionary) -> void:
 
 func _spell_table(narrow: bool, content: BoxContainer, list: Dictionary) -> Control:
     var table := _table(content, [GROW, GROW, GROW, GROW], 16 if narrow else 32)
+    # The levels start under the heading however tall a section beside the
+    # list makes its panel: a lone level never floats in the middle.
+    table.size_flags_vertical = SIZE_FILL
     if narrow:
         table.set_meta("names_at", 1)
     _header_row(table, list.headers, [LEFT, LEFT, RIGHT, RIGHT], narrow)
