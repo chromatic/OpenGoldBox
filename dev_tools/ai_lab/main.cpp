@@ -13,6 +13,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <future>
 #include <iostream>
 #include <iterator>
 #include <map>
@@ -374,28 +375,32 @@ struct Job
 void run_jobs(std::vector<Job> &jobs, const std::vector<Staged> &fights, unsigned threads)
 {
     std::atomic<std::size_t> next{0};
-    std::vector<std::jthread> workers;
+    const auto work = [&]
+    {
+        for (auto index = next++; index < jobs.size(); index = next++)
+        {
+            auto &job = jobs[index];
+            const auto &fight = fights[job.fight];
+            try
+            {
+                job.result = play_ai_fight(make_module, fight.party, fight.encounter,
+                                           job.pairing.party, job.pairing.monsters, job.seed);
+            }
+            catch (const std::exception &e)
+            {
+                job.error = e.what();
+            }
+        }
+    };
+    std::vector<std::future<void>> workers;
+    workers.reserve(threads);
     for (unsigned n = 0; n < threads; ++n)
     {
-        workers.emplace_back(
-            [&]
-            {
-                for (auto index = next++; index < jobs.size(); index = next++)
-                {
-                    auto &job = jobs[index];
-                    const auto &fight = fights[job.fight];
-                    try
-                    {
-                        job.result =
-                            play_ai_fight(make_module, fight.party, fight.encounter,
-                                          job.pairing.party, job.pairing.monsters, job.seed);
-                    }
-                    catch (const std::exception &e)
-                    {
-                        job.error = e.what();
-                    }
-                }
-            });
+        workers.push_back(std::async(std::launch::async, work));
+    }
+    for (auto &worker : workers)
+    {
+        worker.get();
     }
 }
 

@@ -10,7 +10,7 @@ its current commit is not repeated unless --force is given. --dry-run prints
 the comment and the notification instead of posting them.
 """
 import argparse
-import fcntl
+import errno
 import importlib.util
 import json
 import os
@@ -21,8 +21,14 @@ import subprocess
 import sys
 import tempfile
 import urllib.request
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
+
+if os.name == "nt":
+    import msvcrt
+else:
+    import fcntl
 
 REPOSITORY = "stdarg/OpenGoldBox"
 GODOT_CPP_URL = "https://github.com/godotengine/godot-cpp.git"
@@ -395,6 +401,31 @@ def notify(title, message, dry_run):
     urllib.request.urlopen(request, timeout=30).close()
 
 
+@contextmanager
+def review_lock(path):
+    """Try the same lock on every run, without waiting for an earlier review."""
+    with path.open("a+b") as lock:
+        # Windows locks a byte range starting at the current file position.
+        lock.seek(0)
+        try:
+            if os.name == "nt":
+                msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError as error:
+            if error.errno not in (errno.EACCES, errno.EAGAIN):
+                raise
+            yield False
+            return
+        try:
+            yield True
+        finally:
+            if os.name == "nt":
+                msvcrt.locking(lock.fileno(), msvcrt.LK_UNLCK, 1)
+            else:
+                fcntl.flock(lock, fcntl.LOCK_UN)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--pr", type=int, help="review only this pull request")
@@ -406,10 +437,8 @@ def main():
 
     STATE.mkdir(parents=True, exist_ok=True)
     # One run at a time: a long night must not overlap the next.
-    with (STATE / "lock").open("w") as lock:
-        try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
+    with review_lock(STATE / "lock") as acquired:
+        if not acquired:
             print("Another nightly review is running.", file=sys.stderr)
             return 1
         try:

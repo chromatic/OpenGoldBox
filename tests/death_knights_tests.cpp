@@ -1366,7 +1366,7 @@ void death_knights_fields_grow_from_their_own_terrains()
     using rules::Terrain;
     // Class 4 gives trees a chance of 2 in 100: a d100 of 1 starts one, a
     // second of 100 makes it two squares tall, a d5 for each square.
-    for (const auto [top, trunk] : {std::pair{1, 5}, std::pair{5, 1}})
+    for (const auto &[top, trunk] : {std::pair{1, 5}, std::pair{5, 1}})
     {
         const auto field = grow(dry, {1, 100, top, trunk});
         const auto &board = field.geometry;

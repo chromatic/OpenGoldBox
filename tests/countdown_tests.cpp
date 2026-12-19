@@ -1836,7 +1836,7 @@ void buck_personal_credits(GoldBoxGame game)
     visit.start();
     const auto balances = [&](unsigned a, unsigned b)
     {
-        for (const auto [slot, amount] : {std::pair{0u, a}, std::pair{1u, b}})
+        for (const auto &[slot, amount] : {std::pair{0u, a}, std::pair{1u, b}})
         {
             auto person = visit.record(slot);
             person.creature.credits = amount;
@@ -1858,7 +1858,7 @@ void buck_personal_credits(GoldBoxGame game)
     visit.choose("One");
     check(visit.session->snapshot().dialogue.find("pool holds 14") != std::string::npos,
           "Self-selection exits and never touches the communal pool");
-    for (const auto [entered, moved] :
+    for (const auto &[entered, moved] :
          {std::pair{"65535", 65535u}, std::pair{"65536", 0u}, std::pair{"70000", 4464u}})
     {
         balances(70000, 10);

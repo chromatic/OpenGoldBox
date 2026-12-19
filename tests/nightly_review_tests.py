@@ -1,6 +1,9 @@
 """Exercise tools/nightly_review/nightly_review.py's decisions without GitHub, Claude or Podman."""
 import importlib.util
 import json
+import subprocess
+import sys
+import tempfile
 from pathlib import Path
 import unittest
 from unittest import mock
@@ -17,6 +20,32 @@ PULL = nightly_review.PullRequest(7, "A change", "someone", "main", "")
 def comments_page(*comments):
     """`gh api --paginate --slurp`'s answer: a list of pages of comments."""
     return json.dumps([[{"user": {"login": login}, "body": body} for login, body in comments]])
+
+
+class ReviewLock(unittest.TestCase):
+    def try_in_another_process(self, path):
+        script = """
+from pathlib import Path
+import sys
+from nightly_review import review_lock
+
+with review_lock(Path(sys.argv[1])) as acquired:
+    print("acquired" if acquired else "busy")
+"""
+        return subprocess.run(
+            [sys.executable, "-B", "-c", script, str(path)],
+            cwd=Path(nightly_review.__file__).parent, check=True, timeout=30,
+            stdout=subprocess.PIPE, text=True).stdout.strip()
+
+    def test_only_one_process_can_review_and_a_failed_review_releases_the_lock(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "lock"
+            with self.assertRaisesRegex(RuntimeError, "review failed"):
+                with nightly_review.review_lock(path) as acquired:
+                    self.assertTrue(acquired)
+                    self.assertEqual(self.try_in_another_process(path), "busy")
+                    raise RuntimeError("review failed")
+            self.assertEqual(self.try_in_another_process(path), "acquired")
 
 
 class SecurityVerdict(unittest.TestCase):
