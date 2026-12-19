@@ -1351,8 +1351,8 @@ void bracers_as_armor()
 }
 
 // A save for the view checks and captures (OPENGOLD_SHEET_FIXTURES names
-// the folder): Mira, hurt for 4, leading a human fighter with a shield and a
-// long name, with 42 gold in the party's purse.
+// the folder): Mira, hurt for 4, leading a human fighter with a shield, a
+// long bow and a long name, with 42 gold in the party's purse.
 void write_view_fixture(const std::filesystem::path &folder)
 {
     auto party = pool_party();
@@ -1377,6 +1377,10 @@ void write_view_fixture(const std::filesystem::path &folder)
     constexpr std::uint8_t pool_two_handed_sword = 38;
     (void)test::give(*party, second, test::sheet_item(types, pool_two_handed_sword));
     (void)test::give(*party, second, cursed_item(types, test::pool_short_sword));
+    // A long bow and its arrows carried, so the weapons show their range.
+    constexpr std::uint8_t pool_long_bow = 43, pool_arrows = 73;
+    (void)test::give(*party, second, test::sheet_item(types, pool_long_bow));
+    (void)test::give(*party, second, test::sheet_item(types, pool_arrows));
     party->add_coins(Coin::gold, 42);
     std::filesystem::create_directories(folder);
     write_campaign_file(

@@ -2,7 +2,8 @@ extends "save_fixture.gd"
 # The original rules' actions on the combat screen (docs/CAMPAIGN-GUIDE.md):
 # a fight saved under the original rules loads under them, the Items list
 # offers what a spell asks as it goes off (Fire Shield's flames), and using
-# one casts it. Run with --original-fixtures=<folder of fire_shield.save>.
+# one casts it; the turn's heading counts the movement left in squares.
+# Run with --original-fixtures=<folder of fire_shield.save>.
 var fixtures := ""
 var save_path := ""
 
@@ -59,6 +60,11 @@ func run_checks() -> void:
             require(combat.load_original_check(fixtures.path_join("move.save"), 0), "Load the actual move through the combat screen")
             await settle()
             require(item_index(undo) >= 0, "The restored move offers Undo in " + locale)
+            # The movement left is in squares, as the original counts it.
+            var heading: String = combat.get_node("%LogHeader").text
+            var squares := RegEx.create_from_string("Move \\d+ squares? \\|" if locale == "en" else "Movimiento \\d+ casillas? \\|")
+            require(squares.search(heading) != null and not heading.contains(" ft") and not heading.contains("pies"),
+                "The movement left is in squares in " + locale + ": " + heading)
             if keyboard:
                 var focus := root.gui_get_focus_owner()
                 if focus: focus.release_focus()

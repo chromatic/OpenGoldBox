@@ -2454,6 +2454,12 @@ original does, from *Pool of Radiance*'s combat units (`combat.pas`,
   of Darkness and the Gateway and Treasures earned endings.
   Leaving an enemy's side gives it a free attack, against the mover's rear
   Armor Class; stepping next to a guarding enemy draws its strike.
+- **Distances are in squares.** The Gold Box games, Buck Rogers' included,
+  count every distance in squares, as their manuals do. The turn's heading
+  shows the movement left as "Move 4 squares", as the original's "Move Left"
+  does: half the half-moves, rounded down (`combat.pas`). The character
+  sheet's weapon range is headed "Range (squares)", or "Range (sq.)" on two
+  lines where the table is narrow. The SRD rules show feet, 5 to a square.
 - **To hit:** d20 against THAC0 minus the target's Armor Class; a natural 1
   misses and a natural 20 hits. A creature struck from several sides is hit
   from behind with its rear Armor Class (no Dexterity or shield). A thief in

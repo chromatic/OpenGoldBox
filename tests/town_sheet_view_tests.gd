@@ -5,11 +5,12 @@ extends "save_fixture.gd"
 # writes a party led by the issue's illustrated Pool of Radiance character,
 # and a fresh game loads it. The sheet shows the issue's numbers, pairs its
 # sections while wide and stacks them at 1120 x 800, splits the attack chart
-# and turns the weapon rows into blocks at 200% text, and scrolls by
-# keyboard. It fills the view with Close alone under it. Its inventory is a
-# strip pinned under the sheet while the sections pair up and a section
-# after combat when they stack; its heading has the hint and, while the
-# Options turn auto-equip on, the member's strategy on its line (issue 884).
+# and turns the weapon rows into blocks at 200% text, heads a bow's range in
+# squares, and scrolls by keyboard. It fills the view with Close alone under
+# it. Its inventory is a strip pinned under the sheet while the sections pair
+# up and a section after combat when they stack; its heading has the hint
+# and, while the Options turn auto-equip on, the member's strategy on its
+# line (issue 884).
 # A click, Enter or Space on an item readies it, in place of the readied one
 # that holds its place, or puts it away, and the sheet's numbers follow; an
 # item the party refuses, such as a sword beside a cursed one, says why. The
@@ -102,6 +103,10 @@ func glance(label: String) -> String:
 	for line in page().sheet_text().split("\n"):
 		if line.begins_with(label + " "): return line.trim_prefix(label + " ")
 	return ""
+
+# Whether a heading or label with this text is in view on the sheet.
+func shows_label(text: String) -> bool:
+	return page().find_children("*", "Label", true, false).any(func(label: Label): return label.text == text and label.is_visible_in_tree())
 
 func close() -> void:
 	dialog().get_node("Close").pressed.emit(); await settle()
@@ -569,16 +574,22 @@ func run_checks() -> void:
 	# none of collapse.
 	var second: String = await open(1)
 	for shown in ["Bartholomew Ironhand of Phlan", "Human · Male", "Hit points 27 / 27", "4,001 XP", "Fighter 3 8,001 4,000",
-			"Strength 18 ", "Shield -1", "Shield readied", "THAC0 Long sword", "Long sword Readied"]:
+			"Strength 18 ", "Shield -1", "Shield readied", "THAC0 Long sword", "Long sword Readied", "Long bow Carried 2 0 0 18 1d6 1d6 21"]:
 		require(second.contains(shown), "The second member's sheet shows " + shown + ":\n" + second)
 	for other in ["Mira", "Thief skills", "Magic-user spells", "Magic Missile", "per class", "Long sword Carried"]:
 		require(not second.contains(other), "Nothing of the first member stays on the second's sheet: " + other + "\n" + second)
 	require(section("Group0") == null, "A fighter's sheet has no thief skills or spells section")
+	require(shows_label("Range (squares)"), "The bow's range is headed in squares")
 	check_frame("Second member")
 	require(item_text("Shield") == "Shield Readied" and item_text("Long sword") == "Long sword Readied"
 		and item_text("Short sword") == "Short sword Carried" and item_text(TWO_HANDED) == TWO_HANDED + " Carried"
-		and page().item_rows().size() == 4,
+		and page().item_rows().size() == 6,
 		"The second member's inventory is its own:\n" + second)
+	# At 1120 x 800 the weapons stay a table, the range's heading on two lines.
+	await resize(1120, 800)
+	require(shows_label("Range\n(sq.)"), "At 1120 x 800 the bow's range is headed in squares in the table")
+	check_frame("Second member at 1120 x 800")
+	await resize(1920, 1080)
 	await close()
 
 	# 1600 x 1000 keeps the pairs; the section being read stays in view when
@@ -659,6 +670,12 @@ func run_checks() -> void:
 		TranslationServer.set_locale(language)
 		await open(0)
 		check_frame("1120 x 800 at 200% in " + language)
+		await close()
+		# The second member's bow adds the range, in squares.
+		await open(1)
+		require(shows_label("Distancia (casillas)" if language == "es" else "Distance (cases)"),
+			"The range is in squares in " + language)
+		check_frame("Second member at 1120 x 800 at 200% in " + language)
 		await close()
 	TranslationServer.set_locale("en")
 	await resize(1920, 1080)

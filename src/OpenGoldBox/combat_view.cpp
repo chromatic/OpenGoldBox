@@ -214,6 +214,31 @@ std::optional<Cell> movement_direction(Key key, bool shift)
         return std::nullopt;
     }
 }
+
+// The turn's heading. The Gold Box games count movement in squares, as their
+// manuals and the original's "Move Left" do; a square is 5 of the rules'
+// feet (CombatantView::movement_feet), so the squares are rounded down as the
+// original halves its half-moves. The SRD rules count feet. The original
+// rules have no reactions.
+String turn_heading(const Snapshot &state, const CombatantView &actor)
+{
+    const auto action = i18n::text(actor.action ? N_("Action ready") : N_("Action spent"));
+    if (state.identity.module == opengold::original::identity().module)
+    {
+        constexpr int feet_per_square = 5;
+        return i18n::plural("Round {round} / {name} turn\nMove {count} square | {action}",
+                            "Round {round} / {name} turn\nMove {count} squares | {action}",
+                            actor.movement_feet / feet_per_square,
+                            {{"round", state.round}, {"name", gs(actor.name)}, {"action", action}});
+    }
+    return i18n::format(state.reaction_pending
+                            ? N_("Round {round} / {name} reaction\nMove {feet} ft | {action}")
+                            : N_("Round {round} / {name} turn\nMove {feet} ft | {action}"),
+                        {{"round", state.round},
+                         {"name", gs(actor.name)},
+                         {"feet", actor.movement_feet},
+                         {"action", action}});
+}
 } // namespace
 
 void CombatView::_bind_methods()
@@ -3374,14 +3399,7 @@ void CombatView::refresh()
             if (a.id == s.actor)
             {
                 player = a.side == rules::Side::party && !computer;
-                turn = i18n::format(
-                    s.reaction_pending
-                        ? N_("Round {round} / {name} reaction\nMove {feet} ft | {action}")
-                        : N_("Round {round} / {name} turn\nMove {feet} ft | {action}"),
-                    {{"round", s.round},
-                     {"name", gs(a.name)},
-                     {"feet", a.movement_feet},
-                     {"action", i18n::text(a.action ? N_("Action ready") : N_("Action spent"))}});
+                turn = turn_heading(s, a);
                 turn += "\n" + (a.status_messages.empty()
                                     ? i18n::text(a.status)
                                     : i18n::render(a.status_messages).replace("\n", " | "));
