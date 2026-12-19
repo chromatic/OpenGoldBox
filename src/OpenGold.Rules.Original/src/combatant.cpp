@@ -518,7 +518,8 @@ por::ClassLevels levels_that_count(const por::CharacterRecord &record)
     const auto before = active_earlier_levels(record);
     const auto sum = [&record](std::uint8_t a, std::uint8_t b)
     {
-        return record.game == GoldBoxGame::unlimited_adventures ? std::max(a,b) : static_cast<std::uint8_t>(a + b);
+        return record.game == GoldBoxGame::unlimited_adventures ? std::max(a, b)
+                                                                : static_cast<std::uint8_t>(a + b);
     };
     return {sum(now.cleric, before.cleric),   sum(now.druid, before.druid),
             sum(now.fighter, before.fighter), sum(now.paladin, before.paladin),
@@ -2187,7 +2188,8 @@ bool lasting_condition(const Effect &effect, GoldBoxGame game) noexcept
         // The spells cast in camp before a fight (camp.pas, NoncombatCastMenu),
         // Pools of Darkness's Protection from Fire, Fire Touch, Iron Skin and
         // Mind Blank among them, plus the two globes of invulnerability.
-        1, 8, 9, 10, 14, 16, 17, 19, 20, 24, 25, 28, 37, 39, 41, 45, 46, 49, 263, 457, 519, 521, 522, 523};
+        1, 8, 9, 10, 14, 16, 17, 19, 20, 24, 25, 28, 37, 39, 41, 45, 46, 49, 263, 457, 519, 521,
+        522, 523};
     constexpr int rot = 50, mummy_rot = 57, helpless = 31;
     const int code = effect.code;
     const bool pool_rot =
@@ -2290,7 +2292,8 @@ bool is_spiritual_hammer(const por::ItemRecord &item, GoldBoxGame game) noexcept
     // Campaigns saved before the kit's native item was restored may still
     // hold the older Curse-style conjured hammer until its spell expires.
     if (game == GoldBoxGame::unlimited_adventures && item.type == 20 &&
-        item.name_components[2] == 243 && item.effect_codes[1] == 23 && item.effect_codes[2] == 0xA0)
+        item.name_components[2] == 243 && item.effect_codes[1] == 23 &&
+        item.effect_codes[2] == 0xA0)
     {
         return true;
     }
@@ -2940,7 +2943,8 @@ void change_conditions(const rules::CharacterSheet &sheet, rules::VitalState &st
     state.resources = rested_state(carried.conditions);
 }
 
-void restore_friends(const rules::CharacterSheet &caster, rules::VitalState &state, int bonus, int minutes)
+void restore_friends(const rules::CharacterSheet &caster, rules::VitalState &state, int bonus,
+                     int minutes)
 {
     change_conditions(caster, state,
                       [&](std::vector<Effect> &effects)
@@ -2981,7 +2985,8 @@ int saving_throw_modifier(const Combatant &saver, int save, int modifier, int el
                           : constitution <= 17 ? 4
                           : constitution <= 20 ? 5
                                                : 0;
-    // Secret's 94 counts Constitution against all three (EffConPsnSave).
+    // The Krynn games' 494 counts Constitution against all three (their 94,
+    // EffConPsnSave).
     const bool poison_spell_or_wand = save == 0 || save == 2 || save == 4;
     if ((has(90) && save == 0) || (has(97) && (save == 4 || save == 2)) ||
         (has(effect::hardy) && poison_spell_or_wand))

@@ -584,10 +584,14 @@ NativeProgression native_progression_of(const CharacterSheet &sheet)
 // (97), and the elf's and half-elf's resistance to sleep and charm (107,
 // 124). A dwarf's and a gnome's bonus against their foes (26, 18), their
 // defense against giants (47), and a gnome's against bugbears (48).
-// Secret gives no one the save against poison and a gnome no defense
-// against giants (its chargen.pas), nor does Unlimited Adventures (the
-// kit's create.c, race_start), whose gnome strikes its foes (its effect
-// 7) as the gnome's 18 does.
+// Only Pool, Curse and Gateway give the save against poison: Secret, Pools
+// of Darkness and Treasures give it to no one (their chargen.pas), nor does
+// Unlimited Adventures (the kit's create.c, race_start). Curse and Gateway
+// add the Constitution to the number to roll instead of to the roll
+// (classcal.pas, RecalcSaves), a slip that makes the save worse; they keep
+// Pool's bonus. Secret gives a gnome no defense against giants, nor does
+// Unlimited Adventures, whose gnome strikes its foes (its effect 7) as the
+// gnome's 18 does.
 std::vector<int> innate_race_effects(int race, GoldBoxGame game)
 {
     constexpr int dwarf = 1, elf = 2, gnome = 3, half_elf = 4, halfling = 5;
@@ -621,7 +625,10 @@ std::vector<int> innate_race_effects(int race, GoldBoxGame game)
     }
     else
     {
-        if (!secret_or_kit && (race == dwarf || race == halfling))
+        const bool poison_save = game == GoldBoxGame::pool_of_radiance ||
+                                 game == GoldBoxGame::curse_of_the_azure_bonds ||
+                                 game == GoldBoxGame::gateway_to_the_savage_frontier;
+        if (poison_save && (race == dwarf || race == halfling))
         {
             effects.push_back(90);
         }

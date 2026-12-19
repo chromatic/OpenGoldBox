@@ -149,6 +149,19 @@ void other_races_and_games()
                   .constitution_saves.back()
                   .roll_bonus == std::array{0, 0, 5, 0, 5},
           "Secret gives no one the save against poison");
+    for (const auto game :
+         {GoldBoxGame::pools_of_darkness, GoldBoxGame::treasures_of_the_savage_frontier})
+    {
+        check(of(Race::dwarf, game).constitution_saves.back().roll_bonus ==
+                      std::array{0, 0, 5, 0, 5} &&
+                  of(Race::halfling, game).constitution_saves.back().roll_bonus ==
+                      std::array{0, 0, 5, 0, 5},
+              "Pools of Darkness and Treasures give no one the save against poison");
+    }
+    check(of(Race::dwarf, GoldBoxGame::gateway_to_the_savage_frontier)
+                  .constitution_saves.back()
+                  .roll_bonus == std::array{5, 0, 5, 0, 5},
+          "Gateway keeps Pool's save against poison");
     const auto human = of(Race::human, GoldBoxGame::curse_of_the_azure_bonds);
     check(human.changes_class && human.armor_bars_magic && human.mummy_fear_save_bonus == 2 &&
               human.level_limits.size() == 6,
