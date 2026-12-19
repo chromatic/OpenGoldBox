@@ -253,10 +253,11 @@ enum class AgeCategory : unsigned
     venerable
 };
 
-[[nodiscard]] AgeCategory age_category(Race race, int age);
+[[nodiscard]] AgeCategory age_category(Race race, int age, GoldBoxGame game);
 // What reaching this age has done to each ability under the aging rule; each
 // category's changes add to those before it.
-[[nodiscard]] rules::AbilityArray<int> age_changes(Aging aging, Race race, int age);
+[[nodiscard]] rules::AbilityArray<int> age_changes(Aging aging, Race race, int age,
+                                                   GoldBoxGame game);
 
 // A character as rolled at creation, before it is named. Its scores are
 // worked out from these rolls for the game's aging rule (ability_scores).
@@ -373,6 +374,7 @@ ability_scores(Race race, Gender gender, Profession profession, const RolledChar
 // Secret have no row for one, and a half-elf fighter's stands in (docs/CAMPAIGN-GUIDE.md, Bugs).
 [[nodiscard]] int starting_age(Race race, Profession profession, RandomState &random,
                                GoldBoxGame game = GoldBoxGame::pool_of_radiance);
+
 // The dice behind that age: `base` years and `count` dice of `sides`. A
 // multi-class character's dice are not rolled: it takes the most they allow.
 struct StartingAgeDice
@@ -404,8 +406,9 @@ struct StartingAgeDice
 // Each class's share of that bonus at a level past the first, in classes_of
 // order: the Hit Point adjustment a character sheet lists for each class.
 // They add up to constitution_hit_point_bonus without first_level.
-[[nodiscard]] std::vector<int> constitution_hit_point_adjustments(
-    Profession profession, int constitution, GoldBoxGame game = GoldBoxGame::pool_of_radiance);
+[[nodiscard]] std::vector<int>
+constitution_hit_point_adjustments(Profession profession, int constitution,
+                                   GoldBoxGame game = GoldBoxGame::pool_of_radiance);
 
 // How many points better (or, below zero, worse) Dexterity makes Armor Class.
 // It is lost against an attack from behind.
@@ -658,6 +661,7 @@ inline constexpr std::uint8_t holding_word = 186;
     constexpr std::uint64_t allowance = 5000; // native coins of weight
     return total > readied + allowance ? total - allowance : readied;
 }
+
 [[nodiscard]] int weight_allowance(int strength, int exceptional_strength) noexcept;
 // A creature's movement under this load, in coins' weight: up to 512 over its
 // allowance changes nothing, then 9, 6 to 1,024 over and 3 beyond. A load only

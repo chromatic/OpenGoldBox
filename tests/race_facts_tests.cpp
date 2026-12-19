@@ -86,8 +86,8 @@ void a_dwarf_in_pool_of_radiance()
               facts.limits.maximum[Ability::dexterity] == 17 &&
               facts.limits.minimum[Ability::constitution] == 12,
           "A dwarf's limits are the male's");
-    check(facts.professions == std::vector{Profession::fighter, Profession::thief,
-                                           Profession::fighter_thief},
+    check(facts.professions ==
+              std::vector{Profession::fighter, Profession::thief, Profession::fighter_thief},
           "A dwarf is a fighter, a thief or both");
     check(facts.level_limits.size() == 2 && facts.level_limits[0].slot == ClassSlot::fighter &&
               facts.level_limits[0].ability == Ability::strength &&
@@ -157,8 +157,8 @@ void other_races_and_games()
     check(!pool_human.changes_class && !pool_human.armor_bars_magic,
           "Pool of Radiance has no change of class");
     const auto curse_elf = of(Race::elf, GoldBoxGame::curse_of_the_azure_bonds);
-    const auto mage = std::ranges::find(curse_elf.level_limits, ClassSlot::magic_user,
-                                        &ClassLevelLimit::slot);
+    const auto mage =
+        std::ranges::find(curse_elf.level_limits, ClassSlot::magic_user, &ClassLevelLimit::slot);
     check(mage != curse_elf.level_limits.end() && mage->ability == Ability::intelligence &&
               mage->steps == std::vector<LevelLimitStep>{{8, 9}, {17, 10}, {18, 11}},
           "Curse limits an elf's magic-user by Intelligence");
@@ -191,10 +191,10 @@ void krynn_races()
               "A Krynn dwarf");
         // The page's deity against the creation rules' own answer.
         const auto rules = character_rules(default_aging, game);
-        for (const auto &[race, id] : {std::pair{Race::hill_dwarf, "hill_dwarf"},
-                                       std::pair{Race::mountain_dwarf, "mountain_dwarf"},
-                                       std::pair{Race::krynn_human, "krynn_human"},
-                                       std::pair{Race::kender, "kender"}})
+        for (const auto &[race, id] :
+             {std::pair{Race::hill_dwarf, "hill_dwarf"},
+              std::pair{Race::mountain_dwarf, "mountain_dwarf"},
+              std::pair{Race::krynn_human, "krynn_human"}, std::pair{Race::kender, "kender"}})
         {
             rules::CharacterDraft cleric;
             cleric.race = id;
@@ -214,14 +214,13 @@ void krynn_races()
                     (deity.id == "reorx" ? reorx : another) = true;
                 }
             }
-            check(race_facts(race, game, Aging::original).serves_reorx_alone ==
-                      (reorx && !another),
+            check(race_facts(race, game, Aging::original).serves_reorx_alone == (reorx && !another),
                   std::string("Only a dwarf cleric is held to Reorx: ") + id);
         }
         const auto elf = race_facts(Race::silvanesti_elf, game, Aging::original);
         check(elf.sleep_charm_resistance == 90 && elf.sword_and_bow_bonus == 1 &&
                   elf.raising == (game == GoldBoxGame::champions_of_krynn ? Raising::not_by_temple
-                                                                         : Raising::never),
+                                                                          : Raising::never),
               "A Silvanesti elf");
         check(race_facts(Race::krynn_human, game, Aging::original).needed_raise_for_each_class ==
                   (game == GoldBoxGame::dark_queen_of_krynn),
@@ -254,7 +253,9 @@ void facts_match_the_fight()
             check(has(26) == facts.strikes_dwarf_foes && has(18) == facts.strikes_gnome_foes &&
                       has(47) == facts.giants_miss && has(48) == facts.bugbears_miss,
                   "Foes and giants: " + where);
-            check((has(107) ? 90 : has(124) ? 30 : 0) == facts.sleep_charm_resistance,
+            check((has(107)   ? 90
+                   : has(124) ? 30
+                              : 0) == facts.sleep_charm_resistance,
                   "Sleep and charm: " + where);
             check(has(492) == facts.fearless, "Fearless: " + where);
             check(fighter.large == facts.large_in_fights, "Size: " + where);
@@ -333,9 +334,9 @@ void ages()
                   "Five age groups: " + where);
             for (const auto &stage : facts.age_stages)
             {
-                check(age_changes(Aging::add, race, stage.from_age) == stage.changes &&
-                          (stage.from_age == 1 ||
-                           age_changes(Aging::add, race, stage.from_age - 1) != stage.changes),
+                check(age_changes(Aging::add, race, stage.from_age, game) == stage.changes &&
+                          (stage.from_age == 1 || age_changes(Aging::add, race, stage.from_age - 1,
+                                                              game) != stage.changes),
                       "An age group starts where the scores change: " + where);
             }
             const auto off = race_facts(race, game, Aging::off);

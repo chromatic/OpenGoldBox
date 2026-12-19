@@ -182,11 +182,13 @@ void every_fighter_but_a_halfling_can_reach_18_00()
     {
         return creator.sheet().original->exceptional_strength >= 41;
     };
+
     struct Case
     {
         GoldBoxGame game;
         std::string race, character_class;
     };
+
     for (const auto &[game, race, character_class] :
          {Case{GoldBoxGame::pool_of_radiance, "dwarf", "fighter"},
           Case{GoldBoxGame::pool_of_radiance, "elf", "fighter"},
@@ -1044,8 +1046,8 @@ void item_kinds_name_the_games_own_items()
     // Champions of Krynn's numbers, which Secret keeps.
     std::vector<por::ItemTemplate> types(72);
     std::vector<std::string> words(124);
-    const auto add_type = [&](std::uint8_t type, std::uint8_t place, std::uint8_t classes,
-                              std::string word)
+    const auto add_type =
+        [&](std::uint8_t type, std::uint8_t place, std::uint8_t classes, std::string word)
     {
         types[type].worn_location = place;
         types[type].class_restrictions = classes;
@@ -1075,8 +1077,8 @@ void item_kinds_name_the_games_own_items()
     const auto champions = item_kinds(types, {}, words, GoldBoxGame::champions_of_krynn);
     check(named(champions, 29) == "Staff" && named(champions, 71) == "Halberd",
           "Champions names a random staff sling by its own word alone");
-    const auto item_of = [](std::uint8_t type, std::array<std::uint8_t, 3> name_words,
-                            std::uint8_t hidden)
+    const auto item_of =
+        [](std::uint8_t type, std::array<std::uint8_t, 3> name_words, std::uint8_t hidden)
     {
         por::Equipment item;
         item.stored.type = type;
@@ -1222,8 +1224,7 @@ void characters_ready_original_gear()
     // place (#884); asked first, the party names nothing to refuse.
     const auto refusal = [&](MemberId id, std::uint64_t item)
     {
-        return party
-            .equipment_refusal(id, item, rules::EquipmentOperation::equip, TakenPlace::swap)
+        return party.equipment_refusal(id, item, rules::EquipmentOperation::equip, TakenPlace::swap)
             .value_or("");
     };
     const auto readied = [&](MemberId id)
@@ -1240,14 +1241,14 @@ void characters_ready_original_gear()
     check(readied(fighter) == std::vector{sword, armor, held},
           "A shield in a free hand is readied beside the sword");
     // A two-handed sword needs both hands: the sword and the shield go.
-    check(refusal(fighter, big).empty(), "The two-handed sword may take both hands: " +
-                                             refusal(fighter, big));
+    check(refusal(fighter, big).empty(),
+          "The two-handed sword may take both hands: " + refusal(fighter, big));
     party.equip(fighter, big, rules::EquipmentOperation::equip, TakenPlace::swap);
     check(readied(fighter) == std::vector{armor, big},
           "The two-handed sword is readied; the sword and the shield go to the pack");
     // A shield takes a hand from the two-handed sword, which goes.
-    check(refusal(fighter, held).empty(), "The shield may take the two-handed sword's hand: " +
-                                              refusal(fighter, held));
+    check(refusal(fighter, held).empty(),
+          "The shield may take the two-handed sword's hand: " + refusal(fighter, held));
     party.equip(fighter, held, rules::EquipmentOperation::equip, TakenPlace::swap);
     check(readied(fighter) == std::vector{armor, held},
           "The shield is readied; the two-handed sword goes to the pack");
@@ -1268,8 +1269,7 @@ void characters_ready_original_gear()
               throws(
                   [&]
                   {
-                      party.equip(mage, blade, rules::EquipmentOperation::equip,
-                                  TakenPlace::swap);
+                      party.equip(mage, blade, rules::EquipmentOperation::equip, TakenPlace::swap);
                   }) &&
               party.member(mage).equipped == std::vector{mage_knife},
           "A swap does not ready what the class may not use; the dagger stays: " +
@@ -2788,17 +2788,16 @@ void darkness_characters_start_high()
     // every game (docs/PROJECT-REFERENCE.md).
     original::RolledCharacter strong;
     strong.strength_percentile = 50;
-    for (const auto game : {darkness, GoldBoxGame::curse_of_the_azure_bonds,
-                            GoldBoxGame::secret_of_the_silver_blades,
-                            GoldBoxGame::champions_of_krynn})
+    for (const auto game :
+         {darkness, GoldBoxGame::curse_of_the_azure_bonds, GoldBoxGame::secret_of_the_silver_blades,
+          GoldBoxGame::champions_of_krynn})
     {
         for (const auto profession : {Profession::paladin, Profession::ranger})
         {
             check(original::exceptional_strength(original::Race::human, original::Gender::male,
                                                  profession, strong, 18, game) == 50 &&
-                      original::exceptional_strength(original::Race::human,
-                                                     original::Gender::male, profession, strong,
-                                                     17, game) == 0,
+                      original::exceptional_strength(original::Race::human, original::Gender::male,
+                                                     profession, strong, 17, game) == 0,
                   "A paladin or ranger rolls Exceptional Strength at 18");
         }
     }
@@ -3249,7 +3248,8 @@ rules::CharacterSheet original_character(GoldBoxGame game, std::string professio
 void high_level_preparation_finishes_on_the_dos_clock()
 {
     using namespace std::chrono;
-    for (const auto game : {GoldBoxGame::curse_of_the_azure_bonds, GoldBoxGame::unlimited_adventures})
+    for (const auto game :
+         {GoldBoxGame::curse_of_the_azure_bonds, GoldBoxGame::unlimited_adventures})
     {
         std::shared_ptr<const rules::CharacterRules> creation =
             original::character_rules(original::default_aging, game);
@@ -3257,7 +3257,8 @@ void high_level_preparation_finishes_on_the_dos_clock()
         const auto module = original::rules_module(content);
         auto source = original_character(game, "magic_user", "neutral_good", 27);
         source.original->class_levels[static_cast<unsigned>(original::ClassSlot::magic_user)] = 18;
-        source.base[rules::Ability::intelligence] = source.scores[rules::Ability::intelligence] = 18;
+        source.base[rules::Ability::intelligence] = source.scores[rules::Ability::intelligence] =
+            18;
         source.original->known_spells.clear();
         for (const auto number : original::castable_spells(game))
         {
@@ -3283,20 +3284,25 @@ void high_level_preparation_finishes_on_the_dos_clock()
                 check(party.rest(waited).has_value(), "The mage starts a timed rest");
                 party.interrupt_rest_at(waited);
                 auto saved = encode_campaign(party, nullptr, "prep-clock");
-                party.restore(decode_campaign(saved, *creation, *module, "prep-clock", nullptr).party);
+                party.restore(
+                    decode_campaign(saved, *creation, *module, "prep-clock", nullptr).party);
                 const auto offered = party.spell_choice_options(mage).preparation;
-                const auto chosen = std::ranges::find_if(offered, [&](const rules::CreationChoice &option)
-                {
-                    const auto n = original::spell_number(option.id, game);
-                    return n && original::spell(*n, game)->level == static_cast<int>(level);
-                });
+                const auto chosen = std::ranges::find_if(
+                    offered,
+                    [&](const rules::CreationChoice &option)
+                    {
+                        const auto n = original::spell_number(option.id, game);
+                        return n && original::spell(*n, game)->level == static_cast<int>(level);
+                    });
                 check(chosen != offered.end(), "Mage has a level " + std::to_string(level) +
-                      " spell to prepare in game " + std::to_string(static_cast<int>(game)));
+                                                   " spell to prepare in game " +
+                                                   std::to_string(static_cast<int>(game)));
                 const auto id = chosen->id;
                 party.choose_spells(mage, {{}, std::vector<std::string>{id}});
                 const auto prepared = party.memorized_spells(mage);
                 check(party.state().time_minutes == start + waited.count() &&
-                          (waited == finish ? prepared == std::vector<std::string>{id} : prepared.empty()),
+                          (waited == finish ? prepared == std::vector<std::string>{id}
+                                            : prepared.empty()),
                       "Only the chosen spell becomes usable on its exact DOS completion minute");
             }
         }
@@ -3336,12 +3342,15 @@ void spiritual_hammer_is_prepared_in_each_original_camp()
         CampaignParty party(original::rules_module(content), creation);
         auto source = original_character(game, "cleric", "lawful_good", 131);
         source.original->class_levels[0] = 8;
-        const auto cleric = party.add_pc(Character(*creation, *creation->imported_draft(source, 100000), {}));
+        const auto cleric =
+            party.add_pc(Character(*creation, *creation->imported_draft(source, 100000), {}));
         source.name = "Companion";
-        const auto ally = party.add_pc(Character(*creation, *creation->imported_draft(source, 100000), {}));
+        const auto ally =
+            party.add_pc(Character(*creation, *creation->imported_draft(source, 100000), {}));
         const std::string spell = "cleric:spiritual_hammer";
         check(party.rest(), "Clerics can prepare Spiritual Hammer");
-        party.choose_spells(cleric, {{}, std::vector<std::string>{spell, spell + "#2", "cleric:dispel_magic"}});
+        party.choose_spells(
+            cleric, {{}, std::vector<std::string>{spell, spell + "#2", "cleric:dispel_magic"}});
         party.keep_rest_spells(ally);
         const auto prepared = party.camp_actions(cleric);
         check(std::ranges::count(prepared, "cast:" + spell, &rules::CampAction::id) == 1,
@@ -3369,7 +3378,8 @@ void spiritual_hammer_is_prepared_in_each_original_camp()
         const auto both = party.checkpoint();
         const auto &caster = party.member(cleric);
         check(party.rule_module().item_lasts(caster.vitals, caster.character.sheet(), key) &&
-                  !party.participants().empty(), "The camp hammer is available for battle");
+                  !party.participants().empty(),
+              "The camp hammer is available for battle");
         bool dispelled = false;
         for (unsigned seed = 1; seed <= 64 && !dispelled; ++seed)
         {
@@ -3391,7 +3401,8 @@ void spiritual_hammer_is_prepared_in_each_original_camp()
               "The hammer remains through its last minute");
         party.advance_time(std::chrono::minutes{1});
         check(!party.member(cleric).character.inventory().find(item) &&
-                  party.member(cleric).equipped.empty(), "The hammer expires with its effect");
+                  party.member(cleric).equipped.empty(),
+              "The hammer expires with its effect");
     }
 }
 
@@ -4558,9 +4569,11 @@ void ages_change_after_creation()
                   old.original->age == young.original->age + 50,
               "Fifty years pass");
         const auto then =
-            original::age_changes(original::Aging::add, original::Race::human, young.original->age);
+            original::age_changes(original::Aging::add, original::Race::human, young.original->age,
+                                  opengold::GoldBoxGame::pool_of_radiance);
         const auto now =
-            original::age_changes(original::Aging::add, original::Race::human, old.original->age);
+            original::age_changes(original::Aging::add, original::Race::human, old.original->age,
+                                  opengold::GoldBoxGame::pool_of_radiance);
         const auto limits = original::ability_limits(original::Race::human, original::Gender::male);
         bool follows = true;
         for (const auto ability : rules::all_abilities)
@@ -4898,14 +4911,17 @@ void camp_invisibility_to_animals_follows_each_dispatch()
     const auto own_actions = party.camp_actions(woodsman);
     const auto companion_actions = party.camp_actions(companion);
     check(std::ranges::find(own_actions, action_id, &rules::CampAction::id) != own_actions.end() &&
-              std::ranges::find(companion_actions, action_id, &rules::CampAction::id) == companion_actions.end(),
+              std::ranges::find(companion_actions, action_id, &rules::CampAction::id) ==
+                  companion_actions.end(),
           "Only the ranger with a memorized copy can cast from camp");
     party.use_camp_action(woodsman, companion, action_id);
     const auto bytes = encode_campaign(party, nullptr, "animal-ward", secret_of_the_silver_blades);
-    party.restore(decode_campaign(bytes, *creation, party.rule_module(), "animal-ward", nullptr).party);
-    check(carries(party.member(companion).character.sheet(), party.member(companion).vitals, 269) &&
-              !carries(party.member(woodsman).character.sheet(), party.member(woodsman).vitals, 269),
-          "Saving and reopening retains the spell on the chosen companion");
+    party.restore(
+        decode_campaign(bytes, *creation, party.rule_module(), "animal-ward", nullptr).party);
+    check(
+        carries(party.member(companion).character.sheet(), party.member(companion).vitals, 269) &&
+            !carries(party.member(woodsman).character.sheet(), party.member(woodsman).vitals, 269),
+        "Saving and reopening retains the spell on the chosen companion");
     for (const auto game :
          {pool_of_radiance, curse_of_the_azure_bonds, secret_of_the_silver_blades,
           pools_of_darkness, gateway_to_the_savage_frontier, treasures_of_the_savage_frontier,
@@ -6001,7 +6017,8 @@ void prayer_targets_and_secret_memory()
         priest.prepared_spells = {"cleric:prayer", "cleric:cure_light_wounds"};
         priest.original->class_levels[0] = 7;
         const auto guard = original_character(game, "fighter", "lawful_good", 103);
-        rules::VitalState own{priest.hit_points, false, {}, {}}, first{1, false, {}, {}}, second = first;
+        rules::VitalState own{priest.hit_points, false, {}, {}}, first{1, false, {}, {}},
+            second = first;
         std::array<rules::CampTarget, 3> party{{{priest, own}, {guard, first}, {guard, second}}};
         RandomState random{173};
         constexpr std::string_view action = "cast:cleric:prayer";
@@ -6011,9 +6028,17 @@ void prayer_targets_and_secret_memory()
             const auto before = own;
             const auto dice = random.value;
             check(module->camp_actions(priest, own).empty() &&
-                      throws([&] { module->use_camp_action(priest, own, guard, first,
-                                                          "cast:cleric:cure_light_wounds", random); }) &&
-                      throws([&] { module->use_party_camp_action(priest, own, party, action, random); }),
+                      throws(
+                          [&]
+                          {
+                              module->use_camp_action(priest, own, guard, first,
+                                                      "cast:cleric:cure_light_wounds", random);
+                          }) &&
+                      throws(
+                          [&]
+                          {
+                              module->use_party_camp_action(priest, own, party, action, random);
+                          }),
                   "Feeblemind prevents both individual and party spells from memory in Secret");
             check(own == before && first.hit_points == 1 && random.value == dice,
                   "A rejected memorized spell leaves preparations, patient and dice untouched");
@@ -6022,7 +6047,8 @@ void prayer_targets_and_secret_memory()
         const auto offers = module->camp_actions(priest, own);
         const auto prayer = std::ranges::find(offers, action, &rules::CampAction::id);
         const bool whole = game != GoldBoxGame::pool_of_radiance;
-        check(prayer != offers.end() && prayer->whole_party == whole, "The camp uses the DOS Prayer target");
+        check(prayer != offers.end() && prayer->whole_party == whole,
+              "The camp uses the DOS Prayer target");
         if (whole)
         {
             module->use_party_camp_action(priest, own, party, action, random);
@@ -6032,14 +6058,16 @@ void prayer_targets_and_secret_memory()
             module->use_camp_action(priest, own, guard, first, action, random);
         }
         check(carries(priest, own, 49) && carries(guard, first, 49) == whole &&
-                  carries(guard, second, 49) == whole, "Every intended recipient carries Prayer");
+                  carries(guard, second, 49) == whole,
+              "Every intended recipient carries Prayer");
         const auto remaining = module->camp_actions(priest, own);
         check(std::ranges::find(remaining, action, &rules::CampAction::id) == remaining.end(),
               "One party Prayer spends a single preparation");
         if (whole)
         {
             const auto battle = fought_from(*module, guard, second, game);
-            check(std::ranges::find(battle.effects, 49, &original::Effect::code) != battle.effects.end(),
+            check(std::ranges::find(battle.effects, 49, &original::Effect::code) !=
+                      battle.effects.end(),
                   "A companion enters combat already affected by Prayer");
             module->pass_time(second, guard, 0, 7);
             check(!carries(guard, second, 49), "The companion's own Prayer expires");
@@ -6064,7 +6092,8 @@ void find_traps_follows_its_caster()
         RandomState random{489};
         constexpr std::string_view action = "cast:cleric:find_traps";
         const auto menu = module->camp_actions(priest, own);
-        check(std::ranges::count(menu, action, &rules::CampAction::id) == 1, "Find Traps appears once in camp");
+        check(std::ranges::count(menu, action, &rules::CampAction::id) == 1,
+              "Find Traps appears once in camp");
         module->use_camp_action(priest, own, priest, companion, action, random);
         const auto spent = module->camp_actions(priest, own);
         check(std::ranges::count(spent, action, &rules::CampAction::id) == 0 &&
@@ -6118,7 +6147,8 @@ void friends_in_every_camp()
                       module->friends_bonus(mage, other) == 0,
                   "Only the caster receives the title's native Charisma increase");
             module->pass_time(own, mage, 0, 4);
-            check(module->friends_bonus(mage, own) == expected, "Friends lasts through minute four");
+            check(module->friends_bonus(mage, own) == expected,
+                  "Friends lasts through minute four");
             module->pass_time(own, mage, 4, 5);
             check(module->friends_bonus(mage, own) == 0, "Friends expires at the caster's level");
         }
@@ -6268,12 +6298,13 @@ void original_inventory_scrolls_use_each_games_table(
         check(!can_identify(), "A previous cleric at the threshold cannot identify this scroll");
         history.class_levels[2] = 9;
         check(
-            can_identify() == (clerical_slot && (effective || game == GoldBoxGame::gateway_to_the_savage_frontier)),
+            can_identify() == (clerical_slot &&
+                               (effective || game == GoldBoxGame::gateway_to_the_savage_frontier)),
             "Only native effective-level identification uses a requalified cleric at the threshold");
         history.earlier_class_levels[0] = 9;
-        check(
-            can_identify() == (clerical_slot && (effective || earlier)),
-            "Clerical identification follows the prior level and native slot in game " + std::to_string(static_cast<int>(game)));
+        check(can_identify() == (clerical_slot && (effective || earlier)),
+              "Clerical identification follows the prior level and native slot in game " +
+                  std::to_string(static_cast<int>(game)));
         history.earlier_class_levels[0] = 0;
         history.class_levels[2] = 9;
         check(read_as(100) == (pool || earlier || effective),
@@ -6834,14 +6865,16 @@ void pool_scrolls_are_read_in_camp()
     const auto now = party.state().time_minutes;
     check(party.read_scroll(mage, arcane, priest, "0:cast:magic_user:friends"),
           "Friends can be read from the first scroll slot");
-    const auto effects = original::carried_state(party.member(mage).vitals.resources,
-                                                  GoldBoxGame::pool_of_radiance).conditions;
+    const auto effects =
+        original::carried_state(party.member(mage).vitals.resources, GoldBoxGame::pool_of_radiance)
+            .conditions;
     const auto active = std::ranges::find(effects, friends, &original::Effect::code);
-    check(active != effects.end() && active->minutes == 6 && active->strength >= 2 &&
-              active->strength <= 8 &&
-              party.reaction_charisma(mage) == std::min(25, charisma + active->strength) &&
-              !carries(party.member(priest).character.sheet(), party.member(priest).vitals, friends),
-          "Friends from a scroll affects only the reader for six minutes");
+    check(
+        active != effects.end() && active->minutes == 6 && active->strength >= 2 &&
+            active->strength <= 8 &&
+            party.reaction_charisma(mage) == std::min(25, charisma + active->strength) &&
+            !carries(party.member(priest).character.sheet(), party.member(priest).vitals, friends),
+        "Friends from a scroll affects only the reader for six minutes");
     check(party.read_scroll(mage, arcane, mage, "1:cast:magic_user:blink") &&
               carries(party.member(mage).character.sheet(), party.member(mage).vitals, 37),
           "Blink from a scroll lasts into the next fight");
@@ -6859,7 +6892,8 @@ void pool_scrolls_are_read_in_camp()
     party.equip(priest, divine, rules::EquipmentOperation::equip);
     check(!party.finding_traps() &&
               party.read_scroll(priest, divine, priest, "0:cast:cleric:find_traps") &&
-              carries(party.member(priest).character.sheet(), party.member(priest).vitals, 19) && party.finding_traps(),
+              carries(party.member(priest).character.sheet(), party.member(priest).vitals, 19) &&
+              party.finding_traps(),
           "Find Traps from a scroll warns of traps for 30 minutes");
     const auto items_before = party.member(priest).character.inventory().items().size();
     check(party.read_scroll(priest, divine, priest, "1:cast:cleric:spiritual_hammer"),
@@ -6879,7 +6913,8 @@ void pool_scrolls_are_read_in_camp()
 
     party.advance_time(std::chrono::minutes{2});
     const auto second = member_with(party, creation, "magic_user", "Sera");
-    const auto second_scroll = carried(party, second, magic_user_scroll(types, {friends, 0, 0}, true));
+    const auto second_scroll =
+        carried(party, second, magic_user_scroll(types, {friends, 0, 0}, true));
     party.equip(second, second_scroll, rules::EquipmentOperation::equip);
     check(party.read_scroll(second, second_scroll, mage, "0:cast:magic_user:friends"),
           "A second mage reads Friends before the first expires");
@@ -6901,13 +6936,16 @@ void pool_scrolls_are_read_in_camp()
     }
     const auto bytes = encode_campaign(party, nullptr, "friends", GoldBoxGame::pool_of_radiance);
     party.restore(decode_campaign(bytes, *creation, party.rule_module(), "friends", nullptr).party);
-    check(party.reaction_charisma(mage) == first_score && party.reaction_charisma(second) == second_score,
+    check(party.reaction_charisma(mage) == first_score &&
+              party.reaction_charisma(second) == second_score,
           "Saving and reloading retains both casters' bonuses");
     party.advance_time(std::chrono::minutes{4});
-    check(party.reaction_charisma(mage) == charisma && party.reaction_charisma(second) == second_score,
+    check(party.reaction_charisma(mage) == charisma &&
+              party.reaction_charisma(second) == second_score,
           "The first caster returns to the exact pre-cast score while the second keeps Friends");
     party.advance_time(std::chrono::minutes{2});
-    check(party.reaction_charisma(second) == second_base, "The second caster returns to its own score");
+    check(party.reaction_charisma(second) == second_base,
+          "The second caster returns to its own score");
 }
 
 // Pool of Radiance's Restoration, read from one of the city's scrolls in

@@ -605,10 +605,15 @@ constexpr std::array<std::array<int, 5>, 11> thief_dexterity_adjustments{{{-15, 
 // What the original's age categories do to an ability at this age. Each
 // category's changes add to those before it; the young adult's -1 Wisdom is
 // undone at maturity.
-[[nodiscard]] int original_age_change(Race race, Ability ability, int age)
+[[nodiscard]] std::array<int, 4> age_thresholds(Race race, GoldBoxGame game)
 {
-    const auto category =
-        champions_race(race) ? champions_age_categories(race) : age_categories[index(race)];
+    return champions_race(race) ? champions_age_categories(race, game)
+                                : age_categories[index(race)];
+}
+
+[[nodiscard]] int original_age_change(Race race, Ability ability, int age, GoldBoxGame game)
+{
+    const auto category = age_thresholds(race, game);
     const auto over = [&](std::size_t n)
     {
         return age > category[n] ? 1 : 0;
@@ -659,7 +664,8 @@ constexpr std::array<std::array<int, 5>, 11> thief_dexterity_adjustments{{{-15, 
                                  GoldBoxGame game)
 {
     const auto limits = ability_limits(race, gender, game);
-    const int aged = rolled.rolls[ability] + age_changes(aging, race, rolled.starting_age)[ability];
+    const int aged =
+        rolled.rolls[ability] + age_changes(aging, race, rolled.starting_age, game)[ability];
     int score = std::clamp(aged, limits.minimum[ability], limits.maximum[ability]);
     score = std::max(score, class_minimums(profession, game)[ability]);
     if (game != GoldBoxGame::death_knights_of_krynn && game != GoldBoxGame::dark_queen_of_krynn &&
@@ -742,11 +748,11 @@ constexpr std::array<std::array<int, 5>, 11> thief_dexterity_adjustments{{{-15, 
 FirstLevelHitDice first_level_hit_dice(ClassSlot slot, GoldBoxGame game, KrynnOrders orders)
 {
     // Secret's first-level cleric rolls two dice, as a ranger does.
-    const bool extra_cleric_die = game == GoldBoxGame::secret_of_the_silver_blades ||
-                                  ((game == GoldBoxGame::champions_of_krynn ||
-                                    game == GoldBoxGame::death_knights_of_krynn) &&
-                                   orders.deity <= 4);
-    const auto dice = krynn_game(game) && slot == C::monk      ? Dice{2, 10}
+    const bool extra_cleric_die =
+        game == GoldBoxGame::secret_of_the_silver_blades ||
+        ((game == GoldBoxGame::champions_of_krynn || game == GoldBoxGame::death_knights_of_krynn) &&
+         orders.deity <= 4);
+    const auto dice = krynn_game(game) && slot == C::monk     ? Dice{2, 10}
                       : extra_cleric_die && slot == C::cleric ? Dice{2, 8}
                                                               : hit_dice[index(slot)];
     // Curse and every later game keep the better of two rolls (ovr018,
@@ -1220,10 +1226,9 @@ AbilityArray<int> class_minimums(Profession profession, GoldBoxGame game)
     return rule_set(game).class_minimums(profession, game);
 }
 
-AgeCategory age_category(Race race, int age)
+AgeCategory age_category(Race race, int age, GoldBoxGame game)
 {
-    const auto category =
-        champions_race(race) ? champions_age_categories(race) : age_categories[index(race)];
+    const auto category = age_thresholds(race, game);
     const auto older = std::ranges::count_if(category,
                                              [age](int oldest)
                                              {
@@ -1284,7 +1289,7 @@ std::string_view possessive_pronoun(Gender gender) noexcept
     return "HIS";
 }
 
-AbilityArray<int> age_changes(Aging aging, Race race, int age)
+AbilityArray<int> age_changes(Aging aging, Race race, int age, GoldBoxGame game)
 {
     AbilityArray<int> changes;
     if (aging == Aging::off)
@@ -1293,7 +1298,7 @@ AbilityArray<int> age_changes(Aging aging, Race race, int age)
     }
     for (const auto ability : original_ability_order)
     {
-        changes[ability] = original_age_change(race, ability, age);
+        changes[ability] = original_age_change(race, ability, age, game);
     }
     if (aging == Aging::add)
     {
@@ -1741,8 +1746,8 @@ AbilityArray<int> ability_scores(Race race, Gender gender, Profession profession
         {
             return 0;
         }
-        return age_changes(aging, race, current_age)[ability] -
-               age_changes(aging, race, rolled.starting_age)[ability];
+        return age_changes(aging, race, current_age, game)[ability] -
+               age_changes(aging, race, rolled.starting_age, game)[ability];
     };
     const auto limits = ability_limits(race, gender, game);
     for (const auto ability : original_ability_order)

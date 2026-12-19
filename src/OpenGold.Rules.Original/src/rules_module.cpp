@@ -593,9 +593,8 @@ std::vector<int> innate_race_effects(int race, GoldBoxGame game)
     constexpr int dwarf = 1, elf = 2, gnome = 3, half_elf = 4, halfling = 5;
     constexpr int dwarf_attack = 26, gnome_attack = 18, giant_defense = 47, bugbear_defense = 48;
     std::vector<int> effects;
-    const bool secret_or_kit =
-        game == GoldBoxGame::secret_of_the_silver_blades ||
-        game == GoldBoxGame::unlimited_adventures;
+    const bool secret_or_kit = game == GoldBoxGame::secret_of_the_silver_blades ||
+                               game == GoldBoxGame::unlimited_adventures;
     if (krynn_game(game))
     {
         if (race == dwarf || race == halfling)
@@ -847,9 +846,8 @@ class OriginalModule final : public RulesModule, public SheetDisplayRules
                                                     unsigned experience) const override;
     [[nodiscard]] std::vector<AdvancementChoice>
     lasting_changes(const CharacterSheet &sheet, const VitalState &after) const override;
-    [[nodiscard]] std::vector<AdvancementChoice> revival_changes(const CharacterSheet &sheet,
-                                                                 Revival by,
-                                                                 VitalState &state) const override;
+    [[nodiscard]] std::vector<AdvancementChoice>
+    revival_changes(const CharacterSheet &sheet, Revival by, VitalState &state) const override;
 
     // The original's coins: 20 sp, 2 ep or 1/5 pp to the gold piece
     // (gdconsts.pas, coinValues). A design's prices are platinum, which the
@@ -1020,37 +1018,44 @@ class OriginalModule final : public RulesModule, public SheetDisplayRules
     {
         return this;
     }
-    [[nodiscard]] ArmorClassParts armor_class_parts(const CharacterSheet &sheet,
-                                                    std::span<const std::string> gear) const override
+
+    [[nodiscard]] ArmorClassParts
+    armor_class_parts(const CharacterSheet &sheet, std::span<const std::string> gear) const override
     {
         return sheet_armor_class_parts(sheet, readied(gear));
     }
+
     [[nodiscard]] AttackDisplay attack_display(const CharacterSheet &sheet,
                                                std::span<const std::string> gear) const override
     {
         return sheet_attack(sheet, readied(gear));
     }
+
     [[nodiscard]] int movement(const CharacterSheet &sheet, std::span<const std::string> gear,
                                const VitalState &state) const override
     {
         return sheet_movement(sheet, readied(gear), state);
     }
+
     [[nodiscard]] std::array<SavingThrowDisplay, 5>
     saving_throws(const CharacterSheet &sheet, std::span<const std::string> gear,
                   const VitalState &state) const override
     {
         return sheet_saving_throws(sheet, readied(gear), state);
     }
+
     [[nodiscard]] std::vector<AdvancementRow> advancement(const CharacterSheet &sheet,
                                                           unsigned experience) const override
     {
         return advancement_rows(sheet, experience);
     }
+
     [[nodiscard]] std::optional<ThiefSkillDisplay>
     thief_skills(const CharacterSheet &sheet, std::span<const std::string> gear) const override
     {
         return sheet_thief_skills(sheet, readied(gear));
     }
+
     [[nodiscard]] std::vector<SpellListDisplay>
     spell_lists(const CharacterSheet &sheet, std::span<const std::string> gear,
                 std::span<const std::string> memorized) const override
@@ -1723,8 +1728,9 @@ OriginalModule::hall_training_options(const CharacterSheet &sheet,
     }
     static constexpr std::array<std::array<int, 6>, 2> requirements{
         {{12, 9, 13, 9, 10, 3}, {15, 10, 13, 12, 15, 3}}};
-    static constexpr std::array abilities{Ability::strength, Ability::intelligence, Ability::wisdom,
-                                         Ability::dexterity, Ability::constitution, Ability::charisma};
+    static constexpr std::array abilities{Ability::strength,     Ability::intelligence,
+                                          Ability::wisdom,       Ability::dexterity,
+                                          Ability::constitution, Ability::charisma};
     std::string advice;
     if (level < (order == 1 ? 3 : 4) || numbers.experience < (order == 1 ? 12000 : 27000))
     {
@@ -2238,24 +2244,25 @@ void OriginalModule::take_advancement(CharacterSheet &sheet, VitalState &state,
         const auto planned = sheet.prepared_spells.size();
         std::map<std::pair<SpellClass, int>, int> taken;
         int extra = 0;
-        std::erase_if(
-            sheet.prepared_spells,
-            [&](const std::string &id)
-            {
-                const auto number = spell_number(id, game_of(sheet.identity));
-                const auto *known = number ? spell(*number, game_of(sheet.identity)) : nullptr;
-                if (!known)
-                {
-                    return true;
-                }
-                const int base = slots_for(*sheet.original, *known);
-                if (++taken[{known->caster_class, known->level}] <= base)
-                {
-                    return false;
-                }
-                return known->caster_class != SpellClass::magic_user ||
-                       (base == 0 && game != GoldBoxGame::champions_of_krynn) || ++extra > moon;
-            });
+        std::erase_if(sheet.prepared_spells,
+                      [&](const std::string &id)
+                      {
+                          const auto number = spell_number(id, game_of(sheet.identity));
+                          const auto *known =
+                              number ? spell(*number, game_of(sheet.identity)) : nullptr;
+                          if (!known)
+                          {
+                              return true;
+                          }
+                          const int base = slots_for(*sheet.original, *known);
+                          if (++taken[{known->caster_class, known->level}] <= base)
+                          {
+                              return false;
+                          }
+                          return known->caster_class != SpellClass::magic_user ||
+                                 (base == 0 && game != GoldBoxGame::champions_of_krynn) ||
+                                 ++extra > moon;
+                      });
         if (!held.empty() && sheet.prepared_spells.size() < planned)
         {
             auto live = character_combatant(sheet);
@@ -2725,8 +2732,8 @@ void OriginalModule::age_character(CharacterSheet &sheet, int years) const
         const auto race = static_cast<Race>(numbers.race);
         const auto gender = gender_from_label(next.gender);
         const auto limits = ability_limits(race, gender, game_of(next.identity));
-        const auto then = age_changes(Aging::add, race, before);
-        const auto now = age_changes(Aging::add, race, numbers.age);
+        const auto then = age_changes(Aging::add, race, before, game_of(next.identity));
+        const auto now = age_changes(Aging::add, race, numbers.age, game_of(next.identity));
         for (const auto ability : rules::all_abilities)
         {
             const int change = now[ability] - then[ability];
@@ -3248,40 +3255,39 @@ void OriginalModule::pass_time(VitalState &state, const CharacterSheet &sheet, s
             }
             bool renew_cures = false;
             std::vector<Effect> taking_hold;
-            std::erase_if(effects,
-                          [&](Effect &e)
-                          {
-                              if (e.minutes == 0 || e.code == kit_rotting ||
-                                  e.code == dark_queen_effect::rot_recovery ||
-                                  e.code == dark_queen_effect::green_fire ||
-                                  !lasting_condition(e, game))
-                              {
-                                  return false;
-                              }
-                              e.minutes -= passed;
-                              if (e.minutes > 0)
-                              {
-                                  return false;
-                              }
-                              if (e.code == cured_this_week &&
-                                  game == GoldBoxGame::unlimited_adventures)
-                              {
-                                  renew_cures = true;
-                                  return true;
-                              }
-                              if (e.code == diseased)
-                              {
-                                  taking_hold.push_back({wasting_strength, 0, e.strength, false});
-                                  taking_hold.push_back({wasting_hit_points, 0, e.strength, false});
-                              }
-                              if (e.code == dark_queen_effect::spore_infection)
-                              {
-                                  state.dead = true;
-                                  state.hit_points = 0;
-                              }
-                              slow_poison_ended = slow_poison_ended || e.code == slow_poison_end;
-                              return true;
-                          });
+            std::erase_if(
+                effects,
+                [&](Effect &e)
+                {
+                    if (e.minutes == 0 || e.code == kit_rotting ||
+                        e.code == dark_queen_effect::rot_recovery ||
+                        e.code == dark_queen_effect::green_fire || !lasting_condition(e, game))
+                    {
+                        return false;
+                    }
+                    e.minutes -= passed;
+                    if (e.minutes > 0)
+                    {
+                        return false;
+                    }
+                    if (e.code == cured_this_week && game == GoldBoxGame::unlimited_adventures)
+                    {
+                        renew_cures = true;
+                        return true;
+                    }
+                    if (e.code == diseased)
+                    {
+                        taking_hold.push_back({wasting_strength, 0, e.strength, false});
+                        taking_hold.push_back({wasting_hit_points, 0, e.strength, false});
+                    }
+                    if (e.code == dark_queen_effect::spore_infection)
+                    {
+                        state.dead = true;
+                        state.hit_points = 0;
+                    }
+                    slow_poison_ended = slow_poison_ended || e.code == slow_poison_end;
+                    return true;
+                });
             if (renew_cures)
             {
                 renew_ua_cure_allowance(
@@ -4624,9 +4630,8 @@ bool reads_camp_scroll(const CharacterSheet &reader, RandomState &random)
 bool OriginalModule::reveals_scroll(const CharacterSheet &sheet, const VitalState &state,
                                     unsigned slot) const
 {
-    return sheet.original &&
-           (condition(conditions_of(sheet, state), 16) ||
-            reads_unidentified_scroll(slot, character_record(sheet)));
+    return sheet.original && (condition(conditions_of(sheet, state), 16) ||
+                              reads_unidentified_scroll(slot, character_record(sheet)));
 }
 
 // The spells a member may read from a scroll it carries outside a fight
@@ -4649,7 +4654,8 @@ std::vector<CampAction> OriginalModule::scroll_actions(const CharacterSheet &she
     const int slot = content_.item_types[record->type].worn_location;
     const auto game = game_of(sheet.identity);
     const auto native = character_record(sheet);
-    const bool readable = (record->hidden_name_words & 7) == 0 || reveals_scroll(sheet, state, slot);
+    const bool readable =
+        (record->hidden_name_words & 7) == 0 || reveals_scroll(sheet, state, slot);
     if (!original_scroll_type(game, record->type, slot) || !readable)
     {
         return {};
@@ -4846,7 +4852,8 @@ std::vector<ScrollCopy> OriginalModule::scroll_copies(const CharacterSheet &shee
     constexpr int cleric_scroll = 12;
     const int slot = content_.item_types[record->type].worn_location;
     const auto &numbers = *sheet.original;
-    const bool readable = (record->hidden_name_words & 7) == 0 || reveals_scroll(sheet, state, slot);
+    const bool readable =
+        (record->hidden_name_words & 7) == 0 || reveals_scroll(sheet, state, slot);
     const auto game = game_of(sheet.identity);
     // spellcst.c items_add checks the Dark Queen bundle head before walking
     // its children. Both C games exclude slot-12 scrolls from Scribe.

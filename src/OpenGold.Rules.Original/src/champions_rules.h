@@ -98,7 +98,7 @@ template <typename RaceRow>
 
 [[nodiscard]] AbilityLimits champions_ability_limits(Race race, Gender gender);
 [[nodiscard]] std::span<const Profession> champions_professions(Race race);
-[[nodiscard]] std::array<int, 4> champions_age_categories(Race race);
+[[nodiscard]] std::array<int, 4> champions_age_categories(Race race, GoldBoxGame game);
 [[nodiscard]] StartingAgeDice champions_starting_age_dice(Race race, Profession profession);
 [[nodiscard]] std::array<int, 8> champions_thief_adjustments(Race race);
 [[nodiscard]] int champions_thac0(const ClassLevels &levels);
