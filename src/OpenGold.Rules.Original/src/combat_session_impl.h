@@ -721,7 +721,9 @@ class Session final : public rules::CombatSession
             throw std::invalid_argument("Invalid Buck Rogers battlefield terrain");
         }
         if (!summoning_ground_.empty() && summoning_ground_.size() != board_.terrain.size())
+        {
             throw std::invalid_argument("Summoning terrain does not match the battlefield");
+        }
         // Each creature starts turned along the party's facing, the party's
         // enemies back toward it (combatst.pas, InitCreatureCombatData), or
         // toward the party from the side it was dealt to (PlaceAllCreatures).
@@ -930,7 +932,9 @@ class Session final : public rules::CombatSession
     {
         original_movement_ = on;
         if (!on)
+        {
             move_origin_.reset();
+        }
     }
 
     void follow_gateway_options(const Content &content)

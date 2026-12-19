@@ -137,7 +137,9 @@ std::vector<int> numbers_of(const Combatant &c)
     }
     numbers.push_back(static_cast<int>(c.spells.size()));
     for (const int number : c.spells)
+    {
         numbers.push_back(c.kit_spell_table ? kit_saved_spell(number, false, true) : number);
+    }
     numbers.push_back(static_cast<int>(c.items.size()));
     for (const auto &item : c.items)
     {
@@ -426,11 +428,17 @@ std::optional<Combatant> Combatant::decode(std::string_view data, std::optional<
     {
         c.kit_spell_table = true;
         for (auto &number : c.spells)
+        {
             number = kit_saved_spell(number, false, false);
+        }
         std::erase(c.spells, 0);
         for (auto &item : c.items)
+        {
             for (auto &number : item.spells)
+            {
                 number = kit_saved_spell(number, !item.scroll, false);
+            }
+        }
     }
     return c;
 }
@@ -491,8 +499,12 @@ bool earlier_class_active(const por::CharacterRecord &record)
         const auto &l = record.levels;
         // Native order in class_level starts with cleric, knight, fighter.
         for (const auto level : {l.cleric, l.monk, l.fighter, l.paladin, l.ranger, l.mage, l.thief})
+        {
             if (level)
+            {
                 return record.race == 7 && level > record.level_at_class_change;
+            }
+        }
         return false;
     }
     return keeps_earlier_class(record.game) &&
@@ -1566,16 +1578,26 @@ Combatant combatant_from_record(const por::CharacterRecord &record,
                       record.game == GoldBoxGame::treasures_of_the_savage_frontier ||
                       record.game == GoldBoxGame::dark_queen_of_krynn || kit;
     if (late && (record.target_flags & 0x10) != 0)
+    {
         c.traits |= trait::poison_proof;
+    }
     if (late && (record.creature_type_flags & 0x40) != 0)
+    {
         c.traits |= trait::hold_animal;
+    }
     if ((late || record.game == GoldBoxGame::death_knights_of_krynn) &&
         (record.target_flags & 0x08) != 0)
+    {
         c.traits |= trait::immune_to_death_magic;
+    }
     if (kit && (record.creature_type_flags & 2) != 0)
+    {
         c.traits |= trait::mammal;
+    }
     if (kit && (record.target_flags & 2) != 0)
+    {
         c.traits |= trait::mind_spell_target;
+    }
     if ((record.creature_type_flags & 0x45) != 0)
     {
         c.traits |= trait::animal_invisibility_mask;
@@ -1593,7 +1615,9 @@ Combatant combatant_from_record(const por::CharacterRecord &record,
         if (memorized != 0 && memorized < 0x80)
         {
             if (const int number = canonical_spell(memorized, record.game))
+            {
                 c.spells.push_back(number);
+            }
         }
     }
     c.race = combat_race(record);
@@ -1646,7 +1670,9 @@ Combatant combatant_from_record(const por::CharacterRecord &record,
     if (record.game == GoldBoxGame::dark_queen_of_krynn && !c.thief_level &&
         std::ranges::find(c.effects, canonical_effect(190, record.game), &Effect::code) !=
             c.effects.end())
+    {
         c.backstabs = secret_backstab_weapon(weapon, record.game);
+    }
     return c;
 }
 
@@ -2147,7 +2173,9 @@ void end_pool_animation(Combatant &target)
     target.movement = 12;
     target.attack_level = target.class_levels[static_cast<std::size_t>(ClassSlot::fighter)];
     if (target.morale == pool_animated_member)
+    {
         target.morale = 0;
+    }
 }
 
 bool lasting_condition(const Effect &effect, GoldBoxGame game) noexcept
@@ -2239,7 +2267,9 @@ bool original_scroll_type(GoldBoxGame game, unsigned type, unsigned slot) noexce
 void clear_scroll_entry(por::ItemRecord &item, unsigned entry, GoldBoxGame game)
 {
     if (entry >= item.effect_codes.size() || !item.effect_codes[entry])
+    {
         return;
+    }
     item.effect_codes[entry] = item.raw[60 + entry] = 0;
     const bool early = game == GoldBoxGame::pool_of_radiance ||
                        game == GoldBoxGame::curse_of_the_azure_bonds ||
@@ -2250,7 +2280,9 @@ void clear_scroll_entry(por::ItemRecord &item, unsigned entry, GoldBoxGame game)
     // Some unnumbered records (including older saved items) contain only
     // spell bytes. Only a native count word changes when a spell is spent.
     if (name >= one_spell && name <= one_spell + 2)
+    {
         item.raw[47 + word] = --name;
+    }
 }
 
 bool is_spiritual_hammer(const por::ItemRecord &item, GoldBoxGame game) noexcept
@@ -2803,7 +2835,9 @@ por::ClassLevels scroll_menu_levels(const por::CharacterRecord &reader) noexcept
          game != GoldBoxGame::pools_of_darkness) ||
         combat_race(reader) != human_race ||
         native_first_class(now, game).second <= reader.level_at_class_change)
+    {
         return now;
+    }
     const auto &old = reader.levels_before_class_change;
     return {std::max(now.cleric, old.cleric),   std::max(now.druid, old.druid),
             std::max(now.fighter, old.fighter), std::max(now.paladin, old.paladin),
@@ -2820,8 +2854,10 @@ bool scroll_cleric(const por::CharacterRecord &reader) noexcept
     if (reader.game == GoldBoxGame::curse_of_the_azure_bonds ||
         reader.game == GoldBoxGame::secret_of_the_silver_blades ||
         reader.game == GoldBoxGame::champions_of_krynn)
+    {
         return reader.levels.cleric ||
                reader.levels_before_class_change.cleric > reader.level_at_class_change;
+    }
     return scroll_menu_levels(reader).cleric > 0;
 }
 
@@ -2832,7 +2868,9 @@ bool scroll_entry_usable(const por::CharacterRecord &reader, const Spell &known,
     const bool secret = game == GoldBoxGame::secret_of_the_silver_blades;
     const bool queen = game == GoldBoxGame::dark_queen_of_krynn;
     if (!secret && !queen && game != GoldBoxGame::unlimited_adventures)
+    {
         return true;
+    }
     const auto levels = scroll_menu_levels(reader);
     const auto &scores = reader.current_abilities;
     switch (known.caster_class)
@@ -2855,7 +2893,9 @@ unsigned scroll_read_chance(const por::CharacterRecord &reader) noexcept
 {
     const auto game = reader.game;
     if (game == GoldBoxGame::pool_of_radiance)
+    {
         return 100;
+    }
     auto levels = reader.levels;
     if (game == GoldBoxGame::curse_of_the_azure_bonds ||
         game == GoldBoxGame::secret_of_the_silver_blades ||
@@ -2867,11 +2907,15 @@ unsigned scroll_read_chance(const por::CharacterRecord &reader) noexcept
         {
             const auto earlier = native_first_class(reader.levels_before_class_change, game).first;
             if (earlier == 0 || earlier == 5)
+            {
                 return 100;
+            }
         }
     }
     else
+    {
         levels = scroll_menu_levels(reader);
+    }
     return levels.cleric || levels.mage ? 100U : levels.thief > 9 ? 75U : 0U;
 }
 

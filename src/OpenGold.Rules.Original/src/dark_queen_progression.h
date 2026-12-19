@@ -140,7 +140,9 @@ roll_native_drain(const NativeProgression &progression, const ClassLevels &level
             hp_after = std::max(0, maximum - amount);
         }
         else
+        {
             hp_after = std::max(0, std::min(maximum - hp_loss, bound));
+        }
     }
     const unsigned upper = before <= 1 ? 0U : static_cast<unsigned>(threshold(slot, before));
     const unsigned lower = before <= 2 ? 0U : static_cast<unsigned>(threshold(slot, before - 1));
@@ -171,7 +173,9 @@ inline void trim_native_spells(Combatant &body, GoldBoxGame game)
                       {
                           const auto *known = spell(number, game);
                           if (!known || known->level < 1 || known->level > 9)
+                          {
                               return true;
+                          }
                           const auto &row = known->caster_class == SpellClass::cleric ? slots.cleric
                                             : known->caster_class == SpellClass::druid
                                                 ? slots.druid
