@@ -191,7 +191,7 @@ bool Session::forced_quick(const Fighter &f) const
 {
     const auto *love = f.find_effect(effect::in_love);
     const bool frenzy = love && love->strength == effect::frenzied_love;
-    // "The computer commands NPCs in battle" (the manuals): Space hands every
+    // The computer commands NPCs in battle, as the manuals say: Space hands every
     // creature back to the player but one with the NPC flag, which stays on
     // Quick (combat.pas, ManualControl), unless a leader took it
     // (native_leadership). A Buck Rogers companion has its own control.
