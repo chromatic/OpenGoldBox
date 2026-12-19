@@ -263,9 +263,10 @@ func check_demo() -> void:
     var footer := combat.get_node("%Footer") as Label
     var command_panel := combat.get_node("CommandScroll") as ScrollContainer
     require(log_panel.get_global_rect().grow(1).encloses(header.get_global_rect()) and
-        log_panel.get_global_rect().grow(1).encloses(footer.get_global_rect()),
-        "The initial combat view keeps the full prompt, turn and shortcuts at 200%%: %s, %s in %s" %
-        [header.get_global_rect(), footer.get_global_rect(), log_panel.get_global_rect()])
+        combat.get_global_rect().grow(1).encloses(footer.get_global_rect()) and
+        footer.get_global_rect().position.y >= log_panel.get_global_rect().end.y,
+        "The initial combat view keeps the full prompt, turn and shortcuts at 200%%: %s in %s, %s" %
+        [header.get_global_rect(), log_panel.get_global_rect(), footer.get_global_rect()])
     var action: Button = combat.get_node("%ActionChoices/ActionSurge")
     if action.is_visible_in_tree():
         require(command_panel.get_global_rect().grow(1).encloses(action.get_global_rect()),

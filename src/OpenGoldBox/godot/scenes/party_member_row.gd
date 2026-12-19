@@ -158,9 +158,14 @@ func _layout_card() -> void:
     queue_redraw()
 
 
+# A double click opens the member's sheet. So do Enter and Space on the
+# selected member; on another member they select it, as a click does.
 func _gui_input(event: InputEvent) -> void:
     var click := event as InputEventMouseButton
     if click and click.double_click and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
+        opened.emit()
+    elif event.is_action_pressed("ui_accept") and theme_type_variation == &"SelectedMemberRow":
+        accept_event()
         opened.emit()
 
 

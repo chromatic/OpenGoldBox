@@ -419,7 +419,7 @@ Treat an unexplained difference as a regression. If a new distinction is necessa
 
 ## 10. Interaction and feedback
 
-1. **Navigate.** Follow reading order with the keyboard. Keep focus visible, scroll it into view and restore it on return. A hover highlight follows the pointer. A persistent selection stays on the chosen object when focus moves to its command.
+1. **Navigate.** Follow reading order with the keyboard. Keep focus visible, scroll it into view and restore it on return. A hover highlight follows the pointer. A persistent selection stays on the chosen object when focus moves to its command. Escape always returns to the previous screen. It closes the topmost dialog or overlay, or cancels the pending choice. Focus then returns to the control that opened it.
 2. **Act.** Give each visible command a predictable target. Use the same outcome for mouse and keyboard. Show shortcuts only in modes where they work. Provide an alternative to dragging. Prevent movement keys from leaking into the map while editing or choosing a target.
 3. **Respond.** Show the pressed state on activation. Update the affected value and dependent information in place. Preserve scroll position, selection and input when recovery is possible. If a command is unavailable, explain the blocking condition near it.
 4. **Recover.** Distinguish leaving a page, canceling a pending choice and undoing a completed action. Check the handler before promising any of them. The [Original combat view tests](../tests/original_combat_view_tests.gd) cover both Escape and **Undo move** in a specific restored movement state. That behavior is state-dependent.

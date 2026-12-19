@@ -233,6 +233,7 @@ void CombatView::_bind_methods()
     ClassDB::bind_method(D_METHOD("load_original_check", "save_path", "game"),
                          &CombatView::load_original_check);
     ClassDB::bind_method(D_METHOD("ally_controls"), &CombatView::ally_controls);
+    ADD_SIGNAL(MethodInfo("sheet_requested", PropertyInfo(Variant::INT, "slot")));
 }
 
 void CombatView::play_effect(opengold::por::SoundPlayer &player, unsigned sound)
@@ -842,6 +843,8 @@ void CombatView::_ready()
         .connect("pressed", presentation::guarded(this, &CombatView::take_control));
     required_node<Button>(*this, "%QuickMagic")
         .connect("pressed", presentation::guarded(this, &CombatView::toggle_quick_magic));
+    required_node<Button>(*this, "%View")
+        .connect("pressed", presentation::guarded(this, &CombatView::view_selected_member));
     required_node<Button>(*this, "%React")
         .connect("pressed",
                  presentation::guarded(this, &CombatView::immediate).bind(String("opportunity")));
@@ -1563,6 +1566,29 @@ void CombatView::select_acting_character()
     if (demo_ && demo_->has_combat())
     {
         selected_ = demo_.snapshot().actor;
+    }
+}
+
+std::optional<std::size_t> CombatView::selected_member_slot() const
+{
+    if (!campaign_ || !selected_)
+    {
+        return std::nullopt;
+    }
+    const auto &slots = campaign_->state().slots;
+    const auto found = std::find(slots.begin(), slots.end(), selected_);
+    if (found == slots.end())
+    {
+        return std::nullopt;
+    }
+    return static_cast<std::size_t>(found - slots.begin());
+}
+
+void CombatView::view_selected_member()
+{
+    if (const auto slot = selected_member_slot())
+    {
+        emit_signal("sheet_requested", static_cast<std::int64_t>(*slot));
     }
 }
 
@@ -2673,6 +2699,14 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
         return;
     }
     const Ref<InputEventKey> key = event;
+    // V for the original's View, on any turn: the selected member's sheet.
+    if (key.is_valid() && key->is_pressed() && !key->is_echo() && !key->is_ctrl_pressed() &&
+        key->get_keycode() == Key::KEY_V && selected_member_slot())
+    {
+        view_selected_member();
+        get_viewport()->set_input_as_handled();
+        return;
+    }
     const bool activates_control = key.is_valid() && (key->get_keycode() == Key::KEY_ENTER ||
                                                       key->get_keycode() == Key::KEY_KP_ENTER ||
                                                       key->get_keycode() == Key::KEY_SPACE);
@@ -3864,6 +3898,7 @@ void CombatView::refresh()
         required_node<Button>(*this, "%TakeControl").set_visible(computer);
         // M switches it on any turn; the button shows while the computer plays.
         required_node<Button>(*this, "%QuickMagic").set_visible(computer);
+        required_node<Button>(*this, "%View").set_visible(selected_member_slot().has_value());
         required_node<Button>(*this, "%QuickMagic")
             .set_text(quick_magic() ? i18n::text(N_("Quick magic: On"))
                                     : i18n::text(N_("Quick magic: Off")));
@@ -4060,9 +4095,12 @@ void CombatView::refresh()
                     ? N_("Flying: Land. Click a highlighted square, or Arrows: square | Space: land")
                     : N_("Selected: Launch or throw. Click a highlighted square, or Arrows: square | Space: launch | Escape: cancel")));
     }
+    // V shows a member's sheet only where a campaign's host has one.
     required_node<Label>(*this, "%Footer")
         .set_text(i18n::text(
-            "Arrows/Numpad: move | Shift+arrow: diagonal | A: action | Space: use | Z: slot | Enter: end | Q: party Quick | M: Quick magic"));
+            campaign_
+                ? N_("Arrows/Numpad: move | Shift+arrow: diagonal | A: action | Space: use | Z: slot | Enter: end | Q: party Quick | M: Quick magic | V: view member")
+                : N_("Arrows/Numpad: move | Shift+arrow: diagonal | A: action | Space: use | Z: slot | Enter: end | Q: party Quick | M: Quick magic")));
     if (player && s.free_movement)
     {
         required_node<Label>(*this, "%Footer")

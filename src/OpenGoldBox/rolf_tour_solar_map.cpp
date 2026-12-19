@@ -347,10 +347,10 @@ void RolfTourView::show_solar_map(const TourSnapshot &s, bool reading)
         required_node<Label>(*this, "%Footer")
             .set_text(i18n::text(
                 wilderness
-                    ? N_("Arrows: cardinal directions   •   Numpad: all eight directions   •   C: camp")
+                    ? N_("Arrows: cardinal directions   •   Numpad: all eight directions   •   C: camp   •   V: view member")
                 : dax() && !dax()->can_look()
-                    ? N_("Arrows or numpad: move / turn   •   C: camp")
-                    : N_("Arrows or numpad: move / turn   •   L: look   •   S: search   •   M: cast")));
+                    ? N_("Arrows or numpad: move / turn   •   C: camp   •   V: view member")
+                    : N_("Arrows or numpad: move / turn   •   L: look   •   S: search   •   M: cast   •   V: view member")));
         return;
     }
     const auto &session = dax_session();

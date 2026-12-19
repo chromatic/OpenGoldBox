@@ -4,6 +4,7 @@
 #include "dialog_host.h"
 #include "opengold/campaign_party.h"
 #include "portrait_catalog.h"
+#include <godot_cpp/classes/input_event.hpp>
 #include <godot_cpp/classes/window.hpp>
 #include <cstddef>
 #include <functional>
@@ -17,6 +18,8 @@ class PortraitDialog : public godot::Window
     GDCLASS(PortraitDialog, godot::Window)
   public:
     void _ready() override;
+    // Escape closes the dialog, as Close does.
+    void _unhandled_input(const godot::Ref<godot::InputEvent> &event) override;
     // Shows `member`'s portrait. `portraits` must outlive the dialog's use;
     // `changed` follows every change.
     void open(CampaignAccess campaign, opengold::MemberId member, PortraitCatalog &portraits,

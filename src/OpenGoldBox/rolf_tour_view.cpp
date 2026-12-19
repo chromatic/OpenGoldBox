@@ -60,9 +60,11 @@
 #include <godot_cpp/classes/video_stream.hpp>
 #include <godot_cpp/classes/texture_rect.hpp>
 #include <godot_cpp/classes/video_stream_player.hpp>
+#include <godot_cpp/classes/viewport.hpp>
 #include <godot_cpp/classes/viewport_texture.hpp>
 #include <godot_cpp/classes/window.hpp>
 #include <godot_cpp/core/class_db.hpp>
+#include <godot_cpp/core/object.hpp>
 #include <godot_cpp/variant/callable_method_pointer.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
 #include <algorithm>
@@ -589,6 +591,8 @@ void RolfTourView::prepare_view()
         .connect("pressed", presentation::guarded(this, &RolfTourView::close_sheet));
     required_node<Window>(*this, "MemberSheet")
         .connect("close_requested", presentation::guarded(this, &RolfTourView::close_sheet));
+    required_node<Window>(*this, "MemberSheet")
+        .connect("window_input", presentation::guarded(this, &RolfTourView::member_sheet_input));
     required_node<Button>(*this, "%LeaveShop")
         .connect("pressed", presentation::guarded(this, &RolfTourView::leave_shop));
     required_node<Button>(*this, "%Appraise")
@@ -1294,7 +1298,9 @@ void RolfTourView::refresh_inventory()
     required_node<Button>(*this, "InventoryPanel/%Halve").set_visible(native);
     required_node<MenuButton>(*this, "InventoryPanel/%Trade").set_visible(native);
     if (design)
+    {
         required_node<Button>(*this, "InventoryPanel/%Join").set_disabled(true);
+    }
     if (native)
     {
         auto &trade = required_node<MenuButton>(*this, "InventoryPanel/%Trade");
@@ -1304,12 +1310,16 @@ void RolfTourView::refresh_inventory()
         {
             const auto id = campaign_->state().slots[slot];
             if (id && id != m.id)
+            {
                 menu.add_item(String::utf8(campaign_->member(id).character.sheet().name.c_str()),
                               slot);
+            }
         }
         for (const char *path :
              {"InventoryPanel/%Halve", "InventoryPanel/%Join", "InventoryPanel/%Trade"})
+        {
             required_node<Button>(*this, path).set_disabled(true);
+        }
     }
     // As in the original, only a shop identifies items, and it takes any item.
     auto &identify = required_node<Button>(*this, "InventoryPanel/%Identify");
@@ -1390,7 +1400,9 @@ std::uint64_t RolfTourView::selected_inventory_item() const
     const auto selection =
         required_node<ItemList>(*this, "InventoryPanel/%Items").get_selected_items();
     if (selection.is_empty() || !campaign_ || !campaign_->selected())
+    {
         throw std::runtime_error("Select an item first.");
+    }
     return campaign_->member(campaign_->selected()).character.inventory().items()[selection[0]].id;
 }
 
@@ -1401,13 +1413,21 @@ void RolfTourView::change_stack(bool halve)
         const auto donor = campaign_->selected();
         const auto item = selected_inventory_item();
         if (halve)
+        {
             campaign_->halve_item(donor, item);
+        }
         else if (auto *design = dynamic_cast<opengold::ua::UaSession *>(session_.get()))
+        {
             design->join_scrolls(donor, item);
+        }
         else if (dax() && campaign_->joins_scrolls(donor, item))
+        {
             dax_session().join_scrolls(donor, item);
+        }
         else
+        {
             campaign_->join_like_items(donor, item);
+        }
         const auto &items = campaign_->member(donor).character.inventory().items();
         const auto found = std::ranges::find(items, item, &opengold::InventoryItem::id);
         refresh_inventory();
@@ -2047,6 +2067,8 @@ void RolfTourView::open_member_sheet(std::int64_t index)
                 " / Save " + std::to_string(s.saving_throws[ability]) + "\n";
     }
     required_node<RichTextLabel>(*this, "MemberSheet/%Text").set_text(String::utf8(text.c_str()));
+    const auto *focused = get_viewport()->gui_get_focus_owner();
+    sheet_opener_ = focused ? ObjectID(focused->get_instance_id()) : ObjectID();
     // Not popup_centered: Godot clamps that to the physical screen, which can
     // be narrower than the stretched view the sheet is fitted to.
     auto &sheet = required_node<Window>(*this, "MemberSheet");
@@ -2107,6 +2129,29 @@ void RolfTourView::buyer_key(Key keycode)
 void RolfTourView::close_sheet()
 {
     required_node<Window>(*this, "MemberSheet").hide();
+    if (auto *opener = Object::cast_to<Control>(ObjectDB::get_instance(sheet_opener_));
+        opener && opener->is_visible_in_tree())
+    {
+        opener->grab_focus();
+    }
+}
+
+void RolfTourView::member_sheet_input(const Ref<InputEvent> &event)
+{
+    if (event->is_action_pressed("ui_cancel"))
+    {
+        required_node<Window>(*this, "MemberSheet").set_input_as_handled();
+        close_sheet();
+    }
+}
+
+bool RolfTourView::member_row_has_keyboard_focus() const
+{
+    auto *focused = get_viewport()->gui_get_focus_owner();
+    // A click focuses a row too, but hides the focus: Enter then goes on
+    // with the text, as it does after a click anywhere else.
+    return focused && required_node<Node>(*this, "%PartyList/Rows").is_ancestor_of(focused) &&
+           bool(focused->call("has_focus", true));
 }
 
 void RolfTourView::level_up_requested(int slot)
@@ -2230,6 +2275,13 @@ void RolfTourView::respond_to_input(const Ref<InputEvent> &event)
     {
         return;
     }
+    // Enter on a party row the keyboard has reached selects that member or
+    // opens the selected member's sheet (party_member_row.gd).
+    if ((key->get_keycode() == Key::KEY_ENTER || key->get_keycode() == Key::KEY_KP_ENTER) &&
+        member_row_has_keyboard_focus())
+    {
+        return;
+    }
     const bool listing = session_ && (session_->snapshot().phase == TourPhase::shopping ||
                                       session_->snapshot().phase == TourPhase::treasure);
     if (listing && campaign_ &&
@@ -2315,6 +2367,13 @@ void RolfTourView::respond_to_input(const Ref<InputEvent> &event)
         if (!required_node<Button>(*this, "%Cast").is_disabled())
         {
             cast_menu();
+        }
+        break;
+    case Key::KEY_V:
+        // V for the original's View: the selected member's sheet.
+        if (campaign_)
+        {
+            open_member_sheet(campaign_->state().selected_slot.index);
         }
         break;
     default:

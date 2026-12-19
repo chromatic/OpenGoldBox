@@ -534,6 +534,17 @@ if(OPENGOLD_BUILD_TESTS)
         -P "${PROJECT_SOURCE_DIR}/tests/weapon_sets.cmake")
     set_tests_properties(opengold_godot_weapon_sets PROPERTIES FIXTURES_REQUIRED "godot_project;expedition_fixtures"
         TIMEOUT 300 LABELS godot SKIP_REGULAR_EXPRESSION "Skipped: ")
+    # The member's sheet by keyboard in the Slums, where Enter on another
+    # member's row selects that member.
+    add_test(NAME opengold_godot_sheet_keys_slums COMMAND "${CMAKE_COMMAND}"
+        "-DGODOT=${OPENGOLDBOX_CHECK_GODOT}" "-DPROJECT=${game_project}"
+        "-DFIXTURES=${CMAKE_BINARY_DIR}/expedition-fixtures"
+        "-DWORK=${CMAKE_BINARY_DIR}/sheet-keys-slums"
+        "-DGAME_FINDER=$<TARGET_FILE:opengold_census>"
+        -DSCRIPT=sheet_keys_tests "-DEXPECTED=Sheet keys passed"
+        -P "${PROJECT_SOURCE_DIR}/tests/weapon_sets.cmake")
+    set_tests_properties(opengold_godot_sheet_keys_slums PROPERTIES FIXTURES_REQUIRED "godot_project;expedition_fixtures"
+        TIMEOUT 300 LABELS godot SKIP_REGULAR_EXPRESSION "Skipped: ")
     add_test(NAME opengold_godot_slums_ui_audit COMMAND "${CMAKE_COMMAND}"
         "-DGODOT=${OPENGOLDBOX_CHECK_GODOT}" "-DPROJECT=${game_project}"
         "-DFIXTURES=${CMAKE_BINARY_DIR}/expedition-fixtures"
@@ -851,6 +862,19 @@ if(OPENGOLD_BUILD_TESTS)
         "-DARGS=--game=POOLRAD\;--rules=srd\;--default-party")
     opengold_settings_check(quick_save_curse quick_save_tests "Quick save passed: CURSE"
         "-DARGS=--game=CURSE\;--rules=original\;--default-party")
+    # The town on its own, which needs Pool of Radiance's files: Enter, Space
+    # and V open its member sheet, Escape closes it.
+    opengold_settings_check(tour_sheet_keys tour_sheet_keys_tests "Tour sheet keys passed")
+    # The member's sheet by keyboard, exploring and in a fight, which shows it
+    # to read only: Pool of Radiance's text sheet under the SRD in the checks'
+    # fight, Death Knights of Krynn's character sheet under the original
+    # rules in its opening's fight, and Countdown to Doomsday's text sheet.
+    opengold_settings_check(sheet_keys_srd sheet_keys_tests "Sheet keys passed"
+        "-DARGS=--game=POOLRAD\;--rules=srd\;--default-party\;--check-fight")
+    opengold_settings_check(sheet_keys_dkk sheet_keys_tests "Sheet keys passed"
+        "-DARGS=--game=DKK\;--rules=original\;--default-party\;--opening-fight")
+    opengold_settings_check(sheet_keys_buck sheet_keys_tests "Sheet keys passed"
+        "-DARGS=--game=buck-rogers-countdown-to-doomsday\;--rules=original\;--default-party")
     # Play with Default Party: each game begun with its default party, under
     # the original rules and under the SRD, explores with its six members and
     # plays its opening; Curse's game under the original rules is then saved

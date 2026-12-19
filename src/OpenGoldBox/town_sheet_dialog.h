@@ -12,7 +12,8 @@
 #include <functional>
 #include <optional>
 
-// A party member's sheet opened from the exploration screen's party list.
+// A party member's sheet opened from the exploration screen's party list, or
+// to read only from a fight.
 // A D&D member's under the original rules is a page over the whole view,
 // where a click readies an item, the portrait opens the portraits and the
 // Inventory heading has the member's auto-equip strategy; the SRD's and Buck
@@ -41,10 +42,14 @@ class TownSheetDialog : public godot::Window
     using CombatIcon = std::function<godot::Ref<godot::Texture2D>(opengold::MemberId)>;
     void connect_host(CampaignAccess campaign, std::function<void()> party_changed,
                       FailureReport report, CrewMenu crew_menu, CombatIcon combat_icon);
-    // Escape closes the original rules' character sheet.
+    // Escape closes the sheet, as Close does.
     void _unhandled_input(const godot::Ref<godot::InputEvent> &event) override;
     // Shows the member in a party slot; an empty or invalid slot is ignored.
     void show_member(std::int64_t slot);
+    // Shows the member in a party slot to read only, as in a fight: its items
+    // cannot be readied or put away, and its leader, portrait, strategy and
+    // crew controls are hidden.
+    void view_member(std::int64_t slot);
     // Sizes the window and its controls to the campaign view.
     void fit(godot::Vector2 view_size);
     // Reads the portraits again when next shown, from another new art folder.
@@ -59,6 +64,7 @@ class TownSheetDialog : public godot::Window
 
   private:
     void connect_controls();
+    void open_member(std::int64_t slot, bool read_only);
     CampaignAccess campaign_;
     CrewMenu crew_menu_;
     void open_crew_menu(bool trade_credits);
@@ -66,6 +72,8 @@ class TownSheetDialog : public godot::Window
     FailureReport report_;
     CombatIcon combat_icon_;
     opengold::MemberId member_{};
+    // The sheet is shown to read only (view_member).
+    bool read_only_{};
     // The campaign view's size, which the window is fitted to.
     godot::Vector2 view_size_;
     // What had keyboard focus when the sheet opened, which gets it back.

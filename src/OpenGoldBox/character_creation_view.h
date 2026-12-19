@@ -409,6 +409,12 @@ class CharacterCreationView : public godot::Control
     // campaign fight, with no exploration to report to when it ends.
     void start_check_fight();
     bool check_fight_{};
+    // A fight's V or View shows the selected member's sheet to read only; the
+    // fight waits beneath it until it closes, as beneath the in-game menu.
+    void connect_fight_sheet(godot::Object &combat);
+    void view_fighter_sheet(std::int64_t slot);
+    void resume_fight_after_sheet();
+    bool fight_processed_before_sheet_{};
     // The roster gives way to exploration or a fight, with the way back on top.
     void leave_roster();
     // The in-game menu (game_menu_host.cpp): opened with what it allows, the

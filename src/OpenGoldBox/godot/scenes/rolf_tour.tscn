@@ -671,7 +671,7 @@ text = "Replay tour"
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"LabelMutedText14"
-text = "Arrow keys: move / turn   •   L: look   •   S: search   •   M: cast"
+text = "Arrow keys: move / turn   •   L: look   •   S: search   •   M: cast   •   V: view member"
 autowrap_mode = 3
 
 [node name="InventoryPanel" parent="." instance=ExtResource("8_inventory_panel")]
