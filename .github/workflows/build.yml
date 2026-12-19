@@ -32,13 +32,15 @@ jobs:
           cd "$RUNNER_TEMP/godot"
           curl -sSfLO "$GODOT_RELEASE/Godot_v${GODOT_VERSION}-stable_win64.exe.zip"
           curl -sSfLO "$GODOT_RELEASE/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
-          unzip -q "Godot_v${GODOT_VERSION}-stable_win64.exe.zip"
+          # CMake reads ZIP files even when the Windows runner has no unzip.
+          cmake -E tar xf "Godot_v${GODOT_VERSION}-stable_win64.exe.zip"
           # The console launcher starts the executable named as itself without _console.
           mv "Godot_v${GODOT_VERSION}-stable_win64.exe" godot.exe
           mv "Godot_v${GODOT_VERSION}-stable_win64_console.exe" godot_console.exe
-          unzip -q -j "Godot_v${GODOT_VERSION}-stable_export_templates.tpz" \
-            templates/windows_debug_x86_64.exe templates/windows_debug_x86_64_console.exe \
-            -d "$GITHUB_WORKSPACE/build/export-templates"
+          cmake -E tar xf "Godot_v${GODOT_VERSION}-stable_export_templates.tpz" \
+            templates/windows_debug_x86_64.exe templates/windows_debug_x86_64_console.exe
+          mv templates/windows_debug_x86_64.exe templates/windows_debug_x86_64_console.exe \
+            "$GITHUB_WORKSPACE/build/export-templates/"
           rm ./*.zip ./*.tpz
           cygpath -w "$PWD" >> "$GITHUB_PATH"
       - name: Build
