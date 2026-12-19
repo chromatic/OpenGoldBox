@@ -563,7 +563,7 @@ void a_link_carries_its_winners(GoldBoxGame earlier_game, GoldBoxGame sequel_gam
 void realms_winners_keep_their_health()
 {
     using enum GoldBoxGame;
-    for (const auto [from, to] :
+    for (const auto &[from, to] :
          {std::pair{pool_of_radiance, curse_of_the_azure_bonds},
           std::pair{curse_of_the_azure_bonds, secret_of_the_silver_blades},
           std::pair{secret_of_the_silver_blades, pools_of_darkness},
@@ -869,7 +869,7 @@ void original_effects_on_sequel_winners()
 {
     using namespace opengold;
     using enum GoldBoxGame;
-    for (const auto [from, to] :
+    for (const auto &[from, to] :
          {std::pair{champions_of_krynn, death_knights_of_krynn},
           std::pair{death_knights_of_krynn, dark_queen_of_krynn},
           std::pair{secret_of_the_silver_blades, pools_of_darkness},

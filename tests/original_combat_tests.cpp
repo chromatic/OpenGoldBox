@@ -2345,7 +2345,7 @@ void morale_breaks()
     if (!folder.empty())
     {
         const auto content = load_original_content(folder, gateway);
-        for (const auto [key, intelligence] :
+        for (const auto &[key, intelligence] :
              {std::pair{"MON3CHA.DAX:12", 2}, {"MON3CHA.DAX:18", 1}})
         {
             auto native = content.bestiary.at(key);
@@ -5437,11 +5437,11 @@ void native_death_and_animal_target_flags()
         {
             for (int number : {10, 296, 320})
             {
-                for (const auto [type, immunity, large, race] : {std::tuple{2, 0, false, 0},
-                                                                 {0, 2, true, 0},
-                                                                 {2, 2, true, 0},
-                                                                 {0, 0, false, 0},
-                                                                 {0, 2, false, 7}})
+                for (const auto &[type, immunity, large, race] : {std::tuple{2, 0, false, 0},
+                                                                  {0, 2, true, 0},
+                                                                  {2, 2, true, 0},
+                                                                  {0, 0, false, 0},
+                                                                  {0, 2, false, 7}})
                 {
                     auto subject = victim(100);
                     subject.race = race;
@@ -5477,7 +5477,7 @@ void native_death_and_animal_target_flags()
         if (game == death_knights_of_krynn)
             continue;
         const int hold = original::canonical_spell(108, game);
-        for (const auto [type, immunity] :
+        for (const auto &[type, immunity] :
              {std::pair{0, 2}, std::pair{0x40, 2}, std::pair{0x40, 0}})
         {
             auto subject = victim(100);
@@ -6588,7 +6588,7 @@ void early_spell_priorities()
 {
     using G = GoldBoxGame;
     // FNV-1a of the priority column in the native tables, in ID order.
-    for (const auto [game, count, expected] :
+    for (const auto &[game, count, expected] :
          {std::tuple{G::curse_of_the_azure_bonds, 100, 0x3eac3e0eU},
           {G::gateway_to_the_savage_frontier, 100, 0x3eac3e0eU},
           {G::secret_of_the_silver_blades, 117, 0xb44302f8U},
@@ -6611,7 +6611,7 @@ void early_spell_priorities()
     }
     check(first_enemy_spell(G::pool_of_radiance, 1, {21}),
           "Pool still considers Sleep at the first seed's higher minimum");
-    for (const auto [game, seed] :
+    for (const auto &[game, seed] :
          {std::pair{G::secret_of_the_silver_blades, 4}, {G::champions_of_krynn, 6}})
     {
         check(!first_enemy_spell(game, seed, {3}) && first_enemy_spell(game, seed, {25}) &&
@@ -6644,13 +6644,13 @@ void ua_spell_choice()
             migrated->items[1].spells[0] == original::native_elixir_youth &&
             migrated->encode() == old_encoding,
         "The kit reads and writes historical spells, scrolls and charged equipment without losing their distinct meanings");
-    for (const auto [raw, gift, item] : {std::tuple{57, 501, 57},
-                                         {59, 502, 59},
-                                         {60, 503, 60},
-                                         {61, 504, 61},
-                                         {62, 505, 62},
-                                         {63, 506, original::native_elixir_youth},
-                                         {64, 507, 64}})
+    for (const auto &[raw, gift, item] : {std::tuple{57, 501, 57},
+                                          {59, 502, 59},
+                                          {60, 503, 60},
+                                          {61, 504, 61},
+                                          {62, 505, 62},
+                                          {63, 506, original::native_elixir_youth},
+                                          {64, 507, 64}})
     {
         check(original::canonical_spell(raw, kit) == gift &&
                   original::native_spell(gift, kit) == raw &&

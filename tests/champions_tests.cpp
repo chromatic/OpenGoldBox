@@ -3227,7 +3227,7 @@ void champions_trees_block_only_their_tops()
                                                          return value;
                                                      });
     };
-    for (const auto [top, trunk] : {std::pair{1, 1}, std::pair{6, 4}})
+    for (const auto &[top, trunk] : {std::pair{1, 1}, std::pair{6, 4}})
     {
         const auto field = grow(top, trunk);
         const auto &board = field.geometry;
