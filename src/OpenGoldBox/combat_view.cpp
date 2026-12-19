@@ -994,7 +994,10 @@ void CombatView::refresh_encounter()
     {
         const auto &state = demo_.snapshot();
         const auto actor = std::find_if(state.combatants.begin(), state.combatants.end(),
-                                        [&](const auto &entry) { return entry.id == state.actor; });
+                                        [&](const auto &entry)
+                                        {
+                                            return entry.id == state.actor;
+                                        });
         if (actor != state.combatants.end())
         {
             required_node<Node>(*this, "CombatLayout")
@@ -1538,24 +1541,24 @@ void CombatView::restore_original(std::string_view checkpoint, opengold::origina
 bool CombatView::load_original_check(const String &save_path, std::int64_t game)
 {
     bool loaded = false;
-    presentation::run_guarded(*this,
-                              [&]
-                              {
-                                  const auto bytes = read_save_file(
-                                      presentation::path_from_godot(save_path), 4 * 1024 * 1024);
-                                  const auto played = static_cast<opengold::GoldBoxGame>(game);
-                                  const auto folder =
-                                      application_settings(*this).game_folder(played);
-                                  opengold::original::Content content;
-                                  content.game = played;
-                                  if (!folder.is_empty())
-                                  {
-                                      content = opengold::load_original_content(
-                                          presentation::path_from_godot(folder), played);
-                                  }
-                                  restore_original(bytes, std::move(content));
-                                  loaded = true;
-                              });
+    presentation::run_guarded(
+        *this,
+        [&]
+        {
+            const auto bytes =
+                read_save_file(presentation::path_from_godot(save_path), 4 * 1024 * 1024);
+            const auto played = static_cast<opengold::GoldBoxGame>(game);
+            const auto folder = application_settings(*this).game_folder(played);
+            opengold::original::Content content;
+            content.game = played;
+            if (!folder.is_empty())
+            {
+                content =
+                    opengold::load_original_content(presentation::path_from_godot(folder), played);
+            }
+            restore_original(bytes, std::move(content));
+            loaded = true;
+        });
     return loaded;
 }
 
@@ -2850,8 +2853,9 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
     {
         return;
     }
-    if (key.is_valid() && (required_node<OptionButton>(*this, "%Weapons").has_focus() ||
-                           required_node<OptionButton>(*this, "%Weapons").get_popup()->is_visible()))
+    if (key.is_valid() &&
+        (required_node<OptionButton>(*this, "%Weapons").has_focus() ||
+         required_node<OptionButton>(*this, "%Weapons").get_popup()->is_visible()))
     {
         return;
     }
@@ -3941,7 +3945,8 @@ void CombatView::refresh()
     String action = i18n::text("Move");
     for (const auto &command : offered)
     {
-        if (command.verb == mode_ && matches_item(command))
+        // A led ally's commands may carry no label; it keeps the plain name.
+        if (command.verb == mode_ && matches_item(command) && !command.label.empty())
         {
             action = i18n::text(command.label);
             break;
@@ -4784,7 +4789,8 @@ void CombatView::_process(double delta)
             if (!required_node<Button>(*this, "%ActionChoices/AdrenalineRush").is_disabled())
             {
                 const auto before = active->hit_points;
-                required_node<Button>(*this, "%ActionChoices/AdrenalineRush").emit_signal("pressed");
+                required_node<Button>(*this, "%ActionChoices/AdrenalineRush")
+                    .emit_signal("pressed");
                 const auto after = demo_.snapshot();
                 const auto current = std::find_if(after.combatants.begin(), after.combatants.end(),
                                                   [&](const auto &a)

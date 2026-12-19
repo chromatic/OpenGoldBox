@@ -167,8 +167,12 @@ func check_fight() -> void:
 	var view: Button = combat().get_node("%View")
 	var initiative: Window = combat().get_node("InitiativeChoice")
 	var give_up := Time.get_ticks_msec() + 60000
+	var end: Button = combat().get_node("%End")
 	while (initiative.visible or not view.is_visible_in_tree()) and Time.get_ticks_msec() < give_up:
 		if initiative.visible: combat().get_node("InitiativeChoice/Keep").pressed.emit()
+		# An ally a leader hands to the player (Death Knights' leadership) is
+		# no party member, so it has no sheet: its turn is ended.
+		elif end.is_visible_in_tree(): end.pressed.emit()
 		await settle(2)
 	require(view.is_visible_in_tree() and not initiative.visible, "The fight offers View for the selected member")
 	var processing := combat().is_processing()
