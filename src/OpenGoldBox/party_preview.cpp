@@ -442,7 +442,9 @@ void CharacterCreationView::show_earlier_game()
 void CharacterCreationView::show_modify()
 {
     if (!buck_rogers())
+    {
         return;
+    }
     const auto &roster = campaign_->state().roster;
     if (roster_index_ >= roster.size())
     {

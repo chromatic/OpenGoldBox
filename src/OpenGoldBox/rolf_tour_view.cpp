@@ -1292,7 +1292,9 @@ void RolfTourView::refresh_inventory()
     required_node<Button>(*this, "InventoryPanel/%Halve").set_visible(native);
     required_node<MenuButton>(*this, "InventoryPanel/%Trade").set_visible(native);
     if (design)
+    {
         required_node<Button>(*this, "InventoryPanel/%Join").set_disabled(true);
+    }
     if (native)
     {
         auto &trade = required_node<MenuButton>(*this, "InventoryPanel/%Trade");
@@ -1302,12 +1304,16 @@ void RolfTourView::refresh_inventory()
         {
             const auto id = campaign_->state().slots[slot];
             if (id && id != m.id)
+            {
                 menu.add_item(String::utf8(campaign_->member(id).character.sheet().name.c_str()),
                               slot);
+            }
         }
         for (const char *path :
              {"InventoryPanel/%Halve", "InventoryPanel/%Join", "InventoryPanel/%Trade"})
+        {
             required_node<Button>(*this, path).set_disabled(true);
+        }
     }
     // As in the original, only a shop identifies items, and it takes any item.
     auto &identify = required_node<Button>(*this, "InventoryPanel/%Identify");
@@ -1388,7 +1394,9 @@ std::uint64_t RolfTourView::selected_inventory_item() const
     const auto selection =
         required_node<ItemList>(*this, "InventoryPanel/%Items").get_selected_items();
     if (selection.is_empty() || !campaign_ || !campaign_->selected())
+    {
         throw std::runtime_error("Select an item first.");
+    }
     return campaign_->member(campaign_->selected()).character.inventory().items()[selection[0]].id;
 }
 
@@ -1399,13 +1407,21 @@ void RolfTourView::change_stack(bool halve)
         const auto donor = campaign_->selected();
         const auto item = selected_inventory_item();
         if (halve)
+        {
             campaign_->halve_item(donor, item);
+        }
         else if (auto *design = dynamic_cast<opengold::ua::UaSession *>(session_.get()))
+        {
             design->join_scrolls(donor, item);
+        }
         else if (dax() && campaign_->joins_scrolls(donor, item))
+        {
             dax_session().join_scrolls(donor, item);
+        }
         else
+        {
             campaign_->join_like_items(donor, item);
+        }
         const auto &items = campaign_->member(donor).character.inventory().items();
         const auto found = std::ranges::find(items, item, &opengold::InventoryItem::id);
         refresh_inventory();
