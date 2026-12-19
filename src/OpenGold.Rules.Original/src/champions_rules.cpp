@@ -254,16 +254,21 @@ std::span<const Profession> champions_professions(Race race)
     }
 }
 
-std::array<int, 4> champions_age_categories(Race race)
+std::array<int, 4> champions_age_categories(Race race, GoldBoxGame game)
 {
-    static constexpr std::array<std::array<int, 4>, 7> ages{{{250, 650, 1000, 1500},
-                                                             {250, 650, 1000, 1500},
-                                                             {40, 100, 175, 250},
-                                                             {60, 175, 275, 400},
-                                                             {50, 150, 250, 350},
-                                                             {33, 68, 101, 144},
-                                                             {20, 40, 60, 90}}};
-    return ages[krynn_race_index(race)];
+    // Each race's five ages from the Krynn games' tables. Champions and Death
+    // Knights age a character past the first four; Dark Queen (create.c
+    // stat_adjust) checks the last four, so its characters age one category later.
+    static constexpr std::array<std::array<int, 5>, 7> ages{{{250, 650, 1000, 1500, 2000},
+                                                             {250, 650, 1000, 1500, 2000},
+                                                             {40, 100, 175, 250, 325},
+                                                             {60, 175, 275, 400, 525},
+                                                             {50, 150, 250, 350, 450},
+                                                             {33, 68, 101, 144, 199},
+                                                             {20, 40, 60, 90, 120}}};
+    const auto &race_ages = ages[krynn_race_index(race)];
+    const std::size_t first = game == GoldBoxGame::dark_queen_of_krynn ? 1 : 0;
+    return {race_ages[first], race_ages[first + 1], race_ages[first + 2], race_ages[first + 3]};
 }
 
 StartingAgeDice champions_starting_age_dice(Race race, Profession profession)

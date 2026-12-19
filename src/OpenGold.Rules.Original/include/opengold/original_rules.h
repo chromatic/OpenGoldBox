@@ -217,6 +217,33 @@ struct AbilityLimits
 // including companions and multiclass rangers. Pool has no such admission test.
 [[nodiscard]] bool ranger_party_full(const rules::CharacterSheet &candidate,
                                      std::span<const rules::CharacterSheet *const> active);
+
+// The class whose player characters lead NPC allies as a fight begins: the
+// paladin in Pools of Darkness, Treasures of the Savage Frontier and
+// Unlimited Adventures, the knight (ClassSlot::monk) in Death Knights and
+// Dark Queen of Krynn. None in the other games, whose NPCs are never led.
+[[nodiscard]] std::optional<ClassSlot> leading_class(GoldBoxGame game) noexcept;
+
+// The chance in percent that a leader hands one NPC ally to the player as a
+// fight begins (cbtacts.pas UseLeadership, cbaction.c can_lead): its class's
+// part and Charisma's, 5 for each point above 13. The leader takes the ally
+// when the chance is above a d100.
+struct LeadershipChance
+{
+    int base{}, charisma_bonus{};
+
+    [[nodiscard]] int total() const noexcept
+    {
+        return base + charisma_bonus;
+    }
+};
+
+// A paladin leads by its level (20, 40, then 80 from level 3), a knight by its
+// order (20, 40, 80 for orders 1 to 3). None for a character of no level in
+// the leading class, a knight outside the three orders (whose odds the
+// originals leave unset), or a game without leadership.
+[[nodiscard]] std::optional<LeadershipChance>
+leadership_chance(GoldBoxGame game, int leading_class_level, int knight_order, int charisma);
 // The change of class to `slot`, for the party to keep
 // (CampaignParty::keep_class_change): its experience goes to 0, its class's
 // level is kept as its earlier level, and it is a level 1 of the new class.
@@ -253,10 +280,11 @@ enum class AgeCategory : unsigned
     venerable
 };
 
-[[nodiscard]] AgeCategory age_category(Race race, int age);
+[[nodiscard]] AgeCategory age_category(Race race, int age, GoldBoxGame game);
 // What reaching this age has done to each ability under the aging rule; each
 // category's changes add to those before it.
-[[nodiscard]] rules::AbilityArray<int> age_changes(Aging aging, Race race, int age);
+[[nodiscard]] rules::AbilityArray<int> age_changes(Aging aging, Race race, int age,
+                                                   GoldBoxGame game);
 
 // A character as rolled at creation, before it is named. Its scores are
 // worked out from these rolls for the game's aging rule (ability_scores).
@@ -373,6 +401,7 @@ ability_scores(Race race, Gender gender, Profession profession, const RolledChar
 // Secret have no row for one, and a half-elf fighter's stands in (docs/CAMPAIGN-GUIDE.md, Bugs).
 [[nodiscard]] int starting_age(Race race, Profession profession, RandomState &random,
                                GoldBoxGame game = GoldBoxGame::pool_of_radiance);
+
 // The dice behind that age: `base` years and `count` dice of `sides`. A
 // multi-class character's dice are not rolled: it takes the most they allow.
 struct StartingAgeDice
@@ -404,8 +433,9 @@ struct StartingAgeDice
 // Each class's share of that bonus at a level past the first, in classes_of
 // order: the Hit Point adjustment a character sheet lists for each class.
 // They add up to constitution_hit_point_bonus without first_level.
-[[nodiscard]] std::vector<int> constitution_hit_point_adjustments(
-    Profession profession, int constitution, GoldBoxGame game = GoldBoxGame::pool_of_radiance);
+[[nodiscard]] std::vector<int>
+constitution_hit_point_adjustments(Profession profession, int constitution,
+                                   GoldBoxGame game = GoldBoxGame::pool_of_radiance);
 
 // How many points better (or, below zero, worse) Dexterity makes Armor Class.
 // It is lost against an attack from behind.
@@ -658,6 +688,7 @@ inline constexpr std::uint8_t holding_word = 186;
     constexpr std::uint64_t allowance = 5000; // native coins of weight
     return total > readied + allowance ? total - allowance : readied;
 }
+
 [[nodiscard]] int weight_allowance(int strength, int exceptional_strength) noexcept;
 // A creature's movement under this load, in coins' weight: up to 512 over its
 // allowance changes nothing, then 9, 6 to 1,024 over and 3 beyond. A load only

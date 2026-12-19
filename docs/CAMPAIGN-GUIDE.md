@@ -3148,6 +3148,32 @@ gear.
       bit 8; fxengine.pas names bit 16 acid). The reconstruction outranks
       coab, whose ovr023 had them deal acid, so *Curse* plays 10 as the
       others and that Bugs entry is gone (2026-11-16).
+    - **Leadership.** As a fight begins, *Pools of Darkness*, *Treasures*,
+      *Death Knights*, *Dark Queen* and the kit put every NPC ally (a
+      creature on the party's side whose record's NPC byte is 0x80 or more)
+      under the computer's control. Then each player character of the
+      leading class, in the party's order, rolls a d100 for each NPC ally not
+      yet led, and hands it to the player when the roll is under its chance
+      (cbtacts.pas `UseLeadership`, cbaction.c `combat_leadership_apply`).
+      Leader and ally must be standing with status OKAY, and the ally needs
+      Intelligence above 3. The chance is 5 for each point of the leader's
+      current Charisma above 13, plus:
+      - a paladin's 20, 40 or 80 at level 1, 2 or 3 and up in *Pools of
+        Darkness*, *Treasures* and the kit. A human's paladin levels from
+        before a change of class count once its new class passes them
+        (`EffectiveClassLevel`).
+      - a knight's 20, 40 or 80 in order 1, 2 or 3 in *Death Knights* and
+        *Dark Queen*. A knight of another order leads no one, where the
+        originals leave its odds unset.
+
+      *Treasures* passes over a lover in a frenzy. *Death Knights* shows
+      "X leads Y." for the first ally led only; the others show nothing,
+      though OpenGoldBox's *Dark Queen* logs each ally led. The character
+      sheet shows a paladin's or knight's chance under Charisma. *Pool of
+      Radiance*, *Curse*, *Secret*, *Gateway* and *Champions* have no
+      leadership, and their NPC allies are played as before. NPCs who joined
+      the party through a script fight without their NPC byte and stay the
+      player's in every game.
 
 
 <a id="docs-original-rules-party-area-spells"></a>

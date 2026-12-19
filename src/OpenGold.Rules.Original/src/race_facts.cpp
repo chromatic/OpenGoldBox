@@ -29,11 +29,12 @@ constexpr int elf_code = 2, human_code = 7;
 // The profession that is the class alone, a Krynn knight for the slot its
 // levels take.
 [[nodiscard]] std::optional<Profession> single_class(ClassSlot slot,
-                                                    std::span<const Profession> offered)
+                                                     std::span<const Profession> offered)
 {
-    static constexpr std::array alone{Profession::cleric,     Profession::druid,  Profession::fighter,
-                               Profession::paladin,    Profession::ranger, Profession::magic_user,
-                               Profession::thief,      Profession::knight, Profession::monk};
+    static constexpr std::array alone{
+        Profession::cleric,  Profession::druid,  Profession::fighter,
+        Profession::paladin, Profession::ranger, Profession::magic_user,
+        Profession::thief,   Profession::knight, Profession::monk};
     // The race's own first, so the knight names the slot where knights are offered.
     for (const auto profession : offered)
     {
@@ -142,14 +143,15 @@ constexpr int elf_code = 2, human_code = 7;
     return saves;
 }
 
-[[nodiscard]] std::vector<AgeStage> age_stages(Aging aging, Race race)
+[[nodiscard]] std::vector<AgeStage> age_stages(Aging aging, Race race, GoldBoxGame game)
 {
-    // Past the oldest age any race's last age group starts at.
-    constexpr int oldest = 2000;
+    // The oldest age any race's last age group starts at: a Dark Queen elf's
+    // venerable years start after 2000.
+    constexpr int oldest = 2001;
     std::vector<AgeStage> stages;
     for (int age = 1; age <= oldest; ++age)
     {
-        const auto changes = age_changes(aging, race, age);
+        const auto changes = age_changes(aging, race, age, game);
         if (stages.empty() || stages.back().changes != changes)
         {
             stages.push_back({age, changes});
@@ -251,12 +253,12 @@ RaceFacts race_facts(Race race, GoldBoxGame game, Aging aging)
         krynn_game(game) && (race == Race::mountain_dwarf || race == Race::hill_dwarf);
     // character_rules.cpp, allows: a Krynn dwarf's deity is Reorx.
     facts.serves_reorx_alone =
-        facts.favored_by_reorx && std::ranges::any_of(offered,
-                                                      [](Profession profession)
-                                                      {
-                                                          return has_class(profession,
-                                                                           ClassSlot::cleric);
-                                                      });
+        facts.favored_by_reorx &&
+        std::ranges::any_of(offered,
+                            [](Profession profession)
+                            {
+                                return has_class(profession, ClassSlot::cleric);
+                            });
     facts.large_in_fights = stands_two_squares_tall(race, game);
     // combat_session.cpp: Charm Person and Hold Person pass a large creature
     // in Pool of Radiance, Curse, Gateway and Unlimited Adventures; Secret
@@ -275,7 +277,7 @@ RaceFacts race_facts(Race race, GoldBoxGame game, Aging aging)
     facts.changes_class = may_change_class(race, game);
     facts.raising = raising_of(race, game);
     facts.aging = aging;
-    facts.age_stages = age_stages(aging, race);
+    facts.age_stages = age_stages(aging, race, game);
     return facts;
 }
 } // namespace opengold::original

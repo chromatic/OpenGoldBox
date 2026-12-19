@@ -10307,6 +10307,221 @@ void native_knights_can_lead_allied_creatures()
           "A later eligible knight can lead an ally after the first knight fails");
 }
 
+// A party of a leader, its NPC allies ("Ally", "Ally 2", ...) and a foe, for
+// leadership's checks in any game (cbtacts.pas UseLeadership).
+struct LeadershipSetup
+{
+    GoldBoxGame game{};
+    // A paladin's level, or a knight's order (a knight of level 10).
+    int paladin_level{}, knight_order{}, charisma{13};
+    // A human who was a paladin before changing to fighter at this level.
+    int earlier_paladin_level{}, fighter_level{}, level_at_change{};
+    bool leader_is_npc{};
+    int leader_hit_points{100}, leader_status{};
+    int ally_npc_byte{128}, ally_intelligence{10}, ally_hit_points{100}, ally_status{};
+    // Treasures' love (effect 1331) on the allies, at this strength.
+    std::optional<int> ally_love;
+    int allies{1};
+};
+
+Fight leadership_fight(const LeadershipSetup &setup, std::uint64_t seed)
+{
+    using original::ClassSlot;
+    auto leader = creature(100, 10);
+    leader.hit_points = setup.leader_hit_points;
+    leader.class_levels[static_cast<std::size_t>(ClassSlot::monk)] =
+        setup.knight_order > 0 ? 10 : 0;
+    leader.class_levels[static_cast<std::size_t>(ClassSlot::paladin)] = setup.paladin_level;
+    auto ally = creature(100, 10);
+    ally.hit_points = setup.ally_hit_points;
+    ally.morale = static_cast<unsigned>(setup.ally_npc_byte);
+    ally.intelligence = setup.ally_intelligence;
+    if (setup.ally_love)
+    {
+        ally.effects.push_back({1331, 0, *setup.ally_love, false});
+    }
+    original::Content content;
+    content.game = setup.game;
+    content.bestiary = {{"Leader", leader}, {"Foe", creature(100)}};
+    auto record = kobold_record();
+    record.game = setup.game;
+    record.race = 7;
+    record.knight_order = static_cast<std::uint8_t>(setup.knight_order);
+    record.levels.paladin = static_cast<std::uint8_t>(setup.paladin_level);
+    record.levels.fighter = static_cast<std::uint8_t>(setup.fighter_level);
+    record.levels_before_class_change.paladin =
+        static_cast<std::uint8_t>(setup.earlier_paladin_level);
+    record.level_at_class_change = static_cast<std::uint8_t>(setup.level_at_change);
+    record.npc_flag = static_cast<std::uint8_t>(setup.leader_is_npc ? 128 : 0);
+    record.status = static_cast<std::uint8_t>(setup.leader_status);
+    record.current_abilities.charisma = static_cast<std::uint8_t>(setup.charisma);
+    content.gear["Leader"] = {record, {}};
+    auto ally_record = kobold_record();
+    ally_record.game = setup.game;
+    ally_record.npc_flag = static_cast<std::uint8_t>(setup.ally_npc_byte);
+    ally_record.status = static_cast<std::uint8_t>(setup.ally_status);
+    ally_record.current_abilities.intelligence = static_cast<std::uint8_t>(setup.ally_intelligence);
+    rules::Encounter encounter;
+    encounter.morale = 100;
+    encounter.battlefield = {8, 8, std::vector<rules::Terrain>(64, rules::Terrain::open)};
+    const auto add = [&](rules::EntityId id, std::string name, rules::Side side, rules::Cell cell)
+    {
+        rules::Participant p;
+        p.id = id;
+        p.name = p.definition = std::move(name);
+        p.side = side;
+        p.cell = cell;
+        encounter.participants.push_back(std::move(p));
+    };
+    add(1, "Leader", rules::Side::party, {1, 2});
+    for (int at = 0; at < setup.allies; ++at)
+    {
+        const std::string name = at == 0 ? "Ally" : "Ally " + std::to_string(at + 1);
+        content.bestiary[name] = ally;
+        content.gear[name] = {ally_record, {}};
+        add(static_cast<rules::EntityId>(2 + at), name, rules::Side::party, {3, 2 + at});
+    }
+    add(9, "Foe", rules::Side::opposition, {6, 6});
+    Fight fight{original::rules_module(std::move(content)), nullptr};
+    fight.session = fight.module->create(std::move(encounter), seed);
+    return fight;
+}
+
+bool ally_led(const Fight &fight, std::string_view name = "Ally")
+{
+    const auto view = view_of(fight.session->snapshot(), name);
+    return view.player_controls_ally && !view.computer_plays;
+}
+
+bool ally_computer_played(const Fight &fight)
+{
+    const auto view = view_of(fight.session->snapshot(), "Ally");
+    return !view.player_controls_ally && view.computer_plays;
+}
+
+// The seeds whose first d100 rolls are 20, 40 and 80
+// (native_knights_can_lead_allied_creatures).
+constexpr std::uint64_t first_roll_20 = 119, first_roll_40 = 50, first_roll_80 = 17;
+
+// Pools of Darkness, Treasures and the kit: a paladin of level 1, 2 and 3 or
+// more leads at 20, 40 and 80 (classcal.pas EffectiveClassLevel), 5 more for
+// each point of Charisma above 13, and says nothing.
+void paladins_lead_npc_allies(GoldBoxGame game)
+{
+    const std::string title(game_title(game));
+    for (const auto &[level, seed] : {std::pair{1, first_roll_20}, std::pair{2, first_roll_40},
+                                      std::pair{3, first_roll_80}, std::pair{9, first_roll_80}})
+    {
+        const auto boundary =
+            leadership_fight({.game = game, .paladin_level = level, .charisma = 13}, seed);
+        const auto bonus =
+            leadership_fight({.game = game, .paladin_level = level, .charisma = 14}, seed);
+        check(ally_computer_played(boundary) && ally_led(bonus) &&
+                  logged(*bonus.session, "{leader} leads {name}.") == 0,
+              title + ": a paladin's level sets its odds, which a roll must pass, and Charisma "
+                      "above 13 adds 5 a point, in silence");
+    }
+    const LeadershipSetup sure{.game = game, .paladin_level = 3, .charisma = 25};
+    check(ally_led(leadership_fight(sure, first_roll_80)),
+          title + ": 80 and Charisma 25's 60 pass any roll");
+    auto refused = std::vector<LeadershipSetup>(8, sure);
+    refused[0].paladin_level = 0;
+    refused[1].leader_is_npc = true;
+    refused[2].leader_hit_points = 0;
+    refused[3].leader_status = 1;
+    refused[4].ally_npc_byte = 0;
+    refused[5].ally_intelligence = 3;
+    refused[6].ally_hit_points = 0;
+    refused[7].ally_status = 1;
+    for (const auto &setup : refused)
+    {
+        check(!view_of(leadership_fight(setup, first_roll_80).session->snapshot(), "Ally")
+                   .player_controls_ally,
+              title + ": no leading by a non-paladin, an NPC or a downed paladin, nor of a "
+                      "player character, a dull or a downed ally");
+    }
+    // A human paladin who became a fighter leads again once its fighter
+    // levels pass the level it changed at.
+    LeadershipSetup changed{.game = game,
+                            .charisma = 25,
+                            .earlier_paladin_level = 3,
+                            .fighter_level = 4,
+                            .level_at_change = 3};
+    check(ally_led(leadership_fight(changed, first_roll_80)),
+          title + ": a former paladin leads once its earlier class counts again");
+    changed.fighter_level = 3;
+    check(ally_computer_played(leadership_fight(changed, first_roll_80)),
+          title + ": a former paladin whose earlier class is dormant cannot lead");
+    const auto two = leadership_fight(
+        {.game = game, .paladin_level = 3, .charisma = 25, .allies = 2}, first_roll_80);
+    check(ally_led(two) && ally_led(two, "Ally 2") &&
+              logged(*two.session, "{leader} leads {name}.") == 0,
+          title + ": a paladin rolls for each ally and shows no message");
+}
+
+// Treasures' paladin passes over a lover in a frenzy (its love's strength 2)
+// before rolling; a calm lover may be led.
+void treasures_leaves_a_frenzied_lover_alone()
+{
+    constexpr auto game = GoldBoxGame::treasures_of_the_savage_frontier;
+    const LeadershipSetup calm{.game = game, .paladin_level = 3, .charisma = 25, .ally_love = 0};
+    auto frenzied = calm;
+    frenzied.ally_love = 2;
+    check(ally_led(leadership_fight(calm, first_roll_80)) &&
+              !view_of(leadership_fight(frenzied, first_roll_80).session->snapshot(), "Ally")
+                   .player_controls_ally,
+          "Treasures' paladin leads a calm lover but not one in a frenzy");
+}
+
+// Death Knights: a knight of order 1, 2 and 3 leads at 20, 40 and 80, as in
+// Dark Queen, and its message shows the first ally led alone.
+void death_knights_knights_lead_npc_allies()
+{
+    constexpr auto game = GoldBoxGame::death_knights_of_krynn;
+    for (const auto &[order, seed] :
+         {std::pair{1, first_roll_20}, std::pair{2, first_roll_40}, std::pair{3, first_roll_80}})
+    {
+        const auto boundary =
+            leadership_fight({.game = game, .knight_order = order, .charisma = 13}, seed);
+        const auto bonus =
+            leadership_fight({.game = game, .knight_order = order, .charisma = 14}, seed);
+        check(ally_computer_played(boundary) && ally_led(bonus),
+              "A Death Knights knight's order sets its odds, and Charisma adds 5 a point");
+    }
+    check(ally_computer_played(
+              leadership_fight({.game = game, .knight_order = 0, .charisma = 25}, first_roll_80)),
+          "A Death Knights knight of no order leads no one");
+    const auto two = leadership_fight(
+        {.game = game, .knight_order = 3, .charisma = 25, .allies = 2}, first_roll_80);
+    check(ally_led(two) && ally_led(two, "Ally 2") &&
+              logged(*two.session, "{leader} leads {name}.") == 1,
+          "Death Knights shows only the first ally its knights lead");
+    const auto dark_queen = leadership_fight(
+        {.game = GoldBoxGame::dark_queen_of_krynn, .knight_order = 3, .charisma = 25, .allies = 2},
+        first_roll_80);
+    check(logged(*dark_queen.session, "{leader} leads {name}.") == 2,
+          "Dark Queen still logs each ally led");
+}
+
+// Pool, Curse, Secret, Gateway and Champions have no leadership: a paladin
+// or knight leads no one, and the rules do not take NPC allies from the
+// player.
+void games_without_leadership_leave_npcs_alone()
+{
+    for (const auto game :
+         {GoldBoxGame::pool_of_radiance, GoldBoxGame::curse_of_the_azure_bonds,
+          GoldBoxGame::secret_of_the_silver_blades, GoldBoxGame::gateway_to_the_savage_frontier,
+          GoldBoxGame::champions_of_krynn})
+    {
+        const auto fight = leadership_fight(
+            {.game = game, .paladin_level = 9, .knight_order = 3, .charisma = 25}, first_roll_80);
+        const auto view = view_of(fight.session->snapshot(), "Ally");
+        check(!view.player_controls_ally && !view.computer_plays &&
+                  logged(*fight.session, "{leader} leads {name}.") == 0,
+              std::string(game_title(game)) + " has no leadership and leaves its NPCs alone");
+    }
+}
+
 void dark_queen_turning_honors_the_native_deity()
 {
     constexpr auto game = GoldBoxGame::dark_queen_of_krynn;
@@ -13520,6 +13735,12 @@ int main()
         dark_queen_turning_honors_the_native_deity();
         ega_krynn_undead_turning_follows_the_native_encounter_and_tables();
         native_knights_can_lead_allied_creatures();
+        paladins_lead_npc_allies(GoldBoxGame::pools_of_darkness);
+        paladins_lead_npc_allies(GoldBoxGame::treasures_of_the_savage_frontier);
+        paladins_lead_npc_allies(GoldBoxGame::unlimited_adventures);
+        treasures_leaves_a_frenzied_lover_alone();
+        death_knights_knights_lead_npc_allies();
+        games_without_leadership_leave_npcs_alone();
         darkness_ai_shuns_clouds();
         darkness_clouds_spare_the_poison_proof();
         later_cloudkill_uses_each_occupant_once();

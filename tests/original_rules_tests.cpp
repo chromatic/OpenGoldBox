@@ -229,24 +229,42 @@ void rolls_repeat_from_the_same_state()
 
 void aging()
 {
-    check(age_category(Race::human, 18) == AgeCategory::young_adult &&
-              age_category(Race::human, 21) == AgeCategory::mature &&
-              age_category(Race::human, 95) == AgeCategory::venerable,
+    check(age_category(Race::human, 18, pool) == AgeCategory::young_adult &&
+              age_category(Race::human, 21, pool) == AgeCategory::mature &&
+              age_category(Race::human, 95, pool) == AgeCategory::venerable,
           "A human's age groups");
     using opengold::rules::AbilityArray;
     // Strength, Dexterity, Constitution, Intelligence, Wisdom, Charisma.
-    check(age_changes(Aging::off, Race::human, 95) == AbilityArray<int>{},
+    check(age_changes(Aging::off, Race::human, 95, pool) == AbilityArray<int>{},
           "Without aging, age changes nothing");
-    check(age_changes(Aging::original, Race::human, 18) == AbilityArray<int>{0, 0, 0, 0, -1, 0},
+    check(age_changes(Aging::original, Race::human, 18, pool) ==
+              AbilityArray<int>{0, 0, 0, 0, -1, 0},
           "The original's young adult loses 1 Wisdom");
-    check(age_changes(Aging::add, Race::human, 18) == AbilityArray<int>{0, 0, 1, 0, -1, 0},
+    check(age_changes(Aging::add, Race::human, 18, pool) == AbilityArray<int>{0, 0, 1, 0, -1, 0},
           "AD&D's young adult also gains 1 Constitution");
-    check(age_changes(Aging::original, Race::human, 30) == AbilityArray<int>{1, 0, 0, 0, 0, 0},
+    check(age_changes(Aging::original, Race::human, 30, pool) ==
+              AbilityArray<int>{1, 0, 0, 0, 0, 0},
           "A mature character gains 1 Strength and loses the young adult's Wisdom");
-    check(age_changes(Aging::original, Race::human, 95) == AbilityArray<int>{-3, -3, -3, 2, 3, 0},
+    check(age_changes(Aging::original, Race::human, 95, pool) ==
+              AbilityArray<int>{-3, -3, -3, 2, 3, 0},
           "A venerable character's changes add up");
-    check(age_changes(Aging::add, Race::human, 95) == AbilityArray<int>{-3, -3, -2, 2, 3, 0},
+    check(age_changes(Aging::add, Race::human, 95, pool) == AbilityArray<int>{-3, -3, -2, 2, 3, 0},
           "AD&D keeps the young adult's Constitution into old age");
+    // Dark Queen checks the last four of the Krynn games' five ages (create.c
+    // stat_adjust); Champions and Death Knights check the first four.
+    const auto dark_queen = opengold::GoldBoxGame::dark_queen_of_krynn;
+    const auto champions = opengold::GoldBoxGame::champions_of_krynn;
+    check(age_changes(Aging::original, Race::krynn_human, 30, champions)[Ability::strength] == 1 &&
+              age_changes(Aging::original, Race::krynn_human, 30, dark_queen)[Ability::strength] ==
+                  0 &&
+              age_changes(Aging::original, Race::krynn_human, 30, dark_queen)[Ability::wisdom] ==
+                  -1 &&
+              age_changes(Aging::original, Race::krynn_human, 41, dark_queen)[Ability::strength] ==
+                  1,
+          "Dark Queen's human matures after 40, not 20");
+    check(age_category(Race::krynn_human, 30, champions) == AgeCategory::mature &&
+              age_category(Race::krynn_human, 30, dark_queen) == AgeCategory::young_adult,
+          "Dark Queen's age groups start one later");
 
     RolledCharacter rolled;
     rolled.rolls = {12, 12, 12, 12, 12, 12};
@@ -914,9 +932,9 @@ void constitution_adjustments_by_class()
           "A fighter's adjustment is the Players Handbook's: +3 at 17 and +4 at 18");
     check(constitution_hit_point_adjustments(Profession::fighter_thief, 18, curse) ==
                   std::vector<int>{2, 2} &&
-              constitution_hit_point_adjustments(Profession::fighter_thief, 18,
-                                                 opengold::GoldBoxGame::secret_of_the_silver_blades) ==
-                  std::vector<int>{4, 2},
+              constitution_hit_point_adjustments(
+                  Profession::fighter_thief, 18,
+                  opengold::GoldBoxGame::secret_of_the_silver_blades) == std::vector<int>{4, 2},
           "Curse keeps the fighter's extra for a fighter alone; Secret gives it to a "
           "fighter/thief's fighter class");
 }
@@ -991,8 +1009,9 @@ void classic_ability_tables()
                   magic_defense_adjustment(score) == magic_defense[row] &&
                   constitution_survival(score) == survival[row] &&
                   charisma_following(score) == following[row],
-              "Score " + std::to_string(score) + " has the Players Handbook's languages, magic "
-                                                 "defense, survival and following");
+              "Score " + std::to_string(score) +
+                  " has the Players Handbook's languages, magic "
+                  "defense, survival and following");
     }
     check(!additional_languages(2) && !additional_languages(20) && !constitution_survival(20) &&
               !charisma_following(20),
@@ -1265,17 +1284,15 @@ void creation_behind_the_rules_interface()
 void every_gender_has_the_same_limits()
 {
     using opengold::GoldBoxGame;
-    static constexpr std::array<Race, 7> krynn_races{Race::silvanesti_elf, Race::qualinesti_elf,
-                                              Race::krynn_half_elf, Race::mountain_dwarf,
-                                              Race::hill_dwarf,     Race::kender,
-                                              Race::krynn_human};
-    for (const auto game : {GoldBoxGame::pool_of_radiance, GoldBoxGame::curse_of_the_azure_bonds,
-                            GoldBoxGame::secret_of_the_silver_blades,
-                            GoldBoxGame::gateway_to_the_savage_frontier,
-                            GoldBoxGame::pools_of_darkness,
-                            GoldBoxGame::treasures_of_the_savage_frontier,
-                            GoldBoxGame::unlimited_adventures, GoldBoxGame::champions_of_krynn,
-                            GoldBoxGame::death_knights_of_krynn, GoldBoxGame::dark_queen_of_krynn})
+    static constexpr std::array<Race, 7> krynn_races{
+        Race::silvanesti_elf, Race::qualinesti_elf, Race::krynn_half_elf, Race::mountain_dwarf,
+        Race::hill_dwarf,     Race::kender,         Race::krynn_human};
+    for (const auto game :
+         {GoldBoxGame::pool_of_radiance, GoldBoxGame::curse_of_the_azure_bonds,
+          GoldBoxGame::secret_of_the_silver_blades, GoldBoxGame::gateway_to_the_savage_frontier,
+          GoldBoxGame::pools_of_darkness, GoldBoxGame::treasures_of_the_savage_frontier,
+          GoldBoxGame::unlimited_adventures, GoldBoxGame::champions_of_krynn,
+          GoldBoxGame::death_knights_of_krynn, GoldBoxGame::dark_queen_of_krynn})
     {
         const auto game_name = " in game " + std::to_string(static_cast<unsigned>(game));
         const std::span<const Race> races =
@@ -1320,16 +1337,15 @@ void every_fighter_but_a_halfling_reaches_full_exceptional_strength()
     constexpr int full = 100;
     RolledCharacter rolled;
     rolled.strength_percentile = full;
-    for (const auto game : {GoldBoxGame::pool_of_radiance, GoldBoxGame::curse_of_the_azure_bonds,
-                            GoldBoxGame::secret_of_the_silver_blades,
-                            GoldBoxGame::gateway_to_the_savage_frontier,
-                            GoldBoxGame::pools_of_darkness,
-                            GoldBoxGame::treasures_of_the_savage_frontier,
-                            GoldBoxGame::unlimited_adventures})
+    for (const auto game :
+         {GoldBoxGame::pool_of_radiance, GoldBoxGame::curse_of_the_azure_bonds,
+          GoldBoxGame::secret_of_the_silver_blades, GoldBoxGame::gateway_to_the_savage_frontier,
+          GoldBoxGame::pools_of_darkness, GoldBoxGame::treasures_of_the_savage_frontier,
+          GoldBoxGame::unlimited_adventures})
     {
         const auto game_name = " in game " + std::to_string(static_cast<unsigned>(game));
-        for (const auto race : {Race::dwarf, Race::elf, Race::gnome, Race::half_elf,
-                                Race::half_orc, Race::human})
+        for (const auto race :
+             {Race::dwarf, Race::elf, Race::gnome, Race::half_elf, Race::half_orc, Race::human})
         {
             const auto limits = ability_limits(race, Gender::male, game);
             check(limits.maximum[Ability::strength] == 18 &&
@@ -1373,8 +1389,8 @@ void every_fighter_but_a_halfling_reaches_full_exceptional_strength()
             check(limits.maximum[Ability::strength] == 18 &&
                       limits.exceptional_strength_maximum == full,
                   "Every Krynn race but the kender may reach 18/00" + game_name);
-            check(exceptional_strength(race, Gender::male, Profession::fighter, rolled, 18,
-                                       game) == full,
+            check(exceptional_strength(race, Gender::male, Profession::fighter, rolled, 18, game) ==
+                      full,
                   "Its fighter keeps a rolled 18/00" + game_name);
         }
         const auto kender = ability_limits(Race::kender, Gender::male, game);
@@ -1661,7 +1677,8 @@ void the_sheet_display_reads_the_engines_numbers()
               !display->advancement(sheet, 1'000'000)[0].next_level_experience,
           "At its race's limit the fighter gains no more");
     numbers.class_levels[2] = 4;
-    check(class_level_cap(ClassSlot::fighter, opengold::GoldBoxGame::gateway_to_the_savage_frontier) == 8 &&
+    check(class_level_cap(ClassSlot::fighter,
+                          opengold::GoldBoxGame::gateway_to_the_savage_frontier) == 8 &&
               !class_level_cap(ClassSlot::fighter, pool),
           "Gateway caps a fighter at 8; Pool of Radiance has no cap of its own");
 
@@ -1741,9 +1758,10 @@ void the_strength_spell_favours_every_fighter_type()
         return std::pair{strength_spell_die(levels, game),
                          strengthened(17, 0, levels, game, 3).second};
     };
-    for (const auto game : {opengold::GoldBoxGame::pool_of_radiance, opengold::GoldBoxGame::curse_of_the_azure_bonds,
-                            opengold::GoldBoxGame::secret_of_the_silver_blades,
-                            opengold::GoldBoxGame::champions_of_krynn})
+    for (const auto game :
+         {opengold::GoldBoxGame::pool_of_radiance, opengold::GoldBoxGame::curse_of_the_azure_bonds,
+          opengold::GoldBoxGame::secret_of_the_silver_blades,
+          opengold::GoldBoxGame::champions_of_krynn})
     {
         for (const auto slot : {ClassSlot::fighter, ClassSlot::paladin, ClassSlot::ranger})
         {
@@ -1751,8 +1769,9 @@ void the_strength_spell_favours_every_fighter_type()
                   "Every fighter type rolls the Strength spell's d8 into exceptional Strength");
         }
     }
-    for (const auto game : {opengold::GoldBoxGame::champions_of_krynn, opengold::GoldBoxGame::death_knights_of_krynn,
-                            opengold::GoldBoxGame::dark_queen_of_krynn})
+    for (const auto game :
+         {opengold::GoldBoxGame::champions_of_krynn, opengold::GoldBoxGame::death_knights_of_krynn,
+          opengold::GoldBoxGame::dark_queen_of_krynn})
     {
         check(die_and_reach(ClassSlot::monk, game) == std::pair{8, 20},
               "A Krynn knight rolls the Strength spell's d8 into exceptional Strength");
@@ -1765,7 +1784,8 @@ void the_strength_spell_favours_every_fighter_type()
     check(die_and_reach(ClassSlot::magic_user, opengold::GoldBoxGame::dark_queen_of_krynn) ==
               std::pair{4, 0},
           "A magic-user rolls a d4 and stops at 18");
-    check(die_and_reach(ClassSlot::thief, opengold::GoldBoxGame::pool_of_radiance) == std::pair{6, 0},
+    check(die_and_reach(ClassSlot::thief, opengold::GoldBoxGame::pool_of_radiance) ==
+              std::pair{6, 0},
           "A thief rolls a d6 and stops at 18");
 }
 

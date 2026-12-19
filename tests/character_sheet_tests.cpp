@@ -879,6 +879,40 @@ void a_dual_class_human()
               value_of(ability(counting, "Wisdom").columns, "Cleric bonus spells"));
 }
 
+// A Pools of Darkness paladin's Charisma shows its chance to lead NPC allies
+// as a fight begins: its level's part and Charisma's. Curse has paladins and
+// no leadership, so no row.
+void a_paladin_leads()
+{
+    auto party = party_of(GoldBoxGame::pools_of_darkness, "Pools of Darkness");
+    if (!party)
+    {
+        return;
+    }
+    using original::ClassSlot;
+    test::SheetCharacter paladin;
+    paladin.profession = original::Profession::paladin;
+    paladin.levels[static_cast<std::size_t>(ClassSlot::paladin)] = 2;
+    paladin.scores = {17, 10, 15, 10, 13, 17};
+    const auto sheet =
+        character_sheet(party->rule_module(), test::sheet_character(*party, paladin));
+    const auto &charisma = ability(sheet, "Charisma").columns;
+    check(value_of(charisma, "Leads NPC allies") == "40% + 20% from Charisma",
+          "A paladin of level 2 with Charisma 17 leads at 40% and 20% more: " +
+              value_of(charisma, "Leads NPC allies"));
+    const auto fighter_sheet = character_sheet(
+        party->rule_module(), test::sheet_character(*party, fighter(original::Race::human, 2, 0)));
+    check(value_of(ability(fighter_sheet, "Charisma").columns, "Leads NPC allies").empty(),
+          "A fighter leads no one");
+    if (auto curse = party_of(GoldBoxGame::curse_of_the_azure_bonds, "Curse"))
+    {
+        const auto curse_sheet =
+            character_sheet(curse->rule_module(), test::sheet_character(*curse, paladin));
+        check(value_of(ability(curse_sheet, "Charisma").columns, "Leads NPC allies").empty(),
+              "Curse's paladin has no leadership");
+    }
+}
+
 // Secret of the Silver Blades bars a magic-user's sixth and seventh spell
 // levels and a cleric's sixth below a score, which is not a bonus of the
 // score that opens them.
@@ -962,6 +996,9 @@ void a_krynn_party()
     const auto alone = character_sheet(party->rule_module(), knight_character);
     check(joined(alone.campaign) == "Knight order: Crown",
           "A character under no calendar shows its order and no moons: " + joined(alone.campaign));
+    check(value_of(ability(alone, "Charisma").columns, "Leads NPC allies") == "20%",
+          "A knight of the Crown with Charisma 12 leads NPC allies at its order's 20%: " +
+              value_of(ability(alone, "Charisma").columns, "Leads NPC allies"));
     const auto knight_id = party->add_pc(knight_character);
     const auto knight_sheet = member_sheet(*party, party->member(knight_id));
     check(english(knight_sheet.advancement.lines.at(0).class_name) == "Knight" &&
@@ -1376,6 +1413,7 @@ int main()
         a_thrown_melee_weapon();
         advancement_causes();
         a_dual_class_human();
+        a_paladin_leads();
         secret_spell_level_gates();
         a_krynn_party();
         save_modifiers_from_conditions();
