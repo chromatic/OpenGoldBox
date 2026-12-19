@@ -1,0 +1,93 @@
+# Nightly pull request review
+
+[Documentation index](../README.md#documentation)
+
+Every night at midnight, local time, a Linux machine reviews each open pull
+request on `stdarg/OpenGoldBox` that has a new head commit, posts the review on
+the pull request, and pushes a one-line summary to a phone through
+[ntfy](https://ntfy.sh). The tool is in `tools/nightly_review/`.
+
+## What a review does
+
+For each open pull request that isn't a draft and has no review of its current
+head commit yet:
+
+1. **Security review.** Claude reads the diff, looking for code that runs at
+   build or test time and reaches outside its build, network access, reads of
+   credentials or the home folder, obfuscated payloads, changes to the review
+   tool itself, and security bugs in the game. Anything but a clear "safe"
+   verdict stops here: the pull request isn't built, and the comment says a
+   person should read it first.
+2. **Build and tests in a container.** The pull request's files are built with
+   the `linux` preset and GCC 14 (AlmaLinux 8, as the Linux package is built),
+   and its tests run there: the full suite when it touches campaign or rules
+   code or data, else the suite without the playthrough tests, by
+   `tools/prepush_tests.py`'s rule. A run stops after 4 hours.
+3. **Code review.** Claude reviews the diff and the build and test result
+   against `CLAUDE.md`'s readable-code rules and the
+   [cross-platform guide](CROSS-PLATFORM-GUIDE.md), taken from `main`.
+4. **Comment.** The three results go into one comment on the pull request, posted
+   with the machine's `gh` login. A hidden marker names the commit reviewed, so a
+   new push gets a new review and an unchanged pull request is left alone.
+
+After the last pull request, one ntfy message lists each one's outcome, such as
+`#612 passed; #613 tests failed; #614 flagged by the security review`. A night
+with nothing to review sends nothing. A pull request whose review breaks is
+listed as `review failed` and the others go on; a run that fails before reaching
+them sends "nightly review failed" with the error.
+
+## Why it is safe to build strangers' code
+
+Building a pull request runs its code: CMake scripts, compiled tests, Godot
+checks and Python tools. Only step 2 does that, and only in the container:
+
+- no network (`--network=none`), all capabilities dropped, no new privileges,
+  a read-only root, rootless Podman, and limits on memory, CPUs and processes;
+- it sees only the pull request's files, a copy of godot-cpp, and, read-only,
+  Godot, its export templates and the game files the tests need. No home
+  folder, SSH key, `gh` token or Claude login is inside.
+
+Everything that holds a credential runs on the host and never runs the pull
+request's code. The host script runs from the main checkout, so a pull request
+can't change its own reviewer before it is merged. Claude runs with no tools,
+settings or MCP servers (`claude -p --tools ""`): it can only read the diff and
+write text, so instructions hidden in a pull request can't make it act. The
+pull request's text is fenced with a random tag as data. A comment can still be
+wrong; the container, not the review, is what keeps the machine safe.
+
+godot-cpp is fetched by the host from its official repository, at the commit the
+pull request's `src/OpenGoldBox/CMakeLists.txt` names, and copied in.
+
+## Setting it up
+
+On the machine that runs it (Linux with Podman, `gh` logged in, Claude Code
+logged in, Godot and the game files installed as for development):
+
+```
+podman build -t opengold-nightly-build tools/nightly_review
+tools/nightly_review/install_timer.sh
+```
+
+The second command installs a systemd user timer that runs at midnight, catches
+up after a night the machine was off, and wakes it from suspend. It also makes
+a private ntfy topic in `~/.config/opengold-nightly-review/ntfy_topic` and prints
+it: subscribe to that topic in the ntfy app on the phone. The topic is the only
+secret; anyone who knows it can read the summaries. For the timer to run while
+nobody is logged in, the user needs lingering (`loginctl enable-linger`).
+
+Rebuild the image after a change to `tools/nightly_review/Containerfile` or
+`build_and_test.sh`.
+
+## Running it by hand
+
+```
+tools/nightly_review/nightly_review.py --pr 612 --dry-run   # print, post nothing
+tools/nightly_review/nightly_review.py --pr 612 --force     # review again
+systemctl --user start opengold-nightly-review.service      # tonight's run, now
+journalctl --user -u opengold-nightly-review.service        # what it did
+```
+
+Each build's whole log stays in
+`~/.local/state/opengold-nightly-review/logs/`; the comment quotes only its
+summary. The game files default to `~/GoldBox/game_files`; set
+`OPENGOLD_NIGHTLY_GAMES` to use another folder.

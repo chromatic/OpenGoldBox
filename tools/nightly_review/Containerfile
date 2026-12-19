@@ -1,0 +1,28 @@
+# The image the nightly review builds and tests pull requests in
+# (docs/NIGHTLY-REVIEW.md). AlmaLinux 8 with GCC 14, as the Linux package is
+# built (tools/linux_release_build.sh), plus Xvfb for the Godot checks.
+# It holds no project code: nightly_review.py mounts each pull request's files,
+# a copy of godot-cpp, Godot and the game files when it runs.
+#
+#   podman build -t opengold-nightly-build tools/nightly_review
+FROM docker.io/library/almalinux:8
+
+RUN dnf -y install dnf-plugins-core epel-release \
+    && dnf config-manager --set-enabled powertools \
+    && dnf -y install \
+        gcc-toolset-14-gcc-c++ gcc-toolset-14-binutils gcc-toolset-14-libstdc++-devel \
+        cmake ninja-build python3.11 git which tar findutils procps-ng \
+        fontconfig freetype libX11 libXcursor libXext libXi libXinerama libXrandr libXrender \
+        libxkbcommon libwayland-client libwayland-cursor libwayland-egl \
+        mesa-libGL mesa-libEGL mesa-dri-drivers vulkan-loader mesa-vulkan-drivers \
+        alsa-lib pulseaudio-libs dbus-libs systemd-libs xorg-x11-server-Xvfb xorg-x11-xauth \
+    && dnf clean all
+
+COPY build_and_test.sh /opt/nightly/build_and_test.sh
+
+ENV PATH=/opt/godot:/opt/rh/gcc-toolset-14/root/usr/bin:/usr/local/bin:/usr/bin:/bin \
+    CC=/opt/rh/gcc-toolset-14/root/usr/bin/gcc \
+    CXX=/opt/rh/gcc-toolset-14/root/usr/bin/g++ \
+    GODOT_BIN=/opt/godot/godot
+
+ENTRYPOINT ["/opt/nightly/build_and_test.sh"]

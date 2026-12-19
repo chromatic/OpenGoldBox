@@ -47,6 +47,7 @@ folder. See [first-run configuration](docs/CAMPAIGN-GUIDE.md#docs-configuration)
 - [Feats and characters](docs/FEATS-GUIDE.md): classes, advancement, equipment and combat features.
 - [Project reference](docs/PROJECT-REFERENCE.md): architecture, building, tools and contributor workflow.
 - [Cross-platform guide](docs/CROSS-PLATFORM-GUIDE.md): what breaks Windows when code is written on macOS or Linux, and how to avoid it.
+- [Nightly pull request review](docs/NIGHTLY-REVIEW.md): the midnight security review, container build and tests, and code review of open pull requests.
 - [UI style guide](docs/UI-STYLE-GUIDE.md): design goals, screen analysis, OpenGoldBox patterns, colors and review criteria.
 - [Recovery guide](docs/RECOVERY-GUIDE.md): rest, resources, conditions and verification records.
 - [Spellcasting guide](docs/SPELLCASTING-GUIDE.md): spell behavior, preparation and casting.
