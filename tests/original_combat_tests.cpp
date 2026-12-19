@@ -2417,13 +2417,9 @@ void morale_breaks()
 // party left, the party has fled (postcbt.pas, DetermineCombatResults).
 void fleeing_off_the_field()
 {
-    const auto flee = [](int enemy_movement, bool hired)
+    const auto flee = [](int enemy_movement)
     {
         auto runner = creature(20);
-        if (hired)
-        {
-            runner.morale = 0x80 + 30;
-        }
         auto ogre = creature(1000, 0);
         ogre.movement = enemy_movement;
         auto fallen = creature(5);
@@ -2452,14 +2448,36 @@ void fleeing_off_the_field()
             });
         return session.snapshot();
     };
-    const auto away = flee(6, false);
+    const auto away = flee(6);
     check(view_of(away, "Runner").fled && away.outcome == rules::Outcome::fled,
           "Faster than the ogre it gets away, and the party has fled");
-    const auto blocked = flee(15, false);
+    const auto blocked = flee(15);
     check(!view_of(blocked, "Runner").fled && blocked.outcome == rules::Outcome::ongoing,
           "Slower than the ogre its escape is blocked");
-    check(flee(6, true).outcome == rules::Outcome::defeat,
-          "A hired NPC getting away does not save a party whose own are down");
+    // A hired NPC, which the computer commands, runs off when its morale
+    // breaks; its getting away does not save a party whose own are down.
+    auto hired = creature(20);
+    hired.hit_points = 2;
+    hired.morale = 0x80 + 30;
+    hired.movement = 12;
+    auto slow_ogre = creature(1000, 0);
+    slow_ogre.movement = 3;
+    auto fallen = creature(5);
+    fallen.hit_points = 0;
+    auto routed = arrange({{"Runner", rules::Side::party, {0, 3}, hired},
+                           {"Fallen", rules::Side::party, {0, 5}, fallen},
+                           {"Ogre", rules::Side::opposition, {6, 3}, slow_ogre}},
+                          37);
+    all_quick(
+        *routed.session,
+        [&]
+        {
+            return routed.session->snapshot().outcome != rules::Outcome::ongoing;
+        },
+        10);
+    check(view_of(routed.session->snapshot(), "Runner").fled &&
+              routed.session->snapshot().outcome == rules::Outcome::defeat,
+          "A hired NPC whose morale breaks runs off, and does not save the party");
     auto fight = arrange({{"Runner", rules::Side::party, {3, 3}, creature(20)},
                           {"Ogre", rules::Side::opposition, {6, 3}, creature(1000, 0)}},
                          37);
@@ -10549,23 +10567,233 @@ void death_knights_knights_lead_npc_allies()
           "Dark Queen still logs each ally led");
 }
 
-// Pool, Curse, Secret, Gateway and Champions have no leadership: a paladin
-// or knight leads no one, and the rules do not take NPC allies from the
-// player.
-void games_without_leadership_leave_npcs_alone()
+// Whether the actor is offered Quick alone: the computer plays its turn.
+bool takes_only_quick(const rules::CombatSession &session)
+{
+    const auto commands = session.legal_commands();
+    return !commands.empty() && std::ranges::all_of(commands,
+                                                    [](const rules::Command &command)
+                                                    {
+                                                        return command.verb == "quick";
+                                                    });
+}
+
+// "The computer commands NPCs in battle" (the Pool, Curse, Champions and
+// Pools of Darkness manuals): Space hands every creature back to the player
+// but an NPC, which stays on Quick (combat.pas, ManualControl), so an NPC
+// ally takes no orders. Pool, Curse, Secret, Gateway and Champions have no
+// leadership, and no paladin or knight takes one; in the games with
+// leadership an ally no leader took is the computer's as well, and one led
+// is the player's. The party's own characters stay the player's.
+void the_computer_commands_npc_allies()
 {
     for (const auto game :
          {GoldBoxGame::pool_of_radiance, GoldBoxGame::curse_of_the_azure_bonds,
           GoldBoxGame::secret_of_the_silver_blades, GoldBoxGame::gateway_to_the_savage_frontier,
           GoldBoxGame::champions_of_krynn})
     {
-        const auto fight = leadership_fight(
+        const std::string title(game_title(game));
+        auto fight = leadership_fight(
             {.game = game, .paladin_level = 9, .knight_order = 3, .charisma = 25}, first_roll_80);
-        const auto view = view_of(fight.session->snapshot(), "Ally");
-        check(!view.player_controls_ally && !view.computer_plays &&
-                  logged(*fight.session, "{leader} leads {name}.") == 0,
-              std::string(game_title(game)) + " has no leadership and leaves its NPCs alone");
+        check(ally_computer_played(fight) && logged(*fight.session, "{leader} leads {name}.") == 0,
+              title + " has no leadership, and the computer commands its NPC ally");
+        check(!view_of(fight.session->snapshot(), "Leader").computer_plays,
+              title + ": the player commands the party's own characters");
+        until_turn_of(*fight.session, "Ally");
+        check(takes_only_quick(*fight.session), title + ": the NPC ally takes no orders");
     }
+    for (const auto game :
+         {GoldBoxGame::death_knights_of_krynn, GoldBoxGame::dark_queen_of_krynn,
+          GoldBoxGame::pools_of_darkness, GoldBoxGame::treasures_of_the_savage_frontier,
+          GoldBoxGame::unlimited_adventures})
+    {
+        const std::string title(game_title(game));
+        const bool knights =
+            game == GoldBoxGame::death_knights_of_krynn || game == GoldBoxGame::dark_queen_of_krynn;
+        auto unled = leadership_fight({.game = game}, first_roll_80);
+        until_turn_of(*unled.session, "Ally");
+        check(ally_computer_played(unled) && takes_only_quick(*unled.session),
+              title + ": with no one to lead it, the NPC ally takes no orders");
+        auto led = leadership_fight({.game = game,
+                                     .paladin_level = knights ? 0 : 3,
+                                     .knight_order = knights ? 3 : 0,
+                                     .charisma = 25},
+                                    first_roll_80);
+        until_turn_of(*led.session, "Ally");
+        check(ally_led(led) && offered(*led.session, "end").has_value(),
+              title + ": a led NPC ally takes the player's orders");
+    }
+}
+
+// A party member the game marks as an NPC (Participant::npc_byte: the flag
+// and half its morale, as ADD NPC writes them, eclvm.pas EclAddNpc) fights
+// as one: the computer commands it, its morale may break, and in a game
+// with leadership a paladin may lead it (cbtacts.pas UseLeadership reads the
+// record's flag).
+void a_member_marked_as_an_npc_fights_as_one()
+{
+    const auto fight_with = [](std::optional<std::uint8_t> npc_byte)
+    {
+        auto hurt = creature(20);
+        hurt.hit_points = 4;
+        hurt.movement = 12;
+        auto ogre = creature(1000, 0);
+        ogre.movement = 3;
+        return arrange({{"Hireling", rules::Side::party, {3, 3}, hurt},
+                        {"Ogre", rules::Side::opposition, {6, 3}, ogre}},
+                       37, {}, 100, GoldBoxGame::pool_of_radiance, false, false,
+                       [npc_byte](rules::Encounter &encounter)
+                       {
+                           encounter.participants[0].npc_byte = npc_byte;
+                       });
+    };
+    auto hired = fight_with(static_cast<std::uint8_t>(0x80 + 10));
+    check(view_of(hired.session->snapshot(), "Hireling").computer_plays,
+          "The computer commands a member marked as an NPC");
+    until_turn_of(*hired.session, "Hireling");
+    check(hired.session->submit(order(*hired.session, "quick")) &&
+              logged(*hired.session, "{name} flees in panic.") == 1,
+          "Its morale of 20 breaks with four fifths of its Hit Points lost, and it runs");
+    auto own = fight_with(std::nullopt);
+    check(!view_of(own.session->snapshot(), "Hireling").computer_plays,
+          "The player commands a member not marked as an NPC");
+    until_turn_of(*own.session, "Hireling");
+    check(own.session->submit(order(*own.session, "quick")) &&
+              logged(*own.session, "{name} flees in panic.") == 0,
+          "A player character never checks its morale");
+
+    constexpr auto game = GoldBoxGame::pools_of_darkness;
+    auto paladin = kobold_record();
+    paladin.game = game;
+    paladin.race = 7;
+    paladin.levels.paladin = 3;
+    paladin.current_abilities.charisma = 25;
+    auto hireling = kobold_record();
+    hireling.game = game;
+    auto led = arrange(
+        {{"Paladin", rules::Side::party, {1, 2}, creature(100, 10)},
+         {"Ally", rules::Side::party, {3, 3}, creature(100)},
+         {"Ogre", rules::Side::opposition, {6, 6}, creature(100)}},
+        first_roll_80, {}, 100, game, false, false,
+        [&](rules::Encounter &encounter)
+        {
+            encounter.participants[0].character_record = original::encode_fight_record(paladin);
+            encounter.participants[1].character_record = original::encode_fight_record(hireling);
+            encounter.participants[1].npc_byte = static_cast<std::uint8_t>(0x80 + 50);
+        });
+    check(ally_led(led), "A paladin may lead a member marked as an NPC");
+}
+
+// A led NPC is the player's, and its turns check no morale (only
+// combatai.pas CombatAiControl calls CheckMorale). Put on Quick, it checks
+// its morale and stays the computer's to the fight's end, as Space hands
+// back only those without the NPC flag.
+void a_led_npc_checks_morale_only_under_the_computer()
+{
+    const LeadershipSetup shaken{.game = GoldBoxGame::pools_of_darkness,
+                                 .paladin_level = 3,
+                                 .charisma = 25,
+                                 .ally_npc_byte = 0x80 + 10,
+                                 .ally_hit_points = 10};
+    auto fight = leadership_fight(shaken, first_roll_80);
+    until_turn_of(*fight.session, "Ally");
+    check(ally_led(fight) && logged(*fight.session, "{name} flees in panic.") == 0 &&
+              offered(*fight.session, "end").has_value(),
+          "A led NPC whose morale would break takes the player's orders");
+    check(fight.session->submit(order(*fight.session, "quick")) &&
+              logged(*fight.session, "{name} flees in panic.") == 1 && ally_computer_played(fight),
+          "Put on Quick, it checks its morale and is the computer's from then on");
+}
+
+// The party's NPCs keep their own morale, even 0, which always fails;
+// only a creature beside the party, not in it, takes the encounter's
+// (combatst.pas, InitCreatureCombatData, notPcNpc).
+void party_npcs_keep_their_own_morale()
+{
+    auto hireling = creature(20);
+    hireling.morale = 0x80;
+    hireling.movement = 12;
+    auto ogre = creature(1000, 0);
+    ogre.movement = 3;
+    auto member = arrange({{"Hireling", rules::Side::party, {3, 3}, hireling},
+                           {"Ogre", rules::Side::opposition, {6, 3}, ogre}},
+                          37);
+    until_turn_of(*member.session, "Hireling");
+    check(member.session->submit(order(*member.session, "quick")) &&
+              logged(*member.session, "{name} flees in panic.") == 1,
+          "A party NPC of morale 0 breaks unhurt");
+    auto ally = leadership_fight({.game = GoldBoxGame::pool_of_radiance}, first_roll_80);
+    until_turn_of(*ally.session, "Ally");
+    check(ally.session->submit(order(*ally.session, "quick")) &&
+              logged(*ally.session, "{name} flees in panic.") == 0,
+          "A creature beside the party of morale 0 takes the encounter's 100");
+}
+
+// The party's NPCs cannot keep it from defeat: with none of its own
+// characters standing or got away it is defeated, though its NPCs beat the
+// enemy (postcbt.pas, DetermineCombatResults). Gateway ends the fight as
+// soon as none of its own stands (combat.pas, CountTeams).
+void npcs_alone_cannot_save_the_party()
+{
+    const auto fight_in = [](GoldBoxGame game, int hero_hit_points, int kobold_hit_points)
+    {
+        auto hero = creature(20);
+        hero.hit_points = hero_hit_points;
+        auto hireling = creature(50, 5);
+        hireling.morale = 0x80 + 50;
+        auto kobold = creature(kobold_hit_points, 0);
+        kobold.morale = 0x80 + 50;
+        auto fight = arrange({{"Hero", rules::Side::party, {1, 3}, hero},
+                              {"Hireling", rules::Side::party, {2, 3}, hireling},
+                              {"Kobold", rules::Side::opposition, {3, 3}, kobold}},
+                             37, {}, 100, game);
+        all_quick(
+            *fight.session,
+            [&]
+            {
+                return fight.session->snapshot().outcome != rules::Outcome::ongoing;
+            },
+            20);
+        return fight;
+    };
+    check(fight_in(GoldBoxGame::pool_of_radiance, 20, 1).session->snapshot().outcome ==
+              rules::Outcome::victory,
+          "With a player character standing the party wins");
+    const auto alone = fight_in(GoldBoxGame::pool_of_radiance, 0, 1).session->snapshot();
+    check(alone.outcome == rules::Outcome::defeat && !view_of(alone, "Kobold").conscious,
+          "NPCs who beat the enemy alone leave the party defeated");
+    const auto gateway =
+        fight_in(GoldBoxGame::gateway_to_the_savage_frontier, 0, 1000).session->snapshot();
+    check(gateway.outcome == rules::Outcome::defeat && view_of(gateway, "Kobold").conscious,
+          "Gateway's fight ends at once with no player character standing");
+}
+
+// An NPC ally the computer plays steps only while its morale and a d100
+// together reach the opposition's Hit Points left (combatai.pas,
+// AiMoveStep), in every game but Pool of Radiance; the party's own
+// characters step freely.
+void timid_npcs_hold_back()
+{
+    const auto steps_taken = [](GoldBoxGame game, unsigned morale_byte)
+    {
+        auto walker = creature(20);
+        walker.morale = morale_byte;
+        walker.movement = 12;
+        auto ogre = creature(1000, 0);
+        auto fight = arrange({{"Walker", rules::Side::party, {0, 3}, walker},
+                              {"Ogre", rules::Side::opposition, {7, 3}, ogre}},
+                             37, {}, 100, game);
+        until_turn_of(*fight.session, "Walker");
+        fight.session->submit(order(*fight.session, "quick"));
+        return view_of(fight.session->snapshot(), "Walker").cell.x;
+    };
+    // Morale 2: 100 against 2 and a d100 passes on 98 or more.
+    check(steps_taken(GoldBoxGame::curse_of_the_azure_bonds, 0x80 + 1) == 0,
+          "Curse's timid NPC holds back from a fresh enemy");
+    check(steps_taken(GoldBoxGame::curse_of_the_azure_bonds, 0) > 0,
+          "Curse's player character on Quick steps up");
+    check(steps_taken(GoldBoxGame::pool_of_radiance, 0x80 + 1) > 0,
+          "Pool's timid NPC steps up all the same");
 }
 
 void dark_queen_turning_honors_the_native_deity()
@@ -13786,7 +14014,12 @@ int main()
         paladins_lead_npc_allies(GoldBoxGame::unlimited_adventures);
         treasures_leaves_a_frenzied_lover_alone();
         death_knights_knights_lead_npc_allies();
-        games_without_leadership_leave_npcs_alone();
+        the_computer_commands_npc_allies();
+        a_member_marked_as_an_npc_fights_as_one();
+        a_led_npc_checks_morale_only_under_the_computer();
+        party_npcs_keep_their_own_morale();
+        npcs_alone_cannot_save_the_party();
+        timid_npcs_hold_back();
         darkness_ai_shuns_clouds();
         darkness_clouds_spare_the_poison_proof();
         later_cloudkill_uses_each_occupant_once();

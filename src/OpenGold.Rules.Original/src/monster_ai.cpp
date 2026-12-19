@@ -541,7 +541,8 @@ bool Session::ai_step(Fighter &f, int &last_direction, int &stuck)
                       {
                           return level > 0;
                       }) == 1;
-    if (f.half_moves / 2 <= 0 || f.initiative <= 0 || (lone_mage && !f.fleeing))
+    if (f.half_moves / 2 <= 0 || f.initiative <= 0 || !npc_dares_step(f) ||
+        (lone_mage && !f.fleeing))
     {
         finish_round(f);
         return false;

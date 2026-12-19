@@ -18,8 +18,10 @@
 #include <array>
 #include <fstream>
 #include <chrono>
+#include <cstdint>
 #include <iostream>
 #include <limits>
+#include <optional>
 #include <set>
 #include <stdexcept>
 #include <string_view>
@@ -3691,10 +3693,35 @@ void forwarding_defaults()
           "A forwarding double asks the wrapped module about camp wards");
 }
 
+// An NPC goes into a fight marked as one, with its morale (rules::Participant
+// npc_byte): the flag and half its morale, as the originals' ADD NPC writes
+// its record (eclvm.pas, EclAddNpc). A player character is not marked.
+void npcs_fight_marked_as_npcs()
+{
+    CampaignParty party(module());
+    const auto pc = party.add_pc(character());
+    const auto guard = party.recruit("test:guard", character("fighter", "Guard"));
+    const auto scout = party.recruit("test:scout", character("fighter", "Scout"), 61);
+    const auto marked = [&](MemberId id)
+    {
+        for (const auto &p : party.participants())
+        {
+            if (p.id == id)
+            {
+                return p.npc_byte;
+            }
+        }
+        return std::optional<std::uint8_t>{0};
+    };
+    check(!marked(pc) && marked(guard) == 0x80 + 50 && marked(scout) == 0x80 + 30,
+          "NPCs fight marked as NPCs with half their morale; a player character does not");
+}
+
 int main()
 {
     try
     {
+        npcs_fight_marked_as_npcs();
         party_strength();
         script_race_codes();
         srd_trap_door_save();

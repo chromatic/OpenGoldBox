@@ -3784,6 +3784,12 @@ void the_npc_event_joins_any_party_below_eight(const std::filesystem::path &kit)
         check(joined != party->state().roster.end() && party->state().slots[7] == joined->id &&
                   party->selected() == joined->id,
               "The NPC joins last in the party's order and is selected");
+        // mon_add sets the NPC flag and keeps the record's morale bits.
+        const auto number = static_cast<unsigned>(
+            std::stoul(joined->npc_source.substr(std::string_view("UA:MONST:").size())));
+        const auto monster = *ua::decode_monster(*files.data("MONST", number));
+        check(joined->morale == (monster.raw[0x93] & 0x7FU) * 2,
+              "The NPC keeps its record's morale");
     }
 }
 
