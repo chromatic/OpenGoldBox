@@ -9,6 +9,7 @@
 #include <fstream>
 #include <iostream>
 #include <iterator>
+#include <utility>
 
 namespace
 {
@@ -98,9 +99,10 @@ int wild_formation(const std::filesystem::path &directory, char **argv)
     {
         throw std::runtime_error("A field has 50 by 25 tiles");
     }
-    opengold::por::DungeonBattlefield field{{columns, rows,
-                                             std::vector<opengold::rules::Terrain>(grid.size()),
-                                             std::vector<bool>(grid.size(), true)},
+    opengold::rules::Battlefield geometry{columns, rows,
+                                          std::vector<opengold::rules::Terrain>(grid.size()),
+                                          std::vector<bool>(grid.size(), true)};
+    opengold::por::DungeonBattlefield field{std::move(geometry),
                                             std::vector<std::uint8_t>(grid.size())};
     for (std::size_t n = 0; n < grid.size(); ++n)
     {

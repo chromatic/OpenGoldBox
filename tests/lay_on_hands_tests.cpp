@@ -118,7 +118,8 @@ std::unique_ptr<CombatSession> battle(const RulesModule &rules, const Character 
     {
         setup[1].state = *ally_state;
     }
-    auto c = rules.create({{12, 8, std::vector<Terrain>(96)}, setup}, 7);
+    const Encounter encounter{{12, 8, std::vector<Terrain>(96)}, setup};
+    auto c = rules.create(encounter, 7);
     for (unsigned turns = 0; c->snapshot().actor != 1 && turns < 6; ++turns)
     {
         bool ended = false;

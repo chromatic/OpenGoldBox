@@ -170,7 +170,8 @@ std::unique_ptr<CombatSession> battle(const RulesModule &module, const Character
     {
         participants.push_back({2, "target", "Ally", Side::party, *ally});
     }
-    auto c = module.create({{12, 6, std::vector<Terrain>(72)}, participants}, 5);
+    const Encounter encounter{{12, 6, std::vector<Terrain>(72)}, participants};
+    auto c = module.create(encounter, 5);
     for (unsigned turns = 0; c->snapshot().actor != 1 && turns < 4; ++turns)
     {
         check(submit(*c, "end"), "Reach the Sorcerer's turn");

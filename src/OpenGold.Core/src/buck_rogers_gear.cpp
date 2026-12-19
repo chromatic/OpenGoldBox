@@ -85,10 +85,13 @@ void BuckRogersMenuService::show_gear(TownServiceHost &host, std::vector<Message
     const auto label = [&](const buck_rogers::Item &item)
     {
         const auto name = buck_rogers_item_name(host.town_resources(), item);
+        if (item.quantity == 0 && original::readied(item))
+        {
+            return Message{"{item} (readied)", {{"item", name}}};
+        }
         if (item.quantity == 0)
         {
-            return original::readied(item) ? Message{"{item} (readied)", {{"item", name}}}
-                                           : Message{"{item}", {{"item", name}}};
+            return Message{"{item}", {{"item", name}}};
         }
         if (original::readied(item))
         {

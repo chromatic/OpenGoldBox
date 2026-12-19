@@ -1,4 +1,5 @@
 #include "opengold/original_combat.h"
+#include "combat_session_impl.h"
 #include "opengold/character_rules.h"
 #include "opengold/original_game.h"
 #include "opengold/buck_rogers_combat.h"
@@ -2910,3 +2911,80 @@ void restore_friends(const rules::CharacterSheet &caster, rules::VitalState &sta
 }
 
 } // namespace opengold::original
+
+namespace opengold::original::detail
+{
+
+// The saving throw's modifier with the saver's own effects (effhndlr.pas,
+// SAVING_THROW, condition 12): Constitution for a dwarf, gnome or halfling
+// against poison, spells and wands; Shield; and resistance to the cold or
+// fire the harm carries. `modifier` holds what others give already (Prayer,
+// protection against the caster), as Dark Queen's ward against element 16
+// sets the modifier whole. A script's saving throw counts these too
+// (RollSavingThrow), with no element and no caster.
+int saving_throw_modifier(const Combatant &saver, int save, int modifier, int element,
+                          GoldBoxGame game, bool spell_uses_spell_save)
+{
+    const auto has = [&saver](int code)
+    {
+        return std::ranges::find(saver.effects, code, &Effect::code) != saver.effects.end();
+    };
+    const int constitution = saver.constitution;
+    const int hardiness = constitution < 4     ? 0
+                          : constitution <= 6  ? 1
+                          : constitution <= 10 ? 2
+                          : constitution <= 13 ? 3
+                          : constitution <= 17 ? 4
+                          : constitution <= 20 ? 5
+                                               : 0;
+    // Secret's 94 counts Constitution against all three (EffConPsnSave).
+    const bool poison_spell_or_wand = save == 0 || save == 2 || save == 4;
+    if ((has(90) && save == 0) || (has(97) && (save == 4 || save == 2)) ||
+        (has(effect::hardy) && poison_spell_or_wand))
+    {
+        modifier += hardiness;
+    }
+    // Secret's luckstone saves 1 better (EffSaveBonus). Dark Queen's bonuses
+    // are those of its trigger group 0Ch (fxcore.c, fx_trigger_group): its
+    // magic stone, which shares the luckstone's number, is not among them,
+    // and its Barkskin saves 1 better against what is not magic
+    // (effects.c, fx_barkskin).
+    const bool native = game == GoldBoxGame::dark_queen_of_krynn;
+    modifier += has(effect::luck) && !native ? 1 : 0;
+    const int barkskin_effect = barkskin_spell_effect(game);
+    const bool helps_save =
+        game == GoldBoxGame::death_knights_of_krynn ? !spell_uses_spell_save : !(element & 8);
+    modifier += barkskin_effect != 0 && helps_save && has(barkskin_effect) ? 1 : 0;
+    modifier += has(effect::shield) ? 1 : 0;
+    modifier -= has(effect::blind) ? 4 : 0;
+    modifier -= has(effect::bestow_curse) ? 4 : 0;
+    if (((element & 2) && has(effect::resist_cold)) || ((element & 1) && has(effect::resist_fire)))
+    {
+        modifier += 3;
+    }
+    modifier += (element & 1) && has(effect::fire_resistance_ring) ? 4 : 0;
+    modifier += (element & 1) && has(dq_effect::resists_fire) ? 4 : 0;
+    if ((element & 16) && has(dq_effect::mask_16_save_bonus))
+    {
+        modifier = 20;
+    }
+    // Curse's fire shields: the hot one saves 2 better against cold, the
+    // cold one against fire (HotFireShield, ColdFireShield).
+    if (((element & 2) && has(250)) || ((element & 1) && has(254)))
+    {
+        modifier += 2;
+    }
+    // Death Knights (RollSavingThrow) and Dark Queen (fx_saving_throw)
+    // use the mage's robe moon; Champions reads a different DOS byte.
+    const auto moon = std::ranges::find(saver.effects, dkk_effect::casting_moon, &Effect::code);
+    if ((native || game == GoldBoxGame::death_knights_of_krynn) &&
+        saver.class_levels[static_cast<std::size_t>(ClassSlot::magic_user)] > 0 &&
+        moon != saver.effects.end() && moon->strength / 4 >= 1 && moon->strength / 4 <= 3)
+    {
+        const int phase = moon->strength % 4;
+        modifier += phase == 0 ? -1 : phase == 2 ? 1 : 0;
+    }
+    return modifier;
+}
+
+} // namespace opengold::original::detail

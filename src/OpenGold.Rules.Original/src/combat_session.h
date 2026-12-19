@@ -39,7 +39,8 @@ struct SaveSurroundings
 [[nodiscard]] bool makes_saving_throw(const Combatant &saver, GoldBoxGame game, int natural,
                                       int save, int modifier, const SaveSurroundings &around);
 // A saving throw's modifier with the saver's own effects added to what
-// others give (`modifier`), against harm of these elements (combat_session.cpp).
+// others give (`modifier`), against harm of these elements (combatant.cpp, in
+// the original systems so the class facts reach it without the rules module).
 [[nodiscard]] int saving_throw_modifier(const Combatant &saver, int save, int modifier, int element,
                                         GoldBoxGame game, bool spell_uses_spell_save = false);
 

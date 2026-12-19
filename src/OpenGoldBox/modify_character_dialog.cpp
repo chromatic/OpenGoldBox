@@ -218,8 +218,10 @@ void ModifyCharacterDialog::fit_fields()
     {
         return;
     }
-    const auto &margin = required_node<Control>(*this, "Margin");
-    const auto &fields = required_node<Control>(*this, "Margin/Rows/Body/Fields");
+    const NodePath margin_path{"Margin"};
+    const NodePath fields_path{"Margin/Rows/Body/Fields"};
+    const auto &margin = required_node<Control>(*this, margin_path);
+    const auto &fields = required_node<Control>(*this, fields_path);
     const int wanted = static_cast<int>(margin.get_combined_minimum_size().y +
                                         fields.get_combined_minimum_size().y);
     const auto area = placed(Vector2i(width(), std::max(wanted, 610)));
@@ -235,7 +237,8 @@ void ModifyCharacterDialog::show_fields_top()
     // lies below what the window shows; Up and Down then keep it in view
     // (the container follows the focus).
     auto &body = required_node<ScrollContainer>(*this, fields_body);
-    const auto &fields = required_node<Control>(*this, "Margin/Rows/Body/Fields");
+    const NodePath fields_path{"Margin/Rows/Body/Fields"};
+    const auto &fields = required_node<Control>(*this, fields_path);
     auto *focused = gui_get_focus_owner();
     int scroll = 0;
     if (focused && fields.is_ancestor_of(focused))

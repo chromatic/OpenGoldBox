@@ -596,13 +596,16 @@ void add_attacks(CharacterSheet &result, const Subject &subject)
     result.weapons.shows_range = reaches;
     result.weapons.title = text(shoots ? N_("Weapons") : N_("Melee weapons"));
     const int strength = strength_damage(readied);
+    if (strength == 0)
+    {
+        result.weapons.note = text(N_("Damage rolls include the weapon bonus"));
+        return;
+    }
     result.weapons.note =
-        strength == 0
-            ? text(N_("Damage rolls include the weapon bonus"))
-            : Message{N_("Damage rolls include the weapon bonus and {bonus} from Strength"),
-                      {{"bonus", signed_text(strength), false}},
-                      {},
-                      {}};
+        Message{N_("Damage rolls include the weapon bonus and {bonus} from Strength"),
+                {{"bonus", signed_text(strength), false}},
+                {},
+                {}};
 }
 
 std::vector<Fact> thief_skills_of(const Subject &subject)
