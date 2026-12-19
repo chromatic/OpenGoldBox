@@ -329,8 +329,13 @@ theme_type_variation = &"RichTextLabelDialogueText18"
 scroll_active = true
 scroll_following = true
 
-[node name="Footer" type="Label" parent="LogStack/Content"]
+[node name="Footer" type="Label" parent="."]
 unique_name_in_owner = true
+anchor_left = 0.0125
+anchor_right = 0.788541667
+anchor_top = 0.99
+anchor_bottom = 0.99
+grow_vertical = 0
 autowrap_mode = 3
 theme_type_variation = &"LabelMutedText14"
 text = "SRD 5.2.1 combat subset | Authored test arena | Original Slums dialogue and art load locally"

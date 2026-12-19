@@ -18,6 +18,7 @@ func _ready() -> void:
     var status := _view().get_node("LogStack/Content") as Control
     var commands := _view().get_node("CommandScroll/Rows") as Control
     status.minimum_size_changed.connect(fit_decision_area, CONNECT_DEFERRED)
+    _footer().minimum_size_changed.connect(fit_decision_area, CONNECT_DEFERRED)
     commands.minimum_size_changed.connect(fit_decision_area, CONNECT_DEFERRED)
     _view().resized.connect(fit_decision_area, CONNECT_DEFERRED)
     _scroll().resized.connect(_resize, CONNECT_DEFERRED)
@@ -32,6 +33,10 @@ func _ready() -> void:
 
 func _view() -> Control:
     return get_parent() as Control
+
+
+func _footer() -> Label:
+    return _view().get_node("%Footer")
 
 
 func _scroll() -> ScrollContainer:
@@ -50,7 +55,10 @@ func fit_decision_area() -> void:
     var log_stack := _view().get_node("LogStack") as ScrollContainer
     var command_scroll := _view().get_node("CommandScroll") as ScrollContainer
     var commands := command_scroll.get_node("Rows") as VBoxContainer
-    var log_height := (log_stack.get_node("Content") as Control).get_combined_minimum_size().y
+    var content := log_stack.get_node("Content") as Control
+    var log_height := content.get_combined_minimum_size().y
+    var gap := content.get_theme_constant("separation")
+    var footer_height := _footer().get_combined_minimum_size().y + gap
     var command_height := 0.0
     for name in ["TurnCommands", "ActionChoices"]:
         var row := commands.get_node(name) as Control
@@ -59,10 +67,14 @@ func fit_decision_area() -> void:
     # Start at the normal map size and give wrapped prompts and commands more
     # room as needed. Both panes still scroll when their content is taller.
     var command_share := clampf((command_height + 10) / height, 0.116851852, 0.25)
-    var status_share := clampf(log_height / height, 0.15, minf(0.56, 0.79 - command_share))
+    var status_share := clampf((log_height + footer_height) / height, 0.15, minf(0.56, 0.79 - command_share))
     var status_top := 0.99 - status_share
     var map_bottom := status_top - command_share
+    # The key hints stay whole under the log; the log scrolls instead.
+    var footer_top := 0.99 - minf(footer_height / height, status_share)
+    _footer().anchor_top = footer_top + gap / height
     log_stack.anchor_top = status_top
+    log_stack.anchor_bottom = footer_top
     command_scroll.anchor_top = map_bottom
     command_scroll.anchor_bottom = status_top
     _scroll().anchor_bottom = map_bottom

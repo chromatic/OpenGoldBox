@@ -105,6 +105,31 @@ func check_town() -> void:
 	require(dialog().get_node("MakeLeader").visible == not dialog().get_node("Sheet").visible,
 		"The town's text sheet keeps Make leader")
 	await check_escape(menu, "The sheet V opened")
+	# The smallest window with the largest text keeps every control whole.
+	await resize(1120, 800, 200)
+	await tap(KEY_V)
+	require(dialog().visible, "V opens the town's sheet at 1120 x 800 with 200% text")
+	await capture("town-sheet-1120x800-200.png")
+	check_footer_fits("The town's sheet at 200%")
+	await check_escape(menu, "The town's sheet at 200%")
+	await resize(1920, 1080)
+
+# The text sheet's controls stand whole inside the dialog, apart from each
+# other and under the text. A headless run's windows have no size to check.
+func check_footer_fits(context: String) -> void:
+	if dialog().get_node("Sheet").visible or DisplayServer.get_name() == "headless": return
+	var inside := Rect2(Vector2.ZERO, dialog().size)
+	var text_bottom: float = (dialog().get_node("Text") as Control).get_rect().end.y
+	var placed: Array[Rect2] = []
+	for control_name in ["GearPreferenceLabel", "GearPreference", "CrewGear", "TradeCredits", "ChangePortrait", "MakeLeader", "Close"]:
+		var control: Control = dialog().get_node(control_name)
+		if not control.visible: continue
+		var rect := control.get_rect()
+		require(inside.encloses(rect) and rect.position.y >= text_bottom,
+			"%s: %s stands whole under the text: %s in %s" % [context, control_name, rect, inside])
+		for other in placed:
+			require(not rect.intersects(other), "%s: %s overlaps another control" % [context, control_name])
+		placed.append(rect)
 
 # Enter on another member's row selects that member, as a click does; Enter
 # again opens its sheet.
@@ -178,6 +203,7 @@ func check_fight() -> void:
 	await tap(KEY_V)
 	require(dialog().visible, "V opens the sheet at 1120 x 800 with 200% text")
 	await capture("fight-sheet-1120x800-200.png")
+	check_footer_fits("The fight's sheet at 200%")
 	await check_escape(view, "The fight's sheet at 200%")
 	await resize(1920, 1080)
 
