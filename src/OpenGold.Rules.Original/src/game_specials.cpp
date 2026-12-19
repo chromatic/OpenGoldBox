@@ -1361,43 +1361,113 @@ void Session::curse_turn_start(Fighter &f)
     }
 }
 
-// Native knights may take living NPC allies off Quick at combat start.
+namespace
+{
+bool is_npc(const por::CharacterRecord &record) noexcept
+{
+    return (record.npc_flag & 0x80) != 0;
+}
+
+// A leader's paladin level as the originals count it: a human's paladin
+// levels from before a change of class count again once its new class has
+// passed the level it changed at (classcal.pas EffectiveClassLevel; the
+// kit's hero.c class_level). A human holds one class at a time, so its
+// highest current level is its current class's.
+int effective_paladin_level(const por::CharacterRecord &record)
+{
+    const auto &now = record.levels;
+    const int current_class_level = std::max({now.cleric, now.druid, now.fighter, now.paladin,
+                                              now.ranger, now.mage, now.thief, now.monk});
+    const bool earlier_counts =
+        record.race == human_race && current_class_level > record.level_at_class_change;
+    const int earlier = earlier_counts ? record.levels_before_class_change.paladin : 0;
+    return std::max<int>(now.paladin, earlier);
+}
+
+// The leader's level in its game's leading class. A knight's is its numbers',
+// as Krynn's knights never change class.
+int leading_level(const Fighter &leader, ClassSlot leading)
+{
+    return leading == ClassSlot::paladin
+               ? effective_paladin_level(*leader.record)
+               : leader.numbers.class_levels[static_cast<std::size_t>(ClassSlot::monk)];
+}
+
+// A player character, not an NPC, standing and of status OKAY.
+bool may_lead(const Fighter &leader)
+{
+    return leader.side == Side::party && leader.able() && leader.record &&
+           leader.record->status == 0 && !is_npc(*leader.record);
+}
+
+// An NPC ally standing, of status OKAY and Intelligence above 3, that no
+// leader has taken yet. Treasures also passes over a lover in a frenzy (its
+// cbtacts.pas UseLeadership), whom the computer plays to the fight's end.
+bool may_be_led(const Fighter &follower, GoldBoxGame game)
+{
+    if (follower.side != Side::party || !follower.able() || !follower.record ||
+        follower.record->status != 0 || !is_npc(*follower.record) ||
+        follower.record->current_abilities.intelligence <= 3 ||
+        follower.has(dq_effect::led_by_leader))
+    {
+        return false;
+    }
+    const auto *love = follower.find_effect(effect::in_love);
+    return game != GoldBoxGame::treasures_of_the_savage_frontier || !love ||
+           love->strength != effect::frenzied_love;
+}
+} // namespace
+
+// As a fight begins every NPC ally is the computer's; then each player
+// character of the game's leading class, in the party's order, rolls for
+// each NPC ally not yet led, and on a d100 under its chance hands that ally
+// to the player (cbtacts.pas UseLeadership in Pools of Darkness, Treasures
+// and Death Knights; cbaction.c combat_leadership_apply in Dark Queen and
+// the kit).
 void Session::native_leadership()
 {
-    if (game_of(identity_) != GoldBoxGame::dark_queen_of_krynn)
+    const auto game = game_of(identity_);
+    const auto leading = leading_class(game);
+    if (!leading)
     {
         return;
     }
-    // Native combat_leadership_apply resets Quick at each new fight, then
-    // lets each living PC knight try NPCs not already following a leader.
+    // The originals reset every ally's Quick first, so no one stays led from
+    // an earlier fight.
     for (auto &f : fighters_)
     {
-        f.remove(dq_effect::led_by_knight);
+        f.remove(dq_effect::led_by_leader);
     }
-    static constexpr std::array odds{20, 40, 80};
+    bool led_any = false;
     for (const auto &leader : fighters_)
     {
-        if (leader.side != Side::party || !leader.able() || !leader.record ||
-            leader.record->status != 0 || (leader.record->npc_flag & 0x80) != 0 ||
-            leader.numbers.class_levels[static_cast<std::size_t>(ClassSlot::monk)] <= 0 ||
-            leader.record->knight_order < 1 || leader.record->knight_order > 3)
+        if (!may_lead(leader))
         {
             continue;
         }
-        const int threshold =
-            odds[leader.record->knight_order - 1] +
-            std::max(static_cast<int>(leader.record->current_abilities.charisma) - 13, 0) * 5;
+        const auto chance =
+            leadership_chance(game, leading_level(leader, *leading), leader.record->knight_order,
+                              leader.record->current_abilities.charisma);
+        if (!chance)
+        {
+            continue;
+        }
         for (auto &follower : fighters_)
         {
-            if (follower.side != Side::party || !follower.able() || !follower.record ||
-                follower.record->status != 0 || (follower.record->npc_flag & 0x80) == 0 ||
-                follower.record->current_abilities.intelligence <= 3 ||
-                follower.has(dq_effect::led_by_knight) || threshold <= roll(100))
+            if (!may_be_led(follower, game) || chance->total() <= roll(100))
             {
                 continue;
             }
-            follower.numbers.effects.push_back({dq_effect::led_by_knight, 0, 255, false});
-            log({"{leader} leads {name}.", {{"leader", leader.name}, {"name", follower.name}}});
+            follower.numbers.effects.push_back({dq_effect::led_by_leader, 0, 255, false});
+            // Death Knights shows only the first ally led; the other games
+            // show none, though OpenGoldBox's Dark Queen has always logged
+            // each.
+            if (game == GoldBoxGame::dark_queen_of_krynn ||
+                (game == GoldBoxGame::death_knights_of_krynn && !led_any))
+            {
+                log({"{leader} leads {name}.", {{"leader", leader.name}, {"name", follower.name}}});
+            }
+            led_any = true;
         }
     }
 }

@@ -7981,7 +7981,9 @@ rules::Snapshot Session::snapshot() const
         // drained, effects still running), for the game to keep.
         const bool keeps = f->condition == Condition::okay || f->condition == Condition::fled;
         // A statue stays one until Stone to Flesh (status PETRIFIED).
-        const bool native_npc = game_of(identity_) == GoldBoxGame::dark_queen_of_krynn &&
+        // In a game with leadership the computer plays an NPC ally until a
+        // leader hands it to the player (native_leadership).
+        const bool native_npc = leading_class(game_of(identity_)).has_value() &&
                                 f->side == Side::party && f->record &&
                                 (f->record->npc_flag & 0x80) != 0;
         // Leadership takes a Buck Rogers companion off the computer's control
@@ -7990,7 +7992,7 @@ rules::Snapshot Session::snapshot() const
                                    f->ground->creature().companion != 0 &&
                                    !f->ground->computer_plays;
         view.player_controls_ally =
-            (native_npc && f->has(dq_effect::led_by_knight)) || led_companion;
+            (native_npc && f->has(dq_effect::led_by_leader)) || led_companion;
         view.computer_plays = forced_quick(*f) || (f->ground && f->ground->computer_plays) ||
                               (native_npc && !view.player_controls_ally);
         view.persistent = {

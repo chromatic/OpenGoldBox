@@ -960,6 +960,45 @@ bool ranger_party_full(const rules::CharacterSheet &candidate,
                                  }) >= 3;
 }
 
+std::optional<ClassSlot> leading_class(GoldBoxGame game) noexcept
+{
+    switch (game)
+    {
+    case GoldBoxGame::pools_of_darkness:
+    case GoldBoxGame::treasures_of_the_savage_frontier:
+    case GoldBoxGame::unlimited_adventures:
+        return ClassSlot::paladin;
+    case GoldBoxGame::death_knights_of_krynn:
+    case GoldBoxGame::dark_queen_of_krynn:
+        return ClassSlot::monk;
+    default:
+        return std::nullopt;
+    }
+}
+
+std::optional<LeadershipChance> leadership_chance(GoldBoxGame game, int leading_class_level,
+                                                  int knight_order, int charisma)
+{
+    const auto leader = leading_class(game);
+    if (!leader || leading_class_level <= 0)
+    {
+        return std::nullopt;
+    }
+    static constexpr std::array<int, 3> odds{20, 40, 80};
+    int rank = leading_class_level;
+    if (*leader == ClassSlot::monk)
+    {
+        if (knight_order < 1 || knight_order > 3)
+        {
+            return std::nullopt;
+        }
+        rank = knight_order;
+    }
+    constexpr int plain_charisma = 13, per_point = 5;
+    return LeadershipChance{odds[static_cast<std::size_t>(std::min(rank, 3) - 1)],
+                            std::max(charisma - plain_charisma, 0) * per_point};
+}
+
 bool humans_change_class(GoldBoxGame game) noexcept
 {
     return game != GoldBoxGame::pool_of_radiance && !krynn_game(game) && !is_buck_rogers(game);

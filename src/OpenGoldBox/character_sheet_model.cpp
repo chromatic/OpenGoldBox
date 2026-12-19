@@ -9,7 +9,9 @@
 #include "opengold/sheet_display.h"
 #include <algorithm>
 #include <array>
+#include <optional>
 #include <stdexcept>
+#include <string>
 #include <utility>
 
 namespace presentation::character_sheet
@@ -213,6 +215,31 @@ void add_barred_levels(std::vector<Fact> &effects, int barred)
     }
 }
 
+// A paladin's or knight's chance to lead each NPC ally as a fight begins,
+// with Charisma's part apart: "40% + 10% from Charisma".
+void add_leadership(std::vector<Fact> &effects,
+                    const std::optional<original::LeadershipChance> &chance)
+{
+    if (!chance)
+    {
+        return;
+    }
+    const auto base = std::to_string(chance->base);
+    // Separate statements, not a ?: of braced Messages, which GCC 16
+    // misreports as dangling (docs/CROSS-PLATFORM-GUIDE.md).
+    Message value{N_("{percent}%"), {{"percent", base, false}}, {}, {}};
+    if (chance->charisma_bonus > 0)
+    {
+        value = {
+            N_("{chance}% + {bonus}% from Charisma"),
+            {{"chance", base, false}, {"bonus", std::to_string(chance->charisma_bonus), false}},
+            {},
+            {}};
+    }
+    effects.push_back(
+        fact(N_("Leads NPC allies"), std::move(value), effect_of(chance->charisma_bonus)));
+}
+
 // The slots a score adds at the spell levels the caster has with the plain
 // score too; a level the score opens is no bonus (barred_spell_levels).
 int bonus_slots(const original::SpellSlots &with_score, const original::SpellSlots &plain)
@@ -300,6 +327,11 @@ std::vector<Fact> ability_effects(const rules::CharacterSheet &sheet, Ability ab
             effects.push_back(signed_fact(
                 N_("Parley (leader)"), static_cast<int>(por::reaction_score(score)) -
                                            static_cast<int>(por::reaction_score(plain_charisma))));
+        }
+        if (const auto leading = leading_class(game))
+        {
+            add_leadership(effects, leadership_chance(game, level_in(levels, *leading),
+                                                      numbers.knight_order, score));
         }
         break;
     default:

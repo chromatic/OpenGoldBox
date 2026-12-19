@@ -336,7 +336,7 @@ std::optional<Combatant> Combatant::decode(std::string_view data, std::optional<
         // Canonical effects include the later games' distinct numeric banks.
         if (next[0] < 1 ||
             (next[0] > 255 + dark_queen_effect::offset &&
-             next[0] != dark_queen_effect::led_by_knight) ||
+             next[0] != dark_queen_effect::led_by_leader) ||
             next[1] < 0 || next[2] < 0)
         {
             return std::nullopt;

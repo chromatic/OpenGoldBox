@@ -217,6 +217,33 @@ struct AbilityLimits
 // including companions and multiclass rangers. Pool has no such admission test.
 [[nodiscard]] bool ranger_party_full(const rules::CharacterSheet &candidate,
                                      std::span<const rules::CharacterSheet *const> active);
+
+// The class whose player characters lead NPC allies as a fight begins: the
+// paladin in Pools of Darkness, Treasures of the Savage Frontier and
+// Unlimited Adventures, the knight (ClassSlot::monk) in Death Knights and
+// Dark Queen of Krynn. None in the other games, whose NPCs are never led.
+[[nodiscard]] std::optional<ClassSlot> leading_class(GoldBoxGame game) noexcept;
+
+// The chance in percent that a leader hands one NPC ally to the player as a
+// fight begins (cbtacts.pas UseLeadership, cbaction.c can_lead): its class's
+// part and Charisma's, 5 for each point above 13. The leader takes the ally
+// when the chance is above a d100.
+struct LeadershipChance
+{
+    int base{}, charisma_bonus{};
+
+    [[nodiscard]] int total() const noexcept
+    {
+        return base + charisma_bonus;
+    }
+};
+
+// A paladin leads by its level (20, 40, then 80 from level 3), a knight by its
+// order (20, 40, 80 for orders 1 to 3). None for a character of no level in
+// the leading class, a knight outside the three orders (whose odds the
+// originals leave unset), or a game without leadership.
+[[nodiscard]] std::optional<LeadershipChance>
+leadership_chance(GoldBoxGame game, int leading_class_level, int knight_order, int charisma);
 // The change of class to `slot`, for the party to keep
 // (CampaignParty::keep_class_change): its experience goes to 0, its class's
 // level is kept as its earlier level, and it is a level 1 of the new class.
