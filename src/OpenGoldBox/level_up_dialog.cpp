@@ -9,9 +9,12 @@
 #include "scoped_flag.h"
 #include <godot_cpp/classes/button.hpp>
 #include <godot_cpp/classes/check_box.hpp>
+#include <godot_cpp/classes/control.hpp>
 #include <godot_cpp/classes/label.hpp>
 #include <godot_cpp/classes/option_button.hpp>
 #include <godot_cpp/classes/scroll_container.hpp>
+#include <godot_cpp/classes/viewport.hpp>
+#include <godot_cpp/core/object.hpp>
 #include <godot_cpp/variant/callable_method_pointer.hpp>
 #include <algorithm>
 #include <array>
@@ -654,9 +657,29 @@ void LevelUpDialog::advancement_learning_toggled(bool selected, const String &gr
     advancement_changed();
 }
 
-void LevelUpDialog::open(opengold::MemberId id)
+void LevelUpDialog::_unhandled_input(const Ref<InputEvent> &event)
+{
+    if (!is_visible() || !event->is_action_pressed("ui_cancel"))
+    {
+        return;
+    }
+    presentation::run_guarded(*this,
+                              [&]
+                              {
+                                  set_input_as_handled();
+                                  close();
+                              });
+}
+
+void LevelUpDialog::open(opengold::MemberId id, std::function<void()> closed)
 {
     advancing_ = id;
+    closed_ = std::move(closed);
+    if (const auto *parent = get_parent())
+    {
+        const auto *focused = parent->get_viewport()->gui_get_focus_owner();
+        opener_ = focused ? ObjectID(focused->get_instance_id()) : ObjectID();
+    }
     // The Class row: the starting class at its next level, then the others,
     // a class whose prerequisites are unmet greyed out with them named.
     classes_ = campaign().advancement_classes(id);
@@ -1186,8 +1209,40 @@ void LevelUpDialog::advancement_changed(std::int64_t)
 
 void LevelUpDialog::close()
 {
+    finish(false);
+}
+
+void LevelUpDialog::finish(bool confirmed)
+{
     hide();
     advancing_ = 0;
+    if (confirmed)
+    {
+        advanced_();
+    }
+    // Moved out first: what runs may open the window again.
+    if (auto closed = std::exchange(closed_, {}))
+    {
+        closed();
+        return;
+    }
+    return_to_opener();
+}
+
+// A level gained can take away the opener, such as a party row's Level up
+// button: the keyboard then goes to the nearest control around it that takes
+// focus, such as the row itself.
+void LevelUpDialog::return_to_opener()
+{
+    for (auto *control = Object::cast_to<Control>(ObjectDB::get_instance(opener_)); control;
+         control = Object::cast_to<Control>(control->get_parent()))
+    {
+        if (control->is_visible_in_tree() && control->get_focus_mode() != Control::FOCUS_NONE)
+        {
+            control->grab_focus();
+            return;
+        }
+    }
 }
 
 void LevelUpDialog::confirm()
@@ -1206,8 +1261,7 @@ void LevelUpDialog::confirm()
     try
     {
         campaign().advance(advancing_, advancement_choice_);
-        close();
-        advanced_();
+        finish(true);
     }
     catch (const std::exception &e)
     {

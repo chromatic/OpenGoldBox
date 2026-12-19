@@ -537,7 +537,7 @@ void RolfTourView::prepare_view()
                         presentation::guarded(this, &RolfTourView::open_member_sheet).bind(slot));
         auto arrow = presentation::instantiate_control<Button>(
             "res://scenes/control_templates/party_advance.tscn");
-        arrow->set_tooltip_text(i18n::text(N_("Level up")));
+        arrow->set_text(i18n::text(N_("Level up")));
         arrow->connect("pressed",
                        presentation::guarded(this, &RolfTourView::level_up_requested).bind(slot));
         presentation::attach_child(*member, std::move(arrow));
@@ -3652,6 +3652,8 @@ void RolfTourView::show_party_rows()
                                                  m.vitals.hit_points, maximum);
         auto *arrow = &required_node<Button>(*button, "Advance");
         arrow->set_visible(embedded_party_ && campaign_->can_advance(id) && session_->can_leave());
+        arrow->set_tooltip_text(
+            i18n::format("Level up {name}", {{"name", String::utf8(cs.name.c_str())}}));
         button->call(
             "show_member",
             portraits_->texture(m.character.appearance(), m.character.creation_data()),

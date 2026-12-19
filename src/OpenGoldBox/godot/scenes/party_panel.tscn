@@ -288,9 +288,20 @@ offset_bottom = -216
 metadata/layout_reference = Rect2(24, 828, 300, 36)
 text = "Make leader"
 
+[node name="LevelUp" type="Button" parent="."]
+visible = false
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 24
+offset_top = -208
+offset_right = 324
+offset_bottom = -172
+metadata/layout_reference = Rect2(24, 872, 300, 36)
+text = "Level up"
+
 [node name="LargeTextForm" type="Control" parent="."]
 script = ExtResource("large_text")
-rows = PackedStringArray("Title", "FromPool Pool Save Load", "Roster", "MakeLeader", "Sheet", "CharacterSheet", "Inventory", "Portrait", "ReadyLabel ReadySprite ActionLabel ActionSprite", "Status", "ActionRow1", "ActionRow2")
+rows = PackedStringArray("Title", "FromPool Pool Save Load", "Roster", "MakeLeader LevelUp", "Sheet", "CharacterSheet", "Inventory", "Portrait", "ReadyLabel ReadySprite ActionLabel ActionSprite", "Status", "ActionRow1", "ActionRow2")
 
 [node name="CharacterSheetHost" type="Node" parent="."]
 script = ExtResource("party_character_sheet")

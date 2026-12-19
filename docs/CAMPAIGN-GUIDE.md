@@ -137,7 +137,7 @@ travel, automatic combat, original tactical geometry and persistent rewards.
    Reopening exploration resumes the town session at its previous position.
 
 Use [Save game](CAMPAIGN-GUIDE.md#docs-saves) before closing the application to retain the campaign.
-The small arrow beside an eligible name opens [manual advancement](FEATS-GUIDE.md#docs-advancement).
+**Level up** beside an eligible name, under the roster or on the character's sheet opens [manual advancement](FEATS-GUIDE.md#docs-advancement).
 The [Slums expedition](CAMPAIGN-GUIDE.md#expedition) opens its mapped encounters automatically.
 
 

@@ -42,6 +42,12 @@ class TownSheetDialog : public godot::Window
     using CombatIcon = std::function<godot::Ref<godot::Texture2D>(opengold::MemberId)>;
     void connect_host(CampaignAccess campaign, std::function<void()> party_changed,
                       FailureReport report, CrewMenu crew_menu, CombatIcon combat_icon);
+    // Whether a member may level up where the party is now, and how the host
+    // opens the level-up window for one, running `closed` once it closes.
+    // The text sheet's Level up button shows only while the first allows.
+    using AdvancementAllowed = std::function<bool(opengold::MemberId)>;
+    using OpenAdvancement = std::function<void(opengold::MemberId, std::function<void()> closed)>;
+    void connect_advancement(AdvancementAllowed allowed, OpenAdvancement open);
     // Escape closes the sheet, as Close does.
     void _unhandled_input(const godot::Ref<godot::InputEvent> &event) override;
     // Shows the member in a party slot; an empty or invalid slot is ignored.
@@ -65,6 +71,15 @@ class TownSheetDialog : public godot::Window
   private:
     void connect_controls();
     void open_member(std::int64_t slot, bool read_only);
+    // Shows the window for the member show_sheet drew: the character sheet
+    // over the whole view, a text sheet centred.
+    void present();
+    AdvancementAllowed advancement_allowed_;
+    OpenAdvancement open_advancement_;
+    // Level up gives way to the level-up window; the sheet comes back once
+    // it closes, with the keyboard on Level up while another level waits.
+    void level_up();
+    void return_from_level_up();
     CampaignAccess campaign_;
     CrewMenu crew_menu_;
     void open_crew_menu(bool trade_credits);

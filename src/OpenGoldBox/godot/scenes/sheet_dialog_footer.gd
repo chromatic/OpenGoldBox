@@ -31,7 +31,7 @@ const CONTROLS := ["Sheet", "Close"]
 # The text sheet's footer: the choices at the left, the buttons at the right
 # ending with Close at the bottom right, and the room around them.
 const TEXT_LEFT := ["GearPreferenceLabel", "GearPreference", "CrewGear", "TradeCredits"]
-const TEXT_RIGHT := ["ChangePortrait", "MakeLeader", "Close"]
+const TEXT_RIGHT := ["LevelUp", "ChangePortrait", "MakeLeader", "Close"]
 const TEXT_MARGIN := 24.0
 const TEXT_BOTTOM := 20.0
 const TEXT_GAP := 10.0
@@ -44,7 +44,7 @@ var _queued := false
 
 func _ready() -> void:
     var window := get_parent() as Window
-    for control_name in CONTROLS + TEXT_LEFT + TEXT_RIGHT.slice(0, 2):
+    for control_name in CONTROLS + TEXT_LEFT + TEXT_RIGHT.slice(0, 3):
         var control: Control = window.get_node(control_name)
         _authored[control_name] = [control.offset_left, control.offset_top, control.offset_right,
             control.offset_bottom]

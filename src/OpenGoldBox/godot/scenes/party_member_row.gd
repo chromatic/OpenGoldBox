@@ -103,11 +103,10 @@ func _portrait_side() -> float:
     return clampf(inner_width / 4.0, 0.0, _preferred_portrait_side())
 
 
-func _arrow_room() -> float:
-    var arrow := get_node_or_null("Advance") as Control
-    if arrow and arrow.visible:
-        return arrow.get_combined_minimum_size().x + PORTRAIT_GAP
-    return 0.0
+# The Level up button, while the member may use it.
+func _shown_arrow() -> Button:
+    var arrow := get_node_or_null("Advance") as Button
+    return arrow if arrow and arrow.visible else null
 
 
 # Width needed for the complete health line beside the portrait. Below this,
@@ -141,14 +140,22 @@ func _layout_card() -> void:
     var name_width := ceilf(font.get_string_size(_name_label.text, HORIZONTAL_ALIGNMENT_LEFT,
         -1, _name_label.get_theme_font_size("font_size")).x) + 1
     _name_label.position = Vector2(left, top)
-    _name_label.size.x = clampf(name_width, 1.0, maxf(1, width - _arrow_room()))
+    var arrow := _shown_arrow()
+    var arrow_size := arrow.get_combined_minimum_size() if arrow else Vector2.ZERO
+    # Level up stands beside the whole name, or on a line of its own under it
+    # when both do not fit: the name never narrows to make room.
+    var beside := arrow != null and name_width + PORTRAIT_GAP + arrow_size.x <= width
+    _name_label.size.x = clampf(name_width, 1.0, width)
     var heading_height := _name_label.get_minimum_size().y
     _name_label.size.y = heading_height
-    var arrow := get_node_or_null("Advance") as Button
-    if arrow and arrow.visible:
-        arrow.size = arrow.get_combined_minimum_size()
-        arrow.position = Vector2(_name_label.position.x + _name_label.size.x + PORTRAIT_GAP, top)
-        heading_height = maxf(heading_height, arrow.size.y)
+    if arrow:
+        arrow.size = arrow_size
+        if beside:
+            arrow.position = Vector2(_name_label.position.x + _name_label.size.x + PORTRAIT_GAP, top)
+            heading_height = maxf(heading_height, arrow.size.y)
+        else:
+            arrow.position = Vector2(left, top + heading_height)
+            heading_height += arrow.size.y
     _large_text.position = Vector2(left, top + heading_height)
     _large_text.size.x = width
     var content := float(_large_text.get_content_height())

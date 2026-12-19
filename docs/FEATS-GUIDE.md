@@ -23,7 +23,7 @@ Current entry points for feat and class-feature documentation. The linked class 
 ## Original rules
 
 Most of this guide describes the SRD 5.2.1 module: its feats, its twelve
-classes, the **↑** advancement button and its conversion of the originals'
+classes, the **Level up** advancement button and its conversion of the originals'
 items. A game played under the original rules has none of these; it uses each
 game's own classes, tables and items. See
 [Original creation](CAMPAIGN-GUIDE.md#docs-original-creation),
@@ -58,7 +58,7 @@ some games a cleric's Wisdom of 15 is enough). A multi-class character earns
 no bonus. The Attributes step and the character sheet show the bonus
 (`experience_share`, `experience_bonus_ability` in `original_rules.h`).
 
-Levels are gained at training halls, not with the **↑** button
+Levels are gained at training halls, not with the **Level up** button
 ([Manual advancement](#docs-advancement)).
 
 <a id="alert"></a>
@@ -186,19 +186,29 @@ Mastery choices come from class entitlements and are validated against the selec
 <a id="docs-advancement"></a>
 ## Manual advancement
 
-Under the original rules there is no **↑** button: a character gains a level
+Under the original rules there is no **Level up** button: a character gains a level
 only at a training hall, one level per visit, and each game's own tables set
 its level limits ([The original rules](CAMPAIGN-GUIDE.md#docs-original-rules)).
 The rest of this section describes the SRD rules.
 
-When a living character of any class has enough XP, a small **↑** button appears
-beside the character's name in the party roster and idle exploration party list.
-XP alone never changes a level. Click the arrow to preview the next level's HP,
-select spells and other choices, and choose a feat or ability points when the
-class gains one.
-**Confirm** applies one level; **Cancel** and closing the dialog change nothing.
-If another level is available, the arrow remains. Advancement is blocked during
-combat and unfinished exploration events.
+When a living character of any class has enough XP, a **Level up** button
+appears wherever the character is shown and may level up:
+
+- in the party roster, at the lower right of the character's row, and under the
+  roster beside **Make leader** for the selected character;
+- in the exploration party list, beside the character's name;
+- on the character's sheet opened from the exploration party list, beside
+  **Change portrait…**. The sheet steps aside while the level-up window is open
+  and comes back when it closes.
+
+XP alone never changes a level. **Level up** opens a window to preview the
+next level's HP, select spells and other choices, and choose a feat or ability
+points when the class gains one.
+**Confirm** applies one level; **Cancel**, Escape and closing the window change
+nothing, discarding the choices made so far. The keyboard then returns to the
+button that opened the window. If another level is available, the button
+remains. Advancement is blocked during combat and unfinished exploration
+events, and no button shows there.
 
 Single-class levels 2–15 are supported, with the SRD's XP thresholds (300 for
 level 2, 900, 2,700, 6,500 and on to 165,000 for level 15). Level 15 is the
@@ -326,7 +336,7 @@ From PowerShell:
 ```
 
 The automated check exercises real roster and town buttons, Cancel, invalid
-points, HP preview, spell/feat confirmation and disappearance of the arrow at
+points, HP preview, spell/feat confirmation and disappearance of the button at
 the level cap. It writes local captures to `checks/level-up-*.png` in the user data folder
 and exits.
 The review command opens an isolated three-character level-3 fixture with enough

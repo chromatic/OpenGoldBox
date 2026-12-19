@@ -56,20 +56,51 @@ func text_left(index: int) -> float:
     return get_item_rect(index).position.x + fixed_icon_size.x + get_theme_constant("h_separation")
 
 
+# The middle of an item's last line, before scrolling, where its Level up
+# button stands (party_advance.gd).
+func last_line_center(index: int) -> float:
+    var line := _line_height()
+    var count: int = (_members[index] as PackedStringArray).size() if index < _members.size() else 1
+    var rect := get_item_rect(index)
+    return rect.position.y + (rect.size.y - line * count) / 2 + line * (count - 0.5)
+
+
+func _line_height() -> float:
+    return get_theme_font("font").get_height(get_theme_font_size("font_size"))
+
+
+# Where the item's last line must end: short of its Level up button.
+func last_line_end(index: int) -> float:
+    for child in get_children():
+        var button := child as Button
+        if button and button.visible and button.get_meta("roster_row", -1) == index:
+            return button.position.x - get_theme_constant("party_arrow_gap", "OpenGoldMetrics")
+    return INF
+
+
 func _draw() -> void:
     var font := get_theme_font("font")
     var font_size := get_theme_font_size("font_size")
-    var line := font.get_height(font_size)
+    var line := _line_height()
     var scroll := get_v_scroll_bar().value
     for index in mini(_members.size(), item_count):
         var lines: PackedStringArray = _members[index]
         var rect := get_item_rect(index)
         var top := rect.position.y - scroll + (rect.size.y - line * lines.size()) / 2
         var color := get_theme_color("font_selected_color" if is_selected(index) else "font_color")
+        var left := text_left(index)
         for row in lines.size():
             var shade := get_theme_color("gold", "OpenGoldPalette") \
                 if row == 0 and index == _leader else color
-            draw_string(font, Vector2(text_left(index), top + font.get_ascent(font_size) + row * line),
+            var end := last_line_end(index) if row == lines.size() - 1 else INF
+            if end < INF:
+                var clipped := TextLine.new()
+                clipped.add_string(lines[row], font, font_size)
+                clipped.width = maxf(0.0, end - left)
+                clipped.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+                clipped.draw(get_canvas_item(), Vector2(left, top + row * line), shade)
+                continue
+            draw_string(font, Vector2(left, top + font.get_ascent(font_size) + row * line),
                 lines[row], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, shade)
     if _drop_row >= 0 and _drop_row < item_count:
         var target := get_item_rect(_drop_row)
