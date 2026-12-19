@@ -20,9 +20,11 @@
   a shell where `ctest` is on `PATH`, such as one set up by `VsDevCmd.bat`;
   `build-opengoldbox.cmd` already runs every test after it builds.
   Documentation-only changes need no tests.
-- Before pushing C++, a Godot check or a test fixture written on macOS or
-  Linux, read the [cross-platform guide](docs/CROSS-PLATFORM-GUIDE.md): it lists
-  the mistakes that have repeatedly broken the Windows build and tests.
+- Read the [cross-platform guide](docs/CROSS-PLATFORM-GUIDE.md) before writing
+  or modifying C++ on any platform. Apply its guidelines while coding to keep
+  Windows, macOS, and Linux builds working, and use its checklist before pushing.
+  Also read the guide before pushing a Godot check or test fixture written on
+  macOS or Linux.
 - **ALWAYS delete your branch once its work is merged into `main`.** Delete it on
   `origin` (`git push origin --delete <branch>`) and locally, and remove its
   worktree (`git worktree remove`). Old branches keep stale history on GitHub.

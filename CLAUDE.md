@@ -9,9 +9,10 @@ Before any UI work, including advice, audits, mockups, implementation and verifi
 read and apply [the OpenGoldBox UI style guide](docs/UI-STYLE-GUIDE.md) and use the
 `opengoldbox-ui` skill.
 
-Before pushing C++, a Godot check or a test fixture written on macOS or Linux,
-read [the cross-platform guide](docs/CROSS-PLATFORM-GUIDE.md): it lists the
-mistakes that have repeatedly broken the Windows build and tests.
+Read [the cross-platform guide](docs/CROSS-PLATFORM-GUIDE.md) before writing or
+modifying C++ on any platform. Apply its guidelines while coding to keep Windows,
+macOS, and Linux builds working, and use its checklist before pushing. Also read
+the guide before pushing a Godot check or test fixture written on macOS or Linux.
 
 ## 1. Think Before Coding
 
