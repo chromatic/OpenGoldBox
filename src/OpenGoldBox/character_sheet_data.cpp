@@ -185,12 +185,14 @@ Dictionary weapons(const Weapons &from)
     Array block_labels = Array::make(i18n::text(N_("Attacks / round")), i18n::text(N_("To hit")),
                                      i18n::text(N_("Damage")), i18n::text(N_("THAC0")),
                                      i18n::text(N_("S / M")), i18n::text(N_("Large")));
+    // The range is in the fight's squares, as the Gold Box games count it.
+    // The shortened heading takes two lines, so the unit costs the narrow
+    // table no width.
     if (from.shows_range)
     {
-        for (auto *each : {&headers, &short_headers, &block_labels})
-        {
-            each->push_back(i18n::text(N_("Range")));
-        }
+        headers.push_back(i18n::text(N_("Range (squares)")));
+        short_headers.push_back(i18n::text(N_("Range\n(sq.)")));
+        block_labels.push_back(i18n::text(N_("Range (squares)")));
     }
     Dictionary result;
     result["title"] = shown(from.title);
