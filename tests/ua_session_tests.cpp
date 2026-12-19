@@ -2872,7 +2872,7 @@ void the_town_serves_the_party(const std::filesystem::path &kit)
                       party->member(party->state().slots[1]).character.sheet().hit_points &&
                   party->state().wealth == healthy.wealth,
               "A free level-seven kit temple Repairs the whole party, including a poisoned elf");
-        for (const auto where : {std::pair{2U, 3U}, std::pair{4U, 1U}})
+        for (const auto &where : {std::pair{2U, 3U}, std::pair{4U, 1U}})
         {
             session.place(7, where.first, where.second, MapDirection::north);
             session.look();
