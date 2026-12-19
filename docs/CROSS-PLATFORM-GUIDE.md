@@ -18,6 +18,7 @@ Each rule comes from a real break; the commits named show the fix.
 - [Before you push](#before-you-push)
 - [MSVC compiles what Clang and GCC accept](#msvc-compiles-what-clang-and-gcc-accept)
 - [Linux links static libraries in order](#linux-links-static-libraries-in-order)
+- [Every clone must run the pre-commit hook](#every-clone-must-run-the-pre-commit-hook)
 - [Arithmetic and randomness must match everywhere](#arithmetic-and-randomness-must-match-everywhere)
 - [Files, paths and line endings](#files-paths-and-line-endings)
 - [Godot windows and screens](#godot-windows-and-screens)
@@ -157,6 +158,33 @@ called `detail::saving_throw_modifier` from `combat_session.cpp` in
 - If it doesn't, move the function down into your library. Don't add the link:
   it inverts the layers, and Core, which links the lower library alone, still
   fails.
+
+## Every clone must run the pre-commit hook
+
+Every `if`, `else` and loop body needs braces, and only the pre-commit hook
+checks this: neither the build nor ctest does. The hook lets a commit through
+unchecked when it can't run clang-tidy:
+
+- in a clone or cloud session where `core.hooksPath` isn't set,
+- on a machine without LLVM 23's `clang-tidy` on `PATH` (Homebrew's LLVM, on
+  macOS and Linux alike, is keg-only: add `$(brew --prefix llvm)/bin` to
+  `PATH`), or with no configured build for `compile_commands.json`.
+  The hook then prints `braces NOT checked` and commits anyway,
+- with `git commit --no-verify`.
+
+Twenty commits on 2026-12-10 left 86 unbraced bodies in `combat_session.cpp`,
+`combatant.cpp`, `combat_session_impl.h` and `dark_queen_progression.h`. The
+hook checks every line of a staged file and of the project headers it includes,
+so the next commit to stage those files was refused for lines it didn't write
+(328cc78a braced them).
+
+- In every new clone or cloud session, run
+  `git config core.hooksPath tools/git-hooks` before the first commit.
+- Treat `braces NOT checked` as a failure: put clang-tidy on `PATH`, configure
+  a build, and commit again.
+- Don't commit with `--no-verify`. If the hook refuses lines you didn't write,
+  brace them in a commit of their own:
+  `clang-tidy -p build/<preset> --fix <file>`.
 
 ## Arithmetic and randomness must match everywhere
 
