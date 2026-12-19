@@ -2193,7 +2193,10 @@ void RolfTourSession::finish_event()
             // A later event reads the selected native record back into the party.
             // Publish the HP and status of this Fix (including a completed first pass).
             for (const auto &write : character_reply(selected_character_).writes)
+            {
                 machine_.bind_variable(write.address, write.value);
+            }
+
             synchronize_clock();
             for (const auto &word : outcome.words)
             {
@@ -2518,7 +2521,10 @@ void DoorHost::try_locked_door(TourHost &tour, DoorMethod method)
     const bool single_step =
         tour.plays_original_records() && original::uses_curse_door_rules(tour.game());
     if (single_step && method == DoorMethod::pick && difficulty == wizard_locked_difficulty)
+    {
         return;
+    }
+
     const auto attempts = tour.campaign()->try_door(method, difficulty);
     for (const auto &attempt : attempts)
     {
@@ -2538,7 +2544,10 @@ void DoorHost::try_locked_door(TourHost &tour, DoorMethod method)
                                 {
                                     return attempt.roll.die == 0;
                                 }))
+        {
             bash_closed_ = true;
+        }
+
         return;
     }
     tour.screen().door_opened = true;
@@ -2550,7 +2559,10 @@ void DoorHost::try_locked_door(TourHost &tour, DoorMethod method)
     if (method == DoorMethod::knock && single_step && !entrance_ahead(tour))
     {
         if (!tour.move_party(*tour.pending_movement(), true))
+        {
             throw EclError("The party could not pass the lock");
+        }
+
         return;
     }
     // The original unlocks both faces in its loaded map; reloading the district relocks them.

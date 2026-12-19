@@ -61,11 +61,17 @@ void assigned_points()
     const auto str = Ability::strength;
     check(!c.preview_point(str, ModifyStep::raise), "Assign all six rolls first");
     for (unsigned i = 0; i < 6; ++i)
+    {
         c.assign_roll(i, all_abilities[i]);
+    }
+
     const auto dice = c.draft().rolls;
     const auto base = c.sheet().scores[str];
     for (int i = 0; i < 6; ++i)
+    {
         c.adjust_point(str, ModifyStep::raise);
+    }
+
     check(c.sheet().scores[str] == base + 6 && c.draft().rolls == dice && c.allocation_complete(),
           "Assigned totals keep the dice and add the budget");
     // Points keep every score from 3 to 20 (SRD 5.2.1, pages 5 and 20).
@@ -119,16 +125,27 @@ void deductions_stop_at_three()
                                           return roll.total() <= 4;
                                       });
         if (low == rolls.end())
+        {
             continue;
+        }
+
         // The lowest roll goes to Strength, which no background raises.
         const auto low_index = static_cast<unsigned>(low - rolls.begin());
         c.assign_roll(low_index, Ability::strength);
         for (unsigned i = 0, ability = 1; i < 6; ++i)
+        {
             if (i != low_index)
+            {
                 c.assign_roll(i, all_abilities[ability++]);
+            }
+        }
+
         const auto str = Ability::strength;
         while (c.preview_point(str, ModifyStep::lower))
+        {
             c.adjust_point(str, ModifyStep::lower);
+        }
+
         check(c.sheet().scores[str] == 3 && c.points_left() < 0,
               "A Nightmare deduction stops at 3 with points still to deduct");
         rejects(

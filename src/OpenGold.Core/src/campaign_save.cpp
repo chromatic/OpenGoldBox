@@ -630,7 +630,10 @@ template <bool Reading> struct SaveCodec
         // Every following ordinary save field starts with a number or a quoted
         // string. A tagged subchain leaves ordinary item records byte-compatible.
         if (source_version < 63)
+        {
             return;
+        }
+
         bool linked = !v.bundle_scrolls.empty();
         if constexpr (reading)
         {
@@ -653,10 +656,16 @@ template <bool Reading> struct SaveCodec
                         (v.stored.stack_size && v.bundle_scrolls.size() == v.stored.stack_size),
                     "Invalid scroll bundle count");
             if (describing)
+            {
                 describe_element("one scroll per native bundle count", por::ScrollRecord{});
+            }
             else
+            {
                 for (auto &scroll : v.bundle_scrolls)
+                {
                     field(scroll);
+                }
+            }
         }
     }
 
@@ -1591,15 +1600,24 @@ void migrate_dark_queen_launchers(PartyMember &member)
             const auto &type = source.base;
             if (arrows ? source.stored.type == 30
                        : source.stored.type == 12 || source.stored.type == 74)
+            {
                 has_missiles = true;
+            }
+
             if (type.worn_location != 0 || !type.has(bit::fires_ammunition) ||
                 !type.has(arrows ? bit::fires_arrows : bit::fires_quarrels))
+            {
                 continue;
+            }
+
             owns_launcher = true;
             equipped_launcher |= std::ranges::find(member.equipped, id) != member.equipped.end();
         }
         if (!owns_launcher || has_missiles)
+        {
             continue;
+        }
+
         const auto ammo = dark_queen_legacy_missiles(arrows);
         const auto id =
             member.character.add_item({.definition_id = por::original_item_key(ammo.stored),
@@ -1608,7 +1626,9 @@ void migrate_dark_queen_launchers(PartyMember &member)
                                        .original_type = ammo.stored.type});
         member.item_sources.emplace(id, ammo);
         if (equipped_launcher)
+        {
             member.equipped.push_back(id);
+        }
     }
 }
 
@@ -1634,7 +1654,9 @@ void migrate_party(unsigned version, GoldBoxGame game, const rules::Identity &id
                      game == GoldBoxGame::secret_of_the_silver_blades ||
                      game == GoldBoxGame::champions_of_krynn ||
                      game == GoldBoxGame::death_knights_of_krynn))
+                {
                     inventory.set_quantity(id, std::max<unsigned>(1, record.stack_size));
+                }
             }
             member.character.replace_inventory(std::move(inventory));
         }
@@ -1643,7 +1665,9 @@ void migrate_party(unsigned version, GoldBoxGame game, const rules::Identity &id
         identity.module == "opengold.original")
     {
         for (auto &member : party.roster)
+        {
             migrate_dark_queen_launchers(member);
+        }
     }
     if (version < 61 && game == GoldBoxGame::champions_of_krynn &&
         identity.module == "opengold.original")
