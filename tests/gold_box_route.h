@@ -167,6 +167,8 @@ struct RouteBeat
     // Reload before the whole event, so a chained fight can start again
     // with a different result from its first battle.
     bool reload_event = false;
+    // How many times the whole event is reloaded before the route gives up.
+    unsigned event_reloads = 20;
     bool keep_preparation = false;
     std::string cast_after_by;
     // Physical walking already resolves arrival. Do not add a ten-minute
