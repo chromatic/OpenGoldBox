@@ -448,6 +448,19 @@ func roll_fighter(difficulty: String):
 	await press("Attributes/Main/Scroll/Body/Tables/ScoresColumn/Budget/Roll")
 	return page
 
+# Send both halves of one click through the viewport before another window
+# can move the pointer. Check the value after the page has settled (#936).
+func click_arrow(button: Button) -> void:
+	var center := root.get_final_transform() * button.get_global_rect().get_center()
+	for down in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = down
+		event.position = center
+		event.global_position = center
+		root.push_input(event)
+	await settle()
+
 # Hard gives no points: the budget says how to free one (#822).
 func check_hard() -> void:
 	var page = await roll_fighter("hard")
@@ -460,9 +473,14 @@ func check_hard() -> void:
 		if lowered < 0 and i > 0 and not page._arrow(i, false).disabled:
 			lowered = i
 	require(lowered > 0, "A score other than Strength can be lowered on Hard")
-	page._arrow(lowered, false).pressed.emit()
+	var before := int(page._data.rows[lowered][3])
+	page._rows[lowered].get_child(3).grab_focus()
 	await settle()
+	await click_arrow(page._arrow(lowered, false))
+	require(int(page._data.rows[lowered][3]) == before - 1, "One click lowers the score by one step")
 	require(page._data.remaining == "1" and page._data.remaining_of == "of 1 reclaimed", "The freed point can be spent: " + page._data.remaining_of)
+	await click_arrow(page._arrow(lowered, true))
+	require(int(page._data.rows[lowered][3]) == before and page._data.remaining == "0", "One click restores the score and spends the point")
 
 # Nightmare deducts: raising Strength restores a deduction (#822).
 func check_nightmare() -> void:
