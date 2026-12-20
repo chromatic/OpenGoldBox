@@ -1957,6 +1957,13 @@ std::vector<RouteBeat> dark_queen_earned_route(DarkQueenProgress progress)
     temple_font.drink_names.push_back({"Potion of Speed", "magic_user 6"});
     temple_font.ready_types = {
         {69, "knight 1"}, {28, "knight 2"}, {69, "knight 3"}, {1, "Grunschka"}, {29, "cleric 4"}};
+    // Armor over 399 coins sets movement 6, magic armor that heavy 9 (hero.c,
+    // armor_move): hasted, the knights in Solamnic Plate and Grunschka in her
+    // Plate Mail +3 could never outrun the Font's Sivaks (24) and were cut
+    // down at the edge (cbaction.c, combat_flee). They take it off for the
+    // withdrawal, as a player who sees "Escape is blocked" does, and put it
+    // on again after.
+    temple_font.unready_types = {{68, "knight 1"}, {68, "knight 2"}, {36, "Grunschka"}};
     temple_font.expect_cell = script_cell(0xA8, 31);
     beats.push_back(temple_font);
     // The remaining way follows the authored rescue, Abyss and return scenes.
@@ -1982,6 +1989,7 @@ std::vector<RouteBeat> dark_queen_earned_route(DarkQueenProgress progress)
     upper_windship.arrive_only = false;
     upper_windship.step = true;
     upper_windship.expect_cell = script_cell(0x19B, 4);
+    upper_windship.ready_types = {{68, "knight 1"}, {68, "knight 2"}, {36, "Grunschka"}};
     beats.push_back(upper_windship);
     // The captain leaves with his rescued sister through the ordinary script.
     // The windship sets the party down on a ledge whose way east crosses

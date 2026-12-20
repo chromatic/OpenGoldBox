@@ -22722,6 +22722,28 @@ bool CensusWalk::run(GoldBoxGame game) const
                 }
             }
         };
+
+        // The member puts away its readied items of the type (RouteBeat::unready_types).
+        const auto unready_type = [&](int type, const std::string &name)
+        {
+            for (const auto id : party->state().slots)
+            {
+                if (!id || party->member(id).character.sheet().name != name)
+                {
+                    continue;
+                }
+                const auto readied = party->member(id).equipped;
+                for (const auto item : readied)
+                {
+                    const auto entry = party->member(id).character.inventory().find(item);
+                    if (entry && entry->get().original_type == type)
+                    {
+                        std::cout << "  " << name << " puts away " << entry->get().name << "\n";
+                        party->unequip(id, item);
+                    }
+                }
+            }
+        };
         // Each living member gets the spell from whoever has it memorized,
         // cast in camp (RouteBeat::ward_each_with).
         const auto ward_each_member =
@@ -22957,6 +22979,10 @@ bool CensusWalk::run(GoldBoxGame game) const
                         std::cout << "  magic_user 6 casts " << reading->id << " before the Font\n";
                         cast_in_camp(id, id, reading->id);
                     }
+                }
+                for (const auto &[type, name] : beat.unready_types)
+                {
+                    unready_type(type, name);
                 }
                 for (const auto &[type, name] : beat.ready_types)
                 {
