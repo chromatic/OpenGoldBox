@@ -19296,6 +19296,44 @@ bool CensusWalk::run(GoldBoxGame game) const
                 }
             }
         }
+        // Only an attack resets the 15 quiet rounds that end a fight with an
+        // enemy no one can hurt (combat.c, round_end; cbaction.c,
+        // combat_attack). An NPC no knight led this fight stays on Quick
+        // (cbaction.c, combat_leadership_apply) and hacks at the dragon's
+        // invulnerable body for good, so the fight never ends: the player
+        // reloads it, and the try counts as not won.
+        const auto npc_keeps_fighting_the_invulnerable = [&]
+        {
+            const auto state = combat.combat().snapshot();
+            const auto invulnerable = [](const opengold::rules::CombatantView &unit)
+            {
+                const auto numbers =
+                    opengold::original::Combatant::decode(unit.persistent.resources);
+                return numbers && std::ranges::any_of(numbers->effects,
+                                                      [](const auto &effect)
+                                                      {
+                                                          return effect.code == 1459;
+                                                      });
+            };
+            return state.outcome == opengold::rules::Outcome::ongoing &&
+                   std::ranges::any_of(state.combatants,
+                                       [](const auto &unit)
+                                       {
+                                           return unit.side == opengold::rules::Side::party &&
+                                                  unit.conscious && unit.computer_plays;
+                                       }) &&
+                   std::ranges::all_of(state.combatants,
+                                       [&](const auto &unit)
+                                       {
+                                           return unit.side == opengold::rules::Side::party ||
+                                                  !unit.conscious || invulnerable(unit);
+                                       });
+        };
+        if (native_finale && npc_keeps_fighting_the_invulnerable())
+        {
+            ++phases["finale reloaded: an unled NPC fights the invulnerable"];
+            return combat.combat().snapshot();
+        }
         check(!(native_finale || native_anti_magic) ||
                   combat.combat().snapshot().outcome != opengold::rules::Outcome::ongoing,
               "The safe Native player did not finish within its command budget");
