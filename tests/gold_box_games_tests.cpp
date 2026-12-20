@@ -6975,6 +6975,11 @@ const std::vector<RouteBeat> &darkness_route()
             // party in most plays: the player reloads that fight until a
             // play wins, before reloading the whole event.
             finale.reloads_until_won = 480;
+            // Readied heavy magic armor holds the fighters and clerics to 9
+            // squares (the originals' ArmorMoveAdjust), and few plays of the
+            // event leave the party able to win the last stand: on
+            // 2026-12-20 the 32nd won. The player reloads until one does.
+            finale.event_reloads = 80;
             finale.repeat_until_at_least = script_cell(0x16, 75);
             route.push_back(finale);
         }
@@ -23724,7 +23729,7 @@ bool CensusWalk::run(GoldBoxGame game) const
                                                                          session.snapshot().phase ==
                                                                              TourPhase::defeated
                                                                    : fights_lost != lost_before);
-                            if (!reloading || !failed || reload >= 20)
+                            if (!reloading || !failed || reload >= beat.event_reloads)
                             {
                                 break;
                             }

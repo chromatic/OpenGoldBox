@@ -8,6 +8,7 @@
 #include "opengold/shop_sale.h"
 #include "opengold/training_hall.h"
 #include <chrono>
+#include <cstddef>
 #include <functional>
 #include <limits>
 
@@ -207,6 +208,12 @@ struct HazardHit
     MemberId target{};
     rules::HazardAttackResult result;
 };
+
+// The most rewards a party may have claimed. Every fight won claims its loot
+// and its experience, and the originals pay every fight with no limit
+// (Pools of Darkness postcbt.pas DetermineLootExp and AwardExperience), so a
+// whole campaign claims thousands. This is the save format's bound on a list.
+inline constexpr std::size_t max_claimed_rewards = 65536;
 
 struct PartyState
 {
