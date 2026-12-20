@@ -661,13 +661,20 @@ bool identify_item(PartyMember &member, std::uint64_t item)
         throw std::runtime_error("Unknown item");
     }
     const auto source = member.item_sources.find(item);
-    if (source == member.item_sources.end() ||
-        (source->second.identified() &&
-         !(original_scroll(member, item) && (source->second.stored.hidden_name_words & 7))))
+    if (source == member.item_sources.end())
     {
         return false;
     }
-    source->second.identify();
+    const bool scroll = original_scroll(member, item);
+    const auto mask = scroll ? original::scroll_identification_mask(
+                                   original::game_of(member.character.sheet().identity))
+                             : std::uint8_t{7};
+    if (source->second.identified() &&
+        !(scroll && (source->second.stored.hidden_name_words & mask)))
+    {
+        return false;
+    }
+    source->second.identify(mask);
     auto inventory = member.character.inventory();
     inventory.rename(item, source->second.label());
     // An item the original rules key by its record is known in its key too.

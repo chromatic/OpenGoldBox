@@ -1064,10 +1064,9 @@ void random_treasure_tables()
     check(!above_third, "Pool's random scrolls hold spells of the first three levels only");
 }
 
-// Secret of the Silver Blades rolls its own tables and builds its items by its
-// own type numbers and words (eclvm.pas EclTreasure, money.pas
-// GenerateRandomItem).
-void secret_random_treasure_tables()
+// Secret and Champions have distinct rolls even for items whose type
+// numbers they share (eclvm.pas EclTreasure, money.pas GenerateRandomItem).
+void secret_and_champions_random_treasure_tables()
 {
     const auto scripted = [](std::vector<unsigned> rolls)
     {
@@ -1112,6 +1111,51 @@ void secret_random_treasure_tables()
               potion.name_components == std::array<std::uint8_t, 3>{92, 90, 53} &&
               potion.effect_codes == std::array<std::uint8_t, 3>{1, 57, 0},
           "Secret's potion copies its preset record");
+
+    constexpr auto champions = opengold::GoldBoxGame::champions_of_krynn;
+    const auto reward = [&](std::vector<unsigned> rolls, bool ammunition = false)
+    {
+        return por::random_treasure_items(1, scripted(rolls), champions, ammunition).at(0);
+    };
+    const auto blade = reward({10, 70, 1, 5, 8});
+    check(blade.type == 18 && blade.magic_bonus == 1 && blade.value == 1000 &&
+              blade.name_components == std::array<std::uint8_t, 3>{0, 111, 18},
+          "The same dice give a +1 long sword in Champions");
+    const auto white = reward({21, 3, 2, 1, 8, 2, 3, 4, 7});
+    check(white.type == 39 && white.hidden_name_words == 0x24 && white.value == 1050 &&
+              white.name_components == std::array<std::uint8_t, 3>{102, 40, 119} &&
+              white.effect_codes == std::array<std::uint8_t, 3>{21, 33, 89},
+          "White scrolls use the white spellbook, word and robe bit");
+    const auto red = reward({65, 2, 1, 3, 6, 4, 4});
+    check(red.type == 39 && red.hidden_name_words == 0x14 && red.value == 1050 &&
+              red.name_components == std::array<std::uint8_t, 3>{101, 40, 120} &&
+              red.effect_codes == std::array<std::uint8_t, 3>{55, 84, 0},
+          "Red scrolls use the red spellbook, word and robe bit");
+    const auto divine = reward({70, 3, 1, 4, 3, 4, 4, 4});
+    check(divine.type == 40 && divine.hidden_name_words == 0 && divine.value == 1200 &&
+              divine.effect_codes == std::array<std::uint8_t, 3>{6, 42, 69},
+          "Champions' cleric scrolls roll four spell levels and are known");
+    const auto arrows = reward({20, 25, 20, 10}, true);
+    check(arrows.type == 30 && arrows.stack_size == 20 && arrows.value == 150 &&
+              reward({20, 25, 20, 80, 10}).type == 37,
+          "Champions' arrows use its value and roll again when ammunition is omitted");
+    const auto ring = reward({85, 10});
+    check(ring.type == 59 && ring.magic_bonus == 2 && ring.save_bonus == 0 &&
+              ring.name_components[0] == 112 && ring.value == 2000,
+          "Champions keeps a ring's rolled plus");
+    const auto armor = reward({95, 5, 10});
+    check(armor.type == 35 && armor.magic_bonus == 2 && armor.value == 4000,
+          "Champions' banded mail tops out at +2");
+    const auto healing = reward({96, 3, 5});
+    const auto bolt = reward({1, 11, 5, 9, 5});
+    check(healing.type == 48 && healing.value == 200 && healing.save_bonus == 1 &&
+              healing.effect_codes == std::array<std::uint8_t, 3>{1, 3, 0} && bolt.type == 7 &&
+              bolt.value == 1500 && bolt.save_bonus == 1 &&
+              bolt.effect_codes == std::array<std::uint8_t, 3>{1, 51, 0},
+          "Healing potions and lightning javelins use Champions' native spells and saves");
+    check(reward({100, 4, 6}).value == 400 && reward({100, 5}).type == 52 &&
+              reward({100, 6}).type == 53 && reward({1, 11, 1, 9}).value == 1000,
+          "Champions uses its extra healing, wand, giant strength and dart records");
 }
 
 // A script's scan of the party may stop on slot 8, which no member fills (the
@@ -10629,7 +10673,7 @@ int main(int argc, char **argv)
         encounter_table_tests();
         hall_event_tests();
         random_treasure_tables();
-        secret_random_treasure_tables();
+        secret_and_champions_random_treasure_tables();
         script_treasure_tests();
         deferred_treasure_tests();
         scanned_slot_save_tests();

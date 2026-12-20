@@ -1121,13 +1121,49 @@ void item_kinds_name_the_games_own_items()
     check(named(item_kinds(types, catalogue, words, GoldBoxGame::pools_of_darkness), 31) ==
               "Leather Armor",
           "A kind is named as its definitions are, without their bonus");
-    const auto darkness = test::installed_game_folder(GoldBoxGame::pools_of_darkness);
-    if (!darkness.empty())
+    for (const auto game : {GoldBoxGame::pool_of_radiance, GoldBoxGame::curse_of_the_azure_bonds})
     {
-        const auto kinds = load_item_kinds(darkness, GoldBoxGame::pools_of_darkness);
-        check(named(kinds, 31) == "Leather Armor" && named(kinds, 36) == "Plate Mail" &&
-                  named(kinds, 39) == "Mage Scroll" && named(kinds, 41) == "Helm",
-              "Pools of Darkness names its kinds by its definitions");
+        const auto folder = test::installed_game_folder(game);
+        if (folder.empty())
+        {
+            continue;
+        }
+        const auto catalog = por::CreatureCatalog::load(folder, game);
+        bool found = false;
+        for (const auto &[id, creature] : catalog.all())
+        {
+            for (const auto &item : creature.equipment)
+            {
+                if (item.stored.type == 50 && item.stored.magic_bonus == 0 &&
+                    item.stored.stored_name.empty() && item.stored.name_components[2] == 50)
+                {
+                    check(item.label() == "Leather Armor",
+                          "Plain leather uses the two original words in " +
+                              std::string(game_title(game)));
+                    found = true;
+                }
+            }
+        }
+        check(found, "The installed game supplies plain leather armor");
+    }
+    for (const auto game : {GoldBoxGame::pools_of_darkness, GoldBoxGame::dark_queen_of_krynn})
+    {
+        const auto folder = test::installed_game_folder(game);
+        if (folder.empty())
+        {
+            continue;
+        }
+        const auto kinds = load_item_kinds(folder, game);
+        const auto halberd = std::ranges::find(kinds, 71, &original::ItemKind::type);
+        check(halberd != kinds.end() && halberd->name == "Halberd" &&
+                  halberd->place == ItemPlace::gauntlets,
+              "The Halberd keeps the original gauntlets slot in " + std::string(game_title(game)));
+        if (game == GoldBoxGame::pools_of_darkness)
+        {
+            check(named(kinds, 31) == "Leather Armor" && named(kinds, 36) == "Plate Mail" &&
+                      named(kinds, 39) == "Mage Scroll" && named(kinds, 41) == "Helm",
+                  "Pools of Darkness names its kinds by its definitions");
+        }
     }
     const auto krynn = test::installed_game_folder(GoldBoxGame::champions_of_krynn);
     if (!krynn.empty())
@@ -6249,6 +6285,73 @@ por::Equipment cleric_scroll(const std::vector<por::ItemTemplate> &types,
     return scroll;
 }
 
+void scroll_identification_and_scribing()
+{
+    using enum GoldBoxGame;
+    for (const auto game :
+         {pool_of_radiance, curse_of_the_azure_bonds, gateway_to_the_savage_frontier,
+          pools_of_darkness, treasures_of_the_savage_frontier})
+    {
+        const bool late = game == pools_of_darkness || game == treasures_of_the_savage_frontier;
+        const std::uint8_t magic = late ? 39 : 61;
+        const std::uint8_t divine = late ? 40 : 62;
+        original::Content content;
+        content.game = game;
+        content.item_types.resize(64);
+        content.item_types[magic].worn_location = 11;
+        content.item_types[divine].worn_location = 12;
+        const auto module = original::rules_module(content);
+        rules::CharacterSheet sheet;
+        sheet.identity = original::identity(game);
+        sheet.original = rules::CharacterSheet::Original{};
+        sheet.original->race = static_cast<int>(original::Race::human);
+        sheet.original->class_levels[5] = 1;
+        sheet.original->magic_user_slots[0] = 1;
+        const rules::VitalState state{10, false, {}, {}};
+        por::ItemRecord record;
+        record.type = magic;
+        // One camp cure and one spell a magic-user with a free slot can copy.
+        record.effect_codes = {static_cast<std::uint8_t>(original::native_spell(3, game)),
+                               static_cast<std::uint8_t>(original::native_spell(15, game)), 0};
+        for (const std::uint8_t mask : std::array<std::uint8_t, 3>{0, 4, 0x20})
+        {
+            record.hidden_name_words = mask;
+            record.write_item_fields();
+            const auto key = por::original_item_key(record);
+            const bool readable = mask == 0 || (late && mask == 0x20);
+            const std::array carried{original::CarriedItem{record, content.item_types[magic]}};
+            const auto usable = original::usable_items(carried, game);
+            check(usable.size() == 1 && usable.front().identified == readable &&
+                      module->scroll_actions(sheet, state, key).empty() == !readable &&
+                      module->scroll_copies(sheet, state, key).empty() == !readable,
+                  "Camp, combat and Scribe agree on the scroll's identification mask in " +
+                      std::string(game_title(game)));
+        }
+        record.type = divine;
+        record.hidden_name_words = 0;
+        record.write_item_fields();
+        const auto key = por::original_item_key(record);
+        check(
+            !module->scroll_actions(sheet, state, key).empty() &&
+                module->scroll_copies(sheet, state, key).empty() == late,
+            "Only Darkness and Treasures among the Realms games tested exclude slot 12 from Scribe");
+    }
+
+    // Dark Queen's native class 3 is represented by level-zero cleric spells.
+    por::CharacterRecord priest;
+    priest.game = dark_queen_of_krynn;
+    priest.levels.cleric = 1;
+    for (int gift = 501; gift <= 507; ++gift)
+    {
+        const auto *known = original::spell(gift, priest.game);
+        priest.current_abilities.wisdom = 9;
+        check(known && original::scroll_entry_usable(priest, *known),
+              "A Dark Queen cleric can read a deity gift with Wisdom 9");
+        priest.current_abilities.wisdom = 8;
+        check(!original::scroll_entry_usable(priest, *known), "A deity gift needs Wisdom above 8");
+    }
+}
+
 // Reading a scroll outside a fight (viewchar.pas, UseItem): a readied scroll
 // its reader can read gives its camp spells, cast at the sixth level; the
 // spell leaves the scroll, which goes with its last. Detect Magic, Friends
@@ -6446,7 +6549,11 @@ void original_inventory_scrolls_use_each_games_table(
                                                            {
                                                                return n != 0;
                                                            }));
-            arcane.stored.raw[53] = (krynn_game(game) ? 0x30 : 0) | (identified ? 0 : 1);
+            // Curse and Gateway test and clear even a high bit on its own.
+            // Krynn must keep both order bits after the scroll is read.
+            arcane.stored.raw[53] = (krynn_game(game) ? 0x30 : 0) | (identified ? 0
+                                                                     : early    ? 0x20
+                                                                                : 1);
             for (std::size_t n = 0; n < spells.size(); ++n)
                 arcane.stored.raw[60 + n] = static_cast<std::uint8_t>(
                     spells[n] ? original::native_spell(spells[n], game) : 0);
@@ -7090,6 +7197,7 @@ int main(int argc, char **argv)
         arrows_spent_leave_the_inventory();
         a_magic_user_memorizes_and_learns();
         a_magic_user_scribes_a_scroll();
+        scroll_identification_and_scribing();
         high_level_preparation_finishes_on_the_dos_clock();
         spiritual_hammer_is_prepared_in_each_original_camp();
         a_rest_lasts_any_length_and_memorizing_takes_time();

@@ -15,8 +15,8 @@ using DieRoller = std::function<unsigned(unsigned sides)>;
 
 // The Gold Box random treasure behind TREASURE item code 128 + count: the item
 // type tables and generated records described in docs/CAMPAIGN-GUIDE.md#random-items.
-// Secret of the Silver Blades rolls its own tables, in its own item types; the
-// other games roll Curse's, in Pool of Radiance's. Each record is an original
+// Champions of Krynn and Secret of the Silver Blades each roll their own
+// tables. Other games use Curse's item numbers. Each record is an original
 // 63-byte item with an empty stored name.
 [[nodiscard]] std::vector<ItemRecord>
 random_treasure_items(unsigned count, const DieRoller &roll,
@@ -33,8 +33,7 @@ random_treasure_items(unsigned count, const DieRoller &roll,
 [[nodiscard]] ItemRecord plain_treasure_item(GoldBoxGame game, unsigned type);
 
 // The same treasure as the party finds it: each item with its type's template
-// (none when `templates` is empty) and, in a game that renumbers its item
-// types, named by the game's words.
+// (none when `templates` is empty) and named by the game's words when available.
 [[nodiscard]] std::vector<Equipment> random_treasure(GoldBoxGame game, unsigned count,
                                                      const DieRoller &roll,
                                                      std::span<const ItemTemplate> templates,

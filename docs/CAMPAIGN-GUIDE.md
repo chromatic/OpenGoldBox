@@ -3506,6 +3506,8 @@ scales Hit Points takes only the table's to-hit and Armor Class.
 | A free attack's check that an attacker sees the invisible reads the creature leaving instead (`cbtacts.pas`, `AttacksOfOpportunity`) | The attacker's own sight |
 | Sleep in the later journals excludes 5-HD creatures and limits 4-HD targets to one. Death Knights lists at most nine 1-HD creatures. Pool's manual gives the weakest targets priority. | All ten AD&D games roll 4d4 points. Each 4-HD target costs 6 and each 5-HD monster costs 10. Other 5-HD targets cost 20. Dark Queen also charges 20 for 0 HD. The DOS target list orders visible icons by distance and direction. An affordable ally can consume points. An animated or sleeping target consumes none. See `SpellSleep`, `SortTargets`, and the C equivalents `spell_sleep` and `steps_sort`. |
 | Original scrolls used from inventory | Each game's native slot or item type and spell table determine the available noncombat entries. Readying, identification, Read Magic, the reader's classes and thief failure use the DOS inventory path. Reading spends the last matching spell on the scroll. A scroll casts at level six, or nine under Treasures' Magically Empowered effect. Secret stops at the first ineligible spell on each scroll. Dark Queen and UA skip that spell and continue. |
+| Scroll identification and Scribe | Pool, Curse and Gateway check the entire hidden-name byte. The other titles check its low three bits, preserving Krynn robe orders. Pools of Darkness, Treasures, Dark Queen and Unlimited Adventures exclude cleric scrolls from Scribe. Eligible readers may still cast from them. Dark Queen applies the cleric check to deity gifts. |
+| Item names and slots | Pool and Curse print even plain items from their name parts, such as Leather Armor (`charhlp.pas`, `PrintItemString`). Pools of Darkness and Dark Queen put the Halberd in the gauntlets slot in their item data. The Class page and readying honor that slot. |
 | Linked scrolls in Secret, Dark Queen and Unlimited Adventures | Inventory Use lists the linked scrolls in order, including duplicate spells. Reading a spell spends its last matching entry on the first scroll that contains it. When one child remains, its record takes over the bundle's row. Secret and UA can Join up to ten scrolls per bundle. UA also checks a 120-scroll party limit. Scribe marks the first matching spell in the carried scrolls for the next rest. Dark Queen checks the bundle’s robe-order flags. See Secret `viewchar.pas` and `magic.pas`, and the C games’ `charview.c`, `spellcst.c` and `spellfx.c`. |
 | Magic Missile throws level div 2 missiles, none at level 1, where the manual promises one at levels 1 and 2 (`magic.pas`, the missile) | Follow Pool’s DOS result, including zero missiles at level 1. The nine later AD&D titles award the first missile at level 1. |
 | Protection from Evil or Good takes 2 from an evil or good attacker's roll before that roll is made, which overwrites it (`effhndlr.pas`, `EffProtEvil`) | The 2 counts |
@@ -3740,8 +3742,14 @@ item type numbers match Pool of Radiance's (chain mail 55, shield 59, leather
 
 Secret of the Silver Blades rolls its own tables and builds its items by its
 own type numbers and words (its `eclvm.pas` EclTreasure and `money.pas`
-GenerateRandomItem; [Secret of the Silver Blades: how its files differ](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/games/secret.md#random-treasure)). The other
-games roll the tables above.
+GenerateRandomItem, [Secret of the Silver Blades](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/games/secret.md#random-treasure)).
+
+Champions of Krynn uses its own `EclTreasure` and `GenerateRandomItem`.
+On d100, 1–20 gives a weapon, 21–65 a mage scroll, 66–70 a cleric scroll,
+71–80 a shield, 81–85 a ring, 86–95 armor and 96–100 a special item.
+A normal bonus is +1, rising to +2 on a 10 on d10. Each scroll carries
+d3 spells from levels 1–4. The robe order determines both the mage spell
+list and the scroll's order flag. The Class page uses these same tables.
 
 Dice come from the script's own saved random stream at the TREASURE
 instruction, so a reload or a rolled-back event generates the same items. The

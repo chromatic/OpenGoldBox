@@ -1,5 +1,6 @@
 #include "opengold/random_treasure.h"
 #include "opengold/authored_items.h"
+#include "opengold/original_rules.h"
 #include <algorithm>
 #include <array>
 #include <optional>
@@ -571,14 +572,15 @@ unsigned item_weight(unsigned type, unsigned &count)
     }
 }
 
-unsigned value_per_plus(unsigned type)
+unsigned value_per_plus(unsigned type, GoldBoxGame game)
 {
     switch (type)
     {
     case dart:
     case quarrels:
+        return game == GoldBoxGame::champions_of_krynn ? 1000 : 50;
     case arrows:
-        return 50;
+        return game == GoldBoxGame::champions_of_krynn ? 75 : 50;
     case shield:
         return 1250;
     case ring_mail:
@@ -600,10 +602,11 @@ unsigned value_per_plus(unsigned type)
 // may be one of lightning instead. Champions of Krynn, whose generator Secret's
 // grew from, names a staff sling by its own word alone (its money.pas,
 // GenerateRandomItem).
-std::optional<std::size_t> add_plus(GeneratedItem &item, const DieRoller &roll, GoldBoxGame game)
+bool add_plus(GeneratedItem &item, const DieRoller &roll, GoldBoxGame game)
 {
-    std::optional<std::size_t> preset;
-    item.plus = random_plus(roll);
+    bool lightning = false;
+    const bool champions = game == GoldBoxGame::champions_of_krynn;
+    item.plus = champions ? (rolled(roll, 10) == 10 ? 2 : 1) : random_plus(roll);
     const auto plus_word = static_cast<unsigned>(item.plus) + plus_one_word - 1;
     if (item.type == staff_sling && game == GoldBoxGame::secret_of_the_silver_blades)
     {
@@ -628,24 +631,27 @@ std::optional<std::size_t> add_plus(GeneratedItem &item, const DieRoller &roll, 
     }
     else if (item.type == ring_of_protection)
     {
-        item.plus = 1;
-        item.plus_save = 1;
+        if (!champions)
+        {
+            item.plus = 1;
+            item.plus_save = 1;
+        }
         item.name3 = ring_word;
         item.name2 = protection_word;
-        item.name1 = plus_one_word;
+        item.name1 = champions ? plus_word : plus_one_word;
     }
     else
     {
         if (item.type == javelin && rolled(roll, 5) == 5)
         {
-            preset = lightning_javelin;
+            lightning = true;
         }
         item.name3 = item.type;
         item.name2 = plus_word;
     }
     item.weight = item_weight(item.type, item.count);
-    item.value = static_cast<unsigned>(item.plus) * value_per_plus(item.type);
-    return preset;
+    item.value = static_cast<unsigned>(item.plus) * value_per_plus(item.type, game);
+    return lightning;
 }
 
 // A scroll of d3 spells, each of a random level, worth 150 a level.
@@ -670,21 +676,37 @@ void write_spells(GeneratedItem &item, const DieRoller &roll)
     }
 }
 
+void apply_preset(GeneratedItem &item, const PresetItem &p, unsigned save_bonus)
+{
+    item.name1 = p.name1;
+    item.name2 = p.name2;
+    item.name3 = p.name3;
+    item.plus = 1;
+    item.plus_save = save_bonus;
+    item.weight = p.weight;
+    item.count = 0;
+    item.value = p.value;
+    item.effects = p.effects;
+}
+
 std::optional<std::size_t> potion_preset(const DieRoller &roll)
 {
     const auto face = rolled(roll, 8);
     return face <= 2 ? extra_healing : face <= 4 ? healing : face <= 6 ? speed : invisibility;
 }
 
-ItemRecord generate_item(unsigned type, const DieRoller &roll,
-                         GoldBoxGame game = GoldBoxGame::secret_of_the_silver_blades)
+ItemRecord generate_item(unsigned type, const DieRoller &roll)
 {
+    constexpr auto game = GoldBoxGame::secret_of_the_silver_blades;
     GeneratedItem item;
     item.type = type;
     std::optional<std::size_t> preset;
     if (enchanted(type))
     {
-        preset = add_plus(item, roll, game);
+        if (add_plus(item, roll, game))
+        {
+            preset = lightning_javelin;
+        }
     }
     else if (type == magic_user_scroll || type == cleric_scroll)
     {
@@ -704,24 +726,14 @@ ItemRecord generate_item(unsigned type, const DieRoller &roll,
     }
     if (preset)
     {
-        const auto &p = presets.at(*preset);
-        item.name1 = p.name1;
-        item.name2 = p.name2;
-        item.name3 = p.name3;
-        item.plus = 1;
-        item.plus_save = 0;
-        item.weight = p.weight;
-        item.count = 0;
-        item.value = p.value;
-        item.effects = p.effects;
+        apply_preset(item, presets.at(*preset), 0);
     }
     return encoded(item, game);
 }
 } // namespace secret
 
 // Champions of Krynn's random treasure odds (eclvm.pas, EclTreasure), in the
-// item types Secret's follow. random_treasure_items still rolls Curse's table
-// for Champions; random_treasure_types reads these.
+// item types Secret's follow.
 namespace champions
 {
 using secret::Odds;
@@ -786,7 +798,93 @@ unsigned item_type(const DieRoller &roll)
     }
     return pick(roll, 6, wonders);
 }
+
+// Champions rolls four spell levels. The order of the mage spells
+// is also used when learning them. For clerics the d4 on levels one
+// and three excludes the fifth entry of knownSpellTable.
+void write_spells(GeneratedItem &item, const DieRoller &roll)
+{
+    static constexpr std::array<secret::ScrollLevel, 4> cleric_levels{
+        {{4, {1, 3, 5, 6}},
+         {7, {22, 23, 24, 25, 26, 27, 28}},
+         {4, {37, 39, 41, 42}},
+         {4, {67, 70, 58, 69}}}};
+    const auto spells = rolled(roll, 3);
+    const bool mage = item.type == secret::magic_user_scroll;
+    const bool red = mage && rolled(roll, 2) == 1;
+    item.name1 = spells + secret::one_spell_word - 1;
+    item.name2 = mage ? secret::magic_user_word : secret::scroll_word;
+    item.name3 = mage ? (red ? 120 : 119) : secret::cleric_word;
+    item.hidden_names = mage ? (red ? 0x14 : 0x24) : 0;
+    item.plus = 1;
+    item.weight = 25;
+    for (unsigned n = 0; n < spells; ++n)
+    {
+        const auto level = rolled(roll, 4);
+        if (mage)
+        {
+            const auto row = original::champions_mage_spells(red ? 2 : 1, level - 1);
+            item.effects[n] =
+                static_cast<unsigned>(row[rolled(roll, static_cast<unsigned>(row.size())) - 1]);
+        }
+        else
+        {
+            const auto &row = cleric_levels.at(level - 1);
+            item.effects[n] = row.spells.at(rolled(roll, row.faces) - 1);
+        }
+        item.value += level * 150;
+    }
+}
+
+ItemRecord generate_item(unsigned type, const DieRoller &roll)
+{
+    constexpr auto game = GoldBoxGame::champions_of_krynn;
+    // Champions' randomItemTable has its own native spell numbers.
+    constexpr PresetItem healing{95, 90, 53, 1, 200, {1, 3, 0}};
+    constexpr PresetItem lightning{88, 90, 7, 20, 1500, {1, 51, 0}};
+    GeneratedItem item;
+    item.type = type;
+    if (secret::enchanted(type))
+    {
+        if (secret::add_plus(item, roll, game))
+        {
+            secret::apply_preset(item, lightning, 1);
+        }
+    }
+    else if (type == secret::magic_user_scroll || type == secret::cleric_scroll)
+    {
+        write_spells(item, roll);
+    }
+    else if (type == secret::wand)
+    {
+        secret::apply_preset(item, secret::presets[secret::magic_missiles], 1);
+    }
+    else if (type == secret::giant_strength_potion)
+    {
+        secret::apply_preset(item, secret::presets[secret::giant_strength], 1);
+    }
+    else if (type == 48)
+    {
+        secret::apply_preset(
+            item, rolled(roll, 8) <= 5 ? healing : secret::presets[secret::extra_healing], 1);
+    }
+    return encoded(item, game);
+}
 } // namespace champions
+
+// Treasure and the Class page construct their items from the same records.
+ItemRecord treasure_record(GoldBoxGame game, unsigned type, const DieRoller &roll)
+{
+    switch (game)
+    {
+    case GoldBoxGame::secret_of_the_silver_blades:
+        return secret::generate_item(type, roll);
+    case GoldBoxGame::champions_of_krynn:
+        return champions::generate_item(type, roll);
+    default:
+        return generate_item(type, roll, game);
+    }
+}
 
 // Every type a table of the dice gives, by trying each face of each die it
 // rolls in turn.
@@ -831,13 +929,14 @@ std::vector<ItemRecord> random_treasure_items(unsigned count, const DieRoller &r
     {
         throw std::runtime_error("Too many random treasure items");
     }
-    // Secret rolls its own tables; the other games roll Curse's, in Pool of
-    // Radiance's item types.
-    const bool secret_tables = game == GoldBoxGame::secret_of_the_silver_blades;
-    const auto table_game = secret_tables ? game : GoldBoxGame::pool_of_radiance;
+    const bool krynn = game == GoldBoxGame::champions_of_krynn;
+    const bool silver = game == GoldBoxGame::secret_of_the_silver_blades;
+    const auto table_game = krynn || silver ? game : GoldBoxGame::pool_of_radiance;
     const auto roll_type = [&]
     {
-        return secret_tables ? secret::item_type(roll) : random_item_type(roll);
+        return krynn    ? champions::item_type(roll)
+               : silver ? secret::item_type(roll)
+                        : random_item_type(roll);
     };
     std::vector<ItemRecord> items;
     for (unsigned n = 0; n < count; ++n)
@@ -847,8 +946,7 @@ std::vector<ItemRecord> random_treasure_items(unsigned count, const DieRoller &r
         {
             type = roll_type();
         }
-        items.push_back(secret_tables ? secret::generate_item(type, roll)
-                                      : generate_item(type, roll, game));
+        items.push_back(treasure_record(game, type, roll));
     }
     return items;
 }
@@ -880,14 +978,7 @@ ItemRecord plain_treasure_item(GoldBoxGame game, unsigned type)
     {
         return 1u;
     };
-    switch (game)
-    {
-    case GoldBoxGame::secret_of_the_silver_blades:
-    case GoldBoxGame::champions_of_krynn:
-        return secret::generate_item(type, lowest, game);
-    default:
-        return generate_item(type, lowest, game);
-    }
+    return treasure_record(game, type, lowest);
 }
 
 std::vector<Equipment> random_treasure(GoldBoxGame game, unsigned count, const DieRoller &roll,

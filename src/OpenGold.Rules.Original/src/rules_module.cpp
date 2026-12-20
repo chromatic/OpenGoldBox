@@ -4691,8 +4691,8 @@ std::vector<CampAction> OriginalModule::scroll_actions(const CharacterSheet &she
     const int slot = content_.item_types[record->type].worn_location;
     const auto game = game_of(sheet.identity);
     const auto native = character_record(sheet);
-    const bool readable =
-        (record->hidden_name_words & 7) == 0 || reveals_scroll(sheet, state, slot);
+    const bool readable = (record->hidden_name_words & scroll_identification_mask(game)) == 0 ||
+                          reveals_scroll(sheet, state, slot);
     if (!original_scroll_type(game, record->type, slot) || !readable)
     {
         return {};
@@ -4889,11 +4889,11 @@ std::vector<ScrollCopy> OriginalModule::scroll_copies(const CharacterSheet &shee
     constexpr int cleric_scroll = 12;
     const int slot = content_.item_types[record->type].worn_location;
     const auto &numbers = *sheet.original;
-    const bool readable =
-        (record->hidden_name_words & 7) == 0 || reveals_scroll(sheet, state, slot);
     const auto game = game_of(sheet.identity);
+    const bool readable = (record->hidden_name_words & scroll_identification_mask(game)) == 0 ||
+                          reveals_scroll(sheet, state, slot);
     // spellcst.c items_add checks the Dark Queen bundle head before walking
-    // its children. Both C games exclude slot-12 scrolls from Scribe.
+    // its children.
     if (game == GoldBoxGame::dark_queen_of_krynn)
     {
         const auto flags = bundle_flags.value_or(record->hidden_name_words);
@@ -4903,9 +4903,13 @@ std::vector<ScrollCopy> OriginalModule::scroll_copies(const CharacterSheet &shee
         if (!(flags & order))
             return {};
     }
-    if ((game == GoldBoxGame::dark_queen_of_krynn || game == GoldBoxGame::unlimited_adventures) &&
-        slot == cleric_scroll)
+    // Darkness and Treasures call AddAllScrollSpells with allItems set
+    // for Scribe. Like the C games, they omit cleric scrolls here while
+    // still allowing the reader to cast directly from one.
+    if ((vga_engine(game) || game == GoldBoxGame::unlimited_adventures) && slot == cleric_scroll)
+    {
         return {};
+    }
     if (!original_scroll_type(game, record->type, slot) || !readable)
     {
         return {};
