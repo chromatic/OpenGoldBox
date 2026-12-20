@@ -3357,6 +3357,21 @@ const std::vector<RouteBeat> &secret_route()
         {
             beat->reload_event = true;
         }
+        // Oswulf's rear guard and the Black Circle's charge (15,15) are fought
+        // back to back, and the casters have spent their spells on the way.
+        // The party camps past the last red dragons' guard post for its spells
+        // (Fix, then a night), as the cluebook says the crevasses mostly allow,
+        // short of the castle walls, whose guards attack a camp there.
+        const auto past_the_dragons =
+            std::find_if(route.begin() + crevasses, route.end(),
+                         [](const RouteBeat &beat)
+                         {
+                             return beat.map == 82 && beat.x == 10 && beat.y == 15;
+                         });
+        check(past_the_dragons != route.end(),
+              "The route passes the last red dragons on its way to Oswulf");
+        past_the_dragons->rest_first = true;
+        past_the_dragons->rest_for_spells = true;
         route.push_back(step_beat(82, 15, 11, D::east, {"YES"}));
         // The Castle Entrance (script 96), where the castle's guards break
         // every camp: hurt from the crevasses, the party does not rest there
