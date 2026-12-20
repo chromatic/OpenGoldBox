@@ -3151,7 +3151,7 @@ bool CampaignParty::award_loot(const std::array<unsigned, 7> &wealth,
     {
         return true;
     }
-    if (state_.claimed_rewards.size() >= 1024 || items.size() > 256)
+    if (state_.claimed_rewards.size() >= max_claimed_rewards || items.size() > 256)
     {
         throw std::runtime_error("Loot collection exceeds supported limits");
     }
@@ -3232,7 +3232,7 @@ void CampaignParty::award_experience(unsigned amount, std::string reward_id,
     {
         return;
     }
-    if (state_.claimed_rewards.size() >= 1024)
+    if (state_.claimed_rewards.size() >= max_claimed_rewards)
     {
         throw std::runtime_error("Reward history is full");
     }
@@ -5396,8 +5396,9 @@ std::optional<CoinExchange> CampaignParty::read_character(PartySlot slot, const 
 void CampaignParty::validate(const PartyState &state, NpcPositions npc_positions)
 {
     if (state.roster.size() > 128 || state.selected_slot.index >= 8 || !state.next_id ||
-        state.claimed_rewards.size() > 1024 || state.subminute_milliseconds >= 60000 ||
-        !state.next_combat_scope || !state.next_rest_session ||
+        state.claimed_rewards.size() > max_claimed_rewards ||
+        state.subminute_milliseconds >= 60000 || !state.next_combat_scope ||
+        !state.next_rest_session ||
         (state.leader &&
          std::find(state.slots.begin(), state.slots.end(), state.leader) == state.slots.end()) ||
         // Friends adds 2d4 to one member's Charisma (MAGIC-6).

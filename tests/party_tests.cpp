@@ -3471,6 +3471,32 @@ void original_loot()
           "Failed collection changes neither reward history nor inventory");
 }
 
+// The originals pay every fight's loot and experience however many fights a
+// campaign holds (Pools of Darkness postcbt.pas), and Pools of Darkness's
+// story route claims over 1,024 rewards.
+void many_fights_claim_their_rewards()
+{
+    CampaignParty party(module());
+    const auto first = party.add_pc(character());
+    constexpr unsigned fights = 1500;
+    for (unsigned fight = 0; fight < fights; ++fight)
+    {
+        const auto reward = "test:fight:" + std::to_string(fight);
+        check(party.award_loot({0, 0, 0, 1, 0, 0, 0}, {}, reward + ":loot"),
+              "A fight's loot is collected");
+        party.award_experience(1, reward);
+    }
+    check(party.state().claimed_rewards.size() == 2 * fights && party.state().wealth[3] == fights &&
+              party.member(first).experience == fights,
+          "Every fight pays its loot and experience");
+    const auto saved = encode_campaign(party, nullptr, "many-fights");
+    CampaignParty loaded(module());
+    loaded.restore(
+        decode_campaign(saved, *srd5::character_rules(), *module(), "many-fights", nullptr).party);
+    check(loaded.state().claimed_rewards == party.state().claimed_rewards,
+          "A save keeps every claimed reward");
+}
+
 // PARTY STRENGTH reads equivalent AD&D values (docs/CAMPAIGN-GUIDE.md): Gold Box THAC0 by
 // class group and level, AC of worn armor, current HP and spellcaster levels.
 void party_strength()
@@ -3735,6 +3761,7 @@ int main()
         carrying_capacity();
         usable_items();
         original_loot();
+        many_fights_claim_their_rewards();
         roster_and_equipment();
         eight_player_characters();
         party_leader();
