@@ -1,6 +1,8 @@
 #include "ai_scenario.h"
 #include "game_rules.h"
 #include "opengold/original_combat.h"
+#include "opengold/original_rules.h"
+#include "opengold/npc_shares.h"
 #include "opengold/original_spells.h"
 #include "opengold/authored_items.h"
 #include "opengold/campaign_party.h"
@@ -1789,9 +1791,7 @@ void fight(por::RolfTourSession &town, const std::shared_ptr<CampaignParty> &par
         // for Original movement (the default): from the Slums' first
         // roaming orcs on, its fights play out differently from the earlier
         // movement's. Since the original rules' inn opens the camp
-        // (2026-11-30), 42. With Pool's ammunition restored and plate mail
-        // bought before the Temple of Bane (2026-12-13), no stage needs more
-        // than 10 of its 40 reloads.
+        // (2026-11-30), 42.
         constexpr std::uint64_t earned_fight_seed = 42;
         combat.encounter(*town.pending_encounter(),
                          earned_campaign ? earned_fight_seed : 42 + fight_seed_offset() + attempt);
@@ -3230,9 +3230,10 @@ void pool_script_fixes(const std::filesystem::path &directory)
 
 // After a won fight a hired NPC who is up takes its share of every kind of
 // coin first (postcbt.pas, NpcTreasureShare): its record's share count, of
-// shares that count one for each other member, and the game says so. A
-// hireling of New Phlan's hall (MON3CHA) with a share joins six fighters,
-// who beat one Slums orc guarding 140 gp and 13 pp.
+// shares that count one for each other member, scaled by the leader's
+// Charisma (npc_share_percent; the owner, 2026-12-20), and the game says what
+// it took. A hireling of New Phlan's hall (MON3CHA) with a share joins six
+// fighters, who beat one Slums orc guarding 140 gp and 13 pp.
 void npc_treasure_share(const std::filesystem::path &directory)
 {
     for (const bool original_rules : {true, false})
@@ -3272,13 +3273,18 @@ void npc_treasure_share(const std::filesystem::path &directory)
               "The guarded treasure's fight starts");
         settle(site, party);
         const unsigned shares = 6 + weight;
+        const auto percent = static_cast<unsigned>(original::npc_share_percent(
+            party->member(party->leader()).character.sheet().scores[rules::Ability::charisma]));
+        const unsigned gold = 140 / shares * weight * percent / 100,
+                       platinum = 13 / shares * weight * percent / 100;
         auto paid = before;
-        coins(paid, Coin::gold) += 140 - weight * (140 / shares);
-        coins(paid, Coin::platinum) += 13 - weight * (13 / shares);
+        coins(paid, Coin::gold) += 140 - gold;
+        coins(paid, Coin::platinum) += 13 - platinum;
+        const auto said = "Hireling takes " + std::to_string(gold) + " gold" +
+                          (platinum ? " and " + std::to_string(platinum) + " platinum" : "") + ".";
         check(party->state().wealth == paid &&
-                  site.snapshot().dialogue.find("Hireling takes a share of the treasure.") !=
-                      std::string::npos,
-              "A hired NPC takes its share of a won fight's coins, and says so");
+                  site.snapshot().dialogue.find(said) != std::string::npos,
+              "A hired NPC takes its share of a won fight's coins, and says how much");
     }
 }
 
@@ -5460,7 +5466,19 @@ void play_nomad_camp(Expedition &trip)
                     return town.snapshot().overland;
                 });
     }
-    check((nomads(0x4A7C) & 8) != 0 && coins(party->state().wealth, Coin::gold) >= gold + 8000,
+    // The party's NPCs take their shares of the fight's coins, the reward
+    // among them (npc_takings; the owner, 2026-12-20).
+    unsigned taken = 0;
+    for (const auto &taking : npc_takings(*party, {0, 0, 0, 8000, 0, 0, 0},
+                                          [](const PartyMember &)
+                                          {
+                                              return 0U;
+                                          }))
+    {
+        taken += taking.coins[3];
+    }
+    check((nomads(0x4A7C) & 8) != 0 &&
+              coins(party->state().wealth, Coin::gold) >= gold + 8000 - taken,
           "With the kobolds broken the shaman pays the promised reward");
     // The script puts the nomads, and at the last Hassad and his guards, on
     // the party's side (ECL7:17 0x9A74).
@@ -6502,6 +6520,13 @@ void play_valjevo_castle(Expedition &trip, std::string &heard)
         return prefer({"ATTACK", "Fight", "Bash", "YES"})(s);
     };
     walk_to(town, party, 5, 4, sparing, true);
+    // Al-Hyam pleads for his life only when the party's fastest member who
+    // is up keeps pace with him (encounter_turn); otherwise he gets away
+    // with his notes, and a player reloads.
+    if (earned_campaign && heard.find("ENTRY 30") == std::string::npos)
+    {
+        throw std::runtime_error("Al-Hyam Dazid gets away with his notes");
+    }
     check(heard.find("ENTRY 30") != std::string::npos,
           "Al-Hyam Dazid leaves his notes on the Pool of Radiance");
     // East into the maze, whose disorientation squares send the party to one
@@ -8783,8 +8808,9 @@ void train_earned_party(Expedition &trip, std::optional<MemberId> only = {})
             }
             if (s.dialogue.find("Choose a spell") != std::string::npos)
             {
+                // Learn Fireball at level five for the Temple of Bane's orc horde.
                 for (const char *spell :
-                     {"Stinking Cloud", "Knock", "Haste", "Fireball", "Magic Missile"})
+                     {"Stinking Cloud", "Knock", "Fireball", "Haste", "Magic Missile"})
                 {
                     const auto found = std::ranges::find(s.choices, spell);
                     if (found != s.choices.end())
@@ -9190,7 +9216,8 @@ void original_campaign(const std::filesystem::path &directory, const std::filesy
                 if (std::string_view(error.what()) != "The party wins its fight" &&
                     std::string_view(error.what()) != "The earned party cannot afford recovery" &&
                     std::string_view(error.what()) !=
-                        "The earned party recovers through actual camp actions")
+                        "The earned party recovers through actual camp actions" &&
+                    std::string_view(error.what()) != "Al-Hyam Dazid gets away with his notes")
                 {
                     throw;
                 }

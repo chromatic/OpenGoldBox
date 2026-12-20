@@ -181,6 +181,16 @@ bool Session::acquire_target(Fighter &f, int range, bool relaxed, bool force_new
                                  game_of(identity_), random_);
 }
 
+// Whether anything the computer does can hurt the target. The originals'
+// AI singles out an enemy nothing harms, such as Dark Queen's five-headed
+// dragon's body once its heads are dead, and every attack on it puts off the
+// quiet rounds that end the fight, so it never ends (cbaction.c,
+// combat_attack). The computer passes it over (the owner, 2026-12-20).
+bool can_be_hurt(const Fighter &target)
+{
+    return !target.has(effect::aurak_invulnerable);
+}
+
 // The EGA games allow twenty attempts per pass. Dark Queen's combat_target_pick
 // uses the actual candidate count, and only forces the yeller with 19 attempts left.
 bool acquire_combat_target(const rules::Battlefield &board, std::span<const Fighter> fighters,
@@ -190,7 +200,7 @@ bool acquire_combat_target(const rules::Battlefield &board, std::span<const Figh
     const bool dark_queen = game == GoldBoxGame::dark_queen_of_krynn;
     if (const auto locked = std::ranges::find(fighters, f.lock, &Fighter::id);
         locked != fighters.end() && !force_new && locked->side != f.side && locked->able() &&
-        can_target(f, *locked, game))
+        can_be_hurt(*locked) && can_target(f, *locked, game))
     {
         return true;
     }
@@ -220,8 +230,9 @@ bool acquire_combat_target(const rules::Battlefield &board, std::span<const Figh
             {
                 continue;
             }
-            if (can_target(f, *std::ranges::find(fighters, pick, &Fighter::id), game) ||
-                (through_walls && relaxed))
+            const auto &candidate = *std::ranges::find(fighters, pick, &Fighter::id);
+            if (can_be_hurt(candidate) &&
+                (can_target(f, candidate, game) || (through_walls && relaxed)))
             {
                 f.lock = pick;
                 return true;
@@ -301,14 +312,20 @@ bool Session::ai_move_attack(Fighter &f)
         // original skipped any lock on the party's side, so monsters never
         // struck theirs first (an obvious bug, fixed).
         Fighter *target = find(f.lock);
-        if (target && (!target->able() || target->side == f.side || !can_target(f, *target) ||
-                       distance(f, *target) > reach || !sees(board_, f, *target)))
+        if (target &&
+            (!target->able() || target->side == f.side || !can_be_hurt(*target) ||
+             !can_target(f, *target) || distance(f, *target) > reach || !sees(board_, f, *target)))
         {
             target = nullptr;
         }
         if (!target)
         {
-            const auto in_reach = enemies_within(f, reach, true);
+            auto in_reach = enemies_within(f, reach, true);
+            std::erase_if(in_reach,
+                          [this](EntityId id)
+                          {
+                              return !can_be_hurt(*find(id));
+                          });
             if (in_reach.empty())
             {
                 if (!acquire_target(f, 255, false, false))

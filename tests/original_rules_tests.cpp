@@ -1505,10 +1505,17 @@ void combat_tables()
     check(armored_movement(12, 300, true) == 12 && armored_movement(12, 400, true) == 9 &&
               armored_movement(12, 100, true) == 12,
           "Magic armor adds 3 to a movement of 9 or less");
-    check(
-        armored_movement(6, 150, false) == 6 && armored_movement(6, 150, true) == 9 &&
-            armored_movement(6, 300, false) == 9 && armored_movement(3, 400, false) == 6,
-        "Armor sets 9 or 6 whatever the creature's own movement, and magic adds 3 to a slow one's");
+    check(armored_movement(6, 150, false) == 6 && armored_movement(6, 150, true) == 6 &&
+              armored_movement(6, 300, false) == 6 && armored_movement(3, 400, false) == 3 &&
+              armored_movement(9, 400, true) == 9,
+          "Armor never makes a creature faster than its own movement, unlike the originals");
+    // AD&D's loyalty base taken from 100 (the owner, 2026-12-20).
+    check(npc_share_percent(3) == 130 && npc_share_percent(8) == 105 &&
+              npc_share_percent(9) == 100 && npc_share_percent(13) == 100 &&
+              npc_share_percent(14) == 95 && npc_share_percent(15) == 85 &&
+              npc_share_percent(18) == 60 && npc_share_percent(19) == 50 &&
+              npc_share_percent(25) == 50 && npc_share_percent(1) == 130,
+          "The leader's Charisma scales an NPC's share of the treasure");
     check(encumbered_movement(12, 1012, 500) == 12 && encumbered_movement(12, 1013, 500) == 9 &&
               encumbered_movement(12, 1524, 500) == 6 && encumbered_movement(12, 1525, 500) == 3,
           "A load slows in steps past 512, 768 and 1,024 coins over the allowance");

@@ -491,11 +491,11 @@ msgstr "Un maître des arts martiaux. Caractéristiques principales : Dextérit�
 msgid "A divine scroll: a Cleric, Druid, Paladin or Ranger reads its spells. A level-13 Thief reads any scroll."
 msgstr "Un parchemin divin : un Clerc, un Druide, un Paladin ou un Rôdeur lit ses sorts. Un Voleur de niveau 13 lit n’importe quel parchemin."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:2551
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:2536
 msgid "A drain takes more levels than the character has"
 msgstr "La perte de niveaux dépasse le niveau du personnage"
 
-#: src/OpenGoldBox/creation_race_page.cpp:323
+#: src/OpenGoldBox/creation_race_page.cpp:300
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "A dwarf cleric of Reorx has {bonus} to hit."
 msgstr "Un clerc nain de Reorx a {bonus} pour toucher."
@@ -540,7 +540,7 @@ msgstr "Ce personnage combine les classes de guerrier et voleur. L’expérience
 msgid "A fighter, magic-user and thief at once, sharing experience among the three."
 msgstr "Ce personnage combine les classes de guerrier, magicien et voleur. L’expérience est répartie entre les trois classes."
 
-#: src/OpenGoldBox/creation_race_page.cpp:250
+#: src/OpenGoldBox/creation_race_page.cpp:227
 msgid "A ghoul's touch does not paralyze this race."
 msgstr "Le toucher d’une goule ne paralyse pas cette race."
 
@@ -578,7 +578,7 @@ msgstr "Une aura sacrée entoure {name}."
 msgid "A human in body armor cannot cast magic-user spells in a fight; in camp armor does not matter."
 msgstr "Un humain en armure de corps ne peut pas lancer de sorts de magicien en combat ; au campement l'armure ne compte pas."
 
-#: src/OpenGoldBox/creation_race_page.cpp:342
+#: src/OpenGoldBox/creation_race_page.cpp:319
 msgid "A human may change to another class once."
 msgstr "Un humain peut changer de classe une fois."
 
@@ -780,7 +780,7 @@ msgstr "Une porte secrète !"
 msgid "A shimmering globe rises around {name}."
 msgstr "Un globe scintillant enveloppe {name}."
 
-#: src/OpenGoldBox/creation_race_page.cpp:452
+#: src/OpenGoldBox/creation_race_page.cpp:429
 msgid "A species changes no ability score: your background raises them, on the Attributes page."
 msgstr "L’espèce ne modifie aucune valeur de caractéristique : votre historique les augmente, sur la page Caractéristiques."
 
@@ -796,7 +796,7 @@ msgstr "Un lanceur de sorts doté d’une magie innée. Caractéristique princip
 msgid "A stored spell takes effect when its trigger happens."
 msgstr "Le sort mis en réserve prend effet lorsque la condition prévue se réalise."
 
-#: src/OpenGoldBox/creation_race_page.cpp:261
+#: src/OpenGoldBox/creation_race_page.cpp:238
 msgid "A temple does not bring this race back from death."
 msgstr "Un temple ne ramène pas cette race à la vie."
 
@@ -845,7 +845,7 @@ msgstr "Un lanceur de sorts qui puise dans la magie divine. Caractéristique pri
 msgid "A wizard who learns powerful spells from a spellbook but fights poorly and wears no armor. Hit Die: d4."
 msgstr "Un magicien qui apprend de puissants sorts dans son grimoire, combat peu efficacement et ne porte pas d’armure. Dé de vie : d4."
 
-#: src/OpenGoldBox/creation_race_page.cpp:417
+#: src/OpenGoldBox/creation_race_page.cpp:394
 msgid "A year is also added for every 360 days of the adventure."
 msgstr "Un an s’ajoute aussi tous les 360 jours d’aventure."
 
@@ -868,7 +868,7 @@ msgstr "CA {ac} / PV {current}/{maximum}"
 msgid "AD&D"
 msgstr "AD&D"
 
-#: src/OpenGoldBox/creation_race_page.cpp:393
+#: src/OpenGoldBox/creation_race_page.cpp:370
 msgid "AD&D aging: the starting age changes the scores when the character is made, and they change again each time the character reaches a later age group, never above the race's maximum or below 3."
 msgstr "Vieillissement d’AD&D : l’âge de départ modifie les valeurs à la création du personnage, et elles changent de nouveau chaque fois que le personnage atteint une tranche d’âge suivante, jamais au-dessus du maximum de la race ni en dessous de 3."
 
@@ -1278,15 +1278,15 @@ msgstr "Après dépense de 1 point"
 msgid "After spending 2 points"
 msgstr "Après dépense de 2 points"
 
-#: src/OpenGoldBox/creation_race_page.cpp:377 src/OpenGoldBox/creation_race_page.cpp:395
+#: src/OpenGoldBox/creation_race_page.cpp:354 src/OpenGoldBox/creation_race_page.cpp:372
 msgid "Age"
 msgstr "Âge"
 
-#: src/OpenGoldBox/creation_race_page.cpp:454
+#: src/OpenGoldBox/creation_race_page.cpp:431
 msgid "Age has no effect in this game: a character has no age."
 msgstr "L’âge n’a aucun effet dans ce jeu : un personnage n’a pas d’âge."
 
-#: src/OpenGoldBox/creation_race_page.cpp:386
+#: src/OpenGoldBox/creation_race_page.cpp:363
 msgid "Age has no effect in this game: its aging rule is Off."
 msgstr "L’âge n’a aucun effet dans cette partie : sa règle de vieillissement est désactivée."
 
@@ -1735,7 +1735,7 @@ msgstr "Flèches : choisir | Espace : utiliser | Échap : passer"
 msgid "Art packs"
 msgstr "Packs graphiques"
 
-#: src/OpenGoldBox/creation_race_page.cpp:392
+#: src/OpenGoldBox/creation_race_page.cpp:369
 msgid "As in the original, the starting age changes the scores once, when the character is made. Growing older after that changes nothing."
 msgstr "Comme dans l’original, l’âge de départ modifie les valeurs une seule fois, à la création du personnage. Vieillir ensuite ne change rien."
 
@@ -1779,7 +1779,7 @@ msgstr "Astronomie"
 msgid "At level 1"
 msgstr "Au niveau 1"
 
-#: src/OpenGoldBox/creation_race_page.cpp:333
+#: src/OpenGoldBox/creation_race_page.cpp:310
 msgid "At that size Charm Person and Hold Person do not work on this race."
 msgstr "À cette taille, Charme-personne et Immobilisation de personne n’agissent pas sur cette race."
 
@@ -2506,7 +2506,7 @@ msgstr "Souffle (cône)"
 msgid "Breath Weapon (line)"
 msgstr "Souffle (ligne)"
 
-#: src/OpenGoldBox/character_sheet_model.cpp:474 src/OpenGoldBox/character_sheet_text.cpp:141 src/OpenGoldBox/creation_class_page.cpp:1390 src/OpenGoldBox/creation_race_page.cpp:176
+#: src/OpenGoldBox/character_sheet_model.cpp:474 src/OpenGoldBox/character_sheet_text.cpp:141 src/OpenGoldBox/creation_class_page.cpp:1390 src/OpenGoldBox/creation_race_page.cpp:167
 msgid "Breath weapon"
 msgstr "Souffle"
 
@@ -2607,7 +2607,7 @@ msgstr "Buck Rogers: Countdown to Doomsday"
 msgid "Buck Rogers: Matrix Cubed"
 msgstr "Buck Rogers: Matrix Cubed"
 
-#: src/OpenGoldBox/creation_race_page.cpp:303
+#: src/OpenGoldBox/creation_race_page.cpp:280
 msgid "Bugbears and gnolls hit this race 4 worse."
 msgstr "Les gobelours et les gnolls touchent cette race avec 4 de moins."
 
@@ -2963,12 +2963,12 @@ msgstr "Lancer un sort ou utiliser une capacité en dehors du combat."
 msgid "Cast spell"
 msgstr "Lancer le sort"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4354 src/OpenGold.Rules.Original/src/rules_module.cpp:4372 src/OpenGold.Rules.Original/src/rules_module.cpp:4384 src/OpenGold.Rules.Original/src/rules_module.cpp:4721 src/OpenGoldBox/combat_view.cpp:107
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4339 src/OpenGold.Rules.Original/src/rules_module.cpp:4357 src/OpenGold.Rules.Original/src/rules_module.cpp:4369 src/OpenGold.Rules.Original/src/rules_module.cpp:4706 src/OpenGoldBox/combat_view.cpp:107
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Cast {spell}"
 msgstr "Lancer {spell}"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4271
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4256
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Cast {spell} ({choice})"
 msgstr "Lancer {spell} ({choice})"
@@ -3704,7 +3704,7 @@ msgstr "Cercle de la Terre"
 msgid "Circlet of Gold"
 msgstr "Diadème en or"
 
-#: src/OpenGoldBox/character_creation_view.cpp:66 src/OpenGoldBox/character_sheet_data.cpp:81 src/OpenGoldBox/creation_race_page.cpp:143 src/OpenGoldBox/creation_race_page.cpp:378 src/OpenGoldBox/creation_sheet_model.cpp:156 src/OpenGoldBox/godot/scenes/level_up_dialog.tscn:143 src/OpenGoldBox/godot/scenes/level_up_lab.tscn:74 src/OpenGoldBox/level_up_dialog.cpp:148
+#: src/OpenGoldBox/character_creation_view.cpp:66 src/OpenGoldBox/character_sheet_data.cpp:81 src/OpenGoldBox/creation_race_page.cpp:143 src/OpenGoldBox/creation_race_page.cpp:355 src/OpenGoldBox/creation_sheet_model.cpp:156 src/OpenGoldBox/godot/scenes/level_up_dialog.tscn:143 src/OpenGoldBox/godot/scenes/level_up_lab.tscn:74 src/OpenGoldBox/level_up_dialog.cpp:148
 msgid "Class"
 msgstr "Classe"
 
@@ -3839,7 +3839,7 @@ msgstr "Clic : sélectionner ou désélectionner | Espace ou Lancer le sort : la
 msgid "Climb"
 msgstr "Escalade"
 
-#: src/OpenGoldBox/character_sheet_model.cpp:704 src/OpenGoldBox/character_sheet_text.cpp:153 src/OpenGoldBox/creation_class_page.cpp:1447 src/OpenGoldBox/creation_race_page.cpp:359
+#: src/OpenGoldBox/character_sheet_model.cpp:704 src/OpenGoldBox/character_sheet_text.cpp:153 src/OpenGoldBox/creation_class_page.cpp:1447 src/OpenGoldBox/creation_race_page.cpp:336
 msgid "Climb walls"
 msgstr "Escalader les murs"
 
@@ -3895,7 +3895,7 @@ msgstr "Gourdin"
 msgid "Cold"
 msgstr "Froid"
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:2242 src/OpenGold.Rules.Original/src/rules_module.cpp:4268
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:2242 src/OpenGold.Rules.Original/src/rules_module.cpp:4253
 msgid "Cold flames"
 msgstr "Flammes froides"
 
@@ -3940,7 +3940,7 @@ msgstr "Dans le coma"
 msgid "Combat"
 msgstr "Combat"
 
-#: src/OpenGoldBox/creation_race_page.cpp:347
+#: src/OpenGoldBox/creation_race_page.cpp:324
 msgid "Combat and movement"
 msgstr "Combat et mouvement"
 
@@ -3948,7 +3948,7 @@ msgstr "Combat et mouvement"
 msgid "Combat art"
 msgstr "Graphismes de combat"
 
-#: src/OpenGold.Rules.Original/src/combat_session_impl.h:741
+#: src/OpenGold.Rules.Original/src/combat_session_impl.h:745
 msgid "Combat begins."
 msgstr "Le combat commence."
 
@@ -4157,11 +4157,11 @@ msgstr "Invocation d’élémentaires mineurs : foudre"
 msgid "Conjure Woodland Beings"
 msgstr "Invocation d'êtres sylvestres"
 
-#: src/OpenGold.Rules.Srd5/src/actor_state.cpp:293 src/OpenGold.Rules.Srd5/src/session_turns.cpp:900 src/OpenGoldBox/character_sheet_model.cpp:357 src/OpenGoldBox/character_sheet_text.cpp:217 src/OpenGoldBox/character_text.h:10 src/OpenGoldBox/creation_race_page.cpp:191 src/OpenGoldBox/creation_sheet_model.cpp:83 src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/character_creation.tscn:1929
+#: src/OpenGold.Rules.Srd5/src/actor_state.cpp:293 src/OpenGold.Rules.Srd5/src/session_turns.cpp:900 src/OpenGoldBox/character_sheet_model.cpp:357 src/OpenGoldBox/character_sheet_text.cpp:217 src/OpenGoldBox/character_text.h:10 src/OpenGoldBox/creation_race_page.cpp:180 src/OpenGoldBox/creation_sheet_model.cpp:83 src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/character_creation.tscn:1929
 msgid "Constitution"
 msgstr "Constitution"
 
-#: src/OpenGoldBox/creation_race_page.cpp:199
+#: src/OpenGoldBox/creation_race_page.cpp:188
 msgid "Constitution adds to these saving throws:"
 msgstr "La Constitution s’ajoute à ces jets de sauvegarde :"
 
@@ -4215,7 +4215,7 @@ msgstr "Continuer"
 msgid "Continue  [Enter]"
 msgstr "Continuer [Entrée]"
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:7879 src/OpenGold.Rules.Original/src/combat_session_impl.h:1109 src/OpenGoldBox/continue_battle_controls.cpp:15
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:7879 src/OpenGold.Rules.Original/src/combat_session_impl.h:1113 src/OpenGoldBox/continue_battle_controls.cpp:15
 msgid "Continue Battle"
 msgstr "Continuer le combat"
 
@@ -4397,7 +4397,7 @@ msgstr "Soins (Initié à la magie)"
 msgid "Cure Wounds (level 2 slot)"
 msgstr "Soins (emplacement de niveau 2)"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4346
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4331
 msgid "Cure disease"
 msgstr "Guérir une maladie"
 
@@ -5309,7 +5309,7 @@ msgstr "Les nains forment un peuple trapu et robuste, aussi endurant que la pier
 msgid "Dying"
 msgstr "Mourant"
 
-#: src/OpenGoldBox/creation_race_page.cpp:414
+#: src/OpenGoldBox/creation_race_page.cpp:391
 msgid "Each Haste spell or Potion of Speed used on the character adds a year to its age."
 msgstr "Chaque sort Hâte ou Potion de vitesse utilisé sur le personnage ajoute un an à son âge."
 
@@ -6196,7 +6196,7 @@ msgstr "Repérer / désamorcer les pièges"
 msgid "Find Traps"
 msgstr "Détection des pièges"
 
-#: src/OpenGoldBox/character_sheet_text.cpp:151 src/OpenGoldBox/creation_attributes.cpp:195 src/OpenGoldBox/creation_class_page.cpp:1445 src/OpenGoldBox/creation_race_page.cpp:357
+#: src/OpenGoldBox/character_sheet_text.cpp:151 src/OpenGoldBox/creation_attributes.cpp:195 src/OpenGoldBox/creation_class_page.cpp:1445 src/OpenGoldBox/creation_race_page.cpp:334
 msgid "Find and remove traps"
 msgstr "Repérer et désamorcer les pièges"
 
@@ -6256,7 +6256,7 @@ msgstr "Trait de feu"
 msgid "Fire Knife Hideout"
 msgstr "Repaire des Couteaux de feu"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4272 src/OpenGold.Rules.Original/src/spells.cpp:144 src/OpenGold.Rules.Srd5/src/effect_labels.h:287 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4257 src/OpenGold.Rules.Original/src/spells.cpp:144 src/OpenGold.Rules.Srd5/src/effect_labels.h:287 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Fire Shield"
 msgstr "Bouclier de feu"
 
@@ -7300,7 +7300,7 @@ msgstr "Une lumière de guérison éclaire {name}."
 msgid "Healing requires a wounded living member"
 msgstr "La guérison nécessite un membre vivant blessé"
 
-#: src/OpenGoldBox/character_sheet_model.cpp:704 src/OpenGoldBox/character_sheet_text.cpp:152 src/OpenGoldBox/creation_class_page.cpp:1446 src/OpenGoldBox/creation_race_page.cpp:358
+#: src/OpenGoldBox/character_sheet_model.cpp:704 src/OpenGoldBox/character_sheet_text.cpp:152 src/OpenGoldBox/creation_class_page.cpp:1446 src/OpenGoldBox/creation_race_page.cpp:335
 msgid "Hear noise"
 msgstr "Écouter les bruits"
 
@@ -7424,7 +7424,7 @@ msgstr "Armure de peaux"
 msgid "Hide in Shadows"
 msgstr "Se cacher dans les ombres"
 
-#: src/OpenGoldBox/character_sheet_model.cpp:704 src/OpenGoldBox/character_sheet_text.cpp:152 src/OpenGoldBox/creation_attributes.cpp:196 src/OpenGoldBox/creation_class_page.cpp:1446 src/OpenGoldBox/creation_race_page.cpp:358
+#: src/OpenGoldBox/character_sheet_model.cpp:704 src/OpenGoldBox/character_sheet_text.cpp:152 src/OpenGoldBox/creation_attributes.cpp:196 src/OpenGoldBox/creation_class_page.cpp:1446 src/OpenGoldBox/creation_race_page.cpp:335
 msgid "Hide in shadows"
 msgstr "Se cacher dans les ombres"
 
@@ -7528,7 +7528,7 @@ msgstr "Points de vie à chaque niveau suivant"
 msgid "Hit Points at level 1"
 msgstr "Points de vie au niveau 1"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1208 src/OpenGold.Rules.Original/src/rules_module.cpp:1232
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1193 src/OpenGold.Rules.Original/src/rules_module.cpp:1217
 msgid "Hit Points outside the character's range"
 msgstr "Le nombre de PV est hors des limites permises pour ce personnage."
 
@@ -7612,7 +7612,7 @@ msgstr "Destructeur de hordes"
 msgid "Hosttower of the Arcane"
 msgstr "Tour des Arcanes"
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:2242 src/OpenGold.Rules.Original/src/rules_module.cpp:4268
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:2242 src/OpenGold.Rules.Original/src/rules_module.cpp:4253
 msgid "Hot flames"
 msgstr "Flammes chaudes"
 
@@ -7847,7 +7847,7 @@ msgstr "Frappe rusée améliorée"
 msgid "Improved Cunning Strike: one Sneak Attack may carry two Cunning Strike effects, paying for both.\nSneak Attack 6d6."
 msgstr "Frappe rusée améliorée : une même attaque sournoise peut appliquer deux effets de Frappe rusée si vous payez le coût de chacun.\nAttaque sournoise : 6d6."
 
-#: src/OpenGoldBox/creation_race_page.cpp:337
+#: src/OpenGoldBox/creation_race_page.cpp:314
 msgid "In body armor a human casts no magic-user spell in a fight, unless a ranger above level 8."
 msgstr "En armure de corps, un humain ne lance aucun sort de magicien en combat, sauf un rôdeur de niveau supérieur à 8."
 
@@ -8021,7 +8021,7 @@ msgstr "Présence intimidante (1 rage)"
 msgid "Intimidation"
 msgstr "Intimidation"
 
-#: src/OpenGold.Rules.Original/src/combat_session_impl.h:721
+#: src/OpenGold.Rules.Original/src/combat_session_impl.h:725
 msgid "Invalid Buck Rogers battlefield terrain"
 msgstr "Terrain du champ de bataille de Buck Rogers non valide"
 
@@ -8029,7 +8029,7 @@ msgstr "Terrain du champ de bataille de Buck Rogers non valide"
 msgid "Invalid Buck Rogers combat terrain"
 msgstr "Terrain de combat de Buck Rogers non valide"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:2254
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:2239
 msgid "Invalid Krynn calendar change"
 msgstr "Changement de calendrier de Krynn invalide"
 
@@ -8053,15 +8053,15 @@ msgstr "Image incorrecte"
 msgid "Invalid artwork credit."
 msgstr "Crédit d’image incorrect."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:2038
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:2023
 msgid "Invalid hall petition"
 msgstr "Demande d’admission auprès de l’ordre invalide"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1811
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1796
 msgid "Invalid knight petition"
 msgstr "Demande d’admission dans la chevalerie invalide"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:2309
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:2294
 msgid "Invalid native scripted drain"
 msgstr "Drain scripté natif invalide"
 
@@ -8073,7 +8073,7 @@ msgstr "Images incorrectes ou incomplètes."
 msgid "Invalid original-rules combat checkpoint"
 msgstr "Point de reprise du combat avec les règles d’origine invalide"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1169
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1154
 msgid "Invalid original-rules profile"
 msgstr "Profil de règles d’origine invalide"
 
@@ -8081,7 +8081,7 @@ msgstr "Profil de règles d’origine invalide"
 msgid "Invalid pack or incompatible game."
 msgstr "Pack incorrect ou jeu incompatible."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:2238
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:2223
 msgid "Invalid recorded hall petition"
 msgstr "Demande d’admission enregistrée auprès de l’ordre invalide"
 
@@ -8182,10 +8182,6 @@ msgstr "{name} doit attendre son tour."
 msgid "It may ready them, but every spell it casts from one fails."
 msgstr "Il peut les équiper, mais tout sort qu'il lance depuis l'un d'eux échoue."
 
-#: src/OpenGoldBox/creation_race_page.cpp:223
-msgid "It raises that number once for each class, so a character of two or three classes saves worse against them than the table shows."
-msgstr "Il augmente ce nombre une fois par classe : un personnage de deux ou trois classes s’en protège donc moins bien que ne le montre le tableau."
-
 #: src/OpenGoldBox/creation_class_page.cpp:1177
 msgid "It readies only the scrolls of its own robe's order."
 msgstr "Il n'équipe que les parchemins de l'ordre de sa robe."
@@ -8198,7 +8194,7 @@ msgstr "Il les lit avant qu'ils soient identifiés."
 msgid "It takes a bottle of Magic Ink of the spell's level or higher"
 msgstr "Il faut un flacon d’encre magique d’un niveau au moins égal à celui du sort."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1415
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1400
 msgid "It's cursed"
 msgstr "Cet objet est maudit."
 
@@ -8441,7 +8437,7 @@ msgstr "Chevalier de Solamnia"
 msgid "Knight order"
 msgstr "Ordre de chevaliers"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1782
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1767
 msgid "Knightly order"
 msgstr "Ordre de chevalerie"
 
@@ -8579,7 +8575,7 @@ msgstr "Imposition des mains : guérir l’empoisonnement"
 msgid "Lay On Hands: cure Poisoned (5)"
 msgstr "Imposition des mains : guérir l’empoisonnement (5)"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4342
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4327
 msgid "Lay on hands"
 msgstr "Imposition des mains"
 
@@ -9442,7 +9438,7 @@ msgstr "Médecin"
 msgid "Medicine"
 msgstr "Médecine"
 
-#: src/OpenGoldBox/creation_race_page.cpp:444 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGoldBox/creation_race_page.cpp:421 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Medium"
 msgstr "Intermédiaire"
 
@@ -9458,7 +9454,7 @@ msgstr "L’armure intermédiaire limite le modificateur de Dextérité ajouté 
 msgid "Medium cruiser"
 msgstr "Croiseur moyen"
 
-#: src/OpenGoldBox/creation_race_page.cpp:442
+#: src/OpenGoldBox/creation_race_page.cpp:419
 msgid "Medium or Small, your choice"
 msgstr "Intermédiaire ou Petit, à votre choix"
 
@@ -9840,7 +9836,7 @@ msgstr "Fichiers de jeu manquants ou non lisibles :"
 msgid "Misty Step"
 msgstr "Foulée brumeuse"
 
-#: src/OpenGoldBox/character_sheet_data.cpp:124 src/OpenGoldBox/creation_attributes.cpp:332 src/OpenGoldBox/creation_race_page.cpp:361 src/OpenGoldBox/creation_race_page.cpp:82 src/OpenGoldBox/creation_sheet_model.cpp:186
+#: src/OpenGoldBox/character_sheet_data.cpp:124 src/OpenGoldBox/creation_attributes.cpp:332 src/OpenGoldBox/creation_race_page.cpp:338 src/OpenGoldBox/creation_race_page.cpp:82 src/OpenGoldBox/creation_sheet_model.cpp:186
 msgid "Modifier"
 msgstr "Modificateur"
 
@@ -9878,7 +9874,7 @@ msgstr "Modifier le personnage"
 msgid "Modify {name}"
 msgstr "Modifier {name}"
 
-#: src/OpenGoldBox/character_sheet_model.cpp:993 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGoldBox/character_sheet_model.cpp:1008 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Money"
 msgstr "Argent"
 
@@ -9974,7 +9970,7 @@ msgstr "Se déplacer [M]"
 msgid "Move down"
 msgstr "Descendre"
 
-#: src/OpenGoldBox/character_sheet_model.cpp:703 src/OpenGoldBox/character_sheet_text.cpp:152 src/OpenGoldBox/creation_attributes.cpp:195 src/OpenGoldBox/creation_class_page.cpp:1446 src/OpenGoldBox/creation_race_page.cpp:358
+#: src/OpenGoldBox/character_sheet_model.cpp:703 src/OpenGoldBox/character_sheet_text.cpp:152 src/OpenGoldBox/creation_attributes.cpp:195 src/OpenGoldBox/creation_class_page.cpp:1446 src/OpenGoldBox/creation_race_page.cpp:335
 msgid "Move silently"
 msgstr "Se déplacer silencieusement"
 
@@ -10011,7 +10007,7 @@ msgstr "Se déplacer : pilotez la fusée avec le pavé directionnel ou les flèc
 msgid "Movement"
 msgstr "Déplacement"
 
-#: src/OpenGoldBox/creation_race_page.cpp:344
+#: src/OpenGoldBox/creation_race_page.cpp:321
 msgid "Movement is 12 for every race; only the weight carried lowers it."
 msgstr "Le mouvement est de 12 pour toutes les races ; seul le poids porté le réduit."
 
@@ -10091,7 +10087,7 @@ msgstr "Nommez votre personnage (jusqu’à 40 caractères), puis choisissez une
 msgid "Name, Race & Gender"
 msgstr "Nom, race et genre"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:2916
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:2901
 msgid "Native combat drain receipts do not match its levels"
 msgstr "Les reçus de drain en combat natif ne correspondent pas à ses niveaux"
 
@@ -10161,7 +10157,7 @@ msgstr "Collier de missiles"
 msgid "Necrotic"
 msgstr "Nécrotique"
 
-#: src/OpenGoldBox/creation_race_page.cpp:264
+#: src/OpenGoldBox/creation_race_page.cpp:241
 msgid "Neither a temple nor a spell brings this race back from death."
 msgstr "Ni un temple ni un sort ne ramènent cette race à la vie."
 
@@ -10369,7 +10365,7 @@ msgstr "Aucun personnage ne change de classe dans ce jeu."
 msgid "No character created yet."
 msgstr "Aucun personnage créé pour le moment."
 
-#: src/OpenGoldBox/creation_race_page.cpp:419
+#: src/OpenGoldBox/creation_race_page.cpp:396
 msgid "No character dies of old age."
 msgstr "Aucun personnage ne meurt de vieillesse."
 
@@ -10452,7 +10448,7 @@ msgstr "Personne n’a attaqué depuis 15 rounds. Le combat prend fin."
 msgid "No one in the party needs {spell}."
 msgstr "Aucun membre du groupe n’a besoin de {spell}."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:9040 src/OpenGold.Rules.Original/src/rules_module.cpp:1180
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:9040 src/OpenGold.Rules.Original/src/rules_module.cpp:1165
 msgid "No original-rules record for "
 msgstr "Aucun enregistrement dans les règles originales pour "
 
@@ -10468,7 +10464,7 @@ msgstr "Aucun pack activé."
 msgid "No plants grow there."
 msgstr "Aucune plante ne pousse là."
 
-#: src/OpenGoldBox/creation_race_page.cpp:346
+#: src/OpenGoldBox/creation_race_page.cpp:323
 msgid "No race sees in the dark: this game has no infravision."
 msgstr "Aucune race ne voit dans le noir : ce jeu n’a pas d’infravision."
 
@@ -10480,7 +10476,7 @@ msgstr "Aucun sanctuaire n’est préparé : lancez Mot de retour dans un temple
 msgid "No shield"
 msgstr "Sans bouclier"
 
-#: src/OpenGoldBox/creation_race_page.cpp:455
+#: src/OpenGoldBox/creation_race_page.cpp:432
 msgid "No species has Darkvision: this game has no dark places."
 msgstr "Aucune espèce n’a la vision dans le noir : ce jeu n’a pas de lieux obscurs."
 
@@ -10492,7 +10488,7 @@ msgstr "Aucun sort à choisir pour cette classe"
 msgid "No status"
 msgstr "Aucun statut"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1156
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1141
 msgid "No such level under the original rules"
 msgstr "Aucun niveau sous les règles originales"
 
@@ -10548,7 +10544,7 @@ msgstr "Statuette du nord"
 msgid "Northwest"
 msgstr "Nord-ouest"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1247
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1232
 msgid "Not an item of the original rules"
 msgstr "Ce n’est pas un objet des règles originales"
 
@@ -10657,7 +10653,7 @@ msgstr "Désactivé : à la fin d’un combat, chaque personnage en mode automat
 msgid "Ogre"
 msgstr "Ogre"
 
-#: src/OpenGoldBox/creation_race_page.cpp:297
+#: src/OpenGoldBox/creation_race_page.cpp:274
 msgid "Ogres, trolls and giants hit this race 4 worse."
 msgstr "Les ogres, les trolls et les géants touchent cette race avec 4 de moins."
 
@@ -10717,7 +10713,7 @@ msgstr "Sur le Plan Éthéré, hors de portée, jusqu’au début de son prochai
 msgid "On: Pool of Radiance's shops sell what the original sold, at its prices. Off: New Phlan also has the Rogue's Shop and OpenGoldBox's gear. From the next game started or loaded."
 msgstr "Activé : dans Pool of Radiance, les boutiques proposent les mêmes articles aux mêmes prix que dans le jeu d’origine. Désactivé : New Phlan propose aussi la boutique du roublard et l’équipement propre à OpenGoldBox. Ce réglage s’applique à la prochaine partie créée ou chargée."
 
-#: src/OpenGoldBox/creation_race_page.cpp:318
+#: src/OpenGoldBox/creation_race_page.cpp:295
 msgid "Once in a fight a kender may taunt: enemies with an Intelligence above 3 that fail a saving throw against spells turn on the kender."
 msgstr "Une fois par combat, un kender peut railler : les ennemis d’Intelligence supérieure à 3 qui ratent un jet de sauvegarde contre les sorts se tournent contre le kender."
 
@@ -10809,7 +10805,7 @@ msgstr "Seul un ennemi qui occupe une seule case peut subir une attaque sournois
 msgid "Only a knight, fighter, paladin or ranger rolls a Strength above 18."
 msgstr "Seuls un chevalier, un guerrier, un paladin ou un rôdeur tirent une Force supérieure à 18."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:2471
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:2456
 msgid "Only a magic-user's training learns a spell"
 msgstr "Seule la formation de magicien permet d’apprendre un sort."
 
@@ -10857,7 +10853,7 @@ msgstr "Ouvrir l’écran de montée de niveau"
 msgid "Open Lock"
 msgstr "Crocheter une serrure"
 
-#: src/OpenGoldBox/character_sheet_model.cpp:703 src/OpenGoldBox/character_sheet_text.cpp:151 src/OpenGoldBox/creation_attributes.cpp:194 src/OpenGoldBox/creation_class_page.cpp:1445 src/OpenGoldBox/creation_race_page.cpp:357
+#: src/OpenGoldBox/character_sheet_model.cpp:703 src/OpenGoldBox/character_sheet_text.cpp:151 src/OpenGoldBox/creation_attributes.cpp:194 src/OpenGoldBox/creation_class_page.cpp:1445 src/OpenGoldBox/creation_race_page.cpp:334
 msgid "Open locks"
 msgstr "Crocheter les serrures"
 
@@ -11142,7 +11138,7 @@ msgstr "Pallas"
 msgid "Paralysis, poison or death"
 msgstr "Paralysie, poison ou mort"
 
-#: src/OpenGoldBox/character_sheet_text.cpp:140 src/OpenGoldBox/creation_class_page.cpp:1389 src/OpenGoldBox/creation_race_page.cpp:175
+#: src/OpenGoldBox/character_sheet_text.cpp:140 src/OpenGoldBox/creation_class_page.cpp:1389 src/OpenGoldBox/creation_race_page.cpp:166
 msgid "Paralysis, poison or death magic"
 msgstr "Paralysie, poison ou magie de mort"
 
@@ -11299,15 +11295,15 @@ msgstr "Argent personnel"
 msgid "Persuasion"
 msgstr "Persuasion"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1786
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1771
 msgid "Petition for the Order of the Rose"
 msgstr "Demander l’admission dans l’ordre de la Rose"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1786
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1771
 msgid "Petition for the Order of the Sword"
 msgstr "Demander l’admission dans l’ordre de l’Épée"
 
-#: src/OpenGoldBox/character_sheet_model.cpp:474 src/OpenGoldBox/character_sheet_text.cpp:140 src/OpenGoldBox/creation_class_page.cpp:1389 src/OpenGoldBox/creation_race_page.cpp:175
+#: src/OpenGoldBox/character_sheet_model.cpp:474 src/OpenGoldBox/character_sheet_text.cpp:140 src/OpenGoldBox/creation_class_page.cpp:1389 src/OpenGoldBox/creation_race_page.cpp:166
 msgid "Petrification or polymorph"
 msgstr "Pétrification ou métamorphose"
 
@@ -11352,7 +11348,7 @@ msgstr "Choisissez une nouvelle classe pour {name}."
 msgid "Pick game"
 msgstr "Choisir un jeu"
 
-#: src/OpenGoldBox/character_sheet_model.cpp:703 src/OpenGoldBox/character_sheet_text.cpp:151 src/OpenGoldBox/creation_attributes.cpp:194 src/OpenGoldBox/creation_class_page.cpp:1445 src/OpenGoldBox/creation_race_page.cpp:357
+#: src/OpenGoldBox/character_sheet_model.cpp:703 src/OpenGoldBox/character_sheet_text.cpp:151 src/OpenGoldBox/creation_attributes.cpp:194 src/OpenGoldBox/creation_class_page.cpp:1445 src/OpenGoldBox/creation_race_page.cpp:334
 msgid "Pick pockets"
 msgstr "Voler à la tire"
 
@@ -12051,7 +12047,7 @@ msgstr "Le sort Rappel à la vie peut le ramener dans les dix jours suivant sa m
 msgid "Raise Dead cannot bring back {name}, who has been dead too long or is dust."
 msgstr "Rappel à la vie ne peut pas ramener {name} : la mort remonte à trop longtemps ou le corps est réduit en poussière."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4078
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4063
 msgid "Raise Dead cannot bring this member back"
 msgstr "Le sort Rappel à la vie ne peut pas ramener ce membre"
 
@@ -12344,7 +12340,7 @@ msgstr "Lecture de magie"
 msgid "Read it in camp: Constitution and its maximum rise by 2. Its magic is then spent."
 msgstr "Lisez ce manuel au camp : votre Constitution et son maximum augmentent de 2. La magie du livre est alors épuisée."
 
-#: src/OpenGoldBox/character_sheet_model.cpp:704 src/OpenGoldBox/character_sheet_text.cpp:153 src/OpenGoldBox/creation_class_page.cpp:1447 src/OpenGoldBox/creation_race_page.cpp:359
+#: src/OpenGoldBox/character_sheet_model.cpp:704 src/OpenGoldBox/character_sheet_text.cpp:153 src/OpenGoldBox/creation_class_page.cpp:1447 src/OpenGoldBox/creation_race_page.cpp:336
 msgid "Read languages"
 msgstr "Lecture des langues"
 
@@ -13101,7 +13097,7 @@ msgstr "Pilote spatial"
 msgid "Rocket [R]"
 msgstr "Fusée [R]"
 
-#: src/OpenGoldBox/character_sheet_model.cpp:473 src/OpenGoldBox/character_sheet_text.cpp:141 src/OpenGoldBox/creation_class_page.cpp:1390 src/OpenGoldBox/creation_race_page.cpp:176
+#: src/OpenGoldBox/character_sheet_model.cpp:473 src/OpenGoldBox/character_sheet_text.cpp:141 src/OpenGoldBox/creation_class_page.cpp:1390 src/OpenGoldBox/creation_race_page.cpp:167
 msgid "Rod, staff or wand"
 msgstr "Sceptre, bâton ou baguette"
 
@@ -13427,7 +13423,7 @@ msgstr "Maîtrises des jets de sauvegarde"
 msgid "Saving throws"
 msgstr "Jets de sauvegarde"
 
-#: src/OpenGoldBox/creation_race_page.cpp:272
+#: src/OpenGoldBox/creation_race_page.cpp:249
 msgid "Saving throws and resistances"
 msgstr "Jets de sauvegarde et résistances"
 
@@ -13745,6 +13741,10 @@ msgstr "Réveiller"
 msgid "Share"
 msgstr "Partager"
 
+#: src/OpenGoldBox/character_sheet_model.cpp:929
+msgid "Share of won coins"
+msgstr "Part des pièces gagnées"
+
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Shatter"
 msgstr "Fracassement"
@@ -13959,11 +13959,11 @@ msgstr "Sirrion"
 msgid "Sixth level"
 msgstr "Sixième niveau"
 
-#: src/OpenGoldBox/creation_race_page.cpp:441 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGoldBox/creation_race_page.cpp:418 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Size"
 msgstr "Taille"
 
-#: src/OpenGoldBox/creation_race_page.cpp:439
+#: src/OpenGoldBox/creation_race_page.cpp:416
 msgid "Size, Speed and age"
 msgstr "Taille, vitesse et âge"
 
@@ -13979,7 +13979,7 @@ msgstr "Taille : Normale"
 msgid "Size: Short"
 msgstr "Taille : petite"
 
-#: src/OpenGoldBox/buck_rogers_creation_pages.cpp:652 src/OpenGoldBox/character_sheet_data.cpp:248 src/OpenGoldBox/creation_race_page.cpp:361
+#: src/OpenGoldBox/buck_rogers_creation_pages.cpp:652 src/OpenGoldBox/character_sheet_data.cpp:248 src/OpenGoldBox/creation_race_page.cpp:338
 msgid "Skill"
 msgstr "Compétence"
 
@@ -14036,7 +14036,7 @@ msgstr "Sommeil (Initié à la magie)"
 msgid "Sleep (level 2 slot)"
 msgstr "Sommeil (emplacement de niveau 2)"
 
-#: src/OpenGoldBox/creation_race_page.cpp:236
+#: src/OpenGoldBox/creation_race_page.cpp:213
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Sleep and charm magic fails against this race {percent} times in 100."
 msgstr "La magie de sommeil et de charme échoue contre cette race {percent} fois sur 100."
@@ -14107,7 +14107,7 @@ msgstr "Événement des Taudis"
 msgid "Slums event 1"
 msgstr "Événement 1 des Taudis"
 
-#: src/OpenGoldBox/creation_race_page.cpp:443 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGoldBox/creation_race_page.cpp:420 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Small"
 msgstr "Petit"
 
@@ -14473,7 +14473,7 @@ msgstr "Trait d’espèce utilisé"
 msgid "Species traits"
 msgstr "Traits d’espèce"
 
-#: src/OpenGoldBox/creation_race_page.cpp:445 src/OpenGoldBox/creation_sheet_model.cpp:101
+#: src/OpenGoldBox/creation_race_page.cpp:422 src/OpenGoldBox/creation_sheet_model.cpp:101
 msgid "Speed"
 msgstr "Vitesse"
 
@@ -14513,7 +14513,7 @@ msgstr "Vitesse réduite de 10 pieds."
 msgid "Speed reduced by 15 feet."
 msgstr "Vitesse réduite de 15 pieds."
 
-#: src/OpenGoldBox/character_sheet_text.cpp:141 src/OpenGoldBox/creation_class_page.cpp:1390 src/OpenGoldBox/creation_race_page.cpp:176 src/OpenGoldBox/godot/scenes/combat_demo.tscn:627
+#: src/OpenGoldBox/character_sheet_text.cpp:141 src/OpenGoldBox/creation_class_page.cpp:1390 src/OpenGoldBox/creation_race_page.cpp:167 src/OpenGoldBox/godot/scenes/combat_demo.tscn:627
 msgid "Spell"
 msgstr "Sort"
 
@@ -14606,7 +14606,7 @@ msgstr "Esprits gardiens"
 msgid "Spirit guardians flit around {name}."
 msgstr "Les esprits gardiens voltigent autour de {name}."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:3478 src/OpenGold.Rules.Original/src/rules_module.cpp:4848 src/OpenGold.Rules.Original/src/spells.cpp:49
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:3478 src/OpenGold.Rules.Original/src/rules_module.cpp:4833 src/OpenGold.Rules.Original/src/spells.cpp:49
 msgid "Spiritual Hammer"
 msgstr "Marteau spirituel"
 
@@ -14650,7 +14650,7 @@ msgstr "Ébranlée (Frappe étourdissante)"
 msgid "Stand up"
 msgstr "Se lever"
 
-#: src/OpenGoldBox/creation_race_page.cpp:328
+#: src/OpenGoldBox/creation_race_page.cpp:305
 msgid "Stands two squares tall in a fight, so weapons strike this race with their damage for large creatures."
 msgstr "Occupe deux cases de haut en combat : les armes frappent donc cette race avec leurs dégâts contre les grandes créatures."
 
@@ -14670,7 +14670,7 @@ msgstr "Démarrer"
 msgid "Start over"
 msgstr "Recommencer"
 
-#: src/OpenGoldBox/creation_race_page.cpp:378
+#: src/OpenGoldBox/creation_race_page.cpp:355
 msgid "Starting age"
 msgstr "Âge de départ"
 
@@ -14887,7 +14887,7 @@ msgstr "Invocation de dragon : poison"
 msgid "Summoned"
 msgstr "Invoqué"
 
-#: src/OpenGold.Rules.Original/src/combat_session_impl.h:725
+#: src/OpenGold.Rules.Original/src/combat_session_impl.h:729
 msgid "Summoning terrain does not match the battlefield"
 msgstr "Le terrain d’invocation ne correspond pas au champ de bataille"
 
@@ -15202,11 +15202,11 @@ msgstr "Merci pour votre généreuse offrande."
 msgid "That attempt did not succeed."
 msgstr "Cet essai n’a pas abouti."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4425
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4410
 msgid "That cannot be done now"
 msgstr "Cela ne peut pas être fait maintenant"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4548
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4533
 msgid "That cannot be used now"
 msgstr "Cela ne peut pas être utilisé maintenant"
 
@@ -15226,7 +15226,7 @@ msgstr "Cet objet n’est pas un Manuel de santé physique"
 msgid "That potion works only in combat"
 msgstr "Cette potion ne fonctionne qu’en combat"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4060 src/OpenGold.Rules.Original/src/rules_module.cpp:4411 src/OpenGold.Rules.Original/src/rules_module.cpp:4464 src/OpenGold.Rules.Original/src/rules_module.cpp:4644 src/OpenGold.Rules.Original/src/rules_module.cpp:5060
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4045 src/OpenGold.Rules.Original/src/rules_module.cpp:4396 src/OpenGold.Rules.Original/src/rules_module.cpp:4449 src/OpenGold.Rules.Original/src/rules_module.cpp:4629 src/OpenGold.Rules.Original/src/rules_module.cpp:5045
 msgid "That spell cannot be cast now"
 msgstr "Ce sort ne peut pas être lancé maintenant"
 
@@ -15234,19 +15234,19 @@ msgstr "Ce sort ne peut pas être lancé maintenant"
 msgid "That spell cannot be copied into the spellbook"
 msgstr "Ce sort ne peut pas être copié dans le grimoire"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:2482
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:2467
 msgid "That spell cannot be learned"
 msgstr "Ce sort ne peut pas être appris"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1617
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1602
 msgid "That spell cannot be memorized"
 msgstr "Ce sort ne peut pas être mémorisé"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4738 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4723 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "That spell cannot be read from the scroll now"
 msgstr "Ce sort ne peut pas être lu sur le parchemin maintenant"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1872
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1857
 msgid "That spell cannot be scribed"
 msgstr "Ce sort ne peut pas être écrit maintenant"
 
@@ -15258,11 +15258,11 @@ msgstr "Ce sort ne peut pas être écrit sur un parchemin"
 msgid "That spell is not on a scroll"
 msgstr "Ce sort n’est pas sur un parchemin"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4780
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4765
 msgid "That spell is read on one member"
 msgstr "Ce sort s’applique à un seul membre du groupe"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4753
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4738
 msgid "That spell is read on the party"
 msgstr "Ce sort s’applique au groupe."
 
@@ -15352,7 +15352,7 @@ msgstr "La salle des mages forme les magiciens, les ensorceleurs et les occultis
 msgid "The Oracle of Tengur"
 msgstr "L’Oracle de Tengur"
 
-#: src/OpenGoldBox/creation_race_page.cpp:257
+#: src/OpenGoldBox/creation_race_page.cpp:234
 msgid "The Raise Dead and Resurrection spells do not bring this race back from death; a temple does."
 msgstr "Les sorts Rappel à la vie et Résurrection ne ramènent pas cette race à la vie ; un temple le fait."
 
@@ -15437,11 +15437,11 @@ msgstr "Pendant le repos, les lanceurs de sorts soignent les blessures et les af
 msgid "The chances are this race's, for a Dexterity of {dexterity}; Dexterity changes them."
 msgstr "Les chances sont celles de cette race, pour une Dextérité de {dexterity} ; la Dextérité les modifie."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:2590
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:2575
 msgid "The character cannot change to that class"
 msgstr "Le personnage ne peut pas adopter cette classe"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:2501
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:2486
 msgid "The character has no levels in a class it trained in"
 msgstr "Le personnage n’a aucun niveau dans l’une des classes où il s’est entraîné"
 
@@ -15485,11 +15485,11 @@ msgstr "Le nuage s’élargit."
 msgid "The creature that hit it this turn attacks it with Disadvantage."
 msgstr "La créature qui l’a touché ce tour-ci a le désavantage lorsqu’elle l’attaque de nouveau."
 
-#: src/OpenGoldBox/creation_race_page.cpp:418
+#: src/OpenGoldBox/creation_race_page.cpp:395
 msgid "The days of the adventure do not age the character."
 msgstr "Les jours d’aventure ne vieillissent pas le personnage."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4084
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4069
 msgid "The dead cannot be healed"
 msgstr "Les morts ne peuvent pas être guéris"
 
@@ -15634,11 +15634,11 @@ msgstr "Le modificateur s’ajoute à chaque jet, puis la valeur est maintenue e
 msgid "The monsters go on their way."
 msgstr "Les monstres s’en vont."
 
-#: src/OpenGoldBox/creation_race_page.cpp:304
+#: src/OpenGoldBox/creation_race_page.cpp:281
 msgid "The monsters this game marks as bugbears and gnolls hit this race 4 worse."
 msgstr "Les monstres que ce jeu marque comme gobelours et gnolls touchent cette race avec 4 de moins."
 
-#: src/OpenGoldBox/creation_race_page.cpp:298
+#: src/OpenGoldBox/creation_race_page.cpp:275
 msgid "The monsters this game marks as giants hit this race 4 worse."
 msgstr "Les monstres que ce jeu marque comme géants touchent cette race avec 4 de moins."
 
@@ -15911,7 +15911,7 @@ msgstr "L’équipe se repose une journée."
 msgid "The team's ship: its systems as they are now and whole."
 msgstr "Vaisseau de l’équipe : état actuel et capacité maximale de chaque système."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:3764
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:3749
 msgid "The temple cannot help with that"
 msgstr "Le temple ne peut rien faire dans ce cas"
 
@@ -16072,7 +16072,7 @@ msgstr "Voleur"
 msgid "Thief Level Too Low"
 msgstr "Niveau de voleur trop bas"
 
-#: src/OpenGoldBox/character_sheet_data.cpp:247 src/OpenGoldBox/character_sheet_text.cpp:154 src/OpenGoldBox/creation_attributes.cpp:203 src/OpenGoldBox/creation_class_page.cpp:1465 src/OpenGoldBox/creation_race_page.cpp:360
+#: src/OpenGoldBox/character_sheet_data.cpp:247 src/OpenGoldBox/character_sheet_text.cpp:154 src/OpenGoldBox/creation_attributes.cpp:203 src/OpenGoldBox/creation_class_page.cpp:1465 src/OpenGoldBox/creation_race_page.cpp:337
 msgid "Thief skills"
 msgstr "Compétences de voleur"
 
@@ -16108,7 +16108,7 @@ msgstr "Cette sauvegarde DOS ne contient aucun membre transférable."
 msgid "This armor imposes Disadvantage on Dexterity (Stealth) checks."
 msgstr "Cette armure impose un désavantage aux tests de Dextérité (Discrétion)."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:2067
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:2052
 msgid "This character is not ready to train"
 msgstr "Ce personnage n’est pas prêt à être formé"
 
@@ -16119,10 +16119,6 @@ msgstr "Ce personnage n’a pas été créé selon les règles originales"
 #: src/OpenGoldBox/application_settings.cpp:383
 msgid "This folder is not the OpenGoldBox new art: it has no new-art-pack.json."
 msgstr "Ce dossier ne contient pas les nouvelles illustrations d’OpenGoldBox : le fichier new-art-pack.json est absent."
-
-#: src/OpenGoldBox/creation_race_page.cpp:218
-msgid "This game also raises the number needed against paralysis, poison and death magic by what Constitution adds to the roll, so the table shows what is left."
-msgstr "Ce jeu augmente aussi le nombre requis contre la paralysie, le poison et la magie de mort de ce que la Constitution ajoute au jet : le tableau montre donc ce qu’il en reste."
 
 #: src/OpenGoldBox/godot/scenes/game_menu.tscn:354
 msgid "This game's: how long a step forward in a dungeon or a town takes. The original's is a minute. Spells, rests and the hours of the day count this time."
@@ -16144,7 +16140,7 @@ msgstr "Cet objet est maudit. Vous ne pouvez ni le vendre ni le jeter."
 msgid "This item is cursed. It cannot be unequipped until Remove Curse is cast on its wielder."
 msgstr "Cet objet est maudit. Il ne peut être retiré tant que Délivrance des malédictions n’est pas lancé sur son porteur."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1822
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1807
 msgid "This knight does not qualify for the next order"
 msgstr "Ce chevalier ne remplit pas les critères pour l’ordre suivant"
 
@@ -16160,15 +16156,15 @@ msgstr "Ce pack diffère du catalogue."
 msgid "This part is not present in either pose. Choose another head or body to use it."
 msgstr "Cet élément n’apparaît dans aucune des deux poses. Choisissez une autre tête ou un autre corps pour l’utiliser."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:2049
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:2034
 msgid "This petition is unavailable"
 msgstr "Cette demande n’est pas disponible"
 
-#: src/OpenGoldBox/creation_race_page.cpp:270
+#: src/OpenGoldBox/creation_race_page.cpp:247
 msgid "This race has no saving throw bonus and no resistance."
 msgstr "Cette race n’a ni bonus aux jets de sauvegarde ni résistance."
 
-#: src/OpenGoldBox/creation_race_page.cpp:241
+#: src/OpenGoldBox/creation_race_page.cpp:218
 msgid "This race is immune to fear."
 msgstr "Cette race est immunisée contre la peur."
 
@@ -16342,7 +16338,7 @@ msgstr "Trop de lots"
 msgid "Too many rangers in party."
 msgstr "Le groupe compte déjà trois rôdeurs."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1626
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1611
 msgid "Too many spells of that level"
 msgstr "Trop de sorts de ce niveau"
 
@@ -16458,7 +16454,7 @@ msgstr "Maîtrise des armes de guerre et des armures lourdes."
 msgid "Training with Martial weapons and Medium armor."
 msgstr "Maîtrise des armes de guerre et des armures intermédiaires."
 
-#: src/OpenGoldBox/creation_race_page.cpp:440
+#: src/OpenGoldBox/creation_race_page.cpp:417
 msgid "Trait"
 msgstr "Trait"
 
@@ -16789,7 +16785,7 @@ msgstr "Retirer l’objet sélectionné"
 msgid "Unfilled cantrip choices remain pending. More choices will become available as spell support expands."
 msgstr "Des choix de sort mineur non remplis restent en attente. Plus de choix deviendront disponibles à mesure que le support de sort s’étend."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1407
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1392
 msgid "Unknown equipment candidate"
 msgstr "Équipement inconnu"
 
@@ -17011,7 +17007,7 @@ msgstr "Château de Valjevo, quartier sud-est"
 msgid "Valjevo Castle, the tower's upper level"
 msgstr "Château de Valjevo, étage supérieur de la tour"
 
-#: src/OpenGoldBox/creation_race_page.cpp:440
+#: src/OpenGoldBox/creation_race_page.cpp:417
 msgid "Value"
 msgstr "Valeur"
 
@@ -18399,7 +18395,7 @@ msgstr "{actor} effleure {target} et lui inflige {damage} dégâts."
 msgid "{actor} stabilizes {target}: d20 {roll} + {modifier} + {boost} = {total} vs DC {dc}: {result}."
 msgstr "{actor} tente de stabiliser {target} : d20 {roll} + {modifier} + {boost} = {total} contre DD {dc}. Résultat : {result}."
 
-#: src/OpenGoldBox/creation_race_page.cpp:406
+#: src/OpenGoldBox/creation_race_page.cpp:383
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{age} and older"
 msgstr "{age} et plus"
@@ -18539,37 +18535,37 @@ msgstr "{bonus} provenant d’objets portés."
 msgid "{bonus} from {class} saving throw proficiency."
 msgstr "{bonus} grâce à la maîtrise des jets de sauvegarde de la classe {class}."
 
-#: src/OpenGoldBox/creation_race_page.cpp:245
+#: src/OpenGoldBox/creation_race_page.cpp:222
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{bonus} on the saving throw against a mummy's fear."
 msgstr "{bonus} au jet de sauvegarde contre la peur d’une momie."
 
-#: src/OpenGoldBox/creation_race_page.cpp:290
+#: src/OpenGoldBox/creation_race_page.cpp:267
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{bonus} to hit kobolds and goblins."
 msgstr "{bonus} pour toucher les kobolds et les gobelins."
 
-#: src/OpenGoldBox/creation_race_page.cpp:283
+#: src/OpenGoldBox/creation_race_page.cpp:260
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{bonus} to hit orcs, goblins and hobgoblins."
 msgstr "{bonus} pour toucher les orques, les gobelins et les hobgobelins."
 
-#: src/OpenGoldBox/creation_race_page.cpp:284
+#: src/OpenGoldBox/creation_race_page.cpp:261
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{bonus} to hit the monsters this game marks as the foes of dwarves."
 msgstr "{bonus} pour toucher les monstres que ce jeu marque comme ennemis des nains."
 
-#: src/OpenGoldBox/creation_race_page.cpp:291
+#: src/OpenGoldBox/creation_race_page.cpp:268
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{bonus} to hit the monsters this game marks as the foes of gnomes."
 msgstr "{bonus} pour toucher les monstres que ce jeu marque comme ennemis des gnomes."
 
-#: src/OpenGoldBox/creation_race_page.cpp:313
+#: src/OpenGoldBox/creation_race_page.cpp:290
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{bonus} to hit with a hoopak, which only a kender readies."
 msgstr "{bonus} pour toucher avec un hoopak, que seul un kender peut manier."
 
-#: src/OpenGoldBox/creation_race_page.cpp:308
+#: src/OpenGoldBox/creation_race_page.cpp:285
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{bonus} to hit with a long sword, a short sword or a bow."
 msgstr "{bonus} pour toucher avec une épée longue, une épée courte ou un arc."
@@ -18852,12 +18848,12 @@ msgstr "{experience} PX par classe"
 msgid "{feat}: {spell}; spell attack bonus {attack}."
 msgstr "{feat} : {spell} ; bonus d’attaque de sort {attack}."
 
-#: src/OpenGoldBox/creation_race_page.cpp:450
+#: src/OpenGoldBox/creation_race_page.cpp:427
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{feet} feet"
 msgstr "{feet} pieds"
 
-#: src/OpenGoldBox/creation_race_page.cpp:447
+#: src/OpenGoldBox/creation_race_page.cpp:424
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{feet} feet; {wood} feet for a Wood Elf"
 msgstr "{feet} pieds ; {wood} pieds pour un elfe des bois"
@@ -18872,7 +18868,7 @@ msgstr "{feet} pieds"
 msgid "{finder} finds {name}."
 msgstr "{finder} découvre {name}."
 
-#: src/OpenGoldBox/creation_race_page.cpp:205 src/OpenGoldBox/creation_race_page.cpp:372
+#: src/OpenGoldBox/creation_race_page.cpp:194 src/OpenGoldBox/creation_race_page.cpp:349
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{from} to {to}"
 msgstr "{from} à {to}"
@@ -19251,7 +19247,7 @@ msgstr "Jet de sauvegarde de Sagesse de {name} : d20 {roll} + {bonus} (Aura de p
 msgid "{name} Wisdom save: d20 {roll} + {bonus} vs DC {dc} ({result})."
 msgstr "Jet de sauvegarde de Sagesse de {name} : d20 {roll} + {bonus} contre DD {dc} ({result})."
 
-#: src/OpenGold.Rules.Original/src/area_forecast.cpp:1141 src/OpenGold.Rules.Original/src/combat_session.cpp:8643 src/OpenGold.Rules.Original/src/monster_ai.cpp:1281 src/OpenGold.Rules.Original/src/monster_ai.cpp:1525
+#: src/OpenGold.Rules.Original/src/area_forecast.cpp:1141 src/OpenGold.Rules.Original/src/combat_session.cpp:8643 src/OpenGold.Rules.Original/src/monster_ai.cpp:1298 src/OpenGold.Rules.Original/src/monster_ai.cpp:1542
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} aborts the spell."
 msgstr "{name} annule le sort."
@@ -19711,7 +19707,7 @@ msgstr "{name} dissout l’armure de {target} !"
 msgid "{name} dodges."
 msgstr "{name} esquive."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1767
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1752
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} does not qualify."
 msgstr "{name} ne remplit pas les conditions."
@@ -20041,7 +20037,7 @@ msgstr "La somnolence gagne {name}."
 msgid "{name} grows."
 msgstr "{name} grandit."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:8683 src/OpenGold.Rules.Original/src/ground_combat.cpp:1302 src/OpenGold.Rules.Original/src/monster_ai.cpp:264
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:8683 src/OpenGold.Rules.Original/src/ground_combat.cpp:1302 src/OpenGold.Rules.Original/src/monster_ai.cpp:275
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} guards."
 msgstr "{name} monte la garde."
@@ -20526,7 +20522,7 @@ msgstr "{name} n’est pas en état d’essayer."
 msgid "{name} is intimidated."
 msgstr "{name} se laisse intimider."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:1378 src/OpenGold.Rules.Original/src/combat_session.cpp:1387 src/OpenGold.Rules.Original/src/combat_session_impl.h:1212 src/OpenGold.Rules.Original/src/ground_combat.cpp:815
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:1378 src/OpenGold.Rules.Original/src/combat_session.cpp:1387 src/OpenGold.Rules.Original/src/combat_session_impl.h:1216 src/OpenGold.Rules.Original/src/ground_combat.cpp:815
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is killed."
 msgstr "{name} meurt."
@@ -20801,7 +20797,7 @@ msgstr "La créature engloutit {name} en une bouchée."
 msgid "{name} is terrified."
 msgstr "La terreur s’empare de {name}."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1759
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1744
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is too inexperienced."
 msgstr "{name} manque d’expérience."
@@ -20981,12 +20977,12 @@ msgstr "{name} réussit le test d’apesanteur."
 msgid "{name} makes the tactics roll."
 msgstr "{name} réussit le test de tactique."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1779
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1764
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} may become a Knight of the Rose."
 msgstr "{name} peut devenir chevalier de la Rose."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1778
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1763
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} may become a Knight of the Sword."
 msgstr "{name} peut devenir chevalier de l’Épée."
@@ -22146,7 +22142,7 @@ msgstr "{name} utilise Métabolisme prodigieux."
 msgid "{name} uses Wholeness of Body."
 msgstr "{name} utilise la plénitude physique."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:8597 src/OpenGold.Rules.Original/src/monster_ai.cpp:689
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:8597 src/OpenGold.Rules.Original/src/monster_ai.cpp:706
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} uses an item."
 msgstr "{name} utilise un objet."
@@ -22475,6 +22471,11 @@ msgstr "{patient} tombe dans le coma."
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{percent}%"
 msgstr "{percent} %"
+
+#: src/OpenGoldBox/character_sheet_model.cpp:930
+#. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
+msgid "{percent}% of its share, by the leader's Charisma of {charisma}"
+msgstr "{percent} % de sa part, selon le Charisme de {charisma} du chef"
 
 #: src/OpenGoldBox/buck_rogers_creation_pages.cpp:713
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.

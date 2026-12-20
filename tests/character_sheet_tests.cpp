@@ -718,6 +718,15 @@ void money_as_held()
     pool->add_coins(Coin::gems, 3);
     const auto mixed = money_of(member_sheet(*pool, pool->member(pool_member)), "Party funds");
     check(mixed == "5 pp 42 gp Gems 3", "Each coin held shows as held, then the gems: " + mixed);
+    // An NPC's sheet shows the part of its share it takes, by the leader's
+    // Charisma (npc_takings; the owner, 2026-12-20).
+    const auto hireling = pool->recruit(
+        "test:hireling", test::sheet_character(*pool, fighter(original::Race::human, 1, 0)));
+    const auto share = money_of(member_sheet(*pool, pool->member(hireling)), "Share of won coins");
+    check(
+        share == "100% of its share, by the leader's Charisma of 10" &&
+            money_of(member_sheet(*pool, pool->member(pool_member)), "Share of won coins").empty(),
+        "An NPC's sheet shows its share of won coins, a player character's none: " + share);
 
     if (auto darkness = party_of(GoldBoxGame::pools_of_darkness, "Pools of Darkness"))
     {

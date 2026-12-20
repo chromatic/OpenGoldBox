@@ -247,6 +247,13 @@ struct LeadershipChance
 // originals leave unset), or a game without leadership.
 [[nodiscard]] std::optional<LeadershipChance>
 leadership_chance(GoldBoxGame game, int leading_class_level, int knight_order, int charisma);
+// How much of its share of a won fight's coins an NPC takes, in percent, by
+// the party leader's Charisma: 130 at 3, 100 from 9 to 13 and 50 from 19,
+// AD&D's loyalty base for that Charisma taken from 100. The originals let
+// only Pool of Radiance's and Gateway's NPCs take a share, by their records
+// alone (postcbt.pas, NpcTreasureShare); here every AD&D game's NPCs take one
+// and Charisma scales it (the owner, 2026-12-20).
+[[nodiscard]] int npc_share_percent(int leader_charisma) noexcept;
 // The change of class to `slot`, for the party to keep
 // (CampaignParty::keep_class_change): its experience goes to 0, its class's
 // level is kept as its earlier level, and it is a level 1 of the new class.
@@ -694,10 +701,11 @@ inline constexpr std::uint8_t holding_word = 186;
 
 [[nodiscard]] int weight_allowance(int strength, int exceptional_strength) noexcept;
 // A creature's movement in readied body armor of this weight, in coins: its
-// own up to 150, else 9 up to 399 and 6 above, whatever its own movement;
-// armor with any plus, even a cursed one's, adds 3 to a movement of 9 or less
-// (charhlp.pas, ArmorMoveAdjust; hero.c, armor_move). Every AD&D Gold Box game
-// has it (the owner, 2026-12-19).
+// own up to 150, else 9 up to 399 and 6 above; armor with any plus, even a
+// cursed one's, adds 3 to a movement of 9 or less (charhlp.pas,
+// ArmorMoveAdjust; hero.c, armor_move). Every AD&D Gold Box game has it (the
+// owner, 2026-12-19). Unlike the originals, it never exceeds the creature's
+// own movement (the owner, 2026-12-20).
 [[nodiscard]] int armored_movement(int own_movement, int armor_weight, bool magic_armor) noexcept;
 // A creature's movement under this load, in coins' weight: up to 512 over its
 // allowance changes nothing, then 9, 6 to 1,024 over and 3 beyond. A load only

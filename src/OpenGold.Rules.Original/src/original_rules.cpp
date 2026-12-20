@@ -976,6 +976,15 @@ std::optional<ClassSlot> leading_class(GoldBoxGame game) noexcept
     }
 }
 
+int npc_share_percent(int leader_charisma) noexcept
+{
+    // The Players Handbook's loyalty base for Charisma 3 to 18, and 19 and up.
+    static constexpr std::array<int, 17> loyalty{-30, -25, -20, -15, -10, -5, 0,  0, 0,
+                                                 0,   0,   5,   15,  20,  30, 40, 50};
+    const int score = std::clamp(leader_charisma, 3, 19);
+    return 100 - loyalty[static_cast<std::size_t>(score - 3)];
+}
+
 std::optional<LeadershipChance> leadership_chance(GoldBoxGame game, int leading_class_level,
                                                   int knight_order, int charisma)
 {
@@ -3061,8 +3070,15 @@ int weight_allowance(int strength, int exceptional_strength) noexcept
 
 int armored_movement(int own_movement, int armor_weight, bool magic_armor) noexcept
 {
-    const int movement = armor_weight <= 150 ? own_movement : armor_weight <= 399 ? 9 : 6;
-    return magic_armor && movement <= 9 ? movement + 3 : movement;
+    int movement = armor_weight <= 150 ? own_movement : armor_weight <= 399 ? 9 : 6;
+    if (magic_armor && movement <= 9)
+    {
+        movement += 3;
+    }
+    // The originals set 9 or 6 even for a slower creature, and the plus can
+    // lift it past its own; here armor never speeds a creature up (the owner,
+    // 2026-12-20).
+    return std::min(movement, own_movement);
 }
 
 int encumbered_movement(int movement, int load, int allowance) noexcept
@@ -3236,7 +3252,7 @@ constexpr GameRuleSet dark_queen_rule_set = []
     {
         // The class tables alone; recalculate_dark_queen_numbers adds race
         // and Constitution.
-        return dark_queen_saving_throws(levels, Race::krynn_human, 10);
+        return dark_queen_saving_throws(levels);
     };
     rules.experience_for_level = [](ClassSlot slot, int level, GoldBoxGame)
     {

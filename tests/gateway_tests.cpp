@@ -395,9 +395,9 @@ void krevish_is_found_and_leaves_when_down()
 }
 
 // After a won fight each companion who is up takes its record's shares of
-// the coins first (postcbt.pas, NpcTreasureShare): Krevish joins in the
-// thugs' fight in Yartar (ECL2:1 0x942F) and takes his share of what they
-// carried.
+// the coins first (postcbt.pas, NpcTreasureShare), scaled by the leader's
+// Charisma: Krevish joins in the thugs' fight in Yartar (ECL2:1 0x942F) and
+// takes his share of what they carried.
 void krevish_takes_a_share_of_the_coins()
 {
     auto town = gateway_town({"fighter", "fighter", "fighter", "fighter"});
@@ -410,7 +410,7 @@ void krevish_takes_a_share_of_the_coins()
     play_on(*town);
     const auto &snapshot = town->session.snapshot();
     check(member_named(*town->party, "Krevish") != opengold::MemberId{} &&
-              snapshot.dialogue.find("Krevish takes a share of the treasure.") != std::string::npos,
+              snapshot.dialogue.find("Krevish takes ") != std::string::npos,
           "Krevish takes his share of the thugs' coins: " + snapshot.dialogue);
 }
 

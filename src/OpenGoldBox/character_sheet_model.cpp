@@ -918,6 +918,21 @@ CharacterSheet member_sheet(const CampaignParty &party, const PartyMember &membe
         result.money.push_back(
             {text(N_("Personal money")), holdings_of(member.personal_wealth, game)});
     }
+    // An NPC takes its share of a won fight's coins, scaled by the leader's
+    // Charisma (npc_takings).
+    if (sheet.original && !opengold::is_buck_rogers(game) && !member.npc_source.empty())
+    {
+        const auto leader = party.leader();
+        const int charisma =
+            leader ? party.member(leader).character.sheet().scores[Ability::charisma] : 10;
+        result.money.push_back(
+            {text(N_("Share of won coins")),
+             {{N_("{percent}% of its share, by the leader's Charisma of {charisma}"),
+               {{"percent", std::to_string(original::npc_share_percent(charisma)), false},
+                {"charisma", std::to_string(charisma), false}},
+               {},
+               {}}}});
+    }
     result.campaign = campaign_details(
         sheet,
         original::krynn_moons(original::krynn_calendar_day(party.state().time_minutes)).phases);

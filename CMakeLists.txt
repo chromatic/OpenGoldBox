@@ -264,6 +264,7 @@ add_library(opengold_core STATIC
     src/OpenGold.Core/src/host_treasure.cpp
     src/OpenGold.Core/src/host_camp.cpp
     src/OpenGold.Core/src/encounter_host.cpp
+    src/OpenGold.Core/src/npc_shares.cpp
     src/OpenGold.Core/src/vga_host.cpp
     src/OpenGold.Core/src/buck_rogers_gear.cpp
     src/OpenGold.Core/src/buck_rogers_host.cpp

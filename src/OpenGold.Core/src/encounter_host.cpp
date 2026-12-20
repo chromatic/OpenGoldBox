@@ -15,6 +15,7 @@
 #include "opengold/encounter_budget.h"
 #include "opengold/encounter_formation.h"
 #include "opengold/game_traits.h"
+#include "opengold/npc_shares.h"
 #include <algorithm>
 #include <functional>
 #include <limits>
@@ -83,26 +84,18 @@ DungeonBattlefield treasures_battlefield(const TourHost &tour,
 
 using Coins = std::array<unsigned, 7>;
 
-// The NPCs' part of a won fight's coins, and the NPCs who take it.
-struct NpcShares
-{
-    Coins coins{};
-    std::vector<std::string> takers;
-};
-
 // A Pool of Radiance or Gateway NPC's weight in the shares of a won fight's
-// coins: its creature record's share count (the low three bits), while it is
-// up. Nothing for a player character, a member who is down, or one with no
-// record.
-std::optional<unsigned> npc_share_weight(const TourHost &tour, const PartyMember &member)
+// coins: its creature record's share count (the low three bits). 0 where its
+// record gives none or it has no such record (npc_takings).
+unsigned npc_record_share(const TourHost &tour, const PartyMember &member)
 {
     constexpr std::string_view prefix = "por:MON", record_mark = "CHA:";
     const auto &source = member.npc_source;
     const auto mark = source.find(record_mark);
-    if (!source.starts_with(prefix) || mark == std::string::npos || member.vitals.dead ||
-        member.vitals.hit_points <= 0 || !tour.town_resources().creatures)
+    if (!source.starts_with(prefix) || mark == std::string::npos ||
+        !tour.town_resources().creatures)
     {
-        return std::nullopt;
+        return 0;
     }
     const auto bank = std::stoul(source.substr(prefix.size(), mark - prefix.size()));
     const auto record = std::stoul(source.substr(mark + record_mark.size()));
@@ -110,63 +103,10 @@ std::optional<unsigned> npc_share_weight(const TourHost &tour, const PartyMember
         {static_cast<std::uint8_t>(bank), static_cast<std::uint8_t>(record)});
     if (!creature)
     {
-        return std::nullopt;
+        return 0;
     }
     constexpr unsigned share_bits = 7;
     return creature->get().stored.npc_treasure_share & share_bits;
-}
-
-// Pool of Radiance's and Gateway's NPCs who are up after a won fight take
-// their shares of its coins first (postcbt.pas, NpcTreasureShare): each counts
-// its share weight, every other member one share, and each kind of coin is cut
-// into that many shares. The originals kept a share in a byte, so from a large
-// pile they took only the share's low byte; the whole share is taken here
-// (ORIGINAL-RULES.md, Bugs).
-NpcShares npc_shares(const TourHost &tour, const Coins &won)
-{
-    NpcShares shares;
-    if (tour.game() != GoldBoxGame::pool_of_radiance &&
-        tour.game() != GoldBoxGame::gateway_to_the_savage_frontier)
-    {
-        return shares;
-    }
-    unsigned npc_weight = 0, total = 0;
-    std::vector<std::string> sharers;
-    for (const auto id : tour.campaign()->state().slots)
-    {
-        if (!id)
-        {
-            continue;
-        }
-        const auto &member = tour.campaign()->member(id);
-        const auto weight = npc_share_weight(tour, member);
-        if (!weight)
-        {
-            ++total;
-            continue;
-        }
-        npc_weight += *weight;
-        total += *weight;
-        if (*weight)
-        {
-            sharers.push_back(member.character.sheet().name);
-        }
-    }
-    const bool any_coins = std::ranges::any_of(won,
-                                               [](unsigned coins)
-                                               {
-                                                   return coins > 0;
-                                               });
-    if (!npc_weight || !any_coins)
-    {
-        return shares;
-    }
-    for (std::size_t coin = 0; coin < won.size(); ++coin)
-    {
-        shares.coins[coin] = won[coin] / total * npc_weight;
-    }
-    shares.takers = std::move(sharers);
-    return shares;
 }
 
 // Takes what it can of `owed` from `wealth`, leaving in `owed` what is still due.
@@ -379,9 +319,18 @@ void EncounterHost::award_experience(TourHost &tour, unsigned total, const std::
 namespace
 {
 // Lets the NPCs take their shares of a won fight's coins, from the monsters'
-// loot first and then from the script's treasure, and says who took them.
+// loot first and then from the script's treasure, and says what each took.
+// They take and hide it, as Pool of Radiance's and Gateway's did
+// (postcbt.pas, NpcTreasureShare); every AD&D game's NPCs do here, by the
+// leader's Charisma (npc_takings). The originals kept a share in a byte, so
+// from a large pile they took only the share's low byte; the whole share is
+// taken here (CAMPAIGN-GUIDE.md, Bugs in the original).
 void take_npc_shares(TourHost &tour, std::optional<PendingLoot> &loot)
 {
+    if (is_buck_rogers(tour.game()))
+    {
+        return;
+    }
     auto &treasure = tour.treasure_service();
     Coins won{};
     for (const auto part : {std::cref(loot), std::cref(treasure.staged())})
@@ -391,24 +340,28 @@ void take_npc_shares(TourHost &tour, std::optional<PendingLoot> &loot)
             std::ranges::transform(won, found->wealth, won.begin(), std::plus{});
         }
     }
-    auto shares = npc_shares(tour, won);
-    if (shares.takers.empty())
+    const auto takings = npc_takings(*tour.campaign(), won,
+                                     [&tour](const PartyMember &member)
+                                     {
+                                         return npc_record_share(tour, member);
+                                     });
+    for (const auto &taking : takings)
     {
-        return;
-    }
-    if (loot)
-    {
-        take_coins(loot->wealth, shares.coins);
-    }
-    if (treasure.staged())
-    {
-        auto staged = treasure.take_staged();
-        take_coins(staged.wealth, shares.coins);
-        treasure.stage(std::move(staged));
-    }
-    for (const auto &name : shares.takers)
-    {
-        tour.screen().dialogue += "\n" + name + " takes a share of the treasure.";
+        auto owed = taking.coins;
+        if (loot)
+        {
+            take_coins(loot->wealth, owed);
+        }
+        if (treasure.staged())
+        {
+            auto staged = treasure.take_staged();
+            take_coins(staged.wealth, owed);
+            treasure.stage(std::move(staged));
+        }
+        tour.screen().dialogue +=
+            "\n" + npc_taking_text(tour.game(),
+                                   tour.campaign()->member(taking.member).character.sheet().name,
+                                   taking.coins);
     }
 }
 } // namespace

@@ -526,19 +526,6 @@ CharacterSheet worn_sheet(const CharacterSheet &sheet, std::span<const CarriedIt
     worn.scores[Ability::constitution] = scores.constitution;
     worn.scores[Ability::charisma] = scores.charisma;
     numbers.exceptional_strength = scores.exceptional_strength;
-    if (game == GoldBoxGame::champions_of_krynn || game == GoldBoxGame::death_knights_of_krynn)
-    {
-        const auto race = static_cast<Race>(numbers.race);
-        const bool girdle =
-            std::ranges::any_of(carried,
-                                [](const CarriedItem &item)
-                                {
-                                    return item.item.readied() && item.item.effect_codes[2] == 0x86;
-                                });
-        numbers.saving_throws[0] +=
-            krynn_constitution_save_raise(race, scores.constitution, girdle) -
-            krynn_constitution_save_raise(race, sheet.scores[Ability::constitution]);
-    }
     const auto helper = thief_skill_item(carried, game);
     if (helper != ThiefSkillItem::none ||
         worn.scores[Ability::dexterity] != sheet.scores[Ability::dexterity])
@@ -584,12 +571,13 @@ NativeProgression native_progression_of(const CharacterSheet &sheet)
 // (97), and the elf's and half-elf's resistance to sleep and charm (107,
 // 124). A dwarf's and a gnome's bonus against their foes (26, 18), their
 // defense against giants (47), and a gnome's against bugbears (48).
-// Only Pool, Curse and Gateway give the save against poison: Secret, Pools
-// of Darkness and Treasures give it to no one (their chargen.pas), nor does
-// Unlimited Adventures (the kit's create.c, race_start). Curse and Gateway
-// add the Constitution to the number to roll instead of to the roll
-// (classcal.pas, RecalcSaves), a slip that makes the save worse; they keep
-// Pool's bonus. Secret gives a gnome no defense against giants, nor does
+// Every game's manual promises a dwarf and a halfling resistance to poison,
+// so every game gives the save against poison (the owner, 2026-12-20). In
+// the originals, Secret, Pools of Darkness and Treasures give it to no one
+// (their chargen.pas), nor does Unlimited Adventures (the kit's create.c,
+// race_start); Curse and Gateway add the Constitution to the number to roll
+// instead of to the roll (classcal.pas, RecalcSaves), a slip that makes the
+// save worse. Secret gives a gnome no defense against giants, nor does
 // Unlimited Adventures, whose gnome strikes its foes (its effect 7) as the
 // gnome's 18 does.
 std::vector<int> innate_race_effects(int race, GoldBoxGame game)
@@ -625,10 +613,7 @@ std::vector<int> innate_race_effects(int race, GoldBoxGame game)
     }
     else
     {
-        const bool poison_save = game == GoldBoxGame::pool_of_radiance ||
-                                 game == GoldBoxGame::curse_of_the_azure_bonds ||
-                                 game == GoldBoxGame::gateway_to_the_savage_frontier;
-        if (poison_save && (race == dwarf || race == halfling))
+        if (race == dwarf || race == halfling)
         {
             effects.push_back(90);
         }

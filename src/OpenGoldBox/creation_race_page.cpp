@@ -160,28 +160,17 @@ std::string classes(const RaceFacts &facts)
     return text;
 }
 
-// What Constitution adds against each kind of saving throw, less what the
-// Krynn games add to the number needed.
-std::array<int, 5> net_bonus(const original::ConstitutionSaves &saves)
-{
-    auto net = saves.roll_bonus;
-    net[0] -= saves.needed_raise;
-    return net;
-}
-
 std::string constitution_saves(const RaceFacts &facts)
 {
     static constexpr std::array<const char *, 5> saves{
         N_("Paralysis, poison or death magic"), N_("Petrification or polymorph"),
         N_("Rod, staff or wand"), N_("Breath weapon"), N_("Spell")};
     std::array<bool, 5> shown{};
-    bool raised = false;
     for (const auto &range : facts.constitution_saves)
     {
-        raised = raised || range.needed_raise != 0;
         for (std::size_t save = 0; save < shown.size(); ++save)
         {
-            shown[save] = shown[save] || range.roll_bonus[save] != 0 || net_bonus(range)[save] != 0;
+            shown[save] = shown[save] || range.roll_bonus[save] != 0;
         }
     }
     if (std::ranges::none_of(shown, std::identity{}))
@@ -208,23 +197,11 @@ std::string constitution_saves(const RaceFacts &facts)
         {
             if (shown[save])
             {
-                text += cell(modifier(net_bonus(range)[save]));
+                text += cell(modifier(range.roll_bonus[save]));
             }
         }
     }
     text += "[/table]\n";
-    if (raised)
-    {
-        text += i18n::utf8(
-                    "This game also raises the number needed against paralysis, poison and death magic by what Constitution adds to the roll, so the table shows what is left.") +
-                "\n";
-        if (facts.needed_raise_for_each_class)
-        {
-            text += i18n::utf8(
-                        "It raises that number once for each class, so a character of two or three classes saves worse against them than the table shows.") +
-                    "\n";
-        }
-    }
     return text;
 }
 

@@ -152,6 +152,9 @@ constexpr int displaced = 0x10;
 // A ring of invisibility's renewal (Pool of Radiance's 56, Secret's too), a
 // gaze a mirror turns back (Pool of Radiance's 127) and Curse's fear (342).
 constexpr int renew_invisibility = 56, reflectable_gaze = 127, fear = 342;
+// Constitution's bonus to a dwarf's or halfling's save against poison
+// (effhndlr.pas, EffConPsnSave).
+constexpr int constitution_poison_save = 90;
 // Secret of the Silver Blades' own (canonical_effect, its code plus
 // secret_effect_offset).
 constexpr int globe_of_invulnerability = 457, petrifying_gaze = 458, needs_plus_three = 460,
@@ -597,6 +600,7 @@ int doubled_distance(Cell a, Cell b);
 [[nodiscard]] std::vector<EntityId> krynn_target_order(const rules::Battlefield &board,
                                                        std::span<const Fighter> fighters,
                                                        const Fighter &actor, int range, bool sight);
+[[nodiscard]] bool can_be_hurt(const Fighter &target);
 [[nodiscard]] bool acquire_combat_target(const rules::Battlefield &board,
                                          std::span<const Fighter> fighters, Fighter &actor,
                                          int range, bool relaxed, bool force_new, GoldBoxGame game,

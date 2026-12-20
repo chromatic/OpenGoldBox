@@ -1195,6 +1195,31 @@ int effect_level_bits(GoldBoxGame game) noexcept
 {
     return vga_engine(game) || game == GoldBoxGame::unlimited_adventures ? 5 : 4;
 }
+
+// The powers a readied item's special byte gives from 81h, by its low bits
+// (viewchar.pas, ToggleItemEffect).
+namespace power
+{
+constexpr int wizardry = 1, dexterity = 2, strength_18_00 = 3, giant_strength = 5, dwarves = 6,
+              ioun_stone = 8, fumbling = 10, thievery = 11, stupidity = 12, powerlessness = 13;
+} // namespace power
+
+// A readied item's power, none for one put away or with no power. Treasures
+// passes over its items of types 27h and 28h (its IsSpecialItem).
+std::optional<int> item_power(const CarriedItem &carried, GoldBoxGame game)
+{
+    const int special = carried.item.effect_codes[2];
+    if (!carried.item.readied() || special <= 0x80)
+    {
+        return std::nullopt;
+    }
+    if (game == GoldBoxGame::treasures_of_the_savage_frontier &&
+        (carried.item.type == 0x27 || carried.item.type == 0x28))
+    {
+        return std::nullopt;
+    }
+    return special & 0x7F;
+}
 } // namespace
 
 int mirror_image_strength(GoldBoxGame game, int count, int caster_level) noexcept
@@ -1678,6 +1703,21 @@ Combatant combatant_from_record(const por::CharacterRecord &record,
             c.effects.push_back(*granted);
         }
     }
+    // A Girdle of the Dwarves saves against poison as a dwarf does. The
+    // originals after Pool raise the number to roll instead (RecalcSaves), a
+    // slip that makes the save worse (the owner, 2026-12-20).
+    const bool girdle =
+        std::ranges::any_of(carried,
+                            [&record](const CarriedItem &item)
+                            {
+                                return item_power(item, record.game) == power::dwarves;
+                            });
+    if (girdle && record.game != GoldBoxGame::pool_of_radiance &&
+        std::ranges::find(c.effects, detail::effect::constitution_poison_save, &Effect::code) ==
+            c.effects.end())
+    {
+        c.effects.push_back({detail::effect::constitution_poison_save, 0, 255, false});
+    }
     // Dark Queen's behind_target also admits its raw effect 190 without thief levels.
     if (record.game == GoldBoxGame::dark_queen_of_krynn && !c.thief_level &&
         std::ranges::find(c.effects, canonical_effect(190, record.game), &Effect::code) !=
@@ -1722,31 +1762,6 @@ ItemScores item_scores(GoldBoxGame game) noexcept
     default:
         return ItemScores::none;
     }
-}
-
-// The powers a readied item's special byte gives from 81h, by its low bits
-// (viewchar.pas, ToggleItemEffect).
-namespace power
-{
-constexpr int wizardry = 1, dexterity = 2, strength_18_00 = 3, giant_strength = 5, dwarves = 6,
-              ioun_stone = 8, fumbling = 10, thievery = 11, stupidity = 12, powerlessness = 13;
-} // namespace power
-
-// A readied item's power, none for one put away or with no power. Treasures
-// passes over its items of types 27h and 28h (its IsSpecialItem).
-std::optional<int> item_power(const CarriedItem &carried, GoldBoxGame game)
-{
-    const int special = carried.item.effect_codes[2];
-    if (!carried.item.readied() || special <= 0x80)
-    {
-        return std::nullopt;
-    }
-    if (game == GoldBoxGame::treasures_of_the_savage_frontier &&
-        (carried.item.type == 0x27 || carried.item.type == 0x28))
-    {
-        return std::nullopt;
-    }
-    return special & 0x7F;
 }
 
 // The ability an ioun stone's effect byte names (the original's C_Stat).
@@ -3020,6 +3035,15 @@ int saving_throw_modifier(const Combatant &saver, int save, int modifier, int el
         (has(effect::hardy) && poison_spell_or_wand))
     {
         modifier += hardiness;
+    }
+    // Every original after Pool raises anyone's number to roll against
+    // paralysis, poison and death by 1 to 4 for Constitution 19 to 25
+    // (RecalcSaves; herostat.c, recalc_saves), a slip that makes the save
+    // worse; here it helps the roll (the owner, 2026-12-20).
+    if (save == 0 && game != GoldBoxGame::pool_of_radiance && !is_buck_rogers(game) &&
+        constitution >= 19 && constitution <= 25)
+    {
+        modifier += (constitution - 17) / 2;
     }
     // Secret's luckstone saves 1 better (EffSaveBonus). Dark Queen's bonuses
     // are those of its trigger group 0Ch (fxcore.c, fx_trigger_group): its

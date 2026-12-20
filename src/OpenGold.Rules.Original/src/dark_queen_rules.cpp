@@ -399,18 +399,15 @@ int dark_queen_thac0(const ClassLevels &levels)
         40);
 }
 
-// Each class's table, the best of them kept, in the original's class order;
-// after each class the save against paralysis, poison and death is raised
-// by Constitution (krynn_constitution_save_raise). The shipped code raises the
-// number needed, so it is a penalty, not the bonus the tabletop rules give.
-// An equipped item of special 6 raises it as for a dwarf too; no Dark
-// Queen item OpenGoldBox reads has that special.
-std::array<int, 5> dark_queen_saving_throws(const ClassLevels &levels, Race race, int constitution)
+// Each class's table, the best of them kept, in the original's class order.
+// After each class the original raises the save against paralysis, poison
+// and death by Constitution (herostat.c, recalc_saves), a slip that makes it
+// worse; here Constitution helps the roll instead (the owner, 2026-12-20).
+std::array<int, 5> dark_queen_saving_throws(const ClassLevels &levels)
 {
     // Cleric, knight, fighter, paladin, ranger, mage, thief.
     static constexpr std::array native_order{C::cleric, C::monk,       C::fighter, C::paladin,
                                              C::ranger, C::magic_user, C::thief};
-    const int raise = krynn_constitution_save_raise(race, constitution);
     std::array<int, 5> saves{20, 20, 20, 20, 20};
     for (const auto slot : native_order)
     {
@@ -424,7 +421,6 @@ std::array<int, 5> dark_queen_saving_throws(const ClassLevels &levels, Race race
         {
             saves[save] = std::min(saves[save], data::saving_throws[base + save]);
         }
-        saves[0] += raise;
     }
     return saves;
 }
@@ -455,9 +451,7 @@ void recalculate_dark_queen_numbers(rules::CharacterSheet::Original &numbers,
     learn_deity_gifts(numbers);
     numbers.thac0 = dark_queen_thac0(numbers.class_levels);
     favor_thac0_by_deity(numbers);
-    numbers.saving_throws =
-        dark_queen_saving_throws(numbers.class_levels, static_cast<Race>(numbers.race),
-                                 scores[rules::Ability::constitution]);
+    numbers.saving_throws = dark_queen_saving_throws(numbers.class_levels);
 }
 
 std::vector<int> dark_queen_learning_spells(int robe, int highest)

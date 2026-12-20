@@ -123,29 +123,6 @@ int deity_thac0_favor(const rules::CharacterSheet::Original &numbers)
     return favored ? 1 : 0;
 }
 
-// The steps by which Constitution raises the number a character needs
-// against paralysis, poison and death (herostat.c, recalc_saves): a dwarf's
-// or kender's at 4, 7, 11, 14 and 18, and anyone's above 18.
-int krynn_constitution_save_raise(Race race, int constitution, bool dwarven_girdle)
-{
-    const bool hardy_race =
-        race == Race::mountain_dwarf || race == Race::hill_dwarf || race == Race::kender;
-    int raise = 0;
-    if ((hardy_race || dwarven_girdle) && constitution >= 4 && constitution <= 18)
-    {
-        raise += constitution <= 6    ? 1
-                 : constitution <= 10 ? 2
-                 : constitution <= 13 ? 3
-                 : constitution <= 17 ? 4
-                                      : 5;
-    }
-    if (constitution >= 19 && constitution <= 25)
-    {
-        raise += (constitution - 17) / 2;
-    }
-    return raise;
-}
-
 unsigned record_race(Race race, GoldBoxGame game) noexcept
 {
     if (is_buck_rogers(game) && buck_rogers_race(race))
@@ -466,8 +443,6 @@ void recalculate_champions_numbers(rules::CharacterSheet::Original &numbers,
     numbers.thac0 = champions_thac0(levels);
     favor_thac0_by_deity(numbers);
     numbers.saving_throws = champions_saving_throws(levels);
-    numbers.saving_throws[0] += krynn_constitution_save_raise(static_cast<Race>(numbers.race),
-                                                              scores[rules::Ability::constitution]);
 }
 
 std::span<const int> champions_mage_spells(int robe, std::size_t level)

@@ -110,8 +110,7 @@ void a_dwarf_in_pool_of_radiance()
               facts.constitution_saves[1].to == 17 &&
               facts.constitution_saves[1].roll_bonus == at_14 &&
               facts.constitution_saves[2].to == 19 &&
-              facts.constitution_saves[2].roll_bonus == at_18 &&
-              facts.constitution_saves[2].needed_raise == 0,
+              facts.constitution_saves[2].roll_bonus == at_18,
           "A dwarf's Constitution saves against poison, wands and spells");
     check(facts.strikes_dwarf_foes && facts.giants_miss && !facts.strikes_gnome_foes &&
               !facts.bugbears_miss && !facts.large_in_fights && facts.sleep_charm_resistance == 0 &&
@@ -146,23 +145,37 @@ void other_races_and_games()
           "A gnome's Constitution saves against wands and spells, not poison");
     check(!of(Race::gnome, GoldBoxGame::secret_of_the_silver_blades).giants_miss,
           "Secret's gnome has no defense against giants");
-    check(of(Race::halfling, GoldBoxGame::secret_of_the_silver_blades)
-                  .constitution_saves.back()
-                  .roll_bonus == std::array{0, 0, 5, 0, 5},
-          "Secret gives no one the save against poison");
-    for (const auto game :
-         {GoldBoxGame::pools_of_darkness, GoldBoxGame::treasures_of_the_savage_frontier})
+    // Their manuals promise it, though Secret, Pools of Darkness, Treasures
+    // and Unlimited Adventures give it to no one (the owner, 2026-12-20).
+    const auto at_18 = [&of](Race race, GoldBoxGame game)
     {
-        check(of(Race::dwarf, game).constitution_saves.back().roll_bonus ==
-                      std::array{0, 0, 5, 0, 5} &&
-                  of(Race::halfling, game).constitution_saves.back().roll_bonus ==
-                      std::array{0, 0, 5, 0, 5},
-              "Pools of Darkness and Treasures give no one the save against poison");
+        const auto saves = of(race, game).constitution_saves;
+        const auto range = std::ranges::find_if(saves,
+                                                [](const ConstitutionSaves &s)
+                                                {
+                                                    return s.from <= 18 && 18 <= s.to;
+                                                });
+        return range == saves.end() ? std::array<int, 5>{} : range->roll_bonus;
+    };
+    for (const auto game :
+         {GoldBoxGame::secret_of_the_silver_blades, GoldBoxGame::pools_of_darkness,
+          GoldBoxGame::treasures_of_the_savage_frontier, GoldBoxGame::unlimited_adventures})
+    {
+        check(at_18(Race::dwarf, game) == std::array{5, 0, 5, 0, 5} &&
+                  at_18(Race::halfling, game) == std::array{5, 0, 5, 0, 5},
+              "A dwarf and a halfling save against poison in " + std::string(game_title(game)));
     }
-    check(of(Race::dwarf, GoldBoxGame::gateway_to_the_savage_frontier)
-                  .constitution_saves.back()
-                  .roll_bonus == std::array{5, 0, 5, 0, 5},
+    check(at_18(Race::dwarf, GoldBoxGame::gateway_to_the_savage_frontier) ==
+              std::array{5, 0, 5, 0, 5},
           "Gateway keeps Pool's save against poison");
+    // Constitution 19 adds 1 more against poison after Pool (RecalcSaves's
+    // raise, turned to help the roll; the owner, 2026-12-20).
+    check(of(Race::dwarf, GoldBoxGame::gateway_to_the_savage_frontier)
+                      .constitution_saves.back()
+                      .roll_bonus == std::array{6, 0, 5, 0, 5} &&
+              of(Race::dwarf, GoldBoxGame::pool_of_radiance).constitution_saves.back().roll_bonus ==
+                  std::array{5, 0, 5, 0, 5},
+          "Constitution 19 adds 1 against poison, though not in Pool");
     const auto human = of(Race::human, GoldBoxGame::curse_of_the_azure_bonds);
     check(human.changes_class && human.armor_bars_magic && human.mummy_fear_save_bonus == 2 &&
               human.level_limits.size() == 6,
@@ -191,14 +204,14 @@ void krynn_races()
         check(kender.fearless && kender.taunts && kender.hoopak_bonus == 2 &&
                   !kender.large_in_fights,
               "A kender is fearless, taunts and strikes true with a hoopak");
-        // The roll's bonus against paralysis, poison and death magic is what
-        // the number needed rises by, to a Constitution of 18.
+        // Constitution helps a kender against poison, wands and spells alike
+        // to 18; the originals' raise of the number needed is gone.
         for (const auto &saves : kender.constitution_saves)
         {
-            check(saves.to > 18 || (saves.roll_bonus[0] == saves.needed_raise &&
-                                    saves.roll_bonus[2] == saves.roll_bonus[0] &&
-                                    saves.roll_bonus[4] == saves.roll_bonus[0]),
-                  "A kender's Constitution bonus and the number it raises");
+            check(saves.to > 18 ||
+                      (saves.roll_bonus[0] > 0 && saves.roll_bonus[2] == saves.roll_bonus[0] &&
+                       saves.roll_bonus[4] == saves.roll_bonus[0]),
+                  "A kender's Constitution bonus");
         }
         const auto dwarf = race_facts(Race::hill_dwarf, game, Aging::original);
         check(dwarf.favored_by_reorx && dwarf.strikes_dwarf_foes && dwarf.giants_miss,
@@ -236,9 +249,6 @@ void krynn_races()
                   elf.raising == (game == GoldBoxGame::champions_of_krynn ? Raising::not_by_temple
                                                                           : Raising::never),
               "A Silvanesti elf");
-        check(race_facts(Race::krynn_human, game, Aging::original).needed_raise_for_each_class ==
-                  (game == GoldBoxGame::dark_queen_of_krynn),
-              "Dark Queen raises the number once for each class");
     }
     const auto knight =
         race_facts(Race::krynn_human, GoldBoxGame::dark_queen_of_krynn, Aging::original);
