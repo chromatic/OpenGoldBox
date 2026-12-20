@@ -491,6 +491,8 @@ void a_fighter_trains_and_keeps_the_level()
     CampaignParty party(original::rules_module(), creation);
     const auto id = party.add_pc(made_fighter(creation));
     const auto &sheet = party.member(id).character.sheet();
+    check(party.member(id).character.appearance().icon_size == por::IconSize::regular,
+          "A human keeps the tall drawing even though the fighter occupies one square");
     const bool strong = sheet.scores[rules::Ability::strength] > 15;
     party.award_experience(1000, "test:first");
     check(party.member(id).experience == (strong ? 1100U : 1000U),

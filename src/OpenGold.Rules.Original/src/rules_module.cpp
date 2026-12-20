@@ -663,15 +663,17 @@ std::vector<int> innate_race_effects(int race, GoldBoxGame game)
 
 bool stands_two_squares_tall(Race race, GoldBoxGame game)
 {
-    // Dwarves, gnomes and halflings stand one square short (chargen.pas).
+    // In the six Realms games chargen.pas sets iconDimensions (Curse's
+    // iconDim, Gateway's cgIconDim) to 1. Only the drawn iconSize varies
+    // by race. The party rebuilds this record from the sheet for each fight.
+    if (realms_game(game) || krynn_game(game))
+    {
+        return false;
+    }
     const bool short_folk = race == Race::dwarf || race == Race::gnome || race == Race::halfling ||
                             race == Race::mountain_dwarf || race == Race::hill_dwarf ||
                             race == Race::kender;
-    // The 256-color engine's fights (Pools of Darkness's and Treasures')
-    // stand every character on one square, a tall one too (their
-    // chargen.pas: the icon's height is only drawn), so no weapon strikes
-    // one as large and every size check passes it.
-    return !short_folk && !vga_engine(game) && !krynn_game(game);
+    return !short_folk;
 }
 
 Combatant character_combatant(const CharacterSheet &sheet, std::span<const CarriedItem> carried,

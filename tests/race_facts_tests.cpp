@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <iostream>
 #include <string>
+#include <utility>
 
 using namespace opengold;
 using namespace opengold::original;
@@ -126,13 +127,13 @@ void other_races_and_games()
     };
     const auto elf = of(Race::elf, GoldBoxGame::pool_of_radiance);
     check(elf.sleep_charm_resistance == 90 && elf.sword_and_bow_bonus == 1 &&
-              elf.spared_by_ghouls && elf.raising == Raising::temple_only && elf.large_in_fights &&
-              elf.too_large_for_charm_and_hold,
+              elf.spared_by_ghouls && elf.raising == Raising::temple_only && !elf.large_in_fights &&
+              !elf.too_large_for_charm_and_hold,
           "An elf in Pool of Radiance");
     const auto secret_elf = of(Race::elf, GoldBoxGame::secret_of_the_silver_blades);
-    check(secret_elf.large_in_fights && !secret_elf.too_large_for_charm_and_hold &&
+    check(!secret_elf.large_in_fights && !secret_elf.too_large_for_charm_and_hold &&
               !secret_elf.spared_by_ghouls,
-          "Secret charms and holds a tall character, and has no ghouls that spare elves");
+          "Secret's elves fit one square and have no ghouls that spare them");
     check(!of(Race::elf, GoldBoxGame::pools_of_darkness).large_in_fights,
           "Pools of Darkness stands everyone on one square");
     check(of(Race::elf, GoldBoxGame::unlimited_adventures).raising == Raising::never,
@@ -256,7 +257,8 @@ void facts_match_the_fight()
         [](GoldBoxGame game, Race race, const std::string &id, const rules::CharacterRules &rules)
         {
             const auto facts = race_facts(race, game, default_aging);
-            const auto fighter = character_combatant(created(rules, id));
+            const auto sheet = created(rules, id);
+            const auto fighter = character_combatant(sheet);
             const auto has = [&](int code)
             {
                 return std::ranges::find(fighter.effects, code, &Effect::code) !=
@@ -272,6 +274,16 @@ void facts_match_the_fight()
                   "Sleep and charm: " + where);
             check(has(492) == facts.fearless, "Fearless: " + where);
             check(fighter.large == facts.large_in_fights, "Size: " + where);
+            if (realms_game(game))
+            {
+                Content content;
+                content.game = game;
+                const auto profile = rules_module(std::move(content))->character_profile(sheet, {});
+                const auto record = decode_fight_record(profile.record);
+                check(record && record->icon_size_raw == 1 && !fighter.large &&
+                          !facts.too_large_for_charm_and_hold,
+                      "One combat square regardless of drawing height: " + where);
+            }
             const bool saves = std::ranges::any_of(facts.constitution_saves,
                                                    [](const ConstitutionSaves &at)
                                                    {

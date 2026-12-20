@@ -2417,6 +2417,11 @@ original does, from *Pool of Radiance*'s combat units (`combat.pas`,
   round; Guard ends its turn ready to strike. At the round's end the clock
   moves a minute, each dying creature bleeds 1 and dies past −9, and a side
   with no one able to act loses.
+- **Combat size.** Every player character in the six Forgotten Realms
+  campaigns occupies one square, even when drawn with the tall icon.
+  Weapons use their small or man-sized damage against those characters.
+  Their height grants no immunity to Charm Person or Hold Person.
+  Monsters keep the combat dimensions in their records.
 - **Movement** counts half-moves, twice the creature's movement: a straight
   step costs 2, a diagonal 3, times the ground's cost. The movement is the
   creature's own, or what its readied body armor sets, then slowed by the load

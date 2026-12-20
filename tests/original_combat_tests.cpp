@@ -4049,6 +4049,37 @@ void treasures_spell_table()
           "Pool of Radiance's keeps its own");
 }
 
+// The target comes from a human PC's sheet, including its combat dimensions.
+void a_human_fights_at_man_size()
+{
+    auto sheet = fighter(12, 40);
+    sheet.original->race = static_cast<int>(original::Race::human);
+    const auto profile = original::rules_module()->character_profile(sheet, {});
+    auto human = original::Combatant::decode(profile.data).value();
+    auto attacker = monster({2, 1, 1, 2}, {0, 0, 0, 0}, {});
+    attacker.large_attack = original::AttackForm{2, 1, 1, 8};
+    auto ogre = victim(50);
+    ogre.large = true;
+    check(first_hit(attacker, human) == 3 && first_hit(attacker, ogre) == 9,
+          "A human PC takes the monster's man-sized damage, an ogre its large damage");
+
+    human.saving_throws = {21, 21, 21, 21, 21};
+    auto fight = arrange(
+        {{"Cleric", rules::Side::party, {0, 3}, caster(original::ClassSlot::cleric, 3, {23})},
+         {"Human", rules::Side::opposition, {4, 3}, human},
+         {"Ogre", rules::Side::opposition, {4, 5}, ogre}},
+        101);
+    auto &session = *fight.session;
+    cast_now(session, "Cleric", 23,
+             [&]
+             {
+                 return aim_at(session, "Human");
+             });
+    session.submit(order(session, "aim_done"));
+    check(view_of(session.snapshot(), "Human").status == "helpless",
+          "A human PC who fails the save is held by Hold Person");
+}
+
 // Hold Person holds a man but not a large creature (magic.pas, the hold).
 void hold_person_holds()
 {
@@ -13880,6 +13911,7 @@ int main()
         cure_light_wounds_stops_bleeding();
         mishakals_priests_roll_another_healing_die();
         races_know_their_foes();
+        a_human_fights_at_man_size();
         hold_person_holds();
         treasures_hold_person_holds_characters_only();
         treasures_spell_table();
