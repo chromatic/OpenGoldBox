@@ -3858,7 +3858,13 @@ The AD&D games take eligible PCs. Matrix also accepts companions in a saved
 party. The sequel applies its usual rules for a transferred character's levels,
 condition, wealth and equipment. Death Knights also receives the Champions
 party's bank when loading a group. The source files are opened for reading.
-Curse has its own *Add from Pool or Curse* individual-character options.
+In Curse, **Add from Pool or Curse** reads Pool's `.CHA` and Curse's `.GUY`
+characters and individual members of DOS saved parties. A wounded member
+keeps the saved current Hit Points up to the character's maximum. A member
+who was unconscious, dying, dead or turned to stone joins in that condition
+at zero Hit Points. The DOS character file records dying status without
+the combat-only damage deficit. Use the usual healing, raising or Stone to
+Flesh services to restore the member.
 
 <a id="docs-saves-the-winning-party"></a>
 ### The winning party

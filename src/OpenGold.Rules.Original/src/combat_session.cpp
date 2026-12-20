@@ -9065,7 +9065,9 @@ std::unique_ptr<rules::CombatSession> create_session(rules::Identity identity,
         }
         else if (f.hit_points <= 0)
         {
-            f.condition = Condition::unconscious;
+            f.condition = p.state && p.state->description == dying_description
+                              ? Condition::dying
+                              : Condition::unconscious;
             f.hit_points = 0;
         }
         else if (p.summoning_reserve)

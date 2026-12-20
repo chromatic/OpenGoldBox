@@ -488,8 +488,9 @@ MemberId add_original_saved_character(CampaignParty &party, const OriginalSavedC
     {
         throw std::runtime_error("These rules take in no character an original game saved");
     }
-    // Pool and Curse use C_Status values 4..8 for disabled characters. In
-    // those states DOS can store a negative current HP in the single HP byte.
+    // Pool and Curse's LoadChar keep both status and hpCur. A dying
+    // character has zero HP. Its deficit lives only in the combat data
+    // (charhlp.pas), not in the saved character.
     constexpr unsigned unconscious = 4, dying = 5, dead = 6, petrified = 7, gone = 8;
     rules::VitalState vitals;
     vitals.hit_points = std::min(record.current.hit_points_raw, record.max_hit_points);
@@ -499,6 +500,11 @@ MemberId add_original_saved_character(CampaignParty &party, const OriginalSavedC
         vitals.hit_points = 0;
     }
     vitals.dead = record.status == dead || record.status == gone;
+    if (record.status == dying && (record.game == GoldBoxGame::pool_of_radiance ||
+                                   record.game == GoldBoxGame::curse_of_the_azure_bonds))
+    {
+        vitals.description = original::dying_description;
+    }
     if (record.status == petrified)
     {
         vitals.description = original::stoned_description;

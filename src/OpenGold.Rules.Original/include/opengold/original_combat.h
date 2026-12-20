@@ -184,6 +184,7 @@ struct UsableItem
 // original's status PETRIFIED) until Stone to Flesh: its state outside fights
 // says so in its description.
 inline constexpr std::string_view stoned_description = "Turned to stone.";
+inline constexpr std::string_view dying_description = "Dying";
 inline constexpr std::string_view animated_description = "Animated";
 inline constexpr std::string_view gone_description = "Gone.";
 

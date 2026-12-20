@@ -2352,6 +2352,7 @@ std::vector<std::uint8_t> pool_record(std::string_view name, std::size_t class_s
         record[172 + at] = static_cast<std::uint8_t>(experience >> (8 * at));
     }
     record[177] = hit_points;
+    record[283] = hit_points;
     // Portrait head and body, icon head and body, order, icon size, colors.
     static constexpr std::array<std::uint8_t, 12> look{3,    2,    4,    5,    0,    2,
                                                        0x91, 0xA2, 0xB3, 0xC4, 0xE6, 0xF7};
@@ -2424,10 +2425,14 @@ void write_curse_import_fixtures(const std::filesystem::path &work)
     // A character saved alone, a veteran in save A, and an NPC that must
     // stay out of the import list.
     write_save_bytes(pool_saves / "DANE.CHA", pool_record("DANE BACKROCK", fighter, 1, 0, 10));
-    write_save_bytes(pool_saves / "CHRDATA1.SAV", pool_record("DRAMENE", fighter, 6, 38512, 36));
+    auto dramene = pool_record("DRAMENE", fighter, 6, 38512, 36);
+    dramene[283] = 13;
+    write_save_bytes(pool_saves / "CHRDATA1.SAV", dramene);
     write_save_bytes(pool_saves / "CHRDATA1.ITM", readied_item(long_sword, 60));
     write_save_bytes(pool_saves / "CHRDATA2.SAV", pool_record("SKUNK", fighter, 1, 0, 8, 0x80));
-    write_save_bytes(curse_saves / "CHRDATA1.SAV", curse_paladin_save("MATHEW", 5, 25000, 49));
+    auto mathew = curse_paladin_save("MATHEW", 5, 25000, 49);
+    mathew[420] = 17;
+    write_save_bytes(curse_saves / "CHRDATA1.SAV", mathew);
     write_save_bytes(curse_saves / "CHRDATA1.SWG", readied_item(long_sword, 60));
     write_save_bytes(curse_saves / "CHRDATB1.SAV", curse_paladin_save("LIVIA", 1, 0, 10));
 
@@ -2580,6 +2585,66 @@ void original_saved_characters_come_to_curse()
     CampaignParty armed(original::rules_module(curse_content), curse_rules);
     const auto knight = armed.member(add_original_saved_character(armed, alone[0]));
     check(knight.equipped.size() == 1, "and joins with its sword readied");
+
+    // LoadChar reads Pool's status/hpCur at 268/283 and Curse's at 405/420.
+    // Check both the direct import and the Pool-to-Curse conversion.
+    struct Case
+    {
+        std::uint8_t status, current;
+        int expected;
+        bool dead;
+        std::string_view description;
+    };
+
+    static constexpr Case cases[]{{0, 14, 14, false, {}},
+                                  {0, 4, 4, false, {}},
+                                  {0, 19, 14, false, {}},
+                                  {4, 0, 0, false, {}},
+                                  {5, 0, 0, false, "Dying"},
+                                  {6, 0, 0, true, {}},
+                                  {7, 0, 0, false, "Turned to stone."}};
+    for (const auto &test : cases)
+    {
+        const SaveFolder saves;
+        auto pool_bytes = pool_record("ROWAN", fighter, 2, 2001, 14);
+        pool_bytes[268] = test.status;
+        pool_bytes[283] = test.current;
+        saves.write("ROWAN.CHA", pool_bytes);
+        auto curse_bytes = curse_paladin_save("ALDEN", 5, 25000, 14);
+        curse_bytes[405] = test.status;
+        curse_bytes[420] = test.current;
+        saves.write("ALDEN.GUY", curse_bytes);
+        const auto pool_chars = read_original_saved_characters(saves.path(), pool_folder,
+                                                               GoldBoxGame::pool_of_radiance);
+        const auto curse_chars =
+            read_original_saved_characters(saves.path(), curse_folder, curse_game);
+        CampaignParty first(original::rules_module(pool_content), pool_rules);
+        CampaignParty second(original::rules_module(curse_content), curse_rules);
+        const auto &rowan = first.member(add_original_saved_character(first, pool_chars.at(0)));
+        const auto matches = [&](const PartyMember &member)
+        {
+            const auto &v = member.vitals;
+            return v.hit_points == test.expected && v.dead == test.dead &&
+                   v.description == test.description;
+        };
+        const auto transferred = second.bring_across(rowan);
+        const auto added = add_original_saved_character(second, curse_chars.at(0));
+        check(matches(rowan) && matches(second.member(transferred)) &&
+                  matches(second.member(added)),
+              "Pool and Curse keep HP and status " + std::to_string(test.status));
+        const auto saved = encode_campaign(second, nullptr, "wounds", curse_game);
+        second.restore(
+            decode_campaign(saved, *curse_rules, second.rule_module(), "wounds", nullptr).party);
+        check(matches(second.member(transferred)) && matches(second.member(added)),
+              "Saving and loading preserves both imported conditions");
+        if (test.status == 5)
+        {
+            check(second.restore_hit_points(added, 1) == 1 &&
+                      second.member(added).vitals.hit_points == 1 &&
+                      second.member(added).vitals.description.empty(),
+                  "Healing a dying import removes its condition");
+        }
+    }
 }
 
 // Curse's paladin is protected from evil and lays on hands once a day for 2

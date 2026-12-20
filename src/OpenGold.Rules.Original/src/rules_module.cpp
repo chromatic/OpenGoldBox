@@ -1188,6 +1188,18 @@ CreatureStats OriginalModule::creature_stats(const Participant &creature) const
     return stats;
 }
 
+namespace
+{
+void update_hit_points(VitalState &state, int hit_points)
+{
+    state.hit_points = hit_points;
+    if (hit_points > 0 && state.description == dying_description)
+    {
+        state.description.clear();
+    }
+}
+} // namespace
+
 void OriginalModule::set_hit_points(VitalState &state, const CharacterSheet &sheet,
                                     int hit_points) const
 {
@@ -1195,7 +1207,7 @@ void OriginalModule::set_hit_points(VitalState &state, const CharacterSheet &she
     {
         throw std::runtime_error("Hit Points outside the character's range");
     }
-    state.hit_points = hit_points;
+    update_hit_points(state, hit_points);
 }
 
 int OriginalModule::hit_point_maximum(const CharacterSheet &sheet, const VitalState &state) const
@@ -2090,9 +2102,12 @@ std::optional<VitalState> OriginalModule::imported_state(const CharacterSheet &f
             carries_effects ? sequel_effects(carried_state(state.resources, earlier).conditions,
                                              earlier, sequel)
                             : std::vector<Effect>{};
-        return VitalState{
-            std::min(state.hit_points, to.hit_points), state.dead, rested_state(conditions),
-            state.description == stoned_description ? state.description : std::string{}};
+        const bool keep_status =
+            state.description == stoned_description ||
+            (earlier == pool_of_radiance && state.description == dying_description);
+        return VitalState{std::min(state.hit_points, to.hit_points), state.dead,
+                          rested_state(conditions),
+                          keep_status ? state.description : std::string{}};
     }
     if (game_of(to.identity) == GoldBoxGame::dark_queen_of_krynn &&
         game_of(from.identity) == GoldBoxGame::death_knights_of_krynn)
@@ -2987,7 +3002,7 @@ void heal_ordinary(const CharacterSheet &sheet, VitalState &state, int amount)
 {
     if (!ordinary_healing_blocked(sheet, state))
     {
-        state.hit_points = std::min(state.hit_points + amount, sheet.hit_points);
+        update_hit_points(state, std::min(state.hit_points + amount, sheet.hit_points));
     }
 }
 } // namespace
@@ -3044,8 +3059,9 @@ void OriginalModule::recover_days(VitalState &state, const CharacterSheet &sheet
     {
         return;
     }
-    state.hit_points = static_cast<int>(
-        std::min<long long>(static_cast<long long>(state.hit_points) + days, sheet.hit_points));
+    update_hit_points(
+        state, static_cast<int>(std::min<long long>(static_cast<long long>(state.hit_points) + days,
+                                                    sheet.hit_points)));
 }
 
 // The rest memorized the sheet's spells: the next fight starts from them.
@@ -4149,7 +4165,7 @@ void cure_in_camp(const CharacterSheet &caster, const CharacterSheet &target,
         const int short_of = roll_die(random_state, 4);
         if (target_state.hit_points + short_of <= target.hit_points)
         {
-            target_state.hit_points = target.hit_points - short_of;
+            update_hit_points(target_state, target.hit_points - short_of);
         }
         return;
     }
