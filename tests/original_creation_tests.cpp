@@ -3411,7 +3411,7 @@ void realms_sequels_keep_permanent_scores_and_rolled_hit_points()
 {
     using enum GoldBoxGame;
     using rules::Ability;
-    for (const auto [earlier, sequel] :
+    for (const auto &[earlier, sequel] :
          {std::pair{pool_of_radiance, curse_of_the_azure_bonds},
           std::pair{curse_of_the_azure_bonds, secret_of_the_silver_blades},
           std::pair{secret_of_the_silver_blades, pools_of_darkness},

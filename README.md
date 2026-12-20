@@ -10,9 +10,10 @@ to learn how to work with LLMs.
 ## Games and current status
 
 OpenGoldBox supports every SSI Gold Box game under its original rules.
-The recorded earned routes reach the endings of the eleven fixed
-campaigns; an *Unlimited Adventures* design made with the kit also reaches its
-designer’s ending. These routes do not certify every optional branch.
+All games are currently winnable, but many bugs exist; 
+an *Unlimited Adventures* design made with the kit also reaches its
+designer’s ending. These win conditions do not certify every optional branch.
+
 A new game starts with the original rules; SRD 5.2.1 rules can be chosen
 instead for every game but *Unlimited Adventures*, the *Buck Rogers* games and
 *The Dark Queen of Krynn*.
@@ -22,7 +23,8 @@ See [supported games, dated status and limitations](docs/CAMPAIGN-GUIDE.md#docs-
 
 **You must supply your own original game files.** They are decoded at runtime
 and are not bundled. Optional replacement artwork is available in
-[the new art pack](dev_tools/replacement_art_creator/README.md#new-art-pack-readme); without it, the game uses original art.
+[the new art pack](dev_tools/replacement_art_creator/README.md#new-art-pack-readme); without it,
+the game uses original art.
 
 ## Play the game
 

@@ -128,11 +128,20 @@ func check_fight_keys() -> void:
 	await settle()
 	var fight: Control = current_scene.get_node_or_null("CampaignCombat")
 	require(fight != null and fight.is_visible_in_tree(), "The fight must start")
-	# A question open over the fight keeps the keys, as one over any screen
-	# does: the party keeps its Initiative first.
+	# Keep the party's Initiative, then wait for a player turn. If the Bandit
+	# acts between a key press and the check, its action replaces the warning.
 	var initiative: Window = fight.get_node("InitiativeChoice")
-	while initiative.visible:
-		await press("CampaignCombat/InitiativeChoice/Keep")
+	var end_turn: Button = fight.get_node("%End")
+	for frame in range(1800):
+		if initiative.visible:
+			await press("CampaignCombat/InitiativeChoice/Keep")
+		elif end_turn.is_visible_in_tree():
+			break
+		else:
+			await process_frame
+	if initiative.visible or not end_turn.is_visible_in_tree():
+		require(false, "The fight never reached a player turn: " + fight_header())
+		return
 	var saved := FileAccess.get_file_as_bytes(quick_save_file())
 	await key(KEY_F5)
 	require(FileAccess.get_file_as_bytes(quick_save_file()) == saved, "F5 must not save in a fight")
@@ -198,5 +207,7 @@ func run_checks() -> void:
 	await press("SaveSlots/Cancel")
 	if rules == "srd":
 		await check_fight_keys()
+		# Let a failed fight check quit before reporting success.
+		await process_frame
 	print("Quick save passed: " + folder + ", F5 and F9, the menu's Quick save and Quick load, the load screen's Quick save" + (", and the keys refused in a fight." if rules == "srd" else "."))
 	quit(0)
