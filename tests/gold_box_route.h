@@ -153,6 +153,9 @@ struct RouteBeat
     // a crossbow and the blessed bolts left after a fight shot the last of
     // the readied ones and took up the sword again.
     std::vector<std::pair<int, std::string>> ready_types;
+    // Items of these original types the member puts away before the beat, as
+    // a player takes off heavy armor to outrun a fight (Dark Queen's Font).
+    std::vector<std::pair<int, std::string>> unready_types;
     // A route with dice a beat (Pools of Darkness's, Gateway's): the beat
     // plays with other dice, its scripts' and its fights', as a player reloads
     // and steps again where a wandering monster no play of the party beats
