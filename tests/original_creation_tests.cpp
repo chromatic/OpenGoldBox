@@ -3932,8 +3932,9 @@ void secret_races_and_items()
     const auto secret_gnome = effects_of(GoldBoxGame::secret_of_the_silver_blades, "gnome");
     const auto secret_dwarf = effects_of(GoldBoxGame::secret_of_the_silver_blades, "dwarf");
     check(has(curse_gnome, 47) && !has(secret_gnome, 47) && has(secret_gnome, 48) &&
-              has(secret_dwarf, 47) && !has(secret_dwarf, 90) && has(secret_dwarf, 97),
-          "Secret's gnome has no defense against giants, and no race the poison save");
+              has(secret_dwarf, 47) && has(secret_dwarf, 90) && has(secret_dwarf, 97),
+          "Secret's gnome has no defense against giants, and its dwarf the poison save its "
+          "manual promises (the owner, 2026-12-20)");
     const auto secret = original::ammunition_types(GoldBoxGame::secret_of_the_silver_blades);
     const auto pool = original::ammunition_types(GoldBoxGame::pool_of_radiance);
     check(secret.arrows == 30 && secret.quarrels == 12 && pool.arrows == 73 &&

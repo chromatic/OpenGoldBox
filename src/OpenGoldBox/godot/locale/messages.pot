@@ -19247,7 +19247,7 @@ msgstr ""
 msgid "{name} Wisdom save: d20 {roll} + {bonus} vs DC {dc} ({result})."
 msgstr ""
 
-#: src/OpenGold.Rules.Original/src/area_forecast.cpp:1141 src/OpenGold.Rules.Original/src/combat_session.cpp:8643 src/OpenGold.Rules.Original/src/monster_ai.cpp:1297 src/OpenGold.Rules.Original/src/monster_ai.cpp:1541
+#: src/OpenGold.Rules.Original/src/area_forecast.cpp:1141 src/OpenGold.Rules.Original/src/combat_session.cpp:8643 src/OpenGold.Rules.Original/src/monster_ai.cpp:1298 src/OpenGold.Rules.Original/src/monster_ai.cpp:1542
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} aborts the spell."
 msgstr ""
@@ -20037,7 +20037,7 @@ msgstr ""
 msgid "{name} grows."
 msgstr ""
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:8683 src/OpenGold.Rules.Original/src/ground_combat.cpp:1302 src/OpenGold.Rules.Original/src/monster_ai.cpp:274
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:8683 src/OpenGold.Rules.Original/src/ground_combat.cpp:1302 src/OpenGold.Rules.Original/src/monster_ai.cpp:275
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} guards."
 msgstr ""
@@ -22142,7 +22142,7 @@ msgstr ""
 msgid "{name} uses Wholeness of Body."
 msgstr ""
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:8597 src/OpenGold.Rules.Original/src/monster_ai.cpp:705
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:8597 src/OpenGold.Rules.Original/src/monster_ai.cpp:706
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} uses an item."
 msgstr ""

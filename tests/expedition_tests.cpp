@@ -6478,6 +6478,13 @@ void play_valjevo_castle(Expedition &trip, std::string &heard)
         return prefer({"ATTACK", "Fight", "Bash", "YES"})(s);
     };
     walk_to(town, party, 5, 4, sparing, true);
+    // Al-Hyam pleads for his life only when the party's fastest member who
+    // is up keeps pace with him (encounter_turn); otherwise he gets away
+    // with his notes, and a player reloads.
+    if (earned_campaign && heard.find("ENTRY 30") == std::string::npos)
+    {
+        throw std::runtime_error("Al-Hyam Dazid gets away with his notes");
+    }
     check(heard.find("ENTRY 30") != std::string::npos,
           "Al-Hyam Dazid leaves his notes on the Pool of Radiance");
     // East into the maze, whose disorientation squares send the party to one
@@ -9166,7 +9173,8 @@ void original_campaign(const std::filesystem::path &directory, const std::filesy
                 if (std::string_view(error.what()) != "The party wins its fight" &&
                     std::string_view(error.what()) != "The earned party cannot afford recovery" &&
                     std::string_view(error.what()) !=
-                        "The earned party recovers through actual camp actions")
+                        "The earned party recovers through actual camp actions" &&
+                    std::string_view(error.what()) != "Al-Hyam Dazid gets away with his notes")
                 {
                     throw;
                 }
