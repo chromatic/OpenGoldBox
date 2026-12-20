@@ -55,6 +55,12 @@ void monster_gear(const RolfTourSession &town)
     const auto armory = market_at(town, "phlan-arms-13-08");
     const auto general_store = market_at(town, "phlan-general-09-10");
     const auto rogue_shop = market_at(town, "phlan-rogue-04-13");
+    check(std::ranges::any_of(armory.shop,
+                              [](const auto &item)
+                              {
+                                  return item.label() == "2 Javelin" && item.stored.stack_size == 2;
+                              }),
+          "The shop keeps the original bundle count in the name of its javelins");
 
     const auto cheap_sword = carried(
         gear,
@@ -65,6 +71,7 @@ void monster_gear(const RolfTourSession &town)
                    item.stored.name_components == std::array<std::uint8_t, 3>{0, 0, short_sword};
         },
         "a plain Short Sword its record values under 8 gp");
+    check(cheap_sword.label() == "Short Sword", "An unnamed monster weapon uses Pool's words");
     check(shop_offer(cheap_sword, 1, 0, armory) == 4,
           "The armory pays half its 8 gp for a monster's Short Sword");
     check(shop_offer(cheap_sword, 1, 0, general_store) == 3,
