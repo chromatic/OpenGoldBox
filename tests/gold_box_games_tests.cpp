@@ -2112,17 +2112,18 @@ std::vector<RouteBeat> secret_earned_route(SecretProgress progress)
                     beat.reloads_until_won = 600;
                     training.push_back(std::move(beat));
                 };
+                // Withdraw the way we return. Camping on the castle patrol's
+                // approach brings the guards down on the party. Save the
+                // night's rest for the trip to town through the gateway.
                 for (const auto &step : training_road)
                 {
                     auto beat = step_beat(82, step[0], step[1], static_cast<D>(step[2]), {"NO"});
                     beat.reload_event = true;
                     beat.passing = true;
+                    beat.camp_broken = true;
+                    beat.avoiding = true;
                     add(std::move(beat));
                 }
-                // Deliberately try to refresh before the retreat. Earlier
-                // interrupted camps must not silently suppress this decision.
-                training.front().rest_first = true;
-                training.front().rest_for_spells = true;
                 add(step_beat(82, 11, 3, D::east, {"ATTACK", "YES"}));
                 RouteBeat town{33, 1, 1, D::north, {"YES"}};
                 town.arrive_only = true;
@@ -3458,7 +3459,8 @@ const std::vector<RouteBeat> &secret_route()
         sanctum_rest.ward_members = {"magic_user 6"};
         // A second Haste: the magic-user's own Quick turns may spend one
         // against the hydras before the Dreadlord's door.
-        sanctum_rest.memorize_first_of = {"mass_invisibility", "mirror_image", "haste", "haste"};
+        sanctum_rest.memorize_first_of = {
+            "mass_invisibility", "mirror_image", "haste", "haste", "bless", "prayer"};
         sanctum_rest.keep_preparation = true;
         route.push_back(sanctum_rest);
         // The lightning across the door at 13,9 is an illusion a member
@@ -3521,8 +3523,21 @@ const std::vector<RouteBeat> &secret_route()
                                   });
         dreadlord.ward_each_with = "globe_of_invulnerability";
         dreadlord.ward_members = {"magic_user 6"};
+        // Reload outside the chamber if this fight leaves no healer
+        // for the patrols and soul gem that follow.
+        dreadlord.reload_event = true;
         for (auto &beat : route)
         {
+            // Once past the hydras, ask the clerics to protect the party
+            // against the priests' holds and the giants' lightning.
+            if (beat.map == 98 && beat.x == 5 && beat.y == 1)
+            {
+                beat.cast_after = {"bless"};
+            }
+            if (beat.map == 98 && beat.x == 5 && beat.y == 2)
+            {
+                beat.cast_after = {"prayer"};
+            }
             if (beat.map == 98 && beat.x == 4 && beat.y == 2)
             {
                 beat.cast_after = {"haste"};
@@ -7791,6 +7806,17 @@ std::vector<RouteBeat> gateway_earned_route()
             beat.facing = D::north;
             beat.step = true;
         }
+        else if (beat.map == 13 && beat.x == 3 && beat.y == 9 && beat.repeat_in_place)
+        {
+            // Retry the guarded pearl so both clerics reach Loudwater.
+            beat.reloads = 1;
+        }
+        else if (beat.map == 15)
+        {
+            // Loudwater's patrols attack every camp in the street (ECL3:15
+            // 0x83E6). Use memorized cures and rest outside the gates.
+            beat.camp_broken = true;
+        }
         else if (beat.map == 19 && beat.x == 2 && beat.y == 2)
         {
             beat.y = 3;
@@ -11499,7 +11525,7 @@ std::vector<RouteBeat> curse_earned_route(CurseProgress progress)
                              "buy:LONG SWORD@paladin 1,paladin 2,ranger 3",
                              "buy:MACE@cleric 4,cleric 5",
                              "buy:DAGGER@magic_user 6",
-                             "buy:PLATE ARMOR@paladin 1,paladin 2,ranger 3,cleric 4,cleric 5",
+                             "buy:PLATE MAIL@paladin 1,paladin 2,ranger 3,cleric 4,cleric 5",
                              "buy:SHIELD@paladin 1,paladin 2,ranger 3,cleric 4,cleric 5"};
     beats[1].x = 5;
     beats[1].y = 5;
@@ -12022,6 +12048,9 @@ std::vector<RouteBeat> curse_earned_route(CurseProgress progress)
             approach.cure_first = true;
             approach.cure_to_full = true;
             approach.reloads_until_won = 360;
+            // The patrol past Dexam is the last big fight before the
+            // journey to the temple. Keep the front line for the finale.
+            approach.reload_event = x == 4 && y == 12;
             approach.ready_types.emplace_back(8, "magic_user 6");
             beats.push_back(approach);
             prepare_at(33, x, y);
@@ -12114,7 +12143,13 @@ std::vector<RouteBeat> curse_earned_route(CurseProgress progress)
             beats.back().cure_first = true;
             beats.back().cure_to_full = true;
             beats.back().reloads_until_won = 2400;
+            beats.back().reload_event = index < 76;
             beats.back().sparing_spells_for = "TYRANTHRAXUS";
+            if (index == 76)
+            {
+                // Aim bursts at the guard and hold the priests before they cast.
+                beats.back().fight_tactic = 2;
+            }
             if (index == 75)
             {
                 // Step onto the stairs from the hall; their original warp
@@ -19844,6 +19879,7 @@ bool CensusWalk::run(GoldBoxGame game) const
                            !unit.dead && unit.hit_points > 0;
                 });
         };
+        const bool curse_temple = sewers && session.snapshot().area_id == 67;
         const auto score = [&](const opengold::rules::Snapshot &result)
         {
             // A healthy retreat from an optional road band is preferable
@@ -19873,8 +19909,9 @@ bool CensusWalk::run(GoldBoxGame game) const
                     // so is one left on the field the party fled.
                     const bool left_behind =
                         result.outcome == opengold::rules::Outcome::fled && !unit.fled;
-                    const bool healer_fallen =
-                        earned_treasure && unit.hit_points <= 0 && unit.name.starts_with("cleric");
+                    const bool healer_fallen = (earned_treasure || curse_temple) &&
+                                               unit.hit_points <= 0 &&
+                                               unit.name.starts_with("cleric");
                     // No recovery is offered between the Royal Mages' waves.
                     const bool royal_fallen =
                         native_royal_chain && original_member && unit.hit_points <= 0;
@@ -20038,7 +20075,9 @@ bool CensusWalk::run(GoldBoxGame game) const
         // Secret's player also avoids losing one member: the only magic-user
         // turned to stone cannot cast Stone to Flesh, and the next hard fight
         // can be unwinnable before the party reaches the town's temple again.
-        const unsigned costly_reloads = game == GoldBoxGame::pools_of_darkness ||
+        // The earned Curse party needs its clerics through the temple,
+        // where it cannot rest between the minions and Tyranthraxus.
+        const unsigned costly_reloads = sewers || game == GoldBoxGame::pools_of_darkness ||
                                                 game == GoldBoxGame::secret_of_the_silver_blades ||
                                                 earned_treasure || earned_champions ||
                                                 earned_death_knights || earned_dark_queen
@@ -20046,7 +20085,7 @@ bool CensusWalk::run(GoldBoxGame game) const
                                             : 0;
         const bool cannot_raise_between =
             game == GoldBoxGame::pools_of_darkness && keeps_preparation;
-        const int costly_score = test_winning || cannot_raise_between ||
+        const int costly_score = test_winning || cannot_raise_between || sewers ||
                                          game == GoldBoxGame::secret_of_the_silver_blades ||
                                          earned_treasure || earned_champions ||
                                          earned_death_knights || earned_dark_queen
@@ -22240,7 +22279,8 @@ bool CensusWalk::run(GoldBoxGame game) const
                 const auto lost_before_reload = fights_lost;
                 const auto defeated_before_reload = fights_defeated;
                 bool fixed = false;
-                for (unsigned reload = 0; reload < 8; ++reload)
+                constexpr unsigned attempts = 8;
+                for (unsigned reload = 0; reload < attempts; ++reload)
                 {
                     if (reload != 0)
                     {
@@ -22260,7 +22300,23 @@ bool CensusWalk::run(GoldBoxGame game) const
                         break;
                     }
                     play("camp");
-                    if (session.snapshot().phase != TourPhase::defeated)
+                    // A petrified magic-user cannot cast Stone to Flesh.
+                    // Retry an interrupted Fix while the pre-camp save
+                    // still has a living caster, as for a lost battle.
+                    const bool lost_mage =
+                        earned_secret && fights_lost != lost_before_reload &&
+                        std::ranges::any_of(
+                            party_before.roster,
+                            [&](const auto &member)
+                            {
+                                return member.character.sheet().name == "magic_user 6" &&
+                                       member.vitals.description !=
+                                           opengold::original::stoned_description &&
+                                       party->member(member.id).vitals.description ==
+                                           opengold::original::stoned_description;
+                            });
+                    if (session.snapshot().phase != TourPhase::defeated &&
+                        (!lost_mage || reload + 1 == attempts))
                     {
                         fixed = true;
                         break;
@@ -23271,6 +23327,29 @@ bool CensusWalk::run(GoldBoxGame game) const
                             auto before_step =
                                 reloading ? std::optional(session.detached_copy()) : std::nullopt;
                             const auto party_before = party->state();
+                            // The magic-user must still be standing to
+                            // fight Tyranthraxus upstairs. There is no rest
+                            // between the minions and the last battle.
+                            const auto lost_member = [&]
+                            {
+                                return (earned_champions || earned_death_knights ||
+                                        earned_dark_queen || (sewers && beat.reload_event)) &&
+                                       std::ranges::any_of(
+                                           party_before.roster,
+                                           [&](const auto &member)
+                                           {
+                                               if (!member.npc_source.empty() || member.vitals.dead)
+                                               {
+                                                   return false;
+                                               }
+                                               const auto &after = party->member(member.id).vitals;
+                                               return after.dead ||
+                                                      (sewers && beat.map == 67 &&
+                                                       member.character.sheet().name ==
+                                                           "magic_user 6" &&
+                                                       after.hit_points <= 0);
+                                           });
+                            };
                             const auto answers_before = answers;
                             const unsigned lost_before = fights_lost;
                             const unsigned fights_before_event = fights_fought;
@@ -23576,13 +23655,19 @@ bool CensusWalk::run(GoldBoxGame game) const
                                     !native_shared_area &&
                                     session.snapshot().phase != TourPhase::defeated)
                                 {
-                                    if (earned_treasure && beat.map == 28 &&
-                                        session.snapshot().area_id == 47 && before_step &&
-                                        reload < 20)
+                                    // A change of script ends the walk before the usual
+                                    // casualty check. The Sanctum's second wave sends the
+                                    // survivors straight into the Abyss, even after a costly win.
+                                    const bool arrested = earned_treasure && beat.map == 28 &&
+                                                          session.snapshot().area_id == 47;
+                                    const bool sanctum_loss = earned_dark_queen && beat.map == 62 &&
+                                                              session.snapshot().area_id == 66 &&
+                                                              lost_member();
+                                    if ((arrested || sanctum_loss) && before_step &&
+                                        reload < beat.event_reloads)
                                     {
-                                        // Reload the real saved walk after a
-                                        // random guard search, before exile.
-                                        ++phases["Neverwinter arrests reloaded"];
+                                        ++phases[arrested ? "Neverwinter arrests reloaded"
+                                                          : "Sanctum waves reloaded"];
                                         session = std::move(*before_step);
                                         party->restore(party_before);
                                         answers = answers_before;
@@ -23728,16 +23813,18 @@ bool CensusWalk::run(GoldBoxGame game) const
                             {
                                 cure_the_hurt();
                             }
-                            const bool lost_champions_member =
-                                (earned_champions || earned_death_knights || earned_dark_queen) &&
-                                std::ranges::any_of(party_before.roster,
-                                                    [&](const auto &member)
-                                                    {
-                                                        return member.npc_source.empty() &&
-                                                               !member.vitals.dead &&
-                                                               party->member(member.id).vitals.dead;
-                                                    });
-                            const bool failed = interrupted || lost_champions_member ||
+                            const bool lost_healers =
+                                game == GoldBoxGame::secret_of_the_silver_blades &&
+                                beat.map == 98 && beat.x == 3 && beat.y == 4 &&
+                                std::ranges::none_of(
+                                    party->state().roster,
+                                    [](const auto &member)
+                                    {
+                                        return member.character.sheet().name.starts_with(
+                                                   "cleric ") &&
+                                               !member.vitals.dead && member.vitals.hit_points > 0;
+                                    });
+                            const bool failed = interrupted || lost_member() || lost_healers ||
                                                 (earned_treasure && fights_lost != lost_before &&
                                                  !council_can_recover && !treasure_finished) ||
                                                 (beat.reload_event ? rejected_boss_win ||
