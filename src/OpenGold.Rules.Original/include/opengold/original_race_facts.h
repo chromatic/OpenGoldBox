@@ -45,14 +45,11 @@ struct ProfessionAge
 };
 
 // What Constitution does to the saving throws of a character with scores
-// `from` to `to`: what it adds to each roll (in Save order), and what it adds
-// to the number needed against paralysis, poison and death magic, which the
-// Krynn games raise.
+// `from` to `to`: what it adds to each roll (in Save order).
 struct ConstitutionSaves
 {
     int from{}, to{};
     std::array<int, 5> roll_bonus{};
-    int needed_raise{};
 };
 
 // What every ability has gained or lost by age from `from_age` on.
@@ -93,8 +90,6 @@ struct RaceFacts
 
     // Over the race's range of Constitution, lowest first.
     std::vector<ConstitutionSaves> constitution_saves;
-    // The Dark Queen of Krynn raises the number needed once for each class.
-    bool needed_raise_for_each_class{};
     // The chance in percent that sleep and charm do not take the character.
     int sleep_charm_resistance{};
     bool fearless{};

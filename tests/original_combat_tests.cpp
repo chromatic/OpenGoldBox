@@ -389,9 +389,10 @@ void readied_gear_counts()
     check(armed.armor_class == 4 && armed.rear_armor_class == 7,
           "Chain mail and a shield: Armor Class 4, and 7 from behind without the shield");
     // The original sets 9 in armor of 151 to 399 coins whatever the
-    // creature's own movement (charhlp.pas, ArmorMoveAdjust; the owner,
-    // 2026-12-19), so a kobold of 6 moves 9 in chain mail.
-    check(armed.movement == 9, "Chain mail of 300 coins sets a kobold's movement to 9");
+    // creature's own movement (charhlp.pas, ArmorMoveAdjust), so its kobold
+    // of 6 moves 9 in chain mail; here armor never speeds a creature up (the
+    // owner, 2026-12-20).
+    check(armed.movement == 6, "Chain mail of 300 coins leaves a kobold of 6 at 6");
     record.base_movement = 12;
     check(original::combatant_from_record(record, gear).movement == 9,
           "Chain mail slows a creature of 12 to 9");
@@ -443,10 +444,14 @@ void readied_gear_counts()
         own.game = game;
         own.wealth[3] = 0;
         own.base_movement = 6;
-        check(original::combatant_from_record(own, gear).movement == 9 &&
-                  original::combatant_from_record(own, plate).movement == 9 &&
+        check(original::combatant_from_record(own, gear).movement == 6 &&
+                  original::combatant_from_record(own, plate).movement == 6 &&
                   original::combatant_from_record(own, leather).movement == 6,
               "Armor's movement in " + std::string(game_title(game)));
+        own.base_movement = 12;
+        check(original::combatant_from_record(own, gear).movement == 9 &&
+                  original::combatant_from_record(own, plate).movement == 9,
+              "Armor slows the same in " + std::string(game_title(game)));
     }
 }
 
@@ -5015,6 +5020,41 @@ void native_untriggered_aurak_generator_stays_passive()
         check(
             active == (game == GoldBoxGame::death_knights_of_krynn),
             "Native's untriggered handler stays passive without disabling earlier Krynn energy powers");
+    }
+}
+
+// The computer passes over an enemy nothing can hurt, such as Dark Queen's
+// five-headed dragon's body once its heads are dead. The originals' AI kept
+// striking it, and each blow put off the quiet rounds that end the fight, so
+// it never ended (cbaction.c, combat_attack; the owner, 2026-12-20).
+void the_computer_passes_over_an_enemy_nothing_hurts()
+{
+    for (const bool invulnerable : {true, false})
+    {
+        auto body = victim(500);
+        if (invulnerable)
+        {
+            body.effects.push_back({1459, 0, 255, false});
+        }
+        auto fight = arrange({{"Hero", rules::Side::party, {3, 3}, creature(500)},
+                              {"Body", rules::Side::opposition, {4, 3}, body}},
+                             37, {}, 100, GoldBoxGame::dark_queen_of_krynn);
+        auto &session = *fight.session;
+        play_until(
+            session,
+            [&](const std::string &actor)
+            {
+                return order(session, actor == "Hero" ? "quick" : "end");
+            },
+            [&]
+            {
+                return session.snapshot().round >= 4;
+            });
+        const int blows = logged(session, "{attacker} hits {name} for {damage}.", "Hero") +
+                          logged(session, "{attacker} misses {name}.", "Hero");
+        check(invulnerable ? blows == 0 : blows > 0,
+              invulnerable ? "The computer never strikes an enemy nothing can hurt"
+                           : "It strikes the same enemy when it can be hurt");
     }
 }
 
@@ -13850,6 +13890,7 @@ int main()
         native_blasts_respect_defenses();
         native_untriggered_aurak_generator_stays_passive();
         native_enchanted_auraks_keep_their_native_damage();
+        the_computer_passes_over_an_enemy_nothing_hurts();
         native_final_aurak_forms_follow_their_shapes();
         native_frenzy_burns_only_the_other_side_with_fire();
         native_free_action_counters_its_shipped_spells();

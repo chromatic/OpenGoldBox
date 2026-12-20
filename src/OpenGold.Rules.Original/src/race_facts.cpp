@@ -108,10 +108,8 @@ constexpr int elf_code = 2, human_code = 7;
     return result;
 }
 
-[[nodiscard]] std::vector<ConstitutionSaves> constitution_saves(Race race,
-                                                                const AbilityLimits &limits,
-                                                                std::span<const int> effects,
-                                                                GoldBoxGame game)
+[[nodiscard]] std::vector<ConstitutionSaves>
+constitution_saves(const AbilityLimits &limits, std::span<const int> effects, GoldBoxGame game)
 {
     Combatant saver;
     for (const int code : effects)
@@ -129,9 +127,7 @@ constexpr int elf_code = 2, human_code = 7;
             at.roll_bonus[save] =
                 detail::saving_throw_modifier(saver, static_cast<int>(save), 0, 0, game);
         }
-        at.needed_raise = krynn_game(game) ? krynn_constitution_save_raise(race, score) : 0;
-        if (!saves.empty() && saves.back().roll_bonus == at.roll_bonus &&
-            saves.back().needed_raise == at.needed_raise)
+        if (!saves.empty() && saves.back().roll_bonus == at.roll_bonus)
         {
             saves.back().to = score;
         }
@@ -226,8 +222,7 @@ RaceFacts race_facts(Race race, GoldBoxGame game, Aging aging)
     {
         return std::ranges::find(effects, effect) != effects.end();
     };
-    facts.constitution_saves = constitution_saves(race, facts.limits, effects, game);
-    facts.needed_raise_for_each_class = game == GoldBoxGame::dark_queen_of_krynn;
+    facts.constitution_saves = constitution_saves(facts.limits, effects, game);
     facts.sleep_charm_resistance = has(sleep_charm_mostly) ? 90 : has(sleep_charm_partly) ? 30 : 0;
     facts.fearless = has(fearless);
     // combat_session.cpp, the mummy's fear: +2 for a human.

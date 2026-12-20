@@ -9,6 +9,8 @@
 #include "opengold/combat_body_catalog.h"
 #include "opengold/campaign_save.h"
 #include "opengold/monster_bundle.h"
+#include "opengold/npc_shares.h"
+#include "opengold/original_rules.h"
 #include "opengold/rolf_tour.h"
 #include "opengold/srd5.h"
 #include "png_size_only.h"
@@ -3474,6 +3476,37 @@ void original_loot()
 // The originals pay every fight's loot and experience however many fights a
 // campaign holds (Pools of Darkness postcbt.pas), and Pools of Darkness's
 // story route claims over 1,024 rewards.
+// After a won fight every NPC who is up takes its shares of the coins: its
+// record's weight, or one share where the record gives none, of shares that
+// count one for each other member, scaled by the leader's Charisma (the
+// owner, 2026-12-20).
+void npcs_take_shares_by_the_leaders_charisma()
+{
+    CampaignParty party(module());
+    const auto leader = party.add_pc(character());
+    party.add_pc(character("fighter", "Bo"));
+    const auto hireling = party.recruit("test:hireling", character("fighter", "Hireling"));
+    const auto guard = party.recruit("test:guard", character("fighter", "Guard"));
+    const auto takings = npc_takings(party, {0, 0, 0, 1000, 0, 0, 0},
+                                     [hireling](const PartyMember &member)
+                                     {
+                                         return member.id == hireling ? 3U : 0U;
+                                     });
+    const auto percent = static_cast<unsigned>(original::npc_share_percent(
+        party.member(leader).character.sheet().scores[Ability::charisma]));
+    // Six shares: one for each player character, three for the hireling and
+    // one for the guard, whose record gives none.
+    check(takings.size() == 2 && takings[0].member == hireling &&
+              takings[0].coins[3] == 1000 / 6 * 3 * percent / 100 && takings[1].member == guard &&
+              takings[1].coins[3] == 1000 / 6 * percent / 100,
+          "Each NPC takes its weight's shares, scaled by the leader's Charisma");
+    check(npc_taking_text(GoldBoxGame::pool_of_radiance, "Guard", {0, 1, 0, 12, 0, 2, 0}) ==
+                  "Guard takes 1 silver, 12 gold and 2 gems." &&
+              npc_taking_text(GoldBoxGame::dark_queen_of_krynn, "Guard", {0, 0, 0, 0, 5, 0, 0}) ==
+                  "Guard takes 5 steel.",
+          "The game says what each NPC took, in its own coins");
+}
+
 void many_fights_claim_their_rewards()
 {
     CampaignParty party(module());
@@ -3762,6 +3795,7 @@ int main()
         usable_items();
         original_loot();
         many_fights_claim_their_rewards();
+        npcs_take_shares_by_the_leaders_charisma();
         roster_and_equipment();
         eight_player_characters();
         party_leader();

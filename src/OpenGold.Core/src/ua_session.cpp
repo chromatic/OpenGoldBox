@@ -4,6 +4,7 @@
 #include "opengold/original_spells.h"
 #include "opengold/directions.h"
 #include "opengold/encounter_formation.h"
+#include "opengold/npc_shares.h"
 #include "opengold/path_text.h"
 #include "opengold/ua_combat.h"
 
@@ -1160,6 +1161,28 @@ void UaSession::damage_member(const EventRecord &event, MemberId member)
     (void)party_->hazard_attack(member, attack);
 }
 
+// Every NPC who is up takes its share of a won fight's money first, by the
+// leader's Charisma (npc_takings). The kit's NPCs take none (postcmbt.c,
+// post_combat); here they do, one share each (the owner, 2026-12-20).
+void UaSession::take_npc_shares()
+{
+    const auto takings = npc_takings(*party_, treasure_wealth_,
+                                     [](const PartyMember &)
+                                     {
+                                         return 0U;
+                                     });
+    for (const auto &taking : takings)
+    {
+        for (std::size_t coin = 0; coin < treasure_wealth_.size(); ++coin)
+        {
+            treasure_wealth_[coin] -= std::min(treasure_wealth_[coin], taking.coins[coin]);
+        }
+        say_kit({"{text}",
+                 {{"text", npc_taking_text(GoldBoxGame::unlimited_adventures,
+                                           member_name(taking.member), taking.coins)}}});
+    }
+}
+
 // The treasure the party finds, an event's and the fallen monsters', laid
 // out for the treasure menu (postcmbt.c, post_combat): its money and its
 // items, made as the kit makes them.
@@ -1460,6 +1483,7 @@ bool UaSession::resolve_combat(const rules::Snapshot &outcome)
             take_loot(outcome);
         }
         award_fight_experience(outcome);
+        take_npc_shares();
         offer_treasure();
     }
     if (outcome.outcome == rules::Outcome::fled)

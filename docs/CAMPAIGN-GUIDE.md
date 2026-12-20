@@ -3208,6 +3208,19 @@ gear.
       Points left, even to flee (combatai.pas, `AiMoveStep`, in every game
       but *Pool of Radiance*; aiturn.c). Its morale there is the one its
       check held at, else the opposition's.
+    - **NPCs take a share of the treasure.** After a won fight every NPC
+      who is up takes its share of the coins, gems and jewelry before the
+      party sees them, and the game says what each took ("Krevish takes 12
+      gold."). Its weight is its record's share count (*Pool of Radiance*'s
+      hirelings 1, 3, 4 or 7) or one share where the record gives none;
+      every other member counts one share. The party leader's Charisma
+      scales the NPC's part by AD&D's loyalty base taken from 100: 130% at
+      Charisma 3, 105% at 8, 100% from 9 to 13, 95% at 14, 85% at 15, 80% at
+      16, 70% at 17, 60% at 18 and 50% from 19. An NPC's sheet shows the
+      part it takes. In the originals only *Pool of Radiance*'s and
+      *Gateway*'s NPCs take a share, by their records alone (postcbt.pas,
+      `NpcTreasureShare`), and what they take is gone
+      ([Changes from the originals](#docs-original-rules-changes)).
 
 
 <a id="docs-original-rules-party-area-spells"></a>
@@ -3372,9 +3385,12 @@ manuals' armor tables list them; chain mail +1 gives 12 and plate mail +1 9.
 Every AD&D Gold Box game has the rule, *Dark Queen*'s and *Unlimited
 Adventures*' `armor_move` (`hero.c`) too; the *Buck Rogers* games have none,
 their readied armor weighing nothing. OpenGoldBox follows it (the owner,
-2026-12-19), so a monster slower than its armor's 9 moves faster in it, as
-in the originals: *Pool of Radiance*'s kobold, goblin and orc leaders, of
+2026-12-19), but armor never makes a creature faster than its own movement
+(the owner, 2026-12-20). In the originals a monster slower than its armor's
+9 moves faster in it: *Pool of Radiance*'s kobold, goblin and orc leaders, of
 6, move 9 in their armor, and its captain of 9 moves 12 in chain mail +3.
+Here they keep their 6 and 9. The rule is the same for characters, NPCs and
+monsters: every creature's readied armor is weighed alike.
 
 What a creature carries slows it: every item, by its weight times its
 quantity, and every coin, one coins' weight each. A readied bag of holding
@@ -3596,6 +3612,20 @@ scales Hit Points takes only the table's to-hit and Armor Class.
 | *Pool of Radiance:* the western wilderness's roaming roll 15 (ECL6:25 0xAB70) goes to the buccaneers' base's arrival (0x9D87) instead of the buccaneer group (0xAD76), which nothing reaches, so no buccaneers roam there | Roll 15 meets the buccaneer group (2026-11-30) |
 | *Pool of Radiance:* the lizard men's keep counts the giant lizards left from the pools' treasure flags (0x4A5E) instead of those killed (0x4A5F; ECL8:16 0x99AD), so the groups come at full size until ten have died | Counted from those killed (2026-11-30) |
 | *Pool of Radiance:* Stojanow Gate's alarm sets its end hour from scratch memory (0x9800) instead of the hour (ECL2:9 0x9C0C), so it most often never ends by time, or ends at once | It ends an hour after it rang (2026-11-30) |
+
+<a id="docs-original-rules-changes"></a>
+### Changes from the originals
+
+Where the owner chose a rule over what the originals do. The bugs above are
+fixes of mistakes; these change what the originals meant.
+
+| The originals | OpenGoldBox |
+|---|---|
+| Every manual promises dwarves and halflings (kender in Krynn) resistance to poison, but only *Pool of Radiance*'s code gives it on the roll. *Curse*, *Gateway* and the Krynn games add Constitution's 1 to 5 to the number to roll (`classcal.pas`, `RecalcSaves`; `herostat.c`, `recalc_saves`, once for each class in *Dark Queen*), which makes the save worse; the Krynn games' roll bonus cancels it. *Secret*, *Pools of Darkness*, *Treasures* and *Unlimited Adventures* give no bonus at all | In every AD&D game a dwarf or halfling adds Constitution's 1 to 5 to its roll against paralysis, poison and death (the owner, 2026-12-20) |
+| Every original after *Pool of Radiance* adds 1 to 4 to anyone's number to roll against paralysis, poison and death for Constitution 19 to 25, and as much as a dwarf's for a readied Girdle of the Dwarves (item power 6) (`RecalcSaves`; `recalc_saves`); both make the save worse | Both add to the roll instead: 1 at Constitution 19 and 20, 2 at 21 and 22, 3 at 23 and 24 and 4 at 25, and the girdle gives its wearer a dwarf's bonus (the owner, 2026-12-20). *Pool of Radiance* has neither |
+| Readied armor sets movement 9 or 6 even for a creature slower than that, and armor with a plus adds 3, so *Pool of Radiance*'s kobold leaders of 6 move 9 in their armor (`charhlp.pas`, `ArmorMoveAdjust`; `hero.c`, `armor_move`) | Armor never makes a creature faster than its own movement; characters, NPCs and monsters are slowed alike (the owner, 2026-12-20; [Encumbrance](#docs-original-rules-encumbrance)) |
+| Only *Pool of Radiance*'s and *Gateway*'s NPCs take a share of a won fight's coins, by their records' share counts (`postcbt.pas`, `NpcTreasureShare`); the others take none | Every AD&D game's NPCs take a share, one where the record gives none, and the leader's Charisma scales it from 130% to 50% (the owner, 2026-12-20; *The computer commands NPCs*, above). The *Buck Rogers* games are unchanged |
+| The computer's fighters single out an enemy nothing can hurt, such as *Dark Queen*'s five-headed dragon's body once its heads are dead; each blow puts off the 15 quiet rounds that end the fight, so a fight where an NPC no knight leads faces it never ends (`cbaction.c`, `combat_attack`; `combat.c`, `round_end`) | The computer passes over an enemy nothing can hurt, so the fight ends (the owner, 2026-12-20). A player may still strike it |
 
 [Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/ORIGINAL-RULES.md).
 

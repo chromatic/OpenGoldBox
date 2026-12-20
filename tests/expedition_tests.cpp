@@ -1,6 +1,8 @@
 #include "ai_scenario.h"
 #include "game_rules.h"
 #include "opengold/original_combat.h"
+#include "opengold/original_rules.h"
+#include "opengold/npc_shares.h"
 #include "opengold/original_spells.h"
 #include "opengold/authored_items.h"
 #include "opengold/campaign_party.h"
@@ -3186,9 +3188,10 @@ void pool_script_fixes(const std::filesystem::path &directory)
 
 // After a won fight a hired NPC who is up takes its share of every kind of
 // coin first (postcbt.pas, NpcTreasureShare): its record's share count, of
-// shares that count one for each other member, and the game says so. A
-// hireling of New Phlan's hall (MON3CHA) with a share joins six fighters,
-// who beat one Slums orc guarding 140 gp and 13 pp.
+// shares that count one for each other member, scaled by the leader's
+// Charisma (npc_share_percent; the owner, 2026-12-20), and the game says what
+// it took. A hireling of New Phlan's hall (MON3CHA) with a share joins six
+// fighters, who beat one Slums orc guarding 140 gp and 13 pp.
 void npc_treasure_share(const std::filesystem::path &directory)
 {
     for (const bool original_rules : {true, false})
@@ -3228,13 +3231,18 @@ void npc_treasure_share(const std::filesystem::path &directory)
               "The guarded treasure's fight starts");
         settle(site, party);
         const unsigned shares = 6 + weight;
+        const auto percent = static_cast<unsigned>(original::npc_share_percent(
+            party->member(party->leader()).character.sheet().scores[rules::Ability::charisma]));
+        const unsigned gold = 140 / shares * weight * percent / 100,
+                       platinum = 13 / shares * weight * percent / 100;
         auto paid = before;
-        coins(paid, Coin::gold) += 140 - weight * (140 / shares);
-        coins(paid, Coin::platinum) += 13 - weight * (13 / shares);
+        coins(paid, Coin::gold) += 140 - gold;
+        coins(paid, Coin::platinum) += 13 - platinum;
+        const auto said = "Hireling takes " + std::to_string(gold) + " gold" +
+                          (platinum ? " and " + std::to_string(platinum) + " platinum" : "") + ".";
         check(party->state().wealth == paid &&
-                  site.snapshot().dialogue.find("Hireling takes a share of the treasure.") !=
-                      std::string::npos,
-              "A hired NPC takes its share of a won fight's coins, and says so");
+                  site.snapshot().dialogue.find(said) != std::string::npos,
+              "A hired NPC takes its share of a won fight's coins, and says how much");
     }
 }
 
@@ -5416,7 +5424,19 @@ void play_nomad_camp(Expedition &trip)
                     return town.snapshot().overland;
                 });
     }
-    check((nomads(0x4A7C) & 8) != 0 && coins(party->state().wealth, Coin::gold) >= gold + 8000,
+    // The party's NPCs take their shares of the fight's coins, the reward
+    // among them (npc_takings; the owner, 2026-12-20).
+    unsigned taken = 0;
+    for (const auto &taking : npc_takings(*party, {0, 0, 0, 8000, 0, 0, 0},
+                                          [](const PartyMember &)
+                                          {
+                                              return 0U;
+                                          }))
+    {
+        taken += taking.coins[3];
+    }
+    check((nomads(0x4A7C) & 8) != 0 &&
+              coins(party->state().wealth, Coin::gold) >= gold + 8000 - taken,
           "With the kobolds broken the shaman pays the promised reward");
     // The script puts the nomads, and at the last Hassad and his guards, on
     // the party's side (ECL7:17 0x9A74).

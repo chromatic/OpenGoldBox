@@ -905,8 +905,10 @@ void the_kits_races_fight_as_the_kit_has_them(const std::filesystem::path &kit)
         return found;
     };
     const auto dwarf = codes(0), gnome = codes(1);
-    check(dwarf.contains(26) && dwarf.contains(47) && dwarf.contains(97) && !dwarf.contains(90),
-          "A dwarf has the kit's 26, 47 and 97, and no save against poison");
+    // The kit gives a dwarf no save against poison; its manual promises one
+    // (the owner, 2026-12-20).
+    check(dwarf.contains(26) && dwarf.contains(47) && dwarf.contains(97) && dwarf.contains(90),
+          "A dwarf has the kit's 26, 47 and 97, and the save against poison");
     check(gnome.contains(18) && gnome.contains(48) && gnome.contains(97) && !gnome.contains(47) &&
               !gnome.contains(90),
           "A gnome has the kit's 7 (the fight's 18), 48 and 97, and no defense against giants");
