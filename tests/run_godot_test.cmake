@@ -30,6 +30,11 @@ execute_process(
         --path "${PROJECT}" --script "${SCRIPT}" -- ${ARGS}
     RESULT_VARIABLE result OUTPUT_VARIABLE output ERROR_VARIABLE errors TIMEOUT "${TEST_TIMEOUT}")
 message("${output}${errors}")
+# Godot can report leaked scene nodes or audio playbacks after a script has
+# printed its success marker and quit with status zero.
+if("${output}${errors}" MATCHES "ObjectDB instances? (was|were) leaked at exit|RIDs? [^\n]*leaked|[Rr]esources? still in use at exit")
+    message(FATAL_ERROR "Godot resource leak: ${SCRIPT}")
+endif()
 if(NOT result STREQUAL "0" OR NOT output MATCHES "${EXPECTED}" OR
         "${output}${errors}" MATCHES "SCRIPT ERROR|Assertion failed")
     message(FATAL_ERROR "Godot check failed (${result}): ${SCRIPT}")

@@ -405,6 +405,7 @@ func check_pinned_strip(page) -> void:
 	var strip: Control = page._pinned
 	var window: Rect2 = current_scene.get_global_rect()
 	require(strip.visible and strip.is_ancestor_of(page._budget), "Adjusting Strength pins the budget row")
+	require(page._budget_place.is_visible_in_tree(), "The placeholder fills the pinned budget row's space")
 	require(is_equal_approx(strip.get_global_rect().end.y, window.end.y), "The strip sits at the bottom of the window")
 	require(strength.get_global_rect().end.y <= strip.get_global_rect().position.y and strength.get_global_rect().position.y >= window.position.y, "The score being adjusted stays in view above the strip")
 	var effects: Array = page._effects_by_ability().get(0, [])
@@ -417,6 +418,7 @@ func check_pinned_strip(page) -> void:
 	page._buttons.Back.grab_focus()
 	await settle()
 	require(not strip.visible and page._budget.get_parent() == page.get_node("%ScoresColumn") and page._budget.get_index() == 1, "Leaving the scores puts the budget row back under them")
+	require(not page._budget_place.is_visible_in_tree(), "Returning the row leaves no extra space")
 	OS.remove_logger(errors)
 	# The game's action log watches each button once, however often it moves.
 	require(errors.messages.is_empty(), "Moving the budget row raises no engine errors: " + str(errors.messages))
@@ -433,8 +435,10 @@ func set_difficulty(value: String) -> void:
 # A human fighter on a fresh creation screen, rolled at a difficulty.
 func roll_fighter(difficulty: String):
 	set_difficulty(difficulty)
+	var previous_space: WeakRef = weakref(current_scene.get_node("Attributes")._budget_place)
 	change_scene_to_file("res://scenes/character_creation.tscn")
 	await settle()
+	require(previous_space.get_ref() == null, "Changing scenes frees the old budget placeholder")
 	var name: LineEdit = current_scene.get_node("Name")
 	name.text = "Rowan"
 	name.text_changed.emit(name.text)

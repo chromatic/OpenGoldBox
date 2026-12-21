@@ -7,11 +7,11 @@ extends VBoxContainer
 # native view supplies the steps as lines like "> 2. Class" for the current
 # step and "  1. Name" for the others.
 
-var _title := Label.new()
-var _rules := Label.new()
-var _name := Label.new()
-var _identity := Label.new()
-var _steps := VBoxContainer.new()
+@onready var _title := Label.new()
+@onready var _rules := Label.new()
+@onready var _name := Label.new()
+@onready var _identity := Label.new()
+@onready var _steps := VBoxContainer.new()
 
 
 func _ready() -> void:

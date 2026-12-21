@@ -13,6 +13,9 @@ const CONTROL_TYPES := {
 }
 
 func check_form_rows() -> bool:
+    # Layout inspection never enters the tree, so _ready() cannot adopt
+    # controls allocated by the creation scene's script initializers.
+    var orphans_before := Node.get_orphan_node_ids().size()
     var creation := load("res://scenes/character_creation.tscn").instantiate() as Control
     var form: Control = creation.get_node("LargeTextForm")
     var valid: String = form.row_configuration_error()
@@ -34,6 +37,9 @@ func check_form_rows() -> bool:
             push_error("Expected '%s' and the scene path in '%s'" % [example[1], message])
             ok = false
     creation.free()
+    if Node.get_orphan_node_ids().size() > orphans_before:
+        push_error("Freeing an unmounted character creation scene left orphan nodes")
+        ok = false
     return ok
 
 
@@ -71,6 +77,11 @@ func _initialize() -> void:
         return
     defeat.free()
 
+    # The dialogs below use Window APIs that need a live scene tree.
+    call_deferred("_check_windows")
+
+
+func _check_windows() -> void:
     var level_up: Window = load("res://scenes/level_up_dialog.tscn").instantiate()
     root.add_child(level_up)
     var positions := []

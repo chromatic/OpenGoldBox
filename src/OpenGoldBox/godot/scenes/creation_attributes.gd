@@ -48,16 +48,17 @@ var _area: Control
 var _layout: Control
 # Wrapped narrow labels kept at least as wide as their longest word.
 var _whole_words: Array[Label] = []
-# The strip pinned to the bottom of the window on the stacked page, and the
-# space the budget row leaves in its own place while it is pinned.
-var _pinned := MarginContainer.new()
-var _pinned_lines := VBoxContainer.new()
-var _pinned_effects := VBoxContainer.new()
-var _budget_place := Control.new()
 var _placing_strip := false
 # Set by a change of focus or score: the page then scrolls the focused score
 # clear of the strip once. Scrolling by the player alone never moves it back.
 var _reveal_focus := false
+
+# The strip pinned to the bottom of the window on the stacked page, and the
+# space the budget row leaves in its own place while it is pinned.
+@onready var _pinned := MarginContainer.new()
+@onready var _pinned_lines := VBoxContainer.new()
+@onready var _pinned_effects := VBoxContainer.new()
+@onready var _budget_place: Control = %BudgetPlace
 
 
 func _label(parent: Control, value: String, style := LEVEL, align := LEFT, weight := 0.0) -> Label:
@@ -428,20 +429,19 @@ func _in_view() -> bool:
     return true
 
 
-# The budget row moves into the strip and back; a space of its size keeps
-# the page from moving under it.
+# The placeholder stays in the column so the page owns it even when the
+# budget row is back in place. Only the visible one contributes to layout.
 func _pin(pin: bool) -> void:
     if pin:
         _budget_place.custom_minimum_size.y = _budget.size.y
-        %ScoresColumn.add_child(_budget_place)
-        %ScoresColumn.move_child(_budget_place, _budget.get_index())
+        _budget_place.show()
         _budget.reparent(_pinned_lines, false)
         _pinned_lines.move_child(_budget, 0)
         _strip_effects()
     else:
         _budget.reparent(%ScoresColumn, false)
         %ScoresColumn.move_child(_budget, _budget_place.get_index())
-        %ScoresColumn.remove_child(_budget_place)
+        _budget_place.hide()
     _pinned.visible = pin
 
 
