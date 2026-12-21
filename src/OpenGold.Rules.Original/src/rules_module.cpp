@@ -648,15 +648,17 @@ std::vector<int> innate_race_effects(int race, GoldBoxGame game)
 
 bool stands_two_squares_tall(Race race, GoldBoxGame game)
 {
-    // Dwarves, gnomes and halflings stand one square short (chargen.pas).
+    // In the six Realms games chargen.pas sets iconDimensions (Curse's
+    // iconDim, Gateway's cgIconDim) to 1. Only the drawn iconSize varies
+    // by race. The party rebuilds this record from the sheet for each fight.
+    if (realms_game(game) || krynn_game(game))
+    {
+        return false;
+    }
     const bool short_folk = race == Race::dwarf || race == Race::gnome || race == Race::halfling ||
                             race == Race::mountain_dwarf || race == Race::hill_dwarf ||
                             race == Race::kender;
-    // The 256-color engine's fights (Pools of Darkness's and Treasures')
-    // stand every character on one square, a tall one too (their
-    // chargen.pas: the icon's height is only drawn), so no weapon strikes
-    // one as large and every size check passes it.
-    return !short_folk && !vga_engine(game) && !krynn_game(game);
+    return !short_folk;
 }
 
 Combatant character_combatant(const CharacterSheet &sheet, std::span<const CarriedItem> carried,
@@ -1171,6 +1173,18 @@ CreatureStats OriginalModule::creature_stats(const Participant &creature) const
     return stats;
 }
 
+namespace
+{
+void update_hit_points(VitalState &state, int hit_points)
+{
+    state.hit_points = hit_points;
+    if (hit_points > 0 && state.description == dying_description)
+    {
+        state.description.clear();
+    }
+}
+} // namespace
+
 void OriginalModule::set_hit_points(VitalState &state, const CharacterSheet &sheet,
                                     int hit_points) const
 {
@@ -1178,7 +1192,7 @@ void OriginalModule::set_hit_points(VitalState &state, const CharacterSheet &she
     {
         throw std::runtime_error("Hit Points outside the character's range");
     }
-    state.hit_points = hit_points;
+    update_hit_points(state, hit_points);
 }
 
 int OriginalModule::hit_point_maximum(const CharacterSheet &sheet, const VitalState &state) const
@@ -2073,9 +2087,12 @@ std::optional<VitalState> OriginalModule::imported_state(const CharacterSheet &f
             carries_effects ? sequel_effects(carried_state(state.resources, earlier).conditions,
                                              earlier, sequel)
                             : std::vector<Effect>{};
-        return VitalState{
-            std::min(state.hit_points, to.hit_points), state.dead, rested_state(conditions),
-            state.description == stoned_description ? state.description : std::string{}};
+        const bool keep_status =
+            state.description == stoned_description ||
+            (earlier == pool_of_radiance && state.description == dying_description);
+        return VitalState{std::min(state.hit_points, to.hit_points), state.dead,
+                          rested_state(conditions),
+                          keep_status ? state.description : std::string{}};
     }
     if (game_of(to.identity) == GoldBoxGame::dark_queen_of_krynn &&
         game_of(from.identity) == GoldBoxGame::death_knights_of_krynn)
@@ -2970,7 +2987,7 @@ void heal_ordinary(const CharacterSheet &sheet, VitalState &state, int amount)
 {
     if (!ordinary_healing_blocked(sheet, state))
     {
-        state.hit_points = std::min(state.hit_points + amount, sheet.hit_points);
+        update_hit_points(state, std::min(state.hit_points + amount, sheet.hit_points));
     }
 }
 } // namespace
@@ -3027,8 +3044,9 @@ void OriginalModule::recover_days(VitalState &state, const CharacterSheet &sheet
     {
         return;
     }
-    state.hit_points = static_cast<int>(
-        std::min<long long>(static_cast<long long>(state.hit_points) + days, sheet.hit_points));
+    update_hit_points(
+        state, static_cast<int>(std::min<long long>(static_cast<long long>(state.hit_points) + days,
+                                                    sheet.hit_points)));
 }
 
 // The rest memorized the sheet's spells: the next fight starts from them.
@@ -4132,7 +4150,7 @@ void cure_in_camp(const CharacterSheet &caster, const CharacterSheet &target,
         const int short_of = roll_die(random_state, 4);
         if (target_state.hit_points + short_of <= target.hit_points)
         {
-            target_state.hit_points = target.hit_points - short_of;
+            update_hit_points(target_state, target.hit_points - short_of);
         }
         return;
     }
@@ -4658,8 +4676,8 @@ std::vector<CampAction> OriginalModule::scroll_actions(const CharacterSheet &she
     const int slot = content_.item_types[record->type].worn_location;
     const auto game = game_of(sheet.identity);
     const auto native = character_record(sheet);
-    const bool readable =
-        (record->hidden_name_words & 7) == 0 || reveals_scroll(sheet, state, slot);
+    const bool readable = (record->hidden_name_words & scroll_identification_mask(game)) == 0 ||
+                          reveals_scroll(sheet, state, slot);
     if (!original_scroll_type(game, record->type, slot) || !readable)
     {
         return {};
@@ -4856,11 +4874,11 @@ std::vector<ScrollCopy> OriginalModule::scroll_copies(const CharacterSheet &shee
     constexpr int cleric_scroll = 12;
     const int slot = content_.item_types[record->type].worn_location;
     const auto &numbers = *sheet.original;
-    const bool readable =
-        (record->hidden_name_words & 7) == 0 || reveals_scroll(sheet, state, slot);
     const auto game = game_of(sheet.identity);
+    const bool readable = (record->hidden_name_words & scroll_identification_mask(game)) == 0 ||
+                          reveals_scroll(sheet, state, slot);
     // spellcst.c items_add checks the Dark Queen bundle head before walking
-    // its children. Both C games exclude slot-12 scrolls from Scribe.
+    // its children.
     if (game == GoldBoxGame::dark_queen_of_krynn)
     {
         const auto flags = bundle_flags.value_or(record->hidden_name_words);
@@ -4870,9 +4888,13 @@ std::vector<ScrollCopy> OriginalModule::scroll_copies(const CharacterSheet &shee
         if (!(flags & order))
             return {};
     }
-    if ((game == GoldBoxGame::dark_queen_of_krynn || game == GoldBoxGame::unlimited_adventures) &&
-        slot == cleric_scroll)
+    // Darkness and Treasures call AddAllScrollSpells with allItems set
+    // for Scribe. Like the C games, they omit cleric scrolls here while
+    // still allowing the reader to cast directly from one.
+    if ((vga_engine(game) || game == GoldBoxGame::unlimited_adventures) && slot == cleric_scroll)
+    {
         return {};
+    }
     if (!original_scroll_type(game, record->type, slot) || !readable)
     {
         return {};

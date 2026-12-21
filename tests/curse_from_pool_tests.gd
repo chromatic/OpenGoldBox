@@ -167,7 +167,7 @@ func run_checks() -> void:
 	await press(dialog, "Margin/Rows/Buttons/Add")
 	require(roster.item_count == 2 and status.text == "Brought into the party.", "Dramene joins the party: " + status.text)
 	sheet = party_sheet(screen)
-	for text in ["Dramene", "Fighter 6 ", "38,512 XP"]:
+	for text in ["Dramene", "Fighter 6 ", "38,512 XP", "13 / 36"]:
 		require(sheet.contains(text), "Dramene's sheet shows " + text + ":\n" + sheet)
 	require_readied_sword(screen, "Dramene")
 
@@ -184,7 +184,7 @@ func run_checks() -> void:
 	await press(dialog, "Margin/Rows/Buttons/Add")
 	require(roster.item_count == 3, "Mathew joins the party")
 	sheet = party_sheet(screen)
-	for text in ["Mathew", "Paladin 5 ", "25,000 XP"]:
+	for text in ["Mathew", "Paladin 5 ", "25,000 XP", "17 / 49"]:
 		require(sheet.contains(text), "Mathew's sheet shows " + text + ":\n" + sheet)
 	require_readied_sword(screen, "Mathew")
 

@@ -414,11 +414,10 @@ bool Equipment::identified() const noexcept
     return true;
 }
 
-void Equipment::identify() noexcept
+void Equipment::identify(std::uint8_t mask) noexcept
 {
-    // Only the low three bits hide name words. Krynn also stores robe-order
-    // permissions in this byte.
-    stored.hidden_name_words &= 0xF8;
+    // Preserve the robe-order bits on Krynn scrolls.
+    stored.hidden_name_words &= static_cast<std::uint8_t>(~mask);
     stored.raw[53] = stored.hidden_name_words;
 }
 

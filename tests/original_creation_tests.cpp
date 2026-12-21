@@ -491,6 +491,8 @@ void a_fighter_trains_and_keeps_the_level()
     CampaignParty party(original::rules_module(), creation);
     const auto id = party.add_pc(made_fighter(creation));
     const auto &sheet = party.member(id).character.sheet();
+    check(party.member(id).character.appearance().icon_size == por::IconSize::regular,
+          "A human keeps the tall drawing even though the fighter occupies one square");
     const bool strong = sheet.scores[rules::Ability::strength] > 15;
     party.award_experience(1000, "test:first");
     check(party.member(id).experience == (strong ? 1100U : 1000U),
@@ -1119,13 +1121,49 @@ void item_kinds_name_the_games_own_items()
     check(named(item_kinds(types, catalogue, words, GoldBoxGame::pools_of_darkness), 31) ==
               "Leather Armor",
           "A kind is named as its definitions are, without their bonus");
-    const auto darkness = test::installed_game_folder(GoldBoxGame::pools_of_darkness);
-    if (!darkness.empty())
+    for (const auto game : {GoldBoxGame::pool_of_radiance, GoldBoxGame::curse_of_the_azure_bonds})
     {
-        const auto kinds = load_item_kinds(darkness, GoldBoxGame::pools_of_darkness);
-        check(named(kinds, 31) == "Leather Armor" && named(kinds, 36) == "Plate Mail" &&
-                  named(kinds, 39) == "Mage Scroll" && named(kinds, 41) == "Helm",
-              "Pools of Darkness names its kinds by its definitions");
+        const auto folder = test::installed_game_folder(game);
+        if (folder.empty())
+        {
+            continue;
+        }
+        const auto catalog = por::CreatureCatalog::load(folder, game);
+        bool found = false;
+        for (const auto &[id, creature] : catalog.all())
+        {
+            for (const auto &item : creature.equipment)
+            {
+                if (item.stored.type == 50 && item.stored.magic_bonus == 0 &&
+                    item.stored.stored_name.empty() && item.stored.name_components[2] == 50)
+                {
+                    check(item.label() == "Leather Armor",
+                          "Plain leather uses the two original words in " +
+                              std::string(game_title(game)));
+                    found = true;
+                }
+            }
+        }
+        check(found, "The installed game supplies plain leather armor");
+    }
+    for (const auto game : {GoldBoxGame::pools_of_darkness, GoldBoxGame::dark_queen_of_krynn})
+    {
+        const auto folder = test::installed_game_folder(game);
+        if (folder.empty())
+        {
+            continue;
+        }
+        const auto kinds = load_item_kinds(folder, game);
+        const auto halberd = std::ranges::find(kinds, 71, &original::ItemKind::type);
+        check(halberd != kinds.end() && halberd->name == "Halberd" &&
+                  halberd->place == ItemPlace::gauntlets,
+              "The Halberd keeps the original gauntlets slot in " + std::string(game_title(game)));
+        if (game == GoldBoxGame::pools_of_darkness)
+        {
+            check(named(kinds, 31) == "Leather Armor" && named(kinds, 36) == "Plate Mail" &&
+                      named(kinds, 39) == "Mage Scroll" && named(kinds, 41) == "Helm",
+                  "Pools of Darkness names its kinds by its definitions");
+        }
     }
     const auto krynn = test::installed_game_folder(GoldBoxGame::champions_of_krynn);
     if (!krynn.empty())
@@ -2350,6 +2388,7 @@ std::vector<std::uint8_t> pool_record(std::string_view name, std::size_t class_s
         record[172 + at] = static_cast<std::uint8_t>(experience >> (8 * at));
     }
     record[177] = hit_points;
+    record[283] = hit_points;
     // Portrait head and body, icon head and body, order, icon size, colors.
     static constexpr std::array<std::uint8_t, 12> look{3,    2,    4,    5,    0,    2,
                                                        0x91, 0xA2, 0xB3, 0xC4, 0xE6, 0xF7};
@@ -2422,10 +2461,14 @@ void write_curse_import_fixtures(const std::filesystem::path &work)
     // A character saved alone, a veteran in save A, and an NPC that must
     // stay out of the import list.
     write_save_bytes(pool_saves / "DANE.CHA", pool_record("DANE BACKROCK", fighter, 1, 0, 10));
-    write_save_bytes(pool_saves / "CHRDATA1.SAV", pool_record("DRAMENE", fighter, 6, 38512, 36));
+    auto dramene = pool_record("DRAMENE", fighter, 6, 38512, 36);
+    dramene[283] = 13;
+    write_save_bytes(pool_saves / "CHRDATA1.SAV", dramene);
     write_save_bytes(pool_saves / "CHRDATA1.ITM", readied_item(long_sword, 60));
     write_save_bytes(pool_saves / "CHRDATA2.SAV", pool_record("SKUNK", fighter, 1, 0, 8, 0x80));
-    write_save_bytes(curse_saves / "CHRDATA1.SAV", curse_paladin_save("MATHEW", 5, 25000, 49));
+    auto mathew = curse_paladin_save("MATHEW", 5, 25000, 49);
+    mathew[420] = 17;
+    write_save_bytes(curse_saves / "CHRDATA1.SAV", mathew);
     write_save_bytes(curse_saves / "CHRDATA1.SWG", readied_item(long_sword, 60));
     write_save_bytes(curse_saves / "CHRDATB1.SAV", curse_paladin_save("LIVIA", 1, 0, 10));
 
@@ -2578,6 +2621,66 @@ void original_saved_characters_come_to_curse()
     CampaignParty armed(original::rules_module(curse_content), curse_rules);
     const auto knight = armed.member(add_original_saved_character(armed, alone[0]));
     check(knight.equipped.size() == 1, "and joins with its sword readied");
+
+    // LoadChar reads Pool's status/hpCur at 268/283 and Curse's at 405/420.
+    // Check both the direct import and the Pool-to-Curse conversion.
+    struct Case
+    {
+        std::uint8_t status, current;
+        int expected;
+        bool dead;
+        std::string_view description;
+    };
+
+    static constexpr Case cases[]{{0, 14, 14, false, {}},
+                                  {0, 4, 4, false, {}},
+                                  {0, 19, 14, false, {}},
+                                  {4, 0, 0, false, {}},
+                                  {5, 0, 0, false, "Dying"},
+                                  {6, 0, 0, true, {}},
+                                  {7, 0, 0, false, "Turned to stone."}};
+    for (const auto &test : cases)
+    {
+        const SaveFolder saves;
+        auto pool_bytes = pool_record("ROWAN", fighter, 2, 2001, 14);
+        pool_bytes[268] = test.status;
+        pool_bytes[283] = test.current;
+        saves.write("ROWAN.CHA", pool_bytes);
+        auto curse_bytes = curse_paladin_save("ALDEN", 5, 25000, 14);
+        curse_bytes[405] = test.status;
+        curse_bytes[420] = test.current;
+        saves.write("ALDEN.GUY", curse_bytes);
+        const auto pool_chars = read_original_saved_characters(saves.path(), pool_folder,
+                                                               GoldBoxGame::pool_of_radiance);
+        const auto curse_chars =
+            read_original_saved_characters(saves.path(), curse_folder, curse_game);
+        CampaignParty first(original::rules_module(pool_content), pool_rules);
+        CampaignParty second(original::rules_module(curse_content), curse_rules);
+        const auto &rowan = first.member(add_original_saved_character(first, pool_chars.at(0)));
+        const auto matches = [&](const PartyMember &member)
+        {
+            const auto &v = member.vitals;
+            return v.hit_points == test.expected && v.dead == test.dead &&
+                   v.description == test.description;
+        };
+        const auto transferred = second.bring_across(rowan);
+        const auto added = add_original_saved_character(second, curse_chars.at(0));
+        check(matches(rowan) && matches(second.member(transferred)) &&
+                  matches(second.member(added)),
+              "Pool and Curse keep HP and status " + std::to_string(test.status));
+        const auto saved = encode_campaign(second, nullptr, "wounds", curse_game);
+        second.restore(
+            decode_campaign(saved, *curse_rules, second.rule_module(), "wounds", nullptr).party);
+        check(matches(second.member(transferred)) && matches(second.member(added)),
+              "Saving and loading preserves both imported conditions");
+        if (test.status == 5)
+        {
+            check(second.restore_hit_points(added, 1) == 1 &&
+                      second.member(added).vitals.hit_points == 1 &&
+                      second.member(added).vitals.description.empty(),
+                  "Healing a dying import removes its condition");
+        }
+    }
 }
 
 // Curse's paladin is protected from evil and lays on hands once a day for 2
@@ -6183,6 +6286,73 @@ por::Equipment cleric_scroll(const std::vector<por::ItemTemplate> &types,
     return scroll;
 }
 
+void scroll_identification_and_scribing()
+{
+    using enum GoldBoxGame;
+    for (const auto game :
+         {pool_of_radiance, curse_of_the_azure_bonds, gateway_to_the_savage_frontier,
+          pools_of_darkness, treasures_of_the_savage_frontier})
+    {
+        const bool late = game == pools_of_darkness || game == treasures_of_the_savage_frontier;
+        const std::uint8_t magic = late ? 39 : 61;
+        const std::uint8_t divine = late ? 40 : 62;
+        original::Content content;
+        content.game = game;
+        content.item_types.resize(64);
+        content.item_types[magic].worn_location = 11;
+        content.item_types[divine].worn_location = 12;
+        const auto module = original::rules_module(content);
+        rules::CharacterSheet sheet;
+        sheet.identity = original::identity(game);
+        sheet.original = rules::CharacterSheet::Original{};
+        sheet.original->race = static_cast<int>(original::Race::human);
+        sheet.original->class_levels[5] = 1;
+        sheet.original->magic_user_slots[0] = 1;
+        const rules::VitalState state{10, false, {}, {}};
+        por::ItemRecord record;
+        record.type = magic;
+        // One camp cure and one spell a magic-user with a free slot can copy.
+        record.effect_codes = {static_cast<std::uint8_t>(original::native_spell(3, game)),
+                               static_cast<std::uint8_t>(original::native_spell(15, game)), 0};
+        for (const std::uint8_t mask : std::array<std::uint8_t, 3>{0, 4, 0x20})
+        {
+            record.hidden_name_words = mask;
+            record.write_item_fields();
+            const auto key = por::original_item_key(record);
+            const bool readable = mask == 0 || (late && mask == 0x20);
+            const std::array carried{original::CarriedItem{record, content.item_types[magic]}};
+            const auto usable = original::usable_items(carried, game);
+            check(usable.size() == 1 && usable.front().identified == readable &&
+                      module->scroll_actions(sheet, state, key).empty() == !readable &&
+                      module->scroll_copies(sheet, state, key).empty() == !readable,
+                  "Camp, combat and Scribe agree on the scroll's identification mask in " +
+                      std::string(game_title(game)));
+        }
+        record.type = divine;
+        record.hidden_name_words = 0;
+        record.write_item_fields();
+        const auto key = por::original_item_key(record);
+        check(
+            !module->scroll_actions(sheet, state, key).empty() &&
+                module->scroll_copies(sheet, state, key).empty() == late,
+            "Only Darkness and Treasures among the Realms games tested exclude slot 12 from Scribe");
+    }
+
+    // Dark Queen's native class 3 is represented by level-zero cleric spells.
+    por::CharacterRecord priest;
+    priest.game = dark_queen_of_krynn;
+    priest.levels.cleric = 1;
+    for (int gift = 501; gift <= 507; ++gift)
+    {
+        const auto *known = original::spell(gift, priest.game);
+        priest.current_abilities.wisdom = 9;
+        check(known && original::scroll_entry_usable(priest, *known),
+              "A Dark Queen cleric can read a deity gift with Wisdom 9");
+        priest.current_abilities.wisdom = 8;
+        check(!original::scroll_entry_usable(priest, *known), "A deity gift needs Wisdom above 8");
+    }
+}
+
 // Reading a scroll outside a fight (viewchar.pas, UseItem): a readied scroll
 // its reader can read gives its camp spells, cast at the sixth level; the
 // spell leaves the scroll, which goes with its last. Detect Magic, Friends
@@ -6380,7 +6550,11 @@ void original_inventory_scrolls_use_each_games_table(
                                                            {
                                                                return n != 0;
                                                            }));
-            arcane.stored.raw[53] = (krynn_game(game) ? 0x30 : 0) | (identified ? 0 : 1);
+            // Curse and Gateway test and clear even a high bit on its own.
+            // Krynn must keep both order bits after the scroll is read.
+            arcane.stored.raw[53] = (krynn_game(game) ? 0x30 : 0) | (identified ? 0
+                                                                     : early    ? 0x20
+                                                                                : 1);
             for (std::size_t n = 0; n < spells.size(); ++n)
                 arcane.stored.raw[60 + n] = static_cast<std::uint8_t>(
                     spells[n] ? original::native_spell(spells[n], game) : 0);
@@ -7024,6 +7198,7 @@ int main(int argc, char **argv)
         arrows_spent_leave_the_inventory();
         a_magic_user_memorizes_and_learns();
         a_magic_user_scribes_a_scroll();
+        scroll_identification_and_scribing();
         high_level_preparation_finishes_on_the_dos_clock();
         spiritual_hammer_is_prepared_in_each_original_camp();
         a_rest_lasts_any_length_and_memorizing_takes_time();

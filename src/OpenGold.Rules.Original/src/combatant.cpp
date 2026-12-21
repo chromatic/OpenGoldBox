@@ -971,6 +971,7 @@ std::vector<UsableItem> usable_items(std::span<const CarriedItem> carried, GoldB
         if (original_scroll_type(game, c.item.type, usable.slot))
         {
             usable.scroll = true;
+            usable.identified = (c.item.hidden_name_words & scroll_identification_mask(game)) == 0;
             for (std::size_t s = 0; s < bytes.size(); ++s)
             {
                 const int number = canonical_spell(bytes[s] & 0x7F, game);
@@ -2475,7 +2476,7 @@ using UsabilityBits = std::array<std::uint8_t, class_slot_count>;
     }
 }
 
-constexpr std::uint8_t robe_type = 39, hoopak_type = 67;
+constexpr std::uint8_t magic_user_scroll_type = 39, hoopak_type = 67;
 constexpr unsigned kender_race = 5;
 } // namespace
 
@@ -2519,7 +2520,7 @@ std::optional<ReadyRefusal> class_refusal(const CarriedItem &chosen, const ItemU
     const auto marks = chosen.item.hidden_name_words;
     const bool own_robe =
         (user.robe_order == 1 && (marks & 0x20)) || (user.robe_order == 2 && (marks & 0x10));
-    if (chosen.item.type != robe_type || own_robe)
+    if (chosen.item.type != magic_user_scroll_type || own_robe)
     {
         return std::nullopt;
     }

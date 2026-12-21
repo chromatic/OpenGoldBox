@@ -445,7 +445,7 @@ void recalculate_champions_numbers(rules::CharacterSheet::Original &numbers,
     numbers.saving_throws = champions_saving_throws(levels);
 }
 
-std::vector<int> champions_learning_spells(int robe, int highest_spell_level)
+std::span<const int> champions_mage_spells(int robe, std::size_t level)
 {
     static constexpr std::array<std::array<int, 8>, 4> white{{{10, 11, 14, 15, 16, 18, 19, 21},
                                                               {29, 34, 33},
@@ -456,10 +456,16 @@ std::vector<int> champions_learning_spells(int robe, int highest_spell_level)
                                                             {45, 47, 48, 50, 51, 55},
                                                             {85, 87, 83, 84}}};
     const auto &table = robe == 1 ? white : red;
+    const auto &row = table.at(level);
+    return {row.begin(), std::ranges::find(row, 0)};
+}
+
+std::vector<int> champions_learning_spells(int robe, int highest_spell_level)
+{
     return learning_spells_by_level(
-        [&table](std::size_t level)
+        [robe](std::size_t level)
         {
-            return std::span(table[level]);
+            return champions_mage_spells(robe, level);
         },
         4, highest_spell_level, GoldBoxGame::champions_of_krynn);
 }

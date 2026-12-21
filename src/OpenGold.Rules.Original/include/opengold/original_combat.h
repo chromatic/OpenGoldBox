@@ -184,6 +184,7 @@ struct UsableItem
 // original's status PETRIFIED) until Stone to Flesh: its state outside fights
 // says so in its description.
 inline constexpr std::string_view stoned_description = "Turned to stone.";
+inline constexpr std::string_view dying_description = "Dying";
 inline constexpr std::string_view animated_description = "Animated";
 inline constexpr std::string_view gone_description = "Gone.";
 
@@ -526,6 +527,16 @@ struct HammerMaking
 // ItemReadable/item_casts: some titles identify scrolls by item number even
 // when their templates use the generic ready slot.
 [[nodiscard]] bool original_scroll_type(GoldBoxGame game, unsigned type, unsigned slot) noexcept;
+
+// AddScrollSpells in Pool, Curse and Gateway tests and clears the full
+// unidMask. Later scrolls can carry robe-order bits above the name flags.
+[[nodiscard]] constexpr std::uint8_t scroll_identification_mask(GoldBoxGame game) noexcept
+{
+    return game == GoldBoxGame::pool_of_radiance || game == GoldBoxGame::curse_of_the_azure_bonds ||
+                   game == GoldBoxGame::gateway_to_the_savage_frontier
+               ? 0xff
+               : 0x07;
+}
 // Removes one stored spell and updates the native spell-count name component.
 void clear_scroll_entry(por::ItemRecord &item, unsigned entry, GoldBoxGame game);
 

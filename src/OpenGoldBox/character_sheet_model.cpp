@@ -5,6 +5,7 @@
 #include "opengold/ecl_party_host.h"
 #include "opengold/krynn_calendar.h"
 #include "opengold/original.h"
+#include "opengold/original_combat.h"
 #include "opengold/original_rules.h"
 #include "opengold/sheet_display.h"
 #include <algorithm>
@@ -897,7 +898,9 @@ CharacterSheet member_sheet(const CampaignParty &party, const PartyMember &membe
     {
         result.conditions.push_back(text(N_("Dead")));
     }
-    else if (member.vitals.hit_points <= 0)
+    else if (member.vitals.hit_points <= 0 &&
+             member.vitals.description != original::dying_description &&
+             member.vitals.description != original::stoned_description)
     {
         result.conditions.push_back(text(N_("Unconscious")));
     }

@@ -2307,8 +2307,8 @@ void combat_demo_fixture()
                                return item.label() == name;
                            });
     };
-    check(!has_gear(normal->get(), "Short bow") && has_gear(chief->get(), "Short bow") &&
-              has_gear(chief->get(), "Arrows") && !has_gear(sword_chief->get(), "Short bow"),
+    check(!has_gear(normal->get(), "Short Bow") && has_gear(chief->get(), "Short Bow") &&
+              has_gear(chief->get(), "Arrow") && !has_gear(sword_chief->get(), "Short Bow"),
           "Only original Kobold leader record 1 carries a bow and arrows");
     for (const auto &cell : std::array<Cell, 5>{{{9, 4}, {9, 7}, {7, 8}, {4, 8}, {4, 5}}})
     {
@@ -3770,7 +3770,7 @@ void npcs_fight_marked_as_npcs()
                 return p.npc_byte;
             }
         }
-        return std::optional<std::uint8_t>{0};
+        return std::optional{std::uint8_t{0}};
     };
     check(!marked(pc) && marked(guard) == 0x80 + 50 && marked(scout) == 0x80 + 30,
           "NPCs fight marked as NPCs with half their morale; a player character does not");

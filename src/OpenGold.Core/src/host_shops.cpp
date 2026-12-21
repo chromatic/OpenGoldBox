@@ -2,6 +2,7 @@
 #include "opengold/shop_service.h"
 #include "opengold/authored_items.h"
 #include "opengold/diagnostic_log.h"
+#include "opengold/magic_item_catalog.h"
 #include "opengold/original_rules.h"
 
 #include <algorithm>
@@ -109,7 +110,10 @@ void ShopService::shops(const PhlanResources *town, std::vector<opengold::ShopSi
             // dust are known by their full names (SECRET-1).
             auto &item = stock.back();
             item.identify();
-            if (!item.decoded_name.empty())
+            // A plain item's stored shop name includes its bundle count.
+            // Rebuilding it from just the name words drops that count.
+            if (!item.decoded_name.empty() &&
+                (item.stored.stored_name.empty() || is_magic(item.stored)))
             {
                 item.stored.stored_name = item.decoded_name;
             }

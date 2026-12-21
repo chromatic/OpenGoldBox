@@ -3,6 +3,7 @@
 
 #include "opengold/pool_radiance.h"
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <vector>
@@ -49,7 +50,7 @@ struct Equipment
     [[nodiscard]] bool identified() const noexcept;
     // The name as the party knows it.
     [[nodiscard]] std::string label() const;
-    void identify() noexcept;
+    void identify(std::uint8_t mask = 7) noexcept;
 };
 } // namespace opengold::por
 #endif

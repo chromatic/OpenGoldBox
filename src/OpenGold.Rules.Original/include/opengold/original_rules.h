@@ -5,6 +5,7 @@
 #include "opengold/random_state.h"
 #include "opengold/rules.h"
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <span>
@@ -177,6 +178,8 @@ struct KrynnOrders
                                                        KrynnOrders orders);
 void recalculate_champions_numbers(rules::CharacterSheet::Original &numbers,
                                    const rules::AbilityArray<int> &scores);
+// Native spell numbers in knownSpellTable order for a zero-based level.
+[[nodiscard]] std::span<const int> champions_mage_spells(int robe, std::size_t level);
 [[nodiscard]] std::vector<int> champions_learning_spells(int robe, int highest_spell_level);
 // A new character of the profession: level 1 in each of its classes.
 [[nodiscard]] ClassLevels first_levels(Profession profession);
