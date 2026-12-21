@@ -1,7 +1,8 @@
 """Extract/merge OpenGoldBox gettext catalogs, or validate them with --check.
 
 Uses only Python's standard library. C++ messages use N_("...") or
-i18n::text/utf8/format/formatted/plural; scenes use normal text properties.
+i18n::text/utf8/format/formatted/plural; scenes use normal text properties
+and scripts use tr("...") or N_("...").
 Known rules data tables and structured Message templates are also extracted.
 Original game files and demos are never scanned or copied.
 """
@@ -51,7 +52,8 @@ def extract():
     for path in paths:
         content = path.read_text(encoding="utf-8-sig")
         if path.suffix == ".gd":
-            for match in re.finditer(rf'\btr\(\s*({LITERAL})\s*\)', content):
+            # N_ marks a message that is translated later, on the main thread.
+            for match in re.finditer(rf'\b(?:tr|N_)\(\s*({LITERAL})\s*\)', content):
                 add(ast.literal_eval(match[1]), path, content.count("\n", 0, match.start()) + 1)
             continue
         if path.suffix == ".tscn":

@@ -104,10 +104,14 @@ func enabled_in(folder_path: String) -> Array:
     return Library.profile(folder_path, "POOLRAD", "").enabled
 
 
-func staging(folder_path: String) -> Array:
+func hidden(folder_path: String, prefix: String) -> Array:
     var dir := DirAccess.open(folder_path)
     dir.include_hidden = true
-    return Array(dir.get_directories()).filter(func(name): return name.begins_with(".install-"))
+    return Array(dir.get_directories()).filter(func(name): return name.begins_with(prefix))
+
+
+func staging(folder_path: String) -> Array:
+    return hidden(folder_path, ".install-")
 
 
 # A catalog signed with a key made here, naming first.zip, and its one entry
@@ -225,6 +229,14 @@ func check_uninstall(installed: Dictionary) -> void:
     check(library.remove(mine) and FileAccess.file_exists(mine.path_join(ART)),
         "Removing the player's folder leaves its files")
     check(Library.profile(packs, "POOLRAD", "") == {"enabled": [], "disabled": []}, "Both left the load order")
+    # Only a folder directly in the pack folder, with the game's own prefix,
+    # may ever be deleted. An empty path is the folder the game runs in.
+    check(Library.owned(packs, packs.path_join("github-0123")) and Library.owned(packs, packs.path_join("local-0123")),
+        "The game owns the folders it installs")
+    for other in ["", "github-0123", mine, packs, packs.path_join("mine"), packs.path_join("sub/github-0123"),
+            packs.path_join("github-0123/../../mine"), packs.path_join("github-0123/")]:
+        check(not Library.owned(packs, other), "The game does not own '%s'" % other)
+    check(not Library.owned("", "github-0123"), "Nothing is owned without a pack folder")
 
 
 # The installer outlives the screen, an exit and a fight.
@@ -234,6 +246,7 @@ func check_jobs() -> void:
     jobs.start(packs, "")
     jobs.install_zip("POOLRAD", fixtures.path_join("first.zip"))
     check(FileAccess.file_exists(packs.path_join("pending.json")), "The installation is recorded")
+    check(jobs._worker != null, "A worker thread checks the pack, not the game's own thread")
     await until(idle, "A local ZIP installs in the background")
     var old: String = enabled_in(packs)[0]
     check(jobs.message.begins_with("Installed") and old.get_file().begins_with("local-")
@@ -246,7 +259,8 @@ func check_jobs() -> void:
     Pack.save(packs.path_join("pending.json"), JSON.stringify({"game": "POOLRAD",
         "zip": fixtures.path_join("second.zip"), "folder": planned}).to_utf8_buffer())
     jobs.start(packs, "")
-    check(not jobs.job.is_empty() and staging(packs).size() == 1, "A restart clears the leftover and starts again")
+    check(not jobs.job.is_empty() and not DirAccess.dir_exists_absolute(
+        packs.path_join(".install-0123456789abcdef01234567")), "A restart clears the leftover and starts again")
     await until(idle, "An interrupted installation finishes after a restart")
     check(enabled_in(packs).size() == 2 and staging(packs).is_empty(), "The resumed pack is enabled")
 
@@ -254,12 +268,29 @@ func check_jobs() -> void:
     await until(idle, "An update installs in the background")
     check(not DirAccess.dir_exists_absolute(old) and enabled_in(packs).size() == 2 and old not in enabled_in(packs),
         "A background update deletes the old version")
+    await until(func(): return hidden(packs, ".remove-").is_empty(), "Its files are deleted in the background")
 
-    var before := enabled_in(packs)
+    # The game closes while the worker is installing.
     jobs.install_zip("POOLRAD", fixtures.path_join("first.zip"))
-    jobs.cancel()
-    check(idle.call() and staging(packs).is_empty() and not FileAccess.file_exists(packs.path_join("pending.json"))
-        and enabled_in(packs) == before, "Cancel leaves nothing behind")
+    jobs._exit_tree()
+    check(jobs._worker == null and FileAccess.file_exists(packs.path_join("pending.json")),
+        "Closing the game stops the worker and keeps the record")
+    jobs.start(packs, "")
+    await until(idle, "An installation the game closed on finishes after a restart")
+    check(enabled_in(packs).size() == 2 and staging(packs).is_empty(), "It is enabled and leaves no staging folder")
+
+    # Cancel may find the worker before, in or after its work: each must leave nothing.
+    var before := enabled_in(packs)
+    var folders := DirAccess.get_directories_at(packs)
+    for attempt in 20:
+        jobs.install_zip("POOLRAD", fixtures.path_join("first.zip"))
+        if attempt % 2:
+            await process_frame
+        jobs.cancel()
+        check(idle.call() and jobs._worker == null and staging(packs).is_empty()
+            and not FileAccess.file_exists(packs.path_join("pending.json"))
+            and DirAccess.get_directories_at(packs) == folders and enabled_in(packs) == before,
+            "Cancel leaves nothing behind")
     jobs.install_zip("POOLRAD", fixtures.path_join("broken.zip"))
     await until(idle, "A bad ZIP ends the installation")
     check(jobs.message.begins_with("Invalid artwork") and enabled_in(packs) == before, "A bad ZIP is reported")
@@ -268,6 +299,15 @@ func check_jobs() -> void:
     jobs.start(packs, "")
     check(idle.call() and FileAccess.file_exists(folder.path_join("mine").path_join(ART)),
         "A record naming a folder the game did not make is dropped")
+    for bad in ["", "github-0123", packs.path_join("github-0123/../../mine"), 7]:
+        check(not jobs._valid({"game": "POOLRAD", "zip": fixtures.path_join("first.zip"), "folder": bad}),
+            "A record whose folder is '%s' is not valid" % str(bad))
+
+    # Folders discarded before the game closed are deleted after it starts.
+    DirAccess.make_dir_recursive_absolute(packs.path_join(".remove-0123456789abcdef01234567/missiles"))
+    Pack.save(packs.path_join(".remove-0123456789abcdef01234567/missiles/boulder.png"), "old".to_utf8_buffer())
+    jobs.start(packs, "")
+    await until(func(): return hidden(packs, ".remove-").is_empty(), "A restart deletes what was discarded")
 
     # A fight is on: the pack is installed but must not change the art yet.
     var host := Host.new()

@@ -86,7 +86,23 @@ func _commit(on: Array, off: Array) -> bool:
 # Whether the game made this folder by installing a ZIP. It never deletes any
 # other folder: a pack added as a folder stays where the player keeps it.
 static func owned(folder: String, path: String) -> bool:
-    return path.begins_with(folder.path_join("github-")) or path.begins_with(folder.path_join("local-"))
+    # Directly inside the pack folder: a path that climbs out of it with
+    # ".." is not the game's, whatever it begins with.
+    var name := path.get_file()
+    return folder.is_absolute_path() and path == folder.path_join(name) \
+        and (name.begins_with("github-") or name.begins_with("local-"))
+
+
+# Takes a folder the game made out of use at once, by renaming it, so no
+# thread waits for a large pack's files to be deleted. The background
+# installer deletes the renamed folders on a worker (sweep in art_jobs.gd),
+# also after a restart.
+static func discard(folder: String, path: String) -> void:
+    if not path.is_absolute_path() or not DirAccess.dir_exists_absolute(path):
+        return
+    var doomed := folder.path_join(".remove-" + Crypto.new().generate_random_bytes(12).hex_encode())
+    if DirAccess.rename_absolute(path, doomed) != OK:
+        Installer.remove_tree(path)
 
 
 func add(pack: Dictionary) -> bool:
@@ -108,11 +124,11 @@ func add(pack: Dictionary) -> bool:
     packs[path] = pack
     _index()
     if old != path and owned(root, old):
-        Installer.remove_tree(old)
+        discard(root, old)
     return true
 
 
-# Uninstall: takes the pack out of this game's lists and deletes its files if
+# Uninstall: takes the pack out of this game's lists and discards its files if
 # the game installed them.
 func remove(path: String) -> bool:
     var on := enabled.duplicate()
@@ -124,7 +140,7 @@ func remove(path: String) -> bool:
     packs.erase(path)
     _index()
     if owned(root, path):
-        Installer.remove_tree(path)
+        discard(root, path)
     return true
 
 

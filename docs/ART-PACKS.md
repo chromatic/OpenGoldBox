@@ -101,6 +101,7 @@ the tests do, the root is the settings file's path with `.packs` added.
 | `pending.json` | The installation in progress, so it can start again after the game closes. See [the background installer](#art-packs-jobs). |
 | `pack.part` | The bytes downloaded so far. Kept when the game closes or the connection is lost; deleted once the pack is installed, or the installation fails or is cancelled. |
 | `.install-<token>/` | An installation in progress. Renamed to `github-` or `local-<token>/` on success, deleted on failure or cancel, and deleted at the next start if the game closed during it. |
+| `.remove-<token>/` | A folder on its way out: an uninstalled pack, a replaced version or a cancelled installation, renamed so it is out of use at once. A worker thread deletes it, at the latest after the next start. |
 | `*.tmp` | A file being saved. `Pack.save` writes to `<name>.tmp` and renames it, so a reader never sees half a file. |
 
 A folder the player adds with **Add local pack** is not copied. The load
@@ -189,8 +190,10 @@ follows from the record and the files on disk (`_next`):
 
 The node's `_ready` calls `start` with the pack root. It:
 
-1. Deletes every `.install-<token>/` folder. No installation is running yet,
-   so each is a leftover from a game that closed or crashed.
+1. Discards every `.install-<token>/` folder. No installation is running
+   yet, so each is a leftover from a game that closed or crashed. Together
+   with any `.remove-<token>/` folder left from before, the sweeper deletes
+   them ([below](#art-packs-threads)).
 2. Reads `pending.json` and checks it (`_valid`). `folder` must be a folder
    the game itself would create in the pack root. A download's `entry` must
    still be one of the entries in the cached `catalog.json`, whose signature
@@ -205,9 +208,80 @@ continue in the middle: the SHA-256 of the whole archive is part of the check.
 
 ### While the game runs
 
-`_process` advances the download or the installer for about 4 ms a frame
-(`STEP_MSEC`), so it can run during play. One large PNG takes longer than
-that to decode: see [Known gaps](#art-packs-gaps).
+The download and the installation are paced differently.
+
+- **The download** runs on the main thread. `_process` polls it for about
+  4 ms a frame (`DOWNLOAD_MSEC`); it only moves bytes from the network to
+  `pack.part`.
+- **The installation** runs on a worker thread. Checking a pack decodes every
+  image in it, and one large PNG takes longer to decode than a whole frame
+  lasts, so on the main thread it made the game stutter for as long as the
+  check ran. `_start_worker` starts the thread on `_work`, which calls the
+  installer's `advance` one file at a time until it ends, and then reads the
+  game's load order and the new pack (`Library.select`, `Pack.local`) so that
+  enabling the pack later costs the main thread almost nothing.
+- **Deleting** a pack's files runs on a second worker thread, the sweeper.
+  Nothing deletes a pack-sized folder directly. `Library.discard` renames
+  the folder to `.remove-<token>/`, which takes it out of use at once, and
+  `sweep` starts the sweeper, which deletes every `.remove-` folder.
+
+Measured on the 1.5 GB Pool of Radiance pack (3,150 files, an Apple M-series
+Mac, 2026-12-21, no window): through installation, enabling and the deletion
+of the version it replaced, the longest frame was 10.3 ms and none exceeded
+16.7 ms. With the same work on the main thread the installation ran for 38
+seconds at an average of 26 ms a frame, the longest 48 ms, followed by one
+frame of about 150 ms when the pack was enabled; cancelling took 274 ms and
+now takes 1 ms.
+
+<a id="art-packs-threads"></a>
+#### What keeps the threads safe
+
+One rule: **from a worker's start until it is joined, only that worker
+touches what it was given.** For the installation worker that is the
+installer and the dictionary it fills for enabling (`_prepared`); for the
+sweeper, the `.remove-` folders. The main thread does not read a worker's
+progress or result directly while it is alive.
+
+- The workers get what they need as arguments (`_work`, `_sweep`) and do not
+  read the node's other variables.
+- The threads share five values of the node: `_files_done`, `_files` and
+  `_stop` for the installation, `_sweeping` and `_sweep_again` for the
+  sweeper. All are reached only inside `_lock`, a `Mutex`.
+- The main thread learns that the installation worker has ended from
+  `Thread.is_alive()`, joins it with `wait_to_finish()` (`_join_worker`), and
+  only then reads the installer's `failure` and `installed`, and `_prepared`.
+- The two workers never use the same path. The installer writes only its own
+  `.install-<token>/` folder; the sweeper deletes only `.remove-` folders,
+  and a folder gets that name by a rename on the main thread.
+- The load order read on the worker is still right when it is used: the
+  screen offers no change to it while an installation exists.
+- The installer uses nothing shared: its own archive and staging folder, the
+  images it decodes itself, and static functions that keep no state. It does
+  not touch the scene tree, the load order, the record or the settings; all
+  of those stay on the main thread.
+- The installer does not translate. The translations belong to the main
+  thread, where the player may be changing the language, so the worker stores
+  the message as written (`N_("…")` marks it for the translators) and the
+  main thread translates it in `reason()`.
+- **Cancel**, a restart of the service and the game closing all go through
+  `_join_worker`: it sets `_stop`, and the worker returns after the file it
+  is on. A `Thread` is never dropped while it runs. Closing the game
+  (`_exit_tree`) joins both workers and leaves the record and the staging
+  folder, which the next start sweeps. The sweeper is not interrupted: the
+  game waits for the folder it is deleting, under a second for a large pack.
+
+#### What may be deleted
+
+Deleting is the one thing here that could do harm outside the pack folder,
+so two checks stand in front of it whoever calls it.
+
+- `Library.owned` decides what the game may delete: a folder directly inside
+  the pack folder whose name begins with `github-` or `local-`. A path that
+  climbs out with `..`, a path in a subfolder and an empty path are not
+  owned. The record (`_valid`) and the load order are only files, and a
+  damaged one must not be able to name anything else.
+- `Installer.remove_tree` and `Library.discard` refuse a path that is not
+  absolute. Godot opens an empty path as the folder the game runs in.
 
 The screen is only a view of the installer. **Back** and Escape close the
 screen and the installation carries on. The Options screen's art pack line
@@ -230,12 +304,14 @@ there is no such node and the answer is yes. Until then the status reads
 "Installed. Finish the fight or event to use it."
 
 When allowed, `_enable` adds the pack to the game's load order with
-`Library.add`, forgets the record, emits `ended(game, folder)` for the screen,
-and calls `art_pack_enabled(game)` on the group. The game's view reloads its
+`Library.add`, using what the worker read, forgets the record, emits
+`ended(game, folder)` for the screen, and calls `art_pack_enabled(game)` on
+the group. The game's view reloads its
 art if that is the game being played.
 
 If the game closes while a pack waits, the record still has its `folder`, and
-the pack is enabled after the next start.
+the pack is enabled after the next start, once a worker has read the load
+order again.
 
 ### How an installation ends
 
@@ -312,10 +388,10 @@ entry, and cannot disagree with another reader about what the archive holds.
 
 ### `advance`
 
-The background installer calls `advance` once per frame. Each call works
-for the time it is given and returns `false` until the job is done, so the
-game stays responsive and **Cancel** works during the installation. The
-status line shows "Verifying and installing" with the count of files done.
+The background installer's worker thread calls `advance(0)` in a loop. Each
+call handles one file and returns `false` until the job is done, so the
+worker can be stopped between two files. The status line shows "Verifying
+and installing" with the count of files done.
 
 The first call reads the manifest:
 
@@ -396,11 +472,12 @@ folder, which `Library.owned` decides from its name: a `github-<token>` or
 
 | The pack is | The button reads | It does |
 | --- | --- | --- |
-| Installed by the game, from the catalog or from a ZIP | **Uninstall** | Asks first, naming the pack. Then removes it from the load order and deletes its folder. |
+| Installed by the game, from the catalog or from a ZIP | **Uninstall** | Asks first, naming the pack. Then removes it from the load order and discards its folder, which the sweeper deletes. |
 | A folder the player added | **Remove** | Removes it from the load order at once. The folder is not touched, so there is nothing to confirm; **Add local pack** brings it back. |
 
-The game never deletes a folder it did not make. The load order is saved
-before the folder is deleted, so a failed save deletes nothing.
+The game never deletes a folder it did not make
+([what may be deleted](#art-packs-threads)). The load order is saved before
+the folder is discarded, so a failed save deletes nothing.
 
 The same rule removes old versions. `Library.add` replaces a pack that has
 the same `id`, and then deletes the replaced folder if the game made it. An
@@ -579,7 +656,13 @@ address and signs its own catalog. It covers:
 - A catalog with a bad signature is refused.
 - Uninstall deletes a pack the game installed and leaves a folder the player
   added; an update deletes the version it replaces.
-- The background installer: a ZIP installs and is enabled; a record and a
+- Deleting: which folders the game owns, and that an empty path, a relative
+  one and one that climbs out of the pack folder are refused; discarded
+  folders are deleted in the background, also after a restart.
+- The background installer: a worker thread checks the pack; closing the
+  game during it keeps the record and the pack installs after a restart;
+  Cancel leaves nothing whether it finds the worker before, in or after its
+  work; a ZIP installs and is enabled; a record and a
   half-made staging folder left by a closed game lead to a complete
   installation; Cancel leaves nothing; a bad ZIP is reported; a record that
   names a folder the game did not make is dropped; a pack installed during a
@@ -613,7 +696,7 @@ Run it alone with `ctest --test-dir build/<preset> -R art_pack`.
 | Catalog age before an automatic refresh | 6 hours | `art_packs.gd` |
 | Minimum time between automatic refreshes | 5 minutes | `art_packs.gd` |
 | Free space margin | 8 MiB | `Installer.space` |
-| Installer or download work per frame | 4 ms | `art_jobs.gd` `STEP_MSEC` |
+| Download work per frame | 4 ms | `art_jobs.gd` `DOWNLOAD_MSEC` |
 | Wait before a lost download is tried again | 30 seconds | `art_jobs.gd` `RETRY_MSEC` |
 | Silence before a download counts as lost | 60 seconds | `art_download.gd` `SILENCE_MSEC` |
 | Redirects followed | 5 | `art_download.gd` `REDIRECTS` |
@@ -624,16 +707,14 @@ Run it alone with `ctest --test-dir build/<preset> -R art_pack`.
 These follow from the code as it is on 2026-12-21 and are recorded here so
 nobody takes them for intended guarantees.
 
-- **Checking a pack slows the game for a while.** The installer runs on the
-  main thread. Each large PNG is decoded whole to check it, which takes longer
-  than the 4 ms a frame allows. Measured on the 1.5 GB Pool of Radiance pack
-  (3,150 files, an Apple M-series Mac, 2026-12-21): 38 seconds of checking at
-  an average of 26 ms a frame, the longest 48 ms. The download itself costs
-  nothing noticeable.
 - **Two running games share one record.** A second copy of the game, or a
   developer tool that runs the game's project with the same settings, starts
   the same pending installation. Both then write `pack.part`, the checksum
-  fails and the download starts again.
+  fails and the download starts again. A second copy's start also sweeps the
+  first one's staging folder.
+- **The screen reads every pack when it opens.** Opening **Manage art
+  packs** reads each pack of the load order on the main thread, about 75 ms
+  for the large pack. It is a menu, so nothing was moved to a worker.
 - **A pack shared by two games is installed twice.** Installing adds the pack
   to the selected game's load order only, and `find_id` looks only in that
   game's order.

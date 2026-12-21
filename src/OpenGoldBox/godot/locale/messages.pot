@@ -2758,7 +2758,7 @@ msgstr ""
 msgid "Cancel"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/art_install.gd:172
+#: src/OpenGoldBox/godot/scenes/art_install.gd:198
 msgid "Cannot activate the installation."
 msgstr ""
 
@@ -2790,7 +2790,7 @@ msgstr ""
 msgid "Cannot cast spells while wearing untrained armor."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/art_install.gd:71
+#: src/OpenGoldBox/godot/scenes/art_install.gd:96
 msgid "Cannot create the installation folder."
 msgstr ""
 
@@ -2842,7 +2842,7 @@ msgstr ""
 msgid "Cannot read the saved load order."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/art_install.gd:61
+#: src/OpenGoldBox/godot/scenes/art_install.gd:86
 msgid "Cannot read this art pack."
 msgstr ""
 
@@ -2863,11 +2863,11 @@ msgstr ""
 msgid "Cannot save settings. Check that settings.cfg in the game's user data folder can be written and is valid."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/art_jobs.gd:174 src/OpenGoldBox/godot/scenes/art_packs.gd:359 src/OpenGoldBox/godot/scenes/art_packs.gd:384 src/OpenGoldBox/godot/scenes/art_packs.gd:406
+#: src/OpenGoldBox/godot/scenes/art_jobs.gd:303 src/OpenGoldBox/godot/scenes/art_packs.gd:359 src/OpenGoldBox/godot/scenes/art_packs.gd:384 src/OpenGoldBox/godot/scenes/art_packs.gd:407
 msgid "Cannot save the load order."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/art_packs.gd:432
+#: src/OpenGoldBox/godot/scenes/art_packs.gd:435
 msgid "Cannot save the offline catalog."
 msgstr ""
 
@@ -3303,7 +3303,7 @@ msgstr ""
 msgid "Charmed until the fight ends; a hit slays it."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/art_install.gd:141 src/OpenGoldBox/godot/scenes/art_install.gd:65 src/OpenGoldBox/godot/scenes/art_jobs.gd:106 src/OpenGoldBox/godot/scenes/art_jobs.gd:122
+#: src/OpenGoldBox/godot/scenes/art_install.gd:166 src/OpenGoldBox/godot/scenes/art_install.gd:90 src/OpenGoldBox/godot/scenes/art_jobs.gd:145 src/OpenGoldBox/godot/scenes/art_jobs.gd:161
 msgid "Check free space and write access."
 msgstr ""
 
@@ -3397,7 +3397,7 @@ msgstr ""
 msgid "Choose a class. The list shows the classes open to your race."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/art_packs.gd:399
+#: src/OpenGoldBox/godot/scenes/art_packs.gd:400
 msgid "Choose a compatible folder containing new-art-pack.json and artwork."
 msgstr ""
 
@@ -4261,7 +4261,7 @@ msgstr ""
 msgid "Could not save units."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/art_packs.gd:436
+#: src/OpenGoldBox/godot/scenes/art_packs.gd:439
 msgid "Could not verify the online catalog. Local packs still work."
 msgstr ""
 
@@ -4503,7 +4503,7 @@ msgstr ""
 msgid "Damage: {steps}."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/art_install.gd:151
+#: src/OpenGoldBox/godot/scenes/art_install.gd:176
 msgid "Damaged file"
 msgstr ""
 
@@ -5074,11 +5074,11 @@ msgstr ""
 msgid "Download and install"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/art_jobs.gd:146
+#: src/OpenGoldBox/godot/scenes/art_jobs.gd:271
 msgid "Download failed. Try again."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/art_jobs.gd:217
+#: src/OpenGoldBox/godot/scenes/art_jobs.gd:353
 msgid "Download interrupted. Retrying…"
 msgstr ""
 
@@ -8014,11 +8014,11 @@ msgstr ""
 msgid "Inspired"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/art_jobs.gd:177 src/OpenGoldBox/godot/scenes/art_packs.gd:235 src/OpenGoldBox/godot/scenes/art_packs.gd:412
+#: src/OpenGoldBox/godot/scenes/art_jobs.gd:308 src/OpenGoldBox/godot/scenes/art_packs.gd:235 src/OpenGoldBox/godot/scenes/art_packs.gd:415
 msgid "Installed"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/art_jobs.gd:216
+#: src/OpenGoldBox/godot/scenes/art_jobs.gd:352
 msgid "Installed. Finish the fight or event to use it."
 msgstr ""
 
@@ -8070,7 +8070,7 @@ msgstr ""
 msgid "Invalid Weapon Mastery choices or provenance"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/art_install.gd:170
+#: src/OpenGoldBox/godot/scenes/art_install.gd:196
 msgid "Invalid ZIP or checksum."
 msgstr ""
 
@@ -8078,11 +8078,11 @@ msgstr ""
 msgid "Invalid advancement training choice"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/art_install.gd:153
+#: src/OpenGoldBox/godot/scenes/art_install.gd:178
 msgid "Invalid artwork"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/art_install.gd:132
+#: src/OpenGoldBox/godot/scenes/art_install.gd:157
 msgid "Invalid artwork credit."
 msgstr ""
 
@@ -8098,7 +8098,7 @@ msgstr ""
 msgid "Invalid native scripted drain"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/art_install.gd:128
+#: src/OpenGoldBox/godot/scenes/art_install.gd:153
 msgid "Invalid or incomplete artwork."
 msgstr ""
 
@@ -8110,7 +8110,7 @@ msgstr ""
 msgid "Invalid original-rules profile"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/art_install.gd:121
+#: src/OpenGoldBox/godot/scenes/art_install.gd:146
 msgid "Invalid pack or incompatible game."
 msgstr ""
 
@@ -12480,7 +12480,7 @@ msgstr ""
 msgid "Refresh catalog"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/art_packs.gd:419
+#: src/OpenGoldBox/godot/scenes/art_packs.gd:422
 msgid "Refreshing catalog…"
 msgstr ""
 
@@ -15572,7 +15572,7 @@ msgstr ""
 msgid "The door stays locked."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/art_install.gd:63
+#: src/OpenGoldBox/godot/scenes/art_install.gd:88
 msgid "The download is incomplete."
 msgstr ""
 
@@ -16198,7 +16198,7 @@ msgstr ""
 msgid "This member did not complete the rest."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/art_install.gd:125
+#: src/OpenGoldBox/godot/scenes/art_install.gd:150
 msgid "This pack differs from the catalog."
 msgstr ""
 
@@ -17109,7 +17109,7 @@ msgstr ""
 msgid "Venusian"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/art_jobs.gd:213
+#: src/OpenGoldBox/godot/scenes/art_jobs.gd:350
 msgid "Verifying and installing"
 msgstr ""
 

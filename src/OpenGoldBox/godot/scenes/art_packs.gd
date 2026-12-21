@@ -383,6 +383,7 @@ func _uninstall() -> void:
     if not library.remove(selected.folder):
         %Status.text = tr("Cannot save the load order.")
         return
+    jobs.sweep()
     _changed = _changed or library.game == _active
     _cache.clear()
     _rows()
@@ -405,6 +406,8 @@ func _activate(info: Dictionary) -> bool:
     if _locked or not library.add(info):
         %Status.text = tr("Cannot save the load order.")
         return false
+    # A folder with an installed pack's id replaced it.
+    jobs.sweep()
     _changed = _changed or library.game == _active
     _cache.clear()
     _tab(false, info.folder)
