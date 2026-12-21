@@ -246,6 +246,16 @@ func check_classic_sheet() -> void:
 	var page: Control = node("Sheet")
 	require(page.visible and not (node("Description") as Control).visible, "The sheet is the classic sheet")
 	var sheet: String = page.sheet_text()
+	var units: OptionButton = node("GameMenu/Options/Interface/Page/Choices/Units")
+	units.select(2)
+	units.item_selected.emit(2)
+	await settle()
+	require(page.sheet_text().contains("Speed 9.1 m") and not page.sheet_text().contains(" ft"),
+		"The open sheet converts 30 feet to 9.1 metres")
+	units.select(1)
+	units.item_selected.emit(1)
+	await settle()
+	require(page.sheet_text() == sheet, "Switching back preserves the character and all its statistics")
 	var lines := sheet.split("\n")
 	for ability in ["Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma"]:
 		var at := -1
@@ -308,6 +318,18 @@ func check_alignment_step() -> void:
 # that age does nothing.
 func check_species_facts() -> void:
 	var description: RichTextLabel = node("Description")
+	var units: OptionButton = node("GameMenu/Options/Interface/Page/Choices/Units")
+	units.select(2)
+	units.item_selected.emit(2)
+	await choose("Elf")
+	require(description.get_parsed_text().contains("9.1 metres; 10.7 metres for a Wood Elf"),
+		"Both species speeds change units")
+	await choose("Dragonborn")
+	require("4.6-metre cone or 9.1-metre line" in description.get_parsed_text(),
+		"The two areas in a species description use metric lengths")
+	units.select(1)
+	units.item_selected.emit(1)
+	await settle()
 	for species in [["Goliath", ["Speed35 feet", "SizeMedium", "Powerful Build: you carry twice the weight."]],
 			["Gnome", ["SizeSmall", "Speed30 feet"]],
 			["Elf", ["A ghoul's claws cannot paralyze you.", "SizeMedium", "Speed30 feet; 35 feet for a Wood Elf"]],

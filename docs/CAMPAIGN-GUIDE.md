@@ -1217,7 +1217,7 @@ The in-game menu's **Options** screen (Escape) sets these settings and writes
 them at once: under Gameplay `difficulty`, `encounter_challenge`, the
 `[gear]` section, `keep_quick`, `combat_speed`, `always_show_position`, `[original_shops]`, `[gateway_money]`, `[darkness_gazes]`, `[original_movement]`, `[ring_spells]`, `[npc_gifts]`, `[win_training]`, `[step_time]`, `[search_step_time]`, `[mines_stay_safe]`, `[ghouls_spare_elves]`, `[stone_golem_plus_two]`, the ship-combat
 and solar-map options, `[design_difficulty]` and the `[monsters]` section below; under Interface `language`, which takes effect the
-next time the game starts, `text_size`, which takes effect at once,
+next time the game starts, `text_size` and `units`, which take effect at once,
 `combat_zoom`, read when a fight opens, the
 `[art]` section below, which takes effect at once, and `[sound]`.
 
@@ -1225,6 +1225,15 @@ next time the game starts, `text_size`, which takes effect at once,
 (Interface) and in the first-run language dialog: the size of the game's
 text, in percent, 100 to 200 in steps of 25. `100`, the default, is also
 used for any other value. A change applies at once.
+
+**Options → Interface → Units** sets `[interface] units` for every game.
+`automatic` (the default) uses your system region and shows the resulting
+choice in the menu. Without a region, English defaults to imperial and
+Spanish and French to metric. Pick `imperial` for feet and pounds or
+`metric` for metres and kilograms. Converted values round to one decimal
+place. A 30-foot speed reads 9.1 m and a +35 lb allowance reads +15.9 kg.
+Rules, saved values, grid squares, coin counts and original campaign
+dialogue stay the same.
 
 `[sound]` holds the Options screen's two volume sliders (Interface), the same
 for every game: `effects` for the games' sound effects (a fight's sounds, the

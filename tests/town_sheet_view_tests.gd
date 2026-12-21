@@ -639,6 +639,19 @@ func run_checks() -> void:
 	var rows := [member(0).tooltip_text, member(1).tooltip_text]
 
 	await resize(1920, 1080)
+	# The same character's allowance changes units. Her movement stays in
+	# the game's squares and returning to imperial restores the exact bonus.
+	var units: OptionButton = current_scene.get_node("GameMenu/Options/Interface/Page/Choices/Units")
+	units.select(2)
+	units.item_selected.emit(2)
+	await settle()
+	var metric_sheet := await open(0)
+	require(metric_sheet.contains("Load allowance +15.9 kg") and metric_sheet.contains("Movement 12")
+		and not metric_sheet.contains(" lb"), "The original sheet converts the signed 35-pound allowance")
+	await close()
+	units.select(1)
+	units.item_selected.emit(1)
+	await settle()
 	check_numbers(await open(0))
 	await check_sparse_sheet()
 	await check_pointer_scroll()

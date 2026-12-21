@@ -1,4 +1,5 @@
 #include "creation_race_page.h"
+#include "display_units.h"
 #include "character_text.h"
 #include "godot_text.h"
 #include "localization.h"
@@ -419,12 +420,14 @@ godot::String srd_species_page(std::string_view description, std::string_view sp
             cell(i18n::utf8(facts.chooses_size ? N_("Medium or Small, your choice")
                             : facts.small      ? N_("Small")
                                                : N_("Medium")));
-    text += cell(i18n::utf8("Speed")) +
-            cell(facts.wood_elf_speed_feet
-                     ? i18n::formatted("{feet} feet; {wood} feet for a Wood Elf",
-                                       {{"feet", facts.speed_feet},
-                                        {"wood", *facts.wood_elf_speed_feet}})
-                     : i18n::formatted("{feet} feet", {{"feet", facts.speed_feet}}));
+    text +=
+        cell(i18n::utf8("Speed")) +
+        cell(facts.wood_elf_speed_feet
+                 ? i18n::formatted("{feet} feet; {wood} feet for a Wood Elf",
+                                   {{"feet", display_units::distance(facts.speed_feet)},
+                                    {"wood", display_units::distance(*facts.wood_elf_speed_feet)}})
+                 : i18n::formatted("{feet} feet",
+                                   {{"feet", display_units::distance(facts.speed_feet)}}));
     text += "[/table]\n";
     text += line(i18n::utf8(
         "A species changes no ability score: your background raises them, on the Attributes page."));

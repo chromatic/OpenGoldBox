@@ -1,4 +1,5 @@
 #include "sheet_format.h"
+#include "display_units.h"
 #include "class_text.h"
 #include "godot_text.h"
 #include "character_sheet_text.h"
@@ -451,7 +452,8 @@ std::string details(const settings::Settings &settings, const rules::RulesModule
     {
         const auto p = member ? party->profile(member->id) : rules.character_profile(s, {});
         text += "\n\n" + i18n::formatted("AC {ac}   Speed {speed} ft",
-                                         {{"ac", p.armor_class}, {"speed", p.movement_feet}});
+                                         {{"ac", p.armor_class},
+                                          {"speed", display_units::distance(p.movement_feet)}});
     }
     catch (const std::exception &e)
     {

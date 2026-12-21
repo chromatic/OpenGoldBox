@@ -1,5 +1,6 @@
 #include "godot_text.h"
 #include "localization.h"
+#include "display_units.h"
 #include "application_settings.h"
 #include "opengold/save_version.h"
 #include <godot_cpp/classes/config_file.hpp>
@@ -97,7 +98,12 @@ void prepare_ui(Node &root)
     }
     if (auto *control = Object::cast_to<Control>(&root))
     {
-        control->set_tooltip_text(translate_string(control->get_tooltip_text()));
+        const String tooltip = control->get_tooltip_text();
+        if (tooltip.contains(" feet"))
+        {
+            control->set_meta("tooltip_source", tooltip);
+        }
+        control->set_tooltip_text(translate_string(tooltip));
     }
     for (int i = 0; i < root.get_child_count(); ++i)
     {
@@ -105,7 +111,7 @@ void prepare_ui(Node &root)
     }
 }
 
-String text(std::string_view source)
+static String translate_template(std::string_view source)
 {
     if (source.empty())
     {
@@ -207,6 +213,11 @@ String text(std::string_view source)
                   {{"spell", text(source.substr(0, at))}, {"level", String::chr(level)}});
 }
 
+String text(std::string_view source)
+{
+    return display_units::template_text(source, translate_template(source));
+}
+
 std::string utf8(std::string_view source)
 {
     return text(source).utf8().get_data();
@@ -240,12 +251,14 @@ String campaign(std::string_view resource, std::string_view original)
 {
     const String translated =
         TranslationServer::get_singleton()->translate(gs(original), gs(resource));
-    return translated == gs(original) ? text(original) : translated;
+    // Keep the campaign's own clues and directions verbatim.
+    return translated == gs(original) ? translate_template(original) : translated;
 }
 
 String in_context(std::string_view source, std::string_view context)
 {
-    return context.empty() ? text(source) : campaign(context, source);
+    return context.empty() ? text(source)
+                           : display_units::template_text(source, campaign(context, source));
 }
 
 namespace
@@ -286,8 +299,16 @@ String render(const opengold::rules::Message &message)
     Dictionary values;
     for (const auto &argument : message.arguments)
     {
-        values[gs(argument.name)] =
-            argument.translate ? text(argument.value) : grouped_number(argument.value);
+        auto value = argument.translate ? text(argument.value) : grouped_number(argument.value);
+        if (argument.name == "feet")
+        {
+            value = display_units::distance(static_cast<int>(value.to_int()));
+        }
+        else if (argument.name == "pounds")
+        {
+            value = display_units::weight(value.to_float(), value.begins_with("+"));
+        }
+        values[gs(argument.name)] = value;
     }
     // The dice behind a damage total go before the full stop.
     auto rendered = interpolate(in_context(message.source, message.context), values);
@@ -316,7 +337,9 @@ String language()
 
 void initialize(const settings::Settings &settings)
 {
-    TranslationServer::get_singleton()->set_locale(settings.language());
+    const auto locale = settings.language();
+    TranslationServer::get_singleton()->set_locale(locale);
+    display_units::initialize(settings::units(), locale);
 }
 
 bool select_language(settings::Settings &settings, const String &locale)

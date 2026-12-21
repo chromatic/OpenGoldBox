@@ -18,6 +18,7 @@
 #include "application_settings.h"
 #include "game_lifecycle.h"
 #include "localization.h"
+#include "display_units.h"
 #include "godot_nodes.h"
 #include <godot_cpp/classes/popup_menu.hpp>
 #include "game_resources.h"
@@ -236,7 +237,7 @@ String turn_heading(const Snapshot &state, const CombatantView &actor)
                             : N_("Round {round} / {name} turn\nMove {feet} ft | {action}"),
                         {{"round", state.round},
                          {"name", gs(actor.name)},
-                         {"feet", actor.movement_feet},
+                         {"feet", display_units::distance(actor.movement_feet)},
                          {"action", action}});
 }
 } // namespace
@@ -1129,6 +1130,17 @@ void CombatView::apply_sound_volume()
 void CombatView::show_note(const String &note)
 {
     error_ = note.utf8().get_data();
+    refresh();
+}
+
+void CombatView::refresh_units()
+{
+    for (const char *name : {"HealingWord", "ScorchingRay", "Blindness"})
+    {
+        auto &button = required_node<Button>(*this, name);
+        const String source = button.get_meta("tooltip_source");
+        button.set_tooltip_text(i18n::text(source.utf8().get_data()));
+    }
     refresh();
 }
 
@@ -4138,7 +4150,7 @@ void CombatView::refresh()
         required_node<Label>(*this, "%Footer")
             .set_text(i18n::format(
                 "Free move: {feet} ft | Arrows/click: move | Escape or Finish free move: finish",
-                {{"feet", s.free_movement->remaining_feet}}));
+                {{"feet", display_units::distance(s.free_movement->remaining_feet)}}));
     }
     if (player && s.effect_targeting)
     {

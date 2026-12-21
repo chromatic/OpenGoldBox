@@ -1,6 +1,7 @@
 #include "game_menu_view.h"
 #include <utility>
 #include "application_settings.h"
+#include "display_units.h"
 #include "game_lifecycle.h"
 #include "godot_nodes.h"
 #include "godot_keys.h"
@@ -60,6 +61,7 @@ void GameMenuView::_bind_methods()
     ADD_SIGNAL(MethodInfo("new_art_changed"));
     // The sound effects or music volume changed.
     ADD_SIGNAL(MethodInfo("volume_changed"));
+    ADD_SIGNAL(MethodInfo("units_changed"));
 }
 
 void GameMenuView::_ready()
@@ -278,6 +280,8 @@ void GameMenuView::open_options()
     show_party_spell_limits();
     show_game_options();
     const auto language = application_settings(*this).language();
+    auto &units = required_node<OptionButton>(*this, "Options/Interface/Page/Choices/Units");
+    units.select(static_cast<int>(settings::units()));
     auto &picker = required_node<OptionButton>(*this, "Options/Interface/Page/Choices/Language");
     for (int index = 0; index < picker.get_item_count(); ++index)
     {
@@ -472,6 +476,15 @@ void GameMenuView::build_options()
     }
     language.connect("item_selected",
                      presentation::guarded(this, &GameMenuView::language_selected));
+    auto &units = required_node<OptionButton>(*this, "Options/Interface/Page/Choices/Units");
+    const auto imperial = i18n::text(N_("Imperial"));
+    const auto metric = i18n::text(N_("Metric"));
+    units.add_item(
+        i18n::format(N_("Automatic ({system})"),
+                     {{"system", display_units::automatic_metric() ? metric : imperial}}));
+    units.add_item(imperial);
+    units.add_item(metric);
+    units.connect("item_selected", presentation::guarded(this, &GameMenuView::units_selected));
     required_node<Control>(*this, "Options/Interface/Page/Choices/Zoom")
         .connect("value_changed", presentation::guarded(this, &GameMenuView::zoom_changed));
     for (std::int64_t kind : {0, 1})
@@ -590,6 +603,24 @@ void GameMenuView::language_selected(std::int64_t index)
 {
     auto &picker = required_node<OptionButton>(*this, "Options/Interface/Page/Choices/Language");
     application_settings(*this).save_language(picker.get_item_metadata(static_cast<int>(index)));
+}
+
+void GameMenuView::units_selected(std::int64_t index)
+{
+    const bool previous = display_units::metric();
+    const bool saved = settings::save_units(static_cast<display_units::Choice>(index));
+    required_node<Label>(*this, "Options/Interface/Page/Choices/UnitsNote")
+        .set_text(
+            i18n::text(saved ? N_("Automatic follows your region.") : N_("Could not save units.")));
+    if (!saved)
+    {
+        required_node<OptionButton>(*this, "Options/Interface/Page/Choices/Units")
+            .select(static_cast<int>(settings::units()));
+    }
+    else if (previous != display_units::metric())
+    {
+        emit_signal("units_changed");
+    }
 }
 
 void GameMenuView::zoom_changed(double value)

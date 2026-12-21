@@ -36,6 +36,8 @@ void CharacterCreationView::attach_game_menu()
                   presentation::guarded(this, &CharacterCreationView::party_button_pressed)
                       .bind(static_cast<int>(PartyAction::return_to_party)));
     menu->connect("closed", presentation::guarded(this, &CharacterCreationView::game_menu_closed));
+    menu->connect("units_changed",
+                  presentation::guarded(this, &CharacterCreationView::units_changed));
     menu->connect("art_changed", presentation::guarded(this, &CharacterCreationView::art_changed));
     menu->connect("new_art_changed",
                   presentation::guarded(this, &CharacterCreationView::new_art_changed));
@@ -193,6 +195,28 @@ void CharacterCreationView::new_art_changed()
         }
     }
     art_changed();
+}
+
+void CharacterCreationView::units_changed()
+{
+    if (auto *combat = Object::cast_to<CombatView>(get_node_or_null("CampaignCombat"));
+        combat && combat->is_visible())
+    {
+        combat->refresh_units();
+    }
+    else if (auto *town = Object::cast_to<RolfTourView>(get_node_or_null("CampaignTown"));
+             town && town->is_visible())
+    {
+        town->refresh();
+    }
+    else if (campaign_ && required_node<Control>(*this, "PartyPanel").is_visible())
+    {
+        refresh_party();
+    }
+    else
+    {
+        refresh();
+    }
 }
 
 void CharacterCreationView::volume_changed()

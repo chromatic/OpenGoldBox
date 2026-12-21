@@ -960,6 +960,17 @@ theme_type_variation = &"LabelMuted"
 text = "Takes effect the next time the game starts."
 size_flags_horizontal = 3
 
+[node name="UnitsLabel" type="Label" parent="Options/Interface/Page/Choices"]
+text = "Units"
+
+[node name="Units" type="OptionButton" parent="Options/Interface/Page/Choices"]
+
+[node name="UnitsNote" type="Label" parent="Options/Interface/Page/Choices"]
+autowrap_mode = 3
+theme_type_variation = &"LabelMuted"
+text = "Automatic follows your region."
+size_flags_horizontal = 3
+
 [node name="ZoomLabel" type="Label" parent="Options/Interface/Page/Choices"]
 text = "Combat zoom"
 

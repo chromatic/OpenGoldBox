@@ -25,6 +25,13 @@ if(DEFINED USER_HOME)
     endforeach()
     set(ENV{OPENGOLD_SETTINGS_FILE} "${USER_HOME}/settings.cfg")
 endif()
+# These combat checks measure moves in feet. Pin their isolated preferences
+# so a developer's region does not change the expected combat log.
+get_filename_component(check_name "${SCRIPT}" NAME_WE)
+if(check_name MATCHES "^(action_surge_view|champion_view|opportunity_view|combat_demo_scene)_tests$"
+        AND DEFINED ENV{OPENGOLD_SETTINGS_FILE} AND NOT EXISTS "$ENV{OPENGOLD_SETTINGS_FILE}")
+    file(WRITE "$ENV{OPENGOLD_SETTINGS_FILE}" "[interface]\nunits=\"imperial\"\n")
+endif()
 execute_process(
     COMMAND ${virtual_display} "${GODOT}" ${display_arguments} ${GODOT_ARGS}
         --path "${PROJECT}" --script "${SCRIPT}" -- ${ARGS}

@@ -253,6 +253,30 @@ func party_place() -> Array:
 
 const OPPOSITE := {"North": "South", "South": "North", "East": "West", "West": "East"}
 
+var checked_units := false
+
+func check_shop_units() -> void:
+	var units: OptionButton = node("GameMenu/Options/Interface/Page/Choices/Units")
+	var list: ItemList = town().get_node("%Choices")
+	var buyer_label: Label = town().get_node("%Speaker")
+	var original := buyer_label.text
+	var first := list.get_item_tooltip(0)
+	units.select(2)
+	units.item_selected.emit(2)
+	await settle()
+	if not buyer_label.text.ends_with(" kg") or buyer_label.text.contains(" lb"):
+		bug("the buyer's carrying limit stays in pounds", buyer_label.text)
+	for index in list.item_count:
+		var hint := list.get_item_tooltip(index)
+		if not hint.ends_with(" kg") or hint.contains(" lb"):
+			bug("the item's metric weight is missing", hint)
+	units.select(1)
+	units.item_selected.emit(1)
+	await settle()
+	if buyer_label.text != original or list.get_item_tooltip(0) != first:
+		bug("switching units changed the shop", buyer_label.text)
+	checked_units = true
+
 func check_shop(x: int, y: int, party: String) -> void:
 	var door_side := party_place()
 	if not await enter(shopping):
@@ -292,6 +316,8 @@ func check_shop(x: int, y: int, party: String) -> void:
 	var gold := party_gold()
 	check_shop_colors(stock, gold)
 	check_shop_layout(record, stock)
+	if not checked_units and not stock.is_empty():
+		await check_shop_units()
 	await check_filter(stock)
 	if party == "poor":
 		await buy(0, stock[0], false)
@@ -905,6 +931,8 @@ func run() -> void:
 	var shops := files.filter(func(f): return f.begins_with("shop-") and (only == "" or f.begins_with(only)))
 	if not shops.is_empty() and only == "" and not sold_and_dropped:
 		bug("Sell and Drop were never checked", "")
+	if not shops.is_empty() and only == "" and not checked_units:
+		bug("no shop checked the units setting", "")
 	if not shops.is_empty() and only == "" and auto_equipped == 0:
 		bug("auto-equip never put on a bought weapon, armor or shield", "")
 	if not shops.is_empty() and only == "" and (weapon_hovers == 0 or armor_hovers == 0):

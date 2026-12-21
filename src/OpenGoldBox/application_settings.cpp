@@ -236,6 +236,32 @@ String saved_language()
     return read("interface", "language");
 }
 
+display_units::Choice units()
+{
+    const auto value = read("interface", "units");
+    if (value == "metric")
+    {
+        return display_units::Choice::metric;
+    }
+    if (value == "imperial")
+    {
+        return display_units::Choice::imperial;
+    }
+    return display_units::Choice::automatic;
+}
+
+bool save_units(display_units::Choice choice)
+{
+    static constexpr std::array names{"automatic", "imperial", "metric"};
+    const auto index = static_cast<std::size_t>(choice);
+    if (index >= names.size() || !save("interface", "units", String(names[index])))
+    {
+        return false;
+    }
+    display_units::initialize(choice, i18n::language());
+    return true;
+}
+
 int text_size_percent()
 {
     Ref<ConfigFile> config;

@@ -68,6 +68,7 @@ class CombatView : public godot::Control
     void prepare_combat(const settings::Settings &settings);
     // The Combat art setting changed: the creatures follow it at once (#274).
     void refresh_art();
+    void refresh_units();
     // The Sound effects volume, to the fight's sounds, playing or not.
     void apply_sound_volume();
     // A note from the game around the fight, such as a refused quick save:

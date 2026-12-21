@@ -1,5 +1,6 @@
 #ifndef OPENGOLDBOX_APPLICATION_SETTINGS_H
 #define OPENGOLDBOX_APPLICATION_SETTINGS_H
+#include "display_units.h"
 #include "game_rules.h"
 #include "opengold/difficulty.h"
 #include "opengold/ua_design.h"
@@ -21,6 +22,8 @@ bool flag(const char *name);
 godot::String path();
 godot::String saved_game_path();
 godot::String saved_language();
+display_units::Choice units();
+bool save_units(display_units::Choice choice);
 int text_size_percent();
 bool save_text_size(int percent);
 int combat_zoom_percent();

@@ -1,4 +1,5 @@
 #include "application_settings.h"
+#include "display_units.h"
 #include "character_creation_view.h"
 #include "character_text.h"
 #include "game_lifecycle.h"
@@ -77,8 +78,14 @@ Array original_effect_rows(const CharacterSheet &sheet)
             add(N_("Melee attack roll"), strength_to_hit_bonus(strength, percentile));
             add(N_("Melee damage"), strength_damage_bonus(strength, percentile));
             // The allowance is in coins; ten weigh a pound.
-            add(N_("Load before slowing (lb)"),
-                weight_allowance(strength, percentile) / 10);
+            if (const int allowance = weight_allowance(strength, percentile); allowance != 0)
+            {
+                rows.push_back(Array::make(index,
+                                           i18n::format(N_("Load before slowing ({unit})"),
+                                                        {{"unit", display_units::weight_unit()}}),
+                                           display_units::weight(allowance / 10.0, true),
+                                           allowance > 0 ? 1 : -1));
+            }
             break;
         case Ability::dexterity:
             add(N_("Missile attack roll"), dexterity_missile_bonus(dex));

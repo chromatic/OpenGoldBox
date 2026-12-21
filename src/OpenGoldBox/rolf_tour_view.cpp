@@ -8,6 +8,7 @@
 #include "character_sheet_text.h"
 #include "hp_presentation.h"
 #include "localization.h"
+#include "display_units.h"
 #include "game_resources.h"
 #include "shop_data_files.h"
 #include "game_companions.h"
@@ -2686,13 +2687,6 @@ String weapon_hover(const opengold::rules::WeaponAttackView &attack)
     return text;
 }
 
-// A weight in hundredths of a pound as pounds: "3", "0.25".
-String pounds(unsigned hundredths)
-{
-    return hundredths % 100 ? String::num(hundredths / 100.0, 2)
-                            : String::num_uint64(hundredths / 100);
-}
-
 // What hovering over a shop's item tells of it for the member buying it: a
 // weapon's roll to hit and damage, armor or a shield's Armor Class on the
 // member, and every item's price and weight.
@@ -2715,14 +2709,17 @@ String shop_item_hover(const opengold::ItemPreview &preview, const String &item,
     return text + "\n" +
            i18n::format(opengold::krynn_game(game) ? N_("{price} steel, {weight} lb")
                                                    : N_("{price} gp, {weight} lb"),
-                        {{"price", price}, {"weight", pounds(preview.weight_hundredths)}});
+                        {{"price", price},
+                         {"weight", display_units::weight(preview.weight_hundredths / 100.0)}});
 }
 
-// What the member carries, in whole pounds, rounded up so that a load at the
-// limit never reads as under it.
-std::int64_t carried_pounds(const opengold::CampaignParty &party, opengold::MemberId id)
+// Preserve the original whole-pound display. Metric rounds only after
+// converting the actual load, not the already rounded pound count.
+String carried_weight_text(const opengold::CampaignParty &party, opengold::MemberId id)
 {
-    return (static_cast<std::int64_t>(party.carried_weight(id)) + 99) / 100;
+    const auto hundredths = static_cast<std::int64_t>(party.carried_weight(id));
+    return display_units::metric() ? display_units::weight(static_cast<double>(hundredths) / 100.0)
+                                   : String::num_int64((hundredths + 99) / 100);
 }
 
 // The campaign party's refusals a shop shows as its diagnostic, for the
@@ -3185,11 +3182,12 @@ void RolfTourView::refresh()
     {
         const auto &taker = campaign_->member(campaign_->selected());
         required_node<Label>(*this, "%Speaker")
-            .set_text(
-                i18n::format(N_("Treasure / {name} takes: carrying {carried}/{capacity} lb"),
-                             {{"name", String::utf8(taker.character.sheet().name.c_str())},
-                              {"carried", carried_pounds(*campaign_, campaign_->selected())},
-                              {"capacity", campaign_->carrying_capacity(campaign_->selected())}}));
+            .set_text(i18n::format(
+                N_("Treasure / {name} takes: carrying {carried}/{capacity} lb"),
+                {{"name", String::utf8(taker.character.sheet().name.c_str())},
+                 {"carried", carried_weight_text(*campaign_, campaign_->selected())},
+                 {"capacity",
+                  display_units::weight(campaign_->carrying_capacity(campaign_->selected()))}}));
     }
     else if (shopping && campaign_ && campaign_->selected())
     {
@@ -3201,8 +3199,9 @@ void RolfTourView::refresh()
                     : N_("Shop / buying for {name}: party {gold} gp, carrying {carried}/{capacity} lb"),
                 {{"name", String::utf8(buyer.character.sheet().name.c_str())},
                  {"gold", campaign_->purse_gold()},
-                 {"carried", carried_pounds(*campaign_, campaign_->selected())},
-                 {"capacity", campaign_->carrying_capacity(campaign_->selected())}}));
+                 {"carried", carried_weight_text(*campaign_, campaign_->selected())},
+                 {"capacity",
+                  display_units::weight(campaign_->carrying_capacity(campaign_->selected()))}}));
     }
     const auto resource =
         "por/area/" + std::to_string(s.area_id) + "/script/" + std::to_string(s.script_id);

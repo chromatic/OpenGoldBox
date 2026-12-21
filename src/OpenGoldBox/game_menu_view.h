@@ -57,6 +57,7 @@ class GameMenuView : public godot::Control
     void ability_selected(std::int64_t index, std::int64_t row);
     void restore_ability_defaults();
     void language_selected(std::int64_t index);
+    void units_selected(std::int64_t index);
     void zoom_changed(double value);
     // `kind` is a settings::SoundKind. A volume applies at once, to the
     // sounds playing too.

@@ -20,7 +20,7 @@ set(ENV{OPENGOLD_SETTINGS_FILE} "${WORK}/home/settings.cfg")
 # not the original's minute, so the temple's patients are still blind and
 # poisoned, conditions of a minute, once they have stepped in.
 file(WRITE "${WORK}/home/settings.cfg"
-     "[original_shops]\nPOOLRAD=\"off\"\n\n[step_time]\nPOOLRAD=6\n")
+     "[original_shops]\nPOOLRAD=\"off\"\n\n[step_time]\nPOOLRAD=6\n\n[interface]\nunits=\"imperial\"\n")
 set(ENV{OPENGOLD_LANG} en)
 execute_process(
     COMMAND "${CMAKE_COMMAND}" "-DGODOT=${GODOT}" "-DPROJECT=${PROJECT}"
