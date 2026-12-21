@@ -2863,7 +2863,7 @@ msgstr ""
 msgid "Cannot save settings. Check that settings.cfg in the game's user data folder can be written and is valid."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/asset_jobs.gd:303 src/OpenGoldBox/godot/scenes/asset_packs.gd:359 src/OpenGoldBox/godot/scenes/asset_packs.gd:384 src/OpenGoldBox/godot/scenes/asset_packs.gd:407
+#: src/OpenGoldBox/godot/scenes/asset_jobs.gd:338 src/OpenGoldBox/godot/scenes/asset_packs.gd:359 src/OpenGoldBox/godot/scenes/asset_packs.gd:384 src/OpenGoldBox/godot/scenes/asset_packs.gd:407
 msgid "Cannot save the load order."
 msgstr ""
 
@@ -3303,7 +3303,7 @@ msgstr ""
 msgid "Charmed until the fight ends; a hit slays it."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/asset_install.gd:166 src/OpenGoldBox/godot/scenes/asset_install.gd:90 src/OpenGoldBox/godot/scenes/asset_jobs.gd:145 src/OpenGoldBox/godot/scenes/asset_jobs.gd:161
+#: src/OpenGoldBox/godot/scenes/asset_install.gd:166 src/OpenGoldBox/godot/scenes/asset_install.gd:90 src/OpenGoldBox/godot/scenes/asset_jobs.gd:149 src/OpenGoldBox/godot/scenes/asset_jobs.gd:165
 msgid "Check free space and write access."
 msgstr ""
 
@@ -5074,11 +5074,11 @@ msgstr ""
 msgid "Download and install"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/asset_jobs.gd:271
+#: src/OpenGoldBox/godot/scenes/asset_jobs.gd:308
 msgid "Download failed. Try again."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/asset_jobs.gd:353
+#: src/OpenGoldBox/godot/scenes/asset_jobs.gd:392
 msgid "Download interrupted. Retrying…"
 msgstr ""
 
@@ -8014,11 +8014,11 @@ msgstr ""
 msgid "Inspired"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/asset_jobs.gd:308 src/OpenGoldBox/godot/scenes/asset_packs.gd:235 src/OpenGoldBox/godot/scenes/asset_packs.gd:415
+#: src/OpenGoldBox/godot/scenes/asset_jobs.gd:343 src/OpenGoldBox/godot/scenes/asset_packs.gd:235 src/OpenGoldBox/godot/scenes/asset_packs.gd:415
 msgid "Installed"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/asset_jobs.gd:352
+#: src/OpenGoldBox/godot/scenes/asset_jobs.gd:391
 msgid "Installed. Finish the fight or event to use it."
 msgstr ""
 
@@ -17109,7 +17109,7 @@ msgstr ""
 msgid "Venusian"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/asset_jobs.gd:350
+#: src/OpenGoldBox/godot/scenes/asset_jobs.gd:389
 msgid "Verifying and installing"
 msgstr ""
 

@@ -110,6 +110,14 @@ func hidden(folder_path: String, prefix: String) -> Array:
     return Array(dir.get_directories()).filter(func(name): return name.begins_with(prefix))
 
 
+# What waits for the sweeper: discarded folders and discarded downloads.
+func discarded(folder_path: String) -> Array:
+    var dir := DirAccess.open(folder_path)
+    dir.include_hidden = true
+    return hidden(folder_path, ".remove-") \
+        + Array(dir.get_files()).filter(func(name): return name.begins_with(".remove-"))
+
+
 func staging(folder_path: String) -> Array:
     return hidden(folder_path, ".install-")
 
@@ -341,6 +349,7 @@ func check_download(manifest: Dictionary) -> void:
     var entry: Dictionary = publish(packs, manifest, zip).packs[0]
     server.cut = 1000
     jobs.download("POOLRAD", entry)
+    check(jobs._worker != null, "A worker thread downloads the pack, not the game's own thread")
     await until(func(): return jobs.status().contains("Retrying"), "A lost connection is noticed")
     check(FileAccess.get_file_as_bytes(packs.path_join("pack.part")) == server.data.slice(0, 1000)
         and server.ranges == [0], "The bytes received are kept")
@@ -352,6 +361,7 @@ func check_download(manifest: Dictionary) -> void:
     check(installed.size() == 1 and installed[0].get_file().begins_with("github-")
         and FileAccess.file_exists(installed[0].path_join(ART))
         and not FileAccess.file_exists(packs.path_join("pack.part")), "The resumed download installs")
+    await until(func(): return discarded(packs).is_empty(), "The download is deleted in the background")
 
     var forged := entry.duplicate()
     forged.tag = "t2"
@@ -367,6 +377,24 @@ func check_download(manifest: Dictionary) -> void:
     await until(idle, "A damaged download ends")
     check(enabled_in(packs) == installed and not FileAccess.file_exists(packs.path_join("pack.part"))
         and not jobs.message.is_empty(), "A damaged download is deleted and reported")
+
+    # Cancel at varying moments of the connection, then with bytes on disk.
+    server.cut = 1000
+    for frames in 6:
+        jobs.download("POOLRAD", entry)
+        for frame in frames:
+            server.poll()
+            await process_frame
+        jobs.cancel()
+        check(idle.call() and jobs._worker == null and not FileAccess.file_exists(packs.path_join("pack.part")),
+            "Cancel ends a download after %d frames" % frames)
+    jobs.download("POOLRAD", entry)
+    await until(func(): return jobs.status().contains("Retrying"), "The connection is lost again")
+    jobs.cancel()
+    check(idle.call() and not FileAccess.file_exists(packs.path_join("pack.part"))
+        and enabled_in(packs) == installed, "Cancel deletes what was downloaded and nothing else")
+    await until(func(): return discarded(packs).is_empty(), "A cancelled download is deleted in the background")
+    server.cut = -1
 
 
 # Uninstall asks first. Back leaves an installation running; Cancel ends it.

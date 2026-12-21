@@ -10,15 +10,17 @@ extends Node
 # Checking a pack decodes every image in it, which is far too slow for the
 # main thread while the player plays, so a worker thread does it, and then
 # reads the game's load order and the new pack, which is slow as well. The
-# rule that keeps this safe: from the worker's start until it is joined, only
-# the worker touches the installer and what it prepares. The two threads
-# share three values, the progress and the request to stop, and both reach
-# them through _lock.
+# download runs on the worker too: a connection's handshake and a write of
+# what arrived each take longer than a frame now and then. The rule that
+# keeps this safe: from the worker's start until it is joined, only the
+# worker touches the download or the installer and what it prepares. The two
+# threads share four values, the progress and the request to stop, and both
+# reach them through _lock.
 #
-# Deleting a pack's files is slow too. Whatever is to be deleted is first
-# renamed to .remove-<token>, which takes no time, and a second worker (the
-# sweeper) deletes those folders. It touches nothing else, and nothing else
-# touches them.
+# Deleting a pack's files, or its download, is slow too. Whatever is to be
+# deleted is first renamed to .remove-<token>, which takes no time, and a
+# second worker (the sweeper) deletes what has that name. It touches nothing
+# else, and nothing else touches them.
 signal ended(game: String, folder: String)
 
 const Pack := preload("res://scenes/asset_pack.gd")
@@ -26,8 +28,9 @@ const Library := preload("res://scenes/asset_library.gd")
 const Installer := preload("res://scenes/asset_install.gd")
 const Download := preload("res://scenes/asset_download.gd")
 const RETRY_MSEC := 30000
-# The player may be in a fight meanwhile: leave most of each frame to the game.
-const DOWNLOAD_MSEC := 4
+# How long the worker downloads before it looks at the request to stop, and
+# how long it waits when the connection has nothing for it.
+const SLICE_MSEC := 5
 var root := ""
 var legacy := ""
 var job := {}
@@ -42,6 +45,7 @@ var _worker: Thread
 var _lock := Mutex.new()
 # Behind _lock while the worker runs.
 var _stop := false
+var _received := 0
 var _files_done := 0
 var _files := 0
 # What the worker read for enabling the pack: the game's load order
@@ -95,9 +99,9 @@ func _valid(record: Dictionary) -> bool:
 
 # Picks up the installation the last run left, if any.
 func start(folder: String, legacy_folder: String) -> void:
-    _download = null
     _join_worker()
     _join_sweeper()
+    _download = null
     _installer = null
     _prepared = {}
     root = folder
@@ -111,14 +115,14 @@ func start(folder: String, legacy_folder: String) -> void:
         for name in dir.get_directories():
             if name.begins_with(".install-"):
                 Library.discard(root, root.path_join(name))
-    sweep()
     if _valid(job):
         _next()
     else:
         job = {}
         DirAccess.remove_absolute(_record())
-        DirAccess.remove_absolute(_part())
+        _discard_part()
         set_process(false)
+    sweep()
 
 
 func download(game: String, entry: Dictionary) -> void:
@@ -160,8 +164,10 @@ func _next() -> void:
             if not Installer.space(root, bytes * 2 - have):
                 _end(tr("Check free space and write access."))
                 return
+            _received = have
             _download = Download.new()
-            _download.start(Library.download_url(job.entry, releases), _part(), bytes)
+            _worker = Thread.new()
+            _worker.start(_fetch.bind(_download, Library.download_url(job.entry, releases), _part(), bytes))
             return
     _installer = Installer.new()
     if not _installer.start(_part() if job.has("entry") else job.zip, root, job.game, job.get("entry", {})):
@@ -182,8 +188,31 @@ func _start_worker() -> void:
     _worker.start(_work.bind(_installer, _prepared, root, legacy, job.game, job.folder))
 
 
-# The worker thread. It may use its arguments and what is behind _lock, and
-# nothing else of this node.
+# The download is as large as the pack, so the sweeper deletes it. Call
+# sweep afterwards.
+func _discard_part() -> void:
+    var doomed := root.path_join(".remove-" + Crypto.new().generate_random_bytes(12).hex_encode())
+    if DirAccess.rename_absolute(_part(), doomed) != OK:
+        DirAccess.remove_absolute(_part())
+
+
+# The worker thread while it downloads. It may use its arguments and what is
+# behind _lock, and nothing else of this node.
+func _fetch(download: Download, url: String, path: String, bytes: int) -> void:
+    download.start(url, path, bytes)
+    var stop := false
+    while not stop and not download.poll(SLICE_MSEC):
+        _lock.lock()
+        var waiting := _received == download.received
+        _received = download.received
+        stop = _stop
+        _lock.unlock()
+        if waiting:
+            OS.delay_msec(SLICE_MSEC)
+
+
+# The worker thread while it installs. It may use its arguments and what is
+# behind _lock, and nothing else of this node.
 func _work(installer: Installer, prepared: Dictionary, packs: String, legacy_folder: String,
         game: String, folder: String) -> void:
     var stop := false
@@ -203,8 +232,8 @@ func _work(installer: Installer, prepared: Dictionary, packs: String, legacy_fol
     prepared.info = Pack.local(folder, game)
 
 
-# Stops the worker after the file it is on and waits for it. The installer
-# is the main thread's again afterwards.
+# Stops the worker after the file it is on, or the bytes it has, and waits
+# for it. The download or the installer is the main thread's again afterwards.
 func _join_worker() -> void:
     if not _worker:
         return
@@ -223,8 +252,8 @@ func _exit_tree() -> void:
     _join_sweeper()
 
 
-# Deletes the discarded folders (Library.discard) on the sweeper thread.
-# Call it on the main thread after anything was discarded.
+# Deletes what was discarded (Library.discard, _discard_part) on the sweeper
+# thread. Call it on the main thread after anything was discarded.
 func sweep() -> void:
     _lock.lock()
     var busy := _sweeping
@@ -238,8 +267,8 @@ func sweep() -> void:
     _sweeper.start(_sweep.bind(root))
 
 
-# The sweeper thread. It may use the .remove- folders of `folder` and what
-# is behind _lock, and nothing else.
+# The sweeper thread. It may use what is named .remove- in `folder` and
+# what is behind _lock, and nothing else.
 func _sweep(folder: String) -> void:
     while true:
         var dir := DirAccess.open(folder)
@@ -248,6 +277,9 @@ func _sweep(folder: String) -> void:
             for name in dir.get_directories():
                 if name.begins_with(".remove-"):
                     Installer.remove_tree(folder.path_join(name))
+            for name in dir.get_files():
+                if name.begins_with(".remove-"):
+                    dir.remove(name)
         _lock.lock()
         var again := _sweep_again
         _sweep_again = false
@@ -257,27 +289,30 @@ func _sweep(folder: String) -> void:
             return
 
 
+# Follows the worker: when its download ended, starts the installation or
+# waits to try again; when its installation ended, lets go of the download.
+# Then, or at once when the pack was installed before a restart, enables
+# the pack as soon as the game allows it.
 func _process(_delta: float) -> void:
-    if _download:
-        if _download.poll(DOWNLOAD_MSEC):
-            var finished := _download
-            # Windows keeps an open file from being read or deleted.
-            _download = null
-            if not finished.failed:
-                _next()
-            elif finished.temporary:
-                _retry_at = Time.get_ticks_msec() + RETRY_MSEC
-            else:
-                _end(tr("Download failed. Try again."))
-    elif _worker:
+    if _worker:
         if not _worker.is_alive():
             _join_worker()
-            if _installer and _installer.failure:
+            if _download:
+                var finished := _download
+                _download = null
+                if not finished.failed:
+                    _next()
+                elif finished.temporary:
+                    _retry_at = Time.get_ticks_msec() + RETRY_MSEC
+                else:
+                    _end(tr("Download failed. Try again."))
+            elif _installer and _installer.failure:
                 _end(_installer.reason())
             elif _installer:
                 _installer = null
                 if job.has("entry"):
-                    DirAccess.remove_absolute(_part())
+                    _discard_part()
+                    sweep()
     elif _installed():
         if _prepared.is_empty():
             # Installed before the game was last closed.
@@ -312,14 +347,15 @@ func _enable() -> void:
 # Forgets the installation. Without `folder`, the pack it had installed but
 # not yet enabled is deleted with everything else it left.
 func _end(text: String, folder := "") -> void:
-    _download = null
     _join_worker()
+    # Windows keeps an open file from being renamed or deleted.
+    _download = null
     _prepared = {}
     if _installer:
         Library.discard(root, _installer.abandon())
         _installer = null
     if job.has("entry"):
-        DirAccess.remove_absolute(_part())
+        _discard_part()
     if folder.is_empty() and job.has("folder"):
         Library.discard(root, job.folder)
     sweep()
@@ -341,8 +377,11 @@ func status() -> String:
         return message
     var name := str(job.entry.name) if job.has("entry") else str(job.zip).get_file()
     if _download:
-        return "%s · %s / %s" % [name, String.humanize_size(_download.received),
-            String.humanize_size(_download.total)]
+        _lock.lock()
+        var received := _received
+        _lock.unlock()
+        return "%s · %s / %s" % [name, String.humanize_size(received),
+            String.humanize_size(int(job.entry.bytes))]
     if _worker and _installer:
         _lock.lock()
         var progress := "   %d / %d" % [_files_done, _files]

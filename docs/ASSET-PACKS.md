@@ -104,7 +104,7 @@ the tests do, the root is the settings file's path with `.packs` added.
 | `pending.json` | The installation in progress, so it can start again after the game closes. See [the background installer](#asset-packs-jobs). |
 | `pack.part` | The bytes downloaded so far. Kept when the game closes or the connection is lost; deleted once the pack is installed, or the installation fails or is cancelled. |
 | `.install-<token>/` | An installation in progress. Renamed to `github-` or `local-<token>/` on success, deleted on failure or cancel, and deleted at the next start if the game closed during it. |
-| `.remove-<token>/` | A folder on its way out: an uninstalled pack, a replaced version or a cancelled installation, renamed so it is out of use at once. A worker thread deletes it, at the latest after the next start. |
+| `.remove-<token>` | A folder or a download on its way out: an uninstalled pack, a replaced version, a cancelled installation or a `pack.part` no longer needed, renamed so it is out of use at once. A worker thread deletes it, at the latest after the next start. |
 | `*.tmp` | A file being saved. `Pack.save` writes to `<name>.tmp` and renames it, so a reader never sees half a file. |
 
 A folder the player adds with **Add local pack** is not copied. The load
@@ -195,7 +195,7 @@ The node's `_ready` calls `start` with the pack root. It:
 
 1. Discards every `.install-<token>/` folder. No installation is running
    yet, so each is a leftover from a game that closed or crashed. Together
-   with any `.remove-<token>/` folder left from before, the sweeper deletes
+   with anything named `.remove-<token>` left from before, the sweeper deletes
    them ([below](#asset-packs-threads)).
 2. Reads `pending.json` and checks it (`_valid`). `folder` must be a folder
    the game itself would create in the pack root. A download's `entry` must
@@ -211,22 +211,27 @@ continue in the middle: the SHA-256 of the whole archive is part of the check.
 
 ### While the game runs
 
-The download and the installation are paced differently.
+Nothing slow runs on the main thread. `_process` only looks at whether the
+worker has ended and starts the next step.
 
-- **The download** runs on the main thread. `_process` polls it for about
-  4 ms a frame (`DOWNLOAD_MSEC`); it only moves bytes from the network to
-  `pack.part`.
-- **The installation** runs on a worker thread. Checking a pack decodes every
-  image in it, and one large PNG takes longer to decode than a whole frame
-  lasts, so on the main thread it made the game stutter for as long as the
-  check ran. `_start_worker` starts the thread on `_work`, which calls the
+- **The download** runs on a worker thread (`_fetch`). It moves bytes from
+  the network to `pack.part` in slices of about 5 ms (`SLICE_MSEC`), looking
+  at the request to stop between two slices, and sleeps as long when the
+  connection has nothing for it. A connection's handshake and a write of
+  what arrived each take longer than a frame now and then, which is why the
+  main thread does not do this.
+- **The installation** runs on the same worker thread, after the download.
+  Checking a pack decodes every image in it, and one large PNG takes longer
+  to decode than a whole frame lasts, so on the main thread it made the game
+  stutter for as long as the check ran. `_start_worker` starts the thread on `_work`, which calls the
   installer's `advance` one file at a time until it ends, and then reads the
   game's load order and the new pack (`Library.select`, `Pack.local`) so that
   enabling the pack later costs the main thread almost nothing.
-- **Deleting** a pack's files runs on a second worker thread, the sweeper.
-  Nothing deletes a pack-sized folder directly. `Library.discard` renames
-  the folder to `.remove-<token>/`, which takes it out of use at once, and
-  `sweep` starts the sweeper, which deletes every `.remove-` folder.
+- **Deleting** a pack's files, or its download, runs on a second worker
+  thread, the sweeper. Nothing deletes a pack-sized folder or file directly.
+  `Library.discard` renames a folder, and `_discard_part` the download, to
+  `.remove-<token>`, which takes it out of use at once, and `sweep` starts
+  the sweeper, which deletes everything with that name.
 
 Measured on the 1.5 GB Pool of Radiance pack (3,150 files, an Apple M-series
 Mac, 2026-12-21, no window): through installation, enabling and the deletion
@@ -236,26 +241,39 @@ seconds at an average of 26 ms a frame, the longest 48 ms, followed by one
 frame of about 150 ms when the pack was enabled; cancelling took 274 ms and
 now takes 1 ms.
 
+Measured again the same day through the whole path, the 1.5 GB download from
+GitHub included (77 seconds): with the download on the main thread and
+`pack.part` deleted there, one frame of 52 ms during the download, 27 ms in
+the frame that deleted the download and 18.5 ms in the frame that enabled
+the pack. With both on workers the longest frame of the run was 17.4 ms, on
+a machine whose frames reached 46 ms with nothing installing, and the frames
+that end the installation and enable the pack took 6.4 and 6.8 ms.
+
 <a id="asset-packs-threads"></a>
 #### What keeps the threads safe
 
 One rule: **from a worker's start until it is joined, only that worker
 touches what it was given.** For the installation worker that is the
-installer and the dictionary it fills for enabling (`_prepared`); for the
-sweeper, the `.remove-` folders. The main thread does not read a worker's
-progress or result directly while it is alive.
+download while it downloads, and then the installer and the dictionary it
+fills for enabling (`_prepared`); for the sweeper, whatever is named
+`.remove-`. The main thread does not read a worker's progress or result
+directly while it is alive.
 
-- The workers get what they need as arguments (`_work`, `_sweep`) and do not
-  read the node's other variables.
-- The threads share five values of the node: `_files_done`, `_files` and
-  `_stop` for the installation, `_sweeping` and `_sweep_again` for the
-  sweeper. All are reached only inside `_lock`, a `Mutex`.
+- The workers get what they need as arguments (`_fetch`, `_work`, `_sweep`)
+  and do not read the node's other variables.
+- The threads share six values of the node: `_received`, `_files_done`,
+  `_files` and `_stop` for the installation worker, `_sweeping` and
+  `_sweep_again` for the sweeper. All are reached only inside `_lock`, a
+  `Mutex`.
 - The main thread learns that the installation worker has ended from
   `Thread.is_alive()`, joins it with `wait_to_finish()` (`_join_worker`), and
-  only then reads the installer's `failure` and `installed`, and `_prepared`.
-- The two workers never use the same path. The installer writes only its own
-  `.install-<token>/` folder; the sweeper deletes only `.remove-` folders,
-  and a folder gets that name by a rename on the main thread.
+  only then reads the download's `failed` and `temporary`, the installer's
+  `failure` and `installed`, and `_prepared`.
+- The two workers never use the same path. The download writes only
+  `pack.part` and the installer only its own `.install-<token>/` folder; the
+  sweeper deletes only what is named `.remove-`, and a folder or file gets
+  that name by a rename on the main thread, after the worker that used it
+  was joined.
 - The load order read on the worker is still right when it is used: the
   screen offers no change to it while an installation exists.
 - The installer uses nothing shared: its own archive and staging folder, the
@@ -268,7 +286,8 @@ progress or result directly while it is alive.
   main thread translates it in `reason()`.
 - **Cancel**, a restart of the service and the game closing all go through
   `_join_worker`: it sets `_stop`, and the worker returns after the file it
-  is on. A `Thread` is never dropped while it runs. Closing the game
+  is on, or the slice of the download. A `Thread` is never dropped while it
+  runs. Closing the game
   (`_exit_tree`) joins both workers and leaves the record and the staging
   folder, which the next start sweeps. The sweeper is not interrupted: the
   game waits for the folder it is deleting, under a second for a large pack.
@@ -662,7 +681,9 @@ address and signs its own catalog. It covers:
 - Deleting: which folders the game owns, and that an empty path, a relative
   one and one that climbs out of the pack folder are refused; discarded
   folders are deleted in the background, also after a restart.
-- The background installer: a worker thread checks the pack; closing the
+- The background installer: a worker thread downloads and checks the pack;
+  Cancel ends a download at any moment of the connection, and the download
+  is deleted in the background; closing the
   game during it keeps the record and the pack installs after a restart;
   Cancel leaves nothing whether it finds the worker before, in or after its
   work; a ZIP installs and is enabled; a record and a
@@ -699,7 +720,7 @@ Run it alone with `ctest --test-dir build/<preset> -R asset_pack`.
 | Catalog age before an automatic refresh | 6 hours | `asset_packs.gd` |
 | Minimum time between automatic refreshes | 5 minutes | `asset_packs.gd` |
 | Free space margin | 8 MiB | `Installer.space` |
-| Download work per frame | 4 ms | `asset_jobs.gd` `DOWNLOAD_MSEC` |
+| One slice of the download on the worker | 5 ms | `asset_jobs.gd` `SLICE_MSEC` |
 | Wait before a lost download is tried again | 30 seconds | `asset_jobs.gd` `RETRY_MSEC` |
 | Silence before a download counts as lost | 60 seconds | `asset_download.gd` `SILENCE_MSEC` |
 | Redirects followed | 5 | `asset_download.gd` `REDIRECTS` |
