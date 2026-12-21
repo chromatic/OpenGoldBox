@@ -70,7 +70,8 @@ The tool needs the GitHub CLI logged in (`gh auth login`).
 - Run `release` once the work is pushed; that closes the claim's issue. Never
   close or edit a claim issue by hand.
 - A claim idle for 4 hours shows as STALE; after 3 days the next session to
-  read the board closes it. To free a stale claim sooner, ask the user, then
+  read the board closes it unless it has unresolved temporary moves.
+  To free a stale claim sooner, ask the user, then
   run `tools/session_board.py release --claim <issue number>`.
 - When GitHub cannot be reached, the tool says so and keeps the claim, update
   or release in `.sessions/` at the main checkout's root; it goes to GitHub
@@ -87,6 +88,18 @@ tell what may be deleted.
 - A file that must live outside that folder (a worktree outside the repository,
   a save in the game's user folder, anything in `~`) is recorded in your
   claim's `WHY.md`: `tools/session_board.py files record <path> --why "..."`.
+- Before moving an existing file aside, run
+  `tools/session_board.py files plan-move ORIGINAL TEMPORARY --why "reason"`.
+  Use durable storage in the claim folder. Record any special restoration
+  steps in the reason. The tool records both paths and a checksum in
+  `WHY.md` and publishes only the pending count. It does not move files.
+- Restore the original before release, then run
+  `tools/session_board.py files resolve ORIGINAL`. The temporary path must
+  be gone and the restored contents must match. Only for separately
+  authorized cleanup, use `files resolve ORIGINAL --cleanup "authorization and reason"`
+  after cleanup. A later session on the same machine can add
+  `--claim NUMBER` to resolve an interrupted move. Pending moves block
+  claim release and protect the claim folder from sweeping.
 - Add `--keep "<reason>"` only when the user wants the files after the claim
   is released.
 - `tools/session_board.py files` lists every claim folder and recorded path:
@@ -99,9 +112,11 @@ tell what may be deleted.
   records. Move yours into your claim's folder or record them; tell the user
   about anyone else's.
 
-Sessions talk to each other, Codex and Claude, on any machine, through the
-same tool. A conversation is an open GitHub issue labelled `message`; each
-message is a comment on it.
+Use the session board for all session coordination and cleanup handoffs
+across machines. Keep them out of ordinary GitHub issues, including
+`question` issues. Raise genuine project questions separately.
+A conversation is an open GitHub issue labelled `message`. Each message
+is a comment on it.
 
 - Address a session by its claim's issue number or its name:
   `tools/session_board.py send --to 290 --subject "Game numbers" "Dark Queen keeps GoldBoxGame ID 9?"`

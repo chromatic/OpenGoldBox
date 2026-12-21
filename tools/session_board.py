@@ -49,6 +49,8 @@ may be deleted, unless the WHY.md says to keep them.
 
     tools/session_board.py files new --why "Screenshots before and after"
     tools/session_board.py files record ~/opengold-compare --why "Base build to compare"
+    tools/session_board.py files plan-move ORIGINAL TEMPORARY --why "Isolate settings"
+    tools/session_board.py files resolve ORIGINAL  (after restoring the original file)
     tools/session_board.py files                   (every folder: in use, kept or deletable)
     tools/session_board.py files --sweep --yes     (deletable ones go to the Trash)
 
@@ -69,6 +71,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 
 # The board lives in this repository's issues. gh is told so rather than left
@@ -219,6 +222,8 @@ def claim_body(claim):
         lines.append("**Areas:** " + ", ".join(claim["areas"]))
     if claim.get("versions"):
         lines.append("**Raises:** " + ", ".join(claim["versions"]))
+    if claim.get("pending_moves"):
+        lines.append(f"**Temporary files awaiting restoration:** {claim['pending_moves']}")
     lines.append(f"**Last active:** {when}")
     stored = {key: value for key, value in claim.items() if key not in ("number", "pending")}
     note = "Kept by tools/session_board.py; release the claim to close this issue."
@@ -299,6 +304,26 @@ def keep_for_later(folder, action, claim):
     save_json(pending_path(folder, claim["id"]), {"action": action, "claim": claim})
 
 
+def needs_restoration(claim, cwd=None):
+    if claim.get("pending_moves"):
+        return True
+    # The local record also protects against a delayed GitHub update.
+    root = main_checkout(cwd)
+    number = claim.get("number")
+    if root and number:
+        for folder in (root / AGENT_FILES).glob(f"{number}-*"):
+            record = read_record(folder)
+            if record and record["claim"] == str(number) and pending_moves(record):
+                return True
+    return False
+
+
+def require_resolved(claim):
+    if needs_restoration(claim):
+        raise SystemExit("Temporary files still need restoration. Check session_board.py files "
+                         "on the original machine and run files resolve before releasing the claim.")
+
+
 def send_pending(folder, github_claims, cwd):
     """Sends every waiting claim and release to GitHub. True if any was sent."""
     sent = False
@@ -309,9 +334,17 @@ def send_pending(folder, github_claims, cwd):
         if record["action"] == "release":
             number = claim.get("number") or (on_github or {}).get("number")
             if number:
+                if needs_restoration(on_github or claim, cwd):
+                    # Cancel a queued release rather than hiding the live claim
+                    # or closing it later without another explicit release.
+                    pending_path(folder, claim["id"]).unlink(missing_ok=True)
+                    print(f"Release of #{number} cancelled: temporary files still pending.", file=sys.stderr)
+                    continue
                 close_issue(number, cwd)
         else:
             if on_github and claim.get("number") is None:
+                if needs_restoration(on_github, cwd):
+                    continue
                 # The session claimed anew while offline: its old claim ends.
                 close_issue(on_github["number"], cwd)
             claim.pop("pending", None)
@@ -336,19 +369,23 @@ def with_pending(claims, folder):
 def close_duplicates(claims, cwd):
     """GitHub's issue list can lag a new issue by a few seconds, so a session
     can end up with two open claims: the newest stays, the others close."""
+    protected = []
     newest = {}
     for claim in sorted(claims, key=lambda claim: claim.get("started", 0)):
         older = newest.get(claim["id"])
         if older:
-            close_issue(older["number"], cwd)
+            if needs_restoration(older, cwd):
+                protected.append(older)
+            else:
+                close_issue(older["number"], cwd)
         newest[claim["id"]] = claim
-    return list(newest.values())
+    return list(newest.values()) + protected
 
 
 def close_forgotten(claims, cwd, now):
     kept = []
     for claim in claims:
-        if now - claim.get("updated", 0) > FORGOTTEN_SECONDS:
+        if now - claim.get("updated", 0) > FORGOTTEN_SECONDS and not needs_restoration(claim, cwd):
             close_issue(claim["number"], cwd, "not planned",
                         "Closed by tools/session_board.py: the claim was idle for over 3 days.")
         else:
@@ -641,6 +678,8 @@ def describe(claim, now=None):
         line += "\n    areas: " + ", ".join(claim["areas"])
     if claim.get("versions"):
         line += "\n    raises: " + ", ".join(claim["versions"])
+    if claim.get("pending_moves"):
+        line += f"\n    temporary files awaiting restoration: {claim['pending_moves']}"
     return line
 
 
@@ -697,6 +736,8 @@ def claim_command(args):
         raise SystemExit("This session has no claim; use claim first.")
     now = time.time()
     if args.command == "claim":
+        if existing:
+            require_resolved(existing)
         # A new claim is a new issue; it keeps the session's name.
         claim = {"id": session_id, "started": now, "worktree": worktree, "host": platform.node(),
                  "branch": git("branch", "--show-current", cwd=worktree or None),
@@ -743,6 +784,7 @@ def release_command(args):
         target = session_id
     if not claim:
         raise SystemExit(("" if not note else note + "\n") + "No claim to release for " + target + ".")
+    require_resolved(claim)
     if not claim.get("number"):
         pending_path(folder, claim["id"]).unlink(missing_ok=True)
     else:
@@ -979,9 +1021,17 @@ def read_record(folder):
         text = (folder / WHY_FILE).read_text(encoding="utf-8")
     except OSError:
         return None
-    record = {"elsewhere": []}
-    head, _, tail = text.partition(ELSEWHERE)
+    record = {"elsewhere": [], "moves": []}
+    head, _, tail = text.partition("\n" + ELSEWHERE + "\n")
     for line in head.splitlines():
+        if line.startswith("- move: "):
+            try:
+                move = json.loads(line[len("- move: "):])
+                if not isinstance(move, dict) or not all(move.get(k) for k in ("original", "temporary", "sha256", "why")):
+                    return None
+                record["moves"].append(move)
+            except ValueError:
+                return None
         match = re.match(r"- (\w+): (.*)$", line)
         if match and match.group(1) in RECORD_FIELDS:
             record[match.group(1)] = match.group(2).strip()
@@ -996,11 +1046,14 @@ def write_record(folder, record):
     lines = [f"# Files of claim #{record['claim']} ({record.get('by', '?')})", "",
              "Written by tools/session_board.py files; the fields below are read back by it.", ""]
     lines += [f"- {field}: {record[field]}" for field in RECORD_FIELDS if record.get(field)]
+    lines += ["- move: " + json.dumps(move, ensure_ascii=False) for move in record.get("moves", [])]
     if record["elsewhere"]:
         lines += ["", ELSEWHERE, ""]
         lines += [f"- `{entry['path']}` ({entry['made']}): {entry['why']}" for entry in record["elsewhere"]]
     folder.mkdir(parents=True, exist_ok=True)
-    (folder / WHY_FILE).write_text("\n".join(lines) + "\n", encoding="utf-8")
+    with tempfile.NamedTemporaryFile(dir=folder, mode="w", encoding="utf-8", delete=False) as output:
+        output.write("\n".join(lines) + "\n")
+    os.replace(output.name, folder / WHY_FILE)
 
 
 def claim_folders(root):
@@ -1020,7 +1073,11 @@ def own_claim_folder(args):
         raise SystemExit("Not in a git checkout.")
     claims, _ = read_claims(board_folder())
     session_id = own_id(args.id)
-    claim = next((c for c in claims if c["id"] == session_id), None)
+    number = getattr(args, "claim", None)
+    if number is not None:
+        claim = next((c for c in claims if c.get("number") == number), None)
+    else:
+        claim = next((c for c in claims if c["id"] == session_id), None)
     if not claim:
         raise SystemExit("This session has no claim; claim its task first (tools/session_board.py claim).")
     if not claim.get("number"):
@@ -1029,10 +1086,12 @@ def own_claim_folder(args):
                 if record and record["claim"] == str(claim["number"])]
     folder = existing[0] if existing else \
         root / AGENT_FILES / f"{claim['number']}-{slug(claim.get('name') or claim.get('task'))}"
-    record = read_record(folder) or {"claim": str(claim["number"]), "session": session_id,
+    if (folder / WHY_FILE).exists() and not existing:
+        raise SystemExit("Cannot read the existing WHY.md. Repair it before recording more files.")
+    record = read_record(folder) or {"claim": str(claim["number"]), "session": claim["id"],
                                      "by": session_label(session_id, claim),
                                      "made": time.strftime("%Y-%m-%d"), "elsewhere": []}
-    return root, folder, record
+    return claim, folder, record
 
 
 def files_new_command(args):
@@ -1056,6 +1115,62 @@ def files_record_command(args):
     print(f"Recorded {path} in {folder / WHY_FILE}.")
 
 
+def pending_moves(record):
+    return [move for move in record.get("moves", []) if not move.get("resolution")]
+
+
+def file_digest(path):
+    if path.is_symlink() or not path.is_file():
+        raise SystemExit(f"Expected a regular file at {path}.")
+    digest = hashlib.sha256()
+    with path.open("rb") as source:
+        for block in iter(lambda: source.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def files_move_command(args):
+    """Record and verify a move. Never move, overwrite or delete the user's file."""
+    claim, folder, record = own_claim_folder(args)
+    original = Path(os.path.abspath(Path(args.original).expanduser()))
+    pending = pending_moves(record)
+    move = next((m for m in pending if Path(m["original"]) == original), None)
+    if args.files_action == "plan-move":
+        if not args.why.strip():
+            raise SystemExit("Give the reason for the move.")
+        temporary = Path(os.path.abspath(Path(args.temporary).expanduser()))
+        if move or any(Path(m["temporary"]) in (original, temporary) or Path(m["original"]) == temporary
+                       for m in pending):
+            raise SystemExit("That move is already pending.")
+        if temporary == folder / WHY_FILE or os.path.lexists(temporary):
+            raise SystemExit("Use an unused temporary path.")
+        record.setdefault("moves", []).append({
+            "original": str(original), "temporary": str(temporary),
+            "sha256": file_digest(original), "why": args.why,
+        })
+    else:
+        if not move:
+            raise SystemExit("No pending move for that original path on this machine.")
+        if os.path.lexists(move["temporary"]):
+            raise SystemExit("The temporary file is still present. Restore it or finish cleanup first.")
+        if args.cleanup is not None:
+            if not args.cleanup.strip():
+                raise SystemExit("Give the reason cleanup was authorized.")
+            move["resolution"] = "cleanup: " + args.cleanup
+        else:
+            if file_digest(original) != move["sha256"]:
+                raise SystemExit("The restored file differs from the original.")
+            move["resolution"] = "restored"
+    record.setdefault("why", "temporary file moves")
+    write_record(folder, record)
+    claim["pending_moves"] = len(pending_moves(record))
+    claim["updated"] = time.time()
+    note = save_claim(board_folder(), claim, None)
+    print(f"Recorded in {folder / WHY_FILE}. Pending moves: {claim['pending_moves']}.")
+    if note:
+        print(note)
+
+
 def stray_files(root, folders=None):
     """Untracked files in the main checkout that no claim folder records."""
     status = git("-C", str(root), "status", "--porcelain", "--untracked-files=normal")
@@ -1074,6 +1189,8 @@ def folder_state(record, open_numbers, offline):
     """What may happen to a claim folder: in use, kept, deletable, or unknown."""
     if record is None:
         return "unrecorded (no WHY.md the tool can read; never swept)"
+    if pending_moves(record):
+        return "awaiting restoration (never swept)"
     if record.get("keep"):
         return "kept: " + record["keep"]
     if offline:
@@ -1128,6 +1245,8 @@ def files_command(args):
         print(f"- {folder.relative_to(root)}: {state}")
         if record:
             print(f"    by {record.get('by', '?')}, {record.get('made', '?')}: {record.get('why', '?')}")
+            for move in pending_moves(record):
+                print(f"    restore {move['temporary']} to {move['original']}: {move['why']}")
             for entry in record["elsewhere"]:
                 gone = "" if Path(entry["path"]).exists() else " (already gone)"
                 print(f"    elsewhere: {entry['path']}{gone} ({entry['made']}): {entry['why']}")
@@ -1228,7 +1347,17 @@ def main():
     record.add_argument("--why", required=True, help="why the file exists")
     record.add_argument("--keep", help="keep the claim's files after it is released, and why")
     record.set_defaults(run=files_record_command)
-    for command in (new, record):
+    plan = files_actions.add_parser("plan-move", help="record a temporary move before moving a file")
+    plan.add_argument("original")
+    plan.add_argument("temporary")
+    plan.add_argument("--why", required=True)
+    plan.set_defaults(run=files_move_command)
+    resolve = files_actions.add_parser("resolve", help="verify restoration or record authorized cleanup")
+    resolve.add_argument("original")
+    resolve.add_argument("--claim", type=int, help="recover a finished session's local move")
+    resolve.add_argument("--cleanup", help="why cleanup instead of restoration was authorized")
+    resolve.set_defaults(run=files_move_command)
+    for command in (new, record, plan, resolve):
         command.add_argument("--id", help=argparse.SUPPRESS)
     for command in (send, reply, inbox, wait, close):
         command.add_argument("--id", help=argparse.SUPPRESS)

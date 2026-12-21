@@ -511,6 +511,97 @@ class SessionBoardTests(unittest.TestCase):
         self.assertTrue((self.trash / "compare").exists())
         self.assertTrue((self.checkout / ".agent-files" / "2-buck-rogers").exists())
 
+    def plan_settings_move(self):
+        self.two_sessions()
+        original = self.checkout / "settings.cfg"
+        original.write_text("game directory")
+        folder = self.checkout / ".agent-files" / "1-opengold-08"
+        temporary = folder / "settings backup"
+        code, message = self.run_board("first", "files", "plan-move", str(original), str(temporary),
+                                       "--why", "Isolate editor settings")
+        self.assertEqual(code, 0, message)
+        self.assertTrue(original.exists())
+        self.assertFalse(temporary.exists())
+        original.rename(temporary)
+        return original, temporary
+
+    def test_temporary_move_requires_verified_restoration_before_release(self):
+        original, temporary = self.plan_settings_move()
+        self.run_board("first", "files", "new", "--why", "Other files")
+        why = (temporary.parent / "WHY.md").read_text()
+        self.assertIn("Isolate editor settings", why)
+        self.assertNotIn("settings.cfg", self.issues()[0]["body"])
+        self.assertIn("awaiting restoration", self.run_board("second", "list")[1])
+        self.assertEqual(self.run_board("first", "release")[0], 1)
+        self.assertEqual(self.run_board("first", "claim", "--task", "Replacement")[0], 1)
+        self.assertEqual(self.run_board("second", "release", "--claim", "1")[0], 1)
+        self.assertEqual(self.run_board("first", "files", "resolve", str(original), "--cleanup", "Done")[0], 1)
+        contents = temporary.read_bytes()
+        temporary.unlink()
+        self.assertEqual(self.run_board("first", "files", "resolve", str(original))[0], 1)
+        original.write_text("default settings")
+        self.assertEqual(self.run_board("first", "files", "resolve", str(original))[0], 1)
+        original.write_bytes(contents)
+        self.assertEqual(self.run_board("first", "files", "resolve", str(original))[0], 0)
+        self.assertEqual(self.run_board("first", "release")[0], 0)
+        self.assertEqual(original.read_bytes(), contents)
+
+    def test_another_machine_sees_pending_moves_without_local_files(self):
+        self.plan_settings_move()
+        self.checkout = Path(self.folder.name) / "other-machine"
+        self.checkout.mkdir()
+        self.age_claim("Dark Queen", 4 * 86400)
+        self.assertIn("awaiting restoration", self.run_board("second", "list")[1])
+        self.assertEqual(self.run_board("second", "release", "--claim", "1")[0], 1)
+        self.assertEqual(len(self.issues()), 2)
+
+    def test_each_recorded_move_must_be_resolved(self):
+        original, temporary = self.plan_settings_move()
+        other = original.with_name("other.cfg")
+        other.write_text("other settings")
+        backup = temporary.with_name("other backup")
+        code, output = self.run_board("first", "files", "plan-move", str(other), str(backup),
+                                      "--why", "Second file")
+        self.assertEqual(code, 0, output)
+        temporary.rename(original)
+        self.assertEqual(self.run_board("first", "files", "resolve", str(original))[0], 0)
+        self.assertEqual(self.run_board("first", "release")[0], 1)
+        self.assertEqual(self.run_board("first", "files", "resolve", str(other))[0], 0)
+        self.assertEqual(self.run_board("first", "release")[0], 0)
+
+    def test_interrupted_move_survives_expiry_and_allows_local_recovery(self):
+        original, temporary = self.plan_settings_move()
+        self.age_claim("Dark Queen", 4 * 86400)
+        self.run_board("second", "list")
+        self.assertEqual(len(self.issues()), 2)
+        temporary.rename(original)
+        code, output = self.run_board("second", "files", "resolve", str(original), "--claim", "1")
+        self.assertEqual(code, 0, output)
+        self.assertEqual(self.run_board("second", "release", "--claim", "1")[0], 0)
+
+    def test_explicit_cleanup_records_the_reason_and_offline_release_cannot_bypass_it(self):
+        original, temporary = self.plan_settings_move()
+        self.run_board("first", "list")
+        self.offline = True
+        self.assertEqual(self.run_board("first", "release")[0], 1)
+        self.offline = False
+        self.assertEqual(self.run_board("first", "release")[0], 1)
+        temporary.unlink()
+        code, output = self.run_board("first", "files", "resolve", str(original),
+                                      "--cleanup", "Owner retired this worktree")
+        self.assertEqual(code, 0, output)
+        self.assertIn("Owner retired this worktree", (temporary.parent / "WHY.md").read_text())
+        self.assertEqual(self.run_board("first", "release")[0], 0)
+
+    def test_sweep_protects_backup_after_external_claim_closure(self):
+        _, temporary = self.plan_settings_move()
+        state = self.state()
+        state["issues"][0]["state"] = "closed"
+        self.github.write_text(json.dumps(state))
+        _, output = self.run_board("second", "files", "--sweep", "--yes")
+        self.assertIn("awaiting restoration", output)
+        self.assertTrue(temporary.exists())
+
     def test_files_are_never_swept_offline_or_without_a_record(self):
         self.two_sessions()
         self.run_board("first", "files", "new", "--why", "Outputs")
