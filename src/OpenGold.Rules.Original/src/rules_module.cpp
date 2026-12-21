@@ -672,9 +672,13 @@ Combatant character_combatant(const CharacterSheet &sheet, std::span<const Carri
     memorizing.original->saving_throws = worn.original->saving_throws;
     auto c = combatant_from_record(character_record(memorizing), carried, {}, breakdown);
     if (game_of(sheet.identity) == GoldBoxGame::unlimited_adventures)
+    {
         c.traits |= trait::mammal | trait::mind_spell_target; // create.c:1641
+    }
     if (uses_native_drain(game_of(sheet.identity)))
+    {
         c.native_progression = native_progression_of(sheet);
+    }
     if (game_of(sheet.identity) == GoldBoxGame::dark_queen_of_krynn)
     {
         // Creation gives every hero immunity bit 2 (create.c, 1394), which a
@@ -1360,6 +1364,7 @@ CharacterSheet OriginalModule::spell_target_as_worn(const CharacterSheet &sheet,
 {
     auto target = sheet;
     if (target.original && content_.game == GoldBoxGame::dark_queen_of_krynn)
+    {
         target.original->blocks_stone_to_flesh =
             std::ranges::any_of(gear,
                                 [](const std::string &key)
@@ -1367,6 +1372,7 @@ CharacterSheet OriginalModule::spell_target_as_worn(const CharacterSheet &sheet,
                                     const auto item = por::item_of_original_key(key);
                                     return item && dark_queen_petrification_eyes(*item);
                                 });
+    }
     return target;
 }
 
@@ -3068,7 +3074,9 @@ void OriginalModule::end_rest(VitalState &state, const CharacterSheet &sheet) co
     const auto conditions = conditions_of(sheet, state);
     if (game == GoldBoxGame::pool_of_radiance &&
         std::ranges::find(conditions, pool_animation, &Effect::code) != conditions.end())
+    {
         return;
+    }
     state.resources = rested_state(conditions);
 }
 
@@ -4022,7 +4030,9 @@ bool read_in_camp(int number, GoldBoxGame game)
     const auto *known = spell(number, game);
     if (is_buck_rogers(game) || !known || known->camp_target == 0 ||
         (game != GoldBoxGame::pool_of_radiance && known->when == 1))
+    {
         return false;
+    }
     const bool for_party = known && known->camp_target == party_target &&
                            listed(camp_effect_spells, number) && casts_effect_in_camp(*known, game);
     return for_party || (number == 185 && game != GoldBoxGame::pool_of_radiance) ||
@@ -4216,17 +4226,25 @@ void cast_on_party(const CharacterSheet &user, std::span<CampTarget> party, int 
         {
             auto &state = member.state.get();
             if (remaining == 0)
+            {
                 break;
+            }
             if (!state.dead || state.description == stoned_description ||
                 state.description == gone_description)
+            {
                 continue;
+            }
             auto carried = carried_state(state.resources, GoldBoxGame::pool_of_radiance);
             auto target = carried.last_fight.value_or(character_combatant(member.sheet.get()));
             if (target.creature_type != 0)
+            {
                 continue;
+            }
             if (!carried.last_fight)
+            {
                 target.effects.insert(target.effects.end(), carried.conditions.begin(),
                                       carried.conditions.end());
+            }
             apply_pool_animation(target, member.npc || target.morale >= 0x80);
             target.effects.push_back({pool_animation, 0, level, true});
             target.hit_points = target.max_hit_points;
@@ -4290,7 +4308,9 @@ int camp_scroll_level(const CharacterSheet &reader, const VitalState &state)
 std::optional<int> cast_number(std::string_view action, GoldBoxGame game)
 {
     if (action == hot_fire_shield || action == cold_fire_shield)
+    {
         return 185;
+    }
     return action.starts_with(cast_prefix) ? spell_number(action.substr(cast_prefix.size()), game)
                                            : std::nullopt;
 }
@@ -4690,7 +4710,9 @@ std::vector<CampAction> OriginalModule::scroll_actions(const CharacterSheet &she
         if (known && record->effect_codes[at] && !scroll_entry_usable(native, *known))
         {
             if (game == GoldBoxGame::secret_of_the_silver_blades)
+            {
                 break;
+            }
             continue;
         }
         if (record->effect_codes[at] == 0 || !known || !read_in_camp(number, game))
@@ -4739,17 +4761,23 @@ bool OriginalModule::use_original_scroll(const CharacterSheet &user, VitalState 
     }
     check_camp_target(target, target_state, number, game);
     if (!reads_camp_scroll(user, random_state))
+    {
         return false;
+    }
     const int level = camp_scroll_level(user, user_state);
     if (number == 185)
     {
         const bool cold = action.ends_with(cold_fire_shield);
         if (!cold && underwater && game == GoldBoxGame::dark_queen_of_krynn)
+        {
             return false;
+        }
         apply_fire_shield(user, user_state, *spell(number, game), level, cold);
     }
     else
+    {
         cast_on_one(user, user_state, target, target_state, number, level, random_state);
+    }
     return true;
 }
 
@@ -4765,7 +4793,9 @@ bool OriginalModule::use_original_party_scroll(const CharacterSheet &user, Vital
         throw std::runtime_error("That spell is read on one member");
     }
     if (!reads_camp_scroll(user, random_state))
+    {
         return false;
+    }
     cast_on_party(user, party, number, camp_scroll_level(user, user_state), random_state);
     return true;
 }
@@ -4886,7 +4916,9 @@ std::vector<ScrollCopy> OriginalModule::scroll_copies(const CharacterSheet &shee
                                : numbers.robe_order == 2 ? 0x10U
                                                          : 0U;
         if (!(flags & order))
+        {
             return {};
+        }
     }
     // Darkness and Treasures call AddAllScrollSpells with allItems set
     // for Scribe. Like the C games, they omit cleric scrolls here while
@@ -4907,11 +4939,15 @@ std::vector<ScrollCopy> OriginalModule::scroll_copies(const CharacterSheet &shee
         if (record->effect_codes[at] && known && !camp_scroll_entry(sheet, *known))
         {
             if (game == GoldBoxGame::secret_of_the_silver_blades)
+            {
                 break;
+            }
             continue;
         }
         if (record->effect_codes[at] & pending_scribe)
+        {
             continue;
+        }
         const auto id = spell_id(number);
         const bool in_book =
             std::ranges::find(numbers.known_spells, number) != numbers.known_spells.end();

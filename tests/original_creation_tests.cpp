@@ -49,29 +49,35 @@ void creation_points()
         creator.select(CreationField::gender, "male");
         creator.select(CreationField::character_class, "fighter");
         for (int i = 0; i < 3; ++i)
+        {
             creator.next();
+        }
         creator.roll();
         const int budget = 6 - 3 * static_cast<int>(difficulty);
         check(creator.points_left() == budget, "The difficulty sets the total pool");
         check(creator.allocation_complete() == (budget >= 0), "Only deductions are required");
         if (budget < 0)
+        {
             check(throws(
                       [&]
                       {
                           creator.next();
                       }),
                   "A legal adjustment remains");
+        }
         if (budget < 0)
         {
             check(!creator.preview_point(str, raise), "Penalties can only lower scores");
             for (int i = 0; i < -budget; ++i)
             {
                 for (auto a : rules::all_abilities)
+                {
                     if (creator.preview_point(a, lower))
                     {
                         creator.adjust_point(a, lower);
                         break;
                     }
+                }
             }
             check(creator.points_left() == 0 && !creator.preview_point(con, lower),
                   "The deduction stops at three or six total");
@@ -107,7 +113,9 @@ void creation_points()
             continue;
         }
         for (int i = 0; i < 10000 && creator.sheet().original->exceptional_strength != 76; ++i)
+        {
             creator.roll();
+        }
         check(creator.sheet().original->exceptional_strength == 76,
               "Seeded human Fighter reaches 18/76");
         creator.adjust_point(str, raise);
@@ -140,10 +148,14 @@ CharacterCreator fighter_with_18_76(Difficulty difficulty)
     creator.select(CreationField::gender, "male");
     creator.select(CreationField::character_class, "fighter");
     for (int i = 0; i < 3; ++i)
+    {
         creator.next();
+    }
     creator.roll();
     for (int i = 0; i < 10000 && creator.sheet().original->exceptional_strength != 76; ++i)
+    {
         creator.roll();
+    }
     check(creator.sheet().original->exceptional_strength == 76,
           "Seeded human Fighter reaches 18/76");
     return creator;
@@ -162,10 +174,14 @@ CharacterCreator rolled_fighter(GoldBoxGame game, const std::string &race,
     creator.select(CreationField::gender, "female");
     creator.select(CreationField::character_class, character_class);
     for (int i = 0; i < 3; ++i)
+    {
         creator.next();
+    }
     creator.roll();
     for (int i = 0; i < rolls && !wanted(creator); ++i)
+    {
         creator.roll();
+    }
     return creator;
 }
 
@@ -203,7 +219,9 @@ void every_fighter_but_a_halfling_can_reach_18_00()
         auto creator = rolled_fighter(game, race, character_class, 20000, strong_enough);
         check(strong_enough(creator), "A seeded roll gives exceptional Strength: " + who);
         while (creator.preview_point(str, raise))
+        {
             creator.adjust_point(str, raise);
+        }
         check(creator.sheet().scores[str] == 18 &&
                   creator.sheet().original->exceptional_strength == 100,
               "Points bring the fighter to 18/00: " + who);
@@ -344,7 +362,9 @@ void a_stored_roll_is_restored_whole()
     };
     check(creator.has_stored_roll() && same_as_stored(), "Storing changes nothing");
     for (int i = 0; i < 100 && creator.sheet().scores == stored.scores; ++i)
+    {
         creator.roll();
+    }
     check(!same_as_stored() && creator.has_stored_roll(),
           "Another roll replaces the scores and keeps the stored roll");
     creator.restore_roll();
@@ -704,7 +724,9 @@ void three_rangers_can_join()
     CampaignParty sequel(original::rules_module(after),
                          original::character_rules(original::default_aging, after.game));
     for (int i = 0; i < 3; ++i)
+    {
         (void)sequel.bring_across(earlier.member(id));
+    }
     test::rejects_mentioning(
         [&]
         {
@@ -5043,7 +5065,9 @@ void camp_invisibility_to_animals_follows_each_dispatch()
         const bool offered = std::ranges::find(menu, action, &rules::CampAction::id) != menu.end();
         check(offered == (game != pool_of_radiance), "The later native tables offer spell 80");
         if (!offered)
+        {
             continue;
+        }
         RandomState random{29};
         rules->use_camp_action(ranger, own, subject, other, action, random);
         check(rules->camp_actions(ranger, own).empty(), "Casting spends one memorized copy");
@@ -5575,7 +5599,9 @@ void shipped_wizard_locks_follow_the_native_party_order()
     {
         const auto folder = test::installed_game_folder(game);
         if (folder.empty())
+        {
             continue;
+        }
         auto world = load_campaign(folder, game);
         auto data = std::make_shared<por::PhlanResources>(*world.resources());
         data->opening_script.reset();
@@ -5586,8 +5612,10 @@ void shipped_wizard_locks_follow_the_native_party_order()
         const auto address = memory.origin + 20;
         std::vector<std::uint8_t> bytes(memory.record_header_size, 0);
         for (int n = 0; n < 5; ++n)
+        {
             bytes.insert(bytes.end(), {1, 1, static_cast<std::uint8_t>(address),
                                        static_cast<std::uint8_t>(address >> 8)});
+        }
         bytes.push_back(0);
         auto event =
             std::make_shared<por::EclProgram>(por::EclProgram::decode(bytes, "door", game));
@@ -5643,7 +5671,9 @@ void shipped_wizard_locks_follow_the_native_party_order()
         // A successful step anywhere resets the native door options.
         bool moved = false;
         for (unsigned y = 0; y < map.height && !moved; ++y)
+        {
             for (unsigned x = 0; x < map.width && !moved; ++x)
+            {
                 if (map.at(x, y).doors[por::index(nearby.facing)] == 1)
                 {
                     test::TourAccess::place(site, {x, y, nearby.facing});
@@ -5651,6 +5681,8 @@ void shipped_wizard_locks_follow_the_native_party_order()
                     settle_event(site);
                     moved = site.snapshot().pose.x != x;
                 }
+            }
+        }
         check(moved, "A step resets Bash");
         test::TourAccess::place(site, pose);
         veteran("Second", 25);
@@ -6032,9 +6064,13 @@ void pool_adventure_and_camp_animate_the_same_roster()
             std::ranges::find(choices, "cast:cleric:animate_dead", &rules::CampAction::id);
         check(action != choices.end() && action->whole_party, "Cast offers the roster-wide spell");
         if (adventure)
+        {
             town->cast_outside_combat(priest, priest, action->id);
+        }
         else
+        {
             party->use_camp_action(priest, priest, action->id);
+        }
         auto saved = encode_campaign(*party, nullptr, "pool-animation", pool);
         party->restore(
             decode_campaign(saved, *creation, party->rule_module(), "pool-animation", nullptr)
@@ -6061,7 +6097,9 @@ void cast_dispel_from_camp()
     for (const auto game : gold_box_games)
     {
         if (is_buck_rogers(game))
+        {
             continue;
+        }
         original::Content content;
         content.game = game;
         auto module = original::rules_module(std::move(content));
@@ -6081,7 +6119,9 @@ void cast_dispel_from_camp()
                     random.value = seed;
                     auto probe = random;
                     if (roll_die(probe, 100) == wanted)
+                    {
                         break;
+                    }
                 }
                 rules::VitalState own{caster.hit_points, false, {}, {}};
                 auto guard = left_with(patient, {{1, 30, 16 + 64, false}, {17, 20, 255, false}});
@@ -6366,14 +6406,22 @@ void original_inventory_scrolls_use_each_games_table(
     {
         if (!fixture_folder.empty() && game != GoldBoxGame::secret_of_the_silver_blades &&
             game != GoldBoxGame::dark_queen_of_krynn && game != GoldBoxGame::unlimited_adventures)
+        {
             continue;
+        }
         if (!fixture_folder.empty())
+        {
             std::filesystem::remove(fixture_folder / (std::string(game_folder(game)) + ".ogs"));
+        }
         if (is_buck_rogers(game))
+        {
             continue;
+        }
         const auto folder = test::installed_game_folder(game);
         if (folder.empty())
+        {
             continue;
+        }
         auto content = game == GoldBoxGame::unlimited_adventures
                            ? ua::load_design_content(ua::DesignFiles(folder, design_folder))
                            : load_original_content(folder, game);
@@ -6435,7 +6483,9 @@ void original_inventory_scrolls_use_each_games_table(
                 initial.value = seed;
                 auto trial = initial;
                 if (roll_die(trial, 100) == die)
+                {
                     break;
+                }
             }
             auto state = party.member(reader).vitals;
             auto patient = party.member(subject).vitals;
@@ -6529,7 +6579,9 @@ void original_inventory_scrolls_use_each_games_table(
                   std::to_string(static_cast<int>(game)));
 
         if (game == GoldBoxGame::pool_of_radiance)
+        {
             continue;
+        }
         CharacterCreator creator(creation, 30);
         creator.select(CreationField::race, race);
         creator.select(CreationField::character_class, "magic_user");
@@ -6556,8 +6608,10 @@ void original_inventory_scrolls_use_each_games_table(
                                                                      : early    ? 0x20
                                                                                 : 1);
             for (std::size_t n = 0; n < spells.size(); ++n)
+            {
                 arcane.stored.raw[60 + n] = static_cast<std::uint8_t>(
                     spells[n] ? original::native_spell(spells[n], game) : 0);
+            }
             arcane.stored = por::decode_items(arcane.stored.raw)->front();
             return arcane;
         };
@@ -6573,9 +6627,13 @@ void original_inventory_scrolls_use_each_games_table(
                     original::native_spell(number, game) < 128 &&
                     party.rule_module().copyable_spell_level(party.member(mage).character.sheet(),
                                                              original::spell_id(number)))
+                {
                     learnable.push_back(number);
+                }
                 if (learnable.size() == 2)
+                {
                     break;
+                }
             }
             check(learnable.size() == 2, "The scribe has two spells to learn");
             auto bundle = original_item(types, 73, 0);
@@ -6587,7 +6645,9 @@ void original_inventory_scrolls_use_each_games_table(
                     {scroll.stored, scroll.base, scroll.decoded_name, scroll.unidentified_name});
             }
             if (game == GoldBoxGame::dark_queen_of_krynn)
+            {
                 bundle.stored.hidden_name_words = 0x30;
+            }
             bundle.stored.stack_size = 5;
             bundle.stored.write_item_fields();
             party.take_item(mage, bundle, ItemAcquisition::native_import);
@@ -6600,9 +6660,11 @@ void original_inventory_scrolls_use_each_games_table(
                 party.select({static_cast<unsigned>(slot - slots.begin())});
                 std::optional<DesignSave> design_save;
                 if (game == GoldBoxGame::unlimited_adventures)
+                {
                     design_save = DesignSave{
                         design_folder.string(),
                         ua::UaSession::start(ua::DesignFiles(folder, design_folder)).saved_state()};
+                }
                 write_campaign_file(fixture_folder / (std::string(game_folder(game)) + ".ogs"),
                                     encode_campaign(party, nullptr, campaign_asset_identity(folder),
                                                     game, design_save ? &*design_save : nullptr));
@@ -6664,10 +6726,14 @@ void original_inventory_scrolls_use_each_games_table(
             check((remaining.effect_codes[0] & 128) && !remaining.effect_codes[1],
                   "The native spending routine consumes the last matching slot");
             for (const auto member : {reader, subject})
+            {
                 if (party.state().spell_rest &&
                     std::ranges::find(party.state().spell_rest->members, member) !=
                         party.state().spell_rest->members.end())
+                {
                     party.choose_spells(member, {});
+                }
+            }
             check(party.rest(), "Rest again with a pending copy of an already learned spell");
             party.choose_spells(mage, {{}, std::vector<std::string>{"magic_user:read_magic"}});
             check(!party.member(mage).item_sources.contains(first_id),
@@ -6755,10 +6821,12 @@ void original_inventory_scrolls_use_each_games_table(
         const auto denied = party.scroll_actions(subject, extra);
         if (game == GoldBoxGame::secret_of_the_silver_blades ||
             game == GoldBoxGame::dark_queen_of_krynn || game == GoldBoxGame::unlimited_adventures)
+        {
             check(denied.empty() &&
                       party.member(subject).item_sources.at(extra).stored.effect_codes ==
                           item.stored.effect_codes,
                   "Filtering the noncaster from the scroll menu preserves all charges");
+        }
         else
         {
             const int hp = party.member(subject).vitals.hit_points;
@@ -6805,8 +6873,12 @@ void combat_reads_linked_scrolls(CampaignParty &party, MemberId reader, std::uin
     // remains readable and cannot invent spells from the head's bytes.
     auto historical = encounter;
     for (auto &p : historical.participants)
+    {
         for (auto &item : p.inventory)
+        {
             item.linked_scrolls.clear();
+        }
+    }
     const auto old = party.rule_module().create(historical, 7)->save();
     check(old.find("OGORIGINALCOMBAT 40") == std::string::npos &&
               party.rule_module().restore(old)->save() == old,
@@ -6901,14 +6973,18 @@ void combat_reads_linked_scrolls(CampaignParty &party, MemberId reader, std::uin
         party.apply_combat(snapshot);
         const auto &source = party.member(reader).item_sources.at(bundle);
         if (count == 1)
+        {
             check(source.bundle_scrolls.size() == 2 &&
                       source.bundle_scrolls[0].stored.effect_codes[1] == 0 &&
                       source.bundle_scrolls[0].stored.effect_codes[0] != 0,
                   "Repeated synchronization spends the last matching slot exactly once");
+        }
         else
+        {
             check(source.stored.type == 40 && source.bundle_scrolls.empty() &&
                       source.stored.effect_codes[0] != 0 && source.stored.effect_codes[1] != 0,
                   "The next cast promotes the untouched scroll during combat");
+        }
     }
     party.end_combat();
     party.restore(before);
@@ -6921,7 +6997,9 @@ void original_linked_scrolls_spend_in_native_order()
     {
         const auto folder = test::installed_game_folder(game);
         if (folder.empty())
+        {
             continue;
+        }
         auto content = game == GoldBoxGame::unlimited_adventures
                            ? ua::load_design_content(ua::DesignFiles(folder, {}))
                            : load_original_content(folder, game);
@@ -6966,8 +7044,10 @@ void original_linked_scrolls_spend_in_native_order()
             bundle.stored.stack_size = 2;
             bundle.stored.write_item_fields();
             for (const auto &item : {first, second})
+            {
                 bundle.bundle_scrolls.push_back(
                     {item.stored, item.base, item.decoded_name, item.unidentified_name});
+            }
             party.take_item(reader, bundle, ItemAcquisition::native_import);
             id = party.member(reader).character.inventory().items().back().id;
         }

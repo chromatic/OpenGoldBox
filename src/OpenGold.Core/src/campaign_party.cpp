@@ -132,7 +132,9 @@ void spend_bundle_spell(PartyMember &member, std::uint64_t id, unsigned spell,
                                           return (byte & 0x7fU) == spell;
                                       });
         if (hit == raw.effect_codes.rend())
+        {
             continue;
+        }
         const auto slot =
             static_cast<unsigned>(std::distance(raw.effect_codes.begin(), hit.base()) - 1);
         original::clear_scroll_entry(raw, slot, original::game_of(rules.identity()));
@@ -141,7 +143,9 @@ void spend_bundle_spell(PartyMember &member, std::uint64_t id, unsigned spell,
                                 {
                                     return byte != 0;
                                 }))
+        {
             return;
+        }
         children.erase(it);
         if (children.size() == 1)
         {
@@ -153,7 +157,9 @@ void spend_bundle_spell(PartyMember &member, std::uint64_t id, unsigned spell,
                       .unidentified_name = std::move(last.unidentified_name)};
             bundle.bonuses = por::equipment_bonuses(bundle.stored, bundle.base);
             if (!bundle.stored.readied())
+            {
                 std::erase(member.equipped, id);
+            }
         }
         else
         {
@@ -176,12 +182,16 @@ void keep_bundle_uses(PartyMember &member, const rules::BundleSpellUses &result,
     const auto id = result.inventory_id;
     const auto source = member.item_sources.find(id);
     if (source == member.item_sources.end())
+    {
         return;
+    }
     auto &record = source->second;
     const auto count = [&](por::ItemRecord &raw, const por::ItemTemplate &type)
     {
         if (result.reveals_all || (result.reveals_cleric && type.worn_location == 12))
+        {
             raw.raw[53] = raw.hidden_name_words &= 0xf8;
+        }
         return std::ranges::count_if(raw.effect_codes,
                                      [](auto code)
                                      {
@@ -190,18 +200,28 @@ void keep_bundle_uses(PartyMember &member, const rules::BundleSpellUses &result,
     };
     unsigned unread = 0;
     if (record.bundle_scrolls.empty())
+    {
         unread = static_cast<unsigned>(count(record.stored, record.base));
+    }
     else
+    {
         for (auto &child : record.bundle_scrolls)
+        {
             unread += static_cast<unsigned>(count(child.stored, child.base));
+        }
+    }
     if (unread <= result.remaining || unread - result.remaining > result.read.size())
+    {
         return;
+    }
     for (std::size_t n = result.read.size() - (unread - result.remaining); n < result.read.size();
          ++n)
     {
         const auto number = result.read[n];
         if (!record.bundle_scrolls.empty())
+        {
             spend_bundle_spell(member, id, number, rules);
+        }
         else
         {
             auto &codes = record.stored.effect_codes;
@@ -211,8 +231,10 @@ void keep_bundle_uses(PartyMember &member, const rules::BundleSpellUses &result,
                                                return (b & 0x7fU) == number;
                                            });
             if (slot != codes.rend())
+            {
                 keep_original_scroll_spells(member, id,
                                             7U ^ (1U << (slot.base() - codes.begin() - 1)));
+            }
         }
     }
 }
@@ -229,7 +251,9 @@ void mark_original_scroll_spell(PartyMember &member, std::uint64_t id, unsigned 
     raw.effect_codes[slot] |= pending;
     raw.raw[60 + slot] = raw.effect_codes[slot];
     if (!source.bundle_scrolls.empty())
+    {
         return;
+    }
     auto inventory = member.character.inventory();
     inventory.redefine(id, por::original_item_key(raw));
     member.character.replace_inventory(std::move(inventory));
@@ -243,7 +267,9 @@ void mark_first_scribing_copy(PartyMember &member, unsigned spell)
     for (const auto &item : member.character.inventory().items())
     {
         if (!original_scroll(member, item.id))
+        {
             continue;
+        }
         const auto &source = member.item_sources.at(item.id);
         const auto &children = source.bundle_scrolls;
         for (unsigned child = 0; child < std::max<std::size_t>(1, children.size()); ++child)
@@ -403,7 +429,9 @@ void match_campaign_calendar(PartyMember &member, const rules::AdvancementRules 
     if (const auto change = rules.join_calendar(member.character.sheet(), minutes))
     {
         if (!member.character.advance(rules, member.vitals, *change))
+        {
             throw std::runtime_error("The character could not join the campaign calendar");
+        }
     }
 }
 
@@ -2204,7 +2232,9 @@ void CampaignParty::take_item(MemberId id, const por::Equipment &item, ItemAcqui
                              {
                                  return child.stored.type != 39 && child.stored.type != 40;
                              })))
+    {
         throw std::runtime_error("Invalid scroll bundle");
+    }
     const bool auto_join = original_pack && acquisition == ItemAcquisition::shop_or_loot &&
                            item.stored.stack_size && shop_joins_stacks(game);
     auto &member = edit(id);
@@ -2233,12 +2263,20 @@ void CampaignParty::take_item(MemberId id, const por::Equipment &item, ItemAcqui
         for (const auto owner : state_.slots)
         {
             if (owner)
+            {
                 for (const auto &[key, source] : this->member(owner).item_sources)
+                {
                     if (source.stored.type == 0x49)
+                    {
                         scrolls += source.stored.stack_size;
+                    }
+                }
+            }
         }
         if (scrolls > (game == GoldBoxGame::dark_queen_of_krynn ? 0U : 120U))
+        {
             throw std::runtime_error("Too many bundles");
+        }
     }
     const auto weight = entry_weight(*rules_, item_definition(*rules_, item),
                                      carried_quantity(*rules_, item), &item);
@@ -2588,7 +2626,9 @@ std::uint64_t CampaignParty::halve_item(MemberId id, std::uint64_t item)
     {
         auto &bundle = source->second;
         if (bundle.stored.type != 73 || bundle.bundle_scrolls.size() != entry.quantity)
+        {
             throw std::runtime_error("Invalid scroll bundle count");
+        }
         const auto split = [&](std::span<const por::ScrollRecord> children)
         {
             por::Equipment result;
@@ -2609,7 +2649,9 @@ std::uint64_t CampaignParty::halve_item(MemberId id, std::uint64_t item)
                 result.stored.weight = result.stored.name_components[1] = result.stored.stack_size;
                 result.stored.value = 0;
                 for (const auto &child : children)
+                {
                     result.stored.value += child.stored.value;
+                }
                 result.stored.stored_name =
                     "Bundle of " + std::to_string(children.size()) + " Scrolls";
             }
@@ -2651,7 +2693,9 @@ bool CampaignParty::can_trade_item(MemberId donor, std::uint64_t item) const
 {
     if (!rules_->plays_original_records() ||
         std::ranges::find(state_.slots, donor) == state_.slots.end())
+    {
         return false;
+    }
     const auto &from = member(donor);
     // The DOS menu permits an NPC's gear only while disabled or animated.
     return from.item_sources.contains(item) &&
@@ -2718,7 +2762,9 @@ bool CampaignParty::joins_scrolls(MemberId id, std::uint64_t item) const
     if (!rules_->plays_original_records() || source == sources.end() ||
         (game != GoldBoxGame::unlimited_adventures &&
          game != GoldBoxGame::secret_of_the_silver_blades))
+    {
         return false;
+    }
     const auto type = source->second.stored.type;
     return type == 39 || type == 40 || type == 73;
 }
@@ -2736,26 +2782,42 @@ void CampaignParty::join_scrolls(MemberId id, std::uint64_t item,
         return type == 39 || type == 40;
     };
     if (!joins_scrolls(id, item))
+    {
         throw std::runtime_error("That cannot be joined with other items.");
+    }
     if (source.stored.stack_size >= 10)
+    {
         throw std::runtime_error("Bundles are limited to 10 scrolls.");
+    }
     if (source.stored.type == 73 && source.bundle_scrolls.empty())
+    {
         throw std::runtime_error("This save contains no linked scroll records.");
+    }
     if (original::game_of(rules_->identity()) == GoldBoxGame::unlimited_adventures)
     {
         unsigned total = 0;
         for (const auto owner : state_.slots)
         {
             if (!owner)
+            {
                 continue;
+            }
             for (const auto &[key, record] : member(owner).item_sources)
+            {
                 if (record.stored.type == 73)
+                {
                     total += record.stored.stack_size;
+                }
                 else if (owner == id && loose(record.stored.type))
+                {
                     ++total;
+                }
+            }
         }
         if (total > 120)
+        {
             throw std::runtime_error("Too many bundles");
+        }
     }
 
     auto holder = before;
@@ -2786,26 +2848,38 @@ void CampaignParty::join_scrolls(MemberId id, std::uint64_t item,
     for (const auto &entry : before.character.inventory().items())
     {
         if (entry.id == item || bundle.bundle_scrolls.size() == 10)
+        {
             continue;
+        }
         const auto found = holder.item_sources.find(entry.id);
         if (found == holder.item_sources.end())
+        {
             continue;
+        }
         const auto &other = found->second;
         if (loose(other.stored.type))
+        {
             bundle.bundle_scrolls.push_back(child(other, entry.id));
+        }
         else if (other.stored.type == 73 && !other.bundle_scrolls.empty() &&
                  other.bundle_scrolls.size() + bundle.bundle_scrolls.size() <= 10)
+        {
             bundle.bundle_scrolls.insert(bundle.bundle_scrolls.end(), other.bundle_scrolls.begin(),
                                          other.bundle_scrolls.end());
+        }
         else
+        {
             continue;
+        }
         bundle.stored.value += other.stored.value;
         inventory.remove(entry.id, entry.quantity);
         std::erase(holder.equipped, entry.id);
         holder.item_sources.erase(found);
     }
     if (bundle.bundle_scrolls.size() == initial)
+    {
         throw std::runtime_error("There are no similar items to join with.");
+    }
     bundle.stored.stack_size = static_cast<std::uint8_t>(bundle.bundle_scrolls.size());
     bundle.stored.name_components[1] = bundle.stored.stack_size;
     bundle.stored.weight = bundle.stored.stack_size;
@@ -4327,7 +4401,9 @@ bool CampaignParty::temple_service_helps(MemberId target, rules::TempleService s
 bool CampaignParty::stone_to_flesh_blocked(MemberId target) const
 {
     if (!temple_service_helps(target, rules::TempleService::stone_to_flesh))
+    {
         return false;
+    }
     const auto &m = member(target);
     return !rules_->temple_service_helps(spell_target_as_worn(m), m.vitals,
                                          rules::TempleService::stone_to_flesh);
@@ -4933,10 +5009,12 @@ bool CampaignParty::read_original_scroll(MemberId user, std::uint64_t item, Memb
         remove_ended_items(*rules_, patient);
     }
     if (cast)
+    {
         keep_spell_outcome(
             next, reader,
             rules_->camp_spell_outcome(reader.character.sheet(), chosen.id, reader.vitals),
             *rules_);
+    }
     if (bundled_spell)
     {
         spend_bundle_spell(reader, item, bundled_spell, *rules_);
@@ -4947,8 +5025,12 @@ bool CampaignParty::read_original_scroll(MemberId user, std::uint64_t item, Memb
     const auto &codes = reader.item_sources.at(item).stored.effect_codes;
     auto spent = static_cast<std::size_t>(chosen.id[0] - '0');
     for (std::size_t at = spent + 1; at < codes.size(); ++at)
+    {
         if ((codes[at] & 0x7F) == (codes[spent] & 0x7F))
+        {
             spent = at;
+        }
+    }
     keep_original_scroll_spells(reader, item, ~(1U << spent));
     state_ = std::move(next);
     return cast;
@@ -4971,7 +5053,9 @@ std::vector<rules::ScrollCopy> original_scribing_entries(const rules::RulesModul
     const auto source = member.item_sources.find(item.id);
     if (source == member.item_sources.end() || source->second.stored.type != 73 ||
         !supports_scroll_bundles(original::game_of(member.character.sheet().identity)))
+    {
         return entries(rules_definition(member, item));
+    }
 
     std::vector<rules::ScrollCopy> result;
     const auto &children = source->second.bundle_scrolls;
@@ -4983,7 +5067,9 @@ std::vector<rules::ScrollCopy> original_scribing_entries(const rules::RulesModul
             copy.entry += 3 * child;
             if (marked ||
                 std::ranges::find(result, copy.spell, &rules::ScrollCopy::spell) == result.end())
+            {
                 result.push_back(std::move(copy));
+            }
         }
     }
     return result;
@@ -5003,7 +5089,9 @@ std::vector<CampaignParty::ScrollCopy> CampaignParty::copyable_spells(MemberId i
         // A spell marked on any scroll is being scribed already.
         const auto pending = pending_scribing(wizard);
         if (!carried)
+        {
             return {};
+        }
         copies = original_scribing_entries(*rules_, wizard, carried->get(), false);
         std::erase_if(copies,
                       [&pending](const ScrollCopy &copy)
@@ -5069,7 +5157,9 @@ void CampaignParty::copy_scroll_spell(MemberId id, std::uint64_t item, unsigned 
             mark_first_scribing_copy(wizard, original::native_spell(number, game));
         }
         else
+        {
             mark_original_scroll_spell(wizard, item, entry);
+        }
         state_ = std::move(next);
         return;
     }
@@ -5113,11 +5203,15 @@ void CampaignParty::scribe_pending(PartyMember &member, std::size_t count) const
         const auto &book = sheet.original->known_spells;
         const bool already_known = std::ranges::find(book, number) != book.end();
         if (already_known && !supports_scroll_bundles(game))
+        {
             continue;
+        }
         if (!already_known)
         {
             if (!rules_->copyable_spell_level(sheet, marked.spell))
+            {
                 continue;
+            }
             member.character.train_at_hall(*rules_, "boon:scroll:" + marked.spell);
         }
         const auto &source = member.item_sources.at(item);
@@ -5129,13 +5223,19 @@ void CampaignParty::scribe_pending(PartyMember &member, std::size_t count) const
             {
                 const auto native = original::native_spell(number, game);
                 for (unsigned i = 0; i < source.stored.effect_codes.size(); ++i)
+                {
                     if ((source.stored.effect_codes[i] & 0x7F) == native)
+                    {
                         spent = i;
+                    }
+                }
             }
             keep_original_scroll_spells(member, item, ~(1U << spent));
         }
         else
+        {
             spend_bundle_spell(member, item, original::native_spell(number, game), *rules_);
+        }
     }
 }
 
@@ -5736,6 +5836,7 @@ std::vector<rules::Participant> CampaignParty::participants() const
                      item.name});
                 const auto source = m.item_sources.find(item.id);
                 if (source != m.item_sources.end())
+                {
                     for (const auto &child : source->second.bundle_scrolls)
                     {
                         por::Equipment record{.stored = child.stored,
@@ -5746,6 +5847,7 @@ std::vector<rules::Participant> CampaignParty::participants() const
                             {por::original_item_key(child.stored), record.label(),
                              child.stored.readied_raw, child.stored.stack_size});
                     }
+                }
             }
         }
     }
@@ -5930,7 +6032,9 @@ void CampaignParty::apply_combat(const rules::Snapshot &snapshot)
                     keep_thrown_gear(member, definition, left);
                 }
                 for (const auto &bundle : actor.bundle_uses)
+                {
                     keep_bundle_uses(member, bundle, *rules_);
+                }
                 for (const auto &[item, left] : actor.item_uses_left)
                 {
                     keep_item_uses(member, item, left);
@@ -5944,7 +6048,9 @@ void CampaignParty::apply_combat(const rules::Snapshot &snapshot)
                     // Keep the inventory's next serial; repeated snapshots must not
                     // make a destroyed item's ID available to a new acquisition.
                     while (!member.character.inventory().empty())
+                    {
                         remove_item(member, member.character.inventory().items().back().id);
+                    }
                 }
                 for (const auto &gained : actor.items_gained)
                 {

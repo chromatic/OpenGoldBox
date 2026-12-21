@@ -533,7 +533,9 @@ void curse_camp_healing_survives_script_reads(bool use_scroll)
               "The scroll heals and consumes its last entry");
     }
     else
+    {
         session.cast_outside_combat(id, id, "cast:cleric:cure_light_wounds");
+    }
     const auto healed = party->member(id).vitals.hit_points;
     check(healed > damaged && party->memorized_spells(id).empty() == !use_scroll,
           "The actual cure heals and is consumed");
@@ -10387,7 +10389,9 @@ std::optional<SecretTown> party_in_game(GoldBoxGame game, const std::vector<std:
         opengold::test::walk_original_creation(creator, learned_first);
         town.members.push_back(town.party->add_pc(creator.create_character()));
         if (maximize_at_creation)
+        {
             opengold::test::modify_to_the_highest(*town.party, town.members.back());
+        }
     }
     if (purse)
     {
