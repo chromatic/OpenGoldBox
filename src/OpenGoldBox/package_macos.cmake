@@ -9,6 +9,9 @@
 #   GODOT_CPP_LICENSE godot-cpp's LICENSE.md
 #   MD5_MANIFEST      por-pc13-md5.json, naming every original game file
 
+# Run with cmake -P, a script gets the policies of the CMake running it only
+# when it asks for them; without this, CMake 3.x rejects IN_LIST.
+cmake_minimum_required(VERSION 3.24)
 include("${CMAKE_CURRENT_LIST_DIR}/package_common.cmake")
 
 set(resources "${APP_BUNDLE}/Contents/Resources")
