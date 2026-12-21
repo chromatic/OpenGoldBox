@@ -1504,6 +1504,13 @@ class CombatRules
         (void)on;
     }
 
+    // Rebuild equipment-dependent maximum HP. On load the saved current HP
+    // already includes the change, so there is no live state to adjust.
+    virtual void apply_gear_hit_points(CharacterSheet &, VitalState *, std::span<const std::string>,
+                                       std::span<const std::string>) const
+    {
+    }
+
     // As a member's readied gear goes from `gear_before` to `gear_after`:
     // the memorized spells it no longer has slots for, forgotten from
     // `state` when the option above is on. A module whose items give no

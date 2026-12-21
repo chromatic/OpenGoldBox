@@ -1063,6 +1063,10 @@ prints where it is.
 <a id="docs-build-github-actions"></a>
 #### GitHub Actions
 
+Native and CMake pull requests to main run `native-pr.yml` on x64 MSVC
+and AlmaLinux 8 with GCC 14 and GNU ld. Both link the UA session and
+original class facts tests and run only the asset-free class facts test.
+
 The workflow in `.github/workflows/build.yml` builds the three packages for
 players on GitHub's own machines, with Godot 4.7.2 and its export templates
 downloaded from Godot's releases:
@@ -5319,6 +5323,10 @@ The theme is part of the game project and is included with the game's Godot reso
 <a id="docs-games-curse"></a>
 ### Curse of the Azure Bonds: how its files differ
 
+In Curse's script record, 73h gives the current class. C9h adds earlier
+magic-user levels once the new class passes the level at the change
+(`eclmenu.pas`, `SpecialReadZ1`).
+
 [Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/games/curse.md).
 
 <a id="docs-games-dark-queen"></a>
@@ -5329,6 +5337,33 @@ The theme is part of the game project and is included with the game's Godot reso
 <a id="docs-games-darkness"></a>
 ### Pools of Darkness: how its files differ
 
+#### Measuring the finale (#351)
+
+At the 77e389ab6 baseline the recorded route won on event attempt 32.
+The scroll reader fell on ten attempts, three ended in earlier fights
+and 18 ended in defeat against Gothmenes. The limit is 80 reloads.
+The earlier approach supplies Bless, Prayer, Mind Blank, Haste, Globe
+of Invulnerability and Mirror Image. Once the servants attack, the
+script chains the fights without a camp or a choice of order.
+
+To repeat the experiment, set `OPENGOLD_ROUTE_SAVES` to a file prefix
+and `OPENGOLD_ROUTE_SAVE_AT=finale` when running the Darkness route.
+Set `OPENGOLD_ROUTE_RESUME` to the resulting save (beat 2613 here),
+`OPENGOLD_ROUTE_SINGLE_ATTEMPT=1` to disable fight retries and
+`OPENGOLD_FINALE_SEED` to the combat stream index (first die seed
+7 + 10,000 times the index). Read the finale result in the log.
+
+With streams 1 through 100 the normal party lost 90 times to the
+servants and once in the second fight. Six more lost the reader and
+three lost the final battle. None won outright. Moving the reader to
+each other position (`OPENGOLD_READER_POSITION` 1 through 5) also gave
+no wins per 100 streams. With the original order, both automatic
+casting plans (`OPENGOLD_FIGHT_TACTIC` 0 and 1) lost all 100 opening
+fights each. The manual plan's Delayed Blast Fireball hurt a paladin
+on streams 3, 15 and 50. These results do not establish that the
+automatic AI refused a safe spell. The route retains its current plan
+and retry limits.
+
 [Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/games/darkness.md).
 
 <a id="docs-games-death-knights"></a>
@@ -5338,6 +5373,11 @@ The theme is part of the game project and is included with the game's Godot reso
 
 <a id="docs-games-gateway"></a>
 ### Gateway to the Savage Frontier: how its files differ
+
+The Card of Counting flag at 4C32h controls the locked-door messages
+in Silverymoon (script 4) and Neverwinter (6). Yartar (1) has a direct
+vault entry. All three set 4CFCh before COMBAT and share the saved
+campaign's money and items.
 
 [Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/games/gateway.md).
 

@@ -96,6 +96,13 @@ class Character
         inventory_ = std::move(inventory);
     }
 
+    void apply_gear_hit_points(const rules::RulesModule &module, rules::VitalState *state,
+                               std::span<const std::string> before,
+                               std::span<const std::string> after)
+    {
+        module.apply_gear_hit_points(sheet_, state, before, after);
+    }
+
     bool advance(const rules::AdvancementRules &rules, rules::VitalState &state);
     bool advance(const rules::AdvancementRules &rules, rules::VitalState &state,
                  const rules::AdvancementChoice &choice);

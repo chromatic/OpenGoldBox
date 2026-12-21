@@ -749,6 +749,12 @@ encounter, weapon sets and the UI audit) require it and read them from there.
 Each once played the route itself, about 80 seconds on a debug build, while
 holding the Godot project that every Godot check waits on.
 
+The Slums event saves have their own setup, `opengold_slums_event_fixtures`,
+in `slums-fixtures/slums-events`. The four `opengold_godot_slums_events_`
+checks each take one residue of the sorted file index modulo four. Each
+has its own user directory. `opengold_slums_event_resave` checks every one
+of those saves byte for byte while the expedition visits the other maps.
+
 The expedition test also writes each save with the party at level four
 (`NAME-strong.ogs`); `--strong` plays those, to reach morale breaking in the
 real fights (the monster leaders' gnolls broke in the first such run) and
@@ -2819,8 +2825,9 @@ gear.
      skill (*Curse*, *Gateway*, *Champions*). The sheet, the rest's
      memorizing, the checks and the fights all take them. A ring put away
      leaves the spells memorized past its slots uncast until it is readied
-     again (docs/PROJECT-REFERENCE.md). Not yet: the Girdle of the Dwarves'
-     Constitution changes no Hit Points.
+     again (docs/PROJECT-REFERENCE.md). The Girdle of the Dwarves changes maximum Hit Points
+     from the stored rolls and capped Constitution bonuses divided by class
+     count. Current Hit Points follow the difference down to a floor of zero.
    - **Effects of the later games** (2026-11-15; `canonical_effect`, their
      `effhndlr.pas`, judged by what each handler does): *Gateway*'s are
      *Curse*'s, code for code, but for 160, which ends Spiritual Hammer as

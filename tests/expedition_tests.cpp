@@ -10497,6 +10497,16 @@ int main(int argc, char **argv)
             std::cout << "Original-rules campaign tests passed\n";
             return 0;
         }
+        if (argc == 3 && std::string_view(argv[1]) == "--slums-events")
+        {
+            if (directory.empty())
+            {
+                std::cout << "Skipped: Pool of Radiance's files are not here.\n";
+                return 0;
+            }
+            write_slums_event_fixtures(directory, argv[2], campaign_asset_identity(directory));
+            return 0;
+        }
         if (argc == 3 && std::string_view(argv[1]) == "--resave")
         {
             if (directory.empty() || !std::filesystem::is_directory(argv[2]))

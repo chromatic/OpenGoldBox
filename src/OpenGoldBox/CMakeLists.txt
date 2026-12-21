@@ -465,14 +465,32 @@ if(OPENGOLD_BUILD_TESTS)
         TIMEOUT 700 LABELS godot SKIP_REGULAR_EXPRESSION "Skipped: ")
     # A sample of the Slums' event squares, every branch of each event, the
     # first fight of each played out, with original files.
-    add_test(NAME opengold_godot_slums_events COMMAND "${CMAKE_COMMAND}"
-        "-DGODOT=${OPENGOLDBOX_CHECK_GODOT}" "-DPROJECT=${game_project}"
-        "-DFIXTURES=${CMAKE_BINARY_DIR}/expedition-fixtures"
-        "-DWORK=${CMAKE_BINARY_DIR}/slums-events"
+    # These saves need only the Slums. Generate and resave them separately
+    # so the events can run while the full expedition visits other maps.
+    set(slums_folder "${CMAKE_BINARY_DIR}/slums-fixtures")
+    add_test(NAME opengold_slums_event_fixtures COMMAND "${CMAKE_COMMAND}"
+        "-DEXPEDITION=$<TARGET_FILE:opengold_expedition_tests>"
+        "-DFIXTURES=${slums_folder}" -DSLUMS_ONLY=ON
         "-DGAME_FINDER=$<TARGET_FILE:opengold_census>"
-        -P "${PROJECT_SOURCE_DIR}/tests/slums_events.cmake")
-    set_tests_properties(opengold_godot_slums_events PROPERTIES FIXTURES_REQUIRED "godot_project;expedition_fixtures"
-        TIMEOUT 1300 LABELS godot SKIP_REGULAR_EXPRESSION "Skipped: ")
+        -P "${PROJECT_SOURCE_DIR}/tests/expedition_fixtures.cmake")
+    set_tests_properties(opengold_slums_event_fixtures PROPERTIES FIXTURES_SETUP slums_event_fixtures
+        TIMEOUT 1300 SKIP_REGULAR_EXPRESSION "Skipped: ")
+    add_test(NAME opengold_slums_event_resave COMMAND opengold_expedition_tests --resave "${slums_folder}")
+    set_tests_properties(opengold_slums_event_resave PROPERTIES FIXTURES_REQUIRED slums_event_fixtures
+        TIMEOUT 600 SKIP_REGULAR_EXPRESSION "Skipped: ")
+    # Partition the same sorted saves by index, each with its own user directory.
+    set(slums_shards 4)
+    math(EXPR last_shard "${slums_shards} - 1")
+    foreach(shard RANGE ${last_shard})
+        add_test(NAME opengold_godot_slums_events_${shard} COMMAND "${CMAKE_COMMAND}"
+            "-DGODOT=${OPENGOLDBOX_CHECK_GODOT}" "-DPROJECT=${game_project}"
+            "-DFIXTURES=${slums_folder}"
+            "-DWORK=${CMAKE_BINARY_DIR}/slums-events-${shard}" "-DSHARD=${shard}" "-DSHARDS=${slums_shards}"
+            "-DGAME_FINDER=$<TARGET_FILE:opengold_census>"
+            -P "${PROJECT_SOURCE_DIR}/tests/slums_events.cmake")
+        set_tests_properties(opengold_godot_slums_events_${shard} PROPERTIES FIXTURES_REQUIRED "godot_project;slums_event_fixtures"
+            TIMEOUT 1300 LABELS godot SKIP_REGULAR_EXPRESSION "Skipped: ")
+    endforeach()
     # A sample of every other map's event squares, the same way.
     add_test(NAME opengold_godot_area_events COMMAND "${CMAKE_COMMAND}"
         "-DGODOT=${OPENGOLDBOX_CHECK_GODOT}" "-DPROJECT=${game_project}"

@@ -9,7 +9,7 @@ endif()
 file(REMOVE_RECURSE "${WORK}")
 file(MAKE_DIRECTORY "${WORK}/home")
 if(NOT EXISTS "${FIXTURES}/slums-events/slums-3-13-10-3-potion.ogs")
-    message(FATAL_ERROR "opengold_expedition_fixtures did not write the Slums event fixtures")
+    message(FATAL_ERROR "opengold_slums_event_fixtures did not write the Slums event fixtures")
 endif()
 foreach(variable HOME APPDATA XDG_DATA_HOME)
     set(ENV{${variable}} "${WORK}/home")
@@ -22,7 +22,7 @@ execute_process(
     COMMAND "${CMAKE_COMMAND}" "-DGODOT=${GODOT}" "-DPROJECT=${PROJECT}"
     "-DSCRIPT=${CMAKE_CURRENT_LIST_DIR}/area_events_tests.gd"
     "-DEXPECTED=Events passed" -DTEST_TIMEOUT=1200
-    "-DARGS=--fixtures=${FIXTURES}/slums-events;--finish-fights;--words=OHLO,XYZZY"
+    "-DARGS=--fixtures=${FIXTURES}/slums-events;--sample=${SHARDS};--offset=${SHARD};--finish-fights;--words=OHLO,XYZZY"
     -P "${CMAKE_CURRENT_LIST_DIR}/run_godot_test.cmake"
     RESULT_VARIABLE result)
 if(NOT result STREQUAL "0")

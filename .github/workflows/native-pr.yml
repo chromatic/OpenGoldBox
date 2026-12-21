@@ -1,0 +1,54 @@
+name: Native PR checks
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '**/*.cpp'
+      - '**/*.cc'
+      - '**/*.c'
+      - '**/*.h'
+      - '**/*.hpp'
+      - '**/*.inl'
+      - '**/*.inc'
+      - '**/CMakeLists.txt'
+      - '**/*.cmake'
+      - '**/CMakePresets.json'
+      - '.github/workflows/native-pr.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - run: cl 2>&1 | findstr x64
+        shell: cmd
+      - run: cmake -S . -B build/native-pr -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DOPENGOLD_BUILD_TESTS=ON
+      - run: cmake --build build/native-pr --target opengold_ua_session_tests opengold_original_class_facts_tests
+      - run: ctest --test-dir build/native-pr --no-tests=error --output-on-failure -R '^opengold_original_class_facts_tests$'
+
+  linux:
+    runs-on: ubuntu-24.04
+    container: docker.io/library/almalinux:8
+    timeout-minutes: 45
+    steps:
+      - name: Install GCC 14 and build tools
+        run: |
+          dnf -y install dnf-plugins-core epel-release
+          dnf config-manager --set-enabled powertools
+          dnf -y install gcc-toolset-14-gcc-c++ gcc-toolset-14-binutils gcc-toolset-14-libstdc++-devel cmake ninja-build python3.11 git which tar
+          echo /opt/rh/gcc-toolset-14/root/usr/bin >> "$GITHUB_PATH"
+      - uses: actions/checkout@v7
+      - run: |
+          g++ --version
+          ld --version
+          test "$(g++ -dumpversion)" = 14
+      - run: cmake -S . -B build/native-pr -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DOPENGOLD_BUILD_TESTS=ON
+      - run: cmake --build build/native-pr --target opengold_ua_session_tests opengold_original_class_facts_tests
+      - run: ctest --test-dir build/native-pr --no-tests=error --output-on-failure -R '^opengold_original_class_facts_tests$'

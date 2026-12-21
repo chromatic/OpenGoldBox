@@ -1841,6 +1841,8 @@ void CampaignParty::gifts_raise_npc_morale(bool on) noexcept
 void CampaignParty::forget_spells_lost_with_gear(PartyMember &member,
                                                  const std::vector<std::string> &gear_before) const
 {
+    member.character.apply_gear_hit_points(*rules_, &member.vitals, gear_before,
+                                           equipped_definitions(member));
     rules_->forget_spells_lost_with_gear(member.vitals, member.character.sheet(), gear_before,
                                          equipped_definitions(member));
 }

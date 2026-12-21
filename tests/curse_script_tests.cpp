@@ -3,12 +3,14 @@
 // files where they are here (installed_games.h), else from a script made for
 // the check.
 #include "opengold/campaign_party.h"
+#include "opengold/campaign_save.h"
 #include "opengold/campaign_session.h"
 #include "opengold/character_creator.h"
 #include "opengold/combat_demo.h"
 #include "opengold/ecl.h"
 #include "opengold/ecl_address.h"
 #include "opengold/original.h"
+#include "opengold/original_rules.h"
 #include "opengold/original_content.h"
 #include "installed_games.h"
 #include "original_creation_support.h"
@@ -669,6 +671,34 @@ void the_sewer_gang_robs_the_party(const std::filesystem::path &folder)
     check(heavy_taken && heavy_kept, "A heavy item is taken three times in four");
 }
 
+void worn_constitution_survives_loading(const std::filesystem::path &folder)
+{
+    auto made = new_party(folder);
+    const auto id = add_member(made, "human", "fighter", "Wearer", 131);
+    auto session = opened(folder, made);
+    auto item = TourAccess::item_list(session, 50, 48).at(2);
+    item.stored.raw[62] = item.stored.effect_codes[2] = 0x86;
+    made.party->take_item(id, item);
+    const auto key = made.party->member(id).character.inventory().items().back().id;
+    const auto maximum = [&]()
+    {
+        return made.party->member(id).character.sheet().hit_points;
+    };
+    const int base = maximum();
+    made.party->equip(id, key);
+    const int worn = maximum();
+    const int current = made.party->member(id).vitals.hit_points;
+    check(worn > base, "The girdle raises a fighter's maximum");
+    const auto saved = encode_campaign(*made.party, nullptr, "girdle", curse);
+    auto loaded =
+        decode_campaign(saved, *made.creation, made.party->rule_module(), "girdle", nullptr);
+    made.party->restore(loaded.party);
+    check(maximum() == worn && made.party->member(id).vitals.hit_points == current,
+          "Loading rebuilds the maximum without healing twice");
+    made.party->unequip(id, key);
+    check(maximum() == base, "Removing the girdle restores the original maximum");
+}
+
 // The member's record as Curse's scripts read it (SpecialReadZ1).
 // The tower's note on explosive runes (ECL5:51 0x8C90): a magic-user reads
 // it safely at five times its magic-user level in 100, by its class (+73h)
@@ -678,31 +708,49 @@ void the_rune_paper_reads_class_and_level(const std::filesystem::path &folder)
     auto made = new_party(folder);
     const auto mage = add_member(made, "human", "magic_user", "Reader", 131);
     (void)add_member(made, "human", "fighter", "Bystander", 132);
-    auto session = opened(folder, made);
-    // The tower's script runs from the caverns below it, where no fight
-    // waits at the arrival.
-    enter_quietly(session, 50);
     const auto level = made.party->member(mage).character.sheet().original->class_levels[5];
-    const auto unharmed = made.party->checkpoint();
-    bool exploded = false, read_safely = false;
-    for (std::uint32_t seed = 1; seed <= 30; ++seed)
+    const auto exercise = [&](int expected, bool mage_class)
     {
-        TourAccess::seed_dice(session, seed);
-        constexpr std::uint32_t who_reads = 0x8C52;
-        TourAccess::run_from(session, 51, who_reads);
-        answer(session, "Reader");
-        const bool explodes = session.snapshot().dialogue.find("EXPLODES") != std::string::npos;
-        if (explodes)
+        auto session = opened(folder, made);
+        // The tower's script runs from the caverns below it, where no fight
+        // waits at the arrival.
+        enter_quietly(session, 50);
+        const auto unharmed = made.party->checkpoint();
+        bool exploded = false, read_safely = false;
+        for (std::uint32_t seed = 1; seed <= 30; ++seed)
         {
-            check(TourAccess::machine(session).variable(EclAddress{0x7F79}) == 5 * level,
-                  "The safe chance is five times the magic-user level");
+            TourAccess::seed_dice(session, seed);
+            constexpr std::uint32_t who_reads = 0x8C52;
+            TourAccess::run_from(session, 51, who_reads);
+            answer(session, "Reader");
+            const bool explodes = session.snapshot().dialogue.find("EXPLODES") != std::string::npos;
+            // ECL5:51 dispatches on raw class 73h before multiplying C9h.
+            // A changed fighter still follows the fighter branch.
+            check(TourAccess::machine(session).variable(EclAddress{0x7CC9}) == expected,
+                  "The selected record exposes active magic-user levels");
+            if (explodes && mage_class)
+            {
+                check(TourAccess::machine(session).variable(EclAddress{0x7F79}) == 5 * expected,
+                      "The safe chance is five times the magic-user level");
+            }
+            exploded = exploded || explodes;
+            read_safely = read_safely || !explodes;
+            (void)finish_event(session);
+            made.party->restore(unharmed);
         }
-        exploded = exploded || explodes;
-        read_safely = read_safely || !explodes;
-        (void)finish_event(session);
-        made.party->restore(unharmed);
+        check(exploded && read_safely == mage_class,
+              "Only active magic-user levels give a safe reading");
+    };
+    exercise(level, true);
+    made.party->keep_class_change(mage, original::class_change(original::ClassSlot::fighter));
+    exercise(0, false);
+    made.party->add_coins(Coin::gold, 100000);
+    for (int step = 1; step <= level; ++step)
+    {
+        made.party->award_experience(2'000'000, "test:reader-" + std::to_string(step), mage);
+        made.party->train_at_hall_level(mage, 127U, {});
     }
-    check(exploded && read_safely, "The magic-user sometimes reads the note safely");
+    exercise(level, false);
 }
 
 // The Red Plume Commander's judgement (ECL3:16 0x8B4F): a paladin pleases him
@@ -804,6 +852,7 @@ int main()
             the_margoyles_throw_rocks(folder);
             the_sewer_gang_robs_the_party(folder);
             the_rune_paper_reads_class_and_level(folder);
+            worn_constitution_survives_loading(folder);
             the_commander_judges_the_class(folder);
             an_unconscious_member_is_not_healthy_enough(folder);
             the_pickpocket_sees_a_loose_purse(folder);

@@ -1712,9 +1712,8 @@ void migrate_party(unsigned version, GoldBoxGame game, const rules::Identity &id
     party.friends_until = 0;
 }
 
-void validate_saved_member(const PartyMember &member, const rules::RulesModule &module)
+void validate_saved_member(PartyMember &member, const rules::RulesModule &module)
 {
-    module.validate_character_state(member.character.sheet(), member.vitals);
     for (const auto &[id, source] : member.item_sources)
     {
         const auto item = member.character.inventory().find(id);
@@ -1739,6 +1738,8 @@ void validate_saved_member(const PartyMember &member, const rules::RulesModule &
     {
         gear.push_back(member.character.inventory().find(id)->get().definition_id);
     }
+    member.character.apply_gear_hit_points(module, nullptr, {}, gear);
+    module.validate_character_state(member.character.sheet(), member.vitals);
     (void)module.character_profile(member.character.sheet(), gear);
 }
 } // namespace
@@ -1816,7 +1817,7 @@ SavedCampaign decode_campaign(std::string_view bytes, const rules::CharacterRule
         require(!active || std::ranges::equal(total, result.party.wealth),
                 "Champions member balances disagree with the pooled purse");
     }
-    for (const auto &m : result.party.roster)
+    for (auto &m : result.party.roster)
     {
         validate_saved_member(m, module);
     }

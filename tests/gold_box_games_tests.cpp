@@ -11069,7 +11069,25 @@ void realms_vaults_open_their_originals_menus()
         const auto purse = town->party->state().wealth;
         const auto held = town->party->member(hero).character.inventory().items().size();
         check(purse != opengold::Purse{}, std::string(game_title(game)) + "'s party has money");
-        const auto door = vault_door(session);
+        // Gateway's locked-door routines return when Amanitas has given
+        // the card. Yartar has no corresponding locked-door message.
+        if (gateway)
+        {
+            for (const auto script : {4U, 6U})
+            {
+                auto locked = party_in_game(game, {"fighter"});
+                auto &visit = locked->session;
+                using Access = opengold::test::TourAccess;
+                Access::set_variable(visit, opengold::por::EclAddress{0x4C32}, 0);
+                Access::run_from(visit, script, script == 4 ? 0x86A3 : 0x8EF5);
+                visit.advance(1);
+                check(visit.snapshot().dialogue.find("SECURELY LOCKED") != std::string::npos,
+                      "The vault is locked before the card");
+            }
+            opengold::test::TourAccess::set_variable(session, opengold::por::EclAddress{0x4C32}, 1);
+        }
+        const auto door =
+            gateway ? decltype(vault_door(session)){{1, 0x8C15}} : vault_door(session);
         check(door.has_value(), std::string(game_title(game)) + "'s scripts open its vault");
         opengold::test::TourAccess::run_from(session, door->first, door->second);
         session.advance(1);
@@ -11104,6 +11122,31 @@ void realms_vaults_open_their_originals_menus()
               "The item chosen is left in the vault");
         if (gateway)
         {
+            for (const auto script : {4U, 6U})
+            {
+                choose_labelled(session, "Exit");
+                settle_secret_town(session);
+                // Save in Yartar before running the other cities' scripts.
+                // run_from changes scripts without moving the party's district.
+                if (script == 4)
+                {
+                    const auto bytes =
+                        opengold::encode_campaign(*town->party, &session, "gateway-vault", game);
+                    auto loaded = opengold::decode_campaign(bytes, *town->party->character_rules(),
+                                                            town->party->rule_module(),
+                                                            "gateway-vault", &session);
+                    town->party->restore(loaded.party);
+                    session = std::move(*loaded.town);
+                    session.attach_restored_party(town->party);
+                }
+                check(session.script_variable(opengold::por::EclAddress{0x4C32}) == 1,
+                      "The card survives reload");
+                opengold::test::TourAccess::run_from(session, script,
+                                                     script == 4 ? 0x8687 : 0x8F42);
+                session.advance(1);
+                check(offered() == Choices{"Deposit", "Withdraw", "Share", "Exit"},
+                      "The next city's vault holds Yartar's deposit");
+            }
             choose_labelled(session, "Share");
         }
         else
@@ -22930,6 +22973,12 @@ bool CensusWalk::run(GoldBoxGame game) const
                 check(planning || !beat.test_wins,
                       "An ordinary campaign route never forces combat victories");
                 const auto beat_seed = beat_dice_seed(beat, beats_seen[beat_dice_seed(beat, 0)]++);
+                const bool finale = darkness_route_party && beat.map == 65 && beat.reload_event &&
+                                    beat.x == 9 && beat.y == 7;
+                // Resume the same save and change only combat dice. Never affect the
+                // ordinary route or its recorded fights.
+                const auto *sample_seed =
+                    finale && beats_resumed != 0 ? std::getenv("OPENGOLD_FINALE_SEED") : nullptr;
                 // Reconstruct the player's spell plan across skipped beats too,
                 // so a resumed route prepares the same spells as a whole run.
                 // Keep the finale's preparation through intervening camps.
@@ -23028,6 +23077,13 @@ bool CensusWalk::run(GoldBoxGame game) const
                     fleeing = false;
                     unsigned interrupted = 0;
                     (void)fix_party(interrupted);
+                }
+                if (finale && beats_resumed != 0)
+                {
+                    if (const auto *place = std::getenv("OPENGOLD_READER_POSITION"))
+                    {
+                        party->move_member(party->state().slots.front(), std::stoul(place));
+                    }
                 }
                 if (beat.cure_first)
                 {
@@ -23290,6 +23346,10 @@ bool CensusWalk::run(GoldBoxGame game) const
                                 items_to_take = beat.take_items;
                             }
                             beat_reloads = beat.reloads + reload;
+                            if (sample_seed)
+                            {
+                                beat_reloads = static_cast<unsigned>(std::stoul(sample_seed));
+                            }
                             auto before_step =
                                 reloading ? std::optional(session.detached_copy()) : std::nullopt;
                             const auto party_before = party->state();
@@ -23797,7 +23857,16 @@ bool CensusWalk::run(GoldBoxGame game) const
                                                                          session.snapshot().phase ==
                                                                              TourPhase::defeated
                                                                    : fights_lost != lost_before);
-                            if (!reloading || !failed || reload >= beat.event_reloads)
+                            if (finale && fights_fought > fights_before_event)
+                            {
+                                std::cout << "Darkness finale attempt " << reload + 1 << ": "
+                                          << (!failed             ? "won"
+                                              : rejected_boss_win ? "boss or reader lost"
+                                                                  : "party defeated")
+                                          << std::endl;
+                            }
+                            if (sample_seed || !reloading || !failed ||
+                                reload >= beat.event_reloads)
                             {
                                 break;
                             }
@@ -23956,7 +24025,9 @@ bool CensusWalk::run(GoldBoxGame game) const
                                          ? std::getenv("OPENGOLD_ROUTE_SAVE_AT")
                                          : "") +
                                     ",";
-                    if (at.find("," + std::to_string(beat_number) + ",") != std::string::npos)
+                    if (at.find("," + std::to_string(beat_number) + ",") != std::string::npos ||
+                        (darkness_route_party && beat_number + 1 == darkness_route().size() &&
+                         at == ",finale,"))
                     {
                         std::ofstream file(prefix + std::to_string(beat_number) + ".sav",
                                            std::ios::binary);

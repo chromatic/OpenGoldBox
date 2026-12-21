@@ -5168,6 +5168,46 @@ void the_kits_rot_takes_charisma_month_by_month()
 // which its hands did not leave room for, and shoots; the fight keeps it
 // through a save, and the inventory keeps what it readied. A monster readies
 // the shield it carries (combatai.pas, EquipWeaponAndArmor).
+void girdle_hit_points()
+{
+    original::Content content;
+    content.game = GoldBoxGame::curse_of_the_azure_bonds;
+    content.item_types.resize(64);
+    const auto module = original::rules_module(content);
+    por::ItemRecord record;
+    record.type = 1;
+    record.effect_codes = {0, 0, 0x86};
+    record.write_item_fields();
+    const std::array gear{por::original_item_key(record)};
+    const auto verify = [&](original::ClassLevels levels, int bonus, int gain)
+    {
+        rules::CharacterSheet sheet;
+        sheet.identity = original::identity(content.game);
+        sheet.original.emplace();
+        sheet.original->rolled_hit_points = 40;
+        sheet.original->class_levels = levels;
+        sheet.base[rules::Ability::constitution] = sheet.scores[rules::Ability::constitution] = 16;
+        sheet.hit_points = 40 + bonus;
+        rules::VitalState state{};
+        state.hit_points = 20;
+        auto restored = sheet;
+        module->apply_gear_hit_points(sheet, &state, {}, gear);
+        check(sheet.hit_points == 40 + bonus + gain && state.hit_points == 20 + gain,
+              "Wearing the girdle retains damage");
+        module->apply_gear_hit_points(restored, nullptr, {}, gear);
+        check(restored.hit_points == sheet.hit_points, "Replay restores the worn maximum");
+        module->apply_gear_hit_points(sheet, &state, gear, {});
+        check(sheet.hit_points == 40 + bonus && state.hit_points == 20,
+              "Removing reverses the bonus");
+        state.hit_points = 1;
+        module->apply_gear_hit_points(restored, &state, gear, {});
+        check(state.hit_points == 0, "Removing the girdle cannot take HP below zero");
+    };
+    verify({0, 0, 12}, 18, 9);
+    verify({4, 0, 4}, 8, 2);
+    verify({0, 0, 0, 0, 1}, 4, 2);
+}
+
 void items_are_readied_mid_fight()
 {
     std::vector<por::ItemTemplate> types(256);
@@ -7315,6 +7355,7 @@ int main(int argc, char **argv)
         original_linked_scrolls_spend_in_native_order();
         pool_restoration_scroll_gives_a_level_back();
         ages_change_after_creation();
+        girdle_hit_points();
         items_are_readied_mid_fight();
         a_black_pudding_eats_armor();
         time_passes_between_rests();

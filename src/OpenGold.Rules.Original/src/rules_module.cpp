@@ -945,6 +945,8 @@ class OriginalModule final : public RulesModule, public SheetDisplayRules
         forgets_past_worn_slots_ = on;
     }
 
+    void apply_gear_hit_points(CharacterSheet &, VitalState *, std::span<const std::string>,
+                               std::span<const std::string>) const override;
     void forget_spells_lost_with_gear(VitalState &state, const CharacterSheet &sheet,
                                       std::span<const std::string> gear_before,
                                       std::span<const std::string> gear_after) const override;
@@ -2771,7 +2773,7 @@ void OriginalModule::age_character(CharacterSheet &sheet, int years) const
 
 namespace
 {
-int recalculated_hit_points(const CharacterSheet &sheet, int constitution)
+int recalculated_hit_points(const CharacterSheet &sheet, int constitution, bool gear = false)
 {
     const auto game = game_of(sheet.identity);
     const bool death_knights = game == GoldBoxGame::death_knights_of_krynn;
@@ -2779,7 +2781,8 @@ int recalculated_hit_points(const CharacterSheet &sheet, int constitution)
     const bool pascal = death_knights || game == GoldBoxGame::pools_of_darkness ||
                         game == GoldBoxGame::treasures_of_the_savage_frontier;
     int classes = 0, bonus = 0;
-    const std::array limits{10, pascal ? 15 : 10, 10, 10, 11, 12, 11, 10};
+    const std::array limits{10, (gear || pascal) ? 15 : 10,         10, 10, 11, 12,
+                            11, gear && !krynn_game(game) ? 19 : 10};
     for (std::size_t at = 0; at < limits.size(); ++at)
     {
         const auto slot = static_cast<ClassSlot>(at);
@@ -2787,7 +2790,10 @@ int recalculated_hit_points(const CharacterSheet &sheet, int constitution)
         // Recalculation gives no penalty below 15 (unlike rolling initial HP).
         const int per_level = std::max(
             0, constitution_hit_point_bonus(static_cast<Profession>(slot), constitution, game));
-        const int extra = slot == ClassSlot::ranger || (knight && !death_knights) ? 1 : 0;
+        const bool ranger_die = slot == ClassSlot::ranger &&
+                                (!gear || numbers.level_at_class_change == 0 ||
+                                 numbers.earlier_class_levels[at] == numbers.level_at_class_change);
+        const int extra = ranger_die || (knight && !death_knights) ? 1 : 0;
         const auto contribution = [&](int level)
         {
             return level > 0 ? (std::min(level, limits[at] - 1) + extra) * per_level : 0;
@@ -2807,6 +2813,28 @@ int recalculated_hit_points(const CharacterSheet &sheet, int constitution)
     return std::max(1, numbers.rolled_hit_points + bonus / std::max(1, classes));
 }
 } // namespace
+
+// Curse RecalcAbility starts from the stored dice and retains the amount of damage.
+void OriginalModule::apply_gear_hit_points(CharacterSheet &sheet, VitalState *state,
+                                           std::span<const std::string> before,
+                                           std::span<const std::string> after) const
+{
+    if (!sheet.original || (before.empty() && after.empty()))
+    {
+        return;
+    }
+    const auto constitution = sheet_as_worn(sheet, after).scores[Ability::constitution];
+    if (constitution == sheet_as_worn(sheet, before).scores[Ability::constitution])
+    {
+        return;
+    }
+    const int maximum = recalculated_hit_points(sheet, constitution, true);
+    if (state)
+    {
+        state->hit_points = std::max(0, state->hit_points + (maximum - sheet.hit_points));
+    }
+    sheet.hit_points = maximum;
+}
 
 // The later Krynn and kit Raise Dead handlers decrement base Constitution,
 // then recalculate maximum HP from the stored dice (fx_stat_recalc, stat 4).
