@@ -684,6 +684,10 @@ func run_checks() -> void:
 	# Another member: every section is that member's; the sections it has
 	# none of collapse.
 	var second: String = await open(1)
+	require(second.count("Experience bonus") == 1 and second.contains("Experience bonus +10%")
+		and second.find("Advancement") < second.find("Experience bonus")
+		and second.find("Experience bonus") < second.find("Ability scores"),
+		"The fighter shows one XP bonus under Advancement")
 	for shown in ["Bartholomew Ironhand of Phlan", "Human · Male", "Hit points 27 / 27", "4,001 XP", "Fighter 3 8,001 4,000",
 			"Strength 18 ", "Shield -1", "Shield readied", "THAC0 Long sword", "Long sword Readied", "Long bow Carried 2 0 0 18 1d6 1d6 21"]:
 		require(second.contains(shown), "The second member's sheet shows " + shown + ":\n" + second)

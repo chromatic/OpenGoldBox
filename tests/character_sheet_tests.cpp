@@ -594,7 +594,7 @@ void other_states()
                              std::to_string(own.original->exceptional_strength % 100)
                        : std::string()),
           "Strength 18 shows its percentile when it has one");
-    check(value_of(ability(alone, "Strength").columns, "Experience bonus") == "+10%",
+    check(alone.advancement.bonus && english(alone.advancement.bonus->value) == "+10%",
           "A fighter's Strength above 15 earns a tenth more experience");
 
     const auto id = party->add_pc(character);
@@ -905,6 +905,20 @@ void a_paladin_leads()
     paladin.scores = {17, 10, 15, 10, 13, 17};
     const auto sheet =
         character_sheet(party->rule_module(), test::sheet_character(*party, paladin));
+    check(sheet.advancement.bonus && english(sheet.advancement.bonus->value) == "0%" &&
+              value_of(ability(sheet, "Strength").columns, "Experience bonus").empty() &&
+              value_of(ability(sheet, "Wisdom").columns, "Experience bonus").empty(),
+          "A paladin missing a prime score has one neutral XP bonus under Advancement");
+    auto ranger = paladin;
+    ranger.profession = original::Profession::ranger;
+    ranger.levels = {};
+    ranger.levels[static_cast<std::size_t>(ClassSlot::ranger)] = 2;
+    ranger.scores = {17, 14, 15, 16, 16, 14};
+    const auto ranger_sheet =
+        character_sheet(party->rule_module(), test::sheet_character(*party, ranger));
+    check(ranger_sheet.advancement.bonus &&
+              english(ranger_sheet.advancement.bonus->value) == "+10%",
+          "A ranger meeting all three prime scores receives one ten percent bonus");
     const auto &charisma = ability(sheet, "Charisma").columns;
     check(value_of(charisma, "Leads NPC allies") == "40% + 20% from Charisma",
           "A paladin of level 2 with Charisma 17 leads at 40% and 20% more: " +
@@ -984,10 +998,9 @@ void secret_spell_level_gates()
 // Death Knights of Krynn: the knight's row and order, a cleric's deity and
 // its gift spells, a mage's robe, the moon's bonus spells and its part in
 // the saves, steel, and no moons for a character under no calendar.
-void a_krynn_party()
+void a_krynn_party(GoldBoxGame game, std::string_view title)
 {
-    const auto game = GoldBoxGame::death_knights_of_krynn;
-    auto party = party_of(game, "Death Knights");
+    auto party = party_of(game, title);
     if (!party)
     {
         return;
@@ -1005,9 +1018,12 @@ void a_krynn_party()
     const auto alone = character_sheet(party->rule_module(), knight_character);
     check(joined(alone.campaign) == "Knight order: Crown",
           "A character under no calendar shows its order and no moons: " + joined(alone.campaign));
-    check(value_of(ability(alone, "Charisma").columns, "Leads NPC allies") == "20%",
-          "A knight of the Crown with Charisma 12 leads NPC allies at its order's 20%: " +
-              value_of(ability(alone, "Charisma").columns, "Leads NPC allies"));
+    if (game == GoldBoxGame::death_knights_of_krynn)
+    {
+        check(value_of(ability(alone, "Charisma").columns, "Leads NPC allies") == "20%",
+              "A knight of the Crown with Charisma 12 leads NPC allies at its order's 20%: " +
+                  value_of(ability(alone, "Charisma").columns, "Leads NPC allies"));
+    }
     const auto knight_id = party->add_pc(knight_character);
     const auto knight_sheet = member_sheet(*party, party->member(knight_id));
     check(english(knight_sheet.advancement.lines.at(0).class_name) == "Knight" &&
@@ -1051,7 +1067,19 @@ void a_krynn_party()
     mage.levels[static_cast<std::size_t>(ClassSlot::magic_user)] = 3;
     mage.scores = {10, 12, 12, 16, 12, 12};
     mage.robe_order = 1;
-    const auto mage_id = party->add_pc(test::sheet_character(*party, mage));
+    const auto mage_character = test::sheet_character(*party, mage);
+    const auto lone_mage = character_sheet(party->rule_module(), mage_character);
+    check(joined(lone_mage.campaign) == "Robe order: White" &&
+              english(lone_mage.spells.at(0).levels.back().slots) == "+2",
+          "A lone mage receives the stored moon's spell allowance without a party calendar");
+    // Champions reads a different byte in RollSavingThrow. Only the later
+    // two Krynn games give this mage a saving-throw bonus for its robe moon.
+    const bool moon_helps_saves = game != GoldBoxGame::champions_of_krynn;
+    const std::string expected_cause =
+        moon_helps_saves ? "Modifiers include -1 for the moon of the robe" : "";
+    check(joined(lone_mage.saving_throw_causes) == expected_cause,
+          "The lone mage explains the save adjustment its own game applies");
+    const auto mage_id = party->add_pc(mage_character);
     const auto &mage_member = party->member(mage_id);
     const auto &mage_own = mage_member.character.sheet();
     const auto mage_lists = display(*party).spell_lists(mage_own, {}, {});
@@ -1061,16 +1089,22 @@ void a_krynn_party()
     const auto saves = display(*party).saving_throws(mage_own, {}, mage_member.vitals);
     for (const auto &row : saves)
     {
-        check(row.roll_bonus == 1 && row.sources.size() == 1 &&
-                  row.sources[0].source == rules::SaveBonusSource::moon &&
-                  row.sources[0].amount == 1 && row.target == row.base - 1,
-              "The full moon's 1 on each save is named as the moon's");
+        if (moon_helps_saves)
+        {
+            check(row.roll_bonus == 1 && row.sources.size() == 1 &&
+                      row.sources[0].source == rules::SaveBonusSource::moon &&
+                      row.sources[0].amount == 1 && row.target == row.base - 1,
+                  "The moon improves each save by one in Death Knights and Dark Queen");
+        }
+        else
+        {
+            check(row.roll_bonus == 0 && row.sources.empty() && row.target == row.base,
+                  "Champions gives this mage no moon adjustment on any save");
+        }
     }
     const auto mage_sheet = member_sheet(*party, mage_member);
-    check(mage_sheet.saving_throw_causes.size() == 1 &&
-              english(mage_sheet.saving_throw_causes[0]) ==
-                  "Modifiers include -1 for the moon of the robe",
-          "The sheet names the moon as the modifier's cause");
+    check(joined(mage_sheet.saving_throw_causes) == expected_cause,
+          "The party mage explains the save adjustment its own game applies");
     check(mage_sheet.spells.size() == 1 &&
               english(mage_sheet.spells[0].title) == "Magic-user spells" &&
               english(mage_sheet.spells[0].levels.back().level) == "Moon bonus" &&
@@ -1457,7 +1491,9 @@ int main()
         a_dual_class_human();
         a_paladin_leads();
         secret_spell_level_gates();
-        a_krynn_party();
+        a_krynn_party(GoldBoxGame::champions_of_krynn, "Champions");
+        a_krynn_party(GoldBoxGame::death_knights_of_krynn, "Death Knights");
+        a_krynn_party(GoldBoxGame::dark_queen_of_krynn, "Dark Queen");
         save_modifiers_from_conditions();
         movement_as_the_fight_has_it();
         bows_shoot_the_arrows_carried();

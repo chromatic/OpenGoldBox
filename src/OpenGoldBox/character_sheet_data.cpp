@@ -78,6 +78,10 @@ Dictionary advancement(const Advancement &from)
     Dictionary result;
     result["title"] = i18n::text(N_("Advancement"));
     result["experience"] = shown(from.experience);
+    if (from.bonus)
+    {
+        result["bonus"] = row(*from.bonus);
+    }
     result["headers"] = Array::make(i18n::text(N_("Class")), i18n::text(N_("Level")),
                                     i18n::text(N_("Next level XP")), i18n::text(N_("XP needed")));
     result["lines"] = lines;
