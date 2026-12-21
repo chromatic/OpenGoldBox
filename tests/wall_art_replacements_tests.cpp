@@ -1,4 +1,4 @@
-// New wall art from new-art-pack/walls (#272, #273): the folder the Replacement
+// New wall art from asset-pack/walls (#272, #273): the folder the Replacement
 // Art Creator exports to, the per-appearance swap with original fallback, and
 // the exploration view composed at the new art's scale.
 #include "opengold/exploration_view.h"
@@ -92,8 +92,8 @@ WallArtSet one_appearance(std::uint8_t red)
 
 void shipped_folder()
 {
-    const auto shipped = load_wall_art_replacements(root / "new-art-pack/walls", png_size_only);
-    check(shipped.sets.size() == 168, "new-art-pack/walls holds the 168 used appearances");
+    const auto shipped = load_wall_art_replacements(root / "asset-pack/walls", png_size_only);
+    check(shipped.sets.size() == 168, "asset-pack/walls holds the 168 used appearances");
     check(shipped.sets.contains("WALLDEF3.DAX:0:1") && shipped.sets.contains("WALLDEF2.DAX:4:5"),
           "Sets are keyed by their WALLDEF archive, record and appearance");
     const std::string near_front_key{"WALLDEF3.DAX:0:1"};
@@ -134,7 +134,7 @@ void broken_folders()
 {
     const TestFolder files;
     const auto &folder = files.path;
-    const auto shipped = root / "new-art-pack/walls/WALLDEF1_DAX_1_1";
+    const auto shipped = root / "asset-pack/walls/WALLDEF1_DAX_1_1";
     for (const auto *name : {"WALLDEF1_DAX_1_1", "WALLDEF1_DAX_1_2", "WALLDEF1_DAX_1_3"})
     {
         std::filesystem::copy(shipped, folder / name);
@@ -166,7 +166,7 @@ void broken_folders()
 void validate_again_before_decoding()
 {
     const TestFolder folder;
-    const auto shipped = root / "new-art-pack/walls/WALLDEF1_DAX_1_1";
+    const auto shipped = root / "asset-pack/walls/WALLDEF1_DAX_1_1";
     const auto set = folder.path / shipped.filename();
     std::filesystem::copy(shipped, set);
     const auto file = set / "far_front.png";
@@ -225,7 +225,7 @@ void validate_again_before_decoding()
 void whole_sets_in_priority_order()
 {
     const TestFolder folder;
-    const auto shipped = root / "new-art-pack/walls/WALLDEF1_DAX_1_1";
+    const auto shipped = root / "asset-pack/walls/WALLDEF1_DAX_1_1";
     const std::array folders{folder.path / "first", folder.path / "second", folder.path / "third"};
     // Test decoder reads a trailing pack marker. Only the first pack's last piece fails.
     char marker = 0;
@@ -291,7 +291,7 @@ void decoded_when_first_shown()
         ++decoded;
         return png_size_only(bytes);
     };
-    const auto shipped = load_wall_art_replacements(root / "new-art-pack/walls", counting);
+    const auto shipped = load_wall_art_replacements(root / "asset-pack/walls", counting);
     check(decoded == 0, "Loading the new art decodes no pieces");
     const std::string set_key{"WALLDEF1.DAX:1:1"};
     const auto &set = shipped.sets.at(set_key);
@@ -307,7 +307,7 @@ void bad_pixels_found_when_shown()
 {
     std::vector<std::string> reported;
     const auto shipped = load_wall_art_replacements(
-        root / "new-art-pack/walls",
+        root / "asset-pack/walls",
         [](std::span<const std::uint8_t>)
         {
             return std::optional<Image>{};
@@ -499,7 +499,7 @@ void scaled_view()
 void game_uses_new_art(const std::filesystem::path &directory)
 {
     unsigned decoded = 0;
-    const auto shipped = load_wall_art_replacements(root / "new-art-pack/walls",
+    const auto shipped = load_wall_art_replacements(root / "asset-pack/walls",
                                                     [&](std::span<const std::uint8_t> bytes)
                                                     {
                                                         ++decoded;

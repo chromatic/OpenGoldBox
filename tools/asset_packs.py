@@ -1,4 +1,4 @@
-"""Build reproducible, data-only art packs and publish the reviewed catalog."""
+"""Build reproducible, data-only asset packs and publish the reviewed catalog."""
 import argparse
 import base64
 import hashlib
@@ -13,7 +13,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO = "stdarg/OpenGoldBox-Packs"
-MANIFEST = "new-art-pack.json"
+MANIFEST = "asset-pack.json"
 PORTRAITS = "portraits/portraits.json"
 GAMES = set(re.findall(r'return "([^"]+)";', (
     ROOT / "src/OpenGold.Formats/include/opengold/gold_box_game.h"
@@ -43,7 +43,7 @@ def digest(path):
 
 
 def validate_metadata(meta):
-    require(meta.get("format") == "opengold-new-art-pack-v1", "Wrong pack format")
+    require(meta.get("format") == "opengold-asset-pack-v1", "Wrong pack format")
     for field in ("name", "author", "license", "source", "description"):
         require(isinstance(meta.get(field), str) and 0 < len(meta[field].strip()) <= 512,
                 f"Missing or invalid {field}")
@@ -207,7 +207,7 @@ def publish(entries, out, key, tag):
     catalog = out / "catalog-v1.json"
     catalog.write_bytes(sign(entries, key))
     uploads.append(catalog)
-    notes = ["Use **Options → Interface → Manage art packs** to download a pack, "
+    notes = ["Use **Options → Interface → Manage asset packs** to download a pack, "
              "or choose **Add local pack** and open its ZIP. Priority 1 wins."]
     for entry in entries:
         notes.append(f"### {entry['name']} {entry['version']}\n\n{entry['description']}\n\n"

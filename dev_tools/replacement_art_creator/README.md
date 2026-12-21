@@ -8,7 +8,7 @@ Pool of Radiance folder can also be supplied as documented below. See
 This separate Godot tool lists 210 technical appearance IDs, stores independent
 briefs, imports newly created PNGs, projects each appearance into the ten
 renderer slots, previews a synthetic corridor, and exports replacement sets.
-The game's new wall art in [`new-art-pack/walls`](../../new-art-pack/walls) covers all
+The game's new wall art in [`asset-pack/walls`](../../asset-pack/walls) covers all
 168 appearances visible in the current map catalog, with ten new perspective
 PNGs per appearance. Four earlier pilot appearances are retained. Their prompts and
 hashes are in [`data/provenance.json`](data/provenance.json); the 45 new source
@@ -102,7 +102,7 @@ between Reference and Create.
 4. Press **Build ten views**. Select a perspective piece to inspect it; use
    Far, Middle, and Near above the synthetic corridor to check alignment and
    transparent openings. **Export to game** writes ten PNGs and a manifest to
-   `new-art-pack/walls/<appearance>/`, replacing that appearance's earlier set; the
+   `asset-pack/walls/<appearance>/`, replacing that appearance's earlier set; the
    game and the Tile Art Viewer show it from there. **Export selected set…**
    writes a copy into a subfolder of a directory you choose instead, where
    repeated exports create numbered folders.
@@ -119,12 +119,12 @@ feature distortion, or unwanted repetition appear.
 
 ## Review in a real map
 
-The Tile Art Viewer loads `new-art-pack/walls` at startup with the game's own
+The Tile Art Viewer loads `asset-pack/walls` at startup with the game's own
 loader and composer, so its map preview is what the game shows. Its **Show new
 art** toggle controls both Art Catalog and Map Browser; it starts on. Restart
 the viewer after **Export to game** to review the new set. Appearances without
 a new set display the user's locally decoded original art, enlarged four
-times, as the game does; `new-art-pack/walls` has sets for every appearance marked
+times, as the game does; `asset-pack/walls` has sets for every appearance marked
 used by the current catalog. It contains only new art.
 Click a visible piece in either view to inspect it, then use **See in Art
 Catalog** to open its entry. Turn off **Show new art** to compare with the
@@ -158,7 +158,7 @@ loads all original pieces and saves a description into a temporary CSV copy.
 The usage check verifies the list filters, appearance status, and unused-piece
 labels against the catalog metadata.
 The pack audit checks all 168 used appearances, 168 manifests, and 1,680
-perspective PNG dimensions in `new-art-pack/walls`. The viewer check loads that
+perspective PNG dimensions in `asset-pack/walls`. The viewer check loads that
 folder, renders it at a mapped location, and checks that switching back
 restores the original inspector. `opengold_wall_art_replacements_tests` checks
 the folder as the game reads it.
@@ -167,7 +167,7 @@ To rebuild every used set from the source sprites and briefs, export them into
 the game's folder; each set replaces the one already there:
 
 ```bash
-/Applications/Godot_mono.app/Contents/MacOS/Godot --headless --path dev_tools/replacement_art_creator/godot -- --export-used=$PWD/new-art-pack/walls
+/Applications/Godot_mono.app/Contents/MacOS/Godot --headless --path dev_tools/replacement_art_creator/godot -- --export-used=$PWD/asset-pack/walls
 ```
 
 The 42 appearances marked wholly unused by current inspection profiles have
@@ -200,7 +200,7 @@ On Windows, run it from Git Bash.
 
 - [`data/briefs.json`](data/briefs.json) records the appearance briefs and source-art choices. [`data/appearance_index.csv`](data/appearance_index.csv) maps appearance IDs.
 - [`godot/art/`](godot/art) holds imported new source PNGs. [`data/provenance.json`](data/provenance.json) and [`data/source_art_provenance.json`](data/source_art_provenance.json) record prompt and source-image provenance.
-- **Export to game** writes the selected set to [`new-art-pack/walls`](../../new-art-pack/walls), replacing that appearance's earlier set. The game shows these sets in place of the original appearances, and the Tile Art Viewer reads the same folder for map-context review.
+- **Export to game** writes the selected set to [`asset-pack/walls`](../../asset-pack/walls), replacing that appearance's earlier set. The game shows these sets in place of the original appearances, and the Tile Art Viewer reads the same folder for map-context review.
 - [`assign_used_art.py`](assign_used_art.py) assigns or checks replacement coverage for used appearances; `--check-pack` audits the pack.
 
 The [tool README](README.md) gives the full
@@ -297,7 +297,7 @@ exports.
    Inspect seams, projection, repetition, and transparency. If the result needs
    work, revise the new source PNG, import it again, and rebuild.
 8. Click **Export to game**. The creator writes ten PNGs and a `manifest.json`
-   to `new-art-pack/walls/<appearance>/` (for example `WALLDEF1_DAX_1_4`),
+   to `asset-pack/walls/<appearance>/` (for example `WALLDEF1_DAX_1_4`),
    replacing that appearance's earlier set. The game now shows it, and so does
    the Tile Art Viewer after a restart. Commit the folder to keep the change.
    To keep a copy outside the game instead, click **Export selected set…** and
@@ -330,10 +330,10 @@ OPENGOLD_GAME_DIR=/path/to/POOLRAD \
 ```
 
 1. Open **Map Browser** and choose a map. The viewer automatically loads the
-   game's new art from `new-art-pack/walls` and starts with **Show new art**
+   game's new art from `asset-pack/walls` and starts with **Show new art**
    enabled. After **Export to game**, restart the viewer to see the new set.
 2. The first-person view is composed exactly as the game composes it: new art
-   where `new-art-pack/walls` has a set, and locally decoded originals, enlarged
+   where `asset-pack/walls` has a set, and locally decoded originals, enlarged
    four times, for missing appearances.
 3. Navigate with the arrow keys: **Left** and **Right** turn, **Up** moves
    forward, and **Down** turns around. You can move through walls in this
@@ -354,13 +354,13 @@ Art Catalog, map controls, and source-piece export features.
 | Save brief | `dev_tools/replacement_art_creator/data/briefs.json` |
 | Import a new PNG | `dev_tools/replacement_art_creator/godot/art/` and its path in `briefs.json` |
 | Save a reference description | `dev_tools/tile_art_viewer/data/tile_art_catalog.csv` |
-| Export to game | `new-art-pack/walls/<appearance>/`, replacing that appearance's set |
+| Export to game | `asset-pack/walls/<appearance>/`, replacing that appearance's set |
 | Export selected set… | A new child folder inside the parent folder you choose |
 
 The source game files are read from the Pool of Radiance folder the tool finds;
 these operations do not write to that directory. The imported images and brief file are in your
 checkout, so check your Git changes if you want to keep or share them. The
-game's `new-art-pack/walls` contains only new art and each set's manifest.
+game's `asset-pack/walls` contains only new art and each set's manifest.
 
 
 <a id="replacement-art-creator-common-problems"></a>
@@ -389,7 +389,7 @@ For developer details and optional headless checks, see the
 ## Consolidated topics
 
 The dated splash prompts and provenance below are historical generation records.
-Their `art/...` and `new-art-pack/...` paths are relative to the repository root;
+Their `art/...` and `asset-pack/...` paths are relative to the repository root;
 other adjacent-file references refer to the original source directory named by
 each section's source link. Current game lettering and languages are described
 in [localization](../../docs/PROJECT-REFERENCE.md#docs-localization).
@@ -399,9 +399,9 @@ in [localization](../../docs/PROJECT-REFERENCE.md#docs-localization).
 - [OpenGoldBox splash artwork provenance](#art-opengoldboxscreensprovenance)
 - [Spanish splash lettering](#art-opengoldboxscreensspanish-prompts)
 - [OpenGold screen review assets](#art-opengoldscreensprovenance)
-- [OpenGoldBox new art](#new-art-pack-readme)
-- [New close-up animations](#new-art-pack-closeups-readme)
-- [New wall art](#new-art-pack-walls-readme)
+- [OpenGoldBox new art](#asset-pack-readme)
+- [New close-up animations](#asset-pack-closeups-readme)
+- [New wall art](#asset-pack-walls-readme)
 
 
 <a id="art-opengoldboxscreensfullhd-prompts"></a>
@@ -604,10 +604,10 @@ Edit the supplied OpenGold splash into its matching main title screen. Preserve 
 
 [Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/art/OpenGoldScreens.provenance.md).
 
-<a id="new-art-pack-readme"></a>
+<a id="asset-pack-readme"></a>
 ## OpenGoldBox new art
 
-Open **Options → Interface → Manage art packs**. Choose a game and use
+Open **Options → Interface → Manage asset packs**. Choose a game and use
 **Browse** to download a pack from the [signed catalog](https://github.com/stdarg/OpenGoldBox-Packs/releases).
 **Add local pack** accepts a release ZIP or an existing v1 folder. Existing
 folders stay in place. The game works offline with installed packs or with
@@ -631,14 +631,14 @@ before changing packs. The **Original** choice for a category overrides
 every pack. A missing or unusable replacement falls through to the next
 usable pack, then to the original game. Profiles are separate from saves.
 
-The profile for each game lives under `user://art-packs/<game-folder>.json`.
+The profile for each game lives under `user://asset-packs/<game-folder>.json`.
 OpenGoldBox reads the last verified catalog there and checks GitHub when
 Browse opens after six hours. Refresh catalog requests a fresh copy. The
 first collection targets `POOLRAD`. A separate profile exists for each of
 the twelve game identifiers. Publish only for games whose rendering path
 and asset identifiers you have checked.
 
-- `new-art-pack.json`: what this folder is (`format`) and its `version`.
+- `asset-pack.json`: what this folder is (`format`) and its `version`.
 - `walls/`: the 3D view's wall pieces, one folder per original appearance.
 - `closeups/`: animated close-ups drawn from the original's descriptions.
 - `missiles/`: missiles in a fight, such as `boulder.png`.
@@ -651,7 +651,7 @@ and asset identifiers you have checked.
 
 ### Packaging and credits
 
-Start with [the example manifest](../../new-art-pack/new-art-pack.json).
+Start with [the example manifest](../../asset-pack/asset-pack.json).
 Use a stable lowercase `id`, three numeric version components, a short
 `name`, `description`, default `author`, `license`, a `source` link, and a
 `games` list using [game folder IDs](../../src/OpenGold.Formats/include/opengold/gold_box_game.h).
@@ -683,7 +683,7 @@ From the repository root, with Python 3.11 or later and Pillow installed,
 run the following command with your source and output directories.
 
 ```sh
-python3 tools/art_packs.py build new-art-pack --tag art-001 --out "$out"
+python3 tools/asset_packs.py build asset-pack --tag art-001 --out "$out"
 ```
 
 The tool validates the groups, creates a reproducible stored ZIP and emits
@@ -700,19 +700,19 @@ checkout. Place the new ZIPs in `$out`. With OpenSSL and an authenticated
 GitHub CLI, run the publishing command from the game checkout.
 
 ```sh
-python3 tools/art_packs.py publish --tag "$tag" --out "$out" --key "$private_key" "$catalog_checkout"/catalog/*.json
+python3 tools/asset_packs.py publish --tag "$tag" --out "$out" --key "$private_key" "$catalog_checkout"/catalog/*.json
 ```
 
 The command verifies retained release references, signs the catalog, uploads
 the changed files to a draft and verifies GitHub's digests before publishing
 it as latest. The private key stays outside both repositories. The public
-key in `art_library.gd` verifies the signed payload. Check the public
+key in `asset_library.gd` verifies the signed payload. Check the public
 download without credentials and compare its digest. Keep previous releases
 available for cached catalogs.
 
 [Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/new-art-pack/README.md).
 
-<a id="new-art-pack-closeups-readme"></a>
+<a id="asset-pack-closeups-readme"></a>
 ## New close-up animations
 
 The game plays these in the 3D view in place of the original's animated
@@ -734,7 +734,7 @@ Do not edit this folder by hand. The catalog's **Export to game** writes it from
 
 [Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/new-art-pack/closeups/README.md).
 
-<a id="new-art-pack-walls-readme"></a>
+<a id="asset-pack-walls-readme"></a>
 ## New wall art
 
 The game's first-person view shows these sets in place of the original wall

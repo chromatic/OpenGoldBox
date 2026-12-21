@@ -369,9 +369,9 @@ adds (below). An arms shop's 57 entries include the original's 10 arrows
 and 20 quarrels, which it sells only under the original Pool rules; under SRD
 rules it offers the other 55, as that game has no ammunition
 ([AMMO-UNLIMITED](SRD-CONTENT-REFERENCE.md#docs-srd-decisions-unlimited-ranged-ammunition--approved-exception)).
-The silver shops leave out the original's arrows and quarrels. The portrait files are under `new-art-pack/portraits/NPCs/`; a record may
+The silver shops leave out the original's arrows and quarrels. The portrait files are under `asset-pack/portraits/NPCs/`; a record may
 also name `shops/<file>`, a portrait made for the manager that it exports to
-`new-art-pack/portraits/shops/`, part of the new art download. The shopkeeper fills the
+`asset-pack/portraits/shops/`, part of the new art download. The shopkeeper fills the
 existing view window for the shop's greeting and throughout the shopping phase,
 including stock selection and purchases; leaving the shop restores the
 exploration view. Ordinary shop keys remain available while the portrait is
@@ -1254,19 +1254,19 @@ any piece of new art the game cannot load (a wall look, a close-up, a
 creature, or the party's combat looks) shows the original art it replaces,
 and the game's log names the file it could not load.
 
-Use **Options → Interface → Manage art packs** to download optional
-[art packs](https://github.com/stdarg/OpenGoldBox-Packs/releases) or add a
+Use **Options → Interface → Manage asset packs** to download optional
+[asset packs](https://github.com/stdarg/OpenGoldBox-Packs/releases) or add a
 local ZIP or folder. Priority 1 wins for each complete replacement. If a
 file is missing or damaged, the next usable provider wins. Each game's
-enabled and disabled lists live in `user://art-packs/<game-folder>.json`.
+enabled and disabled lists live in `user://asset-packs/<game-folder>.json`.
 Until a game has a profile, its list uses the legacy `directory` folder.
 `OPENGOLD_NEW_ART_DIR` overrides both for tools and tests. Back applies
 changes to the active game. Finish the current fight or event before
 changing packs. A download or installation carries on when you leave the
 screen, and starts again by itself the next time the game starts if the game
 was closed first; **Cancel** on the screen ends it. **Uninstall** in
-**Load order** deletes a pack the game installed. See the [pack guide](../dev_tools/replacement_art_creator/README.md#new-art-pack-readme)
-for offline use, credits and publishing, and [how art packs work](ART-PACKS.md)
+**Load order** deletes a pack the game installed. See the [pack guide](../dev_tools/replacement_art_creator/README.md#asset-pack-readme)
+for offline use, credits and publishing, and [how asset packs work](ASSET-PACKS.md)
 for the details.
 
 `[gear]` is auto-equip ([EQUIP-1](SRD-CONTENT-REFERENCE.md#docs-srd-decisions-equip-1-2026-11-05-auto-equip-better-gear)):

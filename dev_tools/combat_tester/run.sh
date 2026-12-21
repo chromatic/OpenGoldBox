@@ -42,7 +42,7 @@ if [[ ! -s "$project_dir/.godot/extension_list.cfg" ]]; then
 fi
 
 # The new art, as a player who downloaded it and chose its folder.
-export OPENGOLD_NEW_ART_DIR="${OPENGOLD_NEW_ART_DIR:-$repo_dir/new-art-pack}"
+export OPENGOLD_NEW_ART_DIR="${OPENGOLD_NEW_ART_DIR:-$repo_dir/asset-pack}"
 # A folder named here is looked in first, as OPENGOLD_GAME_DIR names one; the
 # tool finds Pool of Radiance's files there or as the game does (docs/PROJECT-REFERENCE.md,
 # "Finding the games' folders").

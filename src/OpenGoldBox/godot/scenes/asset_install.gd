@@ -1,9 +1,9 @@
 extends RefCounted
 
-# Only the stored, regular-file ZIP subset produced by tools/art_packs.py.
+# Only the stored, regular-file ZIP subset produced by tools/asset_packs.py.
 # Check the names and lengths before reading content. Reconcile the directory
 # with those exact records, so readers cannot disagree on what was installed.
-const Pack := preload("res://scenes/art_pack.gd")
+const Pack := preload("res://scenes/asset_pack.gd")
 var archive: FileAccess
 var records: Array[Dictionary] = []
 var info := {}
@@ -83,7 +83,7 @@ func _fail(message: String, path := "") -> bool:
 func start(path: String, root: String, game: String, expected := {}) -> bool:
     archive = FileAccess.open(path, FileAccess.READ)
     if not archive or archive.get_length() > Pack.MAX_ZIP or archive.get_length() < 100:
-        return _fail(N_("Cannot read this art pack."))
+        return _fail(N_("Cannot read this asset pack."))
     if expected and archive.get_length() != expected.bytes:
         return _fail(N_("The download is incomplete."))
     if DirAccess.make_dir_recursive_absolute(root) != OK or not space(root, archive.get_length()):

@@ -2,7 +2,7 @@ extends RefCounted
 
 # The group key is also the creator credit key. A replacement consists of one
 # portrait/projectile, every wall view, a pose pair or all close-up frames.
-const MANIFEST := "new-art-pack.json"
+const MANIFEST := "asset-pack.json"
 const PORTRAITS := "portraits/portraits.json"
 const MAX_FILE := 16 * 1024 * 1024
 const MAX_ZIP := 2147483647
@@ -49,7 +49,7 @@ static func save(path: String, data: PackedByteArray) -> bool:
 
 
 static func valid(info: Dictionary, game: String) -> bool:
-    if info.get("format") != "opengold-new-art-pack-v1" or info.get("content") != "art" \
+    if info.get("format") != "opengold-asset-pack-v1" or info.get("content") != "art" \
             or info.get("engine_api") != 1 or not info.get("games") is Array or game not in info.games:
         return false
     for key in ["name", "description", "license", "source", "author"]:
@@ -167,7 +167,7 @@ static func scan(folder: String, files: Dictionary, rel := "") -> void:
 
 static func local(folder: String, game: String) -> Dictionary:
     var info := read_dict(folder.path_join(MANIFEST))
-    if info.get("format") != "opengold-new-art-pack-v1" or not info.get("name") is String:
+    if info.get("format") != "opengold-asset-pack-v1" or not info.get("name") is String:
         return {}
     if not info.get("games", [game]) is Array or game not in info.get("games", [game]):
         return {}

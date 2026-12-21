@@ -478,7 +478,7 @@ func _build_ui() -> void:
     editor.add_child(save_button)
     var export_button := Button.new()
     export_button.text = "Export to game"
-    export_button.tooltip_text = "Write every saved monster's name and gear to data/monsters, and its art to new-art-pack/monsters"
+    export_button.tooltip_text = "Write every saved monster's name and gear to data/monsters, and its art to asset-pack/monsters"
     export_button.pressed.connect(_export_to_game)
     editor.add_child(export_button)
     metadata_status = Label.new()
@@ -766,7 +766,7 @@ func _save_monster() -> void:
 # The game reads saved records only, so unsaved edits stay out of the export.
 func _export_to_game() -> void:
     var error: String = MonsterExport.export_all(metadata_root)
-    metadata_status.text = "Exported the saved monsters to data/monsters and new-art-pack/monsters" if error.is_empty() else error
+    metadata_status.text = "Exported the saved monsters to data/monsters and asset-pack/monsters" if error.is_empty() else error
 
 func _rename_monster() -> void:
     if selected < 0: return
@@ -1449,7 +1449,7 @@ func _catalog_check() -> void:
         assert(catalog.monster_image(original_index, false) != null)
         assert(catalog.monster_image(original_index, true) != null)
     if not MonsterExport.up_to_date():
-        push_error("data/monsters or new-art-pack/monsters is out of date: run --export-to-game")
+        push_error("data/monsters or asset-pack/monsters is out of date: run --export-to-game")
         get_tree().quit(1)
         return
     var close_up_error: String = CloseUpCheck.run(catalog)

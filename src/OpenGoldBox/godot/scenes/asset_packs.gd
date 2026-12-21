@@ -2,8 +2,8 @@ extends Panel
 
 signal closed(changed: bool)
 
-const Library := preload("res://scenes/art_library.gd")
-const Pack := preload("res://scenes/art_pack.gd")
+const Library := preload("res://scenes/asset_library.gd")
+const Pack := preload("res://scenes/asset_pack.gd")
 var library := Library.new()
 var catalog := {}
 var selected := {}
@@ -19,9 +19,9 @@ var _next_refresh := 0
 var _cache := {}
 var _selected_row: Button
 var _original := ""
-# The installation in progress belongs to the application (art_jobs.gd), so
+# The installation in progress belongs to the application (asset_jobs.gd), so
 # it carries on when this screen closes.
-@onready var jobs := get_node("/root/ApplicationLifecycle/ArtPackJobs")
+@onready var jobs := get_node("/root/ApplicationLifecycle/AssetPackJobs")
 
 
 func _ready() -> void:
@@ -397,7 +397,7 @@ func _uninstall() -> void:
 func add_folder(folder: String) -> void:
     var info := Pack.local(folder, library.game)
     if not info or not info.groups:
-        %Status.text = tr("Choose a compatible folder containing new-art-pack.json and artwork.")
+        %Status.text = tr("Choose a compatible folder containing asset-pack.json and artwork.")
         return
     _activate(info)
 

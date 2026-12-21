@@ -1,8 +1,8 @@
 extends SceneTree
 
-const Pack := preload("res://scenes/art_pack.gd")
-const Library := preload("res://scenes/art_library.gd")
-const Installer := preload("res://scenes/art_install.gd")
+const Pack := preload("res://scenes/asset_pack.gd")
+const Library := preload("res://scenes/asset_library.gd")
+const Installer := preload("res://scenes/asset_install.gd")
 const ART := "missiles/boulder.png"
 var fixtures := ""
 var folder := ""
@@ -62,14 +62,14 @@ class Host extends Node:
     func may_change_art() -> bool:
         return allowed
 
-    func art_pack_enabled(game: String) -> void:
+    func asset_pack_enabled(game: String) -> void:
         enabled.append(game)
 
 
 func _initialize() -> void:
     for arg in OS.get_cmdline_user_args():
-        if arg.begins_with("--art-fixtures="):
-            fixtures = arg.trim_prefix("--art-fixtures=")
+        if arg.begins_with("--asset-fixtures="):
+            fixtures = arg.trim_prefix("--asset-fixtures=")
     folder = OS.get_environment("OPENGOLD_SETTINGS_FILE").get_base_dir().path_join("Pôol")
     OS.set_environment("OPENGOLD_NEW_ART_DIR", "")
     run.call_deferred()
@@ -139,7 +139,7 @@ func publish(folder_path: String, manifest: Dictionary, zip: String) -> Dictiona
 
 
 func run() -> void:
-    jobs = root.get_node("ApplicationLifecycle/ArtPackJobs")
+    jobs = root.get_node("ApplicationLifecycle/AssetPackJobs")
     var first := install("first")
     check(first.has("groups") and first.groups.has(ART), "Complete ZIP installs")
     check(Pack.artist(first, ART) == "Artist" and Pack.artist(first, "other") == "Team",
@@ -184,7 +184,7 @@ func run() -> void:
     await check_jobs()
     await check_download(manifest)
 
-    var view := load("res://scenes/art_packs.tscn").instantiate() as Control
+    var view := load("res://scenes/asset_packs.tscn").instantiate() as Control
     root.add_child(view)
     jobs.start(folder, "")
     # Local checks never depend on the network.
@@ -206,7 +206,7 @@ func run() -> void:
     view.get_node("%Back").pressed.emit()
     check(not view.visible, "Back closes the manager")
     server.listener.stop()
-    print("Art pack checks passed")
+    print("Asset pack checks passed")
     quit(0)
 
 
@@ -312,7 +312,7 @@ func check_jobs() -> void:
     # A fight is on: the pack is installed but must not change the art yet.
     var host := Host.new()
     root.add_child(host)
-    host.add_to_group("art_pack_hosts")
+    host.add_to_group("asset_pack_hosts")
     jobs.install_zip("POOLRAD", fixtures.path_join("first.zip"))
     await until(func(): return jobs.status().contains("Finish the fight"), "The pack waits for the fight")
     for i in 5:

@@ -53,14 +53,14 @@ without one. **Random name** picks a new given and family name. The game shows
 the name and the shop's type over the shopkeeper's portrait, "Bettrin
 Ashforge - Arms & Armor". A new shop record starts with a random name.
 
-Portraits can be selected from `new-art-pack/portraits/NPCs/` or
+Portraits can be selected from `asset-pack/portraits/NPCs/` or
 [`portraits/`](portraits/). Add a new PNG to the latter folder and press
-**Refresh portraits**. `new-art-pack/portraits/` is the new art download's own. A
+**Refresh portraits**. `asset-pack/portraits/` is the new art download's own. A
 portrait from [`portraits/`](portraits/) is exported to
-[`new-art-pack/portraits/shops/`](../combat_sprite_catalog/README.md#new-art-pack-portraits-shops-readme), in the
+[`asset-pack/portraits/shops/`](../combat_sprite_catalog/README.md#asset-pack-portraits-shops-readme), in the
 new art download, as soon as it is chosen; **Export portraits to game** exports
 again after a PNG is redrawn. Unused copies are removed. A record names its
-portrait as the game finds it, never by this folder: `new-art-pack/portraits/NPCs/x.png`
+portrait as the game finds it, never by this folder: `asset-pack/portraits/NPCs/x.png`
 is saved as `NPCs/x.png`, and `portraits/x.png` as `shops/x.png`, its exported
 copy.
 The default Tyr record uses Bishop Braccio's existing portrait. Sune, Tempus,
@@ -166,9 +166,9 @@ each shop's stock and prices, and every shopkeeper's and priest's portrait
 ([#275](https://github.com/stdarg/OpenGoldBox/issues/275)). It does not keep stock
 limits yet: an item with quantity `0` is not sold and every other item is
 unlimited. A `portrait` is named as the game finds it in its portraits folder,
-such as `NPCs/bishop-braccio.png` from `new-art-pack/portraits/`, or
+such as `NPCs/bishop-braccio.png` from `asset-pack/portraits/`, or
 `shops/temple-sune.png`, a copy the manager exports to
-[`new-art-pack/portraits/shops/`](../combat_sprite_catalog/README.md#new-art-pack-portraits-shops-readme). The game reads
+[`asset-pack/portraits/shops/`](../combat_sprite_catalog/README.md#asset-pack-portraits-shops-readme). The game reads
 nothing from `dev_tools/`. Each temple lists the
 original's nine services and OpenGoldBox's Resurrection, which the game offers
 only on Easy and Normal. `opengold_shop_data_tests` reads these files as the
@@ -206,8 +206,8 @@ deity roles follow the [D&D Basic Rules deity table](https://www.dndbeyond.com/s
 Paths in this section are relative to `dev_tools/shop_manager/portraits/`.
 
 Place newly generated PNG portraits here. The Shop Manager lists these files and
-the existing portraits in `new-art-pack/portraits/NPCs/`. It exports a chosen portrait
-from here to `new-art-pack/portraits/shops/` and saves it in the location's JSON
+the existing portraits in `asset-pack/portraits/NPCs/`. It exports a chosen portrait
+from here to `asset-pack/portraits/shops/` and saves it in the location's JSON
 record as `shops/<name>.png`.
 
 The three temple portraits are default selections for their JSON records:

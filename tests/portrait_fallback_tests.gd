@@ -25,8 +25,8 @@ func settle() -> void:
 func make_broken_art() -> void:
     DirAccess.make_dir_recursive_absolute(broken_art.path_join("portraits"))
     DirAccess.make_dir_recursive_absolute(not_art)
-    var manifest := FileAccess.open(broken_art.path_join("new-art-pack.json"), FileAccess.WRITE)
-    manifest.store_string(FileAccess.get_file_as_string(real_art.path_join("new-art-pack.json")))
+    var manifest := FileAccess.open(broken_art.path_join("asset-pack.json"), FileAccess.WRITE)
+    manifest.store_string(FileAccess.get_file_as_string(real_art.path_join("asset-pack.json")))
     manifest.close()
     var catalog: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(real_art.path_join("portraits/portraits.json")))
     var goliaths := {}
@@ -42,7 +42,7 @@ func make_broken_art() -> void:
     listed.close()
 
 # Opens the game menu's Options as Escape and Options do, and picks `folder`
-# in the art pack manager.
+# in the asset pack manager.
 func choose_new_art(creation: Control, folder: String) -> void:
     var escape := InputEventKey.new()
     escape.keycode = KEY_ESCAPE
@@ -54,17 +54,17 @@ func choose_new_art(creation: Control, folder: String) -> void:
     var choose: Button = creation.get_node("GameMenu/Options/Interface/Page/Choices/NewArtChoose")
     require(not choose.disabled, "The new art folder can be chosen on the party screen")
     # The background installer asks the same question before it enables a pack.
-    require(creation.is_in_group("art_pack_hosts") and creation.may_change_art(),
+    require(creation.is_in_group("asset_pack_hosts") and creation.may_change_art(),
         "The art may change on the party screen")
-    creation.art_pack_enabled("POOLRAD")
+    creation.asset_pack_enabled("POOLRAD")
     creation.get_node("GameMenu/Options/InterfaceTab").pressed.emit()
-    var packs := creation.get_node("GameMenu/ArtPacks")
+    var packs := creation.get_node("GameMenu/AssetPacks")
     packs.set("_next_refresh", int(Time.get_unix_time_from_system()) + 60)
     choose.pressed.emit()
-    require(packs.is_visible_in_tree(), "Manage art packs opens from Interface")
+    require(packs.is_visible_in_tree(), "Manage asset packs opens from Interface")
     packs.get_node("%File").dir_selected.emit(folder)
     if folder == not_art:
-        require(packs.get_node("%Status").text.contains("new-art-pack.json"), "Invalid folder explained")
+        require(packs.get_node("%Status").text.contains("asset-pack.json"), "Invalid folder explained")
     packs.get_node("%Back").pressed.emit()
     require(choose.has_focus(), "Back restores focus")
     await settle()

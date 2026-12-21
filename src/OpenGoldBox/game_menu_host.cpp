@@ -200,7 +200,7 @@ void CharacterCreationView::new_art_changed()
 
 // An installation that finished in the background enabled a pack for this
 // game: the installer waits until may_load() allows the art to change.
-void CharacterCreationView::art_pack_enabled(const String &game_folder)
+void CharacterCreationView::asset_pack_enabled(const String &game_folder)
 {
     presentation::run_guarded(*this,
                               [&]

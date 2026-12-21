@@ -41,7 +41,7 @@ std::string text(const std::filesystem::path &path)
 void shipped()
 {
     const auto bundle =
-        load_monster_bundle(root / "data/monsters", root / "new-art-pack/monsters", png_size_only);
+        load_monster_bundle(root / "data/monsters", root / "asset-pack/monsters", png_size_only);
     check(bundle.monsters.size() >= 160, "The catalog's creatures are exported");
     const auto &orc = slums(bundle, 4);
     check(orc.name == "ORC" && orc.creature_archive == "MON2CHA.DAX" && orc.creature_record == 4,
@@ -154,8 +154,7 @@ const std::string copy_record = R"({"format": "opengold-monster-v1", "key": "CUS
 // the creature's data in data/ and its art in art/, as the game keeps them.
 void handmade()
 {
-    const auto png =
-        text(root / "new-art-pack/monsters/mon2cha_dax_2/item_000__item_001/ready.png");
+    const auto png = text(root / "asset-pack/monsters/mon2cha_dax_2/item_000__item_001/ready.png");
     const auto write =
         [&](const std::filesystem::path &folder, const std::string &name, const std::string &record)
     {
@@ -227,7 +226,7 @@ void handmade()
     write(small.path, "custom_1_0", copy_record);
     const auto wrong_size = small.path / "art/custom_1_0/item_000__one_hand/ready.png";
     std::ofstream(wrong_size, std::ios::binary)
-        << text(root / "new-art-pack/walls/WALLDEF1_DAX_1_1/far_front.png");
+        << text(root / "asset-pack/walls/WALLDEF1_DAX_1_1/far_front.png");
     left_out(small.path, wrong_size, true,
              "Art that is not 128 x 128 is left out, and the creature kept");
     Folder backup;
@@ -254,7 +253,7 @@ void handmade()
 void forms()
 {
     const auto bundle =
-        load_monster_bundle(root / "data/monsters", root / "new-art-pack/monsters", png_size_only);
+        load_monster_bundle(root / "data/monsters", root / "asset-pack/monsters", png_size_only);
     for (const auto &entry : form_icons)
     {
         const auto *creature = bundle.creature(entry.bank, entry.icon);

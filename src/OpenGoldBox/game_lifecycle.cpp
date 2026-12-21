@@ -64,9 +64,9 @@ void GameLifecycle::_bind_methods()
                                 &settings::text_size_percent);
     ClassDB::bind_static_method("GameLifecycle", D_METHOD("save_text_size", "percent"),
                                 &settings::save_text_size);
-    // For the art pack installer (art_jobs.gd), which runs from startup on.
-    ClassDB::bind_static_method("GameLifecycle", D_METHOD("art_pack_root"),
-                                &settings::art_pack_root);
+    // For the asset pack installer (asset_jobs.gd), which runs from startup on.
+    ClassDB::bind_static_method("GameLifecycle", D_METHOD("asset_pack_root"),
+                                &settings::asset_pack_root);
     ClassDB::bind_static_method("GameLifecycle", D_METHOD("new_art_directory"),
                                 &settings::new_art_directory);
 }

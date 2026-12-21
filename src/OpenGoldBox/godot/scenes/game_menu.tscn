@@ -6,7 +6,7 @@
 
 [ext_resource type="Script" path="res://scenes/options_layout.gd" id="3_options"]
 
-[ext_resource type="PackedScene" path="res://scenes/art_packs.tscn" id="4_packs"]
+[ext_resource type="PackedScene" path="res://scenes/asset_packs.tscn" id="4_packs"]
 
 [node name="GameMenu" type="GameMenuView"]
 anchor_right = 1
@@ -1021,10 +1021,10 @@ text = "The characters' portraits: the new pictures, or the original game's head
 size_flags_horizontal = 3
 
 [node name="NewArtLabel" type="Label" parent="Options/Interface/Page/Choices"]
-text = "Art packs"
+text = "Asset packs"
 
 [node name="NewArtChoose" type="Button" parent="Options/Interface/Page/Choices"]
-text = "Manage art packs…"
+text = "Manage asset packs…"
 
 [node name="NewArtFolder" type="Label" parent="Options/Interface/Page/Choices"]
 text_overrun_behavior = 3
@@ -1082,5 +1082,5 @@ script = ExtResource("2_form")
 always_reflow = true
 rows = PackedStringArray("Header", "Resume", "Save", "Load", "QuickSave", "QuickLoad", "Options", "MainMenu", "Desktop", "Hint")
 
-[node name="ArtPacks" parent="." instance=ExtResource("4_packs")]
+[node name="AssetPacks" parent="." instance=ExtResource("4_packs")]
 visible = false

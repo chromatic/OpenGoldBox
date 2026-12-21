@@ -85,10 +85,10 @@ void GameMenuView::_ready()
         .connect("pressed", presentation::guarded(this, &GameMenuView::exit_to_desktop));
     required_node<Button>(*this, "Options/Close")
         .connect("pressed", presentation::guarded(this, &GameMenuView::close_options));
-    required_node<Control>(*this, "ArtPacks")
-        .connect("closed", presentation::guarded(this, &GameMenuView::close_art_packs));
+    required_node<Control>(*this, "AssetPacks")
+        .connect("closed", presentation::guarded(this, &GameMenuView::close_asset_packs));
     required_node<Button>(*this, "Options/Interface/Page/Choices/NewArtChoose")
-        .connect("pressed", presentation::guarded(this, &GameMenuView::open_art_packs));
+        .connect("pressed", presentation::guarded(this, &GameMenuView::open_asset_packs));
     required_node<Button>(*this, "Options/Gameplay/Defaults")
         .connect("pressed", presentation::guarded(this, &GameMenuView::restore_ability_defaults));
     for (std::int64_t section : {0, 1})
@@ -117,7 +117,7 @@ void GameMenuView::respond_to_input(const Ref<InputEvent> &event)
         return;
     }
     get_viewport()->set_input_as_handled();
-    auto &packs = required_node<Control>(*this, "ArtPacks");
+    auto &packs = required_node<Control>(*this, "AssetPacks");
     if (packs.is_visible())
     {
         packs.call("back");
@@ -246,7 +246,7 @@ void GameMenuView::open_options()
         .select(settings::original_combat_art() ? 1 : 0);
     required_node<OptionButton>(*this, "Options/Interface/Page/Choices/PortraitArt")
         .select(settings::original_portraits() ? 1 : 0);
-    show_art_packs();
+    show_asset_packs();
     required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/AutoEquip")
         .select(settings::auto_equip() ? 0 : 1);
     required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/UnidentifiedMagic")
@@ -665,12 +665,12 @@ void GameMenuView::portrait_art_selected(std::int64_t index)
     emit_signal("art_changed");
 }
 
-void GameMenuView::show_art_packs()
+void GameMenuView::show_asset_packs()
 {
     const auto folder = settings::new_art_directory();
     const String summary =
-        required_node<Control>(*this, "ArtPacks")
-            .call("summary", settings::art_pack_root(),
+        required_node<Control>(*this, "AssetPacks")
+            .call("summary", settings::asset_pack_root(),
                   String(opengold::game_folder(application_settings(*this).chosen_game()).data()),
                   folder);
     required_node<Label>(*this, "Options/Interface/Page/Choices/NewArtFolder").set_text(summary);
@@ -678,11 +678,11 @@ void GameMenuView::show_art_packs()
         .set_disabled(!may_change_art_);
     required_node<Label>(*this, "Options/Interface/Page/NewArtNote")
         .set_text(!may_change_art_
-                      ? i18n::text(N_("Finish the fight or event to change art packs."))
-                      : i18n::text(N_("Original always overrides art packs for that category.")));
+                      ? i18n::text(N_("Finish the fight or event to change asset packs."))
+                      : i18n::text(N_("Original always overrides asset packs for that category.")));
 }
 
-void GameMenuView::open_art_packs()
+void GameMenuView::open_asset_packs()
 {
     if (!may_change_art_)
     {
@@ -695,17 +695,17 @@ void GameMenuView::open_art_packs()
             i18n::text(opengold::game_title(game).data());
     }
     required_node<Control>(*this, "Options").hide();
-    required_node<Control>(*this, "ArtPacks")
-        .call("open_packs", settings::art_pack_root(), settings::new_art_directory(), games,
+    required_node<Control>(*this, "AssetPacks")
+        .call("open_packs", settings::asset_pack_root(), settings::new_art_directory(), games,
               String(opengold::game_folder(application_settings(*this).chosen_game()).data()),
               settings::original_portraits(), settings::original_wall_art(),
               settings::original_combat_art());
 }
 
-void GameMenuView::close_art_packs(bool changed)
+void GameMenuView::close_asset_packs(bool changed)
 {
     required_node<Control>(*this, "Options").show();
-    show_art_packs();
+    show_asset_packs();
     required_node<Button>(*this, "Options/Interface/Page/Choices/NewArtChoose").grab_focus();
     if (changed)
     {

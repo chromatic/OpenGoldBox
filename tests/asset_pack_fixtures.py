@@ -8,14 +8,14 @@ from zipfile import ZipFile, ZipInfo
 
 def write(folder, name, content, *, pack_id="fixture", version="1.0.0", link=False):
     info = {
-        "format": "opengold-new-art-pack-v1", "content": "art", "engine_api": 1,
+        "format": "opengold-asset-pack-v1", "content": "art", "engine_api": 1,
         "id": pack_id, "version": version, "name": name, "games": ["POOLRAD"],
         "author": "Team", "source": "Local fixture", "description": "Example",
         "license": "MPL-2.0", "credits": {next(iter(content)): "Artist"},
         "files": {k: sha256(v).hexdigest() for k, v in content.items()},
     }
     with ZipFile(folder / f"{name}.zip", "w") as output:
-        files = {"new-art-pack.json": json.dumps(info).encode(), **content}
+        files = {"asset-pack.json": json.dumps(info).encode(), **content}
         for path, data in files.items():
             entry = ZipInfo(path)
             entry.create_system = 3
@@ -26,7 +26,7 @@ def write(folder, name, content, *, pack_id="fixture", version="1.0.0", link=Fal
 def main(folder):
     folder.mkdir(parents=True, exist_ok=True)
     target = "missiles/boulder.png"
-    png = (Path(__file__).resolve().parents[1] / "new-art-pack" / target).read_bytes()
+    png = (Path(__file__).resolve().parents[1] / "asset-pack" / target).read_bytes()
     write(folder, "first", {target: png})
     write(folder, "second", {target: png}, pack_id="alternate")
     write(folder, "update", {target: png}, version="1.1.0")

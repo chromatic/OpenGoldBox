@@ -27,8 +27,8 @@ func require(ok: bool, message: String) -> void:
 
 func write_troll_art() -> void:
     DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(TROLL_ART))
-    var manifest := FileAccess.open(ProjectSettings.globalize_path(NEW_ART.path_join("new-art-pack.json")), FileAccess.WRITE)
-    manifest.store_string(JSON.stringify({"format": "opengold-new-art-pack-v1", "name": "Slums check", "version": "0"}))
+    var manifest := FileAccess.open(ProjectSettings.globalize_path(NEW_ART.path_join("asset-pack.json")), FileAccess.WRITE)
+    manifest.store_string(JSON.stringify({"format": "opengold-asset-pack-v1", "name": "Slums check", "version": "0"}))
     manifest.close()
     OS.set_environment("OPENGOLD_NEW_ART_DIR", ProjectSettings.globalize_path(NEW_ART))
     for n in range(TROLL_FRAMES):

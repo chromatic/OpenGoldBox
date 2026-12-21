@@ -2202,7 +2202,7 @@ void combat_demo_fixture()
     {
         const auto monsters = std::make_shared<const por::MonsterBundle>(por::load_monster_bundle(
             std::filesystem::path(OPENGOLD_SOURCE_DIR) / "data/monsters",
-            std::filesystem::path(OPENGOLD_SOURCE_DIR) / "new-art-pack/monsters",
+            std::filesystem::path(OPENGOLD_SOURCE_DIR) / "asset-pack/monsters",
             test::png_size_only));
         const auto armed =
             make_combat_demo(module(), *characters, directory, {.monsters = monsters});

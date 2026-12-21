@@ -57,7 +57,7 @@ bool original_portraits();
 // while there is none or it is not the new art: then the game shows only the
 // original art. OPENGOLD_NEW_ART_DIR overrides it.
 godot::String new_art_directory();
-godot::String art_pack_root();
+godot::String asset_pack_root();
 std::vector<godot::String> art_directories(opengold::GoldBoxGame game, const char *category);
 // Why `directory` is not the new art's folder, or empty when it is.
 godot::String new_art_problem(const godot::String &directory);

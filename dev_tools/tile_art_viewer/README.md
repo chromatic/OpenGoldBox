@@ -70,7 +70,7 @@ piece at its own resolution with transparency. Changing position or facing
 clears the selection.
 
 For new art review, the viewer automatically loads the game's new wall art
-from [`new-art-pack/walls`](../../new-art-pack/walls), which the separate
+from [`asset-pack/walls`](../../asset-pack/walls), which the separate
 [Replacement Art Creator](../replacement_art_creator/README.md) writes with
 **Export to game**. It reads and composes that folder with the game's own code,
 so the 352 × 352 Map Browser preview is what the game shows. **Show new art** is
@@ -224,7 +224,7 @@ imports its Godot project when needed.
 
 - [`data/tile_art_catalog.csv`](data/tile_art_catalog.csv) stores a description and source metadata for each perspective piece, plus a verified map location where available. Edit descriptions in the catalog and use **Save descriptions to CSV** to write them.
 - **Flag for Regen** saves a per-piece review flag to the CSV. It does not create art.
-- **Show new art** displays the game's new wall art from [`new-art-pack/walls`](../../new-art-pack/walls), composed by the game's own code; appearances without a set show locally decoded original art.
+- **Show new art** displays the game's new wall art from [`asset-pack/walls`](../../asset-pack/walls), composed by the game's own code; appearances without a set show locally decoded original art.
 - [`godot/`](godot) contains the standalone UI. [`native/`](native) contains its Godot extension and wall/map catalog implementation.
 
 The [tool README](README.md) explains the filters, map

@@ -67,9 +67,9 @@ class GameMenuView : public godot::Control
     void combat_art_selected(std::int64_t index);
     void portrait_art_selected(std::int64_t index);
     // Changes are applied together on return, while reloading is safe.
-    void show_art_packs();
-    void open_art_packs();
-    void close_art_packs(bool changed);
+    void show_asset_packs();
+    void open_asset_packs();
+    void close_asset_packs(bool changed);
     void auto_equip_selected(std::int64_t index);
     void unidentified_magic_selected(std::int64_t index);
     void keep_quick_selected(std::int64_t index);

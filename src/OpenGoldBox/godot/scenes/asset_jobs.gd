@@ -1,7 +1,7 @@
 extends Node
 
-# The one art pack installation in progress. The application owns it, not the
-# Manage art packs screen, so it carries on when that screen closes and
+# The one asset pack installation in progress. The application owns it, not the
+# Manage asset packs screen, so it carries on when that screen closes and
 # starts again after the game was closed or crashed. pending.json in the pack
 # folder records it: the game, the catalog entry or the player's ZIP, and
 # the folder the pack is installed to. That folder exists only when the
@@ -21,10 +21,10 @@ extends Node
 # touches them.
 signal ended(game: String, folder: String)
 
-const Pack := preload("res://scenes/art_pack.gd")
-const Library := preload("res://scenes/art_library.gd")
-const Installer := preload("res://scenes/art_install.gd")
-const Download := preload("res://scenes/art_download.gd")
+const Pack := preload("res://scenes/asset_pack.gd")
+const Library := preload("res://scenes/asset_library.gd")
+const Installer := preload("res://scenes/asset_install.gd")
+const Download := preload("res://scenes/asset_download.gd")
 const RETRY_MSEC := 30000
 # The player may be in a fight meanwhile: leave most of each frame to the game.
 const DOWNLOAD_MSEC := 4
@@ -56,7 +56,7 @@ var _retry_at := 0
 
 
 func _ready() -> void:
-    start(GameLifecycle.art_pack_root(), GameLifecycle.new_art_directory())
+    start(GameLifecycle.asset_pack_root(), GameLifecycle.new_art_directory())
 
 
 func _record() -> String:
@@ -290,7 +290,7 @@ func _process(_delta: float) -> void:
 
 # The art must not change under a fight or an event: the hosts say when it may.
 func _may_change_art() -> bool:
-    for host in get_tree().get_nodes_in_group("art_pack_hosts"):
+    for host in get_tree().get_nodes_in_group("asset_pack_hosts"):
         if not host.may_change_art():
             return false
     return true
@@ -306,7 +306,7 @@ func _enable() -> void:
     sweep()
     var game: String = job.game
     _end(tr("Installed") + " · " + str(info.name), job.folder)
-    get_tree().call_group("art_pack_hosts", "art_pack_enabled", game)
+    get_tree().call_group("asset_pack_hosts", "asset_pack_enabled", game)
 
 
 # Forgets the installation. Without `folder`, the pack it had installed but

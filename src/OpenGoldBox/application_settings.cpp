@@ -400,13 +400,13 @@ String new_art_problem(const String &directory)
     }
     Ref<JSON> json;
     json.instantiate();
-    const auto manifest = directory.path_join("new-art-pack.json");
+    const auto manifest = directory.path_join("asset-pack.json");
     if (!FileAccess::file_exists(manifest) ||
         json->parse(FileAccess::get_file_as_string(manifest)) != OK ||
         json->get_data().get_type() != Variant::DICTIONARY ||
-        Dictionary(json->get_data()).get("format", "") != Variant("opengold-new-art-pack-v1"))
+        Dictionary(json->get_data()).get("format", "") != Variant("opengold-asset-pack-v1"))
     {
-        return N_("This folder is not the OpenGoldBox new art: it has no new-art-pack.json.");
+        return N_("This folder is not the OpenGoldBox new art: it has no asset-pack.json.");
     }
     return {};
 }
@@ -427,18 +427,18 @@ String new_art_directory()
     return usable ? directory : String();
 }
 
-String art_pack_root()
+String asset_pack_root()
 {
     const auto override = OS::get_singleton()->get_environment("OPENGOLD_SETTINGS_FILE");
     return override.is_empty()
-               ? ProjectSettings::get_singleton()->globalize_path("user://art-packs")
+               ? ProjectSettings::get_singleton()->globalize_path("user://asset-packs")
                : path() + ".packs";
 }
 
 std::vector<String> art_directories(opengold::GoldBoxGame game, const char *category)
 {
     const auto profile =
-        art_pack_root().path_join(String(opengold::game_folder(game).data()) + ".json");
+        asset_pack_root().path_join(String(opengold::game_folder(game).data()) + ".json");
     std::vector<String> result;
     if (!OS::get_singleton()->get_environment("OPENGOLD_NEW_ART_DIR").strip_edges().is_empty() ||
         !FileAccess::file_exists(profile))

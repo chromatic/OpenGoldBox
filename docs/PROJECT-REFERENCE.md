@@ -781,7 +781,7 @@ cmake --build build/game --target OpenGoldBox
 package players get in `build/game/package/OpenGoldBox/` and zips it as
 `build/game/OpenGoldBox-<version>-windows-x86_64.zip`. It holds only the executables, the
 PCK, the DLLs, `data/`, `LICENSE.txt` and `THIRD-PARTY-NOTICES.txt`, and none
-of the new art, which is a separate download ([`new-art-pack`](../dev_tools/replacement_art_creator/README.md#new-art-pack-readme)); the
+of the new art, which is a separate download ([`asset-pack`](../dev_tools/replacement_art_creator/README.md#asset-pack-readme)); the
 notices for the Godot Engine and its third-party components are written by the
 Godot that built the export, so they match it. The build fails if the package
 holds any file the original game's MD5 manifest names, any `.DAX`, a
@@ -1053,7 +1053,7 @@ same commit, adds its package to it. It refuses a published release and a draft
 made from another commit, so raise the version for each release.
 
 It does not upload the new art, which is a separate download
-([`new-art-pack`](../dev_tools/replacement_art_creator/README.md#new-art-pack-readme)).
+([`asset-pack`](../dev_tools/replacement_art_creator/README.md#asset-pack-readme)).
 
 It never publishes. A draft is visible only to people who can push to the
 repository: check its files on GitHub, write the notes, then publish it there,
@@ -2260,13 +2260,13 @@ ignored directories such as `testdata/local/` or `user-data/`.
 ### New art
 
 The new art (walls, close-ups, monster poses and portraits) is in the
-repository's [`new-art-pack`](../dev_tools/replacement_art_creator/README.md#new-art-pack-readme), which players get as a
+repository's [`asset-pack`](../dev_tools/replacement_art_creator/README.md#asset-pack-readme), which players get as a
 separate download. A game run from a checkout shows only the original art until
-you install a pack under **Options → Interface → Manage art packs**, use
+you install a pack under **Options → Interface → Manage asset packs**, use
 **Add local pack** to choose that folder, or
 set `OPENGOLD_NEW_ART_DIR` to it ([configuration](CAMPAIGN-GUIDE.md#docs-configuration)). The game's
 tests set it for themselves, and the Party and Combat testers use the
-repository's `new-art-pack` unless it is set. The developer tools that make new
+repository's `asset-pack` unless it is set. The developer tools that make new
 art publish it there.
 
 <a id="docs-install-developer-tools"></a>

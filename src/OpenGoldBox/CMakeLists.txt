@@ -261,12 +261,12 @@ if(OPENGOLD_BUILD_TESTS)
             ENVIRONMENT "OPENGOLD_GAME_DIR=;OPENGOLD_GOLDBOX_DIR=;OPENGOLD_LANG=en;OPENGOLD_SCREENSHOT_DIR=${CMAKE_BINARY_DIR}/screenshots-test/${name}")
     endfunction()
     opengold_godot_test(save_fixture save_fixture_tests "Save fixture checks passed")
-    add_test(NAME opengold_art_pack_fixtures COMMAND "${Python3_EXECUTABLE}" -B
-        "${PROJECT_SOURCE_DIR}/tests/art_pack_fixtures.py" "${CMAKE_BINARY_DIR}/art-pack-fixtures")
-    set_tests_properties(opengold_art_pack_fixtures PROPERTIES FIXTURES_SETUP art_pack_fixtures)
-    opengold_godot_test(art_packs art_pack_tests "Art pack checks passed"
-        "--art-fixtures=${CMAKE_BINARY_DIR}/art-pack-fixtures")
-    set_tests_properties(opengold_godot_art_packs PROPERTIES FIXTURES_REQUIRED "godot_project;art_pack_fixtures")
+    add_test(NAME opengold_asset_pack_fixtures COMMAND "${Python3_EXECUTABLE}" -B
+        "${PROJECT_SOURCE_DIR}/tests/asset_pack_fixtures.py" "${CMAKE_BINARY_DIR}/asset-pack-fixtures")
+    set_tests_properties(opengold_asset_pack_fixtures PROPERTIES FIXTURES_SETUP asset_pack_fixtures)
+    opengold_godot_test(asset_packs asset_pack_tests "Asset pack checks passed"
+        "--asset-fixtures=${CMAKE_BINARY_DIR}/asset-pack-fixtures")
+    set_tests_properties(opengold_godot_asset_packs PROPERTIES FIXTURES_REQUIRED "godot_project;asset_pack_fixtures")
     opengold_godot_test(rest rest_view_tests "Godot rest controls passed" "--rest-check")
     opengold_godot_test(combat_view combat_view_tests "Game combat view checks passed")
     opengold_godot_test(adrenaline adrenaline_view_tests "Adrenaline view checks passed" "--adrenaline-fixtures=${PROJECT_BINARY_DIR}/adrenaline-fixtures")
@@ -1343,6 +1343,6 @@ foreach(game_test IN LISTS game_tests)
     get_test_property(${game_test} ENVIRONMENT game_test_environment)
     if(NOT game_test_environment MATCHES "OPENGOLD_NEW_ART_DIR=")
         set_property(TEST ${game_test} APPEND PROPERTY ENVIRONMENT
-            "OPENGOLD_NEW_ART_DIR=${PROJECT_SOURCE_DIR}/new-art-pack")
+            "OPENGOLD_NEW_ART_DIR=${PROJECT_SOURCE_DIR}/asset-pack")
     endif()
 endforeach()

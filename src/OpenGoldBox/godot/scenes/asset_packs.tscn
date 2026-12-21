@@ -1,8 +1,8 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scenes/art_packs.gd" id="1_packs"]
+[ext_resource type="Script" path="res://scenes/asset_packs.gd" id="1_packs"]
 
-[node name="ArtPacks" type="Panel"]
+[node name="AssetPacks" type="Panel"]
 anchor_left = 0.035
 anchor_top = 0.05
 anchor_right = 0.965
@@ -25,7 +25,8 @@ theme_override_constants/separation = 14
 [node name="Title" type="Label" parent="Frame/Top"]
 size_flags_horizontal = 3
 theme_type_variation = &"LabelGoldText27"
-text = "Art packs"
+text = "Asset packs"
+autowrap_mode = 3
 
 [node name="GameLabel" type="Label" parent="Frame/Top"]
 theme_type_variation = &"LabelMuted"
@@ -34,6 +35,7 @@ text = "Game"
 [node name="Game" type="OptionButton" parent="Frame/Top"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(640, 56)
+size_flags_vertical = 4
 fit_to_longest_item = false
 
 [node name="Tabs" type="HBoxContainer" parent="Frame"]

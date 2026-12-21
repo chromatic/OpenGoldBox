@@ -223,7 +223,7 @@ keeps the original's timing. **Show new animation** plays the new art as the
 game will, or says why it cannot: a missing frame, an extra frame, or a frame
 of another size. Turn it off to play the original again.
 
-**Export to game** copies every art folder to [`new-art-pack/closeups`](../replacement_art_creator/README.md#new-art-pack-closeups-readme),
+**Export to game** copies every art folder to [`asset-pack/closeups`](../replacement_art_creator/README.md#asset-pack-closeups-readme),
 which the game reads; so does the headless `--export-to-game` mode. The game
 plays a close-up's new art in its place unless the Options screen's **3D view
 art** is Original, and shows the original for a close-up with no usable art.
@@ -252,7 +252,7 @@ saving and export.
 **Export to game** writes every saved record of a `MONnCHA` creature, and
 every copy: its name, sprite size, humanoid height and equipment to
 [`data/monsters`](README.md#data-monsters-readme), which the game ships, and each
-weapon set's PNGs to `new-art-pack/monsters`, the separate new art download,
+weapon set's PNGs to `asset-pack/monsters`, the separate new art download,
 in the folder of the same name. Unsaved edits are not exported. A record flagged for regeneration exports
 its data but no art, and a set missing a 128 × 128 pose is left out. Records of
 shared `CPIC` icons are not exported. The headless `--export-to-game` mode does
@@ -260,8 +260,8 @@ the same without the game files, and `--catalog-check` fails when the export is
 out of date. So does `opengold_monster_export_check` in the game's ctest suite,
 which needs neither the game files nor this tool's native library: after
 changing the catalog's records or art, export and commit `data/monsters` and
-`new-art-pack/monsters` with them. The same export, button and checks cover the Close-ups tab's art and
-[`new-art-pack/closeups`](../replacement_art_creator/README.md#new-art-pack-closeups-readme).
+`asset-pack/monsters` with them. The same export, button and checks cover the Close-ups tab's art and
+[`asset-pack/closeups`](../replacement_art_creator/README.md#asset-pack-closeups-readme).
 
 Run `--metadata-check` in place of `--catalog-check` to verify JSON persistence,
 draft retention, paired one-handed setups, separate ranged and two-handed setups,
@@ -312,7 +312,7 @@ On Windows, run it from Git Bash.
 - One-handed weapons pair with available shields; ranged and two-handed weapons have separate sets. A monster with a shield and a bow or crossbow also has each one-handed weapon alone, for after it takes the shield off to shoot. Include unready weapons when planning art. Each set needs its own reviewed ready/action pair.
 - The [generation and review workflow](README.md#dev_tools-combat_sprite_catalog-generation-readme) and [rules](generation/rules.txt) govern new sprite art. Keep body scale and planted foot/base coordinates fixed between frames; review the actual 128 x 128 images alternating in the catalog before clearing a regeneration flag. The [pose guide](README.md#dev_tools-combat_sprite_catalog-art-pose-guide-readme) covers the approved bipedal attack poses.
 - For a bare-handed monster with arms, ask whether its action is a punch or a two-arm grab unless the user has already chosen for that exact sprite. A grab reaches down and right with both arms and open hands while the upper body lowers and leans toward the target. Humanoid shape and an inferred description do not decide the attack.
-- [`closeups/`](closeups) holds the Close-ups tab's descriptions (`json/`, one per `PIC` record) and the new art drawn from them (`art/`, 352 × 422 frames), exported to `new-art-pack/closeups`.
+- [`closeups/`](closeups) holds the Close-ups tab's descriptions (`json/`, one per `PIC` record) and the new art drawn from them (`art/`, 352 × 422 frames), exported to `asset-pack/closeups`.
 - [`godot/`](godot) contains the standalone UI and workflow script; [`native/`](native) contains its Godot extension.
 
 The [tool README](README.md) describes original-art
@@ -539,8 +539,8 @@ before installing a corrected pair or clearing a regeneration flag.
 - [Codex: combat sprite work](#docs-codex_combat_sprite_work)
 - [Combat artwork assignments](#docs-combat-body-assignments)
 - [Combat sprite scale demo](#docs-sprite-demo)
-- [Character portraits](#new-art-pack-portraits-readme)
-- [Shop and temple portraits](#new-art-pack-portraits-shops-readme)
+- [Character portraits](#asset-pack-portraits-readme)
+- [Shop and temple portraits](#asset-pack-portraits-shops-readme)
 
 
 <a id="art-heads-readme"></a>
@@ -551,7 +551,7 @@ Paths in this imported section are relative to `art/heads/` at the repository ro
 Ten original head designs for Tieflings, Goliaths, Gnomes, Dragonborn, and Orcs.
 Each transparent source sheet contains two right-facing heads, ordered left to
 right. These are combat head components, separate from the chest-up artwork in
-`new-art-pack/portraits`.
+`asset-pack/portraits`.
 
 <a id="art-heads-readme-source-artwork"></a>
 ### Source artwork
@@ -853,7 +853,7 @@ Each folder is one creature, named like its catalog record (`mon2cha_dax_4` is
 `MON2CHA.DAX` record 4, `custom_...` a copy the catalog made). It holds
 `monster.json`. Each weapon set with reviewed art has its `ready.png` and
 `action.png`, 128 × 128 pixels, in the new art download, in the folder of the
-same name under its `monsters/` (`new-art-pack/monsters` in the repository);
+same name under its `monsters/` (`asset-pack/monsters` in the repository);
 the paths in `monster.json` are relative to that folder. Without the new art a
 creature keeps its name, gear and size and shows its original combat icon.
 
@@ -1023,7 +1023,7 @@ to 128 x 128 with point sampling. The ready and action images were reviewed in
 contact sheets at their final size.
 
 The game never reads this folder: **Export to game** copies the reviewed sets
-into `new-art-pack/monsters`, the separate new art download, and each record's
+into `asset-pack/monsters`, the separate new art download, and each record's
 name, gear and size into [`data/monsters`](README.md#data-monsters-readme),
 which the game ships.
 
@@ -3491,7 +3491,7 @@ OPENGOLD_GAME_DIR=/path/to/POOLRAD godot \
 
 [Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/SPRITE-DEMO.md).
 
-<a id="new-art-pack-portraits-readme"></a>
+<a id="asset-pack-portraits-readme"></a>
 ## Character portraits
 
 The catalog contains 972 pixel-art portraits: three for every combination of
@@ -3528,7 +3528,7 @@ they do not impose character-creation rules.
 
 [Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/new-art-pack/portraits/README.md).
 
-<a id="new-art-pack-portraits-shops-readme"></a>
+<a id="asset-pack-portraits-shops-readme"></a>
 ## Shop and temple portraits
 
 The [Shop & Temple Manager](../shop_manager/README.md)

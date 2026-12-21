@@ -73,9 +73,9 @@ function(check_package_files package_folder)
         if(upper STREQUAL "SETTINGS.CFG" OR upper MATCHES "\\.TMP$")
             message(FATAL_ERROR "The package contains a development leftover: ${path}")
         endif()
-        # The new art is a separate download (new-art-pack).
+        # The new art is a separate download (asset-pack).
         if(path MATCHES "data/art/(walls|missiles|closeups)/" OR path MATCHES "data/monsters/.*\\.png$"
-                OR upper STREQUAL "NEW-ART-PACK.JSON")
+                OR upper STREQUAL "ASSET-PACK.JSON")
             message(FATAL_ERROR "The package contains the new art, a separate download: ${path}")
         endif()
     endforeach()

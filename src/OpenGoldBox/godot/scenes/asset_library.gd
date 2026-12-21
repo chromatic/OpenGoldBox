@@ -1,7 +1,7 @@
 extends RefCounted
 
-const Pack := preload("res://scenes/art_pack.gd")
-const Installer := preload("res://scenes/art_install.gd")
+const Pack := preload("res://scenes/asset_pack.gd")
+const Installer := preload("res://scenes/asset_install.gd")
 const URL := "https://github.com/stdarg/OpenGoldBox-Packs/releases/"
 const CATALOG := URL + "latest/download/catalog-v1.json"
 const MAX_CATALOG := 8388608
@@ -95,7 +95,7 @@ static func owned(folder: String, path: String) -> bool:
 
 # Takes a folder the game made out of use at once, by renaming it, so no
 # thread waits for a large pack's files to be deleted. The background
-# installer deletes the renamed folders on a worker (sweep in art_jobs.gd),
+# installer deletes the renamed folders on a worker (sweep in asset_jobs.gd),
 # also after a restart.
 static func discard(folder: String, path: String) -> void:
     if not path.is_absolute_path() or not DirAccess.dir_exists_absolute(path):

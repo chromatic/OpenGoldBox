@@ -4,7 +4,7 @@ extends RefCounted
 # named like its catalog JSON. Its monster.json (name, gear, size and weapon
 # sets) goes to data/monsters, which the game ships; each weapon set's
 # ready.png and action.png go to the folder of the same name in
-# new-art-pack/monsters, the separate new art download. The game reads only
+# asset-pack/monsters, the separate new art download. The game reads only
 # this export, never the catalog's own folders.
 
 const MonsterMetadata = preload("res://scripts/monster_metadata.gd")
@@ -17,7 +17,7 @@ static func game_folder() -> String:
 
 
 static func art_folder() -> String:
-    return ProjectSettings.globalize_path("res://../../../new-art-pack/monsters").simplify_path()
+    return ProjectSettings.globalize_path("res://../../../asset-pack/monsters").simplify_path()
 
 
 # Where the art of an export to `target` goes: the new art's folder for the

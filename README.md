@@ -23,7 +23,7 @@ See [supported games, dated status and limitations](docs/CAMPAIGN-GUIDE.md#docs-
 
 **You must supply your own original game files.** They are decoded at runtime
 and are not bundled. Optional replacement artwork is available in
-[the new art pack](dev_tools/replacement_art_creator/README.md#new-art-pack-readme); without it,
+[an asset pack](dev_tools/replacement_art_creator/README.md#asset-pack-readme); without it,
 the game uses original art.
 
 ## Play the game
@@ -50,7 +50,7 @@ folder. See [first-run configuration](docs/CAMPAIGN-GUIDE.md#docs-configuration)
 - [Project reference](docs/PROJECT-REFERENCE.md): architecture, building, tools and contributor workflow.
 - [Cross-platform guide](docs/CROSS-PLATFORM-GUIDE.md): what breaks Windows when code is written on macOS or Linux, and how to avoid it.
 - [Nightly pull request review](docs/NIGHTLY-REVIEW.md): the midnight security review, container build and tests, and code review of open pull requests.
-- [Art packs](docs/ART-PACKS.md): how the game downloads, checks, installs and loads optional replacement art.
+- [Asset packs](docs/ASSET-PACKS.md): how the game downloads, checks, installs and loads optional replacement art.
 - [Sound packs plan](docs/SOUND-PACKS-PLAN.md): a plan, not yet built, to extend packs to sound effects.
 - [UI style guide](docs/UI-STYLE-GUIDE.md): design goals, screen analysis, OpenGoldBox patterns, colors and review criteria.
 - [Recovery guide](docs/RECOVERY-GUIDE.md): rest, resources, conditions and verification records.

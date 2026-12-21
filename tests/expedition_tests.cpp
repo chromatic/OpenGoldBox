@@ -1475,14 +1475,13 @@ bool fight_on_once = false;
 unsigned fights_fought_on = 0;
 
 // The monsters every fight in the game has: the catalog's export in data/monsters,
-// with its art from new-art-pack/monsters.
+// with its art from asset-pack/monsters.
 const std::shared_ptr<const por::MonsterBundle> &game_monsters()
 {
-    static const auto monsters =
-        std::make_shared<const por::MonsterBundle>(por::load_monster_bundle(
-            std::filesystem::path(OPENGOLD_SOURCE_DIR) / "data/monsters",
-            std::filesystem::path(OPENGOLD_SOURCE_DIR) / "new-art-pack/monsters",
-            test::png_size_only));
+    static const auto monsters = std::make_shared<const por::MonsterBundle>(
+        por::load_monster_bundle(std::filesystem::path(OPENGOLD_SOURCE_DIR) / "data/monsters",
+                                 std::filesystem::path(OPENGOLD_SOURCE_DIR) / "asset-pack/monsters",
+                                 test::png_size_only));
     return monsters;
 }
 
@@ -9396,7 +9395,7 @@ void exported_monsters(const std::filesystem::path &directory)
     const auto [original, original_items] = orc_fight({});
     auto bundle = por::load_monster_bundle(
         std::filesystem::path(OPENGOLD_SOURCE_DIR) / "data/monsters",
-        std::filesystem::path(OPENGOLD_SOURCE_DIR) / "new-art-pack/monsters", test::png_size_only);
+        std::filesystem::path(OPENGOLD_SOURCE_DIR) / "asset-pack/monsters", test::png_size_only);
     auto &tusker = bundle.monsters.at("MON2CHA.DAX:13");
     tusker.name = "TUSKER";
     std::erase_if(tusker.equipment,
@@ -9458,7 +9457,7 @@ void exported_monsters(const std::filesystem::path &directory)
     const auto [shipped, shipped_items] =
         orc_fight(std::make_shared<const por::MonsterBundle>(por::load_monster_bundle(
             std::filesystem::path(OPENGOLD_SOURCE_DIR) / "data/monsters",
-            std::filesystem::path(OPENGOLD_SOURCE_DIR) / "new-art-pack/monsters", marked)));
+            std::filesystem::path(OPENGOLD_SOURCE_DIR) / "asset-pack/monsters", marked)));
     bool armed_both_ways = false;
     for (const auto &art : shipped.art)
     {
