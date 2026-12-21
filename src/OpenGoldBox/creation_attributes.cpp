@@ -66,8 +66,10 @@ Array original_effect_rows(const CharacterSheet &sheet)
         {
             const int benefit = lower_is_better ? -modifier : modifier;
             if (modifier != 0)
+            {
                 rows.push_back(
                     Array::make(index, text(label), delta(modifier), benefit > 0 ? 1 : -1));
+            }
         };
         switch (a)
         {
@@ -104,9 +106,11 @@ Array original_effect_rows(const CharacterSheet &sheet)
                 game == GoldBoxGame::secret_of_the_silver_blades ||
                 game == GoldBoxGame::gateway_to_the_savage_frontier ||
                 game == GoldBoxGame::champions_of_krynn)
+            {
                 add(N_("Parley reaction as leader"),
                     static_cast<int>(por::reaction_score(score(a))) -
                         static_cast<int>(por::reaction_score(plain_charisma)));
+            }
             break;
         default:
             break;
@@ -145,7 +149,9 @@ void original_effects(Dictionary &data, const CharacterSheet &sheet,
     const auto projected = [&](ModifyStep direction) -> std::optional<CharacterSheet>
     {
         if (const auto next = creator.preview_point(Ability::strength, direction))
+        {
             return creator.rules().evaluate(*next, NameRequirement::optional);
+        }
         return std::nullopt;
     };
     const auto higher = strength == 18 ? projected(ModifyStep::raise) : std::nullopt;
@@ -160,18 +166,22 @@ void original_effects(Dictionary &data, const CharacterSheet &sheet,
             text(N_("Strength")), text(N_("Melee attack roll")), text(N_("Melee damage")));
         // Under a deduction budget, raising a score only restores a deduction.
         if (higher)
+        {
             preview(text(deducting ? (raise_cost == 2 ? N_("After restoring 2 points")
                                                       : N_("After restoring 1 point"))
                                    : (raise_cost == 2 ? N_("After spending 2 points")
                                                       : N_("After spending 1 point"))),
                     *higher, creator.points_left() - raise_cost);
+        }
         preview(text(N_("Current")), sheet, creator.points_left());
         if (const auto lower = projected(ModifyStep::lower))
+        {
             preview(text(deducting ? (lower_cost == 2 ? N_("After deducting 2 points")
                                                       : N_("After deducting 1 point"))
                                    : (lower_cost == 2 ? N_("After reclaiming 2 points")
                                                       : N_("After reclaiming 1 point"))),
                     *lower, creator.points_left() + lower_cost);
+        }
         // The race's highest Strength, written as the scores are.
         auto strongest = sheet;
         strongest.scores[Ability::strength] = 18;
@@ -196,9 +206,11 @@ void original_effects(Dictionary &data, const CharacterSheet &sheet,
                                           N_("Hide in shadows")};
         Array skills;
         for (std::size_t i = 0; i < names.size(); ++i)
+        {
             skills.push_back(
                 Array::make(text(names[i]), number(base[i]) + "%", delta(racial[i] - base[i]),
                             delta(o.thief_skills[i] - racial[i]), number(o.thief_skills[i]) + "%"));
+        }
         data["skill_header"] =
             Array::make(text(N_("Thief skills")), text(N_("Base")), text(sheet.race),
                         text(N_("Dexterity")) + " " + number(dex), text(N_("Total")));
@@ -211,18 +223,28 @@ void original_effects(Dictionary &data, const CharacterSheet &sheet,
 String budget_source(const CharacterCreator &creator)
 {
     if (!creator.uses_attribute_points())
+    {
         return String();
+    }
     const int budget = creator.point_budget();
     if (budget < 0)
+    {
         return i18n::format("of {budget}", {{"budget", -budget}});
+    }
     int reclaimed = 0;
     for (const auto a : all_abilities)
+    {
         reclaimed += std::max(0, -creator.points_on(a));
+    }
     if (reclaimed == 0)
+    {
         return budget > 0 ? i18n::format("of {budget}", {{"budget", budget}})
                           : text(N_("(lower a score to free a point)"));
+    }
     if (budget == 0)
+    {
         return i18n::plural("of {count} reclaimed", "of {count} reclaimed", reclaimed);
+    }
     return i18n::plural("of {budget} + {count} reclaimed", "of {budget} + {count} reclaimed",
                         reclaimed, {{"budget", budget}});
 }
@@ -236,11 +258,15 @@ String step_label(const CharacterCreator &creator, Ability ability, ModifyStep s
     if (step == ModifyStep::raise)
     {
         if (deducting)
+        {
             return text(two_points ? N_("Restore 2 points") : N_("Restore 1 point"));
+        }
         return text(two_points ? N_("Spend 2 points") : N_("Spend 1 point"));
     }
     if (deducting)
+    {
         return text(two_points ? N_("Deduct 2 points") : N_("Deduct 1 point"));
+    }
     return text(two_points ? N_("Reclaim 2 points") : N_("Reclaim 1 point"));
 }
 
@@ -250,9 +276,11 @@ String step_label(const CharacterCreator &creator, Ability ability, ModifyStep s
 String step_cost_notice(const CharacterCreator &creator, Ability ability)
 {
     if (creator.point_budget() < 0)
+    {
         return creator.step_cost(ability, ModifyStep::lower) == 2
                    ? text(N_("Next deduction counts as 2 points"))
                    : String();
+    }
     return creator.step_cost(ability, ModifyStep::raise) == 2
                ? text(N_("Next raise costs 2 points"))
                : String();
@@ -261,9 +289,10 @@ String step_cost_notice(const CharacterCreator &creator, Ability ability)
 
 void CharacterCreationView::store_attributes()
 {
-    if (!original_dnd() || !required_node<Control>(*this, "Attributes").is_visible() ||
-        party_open_)
+    if (!original_dnd() || !required_node<Control>(*this, "Attributes").is_visible() || party_open_)
+    {
         return;
+    }
     perform(
         [&]
         {
@@ -273,9 +302,10 @@ void CharacterCreationView::store_attributes()
 
 void CharacterCreationView::restore_attributes()
 {
-    if (!original_dnd() || !required_node<Control>(*this, "Attributes").is_visible() ||
-        party_open_)
+    if (!original_dnd() || !required_node<Control>(*this, "Attributes").is_visible() || party_open_)
+    {
         return;
+    }
     perform(
         [&]
         {
@@ -287,7 +317,9 @@ void CharacterCreationView::adjust_attribute(std::int64_t index, bool raise)
 {
     if (index < 0 || index >= 6 || !required_node<Control>(*this, "Attributes").is_visible() ||
         party_open_)
+    {
         return;
+    }
     perform(
         [&]
         {
@@ -372,18 +404,26 @@ void CharacterCreationView::show_attributes(const CharacterSheet *sheet)
         data["identity"] = text(sheet->race) + String::utf8(" · ") + text(sheet->gender);
         // Unspent points are forfeit; a deduction must be made.
         if (!creator.allocation_complete())
+        {
             data["prompt"] = i18n::plural("Deduct the remaining point to continue.",
                                           "Deduct the remaining {count} points to continue.",
                                           -left);
+        }
         else if (left > 0)
+        {
             data["prompt"] = i18n::plural("{count} unspent point will be lost.",
                                           "{count} unspent points will be lost.", left);
+        }
         if (original)
         {
             String levels;
             for (const int level : sheet->original->class_levels)
+            {
                 if (level > 0)
+                {
                     levels += (levels.is_empty() ? String() : String("/")) + number(level);
+                }
+            }
             data["identity"] = text(sheet->race) + String::utf8(" · ") + text(sheet->gender) +
                                String::utf8(" · ") + text(sheet->character_class) + " " + levels;
             data["hp"] = number(sheet->hit_points);
