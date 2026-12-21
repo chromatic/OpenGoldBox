@@ -15,6 +15,7 @@
 #include <cmath>
 #include <fstream>
 #include <iterator>
+#include <memory>
 #include <optional>
 #include <span>
 
@@ -498,7 +499,7 @@ RolfTourSession RolfTourSession::load(const std::filesystem::path &directory,
         }
     }
     town->map = map->get();
-    town->wall_art = *wall_art;
+    town->wall_art = DistrictWalls{*wall_art};
     town->closing_story = std::move(closing_story);
 
     using detail::AreaSource;
@@ -615,6 +616,10 @@ RolfTourSession RolfTourSession::load(const std::filesystem::path &directory,
         }
         terrain_art.push_back(std::move(image.image));
     }
+    // Deferred district loads share one snapshot of the selected packs.
+    const auto replacements = new_wall_art.sets.empty()
+                                  ? nullptr
+                                  : std::make_shared<const WallArtReplacements>(new_wall_art);
     for (const auto &area : areas)
     {
         const auto bank = std::to_string(area.bank);
@@ -629,7 +634,7 @@ RolfTourSession RolfTourSession::load(const std::filesystem::path &directory,
         for (const auto &geo : area.maps)
         {
             auto district =
-                detail::load_district(files, maps, area, geo, new_wall_art, terrain_art);
+                detail::load_district(files, maps, area, geo, replacements, terrain_art);
             // The map's own script's creatures, then those of the scripts
             // that share it; a record keeps its first conversion.
             std::vector<const AreaConversions *> listed{encounters.area(area.script)};
@@ -690,7 +695,7 @@ RolfTourSession::RolfTourSession(GeoMap map, std::shared_ptr<const EclProgram> p
     // A town supplies its own map and wall art, as restart() reloads them.
     : map_(town && town->map ? *town->map : std::move(map)), program_(std::move(program)),
       sprites_(std::move(sprites)),
-      wall_art_(town && town->map ? town->wall_art : std::move(wall_art)), machine_(program_),
+      wall_art_(town && town->map ? town->wall_art.get() : std::move(wall_art)), machine_(program_),
       entry_(entry), town_(std::move(town))
 {
     // The members above are initialized once; only the per-run state is reset
@@ -889,7 +894,7 @@ void RolfTourSession::restart()
     if (town_ && town_->map)
     {
         map_ = *town_->map;
-        wall_art_ = town_->wall_art;
+        wall_art_ = town_->wall_art.get();
     }
     else if (town_ && town_->opening_script)
     {

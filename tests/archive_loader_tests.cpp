@@ -7,6 +7,7 @@
 #include <fstream>
 #include <iostream>
 #include <memory>
+#include <stdexcept>
 #include <string_view>
 
 using opengold::DaxDecodeResult;
@@ -100,6 +101,34 @@ void converted_art_releases_least_recently_used_entries()
     check(*held == 1 && conversions == 5, "A caller can keep using an evicted result");
 }
 
+void failed_conversions_do_not_displace_cached_art()
+{
+    Memo<int, int> converted(1);
+    const auto make = []
+    {
+        return 7;
+    };
+    const auto first = converted.get(1, make);
+    opengold::test::rejects<std::runtime_error>(
+        [&]
+        {
+            (void)converted.get(2,
+                                []() -> int
+                                {
+                                    throw std::runtime_error("Cannot decode");
+                                });
+        },
+        "The caller sees a failed conversion");
+    check(converted.get(1, make) == first, "A failed conversion leaves the existing entry intact");
+    const auto retried = converted.get(2, make);
+    check(*retried == 7 && converted.get(2, make) == retried && converted.get(1, make) != first,
+          "A successful retry is cached, evicting the old entry at capacity one");
+
+    Memo<int, int> disabled(0);
+    const auto held = disabled.get(1, make);
+    check(*held == 7 && held != disabled.get(1, make), "Zero capacity keeps no results");
+}
+
 } // namespace
 
 int main()
@@ -115,6 +144,7 @@ int main()
         archives_are_read_again_only_when_they_change(folder);
         folders_are_listed_again_when_they_change(folder);
         converted_art_releases_least_recently_used_entries();
+        failed_conversions_do_not_displace_cached_art();
         std::filesystem::remove_all(folder);
     }
     catch (const std::exception &error)

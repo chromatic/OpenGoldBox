@@ -8,6 +8,7 @@
 #include <filesystem>
 #include <functional>
 #include <map>
+#include <memory>
 #include <optional>
 #include <span>
 #include <string>
@@ -16,14 +17,33 @@
 
 namespace opengold::por
 {
+// One appearance's ten pieces of new art. Pieces read from files are decoded
+// when first asked for, as an area shows few of the sets; copies share them.
+class ReplacementPieces
+{
+  public:
+    using Pieces = std::array<Image, 10>;
+    // Returns nothing when the pieces cannot be decoded.
+    using Decode = std::function<std::optional<Pieces>()>;
+
+    explicit ReplacementPieces(Pieces decoded);
+    explicit ReplacementPieces(Decode decode);
+
+    // The pieces, or null when their files cannot be decoded.
+    [[nodiscard]] const Pieces *get() const;
+
+  private:
+    struct State;
+    std::shared_ptr<State> state_;
+};
+
 // New perspective pieces for original wall appearances, keyed by
 // wall_appearance_key. Every piece is the original's size times `scale`.
 struct WallArtReplacements
 {
     static constexpr unsigned scale = 4;
-    std::map<std::string, std::array<Image, 10>> sets;
-    // Why each set that could not be loaded was left out, naming its file: the
-    // original art shows for it.
+    std::map<std::string, ReplacementPieces> sets;
+    // Files rejected during discovery, before decoding any pixels.
     std::vector<std::string> problems;
 };
 
@@ -37,10 +57,35 @@ struct WallArtReplacements
 // Reads the new art's walls/: one folder per appearance, named after its key with
 // "." and ":" as "_" (WALLDEF1_DAX_1_4), holding the ten wall_view_file PNGs.
 // A missing folder means no new art. A set the game cannot use (a piece that is
-// missing, unreadable or not the original's size times `scale`) is left out
-// and named in `problems`.
-[[nodiscard]] WallArtReplacements load_wall_art_replacements(const std::filesystem::path &folder,
-                                                             const PngDecoder &decode);
+// missing, or whose PNG header is unreadable or not the original's size times
+// `scale`) is left out and named in `problems`. Pixels that cannot be decoded
+// are found when the set is first shown, and told to `report`.
+[[nodiscard]] WallArtReplacements
+load_wall_art_replacements(const std::filesystem::path &folder, const PngDecoder &decode,
+                           const std::function<void(const std::string &)> &report = {});
+
+// In pack priority order. The first complete set that decodes wins. Both
+// callbacks must remain usable until the last deferred set has been read.
+[[nodiscard]] WallArtReplacements
+load_wall_art_packs(std::span<const std::filesystem::path> folders, const PngDecoder &decode,
+                    const std::function<void(const std::string &)> &report = {});
+
+// A district's walls, put together when first shown: a game builds every
+// district at once, and each one's new art is decoded only if the party goes
+// there. Copies share them.
+class DistrictWalls
+{
+  public:
+    DistrictWalls() = default;
+    explicit DistrictWalls(WallArtSet ready);
+    explicit DistrictWalls(std::function<WallArtSet()> build);
+
+    [[nodiscard]] const WallArtSet &get() const;
+
+  private:
+    struct State;
+    std::shared_ptr<State> state_;
+};
 
 // The original art with each appearance that has new art replaced. keys[i]
 // names appearance i + 1. With any new art loaded, every remaining original

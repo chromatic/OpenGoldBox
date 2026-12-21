@@ -61,11 +61,17 @@ void assigned_points()
     const auto str = Ability::strength;
     check(!c.preview_point(str, ModifyStep::raise), "Assign all six rolls first");
     for (unsigned i = 0; i < 6; ++i)
+    {
         c.assign_roll(i, all_abilities[i]);
+    }
+
     const auto dice = c.draft().rolls;
     const auto base = c.sheet().scores[str];
     for (int i = 0; i < 6; ++i)
+    {
         c.adjust_point(str, ModifyStep::raise);
+    }
+
     check(c.sheet().scores[str] == base + 6 && c.draft().rolls == dice && c.allocation_complete(),
           "Assigned totals keep the dice and add the budget");
     // Points keep every score from 3 to 20 (SRD 5.2.1, pages 5 and 20).
@@ -119,16 +125,27 @@ void deductions_stop_at_three()
                                           return roll.total() <= 4;
                                       });
         if (low == rolls.end())
+        {
             continue;
+        }
+
         // The lowest roll goes to Strength, which no background raises.
         const auto low_index = static_cast<unsigned>(low - rolls.begin());
         c.assign_roll(low_index, Ability::strength);
         for (unsigned i = 0, ability = 1; i < 6; ++i)
+        {
             if (i != low_index)
+            {
                 c.assign_roll(i, all_abilities[ability++]);
+            }
+        }
+
         const auto str = Ability::strength;
         while (c.preview_point(str, ModifyStep::lower))
+        {
             c.adjust_point(str, ModifyStep::lower);
+        }
+
         check(c.sheet().scores[str] == 3 && c.points_left() < 0,
               "A Nightmare deduction stops at 3 with points still to deduct");
         rejects(
@@ -750,21 +767,23 @@ void additional_portrait_tests()
     Image source;
     source.width = 176;
     source.height = 84;
-    source.rgba.resize(176 * 84 * 4);
+    std::vector<std::uint8_t> pixels(176 * 84 * 4);
     for (unsigned y = 0; y < 84; ++y)
     {
         for (unsigned x = 0; x < 176; ++x)
         {
             const auto p = (y * 176 + x) * 4;
-            source.rgba[p + 3] = 255;
+            pixels[p + 3] = 255;
             if (y < 80)
             {
-                source.rgba[p] = static_cast<std::uint8_t>(31 + x / 2);
-                source.rgba[p + 1] = static_cast<std::uint8_t>(61 + y / 2);
-                source.rgba[p + 2] = 173;
+                pixels[p] = static_cast<std::uint8_t>(31 + x / 2);
+                pixels[p + 1] = static_cast<std::uint8_t>(61 + y / 2);
+                pixels[p + 2] = 173;
             }
         }
     }
+
+    source.rgba = std::move(pixels);
     const auto original = source.rgba;
     const auto panel = prepare_portrait_head(source, 256);
     check(panel.width == 88 && panel.height == 40 && source.rgba == original,
@@ -799,7 +818,9 @@ void additional_portrait_tests()
             (void)prepare_portrait_head(translucent, 256);
         },
         "Blank portrait sources rejected");
-    source.rgba.pop_back();
+    auto truncated = source.rgba.bytes();
+    truncated.pop_back();
+    source.rgba = std::move(truncated);
     rejects(
         [&]
         {
@@ -811,7 +832,7 @@ void additional_portrait_tests()
     Image body;
     body.width = 88;
     body.height = 48;
-    body.rgba.assign(88 * 48 * 4, 128);
+    body.rgba = std::vector<std::uint8_t>(88 * 48 * 4, 128);
     art.set_original_body(1, PortraitPart{"original", body});
     std::set<unsigned> ids;
     std::set<std::string_view> files;
@@ -883,38 +904,44 @@ void additional_portrait_tests()
             Image neck;
             neck.width = 88;
             neck.height = 40;
-            neck.rgba.assign(88 * 40 * 4, 0);
-            for (unsigned p = 3; p < neck.rgba.size(); p += 4)
+            std::vector<std::uint8_t> neck_pixels(88 * 40 * 4, 0);
+
+            for (unsigned p = 3; p < neck_pixels.size(); p += 4)
             {
-                neck.rgba[p] = 255;
+                neck_pixels[p] = 255;
             }
             for (unsigned y = 34; y < 40; ++y)
             {
                 for (unsigned x = head.neck_left; x < head.neck_right; ++x)
                 {
                     const auto p = (y * 88 + x) * 4;
-                    neck.rgba[p] = 80;
-                    neck.rgba[p + 1] = 120;
-                    neck.rgba[p + 2] = 200;
+                    neck_pixels[p] = 80;
+                    neck_pixels[p + 1] = 120;
+                    neck_pixels[p + 2] = 200;
                 }
             }
             // A face feature above the fitted rows must retain its size and colors.
             for (unsigned x = 40; x < 44; ++x)
             {
-                neck.rgba[(20 * 88 + x) * 4] = 211;
+                neck_pixels[(20 * 88 + x) * 4] = 211;
             }
+
+            neck.rgba = std::move(neck_pixels);
             Image torso = body;
-            torso.rgba.assign(88 * 48 * 4, 0);
-            for (unsigned p = 3; p < torso.rgba.size(); p += 4)
+            std::vector<std::uint8_t> torso_pixels(88 * 48 * 4, 0);
+
+            for (unsigned p = 3; p < torso_pixels.size(); p += 4)
             {
-                torso.rgba[p] = 255;
+                torso_pixels[p] = 255;
             }
             for (unsigned x = opening.first; x < opening.second; ++x)
             {
-                torso.rgba[x * 4] = 255;
-                torso.rgba[x * 4 + 1] = torso.rgba[x * 4 + 2] = 85;
+                torso_pixels[x * 4] = 255;
+                torso_pixels[x * 4 + 1] = torso_pixels[x * 4 + 2] = 85;
             }
-            torso.rgba[32 * 4] = 170; // red collar, not skin
+
+            torso_pixels[32 * 4] = 170; // red collar, not skin
+            torso.rgba = std::move(torso_pixels);
             CharacterArt joined;
             joined.set_original_body(1, PortraitPart{"synthetic", torso});
             joined.add_portrait_head(head.id, neck);
@@ -942,14 +969,16 @@ void additional_portrait_tests()
     Image rounded;
     rounded.width = 88;
     rounded.height = 40;
-    rounded.rgba.assign(88 * 40 * 4, 255);
+    std::vector<std::uint8_t> rounded_pixels(88 * 40 * 4, 255);
     for (unsigned y = 0; y < 40; ++y)
     {
         for (unsigned x = 0; x < 88; ++x)
         {
-            rounded.rgba[(y * 88 + x) * 4] = static_cast<std::uint8_t>(y);
+            rounded_pixels[(y * 88 + x) * 4] = static_cast<std::uint8_t>(y);
         }
     }
+
+    rounded.rgba = std::move(rounded_pixels);
     for (const auto id : {258u, 260u, 262u, 264u})
     {
         check(
@@ -965,11 +994,11 @@ void original_portrait_choice_tests()
     Image head;
     head.width = 88;
     head.height = 40;
-    head.rgba.assign(88 * 40 * 4, 200);
+    head.rgba = std::vector<std::uint8_t>(88 * 40 * 4, 200);
     Image body;
     body.width = 88;
     body.height = 48;
-    body.rgba.assign(88 * 48 * 4, 128);
+    body.rgba = std::vector<std::uint8_t>(88 * 48 * 4, 128);
     CharacterArt art;
     for (const unsigned id : {1u, 2u, 3u})
     {

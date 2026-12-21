@@ -1,8 +1,13 @@
 #include "opengold/wall_art_replacements.h"
+#include "memo.h"
 #include "opengold/path_text.h"
 #include <algorithm>
 #include <fstream>
+#include <mutex>
 #include <stdexcept>
+#include <system_error>
+#include <tuple>
+#include <utility>
 
 namespace opengold::por
 {
@@ -43,20 +48,57 @@ std::optional<std::string> key_from_folder(const std::string &name)
                                static_cast<unsigned>(std::stoul(appearance)));
 }
 
-std::vector<std::uint8_t> read_bytes(const std::filesystem::path &path)
+void require_size(const std::filesystem::path &path, unsigned view, unsigned width, unsigned height)
 {
-    std::ifstream in(path, std::ios::binary | std::ios::ate);
-    if (!in)
+    const auto original = wall_view_size(static_cast<WallView>(view));
+    const auto wanted_width = original.width * WallArtReplacements::scale,
+               wanted_height = original.height * WallArtReplacements::scale;
+
+    if (width != wanted_width || height != wanted_height)
+    {
+        throw std::runtime_error("Cannot load wall art " + path_text(path) + ": it must be " +
+                                 std::to_string(wanted_width) + " x " +
+                                 std::to_string(wanted_height));
+    }
+}
+
+// Match the pack installer's limit and IHDR checks even for loose files.
+// Recheck the bytes sent to the decoder in case a file changed after discovery.
+std::vector<std::uint8_t> read_piece(const std::filesystem::path &path, unsigned view,
+                                     bool header_only)
+{
+    constexpr std::streamoff max_size = 16 * 1024 * 1024;
+    constexpr std::size_t header_size = 33;
+    static constexpr std::array<std::uint8_t, 16> prefix{
+        0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n', 0, 0, 0, 13, 'I', 'H', 'D', 'R'};
+    if (!std::filesystem::is_regular_file(path))
     {
         throw std::runtime_error("Cannot read wall art " + path_text(path));
     }
-    std::vector<std::uint8_t> bytes(static_cast<std::size_t>(in.tellg()));
+    std::ifstream in(path, std::ios::binary | std::ios::ate);
+    const std::streamoff length = in.tellg();
+    if (!in || length < static_cast<std::streamoff>(header_size) || length > max_size)
+    {
+        throw std::runtime_error("Invalid wall art file size " + path_text(path));
+    }
+    std::vector<std::uint8_t> bytes(header_only ? header_size : static_cast<std::size_t>(length));
     in.seekg(0);
     if (!in.read(reinterpret_cast<char *>(bytes.data()),
-                 static_cast<std::streamsize>(bytes.size())))
+                 static_cast<std::streamsize>(bytes.size())) ||
+        !std::equal(prefix.begin(), prefix.end(), bytes.begin()))
     {
-        throw std::runtime_error("Cannot read wall art " + path_text(path));
+        throw std::runtime_error("Cannot decode wall art " + path_text(path));
     }
+    const auto word = [&](std::size_t at)
+    {
+        unsigned value = 0;
+        for (std::size_t byte = at; byte < at + 4; ++byte)
+        {
+            value = value << 8 | bytes[byte];
+        }
+        return value;
+    };
+    require_size(path, view, word(16), word(20));
     return bytes;
 }
 
@@ -68,19 +110,13 @@ std::array<Image, 10> wall_pieces(const std::filesystem::path &folder, const Png
     for (unsigned view = 0; view < pieces.size(); ++view)
     {
         const auto path = folder / view_files[view];
-        auto image = decode(read_bytes(path));
+        auto image = decode(read_piece(path, view, false));
         if (!image || !consistent(*image) || image->width == 0 || image->height == 0)
         {
             throw std::runtime_error("Cannot decode wall art " + path_text(path));
         }
-        const auto original = wall_view_size(static_cast<WallView>(view));
-        const auto width = original.width * WallArtReplacements::scale,
-                   height = original.height * WallArtReplacements::scale;
-        if (image->width != width || image->height != height)
-        {
-            throw std::runtime_error("Cannot load wall art " + path_text(path) + ": it must be " +
-                                     std::to_string(width) + " x " + std::to_string(height));
-        }
+
+        require_size(path, view, image->width, image->height);
         pieces[view] = std::move(*image);
     }
     return pieces;
@@ -92,12 +128,12 @@ Image enlarged(const Image &piece, unsigned scale)
     Image result;
     result.width = static_cast<std::uint16_t>(piece.width * scale);
     result.height = static_cast<std::uint16_t>(piece.height * scale);
-    result.rgba.resize(static_cast<std::size_t>(result.width) * result.height * 4);
+    std::vector<std::uint8_t> rgba(std::size_t{result.width} * result.height * 4);
     const auto row_bytes = static_cast<std::size_t>(result.width) * 4;
     for (unsigned y = 0; y < piece.height; ++y)
     {
         // Widen one source row, then repeat it for the rows below.
-        const auto row = result.rgba.begin() + static_cast<std::ptrdiff_t>(y * scale * row_bytes);
+        const auto row = rgba.begin() + static_cast<std::ptrdiff_t>(y * scale * row_bytes);
         for (unsigned x = 0; x < result.width; ++x)
         {
             std::copy_n(piece.rgba.begin() + (y * piece.width + x / scale) * 4, 4, row + x * 4);
@@ -107,9 +143,96 @@ Image enlarged(const Image &piece, unsigned scale)
             std::copy_n(row, row_bytes, row + static_cast<std::ptrdiff_t>(copy * row_bytes));
         }
     }
+
+    result.rgba = std::move(rgba);
     return result;
 }
+
+// Districts share immutable original pieces. Keep the source alive as the
+// cache key so a recycled address can never match an unrelated image.
+Image enlarged_once(const Image &piece, unsigned scale)
+{
+    static detail::Memo<
+        std::tuple<std::uint16_t, std::uint16_t, unsigned, decltype(piece.rgba.storage())>, Image>
+        kept;
+    return *kept.get({piece.width, piece.height, scale, piece.rgba.storage()},
+                     [&]
+                     {
+                         return enlarged(piece, scale);
+                     });
+}
 } // namespace
+
+struct ReplacementPieces::State
+{
+    std::once_flag once;
+    Decode decode;
+    std::optional<Pieces> pieces;
+};
+
+ReplacementPieces::ReplacementPieces(Pieces decoded) : state_(std::make_shared<State>())
+{
+    state_->pieces = std::move(decoded);
+}
+
+ReplacementPieces::ReplacementPieces(Decode decode) : state_(std::make_shared<State>())
+{
+    state_->decode = std::move(decode);
+}
+
+const ReplacementPieces::Pieces *ReplacementPieces::get() const
+{
+    std::call_once(state_->once,
+                   [this]
+                   {
+                       if (state_->decode)
+                       {
+                           state_->pieces = state_->decode();
+                           state_->decode = nullptr;
+                       }
+                   });
+
+    return state_->pieces ? &*state_->pieces : nullptr;
+}
+
+struct DistrictWalls::State
+{
+    std::once_flag once;
+    std::function<WallArtSet()> build;
+    WallArtSet walls;
+};
+
+DistrictWalls::DistrictWalls(WallArtSet ready) : state_(std::make_shared<State>())
+{
+    state_->walls = std::move(ready);
+}
+
+DistrictWalls::DistrictWalls(std::function<WallArtSet()> build) : state_(std::make_shared<State>())
+{
+    state_->build = std::move(build);
+}
+
+const WallArtSet &DistrictWalls::get() const
+{
+    static const WallArtSet none;
+
+    if (!state_)
+    {
+        return none;
+    }
+
+    std::call_once(state_->once,
+                   [this]
+                   {
+                       if (state_->build)
+                       {
+                           state_->walls = state_->build();
+                           state_->build = nullptr;
+                       }
+                   });
+
+    return state_->walls;
+}
 
 std::string wall_appearance_key(std::string_view archive, unsigned record, unsigned appearance)
 {
@@ -132,35 +255,86 @@ std::vector<std::string> wall_appearance_keys(std::string_view archive, unsigned
     return keys;
 }
 
-WallArtReplacements load_wall_art_replacements(const std::filesystem::path &folder,
-                                               const PngDecoder &decode)
+WallArtReplacements
+load_wall_art_replacements(const std::filesystem::path &folder, const PngDecoder &decode,
+                           const std::function<void(const std::string &)> &report)
+{
+    return load_wall_art_packs(std::array{folder}, decode, report);
+}
+
+WallArtReplacements load_wall_art_packs(std::span<const std::filesystem::path> folders,
+                                        const PngDecoder &decode,
+                                        const std::function<void(const std::string &)> &report)
 {
     WallArtReplacements result;
-    if (!std::filesystem::is_directory(folder))
+    std::map<std::string, std::vector<std::filesystem::path>> candidates;
+    for (const auto &folder : folders)
     {
-        return result;
+        std::error_code error;
+        if (!std::filesystem::is_directory(folder, error))
+        {
+            if (error && error != std::errc::no_such_file_or_directory)
+            {
+                result.problems.push_back("Cannot read wall art " + path_text(folder));
+            }
+            continue;
+        }
+        for (std::filesystem::directory_iterator entry(folder, error), end; !error && entry != end;
+             entry.increment(error))
+        {
+            const auto &path = entry->path();
+            try
+            {
+                if (!entry->is_directory())
+                {
+                    continue;
+                }
+                const auto key = key_from_folder(path_text(path.filename()));
+                if (!key)
+                {
+                    result.problems.push_back("Cannot load wall art " + path_text(path) +
+                                              ": the folder names no wall appearance");
+                    continue;
+                }
+                for (unsigned view = 0; view < view_files.size(); ++view)
+                {
+                    (void)read_piece(path / view_files[view], view, true);
+                }
+                candidates[*key].push_back(path);
+            }
+            catch (const std::exception &problem)
+            {
+                result.problems.emplace_back(problem.what());
+            }
+        }
+        if (error)
+        {
+            result.problems.push_back("Cannot read wall art " + path_text(folder));
+        }
     }
-    for (const auto &entry : std::filesystem::directory_iterator(folder))
+
+    for (auto &[key, paths] : candidates)
     {
-        if (!entry.is_directory())
+        auto later = [sources = std::move(paths), decode,
+                      report]() -> std::optional<ReplacementPieces::Pieces>
         {
-            continue;
-        }
-        const auto key = key_from_folder(path_text(entry.path().filename()));
-        if (!key)
-        {
-            result.problems.push_back("Cannot load wall art " + path_text(entry.path()) +
-                                      ": the folder names no wall appearance");
-            continue;
-        }
-        try
-        {
-            result.sets.emplace(*key, wall_pieces(entry.path(), decode));
-        }
-        catch (const std::exception &error)
-        {
-            result.problems.emplace_back(error.what());
-        }
+            for (const auto &path : sources)
+            {
+                try
+                {
+                    return wall_pieces(path, decode);
+                }
+                catch (const std::exception &problem)
+                {
+                    if (report)
+                    {
+                        report(problem.what());
+                    }
+                }
+            }
+            return std::nullopt;
+        };
+        result.sets.emplace(key, ReplacementPieces{std::move(later)});
     }
     return result;
 }
@@ -182,15 +356,17 @@ WallArtSet with_replacements(WallArtSet original, std::span<const std::string> k
     {
         auto &pieces = original.appearances[appearance];
         const auto found = replacements.sets.find(keys[appearance]);
+        const auto *replacement = found == replacements.sets.end() ? nullptr : found->second.get();
         for (unsigned view = 0; view < pieces.size(); ++view)
         {
-            if (found == replacements.sets.end())
+            if (!replacement)
             {
-                pieces[view] = enlarged(pieces[view], scale);
+                pieces[view] = enlarged_once(pieces[view], scale);
                 continue;
             }
-            original.originals[appearance][view] = enlarged(pieces[view], scale);
-            const auto &piece = found->second[view];
+
+            original.originals[appearance][view] = enlarged_once(pieces[view], scale);
+            const auto &piece = (*replacement)[view];
             if (piece.width != pieces[view].width * scale ||
                 piece.height != pieces[view].height * scale)
             {

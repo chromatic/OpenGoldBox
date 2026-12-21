@@ -11,6 +11,7 @@
 #include <map>
 #include <stdexcept>
 #include <string>
+#include <utility>
 
 namespace opengold
 {
@@ -19,27 +20,26 @@ namespace
 
 constexpr int screen_width = 320, screen_height = 200, cell = 8;
 
-Image black_screen()
+std::vector<std::uint8_t> black_screen()
 {
-    Image screen;
-    screen.width = screen_width;
-    screen.height = screen_height;
-    screen.rgba.assign(std::size_t{screen_width} * screen_height * 4, 0);
-    for (std::size_t alpha = 3; alpha < screen.rgba.size(); alpha += 4)
+    std::vector<std::uint8_t> rgba(std::size_t{screen_width} * screen_height * 4, 0);
+
+    for (std::size_t alpha = 3; alpha < rgba.size(); alpha += 4)
     {
-        screen.rgba[alpha] = 255;
+        rgba[alpha] = 255;
     }
-    return screen;
+
+    return rgba;
 }
 
-void draw(Image &screen, const Image &picture, int left, int top)
+void draw(std::vector<std::uint8_t> &rgba, const Image &picture, int left, int top)
 {
     const int width = std::min<int>(picture.width, screen_width - left);
     const int height = std::min<int>(picture.height, screen_height - top);
     for (int y = 0; y < height; ++y)
     {
         const auto from = picture.rgba.begin() + std::ptrdiff_t{4} * y * picture.width;
-        const auto to = screen.rgba.begin() + std::ptrdiff_t{4} * ((top + y) * screen_width + left);
+        const auto to = rgba.begin() + std::ptrdiff_t{4} * ((top + y) * screen_width + left);
         std::copy_n(from, std::ptrdiff_t{4} * width, to);
     }
 }
@@ -155,10 +155,10 @@ TitleScreens load_title_screens(const std::filesystem::path &folder, GoldBoxGame
     const auto first_picture = title.screens.size();
     const auto last_screen = first_picture + script.steps.size() - 1;
     title.music_screen = first_picture + script.music_screen;
-    auto screen = black_screen();
+    std::vector<std::uint8_t> screen;
     for (const auto &step : script.steps)
     {
-        if (script.clears_between)
+        if (screen.empty() || script.clears_between)
         {
             screen = black_screen();
         }
@@ -172,7 +172,10 @@ TitleScreens load_title_screens(const std::filesystem::path &folder, GoldBoxGame
             draw(screen, picture->second, column * cell, row * cell);
         }
         const auto shown = title.screens.size();
-        title.screens.push_back({screen, static_cast<double>(step.seconds), step.sound,
+        // A cumulative sequence needs a snapshot only when a frame is complete.
+        Image frame{screen_width, screen_height, 0, 0,
+                    script.clears_between || shown == last_screen ? std::move(screen) : screen};
+        title.screens.push_back({std::move(frame), static_cast<double>(step.seconds), step.sound,
                                  screen_after_key(step.key, shown, last_screen)});
     }
     return title;
@@ -197,7 +200,7 @@ TitleScreens dark_queen_closing_film(const std::filesystem::path &folder)
         const auto tiles = ua::nested_tiles(*library, record, "Dark Queen closing scene");
         auto palette = vga_color_table({});
         ua::apply_palette_glyph(palette, tiles);
-        const auto draw_glyph = [&](Image &screen, unsigned number)
+        const auto draw_glyph = [&](std::vector<std::uint8_t> &pixels, unsigned number)
         {
             if (number >= tiles.glyphs.size() || !tiles.glyphs[number] ||
                 tiles.glyphs[number]->kind == ua::GlyphKind::palette)
@@ -218,8 +221,7 @@ TitleScreens dark_queen_closing_film(const std::filesystem::path &folder)
                     {
                         const auto destination =
                             (static_cast<std::size_t>(dy) * screen_width + dx) * 4;
-                        std::copy_n(picture.rgba.begin() + source, 4,
-                                    screen.rgba.begin() + destination);
+                        std::copy_n(picture.rgba.begin() + source, 4, pixels.begin() + destination);
                     }
                 }
             }
@@ -232,7 +234,10 @@ TitleScreens dark_queen_closing_film(const std::filesystem::path &folder)
             {
                 draw_glyph(screen, overlay);
             }
-            film.screens.push_back({std::move(screen), units * 2.0, {}, film.screens.size() + 1});
+            film.screens.push_back({{screen_width, screen_height, 0, 0, std::move(screen)},
+                                    units * 2.0,
+                                    {},
+                                    film.screens.size() + 1});
         }
     };
     std::vector<std::pair<unsigned, unsigned>> first{{1, 1}};

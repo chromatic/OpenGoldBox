@@ -8,9 +8,14 @@
 #include "test_support.h"
 #include "repository_data.h"
 #include <algorithm>
+#include <atomic>
+#include <chrono>
 #include <filesystem>
 #include <fstream>
+#include <future>
 #include <iostream>
+#include <memory>
+#include <system_error>
 
 using namespace opengold;
 using namespace opengold::por;
@@ -37,11 +42,14 @@ std::optional<Image> png_size_only(std::span<const std::uint8_t> bytes)
     Image image;
     image.width = static_cast<std::uint16_t>(word(16));
     image.height = static_cast<std::uint16_t>(word(20));
+    std::vector<std::uint8_t> pixels;
     for (std::size_t pixel = 0; pixel < static_cast<std::size_t>(image.width) * image.height;
          ++pixel)
     {
-        image.rgba.insert(image.rgba.end(), {1, 2, 3, 255});
+        pixels.insert(pixels.end(), {1, 2, 3, 255});
     }
+
+    image.rgba = std::move(pixels);
     return image;
 }
 
@@ -50,10 +58,13 @@ Image solid(unsigned width, unsigned height, std::uint8_t red)
     Image image;
     image.width = static_cast<std::uint16_t>(width);
     image.height = static_cast<std::uint16_t>(height);
+    std::vector<std::uint8_t> pixels;
     for (unsigned pixel = 0; pixel < width * height; ++pixel)
     {
-        image.rgba.insert(image.rgba.end(), {red, 0, 0, 255});
+        pixels.insert(pixels.end(), {red, 0, 0, 255});
     }
+
+    image.rgba = std::move(pixels);
     return image;
 }
 
@@ -85,20 +96,44 @@ void shipped_folder()
     check(shipped.sets.size() == 168, "new-art-pack/walls holds the 168 used appearances");
     check(shipped.sets.contains("WALLDEF3.DAX:0:1") && shipped.sets.contains("WALLDEF2.DAX:4:5"),
           "Sets are keyed by their WALLDEF archive, record and appearance");
-    const auto &near_front = shipped.sets.at("WALLDEF3.DAX:0:1")[6];
+    const std::string near_front_key{"WALLDEF3.DAX:0:1"};
+    const auto *pieces = shipped.sets.at(near_front_key).get();
+    check(pieces != nullptr, "The shipped set decodes");
+    const auto &near_front = pieces->at(6);
     check(near_front.width == 56 * 4 && near_front.height == 64 * 4,
           "A near front piece is four times the original 56 x 64");
     check(load_wall_art_replacements(root / "no-such-folder", png_size_only).sets.empty(),
           "Without the folder the game shows only original art");
 }
 
+struct TestFolder
+{
+    const std::filesystem::path path =
+        std::filesystem::temp_directory_path() /
+        ("opengold-wall-art-" +
+         std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+
+    TestFolder()
+    {
+        check(std::filesystem::create_directory(path), "Create an isolated wall art folder");
+    }
+
+    TestFolder(const TestFolder &) = delete;
+    TestFolder &operator=(const TestFolder &) = delete;
+
+    ~TestFolder()
+    {
+        std::error_code error;
+        std::filesystem::remove_all(path, error);
+    }
+};
+
 // A set the game cannot use is left out, naming its file, and the rest load:
 // the original shows for that appearance alone.
 void broken_folders()
 {
-    const auto folder = std::filesystem::temp_directory_path() / "opengold-wall-art-test";
-    std::filesystem::remove_all(folder);
-    std::filesystem::create_directories(folder);
+    const TestFolder files;
+    const auto &folder = files.path;
     const auto shipped = root / "new-art-pack/walls/WALLDEF1_DAX_1_1";
     for (const auto *name : {"WALLDEF1_DAX_1_1", "WALLDEF1_DAX_1_2", "WALLDEF1_DAX_1_3"})
     {
@@ -125,7 +160,254 @@ void broken_folders()
     check(names(unreadable), "An unreadable piece is named");
     check(names(wrong_size), "A piece of the wrong size is named");
     check(names(folder / "WALLDEF1_DAX_1_4-0002"), "A folder named for no appearance is named");
-    std::filesystem::remove_all(folder);
+}
+
+// A pack can be replaced between discovery and the first visit to a district.
+void validate_again_before_decoding()
+{
+    const TestFolder folder;
+    const auto shipped = root / "new-art-pack/walls/WALLDEF1_DAX_1_1";
+    const auto set = folder.path / shipped.filename();
+    std::filesystem::copy(shipped, set);
+    const auto file = set / "far_front.png";
+    unsigned calls = 0;
+    const auto decode = [&](std::span<const std::uint8_t> bytes)
+    {
+        ++calls;
+        return png_size_only(bytes);
+    };
+    const auto damage = [&](const auto &change)
+    {
+        const auto loaded = load_wall_art_replacements(folder.path, decode);
+        check(loaded.sets.size() == 1, "The restored set is accepted on reload");
+        change();
+        check(!loaded.sets.begin()->second.get() && calls == 0,
+              "A changed, invalid first piece never reaches the decoder");
+        const auto rejected = load_wall_art_replacements(folder.path, decode);
+        check(rejected.sets.empty() && rejected.problems.size() == 1 &&
+                  rejected.problems.front().find("far_front.png") != std::string::npos,
+              "Discovery also rejects the bad file by name");
+        std::filesystem::copy_file(shipped / file.filename(), file,
+                                   std::filesystem::copy_options::overwrite_existing);
+        check(!loaded.sets.begin()->second.get() && calls == 0,
+              "The failed snapshot is stable until reloaded");
+    };
+    for (const auto offset : {11, 12, 16, 20})
+    {
+        damage(
+            [&]
+            {
+                std::fstream out(file, std::ios::binary | std::ios::in | std::ios::out);
+                out.seekp(offset);
+                out.put('X');
+            });
+    }
+    damage(
+        [&]
+        {
+            std::filesystem::resize_file(file, 32);
+        });
+    damage(
+        [&]
+        {
+            std::filesystem::resize_file(file, 16 * 1024 * 1024 + 1);
+        });
+    damage(
+        [&]
+        {
+            std::filesystem::remove(file);
+        });
+    const auto restored = load_wall_art_replacements(folder.path, decode);
+    check(restored.sets.at("WALLDEF1.DAX:1:1").get() && calls == 10,
+          "Reloading repaired files retries a previously failed appearance");
+}
+
+void whole_sets_in_priority_order()
+{
+    const TestFolder folder;
+    const auto shipped = root / "new-art-pack/walls/WALLDEF1_DAX_1_1";
+    const std::array folders{folder.path / "first", folder.path / "second", folder.path / "third"};
+    // Test decoder reads a trailing pack marker. Only the first pack's last piece fails.
+    char marker = 0;
+    for (const auto &pack : folders)
+    {
+        ++marker;
+        std::filesystem::create_directory(pack);
+        const auto set = pack / shipped.filename();
+        std::filesystem::copy(shipped, set);
+        for (const auto &file : std::filesystem::directory_iterator(set))
+        {
+            const bool bad = marker == 1 && file.path().filename() == "far_extension.png";
+            std::ofstream(file.path(), std::ios::binary | std::ios::app).put(bad ? '\0' : marker);
+        }
+    }
+    unsigned calls = 0;
+    std::vector<std::string> reported;
+    const auto decode = [&](std::span<const std::uint8_t> bytes) -> std::optional<Image>
+    {
+        ++calls;
+        if (bytes.back() == 0)
+        {
+            return std::nullopt;
+        }
+        const auto size = png_size_only(bytes).value();
+        return solid(size.width, size.height, bytes.back());
+    };
+    const auto loaded = load_wall_art_packs(folders, decode,
+                                            [&](const std::string &problem)
+                                            {
+                                                reported.push_back(problem);
+                                            });
+    const std::vector<std::string> keys{"WALLDEF1.DAX:1:1"};
+    check(loaded.problems.empty() && calls == 0, "All three candidates wait for first use");
+    const auto first = with_replacements(one_appearance(10), keys, loaded);
+    const auto &views = first.appearances[0];
+    check(calls == 20 && std::ranges::all_of(views,
+                                             [](const Image &piece)
+                                             {
+                                                 return piece.rgba[0] == 2;
+                                             }),
+          "A bad final piece falls back to the entire second pack and stops there");
+    const auto copy = loaded;
+    const auto repeat = with_replacements(one_appearance(15), keys, copy);
+    check(calls == 20 && reported.size() == 1 &&
+              reported.front().find("far_extension.png") != std::string::npos &&
+              repeat.appearances[0][0].rgba.data() == views[0].rgba.data() &&
+              repeat.originals[0][0].rgba[0] == 15,
+          "Copies reuse the winning set, report once and retain their own originals");
+    const auto reordered = load_wall_art_packs(std::array{folders[2], folders[1]}, decode);
+    const auto changed = with_replacements(one_appearance(10), keys, reordered);
+    check(calls == 30 && changed.appearances[0][0].rgba[0] == 3 && views[0].rgba[0] == 2,
+          "Reordering packs uses the new winner without changing an open view");
+}
+
+// An area shows few of the sets, so loading decodes none of them: each is
+// decoded when first shown, once.
+void decoded_when_first_shown()
+{
+    unsigned decoded = 0;
+    const auto counting = [&](std::span<const std::uint8_t> bytes)
+    {
+        ++decoded;
+        return png_size_only(bytes);
+    };
+    const auto shipped = load_wall_art_replacements(root / "new-art-pack/walls", counting);
+    check(decoded == 0, "Loading the new art decodes no pieces");
+    const std::string set_key{"WALLDEF1.DAX:1:1"};
+    const auto &set = shipped.sets.at(set_key);
+    check(set.get() != nullptr && decoded == 10, "Showing one set decodes its ten pieces alone");
+    const auto copy = shipped;
+    check(copy.sets.at("WALLDEF1.DAX:1:1").get() == set.get() && decoded == 10,
+          "A set is decoded once, whoever shows it");
+}
+
+// Pixels that turn out bad when first shown leave the original art, and the
+// report names the file.
+void bad_pixels_found_when_shown()
+{
+    std::vector<std::string> reported;
+    const auto shipped = load_wall_art_replacements(
+        root / "new-art-pack/walls",
+        [](std::span<const std::uint8_t>)
+        {
+            return std::optional<Image>{};
+        },
+        [&](const std::string &problem)
+        {
+            reported.push_back(problem);
+        });
+    check(shipped.problems.empty() && reported.empty(), "Sound headers pass at load");
+    const std::vector<std::string> keys{"WALLDEF1.DAX:1:1"};
+    const auto shown = with_replacements(one_appearance(10), keys, shipped);
+    check(shown.appearances[0][6].rgba[0] == 10 && shown.originals[0][6].width == 0,
+          "The original walls show instead");
+    (void)with_replacements(one_appearance(10), keys, shipped);
+    check(reported.size() == 1 && reported[0].find("far_front.png") != std::string::npos,
+          "The bad file is reported once");
+}
+
+void enlarged_cache_keys_and_eviction()
+{
+    WallArtReplacements other_set;
+    other_set.sets.emplace("unused", ReplacementPieces::Pieces{});
+    const std::vector<std::string> keys{"original"};
+    const auto enlarge = [&](const Image &image)
+    {
+        WallArtSet walls;
+        walls.appearances.emplace_back().fill(image);
+        return with_replacements(std::move(walls), keys, other_set).appearances.front().front();
+    };
+
+    Image source = solid(2, 1, 17);
+    const auto held = enlarge(source);
+    const auto copy = source;
+    check(held.rgba.data() == enlarge(copy).rgba.data(), "Copies reuse the enlarged pixels");
+    std::swap(source.width, source.height);
+    const auto tall = enlarge(source);
+    check(tall.width == 4 && tall.height == 8 && held.width == 8 && held.height == 4,
+          "Different shapes with identical source storage have distinct cache entries");
+    source = solid(2, 1, 19);
+    check(enlarge(source).rgba[0] == 19 && held.rgba[0] == 17 && copy.rgba[0] == 17,
+          "Replacing pixels at the same dimensions preserves the previous view");
+
+    std::weak_ptr<const std::vector<std::uint8_t>> input;
+    std::weak_ptr<const std::vector<std::uint8_t>> output;
+    {
+        const auto temporary = solid(1, 1, 23);
+        input = temporary.rgba.storage();
+        output = enlarge(temporary).rgba.storage();
+    }
+    check(!input.expired() && !output.expired(),
+          "The key keeps source storage alive until eviction");
+    for (unsigned i = 0; i < 128; ++i)
+    {
+        (void)enlarge(solid(1, 1, static_cast<std::uint8_t>(i)));
+    }
+    check(input.expired() && output.expired(), "Eviction releases both source and enlarged pixels");
+    const auto rebuilt = enlarge(copy);
+    check(held.rgba.data() != rebuilt.rgba.data() && held.rgba == rebuilt.rgba &&
+              held.rgba[0] == 17,
+          "A held view survives eviction and rebuilding produces the same pixels");
+}
+
+void shared_first_use()
+{
+    std::atomic<unsigned> builds{0};
+    std::atomic<unsigned> decodes{0};
+    const ReplacementPieces pieces{[&]() -> std::optional<ReplacementPieces::Pieces>
+                                   {
+                                       ++decodes;
+                                       return one_appearance(42).appearances.front();
+                                   }};
+    const auto district = [&](ReplacementPieces shared)
+    {
+        return DistrictWalls{[shared, &builds]
+                             {
+                                 ++builds;
+                                 WallArtSet walls;
+                                 walls.appearances.push_back(*shared.get());
+                                 return walls;
+                             }};
+    };
+    const auto first = district(pieces);
+    const auto second = district(pieces);
+    check(builds == 0 && decodes == 0, "Copying a deferred district or set does no work");
+    std::promise<void> start;
+    const auto read = [ready = start.get_future().share()](const DistrictWalls &walls)
+    {
+        ready.wait();
+        return walls.get().appearances.at(0)[0].rgba;
+    };
+    auto a = std::async(std::launch::async, read, first);
+    auto b = std::async(std::launch::async, read, first);
+    auto c = std::async(std::launch::async, read, second);
+    start.set_value();
+    const auto pixels = a.get();
+    const auto same = b.get();
+    const auto separate = c.get();
+    check(builds == 2 && decodes == 1 && pixels[0] == 42 && pixels.data() == same.data() &&
+              pixels.data() == separate.data(),
+          "Concurrent readers build each district once and share one decoded set");
 }
 
 void replacement_and_fallback()
@@ -152,7 +434,9 @@ void replacement_and_fallback()
               mixed.originals[1][6].rgba[0] == 20 && mixed.originals[1][6].width == 56 * 4,
           "The replaced appearance keeps its original pieces at the new scale");
 
-    replacements.sets.begin()->second[3] = solid(24, 32, 30);
+    auto small_piece = enlarged;
+    small_piece[3] = solid(24, 32, 30);
+    replacements.sets.insert_or_assign("WALLDEF1.DAX:1:2", ReplacementPieces{small_piece});
     check(throws(
               [&]
               {
@@ -214,9 +498,18 @@ void scaled_view()
 
 void game_uses_new_art(const std::filesystem::path &directory)
 {
-    const auto shipped = load_wall_art_replacements(root / "new-art-pack/walls", png_size_only);
-    // Loading checks every district's sets against its original pieces too.
+    unsigned decoded = 0;
+    const auto shipped = load_wall_art_replacements(root / "new-art-pack/walls",
+                                                    [&](std::span<const std::uint8_t> bytes)
+                                                    {
+                                                        ++decoded;
+                                                        return png_size_only(bytes);
+                                                    });
     const auto tour = RolfTourSession::load(directory, repository_encounters(), shipped);
+    // Ten pieces for each of New Phlan's fifteen appearances at most: the
+    // other districts' walls wait until the party goes there.
+    check(decoded > 0 && decoded <= 150,
+          "Loading the town decodes only its own walls: " + std::to_string(decoded));
     check(tour.wall_art().scale == 4 && tour.wall_art().appearances.size() == 15,
           "New Phlan loads with new wall art");
     check(tour.wall_art().appearances[0][6].rgba[0] == 1 &&
@@ -239,7 +532,13 @@ int main()
     try
     {
         shipped_folder();
+        decoded_when_first_shown();
+        bad_pixels_found_when_shown();
         broken_folders();
+        validate_again_before_decoding();
+        whole_sets_in_priority_order();
+        enlarged_cache_keys_and_eviction();
+        shared_first_use();
         replacement_and_fallback();
         scaled_view();
         if (const auto directory =

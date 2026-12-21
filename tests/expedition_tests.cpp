@@ -2603,7 +2603,7 @@ struct AreaContext
     unsigned area{}, script{};
     std::uint16_t bank{};
     std::vector<std::uint8_t> map;
-    std::vector<std::vector<std::uint8_t>> art;
+    std::vector<opengold::Pixels> art;
     por::MapKnowledge visited;
     bool operator==(const AreaContext &) const = default;
 };
@@ -9449,7 +9449,9 @@ void exported_monsters(const std::filesystem::path &directory)
         {
             const auto mark = std::hash<std::string_view>{}(
                 std::string_view(reinterpret_cast<const char *>(bytes.data()), bytes.size()));
-            std::memcpy(image->rgba.data(), &mark, sizeof mark);
+            auto pixels = image->rgba.bytes();
+            std::memcpy(pixels.data(), &mark, sizeof mark);
+            image->rgba = std::move(pixels);
         }
         return image;
     };

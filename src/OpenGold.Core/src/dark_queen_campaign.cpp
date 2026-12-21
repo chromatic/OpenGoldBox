@@ -74,6 +74,7 @@ std::vector<AnimationFrame> picture_frames(const ua::TileLibrary &tiles, bool la
                 const auto overlay = std::move(frames[frame].image);
                 auto &canvas = frames[frame].image;
                 canvas = frames.front().image;
+                auto pixels = canvas.rgba.bytes();
                 const int left = (*first)->origin_column - (*glyph)->origin_column;
                 const int top = (*first)->origin_row - (*glyph)->origin_row;
                 for (int y = 0; y < overlay.height; ++y)
@@ -86,11 +87,12 @@ std::vector<AnimationFrame> picture_frames(const ua::TileLibrary &tiles, bool la
                             overlay.rgba[source + 3])
                         {
                             const auto target = (std::size_t(dy) * canvas.width + dx) * 4;
-                            std::copy_n(overlay.rgba.begin() + source, 4,
-                                        canvas.rgba.begin() + target);
+                            std::copy_n(overlay.rgba.begin() + source, 4, pixels.begin() + target);
                         }
                     }
                 }
+
+                canvas.rgba = std::move(pixels);
             }
             ++frame;
         }
@@ -350,7 +352,8 @@ RolfTourSession load_dark_queen_campaign(const std::filesystem::path &folder)
             set.glyphs = std::move(tiles.glyphs);
             art.sets[slot] = std::move(set);
         }
-        district->wall_art = ua::wall_art(art);
+
+        district->wall_art = DistrictWalls{ua::wall_art(art)};
         root->districts.emplace(entry.number, std::move(district));
     }
     auto opening = root->programs.at(4);

@@ -14,6 +14,7 @@
 #include <fstream>
 #include <iterator>
 #include <map>
+#include <memory>
 #include <optional>
 #include <set>
 #include <stdexcept>
@@ -465,7 +466,22 @@ String WallArtCatalog::load_new_art(const String &folder)
 {
     try
     {
-        auto replacements = load_wall_art_files(folder);
+        const auto undecodable = std::make_shared<std::vector<std::string>>();
+        auto replacements =
+            load_wall_art_replacements(presentation::path_from_godot(folder), decode_wall_png,
+                                       [undecodable](const std::string &problem)
+                                       {
+                                           undecodable->push_back(problem);
+                                       });
+
+        // Validate all sets before changing any of the viewer's profiles.
+        for (const auto &[key, pieces] : replacements.sets)
+        {
+            static_cast<void>(pieces.get());
+        }
+
+        replacements.problems.insert(replacements.problems.end(), undecodable->begin(),
+                                     undecodable->end());
         // The game shows the original for a set it cannot load; the viewer
         // refuses the folder, so whoever made the art sees why.
         if (!replacements.problems.empty())
@@ -509,8 +525,13 @@ Dictionary WallArtCatalog::new_art_sets() const
     Dictionary result;
     for (const auto &[key, pieces] : new_art_.sets)
     {
+        const auto *decoded = pieces.get();
+        if (!decoded)
+        {
+            continue;
+        }
         Array images;
-        for (const auto &piece : pieces)
+        for (const auto &piece : *decoded)
         {
             images.push_back(godot_image(piece));
         }

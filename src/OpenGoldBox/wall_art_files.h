@@ -25,14 +25,8 @@ inline std::optional<opengold::Image> decode_wall_png(std::span<const std::uint8
     opengold::Image result;
     result.width = static_cast<std::uint16_t>(image->get_width());
     result.height = static_cast<std::uint16_t>(image->get_height());
-    result.rgba.assign(pixels.ptr(), pixels.ptr() + pixels.size());
+    result.rgba = std::vector<std::uint8_t>(pixels.ptr(), pixels.ptr() + pixels.size());
     return result;
-}
-
-inline opengold::por::WallArtReplacements load_wall_art_files(const godot::String &folder)
-{
-    return opengold::por::load_wall_art_replacements(presentation::path_from_godot(folder),
-                                                     decode_wall_png);
 }
 
 #endif
