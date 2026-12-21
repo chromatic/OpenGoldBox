@@ -1113,6 +1113,10 @@ Run it on demand with `gh workflow run godot-timing.yml --ref main`.
 1. Raise the version in `project()` in the top-level `CMakeLists.txt`, for
    example to `0.2.0`, and push the commit to `main`. Each release needs a new
    version: it is the only thing in a crash report that names the build.
+   The version follows [Semantic Versioning](https://semver.org) and started
+   at `0.0.1`: raise the third number for fixes, the second for new features
+   and the first for incompatible changes, such as saves that no longer load.
+   It is three numbers only, since CMake accepts no suffix such as `-beta`.
 2. Tag that commit and push the tag:
 
    ```bash

@@ -5,7 +5,7 @@ if(POLICY CMP0141)
     cmake_policy(SET CMP0141 NEW)
 endif()
 
-project(OpenGoldBox VERSION 0.1.0 LANGUAGES CXX)
+project(OpenGoldBox VERSION 0.0.1 LANGUAGES CXX)
 
 # A compiler cache lets a fresh worktree reuse objects another tree compiled.
 # base_dir makes paths relative so the cache key does not contain the checkout
