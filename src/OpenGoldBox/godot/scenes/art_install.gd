@@ -154,11 +154,12 @@ func _asset(path: String) -> bool:
     return _store(path, data)
 
 
-# Run between frames so Cancel works during decoding as well as download.
-func advance() -> bool:
+# Run between frames, for about `msec` each, so the game stays responsive and
+# Cancel works during decoding.
+func advance(msec := 10) -> bool:
     if not info and not _manifest():
         return true
-    var until := Time.get_ticks_msec() + 10
+    var until := Time.get_ticks_msec() + msec
     while index < paths.size():
         if not _asset(paths[index]):
             return true

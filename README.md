@@ -51,6 +51,7 @@ folder. See [first-run configuration](docs/CAMPAIGN-GUIDE.md#docs-configuration)
 - [Cross-platform guide](docs/CROSS-PLATFORM-GUIDE.md): what breaks Windows when code is written on macOS or Linux, and how to avoid it.
 - [Nightly pull request review](docs/NIGHTLY-REVIEW.md): the midnight security review, container build and tests, and code review of open pull requests.
 - [Art packs](docs/ART-PACKS.md): how the game downloads, checks, installs and loads optional replacement art.
+- [Sound packs plan](docs/SOUND-PACKS-PLAN.md): a plan, not yet built, to extend packs to sound effects.
 - [UI style guide](docs/UI-STYLE-GUIDE.md): design goals, screen analysis, OpenGoldBox patterns, colors and review criteria.
 - [Recovery guide](docs/RECOVERY-GUIDE.md): rest, resources, conditions and verification records.
 - [Spellcasting guide](docs/SPELLCASTING-GUIDE.md): spell behavior, preparation and casting.

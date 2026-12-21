@@ -125,6 +125,10 @@ std::string selection(const CharacterDraft &d, CreationField f)
 void CharacterCreationView::_bind_methods()
 {
     ClassDB::bind_method(D_METHOD("start_check_fight"), &CharacterCreationView::start_check_fight);
+    // Called by the art pack installer (art_jobs.gd) on the "art_pack_hosts" group.
+    ClassDB::bind_method(D_METHOD("may_change_art"), &CharacterCreationView::may_load);
+    ClassDB::bind_method(D_METHOD("art_pack_enabled", "game_folder"),
+                         &CharacterCreationView::art_pack_enabled);
 }
 
 void CharacterCreationView::_notification(int what)
@@ -155,6 +159,7 @@ void CharacterCreationView::_ready()
 {
     i18n::prepare_ui(*this);
     attach_game_menu();
+    add_to_group("art_pack_hosts");
     ready_ = true;
     required_node<Control>(*this, "Attributes")
         .connect("adjust", presentation::guarded(this, &CharacterCreationView::adjust_attribute));

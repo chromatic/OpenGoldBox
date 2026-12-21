@@ -53,6 +53,10 @@ func choose_new_art(creation: Control, folder: String) -> void:
     await settle()
     var choose: Button = creation.get_node("GameMenu/Options/Interface/Page/Choices/NewArtChoose")
     require(not choose.disabled, "The new art folder can be chosen on the party screen")
+    # The background installer asks the same question before it enables a pack.
+    require(creation.is_in_group("art_pack_hosts") and creation.may_change_art(),
+        "The art may change on the party screen")
+    creation.art_pack_enabled("POOLRAD")
     creation.get_node("GameMenu/Options/InterfaceTab").pressed.emit()
     var packs := creation.get_node("GameMenu/ArtPacks")
     packs.set("_next_refresh", int(Time.get_unix_time_from_system()) + 60)

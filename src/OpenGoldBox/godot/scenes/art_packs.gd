@@ -4,7 +4,6 @@ signal closed(changed: bool)
 
 const Library := preload("res://scenes/art_library.gd")
 const Pack := preload("res://scenes/art_pack.gd")
-const Installer := preload("res://scenes/art_install.gd")
 var library := Library.new()
 var catalog := {}
 var selected := {}
@@ -15,12 +14,14 @@ var _legacy := ""
 var _active := ""
 var _changed := false
 var _locked := false
-var _installer: Installer
-var _transfer := ""
+var _refreshing := false
 var _next_refresh := 0
 var _cache := {}
 var _selected_row: Button
 var _original := ""
+# The installation in progress belongs to the application (art_jobs.gd), so
+# it carries on when this screen closes.
+@onready var jobs := get_node("/root/ApplicationLifecycle/ArtPackJobs")
 
 
 func _ready() -> void:
@@ -31,16 +32,19 @@ func _ready() -> void:
     %Refresh.pressed.connect(refresh)
     %Local.pressed.connect(func(): %File.popup_centered_ratio(0.8))
     %File.dir_selected.connect(add_folder)
-    %File.file_selected.connect(_install)
+    %File.file_selected.connect(_install_zip)
     %Game.item_selected.connect(_game)
     %Up.pressed.connect(change.bind(-1))
     %Down.pressed.connect(change.bind(1))
     %Disable.pressed.connect(change.bind(0))
+    %Remove.pressed.connect(_remove)
+    %Confirm.confirmed.connect(_uninstall)
     %Previous.pressed.connect(_step.bind(-1))
     %Next.pressed.connect(_step.bind(1))
     %Download.pressed.connect(_download)
     %Request.request_completed.connect(_completed)
-    %Cancel.pressed.connect(_cancel)
+    %Cancel.pressed.connect(jobs.cancel)
+    jobs.ended.connect(_job_ended)
     resized.connect(_layout)
     get_window().size_changed.connect(_layout)
     theme_changed.connect(_layout, CONNECT_DEFERRED)
@@ -57,7 +61,8 @@ func _layout() -> void:
 
 func summary(root: String, game: String, legacy: String) -> String:
     var state := Library.profile(root, game, legacy)
-    return tr("%d enabled · %d disabled") % [state.get("enabled", []).size(), state.get("disabled", []).size()]
+    var text := tr("%d enabled · %d disabled") % [state.get("enabled", []).size(), state.get("disabled", []).size()]
+    return text + " · " + tr("Installing…") if jobs.job else text
 
 
 func open_packs(root: String, legacy: String, games: Dictionary, active: String,
@@ -87,6 +92,7 @@ func open_packs(root: String, legacy: String, games: Dictionary, active: String,
     show()
     _layout()
     _game(games.keys().find(active))
+    _report()
     %Browse.grab_focus()
     var cached := root.path_join("catalog.json")
     if Time.get_unix_time_from_system() >= _next_refresh and (not catalog or
@@ -320,10 +326,10 @@ func _show(texture: Texture2D, title: String, artist: String) -> void:
 
 
 func _busy() -> void:
-    var busy := _installer != null or _transfer == "zip"
+    var busy: bool = not jobs.job.is_empty()
     set_process(busy)
     %Local.disabled = busy or _locked
-    %Refresh.disabled = busy or _transfer != ""
+    %Refresh.disabled = busy or _refreshing
     %Game.disabled = busy
     %Browse.disabled = busy
     %Order.disabled = busy
@@ -343,6 +349,8 @@ func _busy() -> void:
         %Down.disabled = busy or i < 0 or i + 1 >= library.enabled.size()
         %Disable.text = tr("Enable") if i < 0 else tr("Disable")
         %Disable.disabled = busy or (i < 0 and selected.get("missing", false))
+        %Remove.text = tr("Uninstall") if Library.owned(library.root, selected.folder) else tr("Remove")
+        %Remove.disabled = busy
 
 
 func change(delta: int) -> void:
@@ -357,6 +365,32 @@ func change(delta: int) -> void:
     elif %Up.disabled or %Down.disabled:
         _selected_row.grab_focus()
     %Status.text = _original
+
+
+# The game deletes only what it installed. A folder the player added is
+# taken out of the list and left alone, so it needs no question.
+func _remove() -> void:
+    if Library.owned(library.root, selected.folder):
+        %Confirm.dialog_text = tr("Uninstall %s? Its files will be deleted.") % str(selected.name)
+        %Confirm.popup_centered()
+    else:
+        _uninstall()
+
+
+func _uninstall() -> void:
+    var done := tr("Uninstalled") if Library.owned(library.root, selected.folder) else tr("Removed")
+    var name := str(selected.name)
+    if not library.remove(selected.folder):
+        %Status.text = tr("Cannot save the load order.")
+        return
+    _changed = _changed or library.game == _active
+    _cache.clear()
+    _rows()
+    if _selected_row:
+        _selected_row.grab_focus()
+    else:
+        %Order.grab_focus()
+    %Status.text = done + " · " + name
 
 
 func add_folder(folder: String) -> void:
@@ -381,105 +415,75 @@ func _activate(info: Dictionary) -> bool:
 
 func refresh() -> void:
     _next_refresh = int(Time.get_unix_time_from_system()) + 300
-    _transfer = "catalog"
+    _refreshing = true
     %Status.text = tr("Refreshing catalog…")
     %Request.body_size_limit = Library.MAX_CATALOG
-    %Request.download_file = ""
-    %Request.timeout = 30
     if %Request.request(Library.CATALOG) != OK:
-        _failed()
+        _completed(HTTPRequest.RESULT_CANT_CONNECT, 0, PackedStringArray(), PackedByteArray())
+    _busy()
+
+
+func _completed(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+    _refreshing = false
+    var checked := Library.verify(Pack.parse(body)) if result == HTTPRequest.RESULT_SUCCESS and code == 200 else {}
+    if checked:
+        catalog = checked
+        %Status.text = _original if Pack.save(library.root.path_join("catalog.json"), body) \
+            else tr("Cannot save the offline catalog.")
+        if browsing:
+            _rows(selected.get("id", ""))
+    else:
+        %Status.text = tr("Could not verify the online catalog. Local packs still work.")
     _busy()
 
 
 func _download() -> void:
-    if not Installer.space(library.root, int(selected.bytes) * 2):
-        %Status.text = tr("Check free space and write access.")
-        return
-    _cancel()
-    _transfer = "zip"
-    %Request.download_file = library.root.path_join("pack.part")
-    %Request.body_size_limit = int(selected.bytes)
-    %Request.timeout = 0
-    if %Request.request(Library.download_url(selected)) != OK:
-        _failed()
-    _busy()
-    if %Cancel.visible:
-        %Cancel.grab_focus()
+    jobs.download(library.game, selected)
+    _started()
 
 
-func _completed(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
-    if not _transfer:
-        return
-    if result != HTTPRequest.RESULT_SUCCESS or code != 200:
-        _failed()
-        return
-    if _transfer == "zip":
-        _install(%Request.download_file, selected)
-        return
-    var checked := Library.verify(Pack.parse(body))
-    if not checked:
-        _failed()
-        return
-    _transfer = ""
-    catalog = checked
-    %Status.text = _original if Pack.save(library.root.path_join("catalog.json"), body) \
-        else tr("Cannot save the offline catalog.")
-    if browsing:
-        _rows(selected.get("id", ""))
-    _busy()
+func _install_zip(path: String) -> void:
+    jobs.install_zip(library.game, path)
+    _started()
 
 
-func _failed() -> void:
-    var download := _transfer == "zip"
-    _cancel()
-    %Status.text = tr("Download failed. Try again.") if download else tr("Could not verify the online catalog. Local packs still work.")
-
-
-func _install(path: String, expected := {}) -> void:
-    if _transfer == "catalog":
-        _cancel()
-    _installer = Installer.new()
-    if not _installer.start(path, library.root, library.game, expected):
-        %Status.text = _installer.failure
-        _cancel()
+func _started() -> void:
     _busy()
     if %Cancel.visible:
         %Cancel.grab_focus()
 
 
 func _process(_delta: float) -> void:
-    if _installer:
-        if _installer.advance():
-            var job := _installer
-            _cancel()
-            if job.failure:
-                %Status.text = job.failure
-            else:
-                var info := Pack.local(job.installed, library.game)
-                if not info or not _activate(info):
-                    Installer.remove_tree(job.installed)
-        else:
-            %Status.text = tr("Verifying and installing") + "   %d / %d" % [_installer.index, _installer.paths.size()]
-    elif _transfer == "zip":
-        %Status.text = "%s / %s" % [String.humanize_size(%Request.get_downloaded_bytes()),
-            String.humanize_size(int(selected.bytes))]
+    %Status.text = jobs.status()
 
 
-func _cancel() -> void:
-    if _installer:
-        _installer.cancel()
-        _installer = null
-    if _transfer:
-        %Request.cancel_request()
-        if _transfer == "zip":
-            DirAccess.remove_absolute(%Request.download_file)
-        _transfer = ""
-    %Status.text = _original
-    _busy()
+func _job_ended(game: String, folder: String) -> void:
+    if not is_visible_in_tree():
+        return
+    var keep: String = selected.get("id" if browsing else "folder", "")
+    _cache.clear()
+    _game(%Game.selected)
+    if folder and game == library.game:
+        _tab(false, folder)
+    elif keep:
+        _rows(keep)
+    if _selected_row:
+        _selected_row.grab_focus()
+    _report()
+
+
+# Shows how the last installation ended, once.
+func _report() -> void:
+    if jobs.message and not jobs.job:
+        %Status.text = jobs.message
+        jobs.message = ""
 
 
 func back() -> void:
-    _cancel()
+    if _refreshing:
+        %Request.cancel_request()
+        _refreshing = false
+    set_process(false)
     _cache.clear()
     _clear(%Rows)
     _clear(%Disabled)
@@ -487,8 +491,3 @@ func back() -> void:
     _selected_row = null
     hide()
     closed.emit(_changed)
-
-
-func _exit_tree() -> void:
-    if _installer or _transfer:
-        _cancel()

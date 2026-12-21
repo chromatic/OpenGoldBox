@@ -1262,8 +1262,12 @@ enabled and disabled lists live in `user://art-packs/<game-folder>.json`.
 Until a game has a profile, its list uses the legacy `directory` folder.
 `OPENGOLD_NEW_ART_DIR` overrides both for tools and tests. Back applies
 changes to the active game. Finish the current fight or event before
-changing packs. See the [pack guide](../dev_tools/replacement_art_creator/README.md#new-art-pack-readme)
-for offline use, credits and publishing.
+changing packs. A download or installation carries on when you leave the
+screen, and starts again by itself the next time the game starts if the game
+was closed first; **Cancel** on the screen ends it. **Uninstall** in
+**Load order** deletes a pack the game installed. See the [pack guide](../dev_tools/replacement_art_creator/README.md#new-art-pack-readme)
+for offline use, credits and publishing, and [how art packs work](ART-PACKS.md)
+for the details.
 
 `[gear]` is auto-equip ([EQUIP-1](SRD-CONTENT-REFERENCE.md#docs-srd-decisions-equip-1-2026-11-05-auto-equip-better-gear)):
 `auto_equip` is `on` or `off`, and `unidentified_magic` is `skip`, which

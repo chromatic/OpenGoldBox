@@ -18,9 +18,11 @@ bundled with the game: the packaging step fails if a package contains new art
 - [Overview](#art-packs-overview)
 - [Files on disk](#art-packs-files)
 - [The catalog](#art-packs-catalog)
+- [The background installer](#art-packs-jobs)
 - [Downloading a pack](#art-packs-download)
 - [Installing a ZIP](#art-packs-install)
 - [Adding a local folder](#art-packs-local-folder)
+- [Uninstalling](#art-packs-uninstall)
 - [What a valid pack is](#art-packs-validation)
 - [The load order](#art-packs-load-order)
 - [How the game uses the installed packs](#art-packs-runtime)
@@ -34,12 +36,15 @@ bundled with the game: the packaging step fails if a package contains new art
 
 | File | Role |
 | --- | --- |
-| [`godot/scenes/art_packs.gd`](../src/OpenGoldBox/godot/scenes/art_packs.gd), `art_packs.tscn` | The **Manage art packs** screen: the Browse and Load order tabs, the catalog refresh, the download and the progress display. |
+| [`godot/scenes/art_packs.gd`](../src/OpenGoldBox/godot/scenes/art_packs.gd), `art_packs.tscn` | The **Manage art packs** screen: the Browse and Load order tabs, the catalog refresh, Uninstall, and the installation's progress. |
+| [`godot/scenes/art_jobs.gd`](../src/OpenGoldBox/godot/scenes/art_jobs.gd) | The background installer: the one installation in progress, kept across screens and restarts. A node of the `ApplicationLifecycle` autoload (`game_lifecycle.tscn`). |
+| [`godot/scenes/art_download.gd`](../src/OpenGoldBox/godot/scenes/art_download.gd) | Downloads a file, continuing from the bytes already on disk. |
 | [`godot/scenes/art_install.gd`](../src/OpenGoldBox/godot/scenes/art_install.gd) | The installer: reads a ZIP, checks every byte and moves the result into place. |
-| [`godot/scenes/art_library.gd`](../src/OpenGoldBox/godot/scenes/art_library.gd) | The catalog's address, public key and signature check, and each game's load order. |
+| [`godot/scenes/art_library.gd`](../src/OpenGoldBox/godot/scenes/art_library.gd) | The catalog's address, public key and signature check, and each game's load order, including uninstall. |
 | [`godot/scenes/art_pack.gd`](../src/OpenGoldBox/godot/scenes/art_pack.gd) | The pack format: manifest rules, allowed paths, replacement groups and PNG checks. |
 | [`application_settings.cpp`](../src/OpenGoldBox/application_settings.cpp) | `art_pack_root()` and `art_directories()`, which tell the game's art loaders which folders to read. |
 | [`game_menu_view.cpp`](../src/OpenGoldBox/game_menu_view.cpp) | Opens the screen from **Options → Interface** and signals the game when the load order changed. |
+| [`game_menu_host.cpp`](../src/OpenGoldBox/game_menu_host.cpp), [`game_lifecycle.cpp`](../src/OpenGoldBox/game_lifecycle.cpp) | What the background installer calls: the pack folder, whether the art may change now (`may_change_art`), and the reload when a pack is enabled (`art_pack_enabled`). |
 | [`tools/art_packs.py`](../tools/art_packs.py) | Builds a pack's ZIP and catalog entry, and signs and publishes the catalog. |
 | [`tests/art_pack_tests.gd`](../tests/art_pack_tests.gd), [`tests/art_pack_fixtures.py`](../tests/art_pack_fixtures.py) | The installer and load order checks and their ZIP fixtures. |
 
@@ -55,11 +60,17 @@ tools/art_packs.py publish   ->  GitHub release in stdarg/OpenGoldBox-Packs:
                                  the ZIPs and the signed catalog-v1.json
 
 Manage art packs screen
-  1. fetch catalog-v1.json, verify its signature, keep a copy (catalog.json)
-  2. download the chosen ZIP to pack.part
+  fetch catalog-v1.json, verify its signature, keep a copy (catalog.json)
+  hand the chosen entry, or the player's ZIP, to the background installer
+
+Background installer (runs from the game's start to its end)
+  1. record the installation in pending.json
+  2. download the ZIP to pack.part, continuing from the bytes already there
   3. installer: check and copy each file into .install-<token>/
   4. rename .install-<token>/ to github-<token>/ (or local-<token>/)
-  5. add the folder to the game's load order (<game-folder>.json)
+  5. when no fight or event is running, add the folder to the game's load
+     order (<game-folder>.json), delete the version it replaces, and tell
+     the game to reload its art
 
 Game
   art_directories(game, category) reads <game-folder>.json and returns the
@@ -87,8 +98,9 @@ the tests do, the root is the settings file's path with `.packs` added.
 | `<game-folder>.json` | One game's load order, for example `POOLRAD.json`. See [the load order](#art-packs-load-order). |
 | `github-<token>/` | A pack installed from the catalog. `<token>` is 24 random hexadecimal digits. |
 | `local-<token>/` | A pack installed from a ZIP the player chose. |
-| `pack.part` | A download in progress. Deleted when the installation ends, succeeds or is cancelled. |
-| `.install-<token>/` | An installation in progress. Renamed to `github-` or `local-<token>/` on success, deleted on failure or cancel. |
+| `pending.json` | The installation in progress, so it can start again after the game closes. See [the background installer](#art-packs-jobs). |
+| `pack.part` | The bytes downloaded so far. Kept when the game closes or the connection is lost; deleted once the pack is installed, or the installation fails or is cancelled. |
+| `.install-<token>/` | An installation in progress. Renamed to `github-` or `local-<token>/` on success, deleted on failure or cancel, and deleted at the next start if the game closed during it. |
 | `*.tmp` | A file being saved. `Pack.save` writes to `<name>.tmp` and renames it, so a reader never sees half a file. |
 
 A folder the player adds with **Add local pack** is not copied. The load
@@ -142,36 +154,144 @@ then it replaces the catalog in memory and is saved, unchanged, as
 `catalog.json`. On any failure the status line reads "Could not verify the
 online catalog. Local packs still work."
 
+<a id="art-packs-jobs"></a>
+## The background installer
+
+An installation belongs to the application, not to the screen that started
+it. `art_jobs.gd` is a node of the `ApplicationLifecycle` autoload, so it
+exists from the game's start to its end, on every screen. It runs one
+installation at a time; the screen offers no second one while it is busy.
+
+### The record
+
+`pending.json` in the pack root describes the installation:
+
+```json
+{"game": "POOLRAD", "entry": {…the catalog entry…}, "folder": "/…/art-packs/github-0123…"}
+{"game": "POOLRAD", "zip": "/home/me/my-pack.zip", "folder": "/…/art-packs/local-0123…"}
+```
+
+`entry` is there for a download and `zip` for a ZIP the player chose.
+`folder` is added when the installer starts: it is the folder the pack will
+be renamed to. That rename is the installer's last step, so the folder
+existing means the pack is completely installed and checked.
+
+The installer never keeps its position anywhere else. What to do next always
+follows from the record and the files on disk (`_next`):
+
+| The record and the disk say | Next step |
+| --- | --- |
+| `folder` exists | Wait until the art may change, then enable the pack. |
+| A download, and `pack.part` is shorter than the entry's `bytes` | Download the rest. |
+| Otherwise | Run the installer on `pack.part` or the player's ZIP, from the start. |
+
+### After a restart
+
+The node's `_ready` calls `start` with the pack root. It:
+
+1. Deletes every `.install-<token>/` folder. No installation is running yet,
+   so each is a leftover from a game that closed or crashed.
+2. Reads `pending.json` and checks it (`_valid`). `folder` must be a folder
+   the game itself would create in the pack root. A download's `entry` must
+   still be one of the entries in the cached `catalog.json`, whose signature
+   is verified again, so the record cannot name a download the catalog does
+   not. An entry whose pack is installed already needs no second check.
+3. Carries on from the table above if the record is valid. If not, or if
+   there is none, it deletes the record and any `pack.part`.
+
+So a download continues from the byte it reached, and an installation that
+was interrupted while checking files starts that phase again. It cannot
+continue in the middle: the SHA-256 of the whole archive is part of the check.
+
+### While the game runs
+
+`_process` advances the download or the installer for about 4 ms a frame
+(`STEP_MSEC`), so it can run during play. One large PNG takes longer than
+that to decode: see [Known gaps](#art-packs-gaps).
+
+The screen is only a view of the installer. **Back** and Escape close the
+screen and the installation carries on. The Options screen's art pack line
+then ends with "Installing…". When the screen is open it shows the
+installer's `status()` each frame and is locked, except for **Back** and
+**Cancel**, until the installation ends.
+
+**Cancel** (`cancel`) stops the installation and deletes all of it: the
+record, `pack.part`, the staging folder, and the pack itself if it was
+installed but not yet enabled.
+
+### Enabling the pack
+
+Changing the art under a fight or an event is not allowed, which is why the
+Options screen disables **Manage art packs** then. The installer keeps the
+same rule. When the pack is installed it asks every node in the group
+`art_pack_hosts` (the game's main view, `CharacterCreationView`) whether
+`may_change_art()`; that is the same test, `may_load()`. On the title screens
+there is no such node and the answer is yes. Until then the status reads
+"Installed. Finish the fight or event to use it."
+
+When allowed, `_enable` adds the pack to the game's load order with
+`Library.add`, forgets the record, emits `ended(game, folder)` for the screen,
+and calls `art_pack_enabled(game)` on the group. The game's view reloads its
+art if that is the game being played.
+
+If the game closes while a pack waits, the record still has its `folder`, and
+the pack is enabled after the next start.
+
+### How an installation ends
+
+Every end goes through `_end`, which removes the record and leaves `message`
+for the screen's status line:
+
+| Cause | What is kept | Message |
+| --- | --- | --- |
+| The pack is enabled | The pack | "Installed" and its name |
+| **Cancel** | Nothing | None |
+| The connection is lost, the server is busy, or 60 seconds pass without data | The record and `pack.part`; the download is tried again every 30 seconds and at the next start | "Download interrupted. Retrying…" while it waits |
+| The server refuses the download (for example 404) | Nothing | "Download failed. Try again." |
+| A check fails in the installer | Nothing; a bad `pack.part` is deleted | The installer's reason |
+| No space, or the pack root cannot be written | Nothing | "Check free space and write access." |
+
 <a id="art-packs-download"></a>
 ## Downloading a pack
 
-**Download and install** in the Browse tab runs `_download`:
-
-1. Check the free space in the pack root: twice the ZIP's size plus 8 MiB,
-   for the ZIP and its unpacked copy. A platform that cannot report free space
-   passes this check; every later write is checked as well.
-2. Cancel any transfer in progress.
-3. Request the ZIP. The address is built from the catalog entry by
-   `Library.download_url`:
-   `https://github.com/stdarg/OpenGoldBox-Packs/releases/download/<tag>/<id>-<version>.zip`.
-   The response is written straight to `pack.part`, with the body limited to
-   the entry's `bytes` and no timeout.
-4. While the request runs, the status line shows the bytes received out of
-   the total, and **Cancel** stops the request and deletes `pack.part`.
-5. When the request succeeds with status 200, hand `pack.part` and the catalog
-   entry to the installer. Any other result deletes `pack.part` and shows
-   "Download failed. Try again."
-
+**Download and install** in the Browse tab calls `jobs.download(game, entry)`.
 The button is disabled when the installed pack with the same `id` already has
 the catalog's version. When the versions differ it reads **Update**, and the
 same steps run.
+
+The installer then:
+
+1. Checks the free space in the pack root: twice the ZIP's size plus 8 MiB,
+   less what is already downloaded, for the ZIP and its unpacked copy. A
+   platform that cannot report free space passes this check; every later
+   write is checked as well.
+2. Starts `art_download.gd` on the address `Library.download_url` builds from
+   the entry:
+   `https://github.com/stdarg/OpenGoldBox-Packs/releases/download/<tag>/<id>-<version>.zip`.
+
+`art_download.gd` uses `HTTPClient` directly, because `HTTPRequest` always
+starts its file again and a pack can be 2 GiB:
+
+- It opens `pack.part` and counts the bytes already there. If the file is
+  already whole it finishes without connecting.
+- With bytes on disk it sends `Range: bytes=<count>-`. The answer must be
+  206 with a `Content-Range` that starts at that byte; the body is appended.
+  An answer of 200 means the server sent the whole file, so the file is
+  emptied first.
+- It follows up to five redirects, as GitHub sends a release download on to
+  its file servers, and refuses one that leaves `https`.
+- It refuses more bytes than the entry's `bytes`.
+
+The bytes are not trusted because of where they came from. The installer
+checks the finished file against the catalog's size and SHA-256.
 
 <a id="art-packs-install"></a>
 ## Installing a ZIP
 
 The installer (`art_install.gd`) handles both a downloaded ZIP and a ZIP the
-player picks with **Add local pack**. The only difference is the `expected`
-argument: the catalog entry for a download, empty for a local ZIP.
+player picks with **Add local pack**, which calls `jobs.install_zip(game,
+path)`. The only difference is the `expected` argument: the catalog entry for
+a download, empty for a local ZIP. The background installer drives it.
 
 The installer does not use a general ZIP reader. It reads the one layout that
 `tools/art_packs.py` writes, from the first byte to the last, and rejects
@@ -192,10 +312,10 @@ entry, and cannot disagree with another reader about what the archive holds.
 
 ### `advance`
 
-The screen calls `advance` once per frame. Each call works for about 10 ms
-and returns `false` until the job is done, so the interface stays responsive
-and **Cancel** works during the installation. The status line shows
-"Verifying and installing" with the count of files done.
+The background installer calls `advance` once per frame. Each call works
+for the time it is given and returns `false` until the job is done, so the
+game stays responsive and **Cancel** works during the installation. The
+status line shows "Verifying and installing" with the count of files done.
 
 The first call reads the manifest:
 
@@ -239,16 +359,8 @@ Any failure, and **Cancel**, deletes the staging folder and leaves the load
 order and every installed pack as they were. The failure text appears in the
 status line.
 
-### Activation
-
-When the installer finishes, the screen reads the new folder with
-`Pack.local` and passes it to `Library.add`, which writes the load order (see
-below). If that fails, the new folder is deleted. On success the screen
-switches to the Load order tab with the new pack selected and shows
-"Installed" with the pack's name.
-
-The screen then clears the transfer, which deletes `pack.part`. A ZIP the
-player chose from their own disk is never deleted.
+The pack is then enabled as [the background installer](#art-packs-jobs)
+describes. A ZIP the player chose from their own disk is never deleted.
 
 <a id="art-packs-local-folder"></a>
 ## Adding a local folder
@@ -273,6 +385,28 @@ repository's own `new-art-pack` folder, whose manifest has no `files` list:
 The folder is accepted if at least one complete group remains. The same
 function reads every pack named in the load order each time the screen
 opens, so files deleted from an installed pack simply stop counting.
+
+<a id="art-packs-uninstall"></a>
+## Uninstalling
+
+The Load order tab's last action removes the selected pack from the game's
+load order (`Library.remove`). What else happens depends on who made the
+folder, which `Library.owned` decides from its name: a `github-<token>` or
+`local-<token>` folder in the pack root was made by the game.
+
+| The pack is | The button reads | It does |
+| --- | --- | --- |
+| Installed by the game, from the catalog or from a ZIP | **Uninstall** | Asks first, naming the pack. Then removes it from the load order and deletes its folder. |
+| A folder the player added | **Remove** | Removes it from the load order at once. The folder is not touched, so there is nothing to confirm; **Add local pack** brings it back. |
+
+The game never deletes a folder it did not make. The load order is saved
+before the folder is deleted, so a failed save deletes nothing.
+
+The same rule removes old versions. `Library.add` replaces a pack that has
+the same `id`, and then deletes the replaced folder if the game made it. An
+update therefore leaves one copy on disk. This also applies when the player
+adds a folder whose `id` matches an installed pack: the folder takes its
+place and the installed copy is deleted.
 
 <a id="art-packs-validation"></a>
 ## What a valid pack is
@@ -352,8 +486,11 @@ file, and the setting is no longer used for that game.
 own state, so a failed save changes nothing:
 
 - **`add`**: a pack whose `id` is already in the order takes the old
-  version's place, enabled or disabled as the old one was. Any other pack goes
+  version's place, enabled or disabled as the old one was, and the old
+  version's folder is deleted if the game installed it. Any other pack goes
   to the end of `enabled`.
+- **`remove`**: takes a pack out of both lists and deletes its folder if the
+  game installed it ([Uninstalling](#art-packs-uninstall)).
 - **`change(path, -1)` and `change(path, 1)`** (Move up, Move down): move an
   enabled pack one place.
 - **`change(path, 0)`** (Disable, Enable): move a pack to the end of the
@@ -366,8 +503,9 @@ screen. The Load order tab uses it to show "n of m in use" and to compare
 overlapping artwork side by side.
 
 Changes are saved at once. When the screen closes, it tells the game whether
-the active game's order changed; the game then redraws with the new art. The
-**Manage art packs** button is disabled during a fight or event.
+the player changed the active game's order; the game then redraws with the
+new art. The **Manage art packs** button is disabled during a fight or event.
+A pack the background installer enables reaches the game by its own call.
 
 <a id="art-packs-runtime"></a>
 ## How the game uses the installed packs
@@ -425,7 +563,8 @@ game with a cached catalog downloads from the tags that catalog names.
 `opengold_godot_art_packs` runs [`tests/art_pack_tests.gd`](../tests/art_pack_tests.gd)
 against ZIPs that `opengold_art_pack_fixtures` builds with
 [`tests/art_pack_fixtures.py`](../tests/art_pack_fixtures.py). The test needs
-no network. It covers:
+no network: for downloads it runs its own small server on the loopback
+address and signs its own catalog. It covers:
 
 - A complete ZIP installs, and a per-image credit overrides the default
   author.
@@ -438,8 +577,21 @@ no network. It covers:
   and a wrong archive SHA-256. None of these changes the load order.
 - Cancel removes the staging folder.
 - A catalog with a bad signature is refused.
-- The screen: moving and disabling in the Load order tab, switching game and
-  Back.
+- Uninstall deletes a pack the game installed and leaves a folder the player
+  added; an update deletes the version it replaces.
+- The background installer: a ZIP installs and is enabled; a record and a
+  half-made staging folder left by a closed game lead to a complete
+  installation; Cancel leaves nothing; a bad ZIP is reported; a record that
+  names a folder the game did not make is dropped; a pack installed during a
+  fight is enabled only afterwards, also across a restart, and the game is
+  told.
+- Downloads: a connection lost after 1,000 bytes keeps those bytes; after a
+  restart only the missing bytes are asked for, through a redirect, and the
+  pack installs; a record the signed catalog does not name is dropped; a
+  damaged download is deleted and reported.
+- The screen: moving and disabling in the Load order tab, switching game,
+  Uninstall and its question, Back leaving an installation running, and
+  Cancel ending it.
 
 Run it alone with `ctest --test-dir build/<preset> -R art_pack`.
 
@@ -461,7 +613,10 @@ Run it alone with `ctest --test-dir build/<preset> -R art_pack`.
 | Catalog age before an automatic refresh | 6 hours | `art_packs.gd` |
 | Minimum time between automatic refreshes | 5 minutes | `art_packs.gd` |
 | Free space margin | 8 MiB | `Installer.space` |
-| Installer work per frame | 10 ms | `Installer.advance` |
+| Installer or download work per frame | 4 ms | `art_jobs.gd` `STEP_MSEC` |
+| Wait before a lost download is tried again | 30 seconds | `art_jobs.gd` `RETRY_MSEC` |
+| Silence before a download counts as lost | 60 seconds | `art_download.gd` `SILENCE_MSEC` |
+| Redirects followed | 5 | `art_download.gd` `REDIRECTS` |
 
 <a id="art-packs-gaps"></a>
 ## Known gaps
@@ -469,16 +624,21 @@ Run it alone with `ctest --test-dir build/<preset> -R art_pack`.
 These follow from the code as it is on 2026-12-21 and are recorded here so
 nobody takes them for intended guarantees.
 
-- **Nothing is ever uninstalled.** The screen can disable a pack but has no
-  command to remove one. An update installs the new version into a new
-  `github-<token>/` folder and replaces the old path in the load order, but
-  the old folder stays on disk.
-- **Leftovers of a crash are not cleaned up.** If the game exits during an
-  installation, the `.install-<token>/` folder and `pack.part` remain. A later
-  download overwrites `pack.part`; nothing removes the staging folder.
+- **Checking a pack slows the game for a while.** The installer runs on the
+  main thread. Each large PNG is decoded whole to check it, which takes longer
+  than the 4 ms a frame allows. Measured on the 1.5 GB Pool of Radiance pack
+  (3,150 files, an Apple M-series Mac, 2026-12-21): 38 seconds of checking at
+  an average of 26 ms a frame, the longest 48 ms. The download itself costs
+  nothing noticeable.
+- **Two running games share one record.** A second copy of the game, or a
+  developer tool that runs the game's project with the same settings, starts
+  the same pending installation. Both then write `pack.part`, the checksum
+  fails and the download starts again.
 - **A pack shared by two games is installed twice.** Installing adds the pack
   to the selected game's load order only, and `find_id` looks only in that
   game's order.
+- **There is no pause.** An installation runs until it ends or the player
+  cancels it. A lost connection is retried for as long as the game runs.
 - **Signature age is not checked.** A valid older catalog is accepted, so the
   catalog cannot revoke a pack; removing a pack from the catalog only stops
   new installations.

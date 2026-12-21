@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Pack := preload("res://scenes/art_pack.gd")
+const Installer := preload("res://scenes/art_install.gd")
 const URL := "https://github.com/stdarg/OpenGoldBox-Packs/releases/"
 const CATALOG := URL + "latest/download/catalog-v1.json"
 const MAX_CATALOG := 8388608
@@ -82,6 +83,12 @@ func _commit(on: Array, off: Array) -> bool:
     return true
 
 
+# Whether the game made this folder by installing a ZIP. It never deletes any
+# other folder: a pack added as a folder stays where the player keeps it.
+static func owned(folder: String, path: String) -> bool:
+    return path.begins_with(folder.path_join("github-")) or path.begins_with(folder.path_join("local-"))
+
+
 func add(pack: Dictionary) -> bool:
     var on := enabled.duplicate()
     var off := disabled.duplicate()
@@ -100,6 +107,24 @@ func add(pack: Dictionary) -> bool:
     packs.erase(old)
     packs[path] = pack
     _index()
+    if old != path and owned(root, old):
+        Installer.remove_tree(old)
+    return true
+
+
+# Uninstall: takes the pack out of this game's lists and deletes its files if
+# the game installed them.
+func remove(path: String) -> bool:
+    var on := enabled.duplicate()
+    var off := disabled.duplicate()
+    on.erase(path)
+    off.erase(path)
+    if not _commit(on, off):
+        return false
+    packs.erase(path)
+    _index()
+    if owned(root, path):
+        Installer.remove_tree(path)
     return true
 
 
@@ -172,5 +197,5 @@ static func verify(envelope: Dictionary, public_key := PUBLIC_KEY) -> Dictionary
     return catalog
 
 
-static func download_url(entry: Dictionary) -> String:
-    return URL + "download/%s/%s-%s.zip" % [entry.tag, entry.id, entry.version]
+static func download_url(entry: Dictionary, releases := URL) -> String:
+    return releases + "download/%s/%s-%s.zip" % [entry.tag, entry.id, entry.version]

@@ -4,6 +4,7 @@
 #include "game_rules.h"
 #include "application_settings.h"
 #include "combat_view.h"
+#include "game_lifecycle.h"
 #include "game_menu_view.h"
 #include "godot_nodes.h"
 #include "guarded_handlers.h"
@@ -195,6 +196,22 @@ void CharacterCreationView::new_art_changed()
         }
     }
     art_changed();
+}
+
+// An installation that finished in the background enabled a pack for this
+// game: the installer waits until may_load() allows the art to change.
+void CharacterCreationView::art_pack_enabled(const String &game_folder)
+{
+    presentation::run_guarded(*this,
+                              [&]
+                              {
+                                  const auto chosen = opengold::game_folder(
+                                      application_settings(*this).chosen_game());
+                                  if (game_folder == String(chosen.data()))
+                                  {
+                                      new_art_changed();
+                                  }
+                              });
 }
 
 void CharacterCreationView::units_changed()

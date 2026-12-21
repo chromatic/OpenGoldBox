@@ -614,10 +614,18 @@ folders stay in place. The game works offline with installed packs or with
 the original art alone. For developer runs, `OPENGOLD_NEW_ART_DIR` still
 overrides the saved choices.
 
+A download or installation carries on in the background when you leave the
+screen, and the new art appears once no fight or event is running. If the
+game closes first, the installation starts again by itself at the next
+start, and a download continues from where it stopped. **Cancel** ends it
+and deletes what it downloaded.
+
 In **Load order**, priority 1 wins for each replacement. Newly installed or
 re-enabled packs go last. Updates keep their position and enabled state.
 Select a pack to compare overlapping artwork and see its creators. Use
 **Move up**, **Move down**, **Disable** and **Enable** to change the order.
+**Uninstall** deletes a pack the game installed, after asking; for a folder
+you added it reads **Remove** and only takes the folder out of the list.
 Back or Escape applies the active game's changes. Finish a fight or event
 before changing packs. The **Original** choice for a category overrides
 every pack. A missing or unusable replacement falls through to the next
