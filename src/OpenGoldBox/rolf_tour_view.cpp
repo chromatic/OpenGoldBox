@@ -739,6 +739,7 @@ void RolfTourView::restart()
             (void)campaign_->add_pc(opengold::Character(*campaign_->character_rules(), d, {}));
             campaign_->add_coins(Coin::gold, 9999);
         }
+        campaign_->gifts_raise_npc_morale(settings::gifts_to_npcs(settings.chosen_game()));
         if (session_)
         {
             session_->restart();
@@ -1028,8 +1029,9 @@ void RolfTourView::apply_settings()
 {
     if (campaign_)
     {
-        campaign_->forget_spells_past_worn_slots(
-            settings::ring_spells_forgotten(application_settings(*this).chosen_game()));
+        const auto game = application_settings(*this).chosen_game();
+        campaign_->forget_spells_past_worn_slots(settings::ring_spells_forgotten(game));
+        campaign_->gifts_raise_npc_morale(settings::gifts_to_npcs(game));
     }
     if (auto *campaign = dax())
     {

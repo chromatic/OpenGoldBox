@@ -789,7 +789,8 @@ func check_buck_rogers() -> void:
 	var options := {"CommandEveryRound": ["command_every_round", 1],
 		"EmptyHelmDodges": ["empty_helm_dodges", 1], "BoardingFuel": ["boarding_fuel", 0],
 		"DirectFlight": ["direct_flight", 0], "CourseFlown": ["course_flown", 1],
-		"OriginalMovement": ["original_movement", 0], "ShipPictureShrinks": ["ship_picture_shrinks", 0]}
+		"OriginalMovement": ["original_movement", 0], "ShipPictureShrinks": ["ship_picture_shrinks", 0],
+		"NpcGifts": ["npc_gifts", 1]}
 	for folder in ["buck-rogers-countdown-to-doomsday", "buck-rogers-matrix-cubed"]:
 		if StartupView.game_folder(folder).is_empty():
 			print("Skipped: the Buck Rogers games' files are not here.")
@@ -1051,6 +1052,16 @@ func check_ua() -> void:
 	require(config.get_value("ring_spells", "UA", "") == "off", "Keeping the ring's spells is saved")
 	ring.select(0)
 	ring.item_selected.emit(0)
+	# Gifts to NPCs (docs/CAMPAIGN-GUIDE.md, npc_gifts), shown under the
+	# original rules: Off by default, as in the originals; a choice saved under the game.
+	var gifts: OptionButton = current_scene.get_node("GameMenu/Options/Gameplay/Scroll/Page/Choices/NpcGifts")
+	require(gifts.is_visible_in_tree() and gifts.selected == 1, "Gifts leave NPCs' morale alone by default")
+	gifts.select(0)
+	gifts.item_selected.emit(0)
+	config.load(OS.get_environment("OPENGOLD_SETTINGS_FILE"))
+	require(config.get_value("npc_gifts", "UA", "") == "on", "Gifts raising NPCs' morale is saved")
+	gifts.select(1)
+	gifts.item_selected.emit(1)
 	# Curse's Training after the win (docs/CAMPAIGN-GUIDE.md, win_training):
 	# shown under the original rules, On by default, a choice saved for Curse.
 	var training: OptionButton = current_scene.get_node("GameMenu/Options/Gameplay/Scroll/Page/Choices/CurseWinTraining")

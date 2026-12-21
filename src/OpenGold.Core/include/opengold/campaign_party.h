@@ -308,6 +308,11 @@ class CampaignParty
     // longer gives slots for as the gear comes off (a Ring of Wizardry: the
     // game's option, on by default; rules::RulesModule).
     void forget_spells_past_worn_slots(bool on);
+    // Whether an item handed to an NPC raises its morale, and one taken from
+    // it lowers it, a point for each 100 gold pieces the item is worth (the
+    // Options screen's Gifts to NPCs, off by default: no original does this,
+    // though Pool of Radiance's manual says treasure "may help their morale").
+    void gifts_raise_npc_morale(bool on) noexcept;
     // A member left on the field when the party flees is lost for good: dead
     // and out of the party (the original's rule).
     void lose(MemberId id);
@@ -979,6 +984,7 @@ class CampaignParty
     // only while its camp ends: not part of the party's state.
     std::uint64_t last_rest_minutes_{};
     NpcPositions npc_positions_{NpcPositions::shared};
+    bool gifts_raise_npc_morale_{};
     bool combat_{};
     bool combat_registered_{};
     std::uint64_t combat_elapsed_{};
@@ -1042,6 +1048,9 @@ class CampaignParty
     [[nodiscard]] rules::SpellChoices rest_to_memorize(MemberId id,
                                                        const rules::SpellChoices &choices);
     PartyMember &edit(MemberId id);
+    // An item worth `item_value` gold went from `donor` to `recipient`: their
+    // morale moves when gifts_raise_npc_morale is on.
+    void move_gift_morale(MemberId donor, MemberId recipient, unsigned item_value);
     // The position a joining member takes under the party's layout, if one is free.
     [[nodiscard]] std::optional<unsigned> free_position(bool npc) const;
     // A free position after every member, for a joining NPC: the DOS games

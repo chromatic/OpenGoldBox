@@ -354,7 +354,8 @@ constexpr std::array game_switches{
     GameSwitch{"OriginalMovement", settings::original_movement, settings::save_original_movement,
                false},
     GameSwitch{"RingSpells", settings::ring_spells_forgotten, settings::save_ring_spells_forgotten,
-               false}};
+               false},
+    GameSwitch{"NpcGifts", settings::gifts_to_npcs, settings::save_gifts_to_npcs, false}};
 } // namespace
 
 void GameMenuView::build_options()
@@ -536,7 +537,8 @@ void GameMenuView::show_srd_balance()
         required_node<Control>(gameplay, name).set_visible(srd_balance);
     }
     required_node<Control>(*this, "Options/Gameplay/Defaults").set_visible(srd_balance);
-    for (const char *name : {"OriginalMovementLabel", "OriginalMovement", "OriginalMovementNote"})
+    for (const char *name : {"OriginalMovementLabel", "OriginalMovement", "OriginalMovementNote",
+                             "NpcGiftsLabel", "NpcGifts", "NpcGiftsNote"})
     {
         required_node<Control>(gameplay, NodePath(String("Choices/") + name))
             .set_visible(!srd_balance);

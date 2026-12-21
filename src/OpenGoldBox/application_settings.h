@@ -133,6 +133,10 @@ bool save_original_movement(opengold::GoldBoxGame game, bool on);
 // (rules::RulesModule::forget_spells_past_worn_slots).
 bool ring_spells_forgotten(opengold::GoldBoxGame game);
 bool save_ring_spells_forgotten(opengold::GoldBoxGame game, bool forgotten);
+// Gifts to NPCs: whether an item handed to an NPC raises its morale (off, as
+// in the originals; CampaignParty::gifts_raise_npc_morale).
+bool gifts_to_npcs(opengold::GoldBoxGame game);
+bool save_gifts_to_npcs(opengold::GoldBoxGame game, bool on);
 // [step_time] and [search_step_time], by game folder: how long a step takes,
 // and a step in Search mode, in seconds, one of the choices below. Unset or
 // any other value, the original's (opengold::por::StepTimes).

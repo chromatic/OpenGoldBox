@@ -1798,6 +1798,11 @@ void CampaignParty::forget_spells_past_worn_slots(bool on)
     rules_->forget_spells_past_worn_slots(on);
 }
 
+void CampaignParty::gifts_raise_npc_morale(bool on) noexcept
+{
+    gifts_raise_npc_morale_ = on;
+}
+
 void CampaignParty::forget_spells_lost_with_gear(PartyMember &member,
                                                  const std::vector<std::string> &gear_before) const
 {
@@ -2673,8 +2678,29 @@ void CampaignParty::trade_item(MemberId donor, std::uint64_t item, MemberId reci
     transferred.stored.readied_raw = 0;
     transferred.stored.raw[52] = 0;
     remove_item(next, item);
+    const unsigned item_value = transferred.stored.value;
     take_item(recipient, transferred, ItemAcquisition::separate);
     from = std::move(next);
+    move_gift_morale(donor, recipient, item_value);
+}
+
+void CampaignParty::move_gift_morale(MemberId donor, MemberId recipient, unsigned item_value)
+{
+    const unsigned points = item_value / 100;
+    if (!gifts_raise_npc_morale_ || !points || !rules_->plays_original_records())
+    {
+        return;
+    }
+    // Taking a gift back costs what giving it earned, so passing an item to
+    // and fro gains nothing.
+    if (auto &giver = edit(donor); !giver.npc_source.empty())
+    {
+        giver.morale -= std::min(giver.morale, points);
+    }
+    if (auto &taker = edit(recipient); !taker.npc_source.empty())
+    {
+        taker.morale = std::min(taker.morale + points, 100U);
+    }
 }
 
 bool CampaignParty::joins_scrolls(MemberId id, std::uint64_t item) const

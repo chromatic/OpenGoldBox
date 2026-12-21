@@ -1077,6 +1077,9 @@ CURSE="on"
 [ring_spells]
 CURSE="on"
 
+[npc_gifts]
+CURSE="off"
+
 [win_training]
 CURSE="on"
 
@@ -1199,7 +1202,7 @@ files receive the default. See
 
 The in-game menu's **Options** screen (Escape) sets these settings and writes
 them at once: under Gameplay `difficulty`, `encounter_challenge`, the
-`[gear]` section, `keep_quick`, `combat_speed`, `always_show_position`, `[original_shops]`, `[gateway_money]`, `[darkness_gazes]`, `[original_movement]`, `[ring_spells]`, `[win_training]`, `[step_time]`, `[search_step_time]`, `[mines_stay_safe]`, `[ghouls_spare_elves]`, `[stone_golem_plus_two]`, the ship-combat
+`[gear]` section, `keep_quick`, `combat_speed`, `always_show_position`, `[original_shops]`, `[gateway_money]`, `[darkness_gazes]`, `[original_movement]`, `[ring_spells]`, `[npc_gifts]`, `[win_training]`, `[step_time]`, `[search_step_time]`, `[mines_stay_safe]`, `[ghouls_spare_elves]`, `[stone_golem_plus_two]`, the ship-combat
 and solar-map options, `[design_difficulty]` and the `[monsters]` section below; under Interface `language`, which takes effect the
 next time the game starts, `text_size`, which takes effect at once,
 `combat_zoom`, read when a fight opens, the
@@ -1391,6 +1394,15 @@ Readied items' powers); `off` keeps them memorized, uncast until the ring is
 readied again ([Deviations from the original game](PROJECT-REFERENCE.md#docs-deviations)). The game takes it as a game
 starts or loads and whenever the Options screen closes
 (`rules::RulesModule::forget_spells_past_worn_slots`).
+
+`[npc_gifts]`, by game folder, is the Options screen's Gifts to NPCs (the
+owner, 2026-12-20), shown under the original rules: `off`, the default, also
+used for any value but `on`, leaves an NPC's morale as its record gives it,
+as the originals do; `on` raises an NPC's morale a point for each 100 gold
+pieces an item traded to it is worth, and lowers it as much for one traded
+away ([The original rules](CAMPAIGN-GUIDE.md#docs-original-rules), *Gifts to
+NPCs*). The game takes it as a game starts or loads and whenever the Options
+screen closes (`CampaignParty::gifts_raise_npc_morale`).
 
 `[win_training] CURSE` is the Options screen's Training after the win (the
 user, 2026-12-02), shown under the original rules but for a Buck Rogers
@@ -3221,6 +3233,17 @@ gear.
       *Gateway*'s NPCs take a share, by their records alone (postcbt.pas,
       `NpcTreasureShare`), and what they take is gone
       ([Changes from the originals](#docs-original-rules-changes)).
+    - **Gifts to NPCs** (an option, off by default). *Pool of Radiance*'s
+      manual says "You can give NPCs treasure, which may help their morale",
+      but no original's code does it: an NPC's morale is what its record or
+      the script's ADD NPC gave it. With the Options screen's Gifts to NPCs
+      on, each item traded to an NPC raises its morale a point for every
+      100 gold pieces the item is worth, up to 100, and an item traded away
+      from it lowers its morale by as much, so passing an item back and forth
+      gains nothing. Higher morale makes an NPC less likely to flee or
+      surrender. A gift can lift *Pool of Radiance*'s mad man above the
+      morale of 0 that makes him flee or surrender in every fight
+      ([Changes from the originals](#docs-original-rules-changes)).
 
 
 <a id="docs-original-rules-party-area-spells"></a>
@@ -3626,6 +3649,7 @@ fixes of mistakes; these change what the originals meant.
 | Readied armor sets movement 9 or 6 even for a creature slower than that, and armor with a plus adds 3, so *Pool of Radiance*'s kobold leaders of 6 move 9 in their armor (`charhlp.pas`, `ArmorMoveAdjust`; `hero.c`, `armor_move`) | Armor never makes a creature faster than its own movement; characters, NPCs and monsters are slowed alike (the owner, 2026-12-20; [Encumbrance](#docs-original-rules-encumbrance)) |
 | Only *Pool of Radiance*'s and *Gateway*'s NPCs take a share of a won fight's coins, by their records' share counts (`postcbt.pas`, `NpcTreasureShare`); the others take none | Every AD&D game's NPCs take a share, one where the record gives none, and the leader's Charisma scales it from 130% to 50% (the owner, 2026-12-20; *The computer commands NPCs*, above). The *Buck Rogers* games are unchanged |
 | The computer's fighters single out an enemy nothing can hurt, such as *Dark Queen*'s five-headed dragon's body once its heads are dead; each blow puts off the 15 quiet rounds that end the fight, so a fight where an NPC no knight leads faces it never ends (`cbaction.c`, `combat_attack`; `combat.c`, `round_end`) | The computer passes over an enemy nothing can hurt, so the fight ends (the owner, 2026-12-20). A player may still strike it |
+| An item given to an NPC never changes its morale, though *Pool of Radiance*'s manual says treasure "may help their morale" | An option, Gifts to NPCs, off by default: on, an item traded to an NPC raises its morale a point for each 100 gold pieces it is worth, up to 100, and one traded away lowers it as much (the owner, 2026-12-20; *Gifts to NPCs*, above) |
 
 [Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/ORIGINAL-RULES.md).
 

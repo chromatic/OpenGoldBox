@@ -304,10 +304,33 @@ void split_join_and_trade_native_items(GoldBoxGame game, por::RolfTourSession &w
         {
             party.trade_item(npc, theirs, first);
         });
+    // The Options screen's Gifts to NPCs: a point of morale for each 100 gold
+    // pieces an item handed to an NPC is worth; off, as in the originals.
+    auto gift = [&](unsigned value)
+    {
+        auto valuable = gear(0);
+        valuable.stored.value = static_cast<std::uint16_t>(value);
+        valuable.stored.write_item_fields();
+        party.take_item(first, valuable);
+        return party.member(first).character.inventory().items().back().id;
+    };
+    party.trade_item(first, gift(500), npc);
+    check(party.member(npc).morale == 90, "Off, a gift leaves an NPC's morale as the original");
+    party.gifts_raise_npc_morale(true);
+    const auto ring = gift(500);
+    party.trade_item(first, ring, npc);
+    check(party.member(npc).morale == 95, "On, a 500 gold gift raises an NPC's morale by 5");
+    party.trade_item(first, gift(99), npc);
+    party.trade_item(first, gift(5000), npc);
+    check(party.member(npc).morale == 100,
+          "A gift under 100 gold adds nothing, and morale stops at 100");
     auto fallen = party.checkpoint();
     auto &ally = *std::ranges::find(fallen.roster, npc, &PartyMember::id);
     ally.vitals.hit_points = 0;
     party.restore(std::move(fallen));
+    party.trade_item(npc, ring, first);
+    check(party.member(npc).morale == 95, "Taking a gift back costs what it gave");
+    party.gifts_raise_npc_morale(false);
     party.trade_item(npc, theirs, first);
     while (party.member(first).character.inventory().items().size() < 16)
         party.take_item(first, gear(0));

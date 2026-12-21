@@ -389,6 +389,7 @@ void CharacterCreationView::load_campaign_bytes(const std::string &bytes)
     replacement->restore(std::move(saved.party));
     // The loaded party's rules take the Options screen's setting.
     replacement->forget_spells_past_worn_slots(settings::ring_spells_forgotten(game));
+    replacement->gifts_raise_npc_morale(settings::gifts_to_npcs(game));
     for (const auto &m : replacement->state().roster)
     {
         art_->validate(m.character.appearance());

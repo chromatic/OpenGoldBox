@@ -599,6 +599,16 @@ bool save_ring_spells_forgotten(opengold::GoldBoxGame game, bool forgotten)
     return save_game_switch("ring_spells", game, forgotten);
 }
 
+bool gifts_to_npcs(opengold::GoldBoxGame game)
+{
+    return game_switch("npc_gifts", game, false);
+}
+
+bool save_gifts_to_npcs(opengold::GoldBoxGame game, bool on)
+{
+    return save_game_switch("npc_gifts", game, on);
+}
+
 namespace
 {
 // A game's time setting in seconds, `original` unless it is one of `choices`.
