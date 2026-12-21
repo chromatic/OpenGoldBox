@@ -173,6 +173,26 @@ func check_character_sheet(page: Control) -> void:
 		await tap(step[0])
 		require(bar.value >= step[1] and bar.value <= step[2] and current_scene.get_node("AddParty").has_focus(),
 			"%s scrolls the wide sheet: at %d of %d" % [OS.get_keycode_string(step[0]), bar.value, bottom])
+	# Read partway into Combat, then change the available width while
+	# this host still owns a scrolling sheet. Resolve the rebuilt row afresh.
+	var combat_before: Control = body.find_child("Combat", true, false)
+	scroll.scroll_vertical = roundi(combat_before.global_position.y - body.global_position.y + 12)
+	await settle()
+	require(scroll.scroll_vertical > 0 and scroll.get_global_rect().intersects(combat_before.get_global_rect()),
+		"Start reading Combat away from the opening")
+	root.size = Vector2i(1720, 1000)
+	await settle()
+	await settle()
+	var combat_after: Control = body.find_child("Combat", true, false)
+	require(scroll.scroll_vertical > 0 and scroll.get_global_rect().intersects(combat_after.get_global_rect())
+		and not scroll.get_global_rect().intersects(body.find_child("Identity", true, false).get_global_rect()),
+		"Resizing keeps Combat in view instead of jumping to the name")
+	root.size = Vector2i(1920, 1080)
+	await settle()
+	await settle()
+	scroll.scroll_vertical = 0
+	await settle()
+
 	await capture("sheet-wide")
 	# Stacked at 200% text, the sheet fits the window's width and shows every
 	# row; the page scrolls as a whole, by keyboard too.

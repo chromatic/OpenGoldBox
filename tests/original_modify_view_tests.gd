@@ -170,7 +170,19 @@ func make_character(class_name_shown: String) -> void:
 		if current_scene.get_node("Training").is_visible_in_tree():
 			await fill_choices(current_scene.get_node("Training"))
 		await press(current_scene, "Next")
+	if folder in ["COK", "TREASURE", "UA"]:
+		var draft: Control = current_scene.get_node("OriginalSheet")
+		require(draft.is_visible_in_tree() and draft.sheet_text().begins_with("Tordek")
+			and draft.sheet_text().contains("Saving throws"), folder + ": the draft shows Tordek's saves")
 	await press(current_scene, "AddParty")
+	if folder in ["COK", "TREASURE", "UA"]:
+		var member: Control = current_scene.get_node("PartyPanel/CharacterSheet")
+		require(member.is_visible_in_tree(), folder + ": the party shows the shared member sheet")
+		var text: String = member.sheet_text()
+		for fact in ["Tordek", class_name_shown, "Hit points", "Armor Class", "THAC0", "Saving throws"]:
+			require(text.contains(fact), folder + ": missing " + fact + " in " + text)
+		if folder == "TREASURE":
+			require(text.contains("Magic-user spells"), "Treasures shows the mage's spell table")
 	require(current_scene.get_node("PartyPanel/Roster").item_count == 1, "The character joins the party")
 
 func run_checks() -> void:

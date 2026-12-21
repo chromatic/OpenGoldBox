@@ -169,6 +169,24 @@ func run_checks() -> void:
 		<= scroll.get_global_rect().end.y + 1, "End, from a button, shows the sheet's last row")
 	await tap(KEY_HOME)
 
+	# This short sheet cannot scroll all the way to the Combat heading.
+	# Put the viewport halfway down the identity block and track that point.
+	var before: Control = body.find_child("Identity", true, false)
+	scroll.scroll_vertical = roundi(before.size.y / 2)
+	await settle()
+	require(absf(scroll.scroll_vertical - before.size.y / 2) <= 1, "Start halfway through Identity")
+	root.size = Vector2i(1720, 1000)
+	await settle()
+	await settle()
+	var after: Control = body.find_child("Identity", true, false)
+	require(absf(scroll.scroll_vertical - after.size.y / 2) <= 2,
+		"Resizing keeps the same place within Identity")
+	root.size = Vector2i(1920, 1080)
+	await settle()
+	await settle()
+	scroll.scroll_vertical = 0
+	await settle()
+
 	# The other sizes; at 200% in the small window the list goes above the sheet.
 	await resize(1600, 1000)
 	check_frame("1600 x 1000")

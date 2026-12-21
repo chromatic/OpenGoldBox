@@ -248,6 +248,26 @@ func run_checks() -> void:
 	await tap(KEY_HOME)
 	require(bar.value == 0, "Home returns to the sheet's top")
 
+	# Read partway into Combat, then change the available width while
+	# this host still owns a scrolling sheet. Resolve the rebuilt row afresh.
+	var combat_before: Control = body.find_child("Combat", true, false)
+	scroll.scroll_vertical = roundi(combat_before.global_position.y - body.global_position.y + 12)
+	await settle()
+	require(scroll.scroll_vertical > 0 and scroll.get_global_rect().intersects(combat_before.get_global_rect()),
+		"Start reading Combat away from the opening")
+	root.size = Vector2i(1720, 1000)
+	await settle()
+	await settle()
+	var combat_after: Control = body.find_child("Combat", true, false)
+	require(scroll.scroll_vertical > 0 and scroll.get_global_rect().intersects(combat_after.get_global_rect())
+		and not scroll.get_global_rect().intersects(body.find_child("Identity", true, false).get_global_rect()),
+		"Resizing keeps Combat in view instead of jumping to the name")
+	root.size = Vector2i(1920, 1080)
+	await settle()
+	await settle()
+	scroll.scroll_vertical = 0
+	await settle()
+
 	# Another member: every section is that member's.
 	var second: String = await pick(1)
 	for shown in ["Bartholomew Ironhand of Phlan", "Human · Male", "Hit points 27 / 27", "Fighter 3 8,001 4,000", "Shield readied", "Long sword Readied"]:

@@ -498,6 +498,102 @@ func check_town_card_health() -> void:
 			member(slot).get_rect().size.y >= text.get_rect().end.y - 1,
 			"The exploration card contains its full wrapped text")
 
+# Check the actual viewport. sheet_text() includes rows below the fold.
+func in_view(words: String) -> bool:
+	var frame: Rect2 = page().get_node("%Scroll").get_global_rect()
+	for label: Label in body().find_children("*", "Label", true, false):
+		if label.is_visible_in_tree() and label.text == words and frame.grow(1).encloses(label.get_global_rect()):
+			return true
+	return false
+
+func check_opening_matrix() -> void:
+	for language in ["en", "es", "fr"]:
+		TranslationServer.set_locale(language)
+		for dimensions in [Vector2i(1920, 1080), Vector2i(1600, 1000), Vector2i(1120, 800)]:
+			for percent in [100, 125, 150, 175, 200]:
+				await resize(dimensions.x, dimensions.y, percent)
+				await open(0)
+				var context := "%s %s at %d%%" % [language, dimensions, percent]
+				var scroll: ScrollContainer = page().get_node("%Scroll")
+				require(scroll.scroll_vertical == 0 and in_view("Mira Nightfall")
+					and in_view(TranslationServer.translate("Elf")), context + ": name and race start in view")
+				require(shows_label(TranslationServer.translate("Strength")), context + ": translated scores")
+				require(root.get_node("DisplayLayout").percent == percent, context + ": requested text size")
+				check_frame(context)
+				# Reopening must reset a real previous reading position.
+				scroll.scroll_vertical = 200
+				await close()
+	TranslationServer.set_locale("en")
+
+# Exercise the shared sheet's input contract with sparse presentation data.
+func check_sparse_sheet() -> void:
+	var original: Dictionary = page()._data
+	var data := original.duplicate(true)
+	data.portrait = null
+	data.conditions = ["Poisoned", "Haste"]
+	data.spells[0].levels = []
+	page().present(data)
+	await settle()
+	require(in_view("Poisoned") and in_view("Haste"), "Condition and active effect appear under the name")
+	require(section("Identity").find_child("Portrait", true, false) == null and in_view("Mira Nightfall"),
+		"Missing art leaves the identity readable without a stale portrait")
+	require(shows_label("Magic-user spells") and not shows_label("Magic Missile") and not shows_label("Sleep"),
+		"The caster with no levels keeps the heading and no stale spells")
+	data.conditions = ["Dead"]
+	data.hit_points.value = "0 / 24"
+	page().present(data)
+	await settle()
+	require(in_view("Dead") and in_view("0 / 24") and not shows_label("Haste") and not shows_label("Poisoned"),
+		"The dead member shows zero hit points and no previous conditions")
+	page().present(original)
+	await settle()
+	require(not shows_label("Dead") and shows_label("Magic Missile"), "The original member replaces the sparse sheet")
+
+func mouse_button_at(point: Vector2, button: MouseButton, down: bool) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = button
+	event.pressed = down
+	event.position = point
+	event.global_position = point
+	event.button_mask = MOUSE_BUTTON_MASK_LEFT if down and button == MOUSE_BUTTON_LEFT else 0
+	dialog().push_input(event, true)
+
+func check_pointer_scroll() -> void:
+	var scroll: ScrollContainer = page().get_node("%Scroll")
+	var bar := scroll.get_v_scroll_bar()
+	var center := scroll.get_global_rect().get_center()
+	for down in [true, false]:
+		mouse_button_at(center, MOUSE_BUTTON_WHEEL_DOWN, down)
+	await settle()
+	require(bar.value > 0, "The mouse wheel scrolls down inside the sheet")
+	for down in [true, false]:
+		mouse_button_at(center, MOUSE_BUTTON_WHEEL_UP, down)
+	await settle()
+	require(bar.value == 0, "Reversing the wheel returns to the opening")
+	var start := bar.get_global_rect().get_center()
+	start.y = bar.global_position.y + bar.size.y * bar.page / bar.max_value * 0.5
+	var motion := InputEventMouseMotion.new()
+	motion.relative = Vector2(0, bar.size.y * 0.25)
+	motion.position = start + motion.relative
+	motion.global_position = motion.position
+	motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+	mouse_button_at(start, MOUSE_BUTTON_LEFT, true)
+	dialog().push_input(motion, true)
+	mouse_button_at(motion.position, MOUSE_BUTTON_LEFT, false)
+	await settle()
+	require(bar.value > 0, "Dragging the scrollbar thumb moves the sheet")
+	await tap(KEY_HOME)
+
+func check_text_reflow() -> void:
+	var scroll: ScrollContainer = page().get_node("%Scroll")
+	scroll.scroll_vertical = roundi(section("Combat").global_position.y - body().global_position.y)
+	await settle()
+	for percent in [125, 150, 175, 200, 100]:
+		await resize(1120, 800, percent)
+		require(scroll.scroll_vertical > 0 and in_view("Combat"), "Text size %d keeps Combat in view" % percent)
+	scroll.scroll_vertical = 0
+	await settle()
+
 func run_checks() -> void:
 	require(not fixture.is_empty(), "--sheet-fixture required")
 	var path := ProjectSettings.globalize_path("user://saves/" + SLOT.to_utf8_buffer().hex_encode() + ".ogs")
@@ -544,6 +640,8 @@ func run_checks() -> void:
 
 	await resize(1920, 1080)
 	check_numbers(await open(0))
+	await check_sparse_sheet()
+	await check_pointer_scroll()
 	check_wide("1920 x 1080")
 	check_page("1920 x 1080", 64, Vector2(136, 48))
 	check_inventory_place("1920 x 1080", true)
@@ -628,6 +726,7 @@ func run_checks() -> void:
 	check_heading("1120 x 800", true)
 	check_numbers(page().sheet_text())
 
+	await check_text_reflow()
 	# At 200% the chart splits where the Armor Class turns negative and each
 	# weapon is a labelled block; nothing is lost.
 	await resize(1120, 800, 200)
@@ -664,6 +763,7 @@ func run_checks() -> void:
 	require([roster.get_item_text(0), roster.get_item_text(1)] == order and [member(0).tooltip_text, member(1).tooltip_text] == rows,
 		"Opening the sheets leaves the party as it was")
 
+	await check_opening_matrix()
 	# Longer words still fit: the tables' headings and names break between words.
 	await resize(1120, 800, 200)
 	for language in ["es", "fr"]:

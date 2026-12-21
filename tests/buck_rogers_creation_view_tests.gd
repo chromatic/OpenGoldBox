@@ -349,6 +349,11 @@ func countdown() -> void:
 	fits("Sheet")
 	await press("AddParty")
 	require((node("PartyPanel/Roster") as ItemList).item_count == 1, "The character joins the party")
+	var member: RichTextLabel = node("PartyPanel/Sheet")
+	require(member.is_visible_in_tree() and not node("PartyPanel/CharacterSheet").visible,
+		"Buck Rogers keeps the text member sheet on the party page")
+	for fact in ["Mira Kade", "Desert Runner", "Warrior", "Tech", "Jury Rig", "Credits", "Saving throw 8"]:
+		require(member.get_parsed_text().contains(TranslationServer.translate(fact)), "Party sheet shows " + fact)
 	await shot("07-party")
 	await modify_member("Mira Vale")
 	print("Buck Rogers creation passed: Countdown.")

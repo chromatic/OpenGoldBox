@@ -92,6 +92,11 @@ func check_town() -> void:
 	await tap(KEY_ENTER)
 	require(dialog().visible and shown_text().contains(member_name(selected)),
 		"Enter on the selected member's row opens that member's sheet: " + member_name(selected))
+	if folder.begins_with("buck-rogers"):
+		require(dialog().get_node("Text").is_visible_in_tree() and not dialog().get_node("Sheet").visible,
+			"Buck Rogers opens the text member sheet in town")
+		for fact in ["Level ", "Credits", "Tech", "Saving throw 8", "Skills"]:
+			require(shown_text().contains(fact), "The town member sheet includes " + fact)
 	await check_escape(selected, "The town's sheet")
 	await tap(KEY_SPACE)
 	require(dialog().visible, "Space on the selected member's row opens the sheet")
