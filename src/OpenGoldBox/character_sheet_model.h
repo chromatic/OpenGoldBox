@@ -42,6 +42,7 @@ struct Advancement
 {
     // The experience, shown once: "11,250 XP per class" where classes share it.
     Message experience;
+    std::optional<Fact> bonus;
     std::vector<AdvancementLine> lines;
 };
 

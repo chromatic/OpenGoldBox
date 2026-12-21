@@ -261,7 +261,6 @@ std::vector<Fact> ability_effects(const rules::CharacterSheet &sheet, Ability ab
     using namespace opengold::original;
     const auto &numbers = numbers_of(sheet);
     const auto game = game_of(sheet.identity);
-    const auto profession = static_cast<Profession>(numbers.profession);
     const int score = sheet.scores[ability];
     // Wisdom 12 and Charisma 10 are the scores with no bonus; 18 opens
     // every spell level.
@@ -339,15 +338,6 @@ std::vector<Fact> ability_effects(const rules::CharacterSheet &sheet, Ability ab
     default:
         break;
     }
-    // A single-class character's prime abilities also carry its experience bonus.
-    if (experience_bonus_ability(profession, ability, game))
-    {
-        constexpr int award = 100;
-        const int bonus = experience_share(profession, sheet.scores, award, game) - award;
-        effects.push_back(fact(N_("Experience bonus"),
-                               {N_("{percent}%"), {{"percent", signed_text(bonus), false}}, {}, {}},
-                               effect_of(bonus)));
-    }
     return effects;
 }
 
@@ -381,6 +371,22 @@ Advancement advancement_of(const Subject &subject)
                                          row.state != AdvancementState::earlier_class_counting;
                               }) > 1;
     Advancement advancement;
+    const auto profession = static_cast<original::Profession>(numbers_of(subject.sheet).profession);
+    const auto game = original::game_of(subject.sheet.identity);
+    if (std::ranges::any_of(rules::all_abilities,
+                            [&](Ability ability)
+                            {
+                                return original::experience_bonus_ability(profession, ability,
+                                                                          game);
+                            }))
+    {
+        constexpr int award = 100;
+        const int bonus =
+            original::experience_share(profession, subject.sheet.scores, award, game) - award;
+        advancement.bonus = fact(
+            N_("Experience bonus"),
+            {N_("{percent}%"), {{"percent", signed_text(bonus), false}}, {}, {}}, effect_of(bonus));
+    }
     advancement.experience = {shared ? N_("{experience} XP per class") : N_("{experience} XP"),
                               {{"experience", grouped_text(subject.experience), false}},
                               {},

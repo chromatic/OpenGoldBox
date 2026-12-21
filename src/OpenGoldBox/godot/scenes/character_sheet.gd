@@ -705,6 +705,12 @@ func _finish_glance(group: Control, value: Label, entry: Array) -> void:
 func _advancement(parent: Control) -> void:
     var advancement: Dictionary = _data.advancement
     _heading(parent, advancement.title, advancement.experience, BODY)
+    if advancement.has("bonus"):
+        var bonus: Array = advancement.bonus
+        var line := _add(parent, _box(false, 8))
+        line.add_child(_wrapping(_label(bonus[0], MUTED)))
+        line.add_child(_tint(_label(bonus[1]), bonus[2]))
+        _say(line, _joined([bonus[0], bonus[1]]))
     _fitted_table(_advancement_table.bind(parent))
 
 
