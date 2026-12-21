@@ -113,6 +113,9 @@ func _restore_center() -> void:
     var position := _resize_center * cell_pixels(_zoom) - 0.5 * scroll.size
     scroll.scroll_horizontal = roundi(position.x)
     scroll.scroll_vertical = roundi(position.y)
+    # The offsets now belong to this page. A stale page would make the next
+    # layout pass capture the center again from offsets that are already right.
+    _page = scroll.size
 
 
 func center_on(cell: Vector2i, zoom: float) -> void:
