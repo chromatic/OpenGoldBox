@@ -347,6 +347,60 @@ class SessionBoardTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("Pushed", output)
 
+    def test_only_the_last_participant_release_closes_the_conversation(self):
+        self.two_sessions()
+        self.run_board("second", "send", "--to", "1", "Ready")
+        self.run_board("third", "claim", "--task", "Art")
+        self.run_board("third", "reply", "3", "Checking")
+        self.run_board("other", "claim", "--task", "Unrelated")
+        self.assertEqual(self.run_board("first", "release")[0], 0)
+        self.assertEqual(self.run_board("second", "release")[0], 0)
+        self.assertEqual(len(self.conversations()), 1)
+        self.assertEqual(self.run_board("third", "release")[0], 0)
+        self.assertEqual(self.conversations(), [])
+        [closed] = self.conversations("closed")
+        self.assertEqual(closed["reason"], "completed")
+        self.assertEqual(len(closed["comments"]), 2)
+        self.assertEqual(len(self.issues()), 1)
+
+    def test_board_refresh_recovers_a_release_interrupted_before_cleanup(self):
+        self.two_sessions()
+        self.run_board("second", "send", "--to", "1", "Done")
+        state = self.state()
+        for issue in state["issues"]:
+            if "claim" in issue["labels"]:
+                issue["state"] = "closed"
+        self.github.write_text(json.dumps(state))
+        self.assertEqual(self.run_board("other", "list")[0], 0)
+        self.assertEqual(self.conversations(), [])
+        self.assertEqual(len(self.conversations("closed")), 1)
+
+    def test_offline_release_waits_for_github_before_closing_messages(self):
+        self.two_sessions()
+        self.run_board("second", "send", "--to", "1", "Done")
+        self.run_board("first", "release")
+        self.run_board("second", "list")
+        self.offline = True
+        self.assertEqual(self.run_board("second", "release")[0], 0)
+        self.run_board("other", "list")
+        self.assertEqual(len(self.conversations()), 1)
+        self.offline = False
+        self.run_board("other", "claim", "--task", "Next")
+        self.assertEqual(self.conversations(), [])
+        self.assertEqual(len(self.conversations("closed")), 1)
+
+    def test_incomplete_claim_metadata_does_not_orphan_a_conversation(self):
+        self.two_sessions()
+        self.run_board("second", "send", "--to", "1", "Done")
+        self.run_board("first", "release")
+        state = self.state()
+        remaining = next(i for i in state["issues"] if i["state"] == "open" and "claim" in i["labels"])
+        remaining["body"] = "Missing board metadata"
+        self.github.write_text(json.dumps(state))
+        self.assertEqual(self.run_board("other", "list")[0], 0)
+        self.assertIn("Done", self.run_board("second", "inbox")[1])
+        self.assertEqual(len(self.conversations()), 1)
+
     def test_close_ends_a_conversation_and_forgotten_ones_close(self):
         self.two_sessions()
         self.run_board("second", "send", "--to", "1", "Done?")

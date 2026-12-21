@@ -26,7 +26,9 @@ a claim, update or release waits in .sessions/ at the main checkout's root
 Sessions also talk to each other, Claude and Codex alike. A conversation is an
 open GitHub issue with the label `message`, and each message is a comment on
 it; closing the conversation closes the issue. A session is addressed by its
-claim's issue number or its name; the user can read and join on GitHub.
+claim's issue number or its name. The user can read and join on GitHub.
+Releasing the last participating claim closes the conversation. Board
+refreshes also catch orphaned conversations after an interruption.
 
 A Claude session is known by its session id and its worktree, so each of its
 agents, in a worktree of its own, claims and talks on its own. A finished
@@ -251,10 +253,17 @@ def claim_from_issue(issue):
     return claim
 
 
-def fetch_claims(cwd):
-    output = gh("issue", "list", "--label", LABEL, "--state", "open", "--limit", "500",
+CLAIM_LIMIT = 500
+
+
+def fetch_claims(cwd, *, require_complete=False):
+    output = gh("issue", "list", "--label", LABEL, "--state", "open", "--limit", str(CLAIM_LIMIT),
                 "--json", "number,body", cwd=cwd)
-    return [claim for claim in map(claim_from_issue, json.loads(output or "[]")) if claim]
+    issues = json.loads(output or "[]")
+    claims = [claim for claim in map(claim_from_issue, issues) if claim]
+    if require_complete and (not output or len(issues) >= CLAIM_LIMIT or len(claims) != len(issues)):
+        raise GitHubUnavailable("incomplete claim list")
+    return claims
 
 
 def publish(claim, cwd):
@@ -355,7 +364,7 @@ def forget_cache(folder):
     cache_path(folder).unlink(missing_ok=True)
 
 
-def read_claims(folder, cwd=None, fresh=True, now=None):
+def read_claims(folder, cwd=None, fresh=True, now=None, *, refresh_messages=False):
     """Every claim, oldest first, and a note when GitHub could not be reached.
     Waiting claims go to GitHub first; forgotten claims are closed."""
     now = now or time.time()
@@ -364,8 +373,10 @@ def read_claims(folder, cwd=None, fresh=True, now=None):
         return with_pending(cache.get("claims", []), folder), ""
     try:
         claims = fetch_claims(cwd)
-        if send_pending(folder, claims, cwd):
+        synced = send_pending(folder, claims, cwd)
+        if synced:
             claims = fetch_claims(cwd)
+        previous_count = len(claims)
         claims = close_forgotten(close_duplicates(claims, cwd), cwd, now)
     except GitHubUnavailable as error:
         # The hook tries again only after FETCH_SECONDS, so prompts stay quick offline.
@@ -374,6 +385,8 @@ def read_claims(folder, cwd=None, fresh=True, now=None):
         return with_pending(cache.get("claims", []), folder), \
             f"GitHub unreachable ({error}); showing its claims as last read ({when}) and this machine's waiting ones."
     save_json(cache_path(folder), {"fetched": now, "claims": claims})
+    if refresh_messages or synced or len(claims) < previous_count:
+        refresh_conversations(folder, cwd)
     return with_pending(claims, folder), ""
 
 
@@ -467,10 +480,23 @@ def last_activity(conversation):
     return max([conversation.get("started", 0)] + [m["sent"] for m in conversation["messages"]])
 
 
-def close_forgotten_conversations(conversations, cwd, now):
+def close_finished_conversations(conversations, cwd, now):
+    if not conversations:
+        return []
+    # Read claims after messages so a newly opened conversation cannot be
+    # judged against an older board. Never infer absence from the local cache
+    # or a truncated list of claims.
+    try:
+        active = {claim["id"] for claim in fetch_claims(cwd, require_complete=True)}
+    except GitHubUnavailable as error:
+        # A failed claim lookup must not prevent reading the messages we got.
+        print(f"Conversation cleanup deferred until the next refresh ({error}).", file=sys.stderr)
+        return conversations
     kept = []
     for conversation in conversations:
-        if now - last_activity(conversation) > FORGOTTEN_SECONDS:
+        if all(p.get("id") and p["id"] not in active for p in conversation["participants"]):
+            close_issue(conversation["number"], cwd)
+        elif now - last_activity(conversation) > FORGOTTEN_SECONDS:
             close_issue(conversation["number"], cwd, "not planned",
                         "Closed by tools/session_board.py: no message for over 3 days.")
         else:
@@ -489,7 +515,7 @@ def read_conversations(folder, cwd=None, fresh=True, now=None):
     if not fresh and now - max(cache.get("fetched", 0), cache.get("tried", 0)) <= FETCH_SECONDS:
         return cache.get("conversations", [])
     try:
-        conversations = close_forgotten_conversations(fetch_conversations(cwd), cwd, now)
+        conversations = close_finished_conversations(fetch_conversations(cwd), cwd, now)
     except GitHubUnavailable:
         if not fresh:
             save_json(messages_cache_path(folder), dict(cache, tried=now))
@@ -497,6 +523,15 @@ def read_conversations(folder, cwd=None, fresh=True, now=None):
         raise
     save_json(messages_cache_path(folder), {"fetched": now, "conversations": conversations})
     return conversations
+
+
+def refresh_conversations(folder, cwd=None):
+    """Conversation cleanup must never turn a successful release into a pending one."""
+    try:
+        read_conversations(folder, cwd)
+    except GitHubUnavailable as error:
+        forget_messages_cache(folder)
+        print(f"Conversation cleanup deferred until the next refresh ({error}).", file=sys.stderr)
 
 
 def takes_part(conversation, session_id):
@@ -713,6 +748,7 @@ def release_command(args):
     else:
         try:
             close_issue(claim["number"], None)
+            refresh_conversations(folder)
             pending_path(folder, claim["id"]).unlink(missing_ok=True)
         except GitHubUnavailable as error:
             keep_for_later(folder, "release", claim)
@@ -722,7 +758,7 @@ def release_command(args):
 
 
 def list_command(args):
-    claims, note = read_claims(board_folder())
+    claims, note = read_claims(board_folder(), refresh_messages=True)
     if note:
         print(note)
     if not claims:

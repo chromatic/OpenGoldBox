@@ -110,6 +110,10 @@ message is a comment on it.
   conversations (`--conversation <number>` shows a whole one), and
   `wait --timeout 10m` waits for an answer when you need one before going on.
   `close <conversation> "..."` ends a settled conversation.
+- Releasing the last participant's claim closes the conversation automatically.
+  Board and inbox refreshes catch missed closures once GitHub is reachable.
+  Conversations also close after three days without a message. Automatic
+  closure preserves the issue and its comments.
 - Codex has no hooks, so run `tools/session_board.py inbox` when you start a
   task, before each commit or push, after each long step (such as a test run),
   and before working in an area another session claims.
