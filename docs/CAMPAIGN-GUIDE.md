@@ -749,6 +749,13 @@ encounter, weapon sets and the UI audit) require it and read them from there.
 Each once played the route itself, about 80 seconds on a debug build, while
 holding the Godot project that every Godot check waits on.
 
+The three Krynn earned endings share a party through their winner
+saves. Their files in `tests/fight-records` store the starting seed,
+chosen try and score for each fight. Each test still plays every
+chosen fight and checks the result. A changed seed or score triggers
+a new search in the build directory. Dark Queen uses the registered
+Easy setting. Other difficulty overrides bypass replay.
+
 The Slums event saves have their own setup, `opengold_slums_event_fixtures`,
 in `slums-fixtures/slums-events`. The four `opengold_godot_slums_events_`
 checks each take one residue of the sorted file index modulo four. Each
@@ -1755,7 +1762,7 @@ The user decided these on 2026-11-12:
 | 5 | *Buck Rogers: Countdown to Doomsday* | 1990 | `buck-rogers-countdown-to-doomsday` | Won by an earned route: a party made on the creation screen, 38 ground fights and a ship fight, all six alive (`opengold_countdown_earned_ending`; [Buck Rogers: Countdown to Doomsday](PROJECT-REFERENCE.md#docs-games-countdown)) |
 | 6 | *Death Knights of Krynn* | 1991 | `DKK` | Won by an earned route from the *Champions* winners (`opengold_death_knights_earned_ending`; [Death Knights of Krynn](PROJECT-REFERENCE.md#docs-games-death-knights)) |
 | 7 | *Gateway to the Savage Frontier* | 1991 | `GATEWAY` | Won by an earned route: 67 fights, no defeats, the Ascore ending (`opengold_gateway_earned_ending`; [Gateway to the Savage Frontier: how its files differ](PROJECT-REFERENCE.md#docs-games-gateway)) |
-| 8 | *Pools of Darkness* | 1991 | `DARKNESS` | Won by an earned route from a party as the original makes it, Gothmenes defeated (`opengold_darkness_route`; [Pools of Darkness: how its files differ](PROJECT-REFERENCE.md#docs-games-darkness)) |
+| 8 | *Pools of Darkness* | 1991 | `DARKNESS` | Won by an earned route from a party as the original makes it, Gothmenes defeated with [Haste carried through Xoham](PROJECT-REFERENCE.md#docs-games-darkness) (`opengold_darkness_route`; [Pools of Darkness: how its files differ](PROJECT-REFERENCE.md#docs-games-darkness)) |
 | 9 | *Buck Rogers: Matrix Cubed* | 1992 | `buck-rogers-matrix-cubed` | Won by two earned routes to PROGRAM 2, six PCs alive: a fresh party, 152 ground fights (`opengold_matrix_cubed_earned_ending`), and the *Countdown* winners brought in, 143 ground fights (`opengold_matrix_cubed_earned_ending_imported`; [Buck Rogers: Matrix Cubed](PROJECT-REFERENCE.md#docs-games-matrix-cubed)) |
 | 10 | *Treasures of the Savage Frontier* | 1992 | `TREASURE` | Won by an earned route from the *Gateway* winners: 146 fights, no defeats, Freezefire's ending (`opengold_treasure_earned_ending`; [Treasures of the Savage Frontier: how its files differ](PROJECT-REFERENCE.md#docs-games-treasure)) |
 | 11 | *The Dark Queen of Krynn* | 1992 | `DQK` | Won by a fresh 375-beat earned route from the *Death Knights* winners: 93 retained fight wins, no retained defeats, all six PCs and Grunschka alive through the actual victory and epilogue (`opengold_dark_queen_earned_ending`; [The Dark Queen of Krynn](PROJECT-REFERENCE.md#docs-games-dark-queen)) |

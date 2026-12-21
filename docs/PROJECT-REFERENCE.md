@@ -5339,7 +5339,7 @@ magic-user levels once the new class passes the level at the change
 
 #### Measuring the finale (#351)
 
-At the 77e389ab6 baseline the recorded route won on event attempt 32.
+At 77e389ab6 and again at a683669be the recorded route won on event attempt 32.
 The scroll reader fell on ten attempts, three ended in earlier fights
 and 18 ended in defeat against Gothmenes. The limit is 80 reloads.
 The earlier approach supplies Bless, Prayer, Mind Blank, Haste, Globe
@@ -5359,10 +5359,35 @@ three lost the final battle. None won outright. Moving the reader to
 each other position (`OPENGOLD_READER_POSITION` 1 through 5) also gave
 no wins per 100 streams. With the original order, both automatic
 casting plans (`OPENGOLD_FIGHT_TACTIC` 0 and 1) lost all 100 opening
-fights each. The manual plan's Delayed Blast Fireball hurt a paladin
-on streams 3, 15 and 50. These results do not establish that the
-automatic AI refused a safe spell. The route retains its current plan
-and retry limits.
+fights each. Reading the protection scroll before the servants
+reduced opening losses to 82, but Xoham defeated ten parties and
+Gothmenes defeated the other eight. The scroll protects only its
+reader. Only the magic-user could retrieve the crystal with this party.
+
+The player now prefers a victory over Xoham that leaves the archers
+hasted. Slow cancels Haste, and the next battle bars spells. When
+comparing wins, losing Haste counts like losing 50 hit points on an
+archer, twice that on the scroll reader. All three penalties together
+still weigh less than losing a member even with the party's full
+780 hit points of damage. This changes the choice among retries.
+Starting with no saved choices for the three finale fights, the full
+route won on event attempt **1**, using zero-based tries 131, 95 and
+246. All 601 chosen fights replay on the recorded route. With individual
+fight retries disabled the result remained 0/100, with the same loss
+counts as before. A separate check of streams 1–8 with normal individual
+fight retries but no whole-event reload won on streams 2 and 3. Five
+ended in defeat and one lost the scroll reader. This small sample is
+a preliminary check on the tactic across dice streams.
+
+**Area spell check.** In the 100-stream sample, Delayed Blast Fireball
+on stream 3 had gains of 6.014 and 3.624 against a weighted party cost
+of 0.621 each. The forecasts permitted light friendly damage under the
+default limits. A separate AI bug appeared on streams 65 and 92.
+Meteor Swarm resolved after the last able foe fell, with zero enemy
+gain, party costs of 1.299 and 2.015 and a forecast chance of ending
+the fight of 1.0. With no able enemies left, the forecast counted all
+of them as down and passed the 0.75 exception for severe party harm.
+The route uses unchanged rules and limits.
 
 [Detailed source record at the consolidation baseline](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/games/darkness.md).
 

@@ -17065,6 +17065,16 @@ bool CensusWalk::run(GoldBoxGame game) const
         }
         return std::nullopt;
     };
+    const auto has_haste = [](const opengold::rules::CombatantView &unit)
+    {
+        const auto numbers = opengold::original::Combatant::decode(unit.persistent.resources);
+        return numbers && std::ranges::any_of(numbers->effects,
+                                              [](const opengold::original::Effect &effect)
+                                              {
+                                                  return effect.code == 39;
+                                              });
+    };
+
     // Fight past the minions' retaliating shields to dragons and casters.
     // Distant shots can still hit a shielded creature safely.
     const auto darkness_finale_turn =
@@ -17101,16 +17111,6 @@ bool CensusWalk::run(GoldBoxGame game) const
             });
         if (beholders && (state.round == 1 || enemies_left <= 3))
         {
-            const auto has_haste = [](const opengold::rules::CombatantView &unit)
-            {
-                const auto numbers =
-                    opengold::original::Combatant::decode(unit.persistent.resources);
-                return numbers && std::ranges::any_of(numbers->effects,
-                                                      [](const opengold::original::Effect &effect)
-                                                      {
-                                                          return effect.code == 39;
-                                                      });
-            };
             const bool needs_haste = std::ranges::any_of(
                 state.combatants,
                 [&](const opengold::rules::CombatantView &unit)
@@ -19623,15 +19623,21 @@ bool CensusWalk::run(GoldBoxGame game) const
     // must leave ordinary replay records untouched. The all-tries log also
     // needs the search so it can show each attempt.
     static constexpr std::array diagnostic_options{
-        "OPENGOLD_FIGHT_TRIES",        "OPENGOLD_FIGHT_TACTIC",         "OPENGOLD_FIGHT_KEEP",
-        "OPENGOLD_FIGHT_SCORES",       "OPENGOLD_FIGHT_LOG_ALL",        "OPENGOLD_ROUTE_BEATS",
-        "OPENGOLD_ROUTE_RESUME",       "OPENGOLD_ROUTE_DIFFICULTY",     "OPENGOLD_ROUTE_WHOLE",
-        "OPENGOLD_ROUTE_BEAT_TACTICS", "OPENGOLD_ROUTE_PLAY_STAND_INS", "OPENGOLD_DQK_OPEN_DISPEL"};
-    const bool diagnostic = std::ranges::any_of(diagnostic_options,
-                                                [](const char *option)
-                                                {
-                                                    return std::getenv(option) != nullptr;
-                                                });
+        "OPENGOLD_FIGHT_TRIES",          "OPENGOLD_FIGHT_TACTIC",   "OPENGOLD_FIGHT_KEEP",
+        "OPENGOLD_FIGHT_SCORES",         "OPENGOLD_FIGHT_LOG_ALL",  "OPENGOLD_ROUTE_BEATS",
+        "OPENGOLD_ROUTE_RESUME",         "OPENGOLD_ROUTE_WHOLE",    "OPENGOLD_ROUTE_BEAT_TACTICS",
+        "OPENGOLD_ROUTE_PLAY_STAND_INS", "OPENGOLD_DQK_OPEN_DISPEL"};
+    // Easy is the registered difficulty for the earned Dark Queen ending.
+    // Any other difficulty override remains a diagnostic run.
+    const auto *difficulty_override = std::getenv("OPENGOLD_ROUTE_DIFFICULTY");
+    const bool diagnostic =
+        (difficulty_override && (dark_queen_progress != DarkQueenProgress::ending ||
+                                 std::string_view(difficulty_override) != "easy")) ||
+        std::ranges::any_of(diagnostic_options,
+                            [](const char *option)
+                            {
+                                return std::getenv(option) != nullptr;
+                            });
     FightRecord fight_record(route && !single_attempt && !diagnostic);
     // Fights whose tries have been chosen, and those the record settled.
     std::size_t fights_chosen = 0, fights_replayed = 0;
@@ -19905,6 +19911,14 @@ bool CensusWalk::run(GoldBoxGame game) const
             {
                 lost += 1'000'000;
             }
+            const bool xoham =
+                darkness_route_party && keeps_preparation &&
+                std::ranges::any_of(result.combatants,
+                                    [](const auto &enemy)
+                                    {
+                                        return enemy.side == opengold::rules::Side::opposition &&
+                                               enemy.name.starts_with("BEHOLDER");
+                                    });
             for (const auto &unit : result.combatants)
             {
                 const bool original_member =
@@ -19914,6 +19928,16 @@ bool CensusWalk::run(GoldBoxGame game) const
                         : unit.side == opengold::rules::Side::party &&
                               !(earned_treasure && opengold::is_ally(unit.id)))
                 {
+                    // The next battle bars spells. Keep a win with Haste on
+                    // the archers over a few more hit points, especially on
+                    // the scroll reader. Even all three penalties plus this
+                    // party's 780 HP stay below the 1000 for a lost member.
+                    if (xoham &&
+                        (unit.name.starts_with("paladin ") || unit.name.starts_with("ranger ")) &&
+                        (!unit.conscious || !has_haste(unit)))
+                    {
+                        lost += unit.name == "paladin 1" ? 100 : 50;
+                    }
                     // A member turned to stone is as lost as a dead one, and
                     // so is one left on the field the party fled.
                     const bool left_behind =
