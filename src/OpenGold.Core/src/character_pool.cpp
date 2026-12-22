@@ -2,6 +2,8 @@
 #include "opengold/diagnostic_log.h"
 #include "opengold/character_pool.h"
 #include "opengold/dice.h"
+#include "opengold/buck_rogers_creation.h"
+#include "opengold/original_game.h"
 #include <algorithm>
 #include <array>
 #include <numeric>
@@ -63,6 +65,42 @@ unsigned dominant(const Image &image, unsigned first_row, unsigned last_row, uns
 
 namespace
 {
+// Use the same Needle Gun specialization as the default Warriors. Distribute
+// Countdown's points through its creation screen rules. Matrix has presets.
+void finish_crew_draft(rules::CharacterDraft &draft, GoldBoxGame game)
+{
+    auto record = original::buck_rogers_record_of(draft.rules_data).value();
+    const auto career = original::buck_rogers_draft_choices(draft, game).career;
+    for (int n = original::creation_specializations(career, game); n > 0; --n)
+    {
+        if (!original::specialize(record.creature, 6))
+        {
+            throw std::logic_error("Invalid pool weapon specialization");
+        }
+    }
+    auto spending = original::SkillSpending::at_creation(record.creature, game);
+    const auto general = original::general_skills(career);
+    while (spending.career_points() || spending.general_points())
+    {
+        bool spent = false;
+        const auto choices = spending.career_points() ? original::career_skills(career)
+                                                      : std::span<const original::Skill>(general);
+        for (const auto skill : choices)
+        {
+            if (spending.add(skill) == original::SkillRefusal::none)
+            {
+                spent = true;
+            }
+        }
+        if (!spent)
+        {
+            throw std::logic_error("No eligible pool skill");
+        }
+    }
+    spending.apply_to(record.creature);
+    draft.rules_data = original::buck_rogers_draft(record).rules_data;
+}
+
 // A pool character under rules that roll in place (the original's): the
 // class's `variant`-th race among those it allows, its gender by turns, an
 // alignment it allows, rolled from its place in the pool, so the pool is the
@@ -85,17 +123,55 @@ rules::CharacterDraft rolled_pool_draft(const rules::CharacterRules &rules,
             races.push_back(race.id);
         }
     }
-    d.race = races.at(variant % races.size());
-    std::vector<std::string> alignments;
-    for (const auto &alignment : rules.choices(CreationField::alignment))
+    if (races.empty())
     {
-        if (rules.allows(d, CreationField::alignment, alignment.id))
+        throw std::logic_error("No eligible pool race for " + klass);
+    }
+    d.race = races.at(variant % races.size());
+    RandomState random{1000 + c * 4 + variant};
+    const auto game = original::game_of(rules.identity());
+    if (is_buck_rogers(game))
+    {
+        d.name = name.substr(0, buck_rogers::Creature::name_capacity);
+        rules.roll_in_place(d, random);
+        finish_crew_draft(d, game);
+        return d;
+    }
+    // Krynn clerics choose a god. Check both directions because Dark Queen
+    // chooses alignment first, while the earlier games choose the god first.
+    std::vector<std::string> backgrounds;
+    for (const auto &choice : rules.choices(CreationField::background))
+    {
+        if (rules.allows(d, CreationField::background, choice.id))
         {
-            alignments.push_back(alignment.id);
+            backgrounds.push_back(choice.id);
         }
     }
-    d.alignment = alignments.at((c + variant * 2) % alignments.size());
-    RandomState random{1000 + c * 4 + variant};
+    if (backgrounds.empty())
+    {
+        backgrounds.emplace_back();
+    }
+    std::vector<std::pair<std::string, std::string>> options;
+    for (const auto &background : backgrounds)
+    {
+        d.background = background;
+        for (const auto &alignment : rules.choices(CreationField::alignment))
+        {
+            d.alignment = alignment.id;
+            if (rules.allows(d, CreationField::alignment, d.alignment) &&
+                (background.empty() || rules.allows(d, CreationField::background, background)))
+            {
+                options.emplace_back(background, d.alignment);
+            }
+        }
+    }
+    if (options.empty())
+    {
+        throw std::logic_error("No eligible pool alignment for " + klass);
+    }
+    const auto &chosen = options.at((c + variant * 2) % options.size());
+    d.background = chosen.first;
+    d.alignment = chosen.second;
     rules.roll_in_place(d, random);
     return d;
 }
@@ -124,7 +200,7 @@ std::vector<Character> character_pool(const rules::CharacterRules &rules,
                           });
                   });
     const auto alignments = rules.choices(CreationField::alignment);
-    // Every pool member has a distinct given name and surname.
+    // Keep existing pool identities. Rotate surnames for each additional set of names.
     const std::array<const char *, 48> first{
         "Arlen",  "Mira",  "Toren",  "Selene", "Borin",   "Lyra",   "Cedric",  "Nessa",
         "Dorian", "Elara", "Finn",   "Mara",   "Garrick", "Isolde", "Hadrian", "Jessa",
@@ -154,7 +230,8 @@ std::vector<Character> character_pool(const rules::CharacterRules &rules,
         {
             CharacterDraft d;
             const auto name_index = c * 4 + variant;
-            const auto name = std::string(first.at(name_index)) + " " + surnames.at(name_index);
+            const auto name = std::string(first[name_index % first.size()]) + " " +
+                              surnames[(name_index + name_index / first.size()) % surnames.size()];
             if (rules.ability_generation() == AbilityGeneration::rolled_in_place)
             {
                 d = rolled_pool_draft(rules, classes[c].id, c, variant, name);
@@ -383,7 +460,8 @@ void outfit_pool_member(CampaignParty &party, MemberId member)
     add(authored_item::torch, 1, false);
 }
 
-MemberId add_pool_member(CampaignParty &party, const Character &character, unsigned pool_index)
+MemberId add_pool_member(CampaignParty &party, const Character &character, unsigned pool_index,
+                         const std::function<void(MemberId)> &outfit)
 {
     const auto before = party.checkpoint();
     try
@@ -391,14 +469,28 @@ MemberId add_pool_member(CampaignParty &party, const Character &character, unsig
         const auto id = party.add_pc(character);
         auto state = party.checkpoint();
         std::uint32_t gold = 0;
-        const RollPurpose purpose("starting gold");
-        for (int die = 0; die < 3; ++die)
+        std::uint32_t platinum = 0;
+        if (const auto &start = character.sheet().original)
         {
-            gold += static_cast<std::uint32_t>(roll_die(state.random_state, 6) * 10);
+            gold = static_cast<std::uint32_t>(start->gold);
+            platinum = static_cast<std::uint32_t>(start->platinum);
+        }
+        else
+        {
+            const RollPurpose purpose("starting gold");
+            for (int die = 0; die < 3; ++die)
+            {
+                gold += static_cast<std::uint32_t>(roll_die(state.random_state, 6) * 10);
+            }
         }
         state.roster.back().creation_source = "pool:v1:" + std::to_string(pool_index);
         party.restore(std::move(state));
-        party.add_coins(Coin::gold, gold);
+        party.add_coins(Coin::gold, gold, id);
+        party.add_coins(Coin::platinum, platinum, id);
+        if (outfit)
+        {
+            outfit(id);
+        }
         return id;
     }
     catch (...)

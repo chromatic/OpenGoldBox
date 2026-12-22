@@ -49,6 +49,9 @@ func pick_game(folder := "POOLRAD") -> void:
 	await settle()
 	current_scene.get_node("GamePicker/Buttons/Games/" + folder).pressed.emit()
 	await settle()
+	if folder == "DARKNESS":
+		# The film's opening card ignores input for about 3.6 seconds.
+		await create_timer(4.0).timeout
 	await pass_title()
 	var game_menu: Window = current_scene.get_node_or_null("GameMenu")
 	if game_menu and game_menu.visible:
@@ -64,7 +67,7 @@ func start(folder: String) -> void:
 	var dialog: Window = current_scene.get_node("RulesDialog")
 	require(dialog.visible, "The new game's question follows " + folder + "'s title")
 	var rules: OptionButton = dialog.get_node("Rows/Rules")
-	rules.select(0 if folder == "CURSE" else 1)
+	rules.select(1 if folder == "POOLRAD" else 0)
 	rules.item_selected.emit(rules.selected)
 	dialog.get_node("Rows/Begin").pressed.emit()
 	await settle()
@@ -163,6 +166,7 @@ func run_checks() -> void:
 			break
 	require(opening, "After a Curse save loads, exploring plays Curse's opening")
 	await check_startup_saves()
+	await check_cross_game_pools()
 	print("Saves by game passed: each game's own folder and list, a moved Curse save starting Curse, and startup's Continue and Load game.")
 	quit(0)
 
@@ -197,6 +201,107 @@ func check_startup_saves() -> void:
 	require(loaded, "Continue loads the save")
 	var dialog := await open_saves(false)
 	require(listed(dialog) == ["Tilverton party"], "Continue plays the save's game, Curse: " + str(listed(dialog)))
+
+# A save moved into another game's list reuses the very same creation scene.
+# Exercise both directions, including the cached pool and a second selection.
+# Each title gets the same filename in its own test profile. A stale cache
+# survives a filename comparison, so inspect the rendered roster texture.
+const PACK_COLORS := {"DARKNESS": Color.RED, "COK": Color.GREEN, "DKK": Color.BLUE, "DQK": Color.YELLOW}
+
+func install_portrait(game: String) -> void:
+	if not PACK_COLORS.has(game) or not OS.get_environment("OPENGOLD_NEW_ART_DIR").is_empty(): return
+	var settings := OS.get_environment("OPENGOLD_SETTINGS_FILE")
+	if settings.is_empty(): return
+	var packs := settings + ".packs"
+	var pack := packs.path_join(game)
+	var portraits := pack.path_join("portraits")
+	DirAccess.make_dir_recursive_absolute(portraits)
+	var picture := Image.create(88, 88, false, Image.FORMAT_RGBA8)
+	picture.fill(PACK_COLORS[game])
+	require(picture.save_png(portraits.path_join("shared.png")) == OK, "Make a campaign portrait")
+	var catalog := FileAccess.open(portraits.path_join("portraits.json"), FileAccess.WRITE)
+	catalog.store_string(JSON.stringify({"shared.png": {"Race": game}}))
+	catalog.close()
+	var profile := FileAccess.open(packs.path_join(game + ".json"), FileAccess.WRITE)
+	profile.store_string(JSON.stringify({"enabled": [pack]}))
+	profile.close()
+
+func check_cross_game_pools() -> void:
+	var crews := ["buck-rogers-countdown-to-doomsday", "buck-rogers-matrix-cubed"]
+	var krynn := ["COK", "DKK", "DQK"]
+	var ready := []
+	for game in crews + krynn + ["DARKNESS"]:
+		if StartupView.game_folder(game).is_empty(): continue
+		install_portrait(game)
+		await start(game)
+		current_scene.get_node("Party").pressed.emit()
+		await settle()
+		var status: String = current_scene.get_node("PartyPanel/Status").text.to_lower()
+		require(status.contains("credits") == (game in crews), game + " roster funds " + status)
+		await check_pool(game, false)
+		await save_as("Pool recruit")
+		ready.append(game)
+	for origin in ready:
+		if origin not in crews and origin != "DARKNESS": continue
+		await start(origin)
+		current_scene.get_node("Party").pressed.emit()
+		await settle()
+		await load_save("Pool recruit")
+		await check_pool(origin, true)
+		for destination in ready:
+			if destination not in krynn: continue
+			await switch_party(origin, destination)
+			await switch_party(destination, origin)
+
+func check_pool(game: String, added: bool) -> void:
+	current_scene.get_node("PartyPanel/Pool").pressed.emit()
+	await settle()
+	var pool: Window = current_scene.get_node("PoolModal")
+	var list: ItemList = pool.get_node("List")
+	var last := list.item_count - 1
+	require(pool.visible and last >= 0, game + " has a character pool")
+	if last < 0: return
+	list.select(last)
+	list.item_selected.emit(last)
+	await settle()
+	var add: Button = pool.get_node("Add")
+	require(add.disabled == added, game + " remembers its last recruit after loading")
+	if not added:
+		add.pressed.emit()
+		await settle()
+		require(add.disabled, game + " adds its last recruit: " + pool.get_node("Status").text)
+	pool.get_node("Close").pressed.emit()
+	await settle()
+	var roster: ItemList = current_scene.get_node("PartyPanel/Roster")
+	require(roster.item_count == 1, game + " keeps a single recruit")
+	if PACK_COLORS.has(game) and OS.get_environment("OPENGOLD_NEW_ART_DIR").is_empty() and not OS.get_environment("OPENGOLD_SETTINGS_FILE").is_empty():
+		var texture := roster.get_item_icon(0)
+		require(texture != null and texture.get_image().get_pixel(0, 0) == PACK_COLORS[game], game + " loads its own shared.png")
+		var filters: OptionButton = current_scene.get_node("PortraitRace")
+		require(filters.item_count == 2 and filters.get_item_metadata(1) == game, game + " refreshes portrait choices")
+	var page: Control = current_scene.get_node("PartyPanel/CharacterSheet")
+	var summary: String = page.sheet_text() if page.visible else current_scene.get_node("PartyPanel/Sheet").get_parsed_text()
+	require(summary.to_lower().contains("credits") == game.begins_with("buck-rogers"), game + " uses the correct character sheet")
+	if game in ["COK", "DKK", "DQK"]:
+		require(summary.to_lower().contains("steel"), game + " shows steel on the party sheet")
+
+func switch_party(origin: String, destination: String) -> void:
+	var source := file_of("user://saves/" + destination, "Pool recruit")
+	var moved := file_of("user://saves/" + origin, "Other game")
+	require(DirAccess.copy_absolute(source, moved) == OK, "Copy a save for " + destination)
+	var scene := current_scene
+	await load_save("Other game")
+	require(current_scene == scene, "A moved save keeps the creation scene")
+	await check_pool(destination, true)
+	current_scene.get_node("PartyPanel/ActionRow1/Create").pressed.emit()
+	await settle()
+	var field: LineEdit = current_scene.get_node("Name")
+	field.text = "Seventeen Letters"
+	var crew := destination.begins_with("buck-rogers")
+	require(field.max_length == (15 if crew else 40) and field.text.length() == (15 if crew else 17),
+		origin + " to " + destination + " applies the loaded game's name length")
+	current_scene.get_node("Party").pressed.emit()
+	await settle()
 
 func read_config() -> ConfigFile:
 	var config := ConfigFile.new()

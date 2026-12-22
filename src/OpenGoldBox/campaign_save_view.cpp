@@ -395,6 +395,11 @@ void CharacterCreationView::load_campaign_bytes(const std::string &bytes)
         art_->validate(m.character.appearance());
         (void)replacement->profile(m.id);
     }
+    std::optional<PortraitCatalog> next_portraits;
+    if (other_game)
+    {
+        next_portraits.emplace(PortraitCatalog::load(application_settings(*this)));
+    }
     // Another game's exploration screen is not this one's: the save's game
     // opens its own.
     if (other_game && town)
@@ -447,6 +452,12 @@ void CharacterCreationView::load_campaign_bytes(const std::string &bytes)
     campaign_ = std::move(replacement);
     winner_capture_ = opengold::WinnerCapture(won_already);
     choice.keep();
+    if (next_portraits)
+    {
+        fill_portrait_filters(std::move(*next_portraits));
+        required_node<Control>(*this, "PortraitScroll/PortraitSheet").call("clear_thumbnails");
+        required_node<TownSheetDialog>(*this, "TownSheet").forget_portraits();
+    }
     campaign_defeated_ = false;
     required_node<Window>(*this, "Defeat").hide();
     if (auto *fight = Object::cast_to<CombatView>(get_node_or_null("CampaignCombat")))

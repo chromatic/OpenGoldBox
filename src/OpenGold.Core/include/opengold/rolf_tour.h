@@ -115,7 +115,7 @@ class RolfTourSession final : private TourHost
     }
 
     // Word of Recall from camp (LEVELS-3): cast on the square where the party
-    // used a temple of New Phlan, it prepares the party's sanctuary there;
+    // used a temple with a known return map, it prepares the party's sanctuary there;
     // elsewhere it takes the whole party back to that sanctuary. Throws when
     // it can do neither, before spending anything. `action` is its camp
     // action: "word_of_recall", or "word_of_recall_7" from a higher slot.
@@ -123,7 +123,7 @@ class RolfTourSession final : private TourHost
 
     [[nodiscard]] bool has_sanctuary() const;
     // Teleport (TELEPORT-1): the maps with a teleport spot that the party has
-    // been on, in the spots' order.
+    // been on and can safely return to.
     [[nodiscard]] std::vector<unsigned> teleport_destinations() const;
     // Teleport from camp or exploring, `action` its camp action ("teleport",
     // or "teleport_8" from a higher slot): the whole party goes to the map's
@@ -603,8 +603,10 @@ class RolfTourSession final : private TourHost
     [[nodiscard]] bool camp_warded() const;
     bool transition_{}, message_only_{};
 
-    // Word of Recall: the square where the party last used a temple of New
-    // Phlan this session, and the sanctuary it prepared (saved).
+    // A saved sanctuary holds a script and pose, so its map must be unambiguous.
+    [[nodiscard]] std::optional<unsigned> sanctuary_map(const Sanctuary &place) const;
+    [[nodiscard]] std::optional<TeleportArrival> teleport_target(unsigned map) const;
+    void remember_temple();
     std::optional<Sanctuary> temple_square_, sanctuary_;
 
     // Teleport's map and spot, waiting for the map's entry script to finish.

@@ -73,6 +73,8 @@ std::string npc_taking_text(GoldBoxGame game, const std::string &name, const Won
 {
     static constexpr std::array<const char *, 7> names{"copper",   "silver", "electrum", "gold",
                                                        "platinum", "gems",   "jewelry"};
+    static constexpr std::array<const char *, 7> krynn_names{
+        "silver", "copper", "bronze", "platinum", "steel", "gems", "jewelry"};
     std::vector<std::string> parts;
     for (std::size_t coin = 0; coin < coins.size(); ++coin)
     {
@@ -80,8 +82,7 @@ std::string npc_taking_text(GoldBoxGame game, const std::string &name, const Won
         {
             continue;
         }
-        // Krynn's platinum piece is the steel piece.
-        const char *kind = krynn_game(game) && coin == 4 ? "steel" : names[coin];
+        const char *kind = (krynn_game(game) ? krynn_names : names)[coin];
         parts.push_back(std::to_string(coins[coin]) + " " + kind);
     }
     std::string text = name + " takes ";

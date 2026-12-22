@@ -160,7 +160,7 @@ func see_fault() -> void:
 			await settle()
 	var shown: String = town().find_child("Dialogue", true, false).get_parsed_text()
 	require(progress.text == "Stopped", folder + " must stop on its fault: " + shown)
-	require(not shown.contains("--reset-game-path"),
+	require(not shown.contains("--reset-game-path") and not shown.contains("data folder at"),
 		"A loaded game's fault must not send the player to choose a data folder: " + shown)
 
 # Saves from exploring once the opening's text allows it (the save screen

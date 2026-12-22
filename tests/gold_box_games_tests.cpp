@@ -9497,9 +9497,12 @@ std::vector<RouteBeat> treasure_earned_route()
     mirabar_inn.searching = false;
     mirabar_inn.reload_event = true;
     mirabar_inn.reloads_until_won = 600;
-    auto outfit_prisoner = step_beat(
-        30, 9, 13, D::south,
-        {"YES", "buy:LONG SWORD@Siulajia", "buy:PLATE MAIL@Siulajia", "buy:SHIELD@Siulajia"});
+    // Mirabar charges platinum. Sell the first paladin's spare enchanted
+    // sword to equip Siulajia after her rescue.
+    auto outfit_prisoner =
+        step_beat(30, 9, 13, D::south,
+                  {"YES", "sell:+2 LONG SWORD@paladin 1", "buy:LONG SWORD@Siulajia",
+                   "buy:PLATE MAIL@Siulajia", "buy:SHIELD@Siulajia"});
     outfit_prisoner.searching = false;
     outfit_prisoner.reload_event = true;
     outfit_prisoner.reloads_until_won = 600;
@@ -21527,6 +21530,11 @@ bool CensusWalk::run(GoldBoxGame game) const
                 continue;
             }
             case TourPhase::shopping:
+            {
+                const auto unit = party->shop_currency() == opengold::ShopCurrency::steel ? " steel"
+                                  : party->shop_currency() == opengold::ShopCurrency::platinum
+                                      ? " pp"
+                                      : " gp";
                 // Treasures' shop 12 trades gems and sells nothing.
                 if (session.shop_stock().empty() &&
                     game != GoldBoxGame::treasures_of_the_savage_frontier)
@@ -21537,20 +21545,22 @@ bool CensusWalk::run(GoldBoxGame game) const
                 if (trace)
                 {
                     std::cout << where << ": the shop sells";
-                    for (const auto &offered : session.shop_stock())
+                    const auto &stock = session.shop_stock();
+                    for (std::size_t index = 0; index < stock.size(); ++index)
                     {
+                        const auto &offered = stock[index];
                         std::cout << " " << offered.label();
                         if (std::getenv("OPENGOLD_FIGHT_GEAR"))
                         {
                             std::cout << " [type " << unsigned(offered.stored.type) << ", "
-                                      << offered.stored.value << " gp, quantity "
+                                      << session.shop_price(index) << unit << ", quantity "
                                       << unsigned(offered.stored.stack_size) << ", range "
                                       << unsigned(offered.base.range) << ", properties "
                                       << unsigned(offered.base.properties) << "]";
                         }
                         std::cout << ";";
                     }
-                    std::cout << " (the party has " << party->purse_gold() << " gold)\n";
+                    std::cout << " (the party has " << party->shop_balance() << unit << ")\n";
                 }
                 // Identify carried items through the real paid shop service,
                 // then choose the revealed wand in a later ready action.
@@ -21631,10 +21641,12 @@ bool CensusWalk::run(GoldBoxGame game) const
                     }
                     const opengold::SaleMarket market{session.shop_stock(), session.town_stock()};
                     const auto quote = party->sale_offer(id, item_id, market);
-                    check(quote > 0 && party->sell(id, item_id, market) == quote,
+                    const auto balance = party->shop_balance();
+                    check(quote > 0 && party->sell(id, item_id, market) == quote &&
+                              party->shop_balance() == balance + quote,
                           "The real shop pays its quoted sale price");
-                    std::cout << "  " << holder << " sells " << wanted << " for " << quote
-                              << " gp\n";
+                    std::cout << "  " << holder << " sells " << wanted << " for " << quote << unit
+                              << "\n";
                 }
                 // "buy:NAME" buys each member an item whose name holds NAME
                 // and readies it, as a player outfits the party (Secret's
@@ -21670,19 +21682,23 @@ bool CensusWalk::run(GoldBoxGame game) const
                         check(!(sewers || earned_gateway || earned_treasure || earned_champions ||
                                 earned_dark_queen) ||
                                   !slots[slot] || item != stock.end(),
-                              "The real shop stocks the sewer party's requested equipment");
+                              "The real shop stocks the party's requested equipment");
                         if (!slots[slot] || item == stock.end())
                         {
                             continue;
                         }
                         party->select(opengold::PartySlot{static_cast<unsigned>(slot)});
-                        const bool bought =
-                            session.buy(session.snapshot().continue_ticket,
-                                        static_cast<std::size_t>(item - stock.begin()));
+                        const auto index = static_cast<std::size_t>(item - stock.begin());
+                        const auto price = session.shop_price(index);
+                        const auto balance = party->shop_balance();
+                        const bool bought = session.buy(session.snapshot().continue_ticket, index);
                         check(!(sewers || earned_gateway || earned_treasure || earned_champions ||
                                 earned_dark_queen) ||
                                   bought,
-                              "Creation money pays for the sewer party's equipment");
+                              "Buy " + wanted + " for " + std::to_string(price) + unit + " with " +
+                                  std::to_string(balance) + unit);
+                        check(!bought || party->shop_balance() + price == balance,
+                              "The party pays the listed price in the shop's currency");
                         if (bought && !packing_purchases)
                         {
                             const auto &items =
@@ -21706,6 +21722,7 @@ bool CensusWalk::run(GoldBoxGame game) const
                 }
                 (void)session.leave_shop(session.snapshot().continue_ticket);
                 continue;
+            }
             case TourPhase::treasure:
             {
                 // The route takes a wand for its magic-user, readied for a fight

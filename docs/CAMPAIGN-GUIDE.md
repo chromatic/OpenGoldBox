@@ -63,16 +63,19 @@ profile. The [first Slums expedition](CAMPAIGN-GUIDE.md#expedition) connects ori
 travel, automatic combat, original tactical geometry and persistent rewards.
 
 1. Finish a character, then select **Add to party** on the character sheet.
-   A new PC brings the 3d6 × 10 gp rolled with its abilities and no equipment;
-   it buys its gear in Phlan's shops ([START-1](SRD-CONTENT-REFERENCE.md#docs-srd-decisions-start-1-2026-10-11-starting-gold-as-the-original-game-gave-it)).
+   Under SRD rules a new PC brings 3d6 × 10 gp and no equipment.
+   In Pool of Radiance it buys gear in Phlan's shops ([START-1](SRD-CONTENT-REFERENCE.md#docs-srd-decisions-start-1-2026-10-11-starting-gold-as-the-original-game-gave-it)).
    **View party** opens the roster.
-   Alternatively, **Character Pool** opens 48 level-one characters, four for each
+   Under SRD rules, **Character Pool** offers 48 level-one characters, four for each
    SRD class, with varied alignments, genders, strong ability scores, and selected
    portrait heads/bodies. The ready/action sprite palettes use colors sampled
    from their portraits and matched to the original 16-color sprite palette.
    Select a candidate to preview the sheet and art, then **Add to party**.
-   Like a created character, an added candidate brings 3d6 x 10 gp and no
-   equipment, and buys its gear in Phlan's shops ([START-1](SRD-CONTENT-REFERENCE.md#docs-srd-decisions-start-1-2026-10-11-starting-gold-as-the-original-game-gave-it)).
+   A pooled recruit receives the same starting funds and gear as a newly
+   created character. Under Original rules the pool offers four recruits per
+   eligible class or career. Krynn clerics have a deity compatible with their
+   race and alignment. Buck Rogers crew bring personal credits and two free
+   items. An Unlimited Adventures design supplies its own starting stock.
    Equip a bow in town to switch to ranged; equipment is locked during combat.
    The same candidate cannot be added twice; use Rejoin for a reserved member.
 2. Select **Create character** to make additional PCs. The party has eight
@@ -1422,8 +1425,9 @@ starts or loads and whenever the Options screen closes
 (`rules::RulesModule::forget_spells_past_worn_slots`).
 
 `[npc_gifts]`, by game folder, is the Options screen's Gifts to NPCs (the
-owner, 2026-12-20), shown under the original rules: `off`, the default, also
-used for any value but `on`, leaves an NPC's morale as its record gives it,
+owner, 2026-12-20). It appears under the original fantasy rules. Buck Rogers
+crew trades use separate rules and have no gift setting. The default `off`,
+also used for any value but `on`, leaves an NPC's morale as its record gives it,
 as the originals do; `on` raises an NPC's morale a point for each 100 gold
 pieces an item traded to it is worth, and lowers it as much for one traded
 away ([The original rules](CAMPAIGN-GUIDE.md#docs-original-rules), *Gifts to

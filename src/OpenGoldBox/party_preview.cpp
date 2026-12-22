@@ -681,6 +681,43 @@ void CharacterCreationView::drop_member(Vector2 position, const Variant &data)
     refresh_advancement_arrows();
 }
 
+namespace
+{
+String starting_funds_hint(const CampaignParty &party)
+{
+    if (!party.rule_module().plays_original_records())
+    {
+        return i18n::text(
+            "Each new character brings 3d6 × 10 gold pieces. Save game keeps this party to play on later.");
+    }
+    const auto game = original::game_of(party.identity());
+    if (is_buck_rogers(game))
+    {
+        return i18n::text(
+            "Each new character brings 1,000 credits and its two free items. Save game keeps this party to play on later.");
+    }
+    if (krynn_game(game))
+    {
+        return i18n::text(
+            "Each new character brings starting steel and equipment for this campaign. Save game keeps this party to play on later.");
+    }
+    if (game == GoldBoxGame::pool_of_radiance)
+    {
+        return i18n::text("Starting gold depends on the character's class.");
+    }
+    if (game == GoldBoxGame::secret_of_the_silver_blades)
+    {
+        return i18n::text("Only thieves bring starting gold (2d6).");
+    }
+    if (game == GoldBoxGame::unlimited_adventures)
+    {
+        return i18n::text("The design sets each character's starting money and equipment.");
+    }
+    return i18n::format("Each new character brings {amount} platinum.",
+                        {{"amount", original::starting_platinum(game)}});
+}
+} // namespace
+
 void CharacterCreationView::refresh_party()
 {
     auto *list = &required_node<ItemList>(*this, "PartyPanel/Roster");
@@ -778,15 +815,7 @@ void CharacterCreationView::refresh_party()
     required_node<Button>(*this, "PartyPanel/ActionRow1/Equip").set_visible(!character_sheet);
     required_node<Button>(*this, "PartyPanel/ActionRow2/Unequip").set_visible(!character_sheet);
     required_node<Label>(*this, "PartyPanel/Status")
-        .set_text(
-            error_.is_empty()
-                ? i18n::text(
-                      is_buck_rogers(original::game_of(campaign_->identity()))
-                          ? N_("Each new character brings 1,000 credits and its two free items. Save game keeps this party to play on later.")
-                      : krynn_game(original::game_of(campaign_->identity()))
-                          ? N_("Each new character brings starting steel and equipment for this campaign. Save game keeps this party to play on later.")
-                          : N_("Each new character brings 3d6 × 10 gold pieces. Save game keeps this party to play on later."))
-                : error_);
+        .set_text(error_.is_empty() ? starting_funds_hint(*campaign_) : error_);
     for (const char *name : {"Remove", "Rejoin", "Equip"})
     {
         required_node<Button>(*this, gs(std::string("PartyPanel/ActionRow1/") + name))

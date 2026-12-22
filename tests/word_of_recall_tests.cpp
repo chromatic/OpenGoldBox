@@ -7,6 +7,10 @@
 #include "repository_data.h"
 #include "installed_games.h"
 #include "test_support.h"
+#include "tour_access.h"
+#include "teleport_wizard.h"
+#include "opengold/campaign_save.h"
+#include "opengold/ecl_address.h"
 #include <algorithm>
 #include <array>
 #include <cstdlib>
@@ -211,6 +215,86 @@ bool walk_to(RolfTourSession &town, unsigned tx, unsigned ty, bool *temple = nul
         }
     }
     return false;
+}
+
+// Two Curse maps with numbers also used by Pool, on different script disks.
+// Each entry simply exits so the only movement is the spell's own.
+void travel_outside_pool()
+{
+    constexpr auto game = GoldBoxGame::curse_of_the_azure_bonds;
+    std::vector<std::uint8_t> bytes(ecl_memory(game).record_header_size, 0);
+    for (int n = 0; n < 5; ++n)
+    {
+        bytes.insert(bytes.end(), {1, 1, 0x14, 0x80});
+    }
+    bytes.push_back(0);
+    auto world = std::make_shared<PhlanResources>();
+    for (const auto map : {20U, 29U})
+    {
+        auto district = std::make_shared<PhlanResources>();
+        district->script = map + 1;
+        district->bank = map == 20 ? 2 : 1;
+        district->map.emplace();
+        district->map->cells[17].event_raw = 1;
+        world->districts[map] = district;
+        world->script_banks[district->script] = district->bank;
+        world->programs[district->script] =
+            std::make_shared<EclProgram>(EclProgram::decode(bytes, "Travel", game));
+    }
+    auto party = std::make_shared<CampaignParty>(module());
+    const auto id = party->add_pc(cleric("Traveller", 13));
+    const auto wizard = party->add_pc(test::teleport_wizard(module()));
+    RolfTourSession town({}, world->programs.at(21), {}, 0x8014, {}, world);
+    town.campaign_party(party);
+    settle(town);
+    test::TourAccess::enter(town, 20, {3, 4, MapDirection::north});
+    settle(town);
+    test::TourAccess::mark_visited(town, 29, 1, 1);
+    const auto before = party->member(id).vitals;
+    const auto ready = party->member(wizard).vitals;
+    check(test::throws(
+              [&]
+              {
+                  town.recall(id, "word_of_recall");
+              }) &&
+              test::throws(
+                  [&]
+                  {
+                      town.teleport(wizard, "teleport", 29);
+                  }) &&
+              party->member(id).vitals == before && party->member(wizard).vitals == ready,
+          "No sanctuary or safe visit means no spell spent");
+    check(town.teleport_destinations() == std::vector<unsigned>{20},
+          "An event square alone never unlocks another game's landing spot");
+    const auto temple = town.snapshot().pose;
+    test::TourAccess::visit_temple(town);
+    town.recall(id, "word_of_recall");
+    check(town.has_sanctuary(), "A temple outside New Phlan can be a sanctuary");
+    test::TourAccess::enter(town, 29, {5, 6, MapDirection::east});
+    settle(town);
+    check(town.teleport_destinations() == std::vector<unsigned>{20, 29},
+          "Both visited maps with safe exits are offered");
+    const auto bytes_saved = encode_campaign(*party, &town, "travel", game);
+    auto loaded = decode_campaign(bytes_saved, *srd5::character_rules(), party->rule_module(),
+                                  "travel", &town);
+    party->restore(std::move(loaded.party));
+    auto &restored = *loaded.town;
+    restored.attach_restored_party(party);
+    restored.recall(id, "word_of_recall_7");
+    settle(restored);
+    check(restored.snapshot().area_id == 20 && restored.snapshot().script_id == 21 &&
+              restored.snapshot().pose == temple &&
+              restored.script_variable(game_address(ecl_script_bank, game)) == 2,
+          "Recall returns to the temple's exact pose, area, script and disk");
+    restored.teleport(wizard, "teleport", 29);
+    settle(restored);
+    check(restored.snapshot().area_id == 29 && restored.snapshot().script_id == 30 &&
+              restored.snapshot().pose.x == 5 && restored.snapshot().pose.y == 6 &&
+              restored.script_variable(game_address(ecl_script_bank, game)) == 1 &&
+              party->member(wizard).vitals != ready,
+          "Teleport uses the visited campaign square and spends a slot");
+    restored.restart();
+    check(!restored.has_sanctuary(), "Starting over releases the old sanctuary");
 }
 
 void recall_checks(const std::filesystem::path &directory)
@@ -474,6 +558,7 @@ int main()
 {
     try
     {
+        travel_outside_pool();
         if (const auto directory =
                 opengold::test::installed_game_folder(opengold::GoldBoxGame::pool_of_radiance);
             !directory.empty())

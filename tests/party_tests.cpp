@@ -3505,11 +3505,14 @@ void npcs_take_shares_by_the_leaders_charisma()
               takings[0].coins[3] == 1000 / 6 * 3 * percent / 100 && takings[1].member == guard &&
               takings[1].coins[3] == 1000 / 6 * percent / 100,
           "Each NPC takes its weight's shares, scaled by the leader's Charisma");
-    check(npc_taking_text(GoldBoxGame::pool_of_radiance, "Guard", {0, 1, 0, 12, 0, 2, 0}) ==
-                  "Guard takes 1 silver, 12 gold and 2 gems." &&
-              npc_taking_text(GoldBoxGame::dark_queen_of_krynn, "Guard", {0, 0, 0, 0, 5, 0, 0}) ==
-                  "Guard takes 5 steel.",
-          "The game says what each NPC took, in its own coins");
+    check(
+        npc_taking_text(GoldBoxGame::pool_of_radiance, "Guard", {0, 1, 0, 12, 0, 2, 0}) ==
+                "Guard takes 1 silver, 12 gold and 2 gems." &&
+            npc_taking_text(GoldBoxGame::dark_queen_of_krynn, "Guard", {0, 0, 0, 0, 5, 0, 0}) ==
+                "Guard takes 5 steel." &&
+            npc_taking_text(GoldBoxGame::champions_of_krynn, "Guard", {1, 2, 3, 4, 5, 6, 7}) ==
+                "Guard takes 1 silver, 2 copper, 3 bronze, 4 platinum, 5 steel, 6 gems and 7 jewelry.",
+        "The game says what each NPC took, in its own coins");
 }
 
 void many_fights_claim_their_rewards()

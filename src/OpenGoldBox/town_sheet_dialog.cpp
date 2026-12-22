@@ -10,6 +10,7 @@
 #include "portrait_dialog.h"
 #include "opengold/buck_rogers_characters.h"
 #include "opengold/buck_rogers_upkeep.h"
+#include "opengold/original_game.h"
 #include <godot_cpp/classes/button.hpp>
 #include <godot_cpp/classes/control.hpp>
 #include <godot_cpp/classes/viewport.hpp>
@@ -277,7 +278,10 @@ void TownSheetDialog::show_sheet(const presentation::ItemNotice &notice)
     required_node<Button>(*this, "LevelUp")
         .set_visible(!character_sheet && !read_only_ && advancement_allowed_ &&
                      advancement_allowed_(m.id));
-    const auto native = opengold::original::buck_rogers_record_of(campaign.game_record(member_));
+    const auto native =
+        opengold::is_buck_rogers(opengold::original::game_of(campaign.identity()))
+            ? opengold::original::buck_rogers_record_of(campaign.game_record(member_))
+            : std::nullopt;
     auto &gear = required_node<Button>(*this, "CrewGear");
     gear.set_visible(native && !native->items.empty() && !read_only_);
     gear.set_disabled(!native || !crew_menu_(member_, CrewAction::gear_available));

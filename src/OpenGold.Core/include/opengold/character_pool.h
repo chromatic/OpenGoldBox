@@ -2,6 +2,7 @@
 #define OPENGOLD_CHARACTER_POOL_H
 #include "opengold/campaign_party.h"
 #include "opengold/character.h"
+#include <functional>
 
 namespace opengold
 {
@@ -17,9 +18,10 @@ namespace opengold
 void outfit_pool_member(CampaignParty &party, MemberId member);
 
 // Adds pool character `pool_index` to the party, recording where it came from.
-// Like a newly created character in the original game it brings 3d6 x 10 gp,
-// rolled from the party's random state, and no equipment. The changes are made
+// Grant the original sheet's funds or the SRD starting roll, then let the
+// campaign supply its starting gear. The changes are made
 // all or nothing: if one fails the party is left as it was (Effective C++ Item 29).
-MemberId add_pool_member(CampaignParty &party, const Character &character, unsigned pool_index);
+MemberId add_pool_member(CampaignParty &party, const Character &character, unsigned pool_index,
+                         const std::function<void(MemberId)> &outfit = {});
 } // namespace opengold
 #endif

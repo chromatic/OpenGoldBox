@@ -141,6 +141,7 @@ void ShopService::enter_shop(TownServiceHost &host, std::uint64_t request,
     }
     shop_request_ = request;
     price_level_ = price_level;
+    platinum_store_ = host.campaign() && host.campaign()->shop_currency() == ShopCurrency::platinum;
     host.screen().phase = TourPhase::shopping;
     host.screen().continue_ticket = host.new_ticket();
     host.screen().choices.clear();
@@ -172,20 +173,11 @@ void ShopService::step_back(TownServiceHost &host)
     ++shown.revision;
 }
 
-std::uint32_t ShopService::price(const Equipment &item) const noexcept
+namespace
 {
-    const std::uint32_t value = item.stored.value;
-    if (!price_level_)
-    {
-        return value;
-    }
-    // Secret's, Curse's and Gateway's levels: 10h asks the value, each bit
-    // lower halves it and each bit higher doubles it. Any other level asks the
-    // value, as the listing shows: Secret's and Curse's Buy left such a price
-    // unset, charging the last one (docs/CAMPAIGN-GUIDE.md, Bugs); Gateway's
-    // charges the value.
-    const std::uint32_t worth = std::max(value, 1U);
-    switch (*price_level_)
+std::uint32_t scaled_price(std::uint32_t worth, std::uint16_t level) noexcept
+{
+    switch (level)
     {
     case 0x01:
         return worth / 16;
@@ -204,6 +196,28 @@ std::uint32_t ShopService::price(const Equipment &item) const noexcept
     default:
         return worth;
     }
+}
+
+} // namespace
+
+std::uint32_t ShopService::platinum_price(const Equipment &item, std::uint16_t level) noexcept
+{
+    const auto units = std::max(1U, static_cast<unsigned>(item.stored.stack_size));
+    return std::max(1U, scaled_price(item.stored.value, level) * units);
+}
+
+std::uint32_t ShopService::price(const Equipment &item) const noexcept
+{
+    if (!price_level_)
+    {
+        return item.stored.value;
+    }
+    if (platinum_store_)
+    {
+        return platinum_price(item, *price_level_);
+    }
+    // Secret, Curse and Gateway raise a zero value before scaling.
+    return scaled_price(std::max(1U, static_cast<unsigned>(item.stored.value)), *price_level_);
 }
 
 bool ShopService::buy(TownServiceHost &host, std::uint64_t ticket, std::size_t item)

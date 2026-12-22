@@ -82,7 +82,7 @@ text = "Unequip"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(200, 36)
 layout_mode = 2
-text = "ID (200 gp)"
+text = "ID"
 
 [node name="CastIdentify" type="Button" parent="Margin/Rows/Buttons"]
 unique_name_in_owner = true

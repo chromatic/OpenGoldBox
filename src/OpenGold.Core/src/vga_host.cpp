@@ -205,7 +205,16 @@ void VgaHost::open_vga_store(TourHost &tour, const EclRequest &request)
     }
     tour.choose_shopper();
     tour.read_character();
-    tour.shop_service().enter_shop(tour, request.id, std::nullopt);
+    // Both shop.pas games keep priceScale between difficulty (27h) and
+    // divRemainder (29h) in the one-based bank 0 overlay (types.pas).
+    std::optional<std::uint16_t> scale;
+    if (tour.plays_original_records() &&
+        (tour.game() == GoldBoxGame::pools_of_darkness ||
+         tour.game() == GoldBoxGame::treasures_of_the_savage_frontier))
+    {
+        scale = tour.script_machine().variable(EclAddress{0x28}) & 0xff;
+    }
+    tour.shop_service().enter_shop(tour, request.id, scale);
 }
 
 bool VgaHost::vga_area_map(const TourHost &tour) const

@@ -2226,6 +2226,51 @@ void join_native_stacks(PartyMember &holder, Inventory &inventory, std::uint64_t
 }
 } // namespace
 
+ShopCurrency CampaignParty::shop_currency() const
+{
+    const auto game = original::game_of(identity());
+    if (krynn_game(game))
+    {
+        return ShopCurrency::steel;
+    }
+    return game == GoldBoxGame::pools_of_darkness ||
+                   game == GoldBoxGame::treasures_of_the_savage_frontier ||
+                   game == GoldBoxGame::unlimited_adventures
+               ? ShopCurrency::platinum
+               : ShopCurrency::gold;
+}
+
+CoinRates CampaignParty::shop_rates() const
+{
+    auto rates = coin_rates();
+    rates.price_coin = static_cast<std::size_t>(
+        shop_currency() == ShopCurrency::gold ? Coin::gold : Coin::platinum);
+    return rates;
+}
+
+std::uint64_t CampaignParty::shop_balance() const
+{
+    return gold_value(state_.wealth, shop_rates());
+}
+
+unsigned CampaignParty::identification_fee() const
+{
+    switch (original::game_of(identity()))
+    {
+    case GoldBoxGame::secret_of_the_silver_blades:
+    case GoldBoxGame::champions_of_krynn:
+    case GoldBoxGame::death_knights_of_krynn:
+        return 100;
+    case GoldBoxGame::dark_queen_of_krynn:
+    case GoldBoxGame::pools_of_darkness:
+    case GoldBoxGame::treasures_of_the_savage_frontier:
+    case GoldBoxGame::unlimited_adventures:
+        return 20;
+    default:
+        return 200;
+    }
+}
+
 void CampaignParty::purchase(MemberId id, const por::Equipment &item)
 {
     purchase(id, item, item.stored.value);
@@ -2234,12 +2279,13 @@ void CampaignParty::purchase(MemberId id, const por::Equipment &item)
 void CampaignParty::purchase(MemberId id, const por::Equipment &item, std::uint32_t price)
 {
     editable();
-    if (gold_value(state_.wealth, coin_rates()) < price)
+    if (shop_balance() < price)
     {
-        throw std::runtime_error("Not enough gold");
+        throw std::runtime_error("Not enough money");
     }
+    const auto paid = pay_gold(state_.wealth, price, shop_rates()).purse;
     take_item(id, item, ItemAcquisition::shop_or_loot);
-    state_.wealth = pay_gold(state_.wealth, price, coin_rates()).purse;
+    state_.wealth = paid;
     reconcile_wealth(state_);
 }
 
@@ -2564,16 +2610,16 @@ void CampaignParty::use_wand_of_secrets(MemberId id, std::uint64_t item)
 
 bool CampaignParty::identify_at_shop(MemberId id, std::uint64_t item)
 {
-    constexpr unsigned identify_fee = 200;
+    const auto identify_fee = identification_fee();
     editable();
-    if (gold_value(state_.wealth, coin_rates()) < identify_fee)
+    if (shop_balance() < identify_fee)
     {
-        throw std::runtime_error("Not enough gold");
+        throw std::runtime_error("Not enough money");
     }
     auto holder = member(id);
     const bool revealed = identify_item(holder, item);
+    state_.wealth = pay_gold(state_.wealth, identify_fee, shop_rates()).purse;
     edit(id) = std::move(holder);
-    state_.wealth = pay_gold(state_.wealth, identify_fee, coin_rates()).purse;
     reconcile_wealth(state_);
     return revealed;
 }
@@ -2600,7 +2646,7 @@ unsigned CampaignParty::sale_offer(MemberId id, std::uint64_t item, const SaleMa
 unsigned CampaignParty::sell(MemberId id, std::uint64_t item, const SaleMarket &market)
 {
     const auto offer = sale_offer(id, item, market);
-    sell_for(id, item, Coin::gold, offer);
+    sell_for(id, item, shop_currency() == ShopCurrency::gold ? Coin::gold : Coin::platinum, offer);
     return offer;
 }
 

@@ -268,6 +268,13 @@ enum class NpcPositions
     open_to_player_characters
 };
 
+enum class ShopCurrency
+{
+    gold,
+    steel,
+    platinum
+};
+
 // One shared campaign value store. Sessions share this owner, never separate PCs.
 // While combat owns mutable vitals, roster/equipment/script mutations are barred.
 class CampaignParty
@@ -461,7 +468,7 @@ class CampaignParty
     // The party's gold pays; the item goes to the member. The first asks
     // the item's stored value, the second the shop's `price_gp`.
     void purchase(MemberId id, const por::Equipment &item);
-    // As above at `price` gold, a shop's own price for the item (Secret's
+    // As above at `price` in shop currency, a shop's own price for the item (Secret's
     // price levels), the item keeping its value.
     void purchase(MemberId id, const por::Equipment &item, std::uint32_t price);
     // The member picks up `item` for nothing, from a treasure. Throws when
@@ -515,18 +522,24 @@ class CampaignParty
     // Spends a charge of a Wand of Secrets the member carries, outside combat
     // (SECRET-1). Throws when the wand has none left or the member cannot act.
     void use_wand_of_secrets(MemberId id, std::uint64_t item);
-    // The shop's ID: for 200 gp from the party purse, any item's hidden name
+    // Quotes, purchases and sales use the store's currency. Training and
+    // other services continue to use the campaign's ordinary price coin.
+    [[nodiscard]] ShopCurrency shop_currency() const;
+    [[nodiscard]] CoinRates shop_rates() const;
+    [[nodiscard]] std::uint64_t shop_balance() const;
+    [[nodiscard]] unsigned identification_fee() const;
+    // The shop's ID: for the game's fee from the purse, any item's hidden name
     // words are revealed, as in the original. False when there were none.
     [[nodiscard]] bool identify_at_shop(MemberId id, std::uint64_t item);
     // What the shop in `market` offers for an item the member carries, in
-    // gold pieces, for the share of a stack still carried (shop_offer, SELL-1).
+    // shop currency, for the share of a stack still carried (shop_offer, SELL-1).
     // The higher Charisma modifier of the member and the leader bargains. An
     // item with no original record, such as a scroll a member wrote, is worth
     // nothing.
     [[nodiscard]] unsigned sale_offer(MemberId id, std::uint64_t item,
                                       const SaleMarket &market) const;
     // The shop's Sell: the whole entry goes, taken off first when equipped,
-    // and sale_offer() goes to the party purse in gold, which is returned.
+    // and the party receives the quoted amount in shop currency.
     // Throws, changing nothing, for a cursed item, worn or packed (SELL-1).
     [[nodiscard]] unsigned sell(MemberId id, std::uint64_t item, const SaleMarket &market);
     void sell_for(MemberId id, std::uint64_t item, Coin coin, unsigned offer);

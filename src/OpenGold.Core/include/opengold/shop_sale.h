@@ -16,7 +16,7 @@ struct SaleMarket
     std::span<const std::vector<por::Equipment>> town;
 };
 
-// What a shopkeeper pays for `item`, in gold pieces, rounded down (SELL-1):
+// What a shopkeeper pays for `item`, in shop currency, rounded down (SELL-1):
 // - half the town's price for the same item, or half its own stored value when
 //   no shop sells it;
 // - 10% of that more or less for each point of `charisma_modifier`;

@@ -130,7 +130,7 @@ class CharacterCreationView : public godot::Control
     std::optional<PortraitCatalog> portraits_;
     std::vector<std::size_t> filtered_portraits_;
     void load_portraits();
-    void fill_portrait_filters();
+    void fill_portrait_filters(PortraitCatalog catalog);
     void refresh_portraits();
     void match_portrait_filters();
     void portrait_filter_selected(std::int64_t index);

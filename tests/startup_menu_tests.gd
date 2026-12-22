@@ -684,6 +684,9 @@ func check_dark_queen() -> void:
 		var rules_dialog: Window = current_scene.get_node("RulesDialog")
 		require(rules_dialog.visible, "Dark Queen's New Party reaches the rules question")
 		var rules: OptionButton = rules_dialog.get_node("Rows/Rules")
+		require(not rules.get_item_text(0).contains("Pool of Radiance")
+			and not rules_dialog.get_node("Rows/RulesNote").text.contains("Buck Rogers")
+			and rules_dialog.get_node("Rows/Aging").visible, "Krynn shows its fantasy rules and aging")
 		require(rules.selected == 0 and not rules.is_item_disabled(0) and rules.is_item_disabled(1),
 			"Dark Queen defaults to its supported Original rules and cannot choose SRD")
 		await activate(rules_dialog.get_node("Rows/Begin"), by_keyboard)
@@ -789,8 +792,7 @@ func check_buck_rogers() -> void:
 	var options := {"CommandEveryRound": ["command_every_round", 1],
 		"EmptyHelmDodges": ["empty_helm_dodges", 1], "BoardingFuel": ["boarding_fuel", 0],
 		"DirectFlight": ["direct_flight", 0], "CourseFlown": ["course_flown", 1],
-		"OriginalMovement": ["original_movement", 0], "ShipPictureShrinks": ["ship_picture_shrinks", 0],
-		"NpcGifts": ["npc_gifts", 1]}
+		"OriginalMovement": ["original_movement", 0], "ShipPictureShrinks": ["ship_picture_shrinks", 0]}
 	for folder in ["buck-rogers-countdown-to-doomsday", "buck-rogers-matrix-cubed"]:
 		if StartupView.game_folder(folder).is_empty():
 			print("Skipped: the Buck Rogers games' files are not here.")
@@ -806,6 +808,8 @@ func check_buck_rogers() -> void:
 		game_menu.get_node("Buttons/Options").pressed.emit()
 		await settle()
 		var gameplay: Control = current_scene.get_node("Options/Options/Gameplay/Scroll/Page")
+		require(not gameplay.get_node("Choices/NpcGifts").visible and not gameplay.get_node("Choices/NpcGiftsNote").visible,
+			"Crew trades have no fantasy gift option")
 		require(not gameplay.get_node("Choices/OriginalShops").visible and not gameplay.get_node("Choices/DarknessGazes").visible
 			and not gameplay.get_node("Choices/SecretMines").visible
 			and not gameplay.get_node("Choices/GatewayGhouls").visible and not gameplay.get_node("Choices/GatewayGolem").visible
@@ -867,6 +871,10 @@ func check_buck_rogers() -> void:
 		var rules_dialog: Window = current_scene.get_node("RulesDialog")
 		require(rules_dialog.visible, "New Party reaches the rules question through real input")
 		var rules: OptionButton = rules_dialog.get_node("Rows/Rules")
+		require(not rules.get_item_text(0).contains("Pool of Radiance")
+			and rules_dialog.get_node("Rows/RulesNote").text.contains("Buck Rogers")
+			and not rules_dialog.get_node("Rows/Aging").visible
+			and not rules_dialog.get_node("Rows/AgingNote").visible, "Native crew rules have no AD&D aging controls")
 		require(rules.selected == 0 and not rules.is_item_disabled(0) and rules.is_item_disabled(1),
 			"A Buck game starts with its supported Original rules and cannot choose SRD")
 		await activate(rules_dialog.get_node("Rows/Begin"), by_keyboard)

@@ -259,11 +259,18 @@ struct TourAccess
         return town.town_->closing_story;
     }
 
+    // The service branch records a temple after its script offers healing.
+    static void visit_temple(por::RolfTourSession &town)
+    {
+        town.remember_temple();
+    }
+
     // Records a square of `map` as one the party has stood on.
     static void mark_visited(por::RolfTourSession &town, unsigned map, unsigned x, unsigned y)
     {
-        (map == town.current_area_ ? town.snapshot_.visited
-                                   : town.visited_areas_[map])[y * 16 + x] = true;
+        const auto square = y * 16 + x;
+        (map == town.current_area_ ? town.snapshot_.visited : town.visited_areas_[map]).set(square);
+        (map == town.current_area_ ? town.snapshot_.seen : town.seen_areas_[map]).set(square);
     }
 
     // An area script as the session runs it, with data/encounters' changes.

@@ -984,7 +984,7 @@ namespace
 {
 // The rules the question offers, in its order, and what each is.
 constexpr std::array<std::pair<const char *, const char *>, 2> rules_choices{
-    {{N_("The original rules (Pool of Radiance)"),
+    {{N_("The original rules"),
       N_("Characters, fights and magic as the original game had them: AD&D 1st edition.")},
      {N_("SRD 5.2.1"),
       N_("The fifth edition's System Reference Document, with the original's adventures.")}}};
@@ -1046,6 +1046,10 @@ void StartupView::ask_rules()
                                opengold::is_buck_rogers(game) ||
                                game == opengold::GoldBoxGame::dark_queen_of_krynn;
     rules.set_item_disabled(1, original_only);
+    if (opengold::is_buck_rogers(game))
+    {
+        required_node<OptionButton>(*dialog, "Rows/Aging").select(0);
+    }
     // The dialog is reused. A cancelled selection must not carry into a new game.
     rules.select(original_only || new_game_rules.set == GameRules::Set::original ? 0 : 1);
     show_rules_notes(0);
@@ -1058,9 +1062,12 @@ void StartupView::show_rules_notes(std::int64_t)
     auto &dialog = required_node<Window>(*this, "RulesDialog");
     const auto rules = required_node<OptionButton>(dialog, "Rows/Rules").get_selected();
     const auto aging = required_node<OptionButton>(dialog, "Rows/Aging").get_selected();
+    const bool crew = opengold::is_buck_rogers(application_settings(*this).chosen_game());
     required_node<Label>(dialog, "Rows/RulesNote")
-        .set_text(i18n::text(rules_choices.at(static_cast<std::size_t>(rules)).second));
-    const bool original = rules == 0;
+        .set_text(i18n::text(
+            crew ? N_("Buck Rogers uses the original game's careers, skills and combat rules.")
+                 : rules_choices.at(static_cast<std::size_t>(rules)).second));
+    const bool original = rules == 0 && !crew;
     for (const char *name : {"Rows/AgingLabel", "Rows/Aging", "Rows/AgingNote"})
     {
         required_node<Control>(dialog, name).set_visible(original);

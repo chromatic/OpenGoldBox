@@ -369,7 +369,11 @@ constexpr EclAddress curse_town_cell{0x4C9B};
 [[nodiscard]] String place_name(opengold::GoldBoxGame game,
                                 const opengold::ExplorationSession *session)
 {
-    if (session && !session->dax())
+    if (!session)
+    {
+        return presentation::gs(opengold::game_title(game));
+    }
+    if (!session->dax())
     {
         const auto name = session->area_name();
         return name.empty() ? i18n::text(N_("Unlimited Adventures")) : String::utf8(name.c_str());
@@ -727,6 +731,7 @@ String RolfTourView::member_name(opengold::MemberId id) const
 
 void RolfTourView::restart()
 {
+    bool loading_campaign = false;
     forget_monster_picture();
     try
     {
@@ -774,6 +779,7 @@ void RolfTourView::restart()
             // The game chosen on the startup menu: Pool of Radiance's campaign
             // with OpenGoldBox's data for it, or another game's from its folder.
             const auto game = settings.chosen_game();
+            loading_campaign = true;
             const bool pool_of_radiance = game == opengold::GoldBoxGame::pool_of_radiance;
             if (pool_of_radiance)
             {
@@ -788,6 +794,7 @@ void RolfTourView::restart()
                     std::make_unique<opengold::DaxExplorationSession>(opengold::load_campaign(
                         presentation::path_from_godot(settings.game_folder(game)), game));
             }
+            loading_campaign = false;
             auto &campaign = dax_session();
             apply_session_settings(campaign);
             apply_step_times();
@@ -828,6 +835,15 @@ void RolfTourView::restart()
         session_.reset();
         forget_monster_picture();
         error_ = String::utf8(error.what());
+        if (loading_campaign)
+        {
+            const auto &settings = application_settings(*this);
+            const auto game = settings.chosen_game();
+            error_ +=
+                String("\n") + i18n::format("Check the {game} data folder at {folder}.",
+                                            {{"game", presentation::gs(opengold::game_title(game))},
+                                             {"folder", settings.game_folder(game)}});
+        }
     }
     refresh();
 }
@@ -1262,6 +1278,18 @@ void RolfTourView::inventory()
     panel->show();
 }
 
+namespace
+{
+String shop_amount(const opengold::CampaignParty &party, std::uint64_t amount)
+{
+    const auto currency = party.shop_currency();
+    return i18n::format(currency == opengold::ShopCurrency::steel      ? N_("{amount} steel")
+                        : currency == opengold::ShopCurrency::platinum ? N_("{amount} platinum")
+                                                                       : N_("{amount} gp"),
+                        {{"amount", amount}});
+}
+} // namespace
+
 void RolfTourView::refresh_inventory()
 {
     auto *items = &required_node<ItemList>(*this, "InventoryPanel/%Items");
@@ -1272,10 +1300,10 @@ void RolfTourView::refresh_inventory()
     }
     const auto &m = campaign_->member(campaign_->selected());
     required_node<Label>(*this, "InventoryPanel/%Header")
-        .set_text(i18n::format("{name} / {class} / party {gold} gp",
+        .set_text(i18n::format("{name} / {class} / party {funds}",
                                {{"name", String::utf8(m.character.sheet().name.c_str())},
                                 {"class", i18n::class_summary(m.character.sheet())},
-                                {"gold", campaign_->purse_gold()}}));
+                                {"funds", shop_amount(*campaign_, campaign_->shop_balance())}}));
     // In a shop every line says what the shop pays for it (SELL-1).
     const bool shopping = session_ && session_->snapshot().phase == TourPhase::shopping;
     for (const auto &item : m.character.inventory().items())
@@ -1290,10 +1318,11 @@ void RolfTourView::refresh_inventory()
                     inventory_label(m, item);
         if (shopping)
         {
-            line = i18n::format(
-                N_("{item} / sells for {gold} gp"),
-                {{"item", line},
-                 {"gold", campaign_->sale_offer(campaign_->selected(), item.id, sale_market())}});
+            line = i18n::format(N_("{item} / sells for {offer}"),
+                                {{"item", line},
+                                 {"offer", shop_amount(*campaign_, campaign_->sale_offer(
+                                                                       campaign_->selected(),
+                                                                       item.id, sale_market()))}});
         }
         items->add_item(line);
     }
@@ -1334,6 +1363,8 @@ void RolfTourView::refresh_inventory()
     }
     // As in the original, only a shop identifies items, and it takes any item.
     auto &identify = required_node<Button>(*this, "InventoryPanel/%Identify");
+    identify.set_text(i18n::format(
+        "ID ({fee})", {{"fee", shop_amount(*campaign_, campaign_->identification_fee())}}));
     identify.set_visible(session_ && session_->snapshot().phase == TourPhase::shopping);
     identify.set_disabled(!items->get_item_count());
     // Any shop buys any item but a cursed one, and any item but a cursed one
@@ -1591,8 +1622,9 @@ void RolfTourView::give_up_item(bool sell)
             status.set_text(
                 sell
                     ? i18n::format(
-                          N_("The shop offers {gold} gp for {item}. Press Sell again to sell it."),
-                          {{"gold", campaign_->sale_offer(id, item, sale_market())},
+                          N_("The shop offers {offer} for {item}. Press Sell again to sell it."),
+                          {{"offer", shop_amount(*campaign_,
+                                                 campaign_->sale_offer(id, item, sale_market()))},
                            {"item", label}})
                     : i18n::format(N_("{item} will be gone for good. Press Drop again to drop it."),
                                    {{"item", label}}));
@@ -1601,9 +1633,10 @@ void RolfTourView::give_up_item(bool sell)
         String done;
         if (sell)
         {
-            const auto gold = campaign_->sell(id, item, sale_market());
-            done = i18n::format(N_("{name} sells {item} for {gold} gp."),
-                                {{"name", name}, {"item", label}, {"gold", gold}});
+            const auto offer = campaign_->sell(id, item, sale_market());
+            done = i18n::format(
+                N_("{name} sells {item} for {offer}."),
+                {{"name", name}, {"item", label}, {"offer", shop_amount(*campaign_, offer)}});
         }
         else
         {
@@ -1914,12 +1947,38 @@ void RolfTourView::expand_teleport(std::vector<opengold::rules::CampAction> &act
     for (std::size_t n = 0; n < destinations.size(); ++n)
     {
         auto entry = cheapest;
-        entry.id += "@" + std::to_string(destinations[n]);
+        const auto map = destinations[n];
+        const auto game = dax()->game();
+        String place;
+        if (game == opengold::GoldBoxGame::pool_of_radiance)
+        {
+            place = i18n::text(teleport_place(map));
+        }
+        else
+        {
+            auto location = opengold::game_title(game);
+            if (game == opengold::GoldBoxGame::curse_of_the_azure_bonds)
+            {
+                TourSnapshot destination;
+                destination.area_id = map;
+                destination.script_id = dax()->resources()->districts.at(map)->script;
+                location = curse_area_name(destination, *dax());
+            }
+            else if (game == opengold::GoldBoxGame::secret_of_the_silver_blades)
+            {
+                location = secret_area_name(map);
+            }
+            else if (game == opengold::GoldBoxGame::gateway_to_the_savage_frontier)
+            {
+                location = gateway_area_name(map);
+            }
+            place =
+                i18n::format("{game} / Map {map}", {{"game", i18n::text(location)}, {"map", map}});
+        }
+        entry.id += "@" + std::to_string(map);
         actions.insert(actions.begin() + static_cast<std::ptrdiff_t>(at + n), entry);
         labels.insert(labels.begin() + static_cast<std::ptrdiff_t>(at + n),
-                      i18n::format(N_("{spell}: {place}"),
-                                   {{"spell", label},
-                                    {"place", i18n::text(teleport_place(destinations[n]))}}));
+                      i18n::format(N_("{spell}: {place}"), {{"spell", label}, {"place", place}}));
     }
 }
 
@@ -2657,8 +2716,7 @@ String weapon_hover(const opengold::rules::WeaponAttackView &attack)
 // weapon's roll to hit and damage, armor or a shield's Armor Class on the
 // member, and every item's price and weight.
 String shop_item_hover(const opengold::ItemPreview &preview, const String &item,
-                       const String &buyer, std::uint32_t price,
-                       opengold::GoldBoxGame game = opengold::GoldBoxGame::pool_of_radiance)
+                       const String &buyer, const String &price)
 {
     String text = item;
     if (preview.attack)
@@ -2673,8 +2731,7 @@ String shop_item_hover(const opengold::ItemPreview &preview, const String &item,
                                      {"now", preview.armor_class_now}});
     }
     return text + "\n" +
-           i18n::format(opengold::krynn_game(game) ? N_("{price} steel, {weight} lb")
-                                                   : N_("{price} gp, {weight} lb"),
+           i18n::format("{price}, {weight} lb",
                         {{"price", price},
                          {"weight", display_units::weight(preview.weight_hundredths / 100.0)}});
 }
@@ -2690,7 +2747,7 @@ String carried_weight_text(const opengold::CampaignParty &party, opengold::Membe
 
 // The campaign party's refusals a shop shows as its diagnostic, for the
 // catalog.
-[[maybe_unused]] constexpr std::array shop_refusals{N_("Not enough gold"),
+[[maybe_unused]] constexpr std::array shop_refusals{N_("Not enough money"),
                                                     N_("Too heavy to carry")};
 
 String loot_notice(const LootTaken &loot,
@@ -3048,8 +3105,7 @@ void RolfTourView::refresh()
         }
     }
     const bool loaded = session_ != nullptr;
-    const auto game = dax() ? dax()->game() : opengold::GoldBoxGame::pool_of_radiance;
-    const bool champions = opengold::krynn_game(game);
+    const auto game = dax() ? dax()->game() : application_settings(*this).chosen_game();
     static const TourSnapshot none;
     const TourSnapshot &s = loaded ? session_->snapshot() : none;
     refresh_rest();
@@ -3093,7 +3149,7 @@ void RolfTourView::refresh()
                       : i18n::format("{district}    N ↑", {{"district", district}}));
     // Rolf's welcome names the opening tour; afterwards the title names the area.
     required_node<Label>(*this, "%Title")
-        .set_text(s.tour_finished
+        .set_text(!loaded || game != opengold::GoldBoxGame::pool_of_radiance || s.tour_finished
                       ? i18n::format("OPENGOLDBOX  /  {district}", {{"district", district}})
                       : i18n::text("OPENGOLDBOX  /  Rolf's welcome"));
     auto coordinates =
@@ -3159,11 +3215,9 @@ void RolfTourView::refresh()
         const auto &buyer = campaign_->member(campaign_->selected());
         required_node<Label>(*this, "%Speaker")
             .set_text(i18n::format(
-                champions
-                    ? N_("Shop / buying for {name}: party {gold} steel, carrying {carried}/{capacity} lb")
-                    : N_("Shop / buying for {name}: party {gold} gp, carrying {carried}/{capacity} lb"),
+                N_("Shop / buying for {name}: party {funds}, carrying {carried}/{capacity} lb"),
                 {{"name", String::utf8(buyer.character.sheet().name.c_str())},
-                 {"gold", campaign_->purse_gold()},
+                 {"funds", shop_amount(*campaign_, campaign_->shop_balance())},
                  {"carried", carried_weight_text(*campaign_, campaign_->selected())},
                  {"capacity",
                   display_units::weight(campaign_->carrying_capacity(campaign_->selected()))}}));
@@ -3174,18 +3228,10 @@ void RolfTourView::refresh()
     if (!fight_waits_on_picture_ || !s.dialogue.empty())
     {
         required_node<RichTextLabel>(*this, "%Dialogue")
-            .set_text(
-                // The data folder advice belongs only to a game that could not load; a
-                // loaded game's fault is the game's own, which choosing a folder won't fix.
-                faulted
-                    ? (loaded
-                           ? i18n::text(s.diagnostic)
-                           : error_ + "\n" +
-                                 i18n::text(
-                                     "Restart with --reset-game-path to choose your Pool of Radiance data folder."))
-                : s.dialogue.empty() && s.secret_door_searches.empty() && s.loot_taken.empty()
-                    ? (s.tour_finished ? String() : i18n::text("Following Rolf..."))
-                    : event_dialogue(resource + "/dialogue", s, game));
+            .set_text(faulted ? (loaded ? i18n::text(s.diagnostic) : error_)
+                      : s.dialogue.empty() && s.secret_door_searches.empty() && s.loot_taken.empty()
+                          ? (s.tour_finished ? String() : i18n::text("Following Rolf..."))
+                          : event_dialogue(resource + "/dialogue", s, game));
     }
     required_node<Button>(*this, "%Continue")
         .set_disabled(fight_waits_on_picture_ || (!waiting && !shopping && !answer));
@@ -3288,12 +3334,9 @@ void RolfTourView::refresh()
                 const bool usable =
                     !opengold::equipment_conversion(item).starts_with("por:unsupported:");
                 choices->add_item(i18n::format(
-                    champions ? (usable ? N_("{item} / {price} steel")
-                                        : N_("{item} / {price} steel / cannot be equipped"))
-                              : (usable ? N_("{item} / {price} gp")
-                                        : N_("{item} / {price} gp / cannot be equipped")),
+                    usable ? N_("{item} / {price}") : N_("{item} / {price} / cannot be equipped"),
                     {{"item", names[n]},
-                     {"price", static_cast<std::int64_t>(dax_session().shop_price(n))}}));
+                     {"price", shop_amount(*campaign_, dax_session().shop_price(n))}}));
             }
         }
         else if (!s.host_choices.empty())
@@ -3336,7 +3379,7 @@ void RolfTourView::refresh()
         const auto chosen = campaign_->selected();
         const auto name = member_name(chosen);
         const auto &listed = treasure ? dax_session().treasure_pile() : dax_session().shop_stock();
-        const auto purse = campaign_->purse_gold();
+        const auto purse = campaign_->shop_balance();
         bool any_unusable = false, any_unaffordable = false, any_no_gain = false;
         for (int row = 0; row < choices->get_item_count() && row < static_cast<int>(listed.size());
              ++row)
@@ -3368,7 +3411,8 @@ void RolfTourView::refresh()
             {
                 choices->set_item_tooltip(
                     row, shop_item_hover(campaign_->preview(chosen, item), i18n::text(item.label()),
-                                         name, dax_session().shop_price(index), game));
+                                         name,
+                                         shop_amount(*campaign_, dax_session().shop_price(index))));
             }
         }
         std::vector<String> notes;
@@ -3484,8 +3528,8 @@ void RolfTourView::refresh()
         }
         else if (!buck_rogers)
         {
-            funds = i18n::format(champions ? N_("party {gold} steel") : N_("party {gold} gp"),
-                                 {{"gold", campaign_->purse_gold()}});
+            funds = i18n::format(N_("party {funds}"),
+                                 {{"funds", shop_amount(*campaign_, campaign_->shop_balance())}});
         }
         required_node<Label>(*this, "%Party")
             .set_text(funds.is_empty() ? identity : identity + String("\n") + funds);

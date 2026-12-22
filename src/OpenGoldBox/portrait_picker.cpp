@@ -21,7 +21,7 @@ using presentation::gs;
 
 void CharacterCreationView::load_portraits()
 {
-    fill_portrait_filters();
+    fill_portrait_filters(PortraitCatalog::load(application_settings(*this)));
     for (const char *name : {"PortraitGender", "PortraitClass", "PortraitRace"})
     {
         required_node<OptionButton>(*this, name)
@@ -32,16 +32,16 @@ void CharacterCreationView::load_portraits()
 
 void CharacterCreationView::reload_portraits()
 {
-    fill_portrait_filters();
+    fill_portrait_filters(PortraitCatalog::load(application_settings(*this)));
     required_node<Control>(*this, "PortraitScroll/PortraitSheet").call("clear_thumbnails");
     refresh();
 }
 
 // The new art's portraits, read again in place (the pool keeps a pointer to
 // them), with filters for the genders, classes and races they show.
-void CharacterCreationView::fill_portrait_filters()
+void CharacterCreationView::fill_portrait_filters(PortraitCatalog catalog)
 {
-    portraits_ = PortraitCatalog::load(application_settings(*this));
+    portraits_ = std::move(catalog);
     for (int field = 0; field < 3; ++field)
     {
         static constexpr std::array names{"PortraitGender", "PortraitClass", "PortraitRace"};

@@ -1730,6 +1730,53 @@ void RolfTourSession::begin_event(EventTrigger trigger, std::optional<std::size_
     ++snapshot_.revision;
 }
 
+std::optional<unsigned> RolfTourSession::sanctuary_map(const Sanctuary &place) const
+{
+    if (!town_ || !town_->programs.contains(place.script))
+    {
+        return std::nullopt;
+    }
+    if (game() == GoldBoxGame::pool_of_radiance)
+    {
+        return 0;
+    }
+    const auto bank = town_->script_banks.find(place.script);
+    if (bank == town_->script_banks.end())
+    {
+        return std::nullopt;
+    }
+    std::optional<unsigned> result;
+    for (const auto &[id, district] : town_->districts)
+    {
+        if (district->loaded_by(place.script))
+        {
+            // Curse reuses these maps for towns identified by a separate script cell.
+            const bool shared_town = game() == GoldBoxGame::curse_of_the_azure_bonds &&
+                                     (id == 21 || id == 53 || id == 69);
+            if (result || !id || shared_town || !district->map || bank->second != district->bank ||
+                place.pose.x >= district->map->width || place.pose.y >= district->map->height)
+            {
+                return std::nullopt;
+            }
+            result = id;
+        }
+    }
+    return result;
+}
+
+void RolfTourSession::remember_temple()
+{
+    const Sanctuary here{current_script_, snapshot_.pose};
+    if (!snapshot_.overland && sanctuary_map(here) == current_area_)
+    {
+        temple_square_ = here;
+    }
+    else
+    {
+        temple_square_.reset();
+    }
+}
+
 void RolfTourSession::recall(opengold::MemberId caster, const std::string &action)
 {
     log_player("member " + std::to_string(caster) + " casts " + action);
@@ -1737,13 +1784,20 @@ void RolfTourSession::recall(opengold::MemberId caster, const std::string &actio
     {
         throw std::runtime_error("Word of Recall needs a quiet moment outside events");
     }
-    const bool at_temple = temple_square_ && !current_area_ &&
+    if (action != "word_of_recall" && !action.starts_with("word_of_recall_"))
+    {
+        throw std::runtime_error("Not a Word of Recall");
+    }
+    const bool at_temple = temple_square_ && sanctuary_map(*temple_square_) == current_area_ &&
                            temple_square_->script == current_script_ &&
                            temple_square_->pose == snapshot_.pose;
-    if (!at_temple && !sanctuary_)
+    const auto destination = sanctuary_ ? sanctuary_map(*sanctuary_) : std::nullopt;
+    if (!at_temple && !destination)
     {
         throw std::runtime_error(
-            "No sanctuary is prepared: cast Word of Recall in a temple of New Phlan first.");
+            game() == GoldBoxGame::pool_of_radiance
+                ? "No sanctuary is prepared: cast Word of Recall in a temple of New Phlan first."
+                : "Cast Word of Recall at a temple with a known return route first.");
     }
     campaign_->use_camp_action(caster, caster, action);
     if (at_temple)
@@ -1754,9 +1808,23 @@ void RolfTourSession::recall(opengold::MemberId caster, const std::string &actio
         return;
     }
     snapshot_.dialogue = "Word of Recall takes the party back to its sanctuary.";
-    if (!current_area_ && current_script_ == sanctuary_->script)
+    if (*destination == current_area_ && current_script_ == sanctuary_->script)
     {
         bind_pose(sanctuary_->pose);
+        return;
+    }
+    if (game() != GoldBoxGame::pool_of_radiance)
+    {
+        const TeleportArrival arrival{*destination, sanctuary_->pose};
+        if (current_script_ == sanctuary_->script)
+        {
+            arrive(arrival);
+            update_travel_mode();
+        }
+        else
+        {
+            enter_script(sanctuary_->script, arrival);
+        }
         return;
     }
     // From a district: the town's script takes over, as when the party walks
@@ -1778,6 +1846,70 @@ void RolfTourSession::recall(opengold::MemberId caster, const std::string &actio
     event_stage_ = EventStage::area_entry;
 }
 
+std::optional<TeleportArrival> RolfTourSession::teleport_target(unsigned map) const
+{
+    if (!town_ || (map && !town_->districts.contains(map)))
+    {
+        return std::nullopt;
+    }
+    const auto saved = visited_areas_.find(map);
+    if (map != current_area_ && saved == visited_areas_.end())
+    {
+        return std::nullopt;
+    }
+    const auto &visited = map == current_area_ ? snapshot_.visited : saved->second;
+    const auto &district = map ? *town_->districts.at(map) : *town_;
+    const auto script = map ? district.script : 0U;
+    if (!visited.any() || !district.map || !town_->programs.contains(script))
+    {
+        return std::nullopt;
+    }
+    const auto &geo = *district.map;
+    if (game() == GoldBoxGame::pool_of_radiance)
+    {
+        const auto *spot = teleport_spot(map);
+        if (spot && spot->x < geo.width && spot->y < geo.height)
+        {
+            return TeleportArrival{map, {spot->x, spot->y, MapDirection::north}};
+        }
+        return std::nullopt;
+    }
+    // Withhold wilderness placeholders and shared controllers. Visited bits
+    // name a map, not which of several scripts or wall sets to restore.
+    if (!map || !district.shared_with.empty() || sanctuary_map({script, {}}) != map ||
+        !geo.valid_geometry())
+    {
+        return std::nullopt;
+    }
+    for (unsigned n = 0; n < geo.width * geo.height; ++n)
+    {
+        const auto &cell = geo.cells[n];
+        if (!visited.test(n) || cell.event_raw)
+        {
+            continue;
+        }
+        // Face an open, two-way exit, never a door or an edge of the map.
+        for (unsigned side = 0; side < 4; ++side)
+        {
+            const auto facing = *map_direction(side);
+            const int x = static_cast<int>(n % geo.width) + step_x(facing);
+            const int y = static_cast<int>(n / geo.width) + step_y(facing);
+            if (x < 0 || y < 0 || x >= static_cast<int>(geo.width) ||
+                y >= static_cast<int>(geo.height) || cell.walls[side] || cell.doors[side])
+            {
+                continue;
+            }
+            const auto &next = geo.at(static_cast<unsigned>(x), static_cast<unsigned>(y));
+            const auto back = (side + 2) % 4;
+            if (!next.walls[back] && !next.doors[back])
+            {
+                return TeleportArrival{map, {n % geo.width, n / geo.width, facing}};
+            }
+        }
+    }
+    return std::nullopt;
+}
+
 std::vector<unsigned> RolfTourSession::teleport_destinations() const
 {
     std::vector<unsigned> maps;
@@ -1785,19 +1917,24 @@ std::vector<unsigned> RolfTourSession::teleport_destinations() const
     {
         return maps;
     }
-    for (const auto &spot : teleport_spots)
+    if (game() == GoldBoxGame::pool_of_radiance)
     {
-        if (spot.map && !town_->districts.contains(spot.map))
+        for (const auto &spot : teleport_spots)
         {
-            continue;
+            if (teleport_target(spot.map))
+            {
+                maps.push_back(spot.map);
+            }
         }
-        const auto saved = visited_areas_.find(spot.map);
-        const bool been = spot.map == current_area_
-                              ? snapshot_.visited.any()
-                              : saved != visited_areas_.end() && saved->second.any();
-        if (been)
+    }
+    else
+    {
+        for (const auto &[map, district] : town_->districts)
         {
-            maps.push_back(spot.map);
+            if (teleport_target(map))
+            {
+                maps.push_back(map);
+            }
         }
     }
     return maps;
@@ -1815,13 +1952,12 @@ void RolfTourSession::teleport(opengold::MemberId caster, const std::string &act
     {
         throw std::runtime_error("Teleport needs a quiet moment outside events");
     }
-    const auto destinations = teleport_destinations();
-    if (std::find(destinations.begin(), destinations.end(), map) == destinations.end())
+    const auto target = teleport_target(map);
+    if (!target)
     {
         throw std::runtime_error("Teleport goes only to a place the party has been.");
     }
-    const auto &spot = *teleport_spot(map);
-    const TeleportArrival arrival{map, PartyPose{spot.x, spot.y, MapDirection::north}};
+    const auto &arrival = *target;
     const unsigned script = map ? town_->districts.at(map)->script : 0;
     campaign_->use_camp_action(caster, caster, action);
     snapshot_.dialogue = "Teleport takes the party away.";
@@ -1904,7 +2040,7 @@ void RolfTourSession::arrive(const TeleportArrival &arrival)
         machine_.bind_variable(game_cell(ecl_current_map), static_cast<std::uint16_t>(arrival.map));
     }
     // A wilderness script's cave or grove is a 3D area, not the wilderness map.
-    if (current_script_ >= 25 && current_script_ <= 27)
+    if (game() == GoldBoxGame::pool_of_radiance && current_script_ >= 25 && current_script_ <= 27)
     {
         machine_.bind_variable(game_cell(ecl_in_3d_area), 1);
     }
@@ -3614,10 +3750,7 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
             }
             read_character();
             // Word of Recall may prepare its sanctuary on this square.
-            if (!current_area_)
-            {
-                temple_square_ = Sanctuary{current_script_, snapshot_.pose};
-            }
+            remember_temple();
             temple_service_.open_temple(*this, request.id);
             return true;
         }

@@ -61,12 +61,12 @@ class ShopService
     // Opens the shop screen on shop_stock(), answering the script's `request`
     // when the party leaves, or 0 for a shop the party walked into. A Secret,
     // Curse or Gateway shop's script names its `price_level` (cell 7F6Dh);
-    // other shops have none and ask each item's value.
+    // the later platinum stores use cell 28h and scale each unit of a stack.
     void enter_shop(TownServiceHost &host, std::uint64_t request,
                     std::optional<std::uint16_t> price_level);
-    // What the open shop asks for `item`, in gold: its value, or under a price
-    // level that value scaled as Secret's shop.pas scales it, an item worth 0
-    // counting as worth 1.
+    // The same quote drives the listing, affordability, hover and purchase.
+    [[nodiscard]] static std::uint32_t platinum_price(const Equipment &item,
+                                                      std::uint16_t level) noexcept;
     [[nodiscard]] std::uint32_t price(const Equipment &item) const noexcept;
     // OpenGoldBox's shop on the party's square opens (SECRET-1).
     void open_own_shop(TownServiceHost &host);
@@ -91,6 +91,7 @@ class ShopService
         treasure_.clear();
         shop_request_ = 0;
         price_level_.reset();
+        platinum_store_ = false;
     }
 
   private:
@@ -101,6 +102,7 @@ class ShopService
     // The script's shop request the party is shopping for; 0 at a shop
     // OpenGoldBox opens itself (SECRET-1).
     std::uint64_t shop_request_{};
+    bool platinum_store_{};
     std::optional<std::uint16_t> price_level_; // the open shop's, if it has one
     std::string aside_dialogue_;               // the shop's words while it steps aside
     // The party's pose as it leaves a shop: once the shop's script ends, the

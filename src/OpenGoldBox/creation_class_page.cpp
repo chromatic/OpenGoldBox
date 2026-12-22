@@ -341,14 +341,18 @@ String money_text(const Subject &subject, const NewCharacterFacts &start)
                                   {{"dice", rolled}, {"percent", money.bonus_percent}});
         }
         parts.push_back(money.dice_are_platinum
-                            ? i18n::format("{dice} platinum", {{"dice", rolled}})
+                            ? i18n::format(krynn_game(subject.game) ? N_("{dice} steel")
+                                                                    : N_("{dice} platinum"),
+                                           {{"dice", rolled}})
                             : i18n::format("{dice} gold", {{"dice", rolled}}));
     }
     if (money.dice.empty() || !money.dice_are_platinum)
     {
         if (start.platinum.most > 0)
         {
-            parts.push_back(i18n::format("{amount} platinum", {{"amount", range(start.platinum)}}));
+            parts.push_back(i18n::format(krynn_game(subject.game) ? N_("{amount} steel")
+                                                                  : N_("{amount} platinum"),
+                                         {{"amount", range(start.platinum)}}));
         }
     }
     return parts.empty() ? i18n::text("None") : joined(parts);

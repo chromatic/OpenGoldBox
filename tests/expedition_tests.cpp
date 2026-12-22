@@ -24,6 +24,7 @@
 #include "installed_games.h"
 #include "test_support.h"
 #include "tour_access.h"
+#include "teleport_wizard.h"
 #include "repository_data.h"
 #include <algorithm>
 #include <array>
@@ -9244,45 +9245,6 @@ void original_campaign(const std::filesystem::path &directory, const std::filesy
           "The unassisted Original Rules party wins Pool of Radiance and returns home");
 }
 
-// A level-13 Wizard with Teleport prepared.
-Character teleport_wizard()
-{
-    rules::CharacterDraft d;
-    d.race = "human";
-    d.gender = "female";
-    d.character_class = "wizard";
-    d.background = "sage";
-    d.alignment = "neutral_good";
-    d.name = "Tamsin";
-    d.rolled = true;
-    for (auto &r : d.rolls)
-    {
-        r = {{6, 5, 4, 1}, 3};
-    }
-    d.cantrips = std::vector<std::string>{"fire_bolt", "ray_of_frost", "chill_touch"};
-    const std::vector<std::string> spells{"magic_missile"};
-    d.spells = rules::SpellChoices{{{"spellbook:1", spells}}, spells, {}, {}};
-    d.training = {{"class:wizard", {"medicine", "nature"}}};
-    CampaignParty party(module());
-    const auto id = party.add_pc(Character(*srd5::character_rules(), d, {}));
-    party.award_experience(120000, "wizard-xp");
-    while (party.member(id).character.sheet().level < 13)
-    {
-        auto choice = party.default_advancement(id);
-        if (party.member(id).character.sheet().level == 12)
-        {
-            (*choice.spell_learning)["spellbook:13"] = {"teleport", "finger_of_death"};
-            if (std::find(choice.spells.begin(), choice.spells.end(), "teleport") ==
-                choice.spells.end())
-            {
-                choice.spells.back() = "teleport";
-            }
-        }
-        party.advance(id, choice);
-    }
-    return party.member(id).character;
-}
-
 // Teleport (TELEPORT-1) after the whole map, which has been on every map with
 // a spot: a level-13 Wizard takes the party to each spot in turn. Each map's own way in runs, and
 // the party stands on the spot.
@@ -9295,7 +9257,7 @@ void teleport_everywhere(Expedition &trip, const std::filesystem::path &director
         last = id && party->member(id).npc_source.empty() ? id : last;
     }
     party->remove(last);
-    const auto wizard = party->add_pc(teleport_wizard());
+    const auto wizard = party->add_pc(test::teleport_wizard(module()));
     // Kuto's Well's catacombs, where this party has not been, are refused and
     // cost nothing.
     const auto vitals = party->member(wizard).vitals;

@@ -1,5 +1,11 @@
 #include "godot_text.h"
 #include "game_lifecycle.h"
+#include "application_settings.h"
+#include "game_rules.h"
+#include "game_resources.h"
+#include "buck_rogers_icons.h"
+#include "opengold/buck_rogers_characters.h"
+#include "opengold/original_game.h"
 #include "class_text.h"
 #include "character_pool_dialog.h"
 #include "character_sheet_data.h"
@@ -95,20 +101,19 @@ void CharacterPoolDialog::_unhandled_input(const Ref<InputEvent> &event)
 void CharacterPoolDialog::open()
 {
     const auto &rules = campaign_().character_rules();
-    // A loaded game brings its own copy of the rules: only other rules, or
-    // another setting of them, make another pool.
-    if (pool_.empty() || pool_rules_->identity() != rules->identity() ||
-        pool_rules_->game_setting() != rules->game_setting())
+    // A new save may also have a different design's starting stock.
+    if (pool_.empty() || pool_rules_ != rules)
     {
         pool_ = character_pool(*rules, *art_);
         pool_rules_ = rules;
         pool_index_ = 0;
-        for (auto &c : pool_)
-        {
-            auto a = c.appearance();
-            a.portrait = portraits_->recommended(c.creation_data());
-            c.appearance(a);
-        }
+    }
+    mark_added(campaign_());
+    for (auto &c : pool_)
+    {
+        auto a = c.appearance();
+        a.portrait = portraits_->recommended(c.creation_data());
+        c.appearance(a);
     }
     auto *list = &required_node<ItemList>(*this, "List");
     list->clear();
@@ -134,7 +139,7 @@ void CharacterPoolDialog::open()
 void CharacterPoolDialog::mark_added(const CampaignParty &campaign)
 {
     pool_added_.clear();
-    for (unsigned i = 0; i < 48; ++i)
+    for (unsigned i = 0; i < pool_.size(); ++i)
     {
         for (const auto &m : campaign.state().roster)
         {
@@ -154,24 +159,54 @@ void CharacterPoolDialog::select(std::int64_t index)
     }
     pool_index_ = static_cast<unsigned>(index);
     const auto &character = pool_[pool_index_];
-    for (unsigned i = 1; i < 3; ++i)
+    if (const auto crew = original::buck_rogers_record_of(character.creation_data().rules_data))
     {
-        const auto source = art_->icon(character.appearance(),
-                                       i == 2 ? por::IconPose::action : por::IconPose::ready);
-        required_node<TextureRect>(*this, i == 1 ? "Ready" : "Action")
-            .set_texture(presentation::image_texture(source));
+        const auto body =
+            presentation::buck_rogers_body_icon(application_settings(*this), crew->creature.icon);
+        required_node<TextureRect>(*this, "Ready").set_texture(body.ready);
+        required_node<TextureRect>(*this, "Action").set_texture(body.action);
+    }
+    else
+    {
+        for (unsigned i = 1; i < 3; ++i)
+        {
+            const auto source = art_->icon(character.appearance(),
+                                           i == 2 ? por::IconPose::action : por::IconPose::ready);
+            required_node<TextureRect>(*this, i == 1 ? "Ready" : "Action")
+                .set_texture(presentation::image_texture(source));
+        }
     }
     show_character(character);
     const bool added =
         std::find(pool_added_.begin(), pool_added_.end(), pool_index_) != pool_added_.end();
     const bool full = !campaign_().has_room_for_player_character();
     required_node<Button>(*this, "Add").set_disabled(added || full);
-    required_node<Label>(*this, "Status")
-        .set_text(i18n::text(
-            added ? N_("Already added. Use Rejoin party for a reserved member.")
-            : full
-                ? i18n::party_full_reason(campaign_())
-                : N_("Starts with 3d6 x 10 gp to buy its gear. Preview portraits and both combat poses before adding.")));
+    auto &status = required_node<Label>(*this, "Status");
+    const auto game = original::game_of(campaign_().identity());
+    if (added || full)
+    {
+        status.set_text(
+            i18n::text(added ? N_("Already added. Use Rejoin party for a reserved member.")
+                             : i18n::party_full_reason(campaign_())));
+    }
+    else if (is_buck_rogers(game))
+    {
+        status.set_text(i18n::text("Starts with 1,000 credits and two free items."));
+    }
+    else if (const auto &start = character.sheet().original)
+    {
+        status.set_text(
+            start->platinum || krynn_game(game)
+                ? i18n::format(krynn_game(game) ? N_("Starts with {amount} steel.")
+                                                : N_("Starts with {amount} platinum."),
+                               {{"amount", start->platinum}})
+                : i18n::format("Starts with {amount} gold.", {{"amount", start->gold}}));
+    }
+    else
+    {
+        status.set_text(i18n::text(
+            "Starts with 3d6 x 10 gp to buy its gear. Preview portraits and both combat poses before adding."));
+    }
 }
 
 void CharacterPoolDialog::show_character(const Character &character)
@@ -225,7 +260,12 @@ void CharacterPoolDialog::add()
         {
             return;
         }
-        (void)add_pool_member(campaign_(), pool_.at(pool_index_), pool_index_);
+        (void)add_pool_member(campaign_(), pool_.at(pool_index_), pool_index_,
+                              [&](MemberId id)
+                              {
+                                  outfit_for_game(campaign_(), id,
+                                                  game_rules_files(application_settings(*this)));
+                              });
         pool_added_.push_back(pool_index_);
         member_added_();
         select(pool_index_);

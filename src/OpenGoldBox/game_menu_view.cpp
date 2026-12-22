@@ -565,8 +565,7 @@ void GameMenuView::show_srd_balance()
         required_node<Control>(gameplay, name).set_visible(srd_balance);
     }
     required_node<Control>(*this, "Options/Gameplay/Defaults").set_visible(srd_balance);
-    for (const char *name : {"OriginalMovementLabel", "OriginalMovement", "OriginalMovementNote",
-                             "NpcGiftsLabel", "NpcGifts", "NpcGiftsNote"})
+    for (const char *name : {"OriginalMovementLabel", "OriginalMovement", "OriginalMovementNote"})
     {
         required_node<Control>(gameplay, NodePath(String("Choices/") + name))
             .set_visible(!srd_balance);
@@ -575,8 +574,9 @@ void GameMenuView::show_srd_balance()
     // whose spells a Buck Rogers game has none of.
     const bool party_spells = !srd_balance && !buck_rogers;
     // So do the Ring of Wizardry's spells, under the original rules only.
-    for (const char *name : {"RingSpellsLabel", "RingSpells", "RingSpellsNote",
-                             "CurseWinTrainingLabel", "CurseWinTraining", "CurseWinTrainingNote"})
+    for (const char *name :
+         {"NpcGiftsLabel", "NpcGifts", "NpcGiftsNote", "RingSpellsLabel", "RingSpells",
+          "RingSpellsNote", "CurseWinTrainingLabel", "CurseWinTraining", "CurseWinTrainingNote"})
     {
         required_node<Control>(gameplay, NodePath(String("Choices/") + name))
             .set_visible(party_spells);

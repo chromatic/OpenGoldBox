@@ -120,6 +120,7 @@ func make_character(class_name_shown: String) -> void:
 	if krynn_cleric:
 		# The Class page names what each deity grants its cleric.
 		var page: String = current_scene.get_node("Description").get_parsed_text()
+		require(page.contains("steel"), folder + " names steel on the Class page")
 		for fact in ["Its deity grants spells of its own", "Granted spells a day", "Kiri-Jolith", "Remove Curse; Bless; Charm Person", "Spells known at the start", "Cleric scrolls", "Casts their spells every time"]:
 			require(page.contains(fact), "The cleric's class page says \"%s\"" % fact)
 	if folder == "TREASURE":

@@ -308,6 +308,9 @@ void CharacterCreationView::refresh_buck_rogers(CreationStep step)
     {
         required_node<Control>(*this, node).set_visible(shown && visible);
     };
+    required_node<LineEdit>(*this, "Name")
+        .set_max_length(shown ? static_cast<int>(opengold::buck_rogers::Creature::name_capacity)
+                              : 40);
     show("BuckRogersRoll", step == CreationStep::attributes);
     show("Specializations", step == CreationStep::specialization);
     show("Skills", step == CreationStep::skills);
@@ -342,8 +345,6 @@ void CharacterCreationView::refresh_buck_rogers(CreationStep step)
     {
         required_node<Control>(*this, gs("Palette" + std::to_string(i))).hide();
     }
-    auto &name = required_node<LineEdit>(*this, "Name");
-    name.set_max_length(static_cast<int>(opengold::buck_rogers::Creature::name_capacity));
     required_node<Label>(*this, "Footer")
         .set_text(i18n::text(N_("Game art from the original, rules from the original game")));
     auto &instructions = required_node<Label>(*this, "Instructions");

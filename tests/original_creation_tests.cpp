@@ -4,6 +4,9 @@
 #include "tour_access.h"
 #include "opengold/character_creator.h"
 #include "opengold/character_pool.h"
+#include "opengold/buck_rogers_creation.h"
+#include "opengold/shop_service.h"
+#include <set>
 #include "opengold/creature_catalog.h"
 #include "opengold/coin_purse.h"
 #include "opengold/temple_catalog.h"
@@ -1427,6 +1430,167 @@ void characters_ready_original_gear()
     check(refused_swap(wielder, wielder_shield, "Your hands are full!"),
           "A cursed two-handed sword is not put away for a shield: " +
               refusal(wielder, wielder_shield));
+}
+
+void pool_and_shops_by_game()
+{
+    por::CharacterArt art;
+    Image head, body;
+    head.width = body.width = 88;
+    head.height = 40;
+    body.height = 48;
+    head.rgba = std::vector<std::uint8_t>(88 * 40 * 4, 128);
+    body.rgba = std::vector<std::uint8_t>(88 * 48 * 4, 128);
+    art.set_original_head(1, por::PortraitPart{"fixture", head});
+    art.set_original_body(1, por::PortraitPart{"fixture", body});
+    for (const auto game : gold_box_games)
+    {
+        using enum GoldBoxGame;
+        const std::string title(game_title(game));
+        std::shared_ptr<const rules::CharacterRules> rules =
+            game == unlimited_adventures
+                ? original::design_character_rules(original::default_aging, {0, 713})
+                : original::character_rules(original::default_aging, game);
+        const auto pool = character_pool(*rules, art);
+        const auto again = character_pool(*rules, art);
+        std::set<std::string> names;
+        std::map<std::string, unsigned> counts;
+        check(!pool.empty() && pool.size() == again.size(), title + " has a repeatable pool");
+        for (std::size_t n = 0; n < pool.size(); ++n)
+        {
+            const auto &draft = pool[n].creation_data();
+            ++counts[draft.character_class];
+            check(names.insert(draft.name).second &&
+                      again[n].creation_data().rules_data == draft.rules_data &&
+                      rules->allows(draft, CreationField::character_class, draft.character_class),
+                  title + " has unique, stable, eligible recruits");
+            if (is_buck_rogers(game))
+            {
+                const auto crew = original::buck_rogers_record_of(draft.rules_data);
+                const auto pages = original::buck_rogers_creation_pages(draft, game);
+                check(crew && crew->creature.name == draft.name && draft.name.size() <= 15 &&
+                          crew->creature.credits == 1000 && draft.alignment.empty() &&
+                          pages.specializations == pages.chosen_specializations,
+                      title + " uses native crew records");
+            }
+            else
+            {
+                check(rules->allows(draft, CreationField::alignment, draft.alignment) &&
+                          (!krynn_game(game) ||
+                           draft.character_class.find("cleric") == std::string::npos ||
+                           rules->allows(draft, CreationField::background, draft.background)),
+                      title + " honors alignment and deity restrictions");
+            }
+        }
+        for (const auto &klass : rules->choices(CreationField::character_class))
+        {
+            const bool eligible = std::ranges::any_of(
+                rules->choices(CreationField::race),
+                [&](const auto &race)
+                {
+                    rules::CharacterDraft draft;
+                    draft.race = race.id;
+                    return rules->allows(draft, CreationField::character_class, klass.id);
+                });
+            check(counts[klass.id] == (eligible ? 4U : 0U), title + " covers every eligible class");
+        }
+        original::Content content;
+        content.game = game;
+        content.item_types.resize(128);
+        CampaignParty party(original::rules_module(content), rules);
+        const auto last = static_cast<unsigned>(pool.size() - 1);
+        check(throws(
+                  [&]
+                  {
+                      (void)add_pool_member(party, pool.back(), last,
+                                            [](MemberId)
+                                            {
+                                                throw std::runtime_error("Missing stock");
+                                            });
+                  }) &&
+                  party.state().roster.empty() && party.state().wealth == Purse{},
+              title + " rolls back a failed outfit");
+        const auto id = add_pool_member(party, pool.back(), last);
+        const auto &start = *pool.back().sheet().original;
+        check(party.state().wealth[3] == static_cast<unsigned>(start.gold) &&
+                  party.state().wealth[4] == static_cast<unsigned>(start.platinum) &&
+                  (game != unlimited_adventures || start.platinum == 713),
+              title + " grants the sheet's funds");
+        const DesignSave design{"pool-test.dsn", {}};
+        const auto saved = encode_campaign(party, nullptr, "pool", game,
+                                           game == unlimited_adventures ? &design : nullptr);
+        auto decoded = decode_campaign(saved, *rules, party.rule_module(), "pool", nullptr);
+        check(decoded.party.roster.back().creation_source == "pool:v1:" + std::to_string(last) &&
+                  decoded.party.wealth == party.state().wealth,
+              title + " saves even the last recruit and its funds");
+        if (is_buck_rogers(game))
+        {
+            continue;
+        }
+        const bool platinum = game == pools_of_darkness ||
+                              game == treasures_of_the_savage_frontier ||
+                              game == unlimited_adventures;
+        const unsigned fee = platinum || game == dark_queen_of_krynn                   ? 20U
+                             : krynn_game(game) || game == secret_of_the_silver_blades ? 100U
+                                                                                       : 200U;
+        const auto coin = platinum || krynn_game(game) ? Coin::platinum : Coin::gold;
+        check(party.identification_fee() == fee &&
+                  party.shop_currency() == (platinum           ? ShopCurrency::platinum
+                                            : krynn_game(game) ? ShopCurrency::steel
+                                                               : ShopCurrency::gold),
+              title + " shop quotes the original fee and unit");
+        auto blade = original_item(content.item_types, 36, 1);
+        blade.stored.value = 70;
+        blade.stored.stack_size = 1;
+        blade.stored.name_components = {0, 163, 36};
+        blade.stored.hidden_name_words = 2;
+        blade.stored.write_item_fields();
+        const auto item = carried(party, id, blade);
+        Purse short_by_one{};
+        coins(short_by_one, coin) = fee - 1;
+        party.set_wealth(short_by_one);
+        check(throws(
+                  [&]
+                  {
+                      (void)party.identify_at_shop(id, item);
+                  }) &&
+                  throws(
+                      [&]
+                      {
+                          party.purchase(id, blade, fee);
+                      }) &&
+                  party.state().wealth == short_by_one &&
+                  party.member(id).character.inventory().items().size() == 1 &&
+                  !party.member(id).item_sources.at(item).identified(),
+              title + " refuses without changes");
+        party.add_coins(coin, 1);
+        check(party.identify_at_shop(id, item) && party.state().wealth == Purse{},
+              title + " accepts exact payment");
+        const auto offer = party.sale_offer(id, item, {});
+        check(offer && party.sell(id, item, {}) == offer && party.shop_balance() == offer &&
+                  coins(party.state().wealth, coin) == offer &&
+                  party.member(id).character.inventory().empty(),
+              title + " pays the full offer in the listed coin");
+        const auto sold = encode_campaign(party, nullptr, "pool", game,
+                                          game == unlimited_adventures ? &design : nullptr);
+        auto after_sale = decode_campaign(sold, *rules, party.rule_module(), "pool", nullptr);
+        party.restore(std::move(after_sale.party));
+        check(coins(party.state().wealth, coin) == offer &&
+                  party.member(id).character.inventory().empty(),
+              title + " keeps the sale and its payment after reloading");
+        party.purchase(id, blade, offer);
+        check(party.state().wealth == Purse{}, title + " spends that same offer exactly once");
+        if (platinum)
+        {
+            blade.stored.stack_size = 3;
+            blade.stored.value = 15;
+            check(por::ShopService::platinum_price(blade, 8) == 21 &&
+                      por::ShopService::platinum_price(blade, 16) == 45 &&
+                      por::ShopService::platinum_price(blade, 32) == 90 &&
+                      por::ShopService::platinum_price(blade, 1) == 1,
+                  title + " scales before multiplying and clamping");
+        }
+    }
 }
 
 // The Character Pool under the original rules: four of each class a race may
@@ -7314,6 +7478,7 @@ int main(int argc, char **argv)
         a_dual_class_keeps_its_earlier_levels();
         realms_sequels_keep_permanent_scores_and_rolled_hit_points();
         secret_filters_the_curse_spellbook();
+        pool_and_shops_by_game();
         the_pool_offers_original_characters();
         arrows_spent_leave_the_inventory();
         a_magic_user_memorizes_and_learns();

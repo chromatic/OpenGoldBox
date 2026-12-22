@@ -323,6 +323,8 @@ func check_demo() -> void:
     var screenshot := root.get_texture().get_image()
     require(has_move_dot(screenshot, combat, Vector2i(8, 5)) and not has_move_dot(screenshot, combat, Vector2i(9, 5)),
         "A movement dot marks the reachable square and leaves the obstacle clear")
+    var battlefield: ScrollContainer = combat.get_node("BattlefieldScroll")
+    var original_pan := battlefield.scroll_horizontal
     var click := InputEventMouseButton.new()
     click.button_index = MOUSE_BUTTON_LEFT
     click.pressed = true
@@ -330,6 +332,10 @@ func check_demo() -> void:
     root.push_input(click, true)
     click.pressed = false
     root.push_input(click, true)
+    await process_frame
+    # Selecting Liora recenters the camera and can leave (8, 5) under
+    # the scrollbar. Compare the same visible tile before and after.
+    battlefield.scroll_horizontal = original_pan
     await process_frame
     RenderingServer.force_draw(false)
     var other_selected := root.get_texture().get_image()

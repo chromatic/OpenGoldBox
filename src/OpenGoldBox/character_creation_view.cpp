@@ -310,10 +310,12 @@ void CharacterCreationView::_ready()
     portrait_check_ = args.has("--portrait-check");
     checking_ = args.has("--character-check") || portrait_check_;
     capture_ = args.has("--capture");
+    bool loading_shared_art = true;
     try
     {
         const auto directory = application_settings(*this).game_path();
         art_ = por::CharacterArt::load(presentation::path_from_godot(directory));
+        loading_shared_art = false;
         body_groups_ = art_->combat_body_groups();
         presentation::load_additional_portrait_heads(*art_);
         load_portraits();
@@ -334,8 +336,10 @@ void CharacterCreationView::_ready()
         fatal_ = true;
         error_ = i18n::text(e.what());
         required_node<Label>(*this, "Instructions")
-            .set_text(i18n::text(N_(
-                "Character art could not be loaded. Restart with --reset-game-path to choose your Pool of Radiance folder.")));
+            .set_text(i18n::text(
+                loading_shared_art
+                    ? N_("Character art could not be loaded. Restart with --reset-game-path to choose your Pool of Radiance folder.")
+                    : N_("Could not start character creation.")));
         required_node<Label>(*this, "Status").set_text(error_);
         required_node<Button>(*this, "Next").set_disabled(true);
         for (int i = 0; i < get_child_count(); ++i)

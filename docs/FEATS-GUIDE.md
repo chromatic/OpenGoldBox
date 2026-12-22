@@ -1183,9 +1183,10 @@ The Cleric advances to the game's cap of 15
   hidden creatures and through magical Darkness, and its attacks ignore Blur.
 - **Word of Recall** (camp): cast from the Camp dialog's Cast / Use list. On
   the square where the party just used the Temple of Tyr (or another temple
-  of New Phlan) it prepares the party's sanctuary; anywhere else it takes the
-  whole party back there (LEVELS-3), from a district by running the town's
-  entry script as the gate does. Without a prepared sanctuary it is refused
+  of New Phlan) it prepares the party's sanctuary. In other campaigns the
+  party can prepare a sanctuary when the temple's script identifies a single
+  return map. Casting elsewhere brings the party back to that square using
+  the destination's own script and disk. Without a prepared sanctuary it is refused
   and spends nothing. The sanctuary is kept in campaign saves (format 30).
 
 <a id="docs-cleric-the-level-7-spells"></a>
@@ -2673,8 +2674,10 @@ records the decisions.
   hands the rules such an item's key with `:unidentified` added, so the rules
   name it without its enchantment and leave out its sheet notes; its bonus,
   power and curse still work. A shop's ID, in the inventory while shopping,
-  reveals any item's name for 200 gp from the party purse, even an item with
-  nothing hidden, as in the original.
+  charges 200 gp under SRD rules, even for an item with nothing hidden.
+  Under Original rules the fee is 200 gp in Pool, Curse and Gateway, 100 gp
+  in Secret, 100 steel in Champions and Death Knights, 20 steel in Dark
+  Queen and 20 platinum in Pools of Darkness, Treasures and Unlimited Adventures.
 - **Identify and Detect Magic** are cast outside combat. When a member can
   cast Identify, the inventory offers "Cast Identify" on the selected item,
   any item, so the offer does not tell magic items from plain ones. Detect
@@ -4544,8 +4547,10 @@ The Wizard advances to level 15, the cap
 - **Level-7 spells** (13): one level-7 slot; prepared spells 17. Arcane
   Sword, Delayed Blast Fireball, Finger of Death, Forcecage, Prismatic Spray,
   Reverse Gravity and Simulacrum (below), and Teleport, cast from the Cast
-  menu or the Camp dialog outside fights: the whole party goes to the central
-  spot of a map it has been on ([TELEPORT-1](SRD-CONTENT-REFERENCE.md#docs-srd-decisions-teleport-1-2026-10-29-teleport-to-a-maps-central-spot)).
+  menu or the Camp dialog outside fights. Outside Pool of Radiance the
+  party can return to a visited square with an open exit and no event on
+  maps with an unambiguous script. Pool uses the designated central spot
+  of a visited map ([TELEPORT-1](SRD-CONTENT-REFERENCE.md#docs-srd-decisions-teleport-1-2026-10-29-teleport-to-a-maps-central-spot)).
   Etherealness, Magnificent Mansion, Mirage Arcane, Plane Shift, Project
   Image, Sequester and Symbol are cut.
 - **Overchannel** (Evoker 14): **Overchannel (free)** in the turn's menu,

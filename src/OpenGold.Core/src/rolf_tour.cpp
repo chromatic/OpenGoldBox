@@ -914,6 +914,8 @@ void RolfTourSession::reset_run()
 {
     current_area_ = 0;
     visited_areas_.clear();
+    sanctuary_.reset();
+    temple_square_.reset();
     seen_areas_.clear();
     camp_service_.restart();
     const auto revision = snapshot_.revision + 1;

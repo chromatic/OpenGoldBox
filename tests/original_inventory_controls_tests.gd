@@ -59,6 +59,12 @@ func run_checks() -> void:
     await press(town.get_node("%Inventory"))
     var panel := town.get_node("InventoryPanel")
     var items: ItemList = panel.get_node("%Items")
+    var header: String = panel.get_node("%Header").text
+    var fee: String = panel.get_node("%Identify").text
+    var unit := "steel" if game in ["COK", "DKK", "DQK"] else "platinum" if game in ["DARKNESS", "TREASURE", "UA"] else "gp"
+    var amount := 20 if game == "DQK" or unit == "platinum" else 100 if game in ["COK", "DKK", "SECRET"] else 200
+    require(header.ends_with(" " + unit) and not header.to_lower().contains("credits"), game + " inventory funds: " + header)
+    require(fee == "ID (%d %s)" % [amount, unit], game + " identification fee: " + fee)
     if scribe:
         await scribe_later_entry(town, panel, items)
         restore_files()
