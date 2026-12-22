@@ -1370,6 +1370,21 @@ if(OPENGOLD_BUILD_TESTS)
     add_executable(opengold_magic_item_tests tests/magic_item_tests.cpp)
     target_link_libraries(opengold_magic_item_tests PRIVATE opengold_core)
     add_test(NAME opengold_magic_item_tests COMMAND opengold_magic_item_tests)
+    # Efficacy tests: each spell, magic item, curse and monster or NPC effect is
+    # driven through the rules and its mechanical outcome asserted.
+    foreach(efficacy IN ITEMS original_spell later_spell original_item original_effect monster_special
+            creature_defense script_effect srd_low_spell srd_high_spell srd_item_condition buck_rogers_effect)
+        set(efficacy_test opengold_${efficacy}_efficacy_tests)
+        add_executable(${efficacy_test} tests/${efficacy}_efficacy_tests.cpp)
+        target_include_directories(${efficacy_test} PRIVATE src/OpenGold.Rules.Srd5/src
+            src/OpenGold.Rules.Original/src)
+        target_link_libraries(${efficacy_test} PRIVATE opengold_core opengold_rules_srd5
+            opengold_rules_original)
+        target_compile_definitions(${efficacy_test} PRIVATE
+            OPENGOLD_SOURCE_DIR="${PROJECT_SOURCE_DIR}" OPENGOLD_BINARY_DIR="${PROJECT_BINARY_DIR}")
+        add_test(NAME ${efficacy_test} COMMAND ${efficacy_test})
+        set_tests_properties(${efficacy_test} PROPERTIES SKIP_REGULAR_EXPRESSION "Skipped: ")
+    endforeach()
     add_executable(opengold_sound_player_tests tests/sound_player_tests.cpp)
     target_link_libraries(opengold_sound_player_tests PRIVATE opengold_core)
     add_test(NAME opengold_sound_player_tests COMMAND opengold_sound_player_tests)
