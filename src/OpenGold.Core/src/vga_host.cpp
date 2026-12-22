@@ -212,7 +212,7 @@ void VgaHost::open_vga_store(TourHost &tour, const EclRequest &request)
         (tour.game() == GoldBoxGame::pools_of_darkness ||
          tour.game() == GoldBoxGame::treasures_of_the_savage_frontier))
     {
-        scale = tour.script_machine().variable(EclAddress{0x28}) & 0xff;
+        scale = static_cast<std::uint16_t>(tour.script_machine().variable(EclAddress{0x28}) & 0xff);
     }
     tour.shop_service().enter_shop(tour, request.id, scale);
 }
