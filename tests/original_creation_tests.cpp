@@ -5028,8 +5028,10 @@ void mummy_rot_blocks_ordinary_healing()
                   "Rot prevents nine daily heals");
             party.restore(initial);
             check(party.rest(std::chrono::minutes{11 * 1440}).has_value() &&
-                      party.member(fighter).vitals.hit_points == std::min(3, sheet.hit_points),
-                  "The tenth and eleventh daily heals take effect when one rest spans expiry");
+                      party.member(fighter).vitals.hit_points == std::min(2, sheet.hit_points) &&
+                      carries(sheet, party.member(fighter).vitals, 50),
+                  "Rot renews itself on its tenth day, giving a single Hit Point as it does "
+                  "(Pool's EffRotNoHeal, the kit's fx_rot_touch)");
         }
     }
 }
@@ -5282,9 +5284,9 @@ void the_kits_rot_takes_charisma_month_by_month()
         }
     };
     take_the_clock(0, month - 1);
-    check(charisma() == 9 && !carries(member, rotting, 50) &&
+    check(charisma() == 9 && carries(member, rotting, 50) &&
               carries(member, rotting, original::kit_rotting),
-          "Before its first month the rot takes nothing, its 10 days without healing past");
+          "Before its first month the rot takes nothing, and still stops healing");
     take_the_clock(month - 1, month);
     check(charisma() == 7 && !rotting.dead && carries(member, rotting, original::kit_rotting) &&
               !carries(member, rotting, original::charisma_rotted),

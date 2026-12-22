@@ -37,12 +37,14 @@ using original::Save;
 
 constexpr auto pool = GoldBoxGame::pool_of_radiance;
 constexpr auto curse = GoldBoxGame::curse_of_the_azure_bonds;
+constexpr auto secret = GoldBoxGame::secret_of_the_silver_blades;
 constexpr auto gateway = GoldBoxGame::gateway_to_the_savage_frontier;
 constexpr auto darkness = GoldBoxGame::pools_of_darkness;
 constexpr auto treasures = GoldBoxGame::treasures_of_the_savage_frontier;
 constexpr auto champions = GoldBoxGame::champions_of_krynn;
 constexpr auto death_knights = GoldBoxGame::death_knights_of_krynn;
 constexpr auto dark_queen = GoldBoxGame::dark_queen_of_krynn;
+constexpr auto adventures = GoldBoxGame::unlimited_adventures;
 
 // The spells the tests cast, by the rules' numbers (original_spells.h).
 namespace spell
@@ -823,9 +825,9 @@ struct Volley
 };
 
 Volley volley(const original::Combatant &shooter, const original::Combatant &target,
-              rules::Cell target_cell)
+              rules::Cell target_cell, GoldBoxGame title = pool)
 {
-    const auto fight = attack_for(shooter, target, 40, pool, target_cell);
+    const auto fight = attack_for(shooter, target, 40, title, target_cell);
     const auto damages = hits_in(*fight.session);
     Volley result;
     result.hits = static_cast<int>(damages.size());
@@ -839,7 +841,8 @@ Volley volley(const original::Combatant &shooter, const original::Combatant &tar
 
 // A thri-kreen dodges 60 in 100 of the weapon blows that come from afar
 // (effhndlr.pas, EffKreenDodge, 104); a giant's boulders are dodged 50 in
-// 100 (EffBoulderDodge, 120). Neither dodges a blow from the next square.
+// 100 (EffBoulderDodge, 120; Curse's and Gateway's EffDodgeBoulders). Neither
+// dodges a blow from the next square.
 void some_dodge_what_is_thrown_from_afar()
 {
     auto archer = hitter({2, 1, 1, 9});
@@ -870,13 +873,17 @@ void some_dodge_what_is_thrown_from_afar()
 
     auto giant = archer;
     giant.weapon_type = 87;
+    for (const auto title : {pool, curse, gateway})
+    {
+        const auto dodging = with(creature(100000, 0), native(title, 120));
+        const auto boulders = volley(giant, dodging, afar, title);
+        check(boulders.hits >= 35 && boulders.avoided_do_nothing,
+              "Each boulder avoided does nothing, each other its 10");
+        check(boulders.avoided >= 12 && boulders.avoided <= 28,
+              "It avoids about 50 in 100 boulders: " + std::to_string(boulders.avoided) + " of " +
+                  std::to_string(boulders.hits));
+    }
     const auto boulder_dodger = with(creature(100000, 0), 120);
-    const auto boulders = volley(giant, boulder_dodger, afar);
-    check(boulders.hits >= 35 && boulders.avoided_do_nothing,
-          "Each boulder avoided does nothing, each other its 10");
-    check(boulders.avoided >= 12 && boulders.avoided <= 28,
-          "It avoids about 50 in 100 boulders: " + std::to_string(boulders.avoided) + " of " +
-              std::to_string(boulders.hits));
     const auto arrows_at_it = volley(archer, boulder_dodger, afar);
     check(arrows_at_it.hits >= 35 && arrows_at_it.avoided == 0,
           "The boulder dodge avoids no arrow");
@@ -910,6 +917,54 @@ void pool_defenses_weigh_the_element()
     check(half_cold.defended_loss == weighed(half_cold, halved), "Cold does half (118)");
     const auto cold_kin_fire = blast(curse, spell::fireball, victim(), with(victim(), 118));
     check(cold_kin_fire.defended_loss == cold_kin_fire.plain_loss, "Fire harms it in full (118)");
+}
+
+// Fire and magic do a Pool of Radiance mummy 1 more a die (effhndlr.pas,
+// EffMummyFire, 122, which looks for either in the harm's elements); lightning
+// from a spell is magic too, and what is neither does no more.
+void fire_and_magic_harm_a_pool_mummy_more()
+{
+    constexpr int caster_level = 6;
+    const auto mummy = with(victim(), 122);
+    const auto fire = blast(pool, spell::fireball, victim(), mummy, caster_level);
+    check(fire.defended_loss == fire.plain_loss + caster_level,
+          "Fire does a mummy 1 more a die: " + std::to_string(fire.defended_loss) + " for " +
+              std::to_string(fire.plain_loss));
+    const auto bolt = blast(pool, spell::lightning_bolt, victim(), mummy, caster_level);
+    check(bolt.defended_loss ==
+              bolt.plain_loss + caster_level * static_cast<int>(bolt.plain_harms.size()),
+          "Magical lightning does a mummy 1 more a die: " + std::to_string(bolt.defended_loss) +
+              " for " + std::to_string(bolt.plain_loss));
+}
+
+// Curse and Gateway number four of Pool of Radiance's defenses as it does
+// (their EffHalfFire, 93, EffHalfPierceBash, 94, and EffHalfCold, 118).
+void curse_and_gateway_defenses_halve_as_pools()
+{
+    for (const auto title : {curse, gateway})
+    {
+        const auto fire =
+            blast(title, spell::fireball, victim(), with(victim(), native(title, 93)));
+        check(fire.defended_loss == weighed(fire, halved), "Fire does half (93)");
+        const auto cold =
+            blast(title, spell::cone_of_cold, victim(), with(victim(), native(title, 118)));
+        check(cold.defended_loss == weighed(cold, halved), "Cold does half (118)");
+
+        check(first_hit(armed(spear), creature(1000, 0), title) == 10 &&
+                  first_hit(armed(spear), with(creature(1000, 0), native(title, 94)), title) == 5,
+              "A piercing or crushing blow does half (94)");
+    }
+}
+
+// Cold does nothing to Champions' creatures immune to it (effhndlr.pas,
+// EffImmuneCold, 98, which fxengine.pas runs on harm as on effects).
+void champions_cold_immunity_stops_the_harm()
+{
+    const auto immune = with(victim(), native(champions, 98));
+    const auto cold = blast(champions, spell::cone_of_cold, victim(), immune);
+    check(cold.defended_loss == 0, "Cold does nothing to it");
+    const auto fire = blast(champions, spell::fireball, victim(), immune);
+    check(fire.defended_loss == fire.plain_loss, "Fire harms it in full");
 }
 
 // Curse's elemental protections (ovr013): cold does nothing to one immune to
@@ -1158,6 +1213,39 @@ void dark_queen_paralysis_immunity_stops_a_touch()
     };
     check(touched(victim()), "The touch holds one with no immunity");
     check(!touched(with(victim(), native(dark_queen, 142))), "It does not hold the immune");
+}
+
+// A paralyzing touch goes through the victim's immunities in the games whose
+// ParalyzeTarget (fx_paralyze) adds it with a message: Mind Blank cancels it
+// (EffMindBlank), and Secret's iron golem (its 79) and Treasures' stone
+// guardian (its 142) take no effect at all. Pool of Radiance's, Curse's,
+// Gateway's, Champions' and Death Knights' adds it past them (AddEffect).
+void immunities_stop_a_later_paralyzing_touch()
+{
+    struct Touch
+    {
+        GoldBoxGame title;
+        int touch, immunity;
+        bool stopped;
+    };
+
+    for (const auto &[title, touch, immunity, stopped] :
+         {Touch{secret, 88, 79, true}, Touch{darkness, 88, 123, true},
+          Touch{treasures, 88, 123, true}, Touch{treasures, 88, 142, true},
+          Touch{adventures, 224, 123, true}, Touch{dark_queen, 132, 123, true},
+          Touch{gateway, 67, 109, false}, Touch{champions, 81, 97, false}})
+    {
+        const auto touched = [title = title, touch = touch](const original::Combatant &target)
+        {
+            const auto ghoul = with(hitter({2, 1, 1, 0}), native(title, touch));
+            return held(attack_for(ghoul, target, 1, title));
+        };
+        const auto what = "Touch " + std::to_string(touch) + " on one with effect " +
+                          std::to_string(immunity) + " of game " +
+                          std::to_string(static_cast<int>(title));
+        check(touched(victim()), what + ": it holds one without");
+        check(touched(with(victim(), native(title, immunity))) != stopped, what);
+    }
 }
 
 // An elf resists sleep and charm 90 in 100 (EffElfResistance, 107) and a
@@ -1544,6 +1632,9 @@ int main()
         dark_queen_dragon_slayer_bites_dragons();
         some_dodge_what_is_thrown_from_afar();
         pool_defenses_weigh_the_element();
+        fire_and_magic_harm_a_pool_mummy_more();
+        curse_and_gateway_defenses_halve_as_pools();
+        champions_cold_immunity_stops_the_harm();
         curse_defenses_weigh_the_element();
         the_frontier_games_weigh_fire();
         death_knights_defenses_weigh_the_element();
@@ -1551,6 +1642,7 @@ int main()
         curse_magic_resistance_lessens_with_the_caster();
         pool_immunities_refuse_the_condition();
         dark_queen_paralysis_immunity_stops_a_touch();
+        immunities_stop_a_later_paralyzing_touch();
         elves_resist_sleep_and_charm();
         later_immunities_refuse_the_condition();
         stone_to_flesh_kills_a_stone_guardian();

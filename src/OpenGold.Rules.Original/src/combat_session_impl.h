@@ -1307,6 +1307,8 @@ class Session final : public rules::CombatSession
     void hold_fast(Fighter &holder, Fighter &victim, int hold, int victim_effect);
     void poison(Fighter &victim, int modifier);
     void paralyze(Fighter &victim, int minutes, int modifier);
+    [[nodiscard]] bool entangled(const Fighter &f) const;
+    void rot_a_month(Fighter &f, const Effect &ended);
     void kill(Fighter &victim, std::string_view message = "{name} is killed.");
     void drain_levels(Fighter &victim, int levels);
     void restore_level(Fighter &target);
@@ -1991,6 +1993,12 @@ Session::Defended Session::defended_harm(const Fighter &target, int damage, int 
     defended.regenerates_soon = target.has(effect::troll_heal) &&
                                 !target.has(effect::regeneration) &&
                                 !target.has(effect::regenerating_soon);
+    // Pool of Radiance's mummy takes 1 more a die of fire or magic
+    // (effhndlr.pas, EffMummyFire).
+    if ((element & 9) && target.has(122))
+    {
+        damage += damage_dice;
+    }
     // The kit's (effects.c), by the dice the damage was rolled with: a mummy
     // takes 1 more a die of magical fire (168); an efreeti 1 less a die of
     // fire, never under 1 a die (219).

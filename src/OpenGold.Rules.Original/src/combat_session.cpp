@@ -495,8 +495,10 @@ void Session::next_actor()
             // So does a stunned one's in Secret (Power Word Stun's 106, EffHelpless
             // at its ACTION_START), though it is not helpless.
             // And a dancing one's in Pools of Darkness (Otto's Irresistible
-            // Dance's lost turn, EffClearGuard at TURN_START).
-            if (best->helpless() || best->has(effect::stunned) || best->has(effect::dancing))
+            // Dance's lost turn, EffClearGuard at TURN_START), and an entangled
+            // one's in Death Knights and Dark Queen.
+            if (best->helpless() || best->has(effect::stunned) || best->has(effect::dancing) ||
+                entangled(*best))
             {
                 end_actions(*best);
                 continue;
@@ -1219,7 +1221,7 @@ void Session::free_attacks(Fighter &mover, Cell next)
     for (auto &enemy : fighters_)
     {
         if (!mover.able() || enemy.side == mover.side || !enemy.able() || enemy.helpless() ||
-            enemy.has(effect::bite_hold) || enemy.has(effect::blood_drain) ||
+            enemy.has(effect::bite_hold) || enemy.has(effect::blood_drain) || entangled(enemy) ||
             !can_target(enemy, mover) || !adjacent(enemy, mover) || adjacent(enemy, stepped))
         {
             continue;
@@ -1406,6 +1408,9 @@ void Session::end_effects_at_zero(Fighter &f)
             release(f, code);
             release(f, effect::engulfing);
             release(f, effect::hugging);
+            release(f, effect::drinking_blood);
+            release(f, effect::constricting);
+            release(f, effect::squeezing);
         }
         else if ((code == effect::charm || code == effect::animated) && f.has(code))
         {
@@ -1651,8 +1656,9 @@ void Session::on_hit(Fighter &attacker, Fighter &defender, int phase, int primar
             }
             break;
         case effect::crushes:
-            // A kampfult's hit holds its victim to be crushed (EffKampfultCrush).
-            if (!attacker.has(effect::squeezing))
+            // A kampfult's hit holds its victim to be crushed, unless something
+            // holds it already (EffCrush).
+            if (!attacker.has(effect::squeezing) && !defender.has(effect::held_still))
             {
                 hold_fast(attacker, defender, effect::squeezing, effect::held_still);
                 log({"{name} is being crushed.", {{"name", defender.name}}});
@@ -1661,8 +1667,10 @@ void Session::on_hit(Fighter &attacker, Fighter &defender, int phase, int primar
         case effect::grabs_2d8:
         case effect::grabs_4d5:
         case effect::grabs_6d4:
-            // A yeti grabs on an attack roll of 20 or more (T20GrabHelper).
-            if (attack_roll >= 20 && !attacker.has(effect::squeezing))
+            // A yeti grabs on an attack roll of 20 or more one that nothing
+            // holds already (T20GrabHelper).
+            if (attack_roll >= 20 && !attacker.has(effect::squeezing) &&
+                !defender.has(effect::held_still))
             {
                 hold_fast(attacker, defender, effect::squeezing, effect::held_still);
                 log({"{attacker} grabs {name}.",
@@ -1942,14 +1950,20 @@ void Session::paralyze(Fighter &victim, int minutes, int modifier)
     {
         return;
     }
-    // Native natural touches dispatch the resulting paralysis through
-    // effect immunity too, after the save. Paralysis-proof creatures remain
-    // immune to an enchanted draconian's touch as well as magical holds.
-    if (game_ == GoldBoxGame::dark_queen_of_krynn &&
-        (victim.has(109) || victim.has(111) || victim.has(125) ||
-         victim.has(effect::aurak_invulnerable)))
+    // These games add the paralysis with a message (ParalyzeTarget's
+    // AddEffectWithMessage, fx_paralyze's fx_add_message), which asks the
+    // victim's immunities and its resistance to magic first; the others add it
+    // past them (AddEffect).
+    if (secret_engine() || treasures() || kit() || game_ == GoldBoxGame::dark_queen_of_krynn)
     {
-        return;
+        // One who casts no spells has a caster's level of 6 (GetCasterLevel).
+        constexpr int touch_level = 6;
+        auto dice = fight_dice();
+        if (refuses_effect(victim, effect::paralysis, 0, touch_level, nullptr, dice, true))
+        {
+            log({"{name} is unaffected.", {{"name", victim.name}}});
+            return;
+        }
     }
     log({"{name} is paralyzed.", {{"name", victim.name}}});
     victim.numbers.effects.push_back({effect::paralysis, minutes, 12, false});
@@ -2944,9 +2958,8 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
     }
     case 184:
         // Fear: those on a path 6 squares long and 3 wide that fail to save
-        // flee (Curse, SpellFear). Pools of Darkness's are forced to flee
-        // while the fright lasts (its SpellFear sets their turned flag, which
-        // its EffFear clears as the fright ends).
+        // are forced to flee while the fright lasts (SpellFear sets their
+        // turned flag, which EffFear clears as the fright ends).
         for (const auto id : path_area(caster, aim, 6, 3))
         {
             auto &f = *find(id);
@@ -2954,8 +2967,7 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
                 add_with_message(f, {342, known.minutes_per_level * level, level, true}, false,
                                  false, 0, level, &known))
             {
-                f.fleeing = true;
-                f.turned = f.turned || darkness();
+                f.fleeing = f.turned = true;
             }
         }
         break;
@@ -5636,7 +5648,11 @@ void Session::remove_with_handler(Fighter &f, std::size_t node)
 void Session::dispel(Fighter &target, int level)
 {
     bool any = false;
-    for (std::size_t node = 0; node < target.numbers.effects.size();)
+    // Mummy rot renews itself as it is taken away (EffMummyRot, EffRotNoHeal),
+    // so only as many effects are tried as there are now: the original tried
+    // the renewed again and could run the rot to its end (Bugs).
+    auto untried = target.numbers.effects.size();
+    for (std::size_t node = 0; untried > 0 && node < target.numbers.effects.size(); --untried)
     {
         const auto &e = target.numbers.effects[node];
         if (!dispellable(e))
@@ -5667,7 +5683,8 @@ bool Session::dispellable(const Effect &e) const
         treasures() && (e.code == effect::in_love || e.code == effect::crushes ||
                         (e.code >= effect::stone_golem && e.code <= effect::grabs_6d4));
     return e.code != effect::age_in_years && e.code != effect::drained_level &&
-           e.code != ua_cure_allowance && !treasures_kept && e.strength < 255;
+           e.code != ua_cure_allowance && e.code != charisma_rotted && !treasures_kept &&
+           e.strength < 255;
 }
 
 // The percent chance Dispel Magic of a caster's level takes an effect: 50,
@@ -6425,6 +6442,45 @@ void Session::age_effects()
     }
 }
 
+// Whether Death Knights' and Dark Queen's Entangle or stunning hit holds it:
+// its turn ends as it starts (effhndlr.pas, EffEndActions at TURN_START;
+// effects.c, fx_entangled) and it strikes no one who leaves it. The other
+// games' held still lose their movement alone.
+bool Session::entangled(const Fighter &f) const
+{
+    return (game_ == GoldBoxGame::death_knights_of_krynn ||
+            game_ == GoldBoxGame::dark_queen_of_krynn) &&
+           f.has(effect::held_still);
+}
+
+// A month of mummy rot ends inside a fight (effhndlr.pas, EffMummyRot; the
+// kit's and Dark Queen's effects.c, fx_rotting): it takes 2 Charisma, which
+// comes off the sheet after the fight, and its last month its victim's life.
+void Session::rot_a_month(Fighter &f, const Effect &ended)
+{
+    if (!f.able() && !f.downed())
+    {
+        return;
+    }
+    auto &effects = f.numbers.effects;
+    if (auto *taken = f.find_effect(charisma_rotted))
+    {
+        taken->strength += rot_charisma_a_month;
+    }
+    else
+    {
+        effects.push_back({charisma_rotted, 0, rot_charisma_a_month, false});
+    }
+    const int one_month = mummy_rot_of(game_).month_strength;
+    if (ended.strength / one_month > 1)
+    {
+        effects.push_back({ended.code, rot_month_minutes, ended.strength - one_month, true});
+        return;
+    }
+    log({"{name} dies from disease.", {{"name", f.name}}});
+    put_out_of_play(f, Condition::gone);
+}
+
 // An effect whose time ran out, by its handler (effhndlr.pas): a troll's
 // regeneration starts 3 rounds after its first wound; one fighting on past
 // its death falls dead; a troll comes back with all its Hit Points when its
@@ -6462,13 +6518,18 @@ void Session::expire(Fighter &f, const Effect &ended)
     case dq_effect::spore_infection:
         kill(f, "{name} dies from disease.");
         break;
+    case effect::rot:
     case dq_effect::rot_recovery:
         if (!f.able() && !f.downed())
         {
             break;
         }
-        f.numbers.effects.push_back({dq_effect::rot_recovery, 14400, ended.strength, true});
+        f.numbers.effects.push_back({ended.code, 14400, ended.strength, true});
         f.hit_points = std::min(f.hit_points + 1, f.numbers.max_hit_points);
+        break;
+    case effect::mummy_rot:
+    case effect::kit_rotting:
+        rot_a_month(f, ended);
         break;
     case effect::acid_pool_timer:
         std::erase_if(clouds_,
@@ -6498,15 +6559,9 @@ void Session::expire(Fighter &f, const Effect &ended)
         }
         break;
     case 342:
-        // Fear ends: it stops fleeing and is the player's again (Curse, AffectFear).
-        f.fleeing = false;
-        // Treasures' fear also ends the flight its yetis' surprise forced, and
-        // Pools of Darkness's the flight its Fear forced (their effhndlr.pas,
-        // EffFear, as the effect is removed).
-        if (treasures() || darkness())
-        {
-            f.turned = false;
-        }
+        // Fear ends: nothing forces it to flee and it is the player's again
+        // (effhndlr.pas, EffFear, as the effect is removed; forced_quick).
+        f.fleeing = f.turned = false;
         break;
     case effect::charm:
         // The kit calls the charm removal handler when its timer expires (fx_charm).

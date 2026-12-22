@@ -660,8 +660,9 @@ void secret_strong_poison_saves_at_minus_2()
 }
 
 // Death Knights' effect 2: a hit stuns for 3 rounds unless saved against as
-// petrification; one stunned cannot move.
-void death_knights_stunning_hit_roots_for_3_rounds()
+// petrification; one stunned gets no turn (effhndlr.pas, EffStunOnHit and
+// EffEndActions, which fxengine.pas runs at TURN_START).
+void death_knights_stunning_hit_stops_for_3_rounds()
 {
     const auto stunner = toucher({{1702, 0, 0, false}});
     auto fight = first_touch(stunner, sufferer(never_saves), death_knights);
@@ -671,18 +672,18 @@ void death_knights_stunning_hit_roots_for_3_rounds()
     check(stun != nullptr &&
               stun->minutes + static_cast<int>(session.snapshot().round - fight.attack_round) == 3,
           "A stunning hit stuns for 3 rounds");
-    const auto last_round = session.snapshot().round + 1;
     play_until(
         session,
         [&](const std::string &actor)
         {
-            check(actor != "Victim" || !offered(session, "move"), "One stunned cannot move");
+            check(actor != "Victim", "One stunned gets no turn");
             return order(session, "end");
         },
         [&]
         {
-            return session.snapshot().round > last_round;
+            return session.snapshot().round >= fight.attack_round + 3;
         });
+    check(acts_within_two_rounds(session, "Victim"), "The stun over, it has its turns again");
     check(!touch_leaves(stunner, sufferer(always_saves), code::held_still, death_knights),
           "A stunning hit spares one that saves");
 
@@ -992,6 +993,40 @@ void treasures_yeti_grabs_and_squeezes()
     }
 }
 
+// A yeti (T20GrabHelper) and a kampfult (EffKampfultCrush) take hold only of
+// one that nothing holds still already.
+void treasures_holders_spare_one_held_already()
+{
+    constexpr int crushes = 1344;
+
+    for (const int hold_code : {1349, crushes})
+    {
+        const auto holds = [hold_code](const original::Combatant &target, std::uint64_t seed)
+        {
+            const auto fight = attack_until(
+                toucher({{hold_code, 0, 0, false}}), target,
+                [](const rules::CombatSession &session)
+                {
+                    return has_effect(session, "Monster", code::squeezing);
+                },
+                seed, treasures);
+            return has_effect(*fight.session, "Monster", code::squeezing);
+        };
+        const auto held = with_effect(sufferer(never_saves), code::held_still);
+        int free_held = 0;
+
+        for (std::uint64_t fight_number = 1; fight_number <= 10; ++fight_number)
+        {
+            const auto seed = fight_number * 1009;
+            free_held += holds(sufferer(never_saves), seed) ? 1 : 0;
+            check(!holds(held, seed),
+                  "Hold " + std::to_string(hold_code) + " spares one held already");
+        }
+
+        check(free_held > 0, "Hold " + std::to_string(hold_code) + " takes one that is free");
+    }
+}
+
 // Effect 73 (cbtacts.pas, RearClawRake): when both claws hit, the rear claws
 // rake with two more blows of 2d4, and never when the monster has one claw.
 void rake_follows_two_claw_hits()
@@ -1158,6 +1193,24 @@ void single_breaths_harm_their_victim()
         check(harm(wary) == harm(sufferer(always_saves)), what + " is saved against as breath");
         check(uses_of_power(monster, breath.reach + 1, breath.game, breath.line, 12) == 0,
               what + " reaches no farther than " + std::to_string(breath.reach) + " squares");
+    }
+}
+
+// The hounds' fire and cold are not a dragon's breath: proof against that
+// (effect 273, EffImmuneBreath, which looks for the breath's own bit) does not
+// stop them (EffBreatheFireAdjacent, EffBreatheIce).
+void breath_proof_does_not_stop_treasures_hounds()
+{
+    constexpr int breath_proof = 273;
+
+    for (const auto &[hound, line] : {std::pair{1338, std::string_view{"{name} breathes fire."}},
+                                      std::pair{1354, std::string_view{"{name} breathes ice."}}})
+    {
+        const auto breathed =
+            first_power(powerful(hound), with_effect(sufferer(never_saves), breath_proof), 1,
+                        treasures, line, plain_saves);
+        check(harm_beyond_blows(*breathed.session) == 7,
+              "Hound " + std::to_string(hound) + "'s breath harms one proof against a dragon's");
     }
 }
 
@@ -1373,6 +1426,24 @@ void tyranthraxus_throws_lightning_for_four_rounds()
           "He throws lightning in each of the first four rounds and no more");
 }
 
+// His bolt runs 10 squares past its aim (LightningPath's 10).
+void tyranthraxus_bolt_runs_ten_squares()
+{
+    const auto struck_at = [](int column)
+    {
+        auto fight = arrange({{"Victim", rules::Side::party, {6, 3}, sufferer(never_saves)},
+                              {"Farthest", rules::Side::party, {column, 3}, sufferer(never_saves)},
+                              {"Monster", rules::Side::opposition, {0, 3}, powerful(332)}},
+                             47, curse);
+        auto &session = *fight.session;
+        until_turn_of(session, "Monster");
+        check(session.submit(order(session, "quick")), "He plays his turn");
+        return hit_points_of(session, "Farthest") < 500;
+    };
+    check(struck_at(15), "The bolt strikes one 9 squares past its aim");
+    check(!struck_at(18), "It strikes none 12 squares past it");
+}
+
 // The charming gazes: Pool of Radiance's effect 84 (effhndlr.pas,
 // EffCharmGaze), saved against as a spell at -2, and the kit's and Death
 // Knights' (their 124, fx_spell_gaze and EffGazeCharm), which cast Charm
@@ -1523,6 +1594,17 @@ void a_manticore_fires_six_spines()
     check(uses_of_power(manticore, 11, treasures, fires, 5) == 0, "Spines reach 10 squares");
 }
 
+// Its spines leave the manticore its turn and its claws (EffThrowSpines never
+// ends its actions): beside its victim it goes on to strike.
+void a_manticore_claws_after_its_spines()
+{
+    auto manticore = powerful(1343);
+    manticore.attacks[0] = {2, 1, 1, 50};
+    const auto fight =
+        first_power(manticore, sufferer(never_saves), 1, treasures, "{name} fires its spines.", 3);
+    check(500 - hit_points_of(*fight.session, "Victim") > 50, "It claws for 51 after its spines");
+}
+
 // Treasures' effect 147 (effhndlr.pas, EffSlowAura): a stone golem slows one
 // it picks for 6 rounds, one not slowed already; the slowed move half as far.
 void a_stone_golem_slows_for_six_rounds()
@@ -1640,9 +1722,39 @@ void a_death_knights_aura_frightens_those_beside_it()
     }
 }
 
+// A power is used once a turn even by one that cannot move: it stays in its
+// move and attack until its round is finished (combatai.pas, AiMoveAttack), so
+// the powers at its top go off once.
+void a_boxed_in_monster_uses_its_power_once_a_turn()
+{
+    auto slug = toucher({{481, 0, 0, false}});
+    slug.movement = 6;
+    auto fight = arrange({{"Victim", rules::Side::party, {6, 3}, sufferer(always_saves, 5000)},
+                          {"Monster", rules::Side::opposition, {0, 3}, slug},
+                          {"North", rules::Side::opposition, {0, 2}, creature(50)},
+                          {"Northeast", rules::Side::opposition, {1, 2}, creature(50)},
+                          {"East", rules::Side::opposition, {1, 3}, creature(50)},
+                          {"Southeast", rules::Side::opposition, {1, 4}, creature(50)},
+                          {"South", rules::Side::opposition, {0, 4}, creature(50)}},
+                         1, secret);
+    auto &session = *fight.session;
+    ai_plays(
+        session, "Monster",
+        []
+        {
+            return false;
+        },
+        1);
+    check(logged(session, "{name} spits acid.") +
+                  logged(session, "{name} spits acid and misses.") ==
+              1,
+          "A boxed in slug spits once in a round");
+}
+
 // The beholders' eyes (cbtacts.pas, AttackEyeRays; the kit's cbaction.c,
-// eye_rays): each ray slays its own way from its own distance, a save sparing
-// its victim, and past them Fear, Slow and Sleep are cast.
+// eye_rays): each ray slays its own way within its own distance, a save
+// sparing its victim, and past them Fear, Slow and Sleep are cast. Each power
+// is used once a turn, and at every turn.
 struct Beholder
 {
     std::string what;
@@ -1650,15 +1762,25 @@ struct Beholder
     int code;
 };
 
-const std::array<Beholder, 4> &beholders()
+const std::array<Beholder, 5> &beholders()
 {
-    static const std::array<Beholder, 4> all{{
+    static const std::array<Beholder, 5> all{{
         {"Curse's beholder", curse, 287},
         {"Gateway's beholder", gateway, 287},
         {"Pools of Darkness's beholder", darkness, 717},
+        {"Treasures' beholder", treasures, 717},
         {"The kit's beholder", GoldBoxGame::unlimited_adventures, 717},
     }};
     return all;
+}
+
+// How many of its four rays a beholder has fired.
+int rays_fired(const rules::CombatSession &session)
+{
+    return logged(session, "{name} fires a disintegrating ray.") +
+           logged(session, "{name} fires a petrifying ray.") +
+           logged(session, "{name} fires a death ray.") +
+           logged(session, "{name} fires a wounding ray.");
 }
 
 // The fight after the beholder's first turn.
@@ -1667,11 +1789,7 @@ Fight beholder_turn(const Beholder &beholder, const original::Combatant &target,
     return power_plays(powerful(beholder.code), target, distance, beholder.game,
                        [](const rules::CombatSession &session)
                        {
-                           return logged(session, "{name} fires a disintegrating ray.") +
-                                          logged(session, "{name} fires a petrifying ray.") +
-                                          logged(session, "{name} fires a death ray.") +
-                                          logged(session, "{name} fires a wounding ray.") >
-                                      0 ||
+                           return rays_fired(session) > 0 ||
                                   has_effect(session, "Victim", code::slowed);
                        });
 }
@@ -1716,6 +1834,18 @@ void beholders_rays_slay_by_distance()
     }
 }
 
+void beholders_fire_four_rays_from_near()
+{
+    for (const auto &beholder : beholders())
+    {
+        const auto fight = beholder_turn(beholder, sufferer(always_saves), 2);
+        check(rays_fired(*fight.session) == 4, beholder.what + " fires four rays at 2 squares");
+        check(uses_of_power(powerful(beholder.code), 5, beholder.game,
+                            "{name} fires a wounding ray.", 3) >= 2,
+              beholder.what + " wounds again at its next turn");
+    }
+}
+
 void beholders_cast_fear_slow_and_sleep_past_their_rays()
 {
     for (const auto &beholder : beholders())
@@ -1752,7 +1882,7 @@ int main()
         champions_poison_rides_the_first_attack();
         champions_slight_poison_saves_at_plus_1();
         secret_strong_poison_saves_at_minus_2();
-        death_knights_stunning_hit_roots_for_3_rounds();
+        death_knights_stunning_hit_stops_for_3_rounds();
         mummy_rot_takes_hold_once();
         gateway_disease_touch_wastes();
         treasures_rat_bite_diseases();
@@ -1762,8 +1892,10 @@ int main()
         gateway_stirge_attaches_and_drinks();
         gateway_squid_constricts_and_squeezes();
         treasures_yeti_grabs_and_squeezes();
+        treasures_holders_spare_one_held_already();
         rake_follows_two_claw_hits();
         single_breaths_harm_their_victim();
+        breath_proof_does_not_stop_treasures_hounds();
         an_ankhegs_spit_spends_its_acid();
         a_pyrohydra_breathes_as_often_as_it_has_heads();
         secrets_slug_spits_truer_from_near();
@@ -1771,14 +1903,18 @@ int main()
         dark_queen_steam_scalds_to_three_squares();
         only_curses_red_dragon_burns_its_friends();
         tyranthraxus_throws_lightning_for_four_rounds();
+        tyranthraxus_bolt_runs_ten_squares();
         charming_gazes_take_their_victim();
         paralyzing_gazes_hold_their_victim();
         a_gorgimera_breathes_stone_twice();
         a_manticore_fires_six_spines();
+        a_manticore_claws_after_its_spines();
         a_stone_golem_slows_for_six_rounds();
         death_knights_immolation_burns_all_beside_it();
         a_death_knights_aura_frightens_those_beside_it();
+        a_boxed_in_monster_uses_its_power_once_a_turn();
         beholders_rays_slay_by_distance();
+        beholders_fire_four_rays_from_near();
         beholders_cast_fear_slow_and_sleep_past_their_rays();
         std::cout << "Monsters' special attacks under the original rules passed.\n";
     }

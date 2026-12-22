@@ -61,7 +61,7 @@ constexpr int detects_magic = 5, charmed = 11, read_magic = 16, coughing = 30, n
 
 namespace spell
 {
-constexpr int magic_missile = 15, hold_person = 23;
+constexpr int magic_missile = 15, hold_person = 23, dispel = 46, fear = 184;
 } // namespace spell
 
 struct Fight
@@ -551,6 +551,43 @@ void one_held_still_can_strike()
     }
 }
 
+// Death Knights' and Dark Queen's entangled and stunned (their 6 and 130:
+// effhndlr.pas, EffEndActions; effects.c, fx_entangled) lose their turns, not
+// their movement alone, and strike no one who leaves them (cbtacts.pas,
+// AttacksOfOpportunity; cbaction.c).
+void the_krynn_sequels_entangled_lose_their_turns()
+{
+    for (const auto title : {death_knights, dark_queen})
+    {
+        auto held = creature(1000);
+        held.effects = {{condition::held_still, 3, 0, false}};
+        auto fight = arrange({{"Held", rules::Side::party, {1, 1}, held},
+                              {"Ogre", rules::Side::opposition, {6, 6}, creature(100)}},
+                             61, title);
+        check(rounds_acted_in(*fight.session, "Held", 6) == std::vector<unsigned>{4, 5, 6},
+              "One entangled for 3 rounds loses three turns");
+    }
+
+    const auto parting_blows = [](GoldBoxGame title, const original::Combatant &enemy)
+    {
+        auto fight = arrange({{"Leaver", rules::Side::party, {3, 3}, creature(1000)},
+                              {"Enemy", rules::Side::opposition, {4, 3}, enemy}},
+                             61, title);
+        auto &session = *fight.session;
+        until_turn_of(session, "Leaver");
+        check(session.submit(order(session, "move", {}, rules::Cell{2, 3})), "It steps away");
+        return logged(session, "{attacker} hits {name} for {damage}.") +
+               logged(session, "{attacker} misses {name}.");
+    };
+
+    for (const auto title : {death_knights, dark_queen})
+    {
+        check(parting_blows(title, creature(100)) > 0, "A free enemy strikes one who leaves it");
+        check(parting_blows(title, with(creature(100), condition::held_still)) == 0,
+              "One entangled does not");
+    }
+}
+
 // A hold's victim can move again as soon as its holder falls: Pool of
 // Radiance's holding bite and drinking stirge (EffBiteHold, EffBloodDrain),
 // and Curse's and Gateway's hug and Curse's engulfing mound (BiteAndHold, as
@@ -593,6 +630,38 @@ void a_fallen_holder_lets_its_victim_go()
         until_round(session, 2);
         until_turn_of(session, "Victim");
         check(offered(session, "move").has_value(), what + "'s victim can move again");
+    }
+}
+
+// Gateway's stirge and squid (BiteAndHold, as RemoveEffectsHp0 removes 150 and
+// 156) and Treasures' yetis and kampfult (T20GrabHelper and EffCrush at 0 Hit
+// Points) let their victims go as they fall.
+void later_fallen_holders_let_their_victims_go()
+{
+    struct Hold
+    {
+        GoldBoxGame title;
+        int hold, on_victim;
+    };
+
+    for (const auto &[title, hold, on_victim] :
+         {Hold{gateway, 1150, condition::immobile}, Hold{gateway, 1156, condition::immobile},
+          Hold{treasures, 1401, condition::held_still}})
+    {
+        constexpr int victim_id = 1;
+        auto fight = arrange(
+            {{"Victim", rules::Side::party, {4, 4}, with(creature(1000), on_victim)},
+             {"Attacker", rules::Side::party, {3, 3}, hitter({2, 1, 1, 9})},
+             {"Holder", rules::Side::opposition, {4, 3}, with(creature(1), hold, victim_id)},
+             {"Ogre", rules::Side::opposition, {7, 7}, creature(100)}},
+            61, title);
+        auto &session = *fight.session;
+        until_turn_of(session, "Attacker");
+        check(session.submit(order(session, "melee", "Holder")), "The holder is struck down");
+        until_round(session, 2);
+        until_turn_of(session, "Victim");
+        check(offered(session, "move").has_value(),
+              "Hold " + std::to_string(hold) + "'s victim can move again");
     }
 }
 
@@ -727,6 +796,57 @@ void a_death_knights_fear_takes_those_beside_it()
         check(!frightened(saver(), {4, 3}), "One that saves does not");
         check(!frightened(with(victim(), condition::fearless), {4, 3}), "The fearless do not");
     }
+}
+
+// A member that fear takes is the computer's until it ends (npc := $B3 and
+// quickFight := 1), so it runs whatever its player would have it do.
+void a_terrified_member_runs()
+{
+    auto member = saver();
+    member.level = 3;
+    auto fight = arrange({{"Member", rules::Side::party, {3, 3}, member},
+                          {"Dragon",
+                           rules::Side::opposition,
+                           {5, 3},
+                           with(creature(1000, 10), condition::champions_dragon_fear)}},
+                         61, champions);
+    until_turn_of(*fight.session, "Member");
+    check(view_of(fight.session->snapshot(), "Member").computer_plays &&
+              !offered(*fight.session, "end"),
+          "The computer plays a terrified member");
+}
+
+// Fear does so in every game that has it, as long as the fright lasts, at each
+// of the frightened member's turns (magic.pas, SpellFear; effhndlr.pas,
+// EffFear, which gives the player the member back as it is removed).
+void fear_takes_and_gives_back_a_member()
+{
+    for (const auto title : {curse, secret, darkness, gateway, treasures, champions, death_knights,
+                             dark_queen, adventures})
+    {
+        const auto game_name = "Game " + std::to_string(static_cast<int>(title)) + ": ";
+        auto mage = caster(ClassSlot::magic_user, 9, {spell::fear});
+        auto fight = arrange({{"Mage", rules::Side::opposition, {3, 3}, mage},
+                              {"Member", rules::Side::party, {6, 3}, victim()}},
+                             61, title);
+        auto &session = *fight.session;
+        cast_now(session, "Mage", spell::fear, {}, {6, 3});
+        check(has(session, "Member", condition::afraid), game_name + "Fear takes the member");
+        check(view_of(session.snapshot(), "Member").computer_plays,
+              game_name + "The computer plays the member while it is afraid");
+    }
+
+    auto afraid = creature(1000);
+    afraid.movement = 0;
+    afraid.effects = {{condition::afraid, 2, 1, true}};
+    auto fight = arrange({{"Member", rules::Side::party, {3, 3}, afraid},
+                          {"Ogre", rules::Side::opposition, {6, 6}, creature(1000)}},
+                         61, curse);
+    auto &session = *fight.session;
+    until_round(session, 3);
+    until_turn_of(session, "Member");
+    check(!view_of(session.snapshot(), "Member").computer_plays && offered(session, "end"),
+          "The fright over, the member obeys its player again");
 }
 
 // A ghast's stench at its turn sickens each foe beside it that fails a save
@@ -946,20 +1066,190 @@ void only_lasting_conditions_leave_the_fight()
     }
 }
 
-// Treasures' temple cures a lost mind, and blindness with it (temple.pas,
-// RemoveEffect of FEEBLEMIND and BLIND).
-void a_temple_cures_a_lost_mind()
+rules::CharacterSheet made_fighter(GoldBoxGame title)
 {
-    const auto creation = original::character_rules(original::default_aging, treasures);
+    const auto creation = original::character_rules(original::default_aging, title);
     RandomState random{31};
     rules::CharacterDraft draft;
-    draft.race = "human";
+    draft.race = krynn_game(title) ? "krynn_human" : "human";
     draft.gender = "male";
     draft.character_class = "fighter";
     draft.alignment = "lawful_good";
     draft.name = "Aldo";
     creation->roll_in_place(draft, random);
-    const auto sheet = creation->evaluate(draft, rules::NameRequirement::required);
+    return creation->evaluate(draft, rules::NameRequirement::required);
+}
+
+constexpr int day = 1440, healing_stopped = 50, renewed_every = 10 * day, month = 30 * day;
+
+// What a game calls the rot that counts the months, and by how much of its
+// strength it counts each.
+struct Rot
+{
+    GoldBoxGame title;
+    int code, month_strength;
+};
+
+constexpr std::array<Rot, 3> rots{{{pool, 57, 16},
+                                   {adventures, original::kit_rotting, 32},
+                                   {dark_queen, original::kit_rotting, 32}}};
+
+// Mummy rot (Pool of Radiance's EffMummyRot, 57; the kit's and Dark Queen's
+// fx_rotting) takes 2 Charisma a month, to 3 at the lowest, and at its last
+// its victim's life, for good.
+void mummy_rot_kills_at_its_last_month()
+{
+    for (const auto &[title, code, month_strength] : rots)
+    {
+        const auto what = "Rot " + std::to_string(code) + ": ";
+        const auto module = original::rules_module({{}, {}, title});
+        auto sheet = made_fighter(title);
+        sheet.scores[rules::Ability::charisma] = sheet.base[rules::Ability::charisma] = 8;
+        original::Combatant numbers;
+        const int two_months = 2 * month_strength + month_strength - 1;
+        numbers.effects = {{code, month, two_months, true}};
+        rules::VitalState state{sheet.hit_points, false, numbers.encode(), {}};
+        const auto pass = [&](std::uint64_t from, std::uint64_t to)
+        {
+            module->pass_time(state, sheet, from, to);
+            for (const auto &change : module->clock_changes(sheet, state, from, to))
+            {
+                check(module->advance_character(sheet, state, change), what + "it takes hold");
+            }
+        };
+        const auto charisma = [&]
+        {
+            return sheet.scores[rules::Ability::charisma];
+        };
+        pass(0, month - 1);
+        check(!state.dead && charisma() == 8, what + "nothing before its first month");
+        pass(month - 1, month);
+        check(!state.dead && charisma() == 6, what + "2 Charisma at its first month");
+        pass(month, 2 * month);
+        check(state.dead && charisma() == 4, what + "2 more and its victim's life at its last");
+        check(state.description == original::gone_description, what + "one that rots away is gone");
+    }
+}
+
+// What stops a rotting member's healing never ends by itself: it renews every
+// 10 days and gives back a single Hit Point as it does (EffRotNoHeal; the
+// kit's fx_rot_touch, its 215).
+void rot_stops_healing_until_cured()
+{
+    for (const auto title : {pool, adventures})
+    {
+        const auto module = original::rules_module({{}, {}, title});
+        const auto sheet = made_fighter(title);
+        original::Combatant numbers;
+        numbers.effects = {{healing_stopped, renewed_every, 255, true}};
+        rules::VitalState state{1, false, numbers.encode(), {}};
+        module->pass_time(state, sheet, 0, renewed_every - 1);
+        check(state.hit_points == 1, "No Hit Point before the 10 days are out");
+        module->pass_time(state, sheet, renewed_every - 1, 2 * renewed_every);
+        const auto carried = original::carried_state(state.resources, title).conditions;
+        check(state.hit_points == 3, "One Hit Point each 10 days");
+        check(std::ranges::find(carried, healing_stopped, &original::Effect::code) != carried.end(),
+              "And the rot still stops healing");
+    }
+}
+
+// The same as a round's minute ends inside a fight.
+void mummy_rot_runs_on_in_a_fight()
+{
+    for (const auto &[title, code, month_strength] : rots)
+    {
+        const auto what = "Rot " + std::to_string(code) + " in a fight: ";
+        const auto after_a_round = [title = title, code = code](int strength)
+        {
+            auto rotting = creature(1000);
+            rotting.effects = {{code, 1, strength, true}};
+            auto fight = arrange({{"Rotting", rules::Side::party, {1, 1}, rotting},
+                                  {"Fighter", rules::Side::party, {1, 3}, creature(1000)},
+                                  {"Ogre", rules::Side::opposition, {6, 6}, creature(100)}},
+                                 61, title);
+            until_round(*fight.session, 2);
+            return fight;
+        };
+        const auto wasted = after_a_round(3 * month_strength - 1);
+        const auto rot = effect_on(*wasted.session, "Rotting", code);
+        const auto taken = effect_on(*wasted.session, "Rotting", original::charisma_rotted);
+        check(rot && rot->minutes == month && rot->strength == 2 * month_strength - 1,
+              what + "it goes on for its last month");
+        check(taken && taken->strength == 2, what + "it takes 2 Charisma");
+        check(
+            view_of(after_a_round(2 * month_strength - 1).session->snapshot(), "Rotting").status ==
+                "gone",
+            what + "its last month kills");
+    }
+
+    // Dispel Magic does not cure it: taken away, it runs on by a month
+    // (SpellDispelMagic removes it with its handler unlocked).
+    constexpr int two_months = 32;
+    auto dispelled = creature(1000);
+    dispelled.effects = {{healing_stopped, renewed_every, 0, true}, {57, month, two_months, true}};
+    auto dispelling = arrange(
+        {{"Mage", rules::Side::party, {1, 1}, caster(ClassSlot::magic_user, 12, {spell::dispel})},
+         {"Rotting", rules::Side::party, {3, 1}, dispelled},
+         {"Ogre", rules::Side::opposition, {6, 6}, creature(100)}},
+        61);
+    cast_now(*dispelling.session, "Mage", spell::dispel, "Rotting", {3, 1});
+    const auto rot_after = effect_on(*dispelling.session, "Rotting", 57);
+    const auto charisma_taken =
+        effect_on(*dispelling.session, "Rotting", original::charisma_rotted);
+    check(has(*dispelling.session, "Rotting", healing_stopped) && rot_after &&
+              rot_after->strength == two_months - 16 && charisma_taken &&
+              charisma_taken->strength == 2,
+          "Dispelled, the rot goes on a month nearer its end");
+
+    for (const auto title : {pool, adventures})
+    {
+        auto rotting = creature(1000);
+        rotting.hit_points = 500;
+        rotting.effects = {{healing_stopped, 1, 255, true}};
+        auto fight = arrange({{"Rotting", rules::Side::party, {1, 1}, rotting},
+                              {"Ogre", rules::Side::opposition, {6, 6}, creature(100)}},
+                             61, title);
+        until_round(*fight.session, 2);
+        const auto renewed = effect_on(*fight.session, "Rotting", healing_stopped);
+        check(renewed && renewed->minutes == renewed_every &&
+                  hit_points_of(*fight.session, "Rotting") == 501,
+              "The stop to healing renews with a single Hit Point");
+    }
+}
+
+// Nor does Dispel Magic in camp cure it: its next month comes at once.
+void a_camp_dispel_does_not_cure_the_rot()
+{
+    const auto module = original::rules_module({{}, {}, pool});
+    auto caster_sheet = made_fighter(pool);
+    caster_sheet.prepared_spells = {"magic_user:dispel_magic"};
+    const auto sheet = made_fighter(pool);
+    constexpr int rotting = 57, two_months = 32;
+    int brought_on = 0;
+    for (std::uint64_t seed = 1; seed <= 20; ++seed)
+    {
+        original::Combatant numbers;
+        numbers.effects = {{rotting, month, two_months, true}};
+        rules::VitalState own{caster_sheet.hit_points},
+            state{sheet.hit_points, false, numbers.encode(), {}};
+        RandomState random{seed};
+        module->use_camp_action(caster_sheet, own, sheet, state, "cast:magic_user:dispel_magic",
+                                random);
+        module->pass_time(state, sheet, 0, 1);
+        const auto carried = original::carried_state(state.resources, pool).conditions;
+        const auto rot = std::ranges::find(carried, rotting, &original::Effect::code);
+        check(rot != carried.end(), "A dispelled rot is not cured");
+        brought_on += rot->strength < two_months ? 1 : 0;
+    }
+    check(brought_on > 0 && brought_on < 20, "Dispelled, it is a month nearer its end");
+}
+
+// Treasures' temple cures a lost mind, and blindness with it (temple.pas,
+// RemoveEffect of FEEBLEMIND and BLIND).
+void a_temple_cures_a_lost_mind()
+{
+    const auto sheet = made_fighter(treasures);
+    RandomState random{31};
 
     original::Combatant numbers;
     numbers.effects = {{condition::feebleminded, 0, 9, false},
@@ -986,18 +1276,26 @@ int main()
         dragon_fear_weakens_blows();
         a_stun_takes_turns_until_it_ends();
         one_held_still_can_strike();
+        the_krynn_sequels_entangled_lose_their_turns();
         a_fallen_holder_lets_its_victim_go();
+        later_fallen_holders_let_their_victims_go();
         falling_ends_what_the_original_lists();
         falling_breaks_a_charm();
         only_a_longer_effect_replaces_one_there();
         champions_dragon_fear_weighs_the_level();
         a_death_knights_fear_takes_those_beside_it();
+        a_terrified_member_runs();
+        fear_takes_and_gives_back_a_member();
         a_stench_sickens_those_beside_it();
         a_paralyzing_strike_does_no_harm();
         a_revival_waits_for_its_square();
         boots_of_speed_double_movement();
         read_magic_opens_an_unknown_scroll();
         only_lasting_conditions_leave_the_fight();
+        mummy_rot_kills_at_its_last_month();
+        rot_stops_healing_until_cured();
+        mummy_rot_runs_on_in_a_fight();
+        a_camp_dispel_does_not_cure_the_rot();
         a_temple_cures_a_lost_mind();
         std::cout << "Original effect efficacy passed.\n";
     }
