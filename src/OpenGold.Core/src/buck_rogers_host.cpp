@@ -341,6 +341,25 @@ struct TeamPlace
     }
     return text;
 }
+
+// Damage a script does to a member, kept in its record and told (eclmenu.pas
+// EclInflictDamage). Only a member who can act is hurt.
+void inflict_script_damage(TourHost &tour, TeamPlace &member, int harm)
+{
+    auto &creature = member.record.creature;
+    if (!can_act(creature))
+    {
+        return;
+    }
+    const bool dies = creature.hit_points + 10 < harm;
+    int dying = 0;
+    original::inflict_ground_damage(creature, harm, dying);
+    tour.campaign()->keep_game_record(member.id, original::encode_ground_record(member.record));
+    tour.screen().dialogue = join_script_text(
+        std::move(tour.screen().dialogue),
+        upper(creature.name) +
+            (dies ? " DIES." : " IS HIT FOR " + std::to_string(harm) + " POINTS OF DAMAGE."));
+}
 } // namespace
 
 bool BuckRogersHost::handle_buck_rogers_host(TourHost &tour, EncounterHost &encounters,
@@ -486,13 +505,7 @@ bool BuckRogersHost::handle_buck_rogers_host(TourHost &tour, EncounterHost &enco
                 {
                     harm += roll_die(random, static_cast<int>(value(4) & 0xFF));
                 }
-                int dying = 0;
-                original::inflict_ground_damage(member.record.creature, harm, dying);
-                keep(member);
-                tour.screen().dialogue =
-                    join_script_text(std::move(tour.screen().dialogue),
-                                     upper(member.record.creature.name) + " IS HIT FOR " +
-                                         std::to_string(harm) + " POINTS OF DAMAGE.");
+                inflict_script_damage(tour, member, harm);
             }
             reply = tour.character_reply(tour.selected_character());
             break;
@@ -1097,22 +1110,6 @@ void BuckRogersHost::buck_rogers_damage(TourHost &tour, const EclRequest &reques
     }
     auto amount = roll();
     const bool damage_on_save = (attack & 0x10) != 0;
-    const auto hurt = [&](TeamPlace &member, int harm)
-    {
-        // Only a member who can act is hurt (eclmenu.pas EclInflictDamage).
-        if (!can_act(member.record.creature))
-        {
-            return;
-        }
-        const bool dies = member.record.creature.hit_points + 10 < harm;
-        int dying = 0;
-        original::inflict_ground_damage(member.record.creature, harm, dying);
-        tour.campaign()->keep_game_record(member.id, original::encode_ground_record(member.record));
-        tour.screen().dialogue = join_script_text(
-            std::move(tour.screen().dialogue),
-            upper(member.record.creature.name) +
-                (dies ? " DIES." : " IS HIT FOR " + std::to_string(harm) + " POINTS OF DAMAGE."));
-    };
     const auto saves = [&](const TeamPlace &member, int category)
     {
         return original::roll_ground_save(member.record.creature, category,
@@ -1132,7 +1129,7 @@ void BuckRogersHost::buck_rogers_damage(TourHost &tour, const EclRequest &reques
             {
                 if ((attack & 0x20) != 0 || !saves(member, category) || damage_on_save)
                 {
-                    hurt(member, amount);
+                    inflict_script_damage(tour, member, amount);
                 }
             }
         }
@@ -1143,7 +1140,7 @@ void BuckRogersHost::buck_rogers_damage(TourHost &tour, const EclRequest &reques
             if (current != team.end() &&
                 (category == 0 || !saves(*current, category - 1) || damage_on_save))
             {
-                hurt(*current, amount);
+                inflict_script_damage(tour, *current, amount);
             }
         }
         else
@@ -1151,7 +1148,7 @@ void BuckRogersHost::buck_rogers_damage(TourHost &tour, const EclRequest &reques
             auto &member = at_random();
             if (!saves(member, category) || damage_on_save)
             {
-                hurt(member, amount);
+                inflict_script_damage(tour, member, amount);
             }
         }
     }
@@ -1165,7 +1162,7 @@ void BuckRogersHost::buck_rogers_damage(TourHost &tour, const EclRequest &reques
             if (natural > 1 &&
                 rolled + static_cast<int>(target) > member.record.creature.armor_class[0])
             {
-                hurt(member, amount);
+                inflict_script_damage(tour, member, amount);
             }
             amount = roll();
         }

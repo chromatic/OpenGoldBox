@@ -14,10 +14,28 @@ namespace opengold::original::detail
 // target and before moving or striking (combatai.pas AiMoveAttack).
 void Session::ground_monster_specials(Fighter &attacker)
 {
+    if (attacker.ground->has(ground_effect::spits_acid))
+    {
+        ground_spit_acid(attacker);
+    }
+    if (attacker.ground->has(ground_effect::strikes_adjacent))
+    {
+        ground_strike_adjacent(attacker);
+    }
+}
+
+Fighter *Session::ground_special_target(const Fighter &attacker, int range)
+{
     auto *target = find(attacker.lock);
-    if (!attacker.ground->has(ground_effect::spits_acid) || !target || !target->ground ||
-        !target->ground->creature().enabled || target->side == attacker.side ||
-        distance(attacker, *target) > 12)
+    const bool reached = target && target->ground && target->ground->creature().enabled &&
+                         target->side != attacker.side && distance(attacker, *target) <= range;
+    return reached ? target : nullptr;
+}
+
+void Session::ground_spit_acid(Fighter &attacker)
+{
+    auto *target = ground_special_target(attacker, 12);
+    if (!target)
     {
         return;
     }
@@ -33,6 +51,25 @@ void Session::ground_monster_specials(Fighter &attacker)
     // EffSpitAcid calls InflictDamage, then ProcessAttackResult inflicts the
     // same amount again, even when the first application put the target down.
     inflict_ground_damage(target->ground->creature(), damage, target->ground->dying_count);
+    log({"{attacker} hits {name} for {damage}.",
+         {{"attacker", attacker.name},
+          {"name", target->name},
+          {"damage", std::to_string(damage)}}});
+    ground_inflict(*target, damage);
+}
+
+// EffStrikeAdjacent always hits, and the monster still moves and attacks
+// afterwards.
+void Session::ground_strike_adjacent(const Fighter &attacker)
+{
+    auto *target = ground_special_target(attacker, 1);
+    if (!target)
+    {
+        return;
+    }
+    const bool saved = roll_ground_save(target->ground->creature(), ground_save::acid, 0,
+                                        target->ground->has(ground_effect::blind), random_);
+    const int damage = saved ? adjacent_strike_saved_damage : adjacent_strike_damage;
     log({"{attacker} hits {name} for {damage}.",
          {{"attacker", attacker.name},
           {"name", target->name},
@@ -1064,10 +1101,13 @@ void Session::ground_jetpack(Fighter &f)
     Cell at = f.cell, landing = f.cell;
     for (int step = 0; step < lurch_steps; ++step)
     {
+        // A step off the field is rolled again from the same square.
+        Cell next;
         do
         {
-            at = lurch_step(at, random_);
-        } while (!board_.contains(at));
+            next = lurch_step(at, random_);
+        } while (!board_.contains(next));
+        at = next;
         auto moved = f;
         moved.cell = at;
         if (!rules::blocks_movement(board_.at(at)) && cell_free(moved) && at != f.cell)

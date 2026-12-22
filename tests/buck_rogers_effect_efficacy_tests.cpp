@@ -1036,6 +1036,32 @@ void a_failed_jetpack_flight_lurches_and_ends_the_turn()
     check(guarded > 0, "In some trials the trooper is on guard as it lurches");
 }
 
+void a_failed_flight_near_the_edge_comes_down()
+{
+    // cbtacts.pas CombatUseJetpack: a lurch off the field is rolled again from
+    // the last square on it. Rolled from the square off it, the walk may never
+    // come back, and the fight hangs.
+    auto novice = sturdy(made_fighter());
+    og::level_of(novice.skills, Skill::use_jetpack) = 0;
+    for (const Cell start : {Cell{0, 0}, Cell{1, 1}, Cell{11, 7}, Cell{5, 3}})
+    {
+        for (std::uint64_t trial = 1; trial <= trials; ++trial)
+        {
+            auto fight =
+                ground_fight(trial,
+                             {fighter(1, Side::party, start, novice, {readied(item::jetpack)}),
+                              fighter(2, Side::opposition, {10, 6}, made_fighter())},
+                             {.outdoors = true});
+            check(to_turn_of(*fight.session, 1), "BUCK gets a turn");
+            order(*fight.session, "jetpack");
+            const auto landing = view_of(fight.session->snapshot(), 1).cell;
+            check(landing.x >= 0 && landing.x < 12 && landing.y >= 0 && landing.y < 8 &&
+                      landing != Cell{10, 6},
+                  "It comes down on a free square of the field");
+        }
+    }
+}
+
 void a_flight_is_the_rounds_only_move()
 {
     // combat.pas CombatMenu: no Sprint and no second flight for one that has
@@ -1377,6 +1403,64 @@ void a_poisons_strength_is_the_saves_modifier()
         }
         check(spared > 10 && spared < 40, "Five rolls in twenty are saved by it");
     }
+}
+
+void a_shipped_poisons_strength_worsens_the_save()
+{
+    // fxengine.pas RollSavingThrow reads the strength as a signed byte: the
+    // 255 of every shipped poison is -1.
+    for (const int code : {og::ground_effect::dizzying_poison, og::ground_effect::lethal_poison})
+    {
+        int poisoned = 0;
+        for (std::uint64_t trial = 1; trial <= trials; ++trial)
+        {
+            auto bitten = poisoned_by(trial, poisonous(true), {code, 0, 255}, fails_the_save);
+            poisoned += is_poisoned(*bitten.session, code) ? 1 : 0;
+        }
+        check(nearly_always(poisoned), "A poison of strength 255 takes 1 from the save");
+    }
+}
+
+// What a creature that strikes adjacent enemies takes from BUCK in a turn the
+// computer plays, with his acid save at a number.
+int lost_to_the_adjacent_strike(std::uint64_t trial, const br::Creature &striker, Cell from,
+                                std::uint8_t needed)
+{
+    auto fight = ground_fight(
+        trial,
+        {fighter(1, Side::party, {5, 3}, sturdy(trooper_saving(og::ground_save::acid, needed))),
+         fighter(2, Side::opposition, from, striker, {},
+                 {{og::ground_effect::strikes_adjacent, 0, 0}})});
+    check(to_turn_of(*fight.session, 2), "The striker gets a turn");
+    order(*fight.session, "quick");
+    return 200 - hit_points_of(*fight.session, 1);
+}
+
+void a_monsters_adjacent_strike_costs_eight_or_four_on_a_save()
+{
+    // effhndlr.pas EffStrikeAdjacent: its target, on the next square, loses 8,
+    // or 4 on saving throw 6, before the monster moves and attacks.
+    static constexpr Cell beside{6, 3}, apart{9, 3};
+    auto unarmed = made_fighter();
+    unarmed.unarmed_attacks_doubled = 0;
+    int fail = 0, save = 0;
+    for (std::uint64_t trial = 1; trial <= trials; ++trial)
+    {
+        const int failed = lost_to_the_adjacent_strike(trial, unarmed, beside, fails_the_save);
+        const int saved = lost_to_the_adjacent_strike(trial, unarmed, beside, makes_the_save);
+        check((failed == 4 || failed == 8) && (saved == 4 || saved == 8), "It strikes once");
+        fail += failed == 8 ? 1 : 0;
+        save += saved == 4 ? 1 : 0;
+        check(lost_to_the_adjacent_strike(trial, unarmed, apart, fails_the_save) == 0,
+              "It strikes no one farther away");
+
+        const int with_blow =
+            lost_to_the_adjacent_strike(trial, sure_shot(), beside, fails_the_save);
+        check(with_blow >= 4 && with_blow <= 11, "Its blow for 1d3 comes besides");
+        fail += with_blow > 8 ? 1 : 0;
+    }
+    check(fail >= 36, "A failed save costs 8, and the monster still attacks");
+    check(nearly_always(save), "A made one costs 4");
 }
 
 void a_dizzy_fighter_makes_half_its_attacks()
@@ -1836,6 +1920,26 @@ void a_failed_script_skill_check_hurts()
     check(amounts.size() > 5, "The damage is rolled for each");
 }
 
+void a_failed_script_skill_check_that_kills_says_so()
+{
+    // eclmenu.pas EclInflictDamage, which SKILL CHECK WITH DAMAGE shares with
+    // DAMAGE: damage more than 10 past the Hit Points kills.
+    auto frail = team_member("Wilma");
+    frail.hit_points = 5;
+    constexpr int climb = static_cast<int>(Skill::climb);
+    for (const std::uint64_t trial : {1U, 2U})
+    {
+        // 1d1 + 14 is exactly 10 past, 1d1 + 15 one more.
+        const ScriptedTeam hurt(trial, {team_member("Buck"), frail},
+                                {make_current(1), command(0x49, {climb, 0, 2, 1, 1, 14})});
+        check(hurt.says("WILMA IS HIT FOR 15 POINTS OF DAMAGE."),
+              "10 below 0, a member is said to be hit");
+        const ScriptedTeam killed(trial, {team_member("Buck"), frail},
+                                  {make_current(1), command(0x49, {climb, 0, 2, 1, 1, 15})});
+        check(killed.says("WILMA DIES."), "More than 10 below 0, it is said to die");
+    }
+}
+
 void a_script_heals_through_the_character_record()
 {
     // eclmenu.pas SpecialWriteZ1: 7D00h is the status, which okay enables, and
@@ -2131,6 +2235,7 @@ int main()
         a_cloud_stops_the_shots_it_is_made_for();
         a_launched_missile_bursts_at_a_chaff_cloud();
         a_failed_jetpack_flight_lurches_and_ends_the_turn();
+        a_failed_flight_near_the_edge_comes_down();
         a_flight_is_the_rounds_only_move();
         a_helpless_creature_is_always_hit_and_never_acts();
         going_down_ends_the_effects_that_disable();
@@ -2141,6 +2246,8 @@ int main()
         weapon_immunities_hold_in_a_fight();
         poison_takes_hold_through_the_second_attack_slot();
         a_poisons_strength_is_the_saves_modifier();
+        a_shipped_poisons_strength_worsens_the_save();
+        a_monsters_adjacent_strike_costs_eight_or_four_on_a_save();
         a_dizzy_fighter_makes_half_its_attacks();
         aid_ends_a_teammates_stun_and_dizziness();
         a_timed_effect_runs_out_in_a_fight();
@@ -2152,6 +2259,7 @@ int main()
         script_damage_rolls_attacks_against_armor_class();
         script_damage_can_end_the_game();
         a_failed_script_skill_check_hurts();
+        a_failed_script_skill_check_that_kills_says_so();
         a_script_heals_through_the_character_record();
         std::cout << "Buck Rogers effect efficacy passed.\n";
     }

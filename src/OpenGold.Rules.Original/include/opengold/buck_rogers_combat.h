@@ -304,6 +304,8 @@ struct HitDefense
 
 // EffSpitAcid rolls 2d8 once on a 30 percent hit and no damage dice on a miss.
 [[nodiscard]] int acid_spit_damage(RandomState &random) noexcept;
+// What EffStrikeAdjacent does to its target, which it always hits.
+inline constexpr int adjacent_strike_damage = 8, adjacent_strike_saved_damage = 4;
 
 // The saving throws a fight rolls, by category (the record's saves).
 namespace ground_save
@@ -313,7 +315,8 @@ inline constexpr int stun = 0, gas = 1, blast = 2, dazzle = 3, acid = 6, cloud =
 
 // A saving throw (fxengine.pas RollSavingThrow): a natural 1 fails, a
 // natural 20 saves, otherwise the roll and its modifier must reach the
-// category's number. Blindness takes 4 off (EffBlind).
+// category's number. Blindness takes 4 off (EffBlind). The roll reads its
+// modifier as a signed byte, so that 255 takes 1 off.
 [[nodiscard]] bool ground_save_made(int natural, int modifier, int needed) noexcept;
 [[nodiscard]] bool roll_ground_save(const buck_rogers::Creature &creature, int category,
                                     int modifier, bool blind, RandomState &random);
