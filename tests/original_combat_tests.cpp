@@ -12450,8 +12450,11 @@ void yetis_frighten_when_they_surprise()
 
     // The fright lasts 2 rounds, and its flight with it (effhndlr.pas,
     // EffFear, as the effect is removed): the victim is forced to flee no
-    // more after that.
-    auto fight = arrange({{"Victim", rules::Side::party, {3, 3}, victim(50)},
+    // more after that. Until then the computer plays it (EffFrightenAura sets
+    // its quickfight and npc); it stands still so that it cannot run away.
+    auto rooted = victim(50);
+    rooted.movement = 0;
+    auto fight = arrange({{"Victim", rules::Side::party, {3, 3}, rooted},
                           {"Yeti", rules::Side::opposition, {6, 3}, yeti}},
                          47, {}, 100, treasures, false, false,
                          [](rules::Encounter &encounter)
@@ -12463,7 +12466,7 @@ void yetis_frighten_when_they_surprise()
         session,
         [&](const std::string &)
         {
-            return order(session, "end");
+            return offered(session, "end") ? order(session, "end") : order(session, "quick");
         },
         [&]
         {

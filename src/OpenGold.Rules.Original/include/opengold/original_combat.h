@@ -552,7 +552,23 @@ inline constexpr int strength_wasted = 601;
 // strength counts the months it has left by 32s, and each month that passes
 // takes 2 Charisma, the last month the victim's life (effects.c, fx_rotting).
 inline constexpr int kit_rotting = kit_effect_offset + 172;
-// The Charisma the kit's rot has taken that the sheet has yet to lose,
+
+// Mummy rot as each game that has it counts it: Pool of Radiance's effect 57,
+// its months by 16s (effhndlr.pas, EffMummyRot); the kit's and Dark Queen's as
+// above. Each month that ends takes this much Charisma.
+struct MummyRot
+{
+    int code{}, month_strength{};
+};
+
+inline constexpr int rot_month_minutes = 43200, rot_charisma_a_month = 2;
+
+[[nodiscard]] constexpr MummyRot mummy_rot_of(GoldBoxGame game) noexcept
+{
+    return game == GoldBoxGame::pool_of_radiance ? MummyRot{57, 16} : MummyRot{kit_rotting, 32};
+}
+
+// The Charisma the rot has taken that the sheet has yet to lose,
 // OpenGoldBox's own marker (its strength the points): the clock's change
 // takes it off the sheet's score (RulesModule::clock_changes). Past the
 // kit's last effect (228), so no record of the kit's names it.

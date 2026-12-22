@@ -2637,7 +2637,7 @@ void OriginalModule::restore_character(CharacterSheet &sheet, VitalState &state,
     synchronize_native_progression(sheet, state);
 }
 
-// The Charisma the kit's rot took comes off the sheet, never below 3, and the
+// The Charisma mummy rot took comes off the sheet, never below 3, and the
 // member is no longer marked for it.
 void OriginalModule::lose_charisma(CharacterSheet &sheet, VitalState &state, int points)
 {
@@ -3177,16 +3177,18 @@ bool ages_with_the_clock(const CharacterSheet &sheet) noexcept
     return sheet.original && sheet.original->aging_changes_scores;
 }
 
-// Unlimited Adventures' rot as months pass (effects.c, fx_rotting): each
-// month that runs out takes 2 Charisma, never below 3, for the sheet to lose
+// Mummy rot as months pass (Pool of Radiance's effhndlr.pas, EffMummyRot;
+// Unlimited Adventures' and Dark Queen's effects.c, fx_rotting): each month
+// that runs out takes 2 Charisma, never below 3, for the sheet to lose
 // (charisma_rotted, clock_changes); the rot lasts the months its strength
-// counts by 32s, and the last one leaves the member dead: it rots away.
+// counts, and the last one leaves the member gone: it rots away.
 void rot_away(const CharacterSheet &sheet, VitalState &state, std::vector<Effect> &conditions,
               int passed)
 {
-    constexpr int month = 43200, charisma_a_month = 2, lowest_charisma = 3, month_strength = 32;
-    const auto rotting = std::ranges::find(conditions, kit_rotting, &Effect::code);
-    if (rotting == conditions.end())
+    constexpr int lowest_charisma = 3;
+    const auto rot = mummy_rot_of(game_of(sheet.identity));
+    const auto rotting = std::ranges::find(conditions, rot.code, &Effect::code);
+    if (rotting == conditions.end() || rotting->minutes == 0)
     {
         return;
     }
@@ -3196,10 +3198,10 @@ void rot_away(const CharacterSheet &sheet, VitalState &state, std::vector<Effect
     while (rotting->minutes <= 0 && !rotted_away)
     {
         ++months;
-        if (rotting->strength / month_strength > 1)
+        if (rotting->strength / rot.month_strength > 1)
         {
-            rotting->strength -= month_strength;
-            rotting->minutes += month;
+            rotting->strength -= rot.month_strength;
+            rotting->minutes += rot_month_minutes;
         }
         else
         {
@@ -3211,6 +3213,7 @@ void rot_away(const CharacterSheet &sheet, VitalState &state, std::vector<Effect
         conditions.erase(rotting);
         state.dead = true;
         state.hit_points = 0;
+        state.description = gone_description;
     }
     if (months == 0)
     {
@@ -3223,11 +3226,47 @@ void rot_away(const CharacterSheet &sheet, VitalState &state, std::vector<Effect
         taken = std::prev(conditions.end());
     }
     const int own = sheet.scores[Ability::charisma];
-    taken->strength =
-        std::min(taken->strength + charisma_a_month * months, std::max(own - lowest_charisma, 0));
+    taken->strength = std::min(taken->strength + rot_charisma_a_month * months,
+                               std::max(own - lowest_charisma, 0));
     if (taken->strength == 0)
     {
         conditions.erase(taken);
+    }
+}
+
+// What keeps a rotting member from healing, which only a cure ends: every 10
+// days it renews itself and gives back a single Hit Point (Pool of Radiance's
+// effhndlr.pas, EffRotNoHeal; Unlimited Adventures' and Dark Queen's 215).
+[[nodiscard]] bool stops_healing_for_good(const Effect &effect, GoldBoxGame game)
+{
+    constexpr int rot_no_healing = 50;
+    return game == GoldBoxGame::dark_queen_of_krynn
+               ? effect.code == dark_queen_effect::rot_recovery
+               : effect.code == rot_no_healing && (game == GoldBoxGame::pool_of_radiance ||
+                                                   game == GoldBoxGame::unlimited_adventures);
+}
+
+void renew_stopped_healing(const CharacterSheet &sheet, VitalState &state,
+                           std::vector<Effect> &conditions, int passed)
+{
+    constexpr int renewed_every = 14400;
+    const auto game = game_of(sheet.identity);
+    for (auto &effect : conditions)
+    {
+        if (effect.minutes == 0 || !stops_healing_for_good(effect, game))
+        {
+            continue;
+        }
+        effect.minutes -= passed;
+        if (effect.minutes <= 0)
+        {
+            const int recovered = 1 - effect.minutes / renewed_every;
+            effect.minutes += recovered * renewed_every;
+            if (state.description != stoned_description)
+            {
+                state.hit_points = std::min(state.hit_points + recovered, sheet.hit_points);
+            }
+        }
     }
 }
 } // namespace
@@ -3283,22 +3322,9 @@ void OriginalModule::pass_time(VitalState &state, const CharacterSheet &sheet, s
             // had taken hold already.
             waste_away(sheet, state, effects, boundaries(60), boundaries(10));
             rot_away(sheet, state, effects, passed);
-            if (game == GoldBoxGame::dark_queen_of_krynn && !state.dead)
+            if (!state.dead)
             {
-                for (auto &effect : effects)
-                {
-                    if (effect.code != dark_queen_effect::rot_recovery)
-                    {
-                        continue;
-                    }
-                    effect.minutes -= passed;
-                    if (effect.minutes <= 0)
-                    {
-                        const int recovered = 1 - effect.minutes / 14400;
-                        effect.minutes += recovered * 14400;
-                        state.hit_points = std::min(state.hit_points + recovered, sheet.hit_points);
-                    }
-                }
+                renew_stopped_healing(sheet, state, effects, passed);
             }
             bool renew_cures = false;
             std::vector<Effect> taking_hold;
@@ -3306,8 +3332,8 @@ void OriginalModule::pass_time(VitalState &state, const CharacterSheet &sheet, s
                 effects,
                 [&](Effect &e)
                 {
-                    if (e.minutes == 0 || e.code == kit_rotting ||
-                        e.code == dark_queen_effect::rot_recovery ||
+                    if (e.minutes == 0 || e.code == mummy_rot_of(game).code ||
+                        stops_healing_for_good(e, game) ||
                         e.code == dark_queen_effect::green_fire || !lasting_condition(e, game))
                     {
                         return false;

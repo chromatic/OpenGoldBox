@@ -1072,7 +1072,7 @@ int kit_canonical_effect(int code) noexcept
     // (117, which Pools of Darkness's share) and its rot (170), which takes
     // Charisma month by month, differ from every earlier game's, and are its
     // own.
-    static constexpr std::array<std::pair<int, int>, 51> matched{{
+    static constexpr std::array<std::pair<int, int>, 52> matched{{
         {6, 335},
         {8, 8},
         {18, 124},
@@ -1104,6 +1104,7 @@ int kit_canonical_effect(int code) noexcept
         {101, 85},
         {102, 86},
         {105, 334},
+        {123, 523},
         {124, 84},
         {132, 488},
         {141, 108},
@@ -1323,7 +1324,7 @@ int canonical_effect(int code, GoldBoxGame game) noexcept
         static constexpr std::array<std::pair<int, int>, 27> shared{
             {{18, 124},  {61, 61},   {63, 263},  {64, 64},   {65, 65},   {73, 273}, {77, 277},
              {83, 483},  {84, 690},  {85, 561},  {86, 486},  {89, 89},   {90, 566}, {92, 492},
-             {93, 94},   {94, 494},  {95, 107},  {96, 108},  {97, 109},  {98, 110}, {99, 111},
+             {93, 94},   {94, 494},  {95, 107},  {96, 108},  {97, 109},  {98, 310}, {99, 111},
              {100, 115}, {101, 117}, {103, 119}, {104, 504}, {105, 334}, {106, 506}}};
         const auto found = std::ranges::find(shared, code, &std::pair<int, int>::first);
         if (found != shared.end())
@@ -1387,7 +1388,8 @@ int canonical_effect(int code, GoldBoxGame game) noexcept
         23, 24, 25, 26, 28, 29, 30, 31,  32,  33,  34,  36,  38,  39,  40,  41,  42, 43, 44,
         45, 46, 47, 48, 49, 51, 52, 53,  55,  56,  58,  59,  61,  64,  65,  66,  67, 70, 71,
         72, 79, 80, 83, 88, 89, 98, 100, 101, 102, 104, 107, 108, 109, 112, 113, 119};
-    static constexpr std::array<int, 7> also_same{121, 124, 125, 127, 114, 115, 116};
+    static constexpr std::array<int, 11> also_same{121, 124, 125, 127, 114, 115,
+                                                   116, 93,  94,  118, 120};
     if (std::ranges::find(same, code) != same.end() ||
         std::ranges::find(also_same, code) != also_same.end())
     {
@@ -2235,8 +2237,8 @@ bool lasting_condition(const Effect &effect, GoldBoxGame game) noexcept
         522, 523};
     constexpr int rot = 50, mummy_rot = 57, helpless = 31;
     const int code = effect.code;
-    const bool pool_rot =
-        game == GoldBoxGame::pool_of_radiance && (code == rot || code == mummy_rot);
+    const bool pool_rot = game == GoldBoxGame::pool_of_radiance &&
+                          (code == rot || code == mummy_rot || code == charisma_rotted);
     // The kit's rot: no healing (its 215, the fight's 50), the months it
     // rots, and the Charisma it has taken.
     const bool kit_rot = game == GoldBoxGame::unlimited_adventures &&

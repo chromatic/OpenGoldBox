@@ -194,11 +194,13 @@ bool Session::forced_quick(const Fighter &f) const
     // The computer commands NPCs in battle, as the manuals say: Space hands every
     // creature back to the player but one with the NPC flag, which stays on
     // Quick (combat.pas, ManualControl), unless a leader took it
-    // (native_leadership). A Buck Rogers companion has its own control.
+    // (native_leadership). A Buck Rogers companion has its own control. Fear
+    // sets that flag on whom it takes until it ends (magic.pas, SpellFear;
+    // effhndlr.pas, EffFear).
     const bool npc =
         !f.ground && f.numbers.morale >= non_player && !f.has(dq_effect::led_by_leader);
     return f.side == Side::party &&
-           (frenzy || npc || f.has(effect::berserk) ||
+           (frenzy || npc || f.has(effect::berserk) || f.has(effect::fear) ||
             (game_ == GoldBoxGame::pool_of_radiance && f.has(pool_animation)));
 }
 
@@ -474,21 +476,22 @@ void Session::savage_frontier_specials(Fighter &f)
         }
     }
     // 7 of fire or cold at one beside it, saved against for half
-    // (EffHellHoundBreath, EffIceHoundBreath); the turn goes on.
+    // (EffHellHoundBreath, EffIceHoundBreath); the turn goes on. No dragon's
+    // breath, so what is proof against that does not stop it (EffImmuneBreath).
     for (const auto &[code, element] :
-         {std::pair{effect::hell_hound_breath, 0x21}, std::pair{effect::ice_hound_breath, 0x22}})
+         {std::pair{effect::hell_hound_breath, 0x01}, std::pair{effect::ice_hound_breath, 0x02}})
     {
         if (f.has(code) && acquire_target(f, 12, TargetChoice::strict, TargetLock::keep) &&
             (lock = find(f.lock)) && distance(f, *lock) <= 1)
         {
-            log({element == 0x21 ? "{name} breathes fire." : "{name} breathes ice.",
+            log({element == 0x01 ? "{name} breathes fire." : "{name} breathes ice.",
                  {{"name", f.name}}});
-            nonweapon_damage(*lock, 7, 2,
-                             saving_throw(*lock, Save::breath_weapon, 0, &f, element & 3), element,
-                             12, 0, false);
+            nonweapon_damage(*lock, 7, 2, saving_throw(*lock, Save::breath_weapon, 0, &f, element),
+                             element, 12, 0, false);
         }
     }
-    // Six spines of 1d6 at one it sees within 10 squares (EffManticoreSpikes).
+    // Six spines of 1d6 at one it sees within 10 squares, its turn and its own
+    // attacks still to come (EffThrowSpines).
     if (f.has(effect::manticore_spines) &&
         acquire_target(f, 10, TargetChoice::strict, TargetLock::renew) && (lock = find(f.lock)) &&
         sees(board_, f, *lock))
@@ -498,14 +501,16 @@ void Session::savage_frontier_specials(Fighter &f)
 
         {
             const Restore<AttackForm> own{blow};
+            const Restore<std::array<int, 2>> own_attacks_left{f.attacks_left};
+            const Restore<int> own_phase{f.attack_phase};
+            // Which an attack with none left after it ends (end_actions).
+            const Restore<int> own_initiative{f.initiative};
+            const Restore<int> own_half_moves{f.half_moves};
             blow = {blow.rate_per_two_rounds, 1, 6, 0};
             f.attacks_left = {6, 0};
             f.attack_phase = 0;
             make_attack(f, *lock, false);
         }
-
-        end_actions(f);
-        return;
     }
     // Twice a fight, at one within 2 squares: stoned unless saved against as
     // petrification or proof against gazes (EffStoneBreath).
@@ -1125,7 +1130,7 @@ void Session::curse_specials(Fighter &f)
             return roll_sum(16, 6);
         };
         lightning_at(aim, bolt(), 12);
-        lightning_path(f.cell, aim, 8, bolt(), 12, true);
+        lightning_path(f.cell, aim, 10, bolt(), 12, false);
         end_actions(f);
         return;
     }
@@ -1170,53 +1175,34 @@ void Session::curse_specials(Fighter &f)
     }
 }
 
-// A beholder's eyes (Curse's attack_or_kill): up to four tries, each power
-// once a fight, by the target's distance: a disintegrating ray at exactly 2
-// squares, a petrifying one at 3, death at 4, a 2d8+1 wound at 5; then Fear,
-// Slow and Sleep. The kit's (cbaction.c, eye_rays; its 117) and Pools of
-// Darkness's (cbtacts.pas, AttackEyeRays; its 117, as its AI's move begins)
-// lock onto an enemy anew anywhere on the field as they open, and use each
-// power once a turn, a ray within its distance; the wound is Cause Serious
-// Wounds.
+// A beholder's eyes (cbtacts.pas, AttackEyeRays; the kit's cbaction.c,
+// eye_rays): they lock onto an enemy anew anywhere on the field as they open,
+// then make up to four tries, each power once a turn, by the target's
+// distance: a disintegrating ray within 2 squares, a petrifying one within 3,
+// death within 4, a 2d8+1 wound within 5; then Fear, Slow and Sleep. The wound
+// is Cause Serious Wounds, but in Curse and Gateway no spell's.
 void Session::beholder_rays(Fighter &f)
 {
-    const bool kit_eyes = kit() || darkness();
     int used_this_turn = 0;
     for (int tries = 0; tries < 4 && f.able(); ++tries)
     {
-        const auto lock = kit_eyes && tries == 0 ? TargetLock::renew : TargetLock::keep;
-        if (!acquire_target(f, kit_eyes ? 255 : 12, TargetChoice::strict, lock))
+        const auto lock = tries == 0 ? TargetLock::renew : TargetLock::keep;
+        if (!acquire_target(f, 255, TargetChoice::strict, lock))
         {
             return;
         }
         auto &target = *find(f.lock);
         const int range = distance(f, target);
-        const int used = kit_eyes ? used_this_turn : uses(f, 287);
-        const auto power = [&](int bit)
+        const auto power = [&used_this_turn](int bit)
         {
-            if (used & bit)
+            if (used_this_turn & bit)
             {
                 return false;
             }
-            if (kit_eyes)
-            {
-                used_this_turn |= bit;
-            }
-            else if (auto *count = f.find_effect(387))
-            {
-                count->strength |= bit;
-            }
-            else
-            {
-                f.numbers.effects.push_back({387, 0, bit, false});
-            }
+            used_this_turn |= bit;
             return true;
         };
-        const auto reaches = [&](int squares)
-        {
-            return kit_eyes ? range <= squares : range == squares;
-        };
-        if (reaches(2) && power(1))
+        if (range <= 2 && power(1))
         {
             log({"{name} fires a disintegrating ray.", {{"name", f.name}}});
             if (!saving_throw(target, Save::breath_weapon, 0, &f))
@@ -1229,7 +1215,7 @@ void Session::beholder_rays(Fighter &f)
                 went_down(target);
             }
         }
-        else if (reaches(3) && power(2))
+        else if (range <= 3 && power(2))
         {
             log({"{name} fires a petrifying ray.", {{"name", f.name}}});
             if (!saving_throw(target, Save::petrification_polymorph, 0, &f))
@@ -1237,7 +1223,7 @@ void Session::beholder_rays(Fighter &f)
                 turn_to_stone(target);
             }
         }
-        else if (reaches(4) && power(4))
+        else if (range <= 4 && power(4))
         {
             log({"{name} fires a death ray.", {{"name", f.name}}});
             if (!saving_throw(target, Save::paralysis_poison_death, 0, &f))
@@ -1246,11 +1232,11 @@ void Session::beholder_rays(Fighter &f)
                 kill(target);
             }
         }
-        else if (reaches(5) && power(8))
+        else if (range <= 5 && power(8))
         {
             log({"{name} fires a wounding ray.", {{"name", f.name}}});
             constexpr int cause_serious_wounds = 66;
-            const int wound = kit_eyes ? canonical_spell(cause_serious_wounds, game_) : 0;
+            const int wound = curse_engine() ? 0 : canonical_spell(cause_serious_wounds, game_);
             nonweapon_damage(target, roll(8) + roll(8) + 1, 0, false, 8, 12, wound, false);
         }
         else
@@ -1343,7 +1329,7 @@ void Session::curse_turn_start(Fighter &f)
         {
             // It breaks and runs, afraid for 10 rounds.
             f.remove(235);
-            f.fleeing = true;
+            f.fleeing = f.turned = true;
             f.numbers.effects.push_back({342, 10, 0, true});
             log({"{name} flees.", {{"name", f.name}}});
             return;

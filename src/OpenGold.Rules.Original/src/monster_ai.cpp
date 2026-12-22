@@ -653,8 +653,11 @@ bool Session::ai_step(Fighter &f, int &last_direction, int &stuck)
                     f.lock = route->target;
                     return take_ai_step(f, route->direction, last_direction);
                 }
+                // It is still in its move and attack, whose next step finishes
+                // its round (combatai.pas, AiMoveAttack): a turn taken up anew
+                // would use its powers again.
                 f.half_moves = 0;
-                return false;
+                return true;
             }
             if (!acquire_target(f, 255, TargetChoice::relaxed, TargetLock::keep))
             {

@@ -389,23 +389,25 @@ void lay_camp_effect(const CharacterSheet &caster, int caster_level, const Chara
 // strength's low 4 or 5 bits, and goes on a d100 within 50%, 5% more for each
 // level the caster has above it or 2% less for each below. OpenGoldBox's own
 // markers (a paladin's gifts used, its numbers from 600 on) are no effects
-// of the original's and stay.
+// of the original's and stay. Mummy rot renews itself as it is taken away
+// (EffMummyRot, EffRotNoHeal), so its next month comes at once.
 void dispel_in_camp(int caster_level, const CharacterSheet &target, VitalState &state,
                     RandomState &random_state)
 {
     const auto game = game_of(target.identity);
     bool collapsed = false;
-    const auto dispellable = [game](const Effect &e)
+    const int rotting = mummy_rot_of(game).code;
+    const auto dispellable = [game, rotting](const Effect &e)
     {
         constexpr int first_marker = 600;
         return lasting_condition(e, game) && e.strength < 255 && e.code != laid_on_hands &&
-               e.code != cured_this_week && e.code < first_marker;
+               e.code != cured_this_week && (e.code < first_marker || e.code == rotting);
     };
     change_conditions(target, state,
                       [&](std::vector<Effect> &effects)
                       {
                           std::erase_if(effects,
-                                        [&](const Effect &e)
+                                        [&](Effect &e)
                                         {
                                             const bool removed =
                                                 dispellable(e) &&
@@ -415,6 +417,13 @@ void dispel_in_camp(int caster_level, const CharacterSheet &target, VitalState &
                                                 e.code == pool_animation)
                                             {
                                                 collapsed = true;
+                                            }
+                                            constexpr int rot_no_healing = 50;
+                                            if (removed &&
+                                                (e.code == rotting || e.code == rot_no_healing))
+                                            {
+                                                e.minutes = 1;
+                                                return false;
                                             }
                                             return removed;
                                         });

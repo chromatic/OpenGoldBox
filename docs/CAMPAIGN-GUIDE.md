@@ -2676,7 +2676,10 @@ gear.
    - 6b-1. *Done 2026-11-12:* what a hit that leaves its target standing
      carries, by the attack that hit (a secondary attack resolves before the
      primary): poison, which kills unless saved against; paralysis (a ghoul's
-     sparing elves); mummy rot; a stirge's drinking until it has had 12 to 15
+     sparing elves); mummy rot, which stops healing until it is cured (but
+     for 1 Hit Point each 10 days), takes 2 Charisma each month and kills for
+     good after 1d6 months (*Unlimited Adventures*' and *Dark Queen*'s too);
+     a stirge's drinking until it has had 12 to 15
      and flies off; a holding bite on a victim of Strength below 19, which
      bites from behind with 3d4 each turn; and a rear-claw rake after both
      claws hit. Immunity to paralysis and poison saves but on a natural 1.
@@ -2914,6 +2917,17 @@ gear.
      gaze holds its lock unless saved against as petrification (126).
      Not played: the flame tongue's bonus against dragons (157), which no
      record of the game carries.
+   - **Powers and conditions corrected to the originals** (2026-12-22): a
+     beholder of any game fires up to four rays a turn, each within its
+     distance, and at every turn; one entangled or stunned in *Death Knights*
+     or *Dark Queen* loses its turns and its free attacks, not its movement
+     alone; fear hands a party member to the computer, which runs with it,
+     until the fright ends, in every game that has it; a paralyzing touch asks
+     its victim's immunities (Mind Blank among them) and magic resistance in
+     *Secret*, *Pools of Darkness*, *Treasures*, *Unlimited Adventures* and
+     *Dark Queen*, and not in the others; fire and magic do *Pool of
+     Radiance*'s mummy 1 more a die; and a holder that falls lets its victim
+     go in *Gateway* and *Treasures* too.
    - ***Treasures*' own effects** (2026-11-15): its harpy (132), glacier
      armor (135, word 128) and weapons of Icewind Dale (136, word 127) and of
      stonecutting (139, word 129) are *Gateway*'s; its kampfult crushes
@@ -2922,7 +2936,8 @@ gear.
      swallows whole so (155); its giant rat diseases one bite in 20 (145);
      its slug spits 1d13+3 (137); its hell hound breathes 7 of fire and its
      ice hound 7 of cold at one beside it (138, 154); its manticore fires six
-     spines of 1d6 at one it sees within 10 squares (143); its gorgimera
+     spines of 1d6 at one it sees within 10 squares, then moves and attacks
+     (143); its gorgimera
      breathes stone twice a fight within 2 squares (148); its stone guardian
      takes half from the elements (133), a quarter from an edge or point
      (141), no effect at all (142) and dies by Stone to Flesh (134); its
@@ -3618,6 +3633,7 @@ scales Hit Points takes only the table's to-hit and Armor Class.
 | Haste marks the creature it has aged with bit 0x10 of its strength, which is the caster's level, so a caster of level 16 to 31 sets it already and its Haste never ages anyone (`effhndlr.pas`, `EffHasted`) | It ages them as any Haste does (the user, 2026-11-14) |
 | Enlarge cast above level 6 in *Pool of Radiance*, or above 11 in *Curse*, gives whatever Strength the last Enlarge left, as no table row sets it (`magic.pas`, `SpellEnlarge`) | The most the table gives |
 | *Pool of Radiance:* Strength cast on a creature of no class it names, and in *Curse*, *Secret* and *Champions* on a paladin, ranger or knight, adds a die never rolled (`magic.pas`, `SpellStrength`) | A d4, and a fighter type's d8 (see [the Strength spell](#strength-spell-fighter-types)) |
+| *Pool of Radiance*, *Unlimited Adventures*, *Dark Queen:* Dispel Magic cannot take mummy rot away, only bring its next month on, and tries what it renewed again, so one casting could run it to its victim's end (`magic.pas`, `SpellDispelMagic`; `effhndlr.pas`, `EffMummyRot`) | One casting brings on one month at most |
 | *Curse:* Entangle's hold lasts as long as the spell table's row past its end says, an unset value (`magic.pas`, `SpellEntangle`, its duration taken for spell 136) | Entangle's own 10 rounds |
 | *Secret:* two trapped-chest rooms of mine level 2 test their chest's flag with an AND that writes back into the flag cell (ECL2:49 8869h on 4C72h, 88B1h on 4C73h), clearing the cell's other flags, so the level's loot and staff piece can be taken again | The test writes the scratch cell 7F79h, as the script's other tests do (the user, 2026-12-01) |
 | *Secret:* the Delayed Blast Fireball asks for its delay at the keyboard whoever casts it, the computer's creatures too (`magic.pas`, `SpellDelayedBlastFireball`) | The computer bursts it at once |
