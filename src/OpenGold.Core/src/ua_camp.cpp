@@ -399,7 +399,13 @@ void UaSession::fix_party()
         int best_missing = 0;
         for (const auto id : party_members())
         {
-            if (!party_->temple_service_helps(id, service))
+            // Its Remove Curse looks for the curse alone, not for cursed items.
+            const auto &member = party_->member(id);
+            const bool helps = service == rules::TempleService::remove_curse
+                                   ? party_->rule_module().temple_service_helps(
+                                         member.character.sheet(), member.vitals, service)
+                                   : party_->temple_service_helps(id, service);
+            if (!helps)
             {
                 continue;
             }

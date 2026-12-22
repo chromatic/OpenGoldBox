@@ -2635,6 +2635,10 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
                 f.remove(effect::bestow_curse);
                 log({"{name} is un-cursed.", {{"name", f.name}}});
             }
+            else
+            {
+                relieve_of_cursed_item(f);
+            }
         }
         break;
     case 34:
@@ -3432,6 +3436,43 @@ void Session::toggle_readied(Fighter &f, std::size_t index)
         f.remove(effect::spiritual_hammer);
     }
     settle_hammers();
+}
+
+// Remove Curse on one with no Bestow Curse to lift (magic.pas,
+// SpellRemoveCurse): it frees the creature of one cursed item.
+void Session::relieve_of_cursed_item(Fighter &f)
+{
+    const auto relief = cursed_item_relief(game_);
+    const auto before = held_now(f);
+    const auto cursed = std::ranges::find_if(
+        before,
+        [relief](const Held &held)
+        {
+            const auto &item = held.carried.item;
+            return !held.gone && item.cursed_raw != 0 &&
+                   (item.readied() || relief != rules::CursedItemRelief::first_worn_put_away);
+        });
+    if (cursed == before.end())
+    {
+        return;
+    }
+    const auto at = static_cast<std::size_t>(cursed - before.begin());
+    if (relief == rules::CursedItemRelief::first_uncursed)
+    {
+        auto &item = f.held[at].carried.item;
+        item.cursed_raw = item.raw[54] = 0;
+        if (!f.has(effect::item_uncursed))
+        {
+            f.numbers.effects.push_back({effect::item_uncursed, 0, 0, false});
+        }
+        log({"{name}'s item is un-cursed.", {{"name", f.name}}});
+        return;
+    }
+    if (cursed->carried.item.readied())
+    {
+        toggle_readied(f, at);
+    }
+    log({"{name} has an item un-cursed.", {{"name", f.name}}});
 }
 
 // The caster of Spiritual Hammer gains its hammer while the spell lasts,
@@ -4379,10 +4420,7 @@ void Session::cast_strength_spell(Fighter &caster, int number, int level,
                          : native_frost    ? 113
                                            : effect::strengthened;
         const bool stronger = stronger_than(base, exceptional, n.strength, n.exceptional_strength);
-        // A Potion of Giant Strength lasts the fight (its table's no time).
-        const int lasting = native_frost               ? 40 + roll(4) * 10
-                            : number == giant_strength ? 0
-                                                       : minutes;
+        const int lasting = number == giant_strength ? 40 + roll(4) * 10 : minutes;
         if (add_with_message(target, {code, lasting, strength_code(base, exceptional), false},
                              false, false, 0, level, &known))
         {
@@ -8074,6 +8112,10 @@ rules::Snapshot Session::snapshot() const
                     item.carried.type.worn_location == 2)
                 {
                     view.item_pluses.emplace_back(item.inventory_id, item.carried.item.magic_bonus);
+                }
+                if (f->has(effect::item_uncursed) && item.carried.item.cursed_raw == 0)
+                {
+                    view.uncursed_items.push_back(item.inventory_id);
                 }
             }
             if (f->readied_changed)

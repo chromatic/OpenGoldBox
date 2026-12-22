@@ -1992,11 +1992,28 @@ void prepare(Camp &camp, int spell)
     camp.party.choose_spells(camp.cleric, {{}, std::vector{original::spell_id(spell)}});
 }
 
-// Remove Curse in camp lets its target put a cursed item down (Pool of
-// Radiance's manual, Remove Curse; magic.pas, SpellRemoveCurse).
-void remove_curse_frees_from_a_cursed_item_in_camp()
+// Remove Curse in camp, cast or read from a scroll, lets its target put a
+// cursed item down (Pool of Radiance's manual, Remove Curse; magic.pas,
+// SpellRemoveCurse): Pool of Radiance's lifts the curse off the item, which
+// stays in hand, and Curse's puts it away.
+void remove_curse_frees_from_a_cursed_item_in_camp(GoldBoxGame game)
 {
-    for (const auto game : {pool, curse})
+    const auto cast = [](Camp &camp)
+    {
+        prepare(camp, remove_curse);
+        camp.party.use_camp_action(camp.cleric, camp.fighter, cast_action(remove_curse));
+    };
+    const auto read = [](Camp &camp)
+    {
+        const auto scroll = test::give(camp.party, camp.cleric,
+                                       item_of(cleric_scroll_type, false, {remove_curse, 0, 0}));
+        camp.party.equip(camp.cleric, scroll, rules::EquipmentOperation::equip);
+        check(camp.party.read_scroll(camp.cleric, scroll, camp.fighter,
+                                     "0:" + cast_action(remove_curse)),
+              "The cleric reads Remove Curse");
+    };
+
+    for (const bool from_scroll : {false, true})
     {
         auto camp = make_camp(game);
         const auto sword = test::give(camp.party, camp.fighter, item_of(long_sword, true, {}));
@@ -2007,10 +2024,21 @@ void remove_curse_frees_from_a_cursed_item_in_camp()
                 camp.party.unequip(camp.fighter, sword);
             },
             "The cursed sword cannot be put down");
-        prepare(camp, remove_curse);
-        camp.party.use_camp_action(camp.cleric, camp.fighter, cast_action(remove_curse));
-        check(camp.party.member(camp.fighter).equipped.empty(),
-              "Remove Curse frees the fighter from the sword");
+        if (from_scroll)
+        {
+            read(camp);
+        }
+        else
+        {
+            cast(camp);
+        }
+        if (game == pool)
+        {
+            camp.party.unequip(camp.fighter, sword);
+        }
+        const auto &fighter = camp.party.member(camp.fighter);
+        check(fighter.equipped.empty() && fighter.character.inventory().find(sword),
+              "Remove Curse frees the fighter from the sword, which stays in the pack");
     }
 }
 
@@ -2080,7 +2108,8 @@ int main()
         remove_curse_lifts_a_bestowed_curse_in_camp();
         strength_cast_in_camp_lasts_an_hour_a_level();
         reduce_in_camp_takes_an_enlarge_on_a_failed_save();
-        remove_curse_frees_from_a_cursed_item_in_camp();
+        remove_curse_frees_from_a_cursed_item_in_camp(pool);
+        remove_curse_frees_from_a_cursed_item_in_camp(curse);
         restoration_does_nothing_for_the_undrained();
         std::cout << "Original spell efficacy tests passed\n";
         return 0;

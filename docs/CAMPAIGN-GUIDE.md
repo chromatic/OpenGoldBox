@@ -392,7 +392,9 @@ unaffordable purchases and purchases when full without charging gold.
 The inventory's Sell, shown in a shop, sells any item but a cursed one for half
 what the shops sell it for, bargained by Charisma
 ([the sale price](SRD-CONTENT-REFERENCE.md#docs-srd-decisions-the-sale-price)), and Drop, anywhere outside a fight, throws it away
-([SELL-1](SRD-CONTENT-REFERENCE.md#docs-srd-decisions-sell-1-2026-11-05-selling-and-dropping-items)); see
+([SELL-1](SRD-CONTENT-REFERENCE.md#docs-srd-decisions-sell-1-2026-11-05-selling-and-dropping-items)). Under
+the original rules a cursed item in the pack may be sold or dropped too, and only a readied one
+is refused (`viewchar.pas`, `CheckItemAvail`); see
 [party](CAMPAIGN-GUIDE.md#party) for equipping and using items.
 What the chosen buyer cannot use fully is listed in dark red, with a note
 that it can still be bought; what the purse cannot pay for in yellow; and
@@ -2717,7 +2719,8 @@ gear.
      the monster records from the game's folder (`original::Content`).
      Readying follows `ToggleReadyItem`: the class's items only, two hands at
      most, one item in each place but two rings, one stack each of arrows and
-     quarrels, and a cursed item stays readied. A character's numbers are its
+     quarrels, and a cursed item stays readied until Remove Curse frees it
+     (Remove Curse and cursed items, below). A character's numbers are its
      sheet made into an original record, run with its readied items through
      `RecalcStats` as a monster's are. Its coins are the party's, so they
      weigh nothing (docs/PROJECT-REFERENCE.md).
@@ -2796,7 +2799,8 @@ gear.
      in a fight and from its start, and one put away mid-fight takes it with
      it. In *Pool of Radiance* the special byte (62) names a handler, and
      those that grant are 128 to 130, 133, 134, 136, 138 and 139 (the Ring
-     of Fire Resistance's 61, the Cloak of Displacement's 89), and 131, the
+     of Fire Resistance's 61, which takes 2 off each die of magical fire, the
+     Cloak of Displacement's 89), and 131, the
      Gauntlets of Ogre Power's, gives a power instead (below); from *Curse*
      on the byte's 0x80 alone does, the effect read by the fight's numbers
      (rings of invisibility, cloaks of displacement, *Secret*'s luckstone and
@@ -2820,6 +2824,18 @@ gear.
      `item_effect`); *Treasures* by 0x0F and 0x8F too, but never Spiritual
      Hammer's own effect (23); each read by its game's numbers (Effects of the
      later games, below). The aligned weapon is its own item.
+   - **Remove Curse and cursed items** (`magic.pas`, `SpellRemoveCurse`;
+     `temple.pas`, `RemoveCurse`): the spell lifts a Bestow Curse, or with
+     none to lift frees its target of one cursed item, which stays its
+     owner's. *Pool of Radiance*'s lifts the curse off the first cursed item
+     carried, which stays in hand and may then be put away. The later games'
+     puts the first one carried away, worn or not, still cursed, so a cursed
+     item packed before a worn one takes the spell; *Dark Queen*'s and
+     *Unlimited Adventures*' (`spellfx.c`) pass over one in the pack. It does
+     the same cast in a fight or in camp, read from a scroll and bought at a
+     temple, which offers it to anyone who carries a cursed item. The Fix
+     casts it only on one under a Bestow Curse (`camp.pas`, `CampFixMenu`).
+     Under the SRD rules the freed item is lost instead (MAGIC-1).
    - **Readied items' powers** (2026-11-30; `ToggleItemEffect`,
      `RecalcAbility`, `RecalcSpellSlots`, `RecalcThiefSkills`): a special
      byte from 81h gives, while its item is readied, a power by its low
@@ -2859,8 +2875,7 @@ gear.
      *Curse*'s, code for code, but for 160, which ends Spiritual Hammer as
      *Pool of Radiance*'s 137 does, 99, 111 and 117 (fighting on while
      down, proof against paralysis and poison, holy water), which keep *Pool
-     of Radiance*'s numbers as their handlers are its own, 113 (the
-     efreeti's 1 less fire a die), the kit's 219, and its own 126, 148 to
+     of Radiance*'s numbers as their handlers are its own, and its own 126, 148 to
      159 and 161 (`gateway_effect_offset` higher; 2026-12-02 for 99 to
      117, which before did nothing). *Treasures*' are *Pools of
      Darkness*'s to 127 (its engine's, `darkness_canonical_effect`); past
@@ -3128,7 +3143,13 @@ gear.
      of Lightning, the Wands of Paralyzation and of Magic Missiles (which
      Shield does not stop), the Potion of Healing, Dust of Disappearance
      (never singled out, 4 harder to hit) and the Necklace of Missiles; the
-     Potion of Giant Strength came with Strength (plan step 5).
+     Potion of Giant Strength came with Strength (plan step 5) and lasts 1d4
+     x 10 + 40 rounds in every game (`CalcSpellDuration`). The potions of
+     healing, speed, giant strength and invisibility may be drunk in camp as
+     well, their effects running by the minute (`CastSpell`). *Death
+     Knights*' charged items have the same powers (57, 59, 61, 62, 64, 65, 95,
+     97 and 99), and its 96 makes its user 1d4 + 1 years younger
+     (`SpellYouth`).
 9. The original's AI. *Done 2026-11-13:* the command `quick` plays a
    creature's turn as the original's AI does (`CombatAiControl`): its
    approach pattern, then an item, a spell begun earlier, turning undead, a

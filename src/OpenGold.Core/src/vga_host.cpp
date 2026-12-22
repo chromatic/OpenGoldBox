@@ -1364,7 +1364,7 @@ VgaHost::FixOutcome VgaHost::fix_party(TourHost &tour, const Dice &dice)
                 cure(cures.raise_dead, TempleService::raise_dead,
                      "{name} has been raised from the dead");
             }
-            if (treasures || fix_finds_curse(tour, id))
+            if (fix_finds_curse(tour, id))
             {
                 cure(cures.remove_curse, TempleService::remove_curse,
                      "{name} is relieved of a curse");
@@ -1460,8 +1460,7 @@ VgaHost::FixOutcome VgaHost::fix_party(TourHost &tour, const Dice &dice)
                 tour.campaign()->temple_service_helps(id, TempleService::cure_blindness) ? 1 : 0;
         }
 
-        cursed += treasures ? tour.campaign()->temple_service_helps(id, TempleService::remove_curse)
-                            : fix_finds_curse(tour, id);
+        cursed += fix_finds_curse(tour, id) ? 1 : 0;
     }
     for (const auto id : members)
     {
@@ -2015,7 +2014,7 @@ VgaHost::FixOutcome VgaHost::secret_fix_party(TourHost &tour, const Dice &dice)
                      "{name} has been raised from the dead");
             }
 
-            if (!death_knights || fix_finds_curse(tour, id))
+            if (fix_finds_curse(tour, id))
             {
                 cure(cures.remove_curse, TempleService::remove_curse,
                      "{name} is relieved of a curse");
@@ -2072,9 +2071,7 @@ VgaHost::FixOutcome VgaHost::secret_fix_party(TourHost &tour, const Dice &dice)
         dead_members +=
             tour.campaign()->temple_service_helps(id, TempleService::raise_dead) ? 1 : 0;
         stoned += tour.campaign()->temple_service_helps(id, TempleService::stone_to_flesh) ? 1 : 0;
-        cursed += death_knights
-                      ? fix_finds_curse(tour, id)
-                      : tour.campaign()->temple_service_helps(id, TempleService::remove_curse);
+        cursed += fix_finds_curse(tour, id) ? 1 : 0;
         poisoned +=
             tour.campaign()->temple_service_helps(id, TempleService::neutralize_poison) ? 1 : 0;
         if (tour.campaign()->temple_service_helps(id, TempleService::cure_feeblemind))

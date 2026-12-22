@@ -835,6 +835,12 @@ class OriginalModule final : public RulesModule, public SheetDisplayRules
 
     [[nodiscard]] bool usable_outside_combat(std::string_view item) const override;
     [[nodiscard]] bool cursed_item(std::string_view item) const override;
+
+    [[nodiscard]] CursedItemRelief cursed_item_relief() const override
+    {
+        return original::cursed_item_relief(content_.game);
+    }
+
     [[nodiscard]] bool shoots(std::string_view weapon, std::string_view ammunition) const override;
 
     [[nodiscard]] std::vector<std::string> classes_to_train(const CharacterSheet &sheet,
@@ -4505,6 +4511,8 @@ void OriginalModule::use_camp_action(const CharacterSheet &user, VitalState &use
 namespace
 {
 constexpr int keoghtums_ointment = 58, potion_of_healing = 62, youth = 263;
+constexpr int potion_of_speed = 57, potion_of_giant_strength = 59;
+constexpr int potion_of_invisibility = 197, potion_of_extra_healing = 199;
 
 // Youth used outside a fight (Secret's SpellYouth): its user becomes 1d4+1
 // years younger, but not below 18, which the game keeps (lasting_changes).
@@ -4560,16 +4568,18 @@ bool OriginalModule::shoots(std::string_view weapon, std::string_view ammunition
 
 // Out of a fight the original's Potion of Healing heals 2d4+2, and Keoghtum's
 // Ointment takes poison away, else disease, else heals 1d4+8, as in one
-// (magic.pas). Secret and the 256-color games also allow their dragon-breath
-// protection scroll before a fight (viewchar.pas, UseItem; its spell may be
-// cast anywhere, castContext 2).
+// (magic.pas). The potions of speed, giant strength, invisibility and extra
+// healing work there too: every game's table gives them a camp target, their
+// drinker (gdconsts.pas; magic.pas, CastSpell). Secret, Death Knights and the
+// 256-color games also allow their dragon-breath protection scroll before a
+// fight (viewchar.pas, UseItem; its spell may be cast anywhere, castContext 2).
 bool OriginalModule::usable_outside_combat(std::string_view item) const
 {
     const auto power = item_power(item, content_.game);
-    return power == potion_of_healing || power == keoghtums_ointment || power == youth ||
-           (content_.game == GoldBoxGame::dark_queen_of_krynn &&
-            (power == native_elixir_youth || power == 199 || power == 57 || power == 59 ||
-             power == 197)) ||
+    return power == potion_of_healing || power == potion_of_extra_healing ||
+           power == keoghtums_ointment || power == youth || power == native_elixir_youth ||
+           power == potion_of_speed || power == potion_of_giant_strength ||
+           power == potion_of_invisibility ||
            (breath_scroll_before_fights(content_.game) && power == 195);
 }
 
@@ -4581,42 +4591,55 @@ void OriginalModule::drink_potion(const CharacterSheet &sheet, VitalState &state
         throw std::runtime_error("That cannot be used now");
     }
     const auto power = item_power(item, content_.game);
-    if (content_.game == GoldBoxGame::dark_queen_of_krynn &&
-        (power == 57 || power == 59 || power == 197))
+    if (power == potion_of_speed || power == potion_of_giant_strength ||
+        power == potion_of_invisibility)
     {
-        // Native potions use the same effects and durations in camp as in
-        // combat. Speed cancels Slow instead of granting Haste. Its ageing
-        // happens immediately, and the shared combat marker prevents a
-        // second year being charged when combat begins.
-        constexpr int haste = 39, slow = 42, frost_strength = 113, invisible = 25;
-        if (power == 57 && cure(sheet, state, std::array{slow}))
+        // These potions use the same effects and durations in camp as in
+        // combat. Speed cancels Slow instead of granting Haste. In Dark Queen
+        // its ageing happens immediately, and the shared combat marker
+        // prevents a second year being charged when combat begins; elsewhere
+        // the next fight ages its drinker.
+        constexpr int haste = 39, slow = 42, strengthened = 38, frost_strength = 113,
+                      invisible = 25;
+        const bool dark_queen = content_.game == GoldBoxGame::dark_queen_of_krynn;
+        if (power == potion_of_speed && cure(sheet, state, std::array{slow}))
         {
             return;
         }
-        const int code = power == 57 ? haste : power == 59 ? frost_strength : invisible;
-        int minutes = 0;
-        if (power == 57)
+        const int code = power == potion_of_speed          ? haste
+                         : power == potion_of_invisibility ? invisible
+                         : dark_queen                      ? frost_strength
+                                                           : strengthened;
+        int minutes = spell(*power, content_.game)->minutes_fixed;
+        if (power == potion_of_speed)
         {
             for (unsigned die = 0; die < 5; ++die)
             {
                 minutes += roll_die(random_state, 4);
             }
         }
-        else if (power == 59)
+        else if (power == potion_of_giant_strength)
         {
             minutes = 40 + roll_die(random_state, 4) * 10;
         }
-        const int strength = power == 57 ? 12 | 0x40 : power == 59 ? strength_code(21, 0) : 12;
+        const bool ages_now = dark_queen && power == potion_of_speed;
+        const int strength = power == potion_of_giant_strength ? strength_code(21, 0)
+                             : ages_now                        ? 12 | 0x40
+                                                               : 12;
         change_conditions(sheet, state,
                           [&](std::vector<Effect> &effects)
                           {
+                              // As in a fight (add_with_message), one that
+                              // ends later stays: a Strength spell's.
                               std::erase_if(effects,
-                                            [code](const Effect &effect)
+                                            [code, minutes](const Effect &effect)
                                             {
-                                                return effect.code == code;
+                                                return effect.code == code &&
+                                                       (minutes == 0 || (effect.minutes != 0 &&
+                                                                         effect.minutes < minutes));
                                             });
                               effects.push_back({code, minutes, strength, false});
-                              if (power == 57)
+                              if (ages_now)
                               {
                                   auto age =
                                       std::ranges::find(effects, age_in_years, &Effect::code);
@@ -4633,9 +4656,7 @@ void OriginalModule::drink_potion(const CharacterSheet &sheet, VitalState &state
                           });
         return;
     }
-    if (item_power(item, content_.game) == youth ||
-        (content_.game == GoldBoxGame::dark_queen_of_krynn &&
-         item_power(item, content_.game) == native_elixir_youth))
+    if (power == youth || power == native_elixir_youth)
     {
         make_younger(sheet, state, random_state);
         return;

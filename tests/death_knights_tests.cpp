@@ -368,9 +368,11 @@ void native_spell_numbers_reuse_existing_mechanics()
         const int canonical = canonical_spell(raw, game);
         if (canonical > 0)
         {
-            check(spell(canonical, game) &&
-                      canonical_spell(native_spell(canonical, game), game) == canonical &&
-                      std::ranges::find(offered, canonical) != offered.end(),
+            // The powers of charged items are no one's to cast.
+            const auto *known = spell(canonical, game);
+            const bool castable = known && known->caster_class != SpellClass::item;
+            check(known && canonical_spell(native_spell(canonical, game), game) == canonical &&
+                      (std::ranges::find(offered, canonical) != offered.end()) == castable,
                   "Every nonempty native spell maps to a supported reversible canonical spell");
         }
     }

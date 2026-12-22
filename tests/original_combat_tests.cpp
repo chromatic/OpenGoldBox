@@ -11805,7 +11805,7 @@ void readied_items_give_their_effects()
         return codes;
     };
     constexpr auto pool = GoldBoxGame::pool_of_radiance;
-    check(effects_with(pool, {0, 61, 0x81}, true) == std::vector<int>{61} &&
+    check(effects_with(pool, {0, 61, 0x81}, true) == std::vector<int>{661} &&
               effects_with(pool, {0, 61, 0x81}, false).empty(),
           "A Ring of Fire Resistance gives its effect while readied");
     check(effects_with(pool, {0, 38, 0x83}, true).empty(),

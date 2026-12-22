@@ -186,6 +186,9 @@ constexpr int needs_plus_three_kit = 660, needs_plus_one = 703, adjacent_paralys
 // into, for the campaign to keep: past the kit's last effect (228), so no
 // record of the kit's names it.
 constexpr int armor_eaten = kit_effect_offset + 250;
+// OpenGoldBox's own mark on one whose cursed item Remove Curse has uncursed,
+// for the campaign to keep.
+constexpr int item_uncursed = kit_effect_offset + 252;
 // Pools of Darkness's own (its 116 and 118 to 124, plus
 // secret_effect_offset): Kalistes' six weapons, a dance, the druid's
 // Protection from Fire, dragon fear's terror, Fire Touch, Iron Skin and Mind
@@ -1546,6 +1549,7 @@ class Session final : public rules::CombatSession
                                              int phase, int primary_attacks, int &primary_hits);
     [[nodiscard]] int six_weapons_blow(const Fighter &attacker, int primary_attacks, int damage);
     bool eat_armor(const Fighter &pudding, Fighter &target);
+    void relieve_of_cursed_item(Fighter &f);
     void age_effects();
     [[nodiscard]] bool saving_throw(const Fighter &f, Save save, int modifier,
                                     const Fighter *caster = nullptr, int element = 0);
