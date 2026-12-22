@@ -86,7 +86,7 @@ void Session::bite(Actor &vampire, Actor &target)
     const auto &d = def(vampire);
     if (target.life.dead || distance(vampire, target) > 5 ||
         !(charmed_by(target, vampire.source.id) || detail::incapacitated(target.effects) ||
-          has_condition(target, "restrained")))
+          detail::restrained(target.effects)))
     {
         return;
     }
@@ -522,27 +522,35 @@ void Session::lower_hit_point_maximum(const Actor &drainer, Actor &target, int a
 // A creature immune to a condition shakes off whatever imposed it.
 void Session::shed_immune_conditions()
 {
-    for (auto &a : actors_)
+    const auto shed = [&](Actor &a, const std::string &condition)
     {
-        for (const auto &condition : def(a).condition_immunities)
+        bool shed_any = false;
+        if (condition == "Prone" && a.effects.prone)
         {
-            bool shed = false;
-            if (condition == "Prone" && a.effects.prone)
-            {
-                a.effects.prone = false;
-                shed = true;
-            }
-            shed |= std::erase_if(a.effects.active,
+            a.effects.prone = false;
+            shed_any = true;
+        }
+        shed_any |= std::erase_if(a.effects.active,
                                   [&](const auto &e)
                                   {
                                       return detail::imposes_condition(e.kind, condition);
                                   }) > 0;
-            if (shed)
-            {
-                log(a.source.name + " is immune to the " + condition + " condition.",
-                    {"{name} is immune to the {condition} condition.",
-                     {{"name", a.source.name}, {"condition", condition, true}}});
-            }
+        if (shed_any)
+        {
+            log(a.source.name + " is immune to the " + condition + " condition.",
+                {"{name} is immune to the {condition} condition.",
+                 {{"name", a.source.name}, {"condition", condition, true}}});
+        }
+    };
+    for (auto &a : actors_)
+    {
+        for (const auto &condition : def(a).condition_immunities)
+        {
+            shed(a, condition);
+        }
+        if (detail::has_effect(a.effects, detail::EffectKind::petrified))
+        {
+            shed(a, "Poisoned");
         }
     }
 }

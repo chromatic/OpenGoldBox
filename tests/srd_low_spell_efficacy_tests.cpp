@@ -1,6 +1,7 @@
 // Efficacy tests for SRD 5 cantrips and level-one spells whose mechanical
 // outcome no other test asserts: each is cast through the combat session and
 // its damage, condition, saving throw, duration or higher-slot growth checked.
+#include "combat_fixture.h"
 #include "opengold/character.h"
 #include "opengold/dice.h"
 #include "opengold/rules.h"
@@ -105,12 +106,15 @@ Character caster(const std::string &klass, unsigned level, std::vector<std::stri
     {
         d.rolls[casting_roll(klass)] = {{4, 4, 4, 1}, 3};
     }
-    d.cantrips = std::move(cantrips);
+    if (klass != "monk")
+    {
+        d.cantrips = std::move(cantrips);
+    }
     if (klass == "wizard")
     {
         d.spells = SpellChoices{{{"spellbook:1", spells}}, spells, {}, {}};
     }
-    else
+    else if (klass != "monk")
     {
         d.spells = SpellChoices{{}, std::move(spells), {}, {}};
     }
@@ -582,6 +586,36 @@ void produce_flame_hurl_is_a_fire_attack()
     check(count_of(warded, 8) == 1 && unburned == 0, "The damage is Fire");
     const auto [missed, unhurt] = hurl_at("armored");
     check(missed.size() == 1 && unhurt == 0, "A miss deals nothing");
+}
+
+// The hurl grows as every cantrip does, 2d8 at level 5 and 3d8 at 11, and takes
+// Potent Spellcasting's Wisdom modifier from level 7.
+void produce_flame_hurl_grows_with_each_tier()
+{
+    const auto module = rules();
+    for (const auto &tier : tiers())
+    {
+        const auto hero =
+            caster("druid", tier.level, {"shillelagh", "produce_flame"}, {"cure_wounds"});
+        const auto &grants = hero.sheet().grants;
+        const bool potent = std::any_of(grants.begin(), grants.end(),
+                                        [](const auto &grant)
+                                        {
+                                            return grant.id == "fury:potent_spellcasting";
+                                        });
+        check(potent == (tier.level >= 7), "The Druid chose Potent Spellcasting at level 7");
+        auto c = fight(*module, hero, {{98, "dummy", {6, 2}}});
+        cast(*c, "produce_flame");
+        const auto rolled = dice_of(
+            [&]
+            {
+                cast(*c, "hurl_flame", 98);
+            });
+        const int wisdom = (hero.sheet().scores[Ability::wisdom] - 10) / 2;
+        check(count_of(rolled, 8) == tier.dice, "The hurl rolls its tier's dice");
+        check(lost(*c, 98) == sum_of(rolled, 8) + (potent ? wisdom : 0),
+              "Potent Spellcasting adds the Wisdom modifier");
+    }
 }
 
 // The flame burns for 10 minutes: 100 rounds after the cast it is gone, and
@@ -1196,6 +1230,136 @@ void ice_knife_types_and_a_miss()
           "A miss deals the burst alone");
 }
 
+// The wizard's sheet with `spells` prepared, each one its book lacks written over
+// the latest it holds, whose level allows any of them.
+CharacterSheet with_spells(const Character &wizard, const std::vector<std::string> &spells)
+{
+    auto sheet = wizard.sheet();
+    auto &prepared = sheet.prepared_spells;
+    const auto wanted = [&](const std::string &spell)
+    {
+        return std::find(spells.begin(), spells.end(), spell) != spells.end();
+    };
+    for (const auto &spell : spells)
+    {
+        const bool held = std::any_of(sheet.grants.begin(), sheet.grants.end(),
+                                      [&](const auto &grant)
+                                      {
+                                          return grant.id == "spell:" + spell;
+                                      });
+        if (!held)
+        {
+            const auto entry =
+                std::find_if(sheet.grants.rbegin(), sheet.grants.rend(),
+                             [&](const auto &grant)
+                             {
+                                 return grant.id.starts_with("spell:") &&
+                                        !wanted(grant.id.substr(6)) &&
+                                        grant.source_id == "class:wizard:spellcasting" &&
+                                        grant.choices.contains("access") &&
+                                        grant.choices.at("access") == "spellbook";
+                             });
+            check(entry != sheet.grants.rend(), "A book entry to replace");
+            std::replace(prepared.begin(), prepared.end(), entry->id.substr(6), spell);
+            entry->id = "spell:" + spell;
+        }
+        if (std::find(prepared.begin(), prepared.end(), spell) == prepared.end())
+        {
+            const auto unwanted = std::find_if_not(prepared.begin(), prepared.end(), wanted);
+            check(unwanted != prepared.end(), "A prepared spell to replace");
+            *unwanted = spell;
+        }
+    }
+    return sheet;
+}
+
+struct Hero
+{
+    EntityId id{};
+    CharacterSheet sheet;
+    Cell cell;
+    Side side{Side::party};
+};
+
+// A fight with several characters, stopped at the first turn.
+std::unique_ptr<CombatSession> meet(const RulesModule &module, const std::vector<Hero> &heroes,
+                                    const std::vector<Foe> &foes, std::uint64_t seed = 1)
+{
+    Encounter encounter;
+    encounter.battlefield = Battlefield{16, 8, std::vector<Terrain>(128)};
+    const std::vector<std::string> no_gear;
+    for (const auto &hero : heroes)
+    {
+        Participant member;
+        member.id = hero.id;
+        member.definition = "campaign-character";
+        member.name = "Hero" + std::to_string(hero.id);
+        member.side = hero.side;
+        member.cell = hero.cell;
+        member.character_profile = module.character_profile(hero.sheet, no_gear).data;
+        encounter.participants.push_back(std::move(member));
+    }
+    for (const auto &foe : foes)
+    {
+        Participant other;
+        other.id = foe.id;
+        other.definition = foe.definition;
+        other.name = "Foe" + std::to_string(foe.id);
+        other.side = foe.side;
+        other.cell = foe.cell;
+        encounter.participants.push_back(std::move(other));
+    }
+    return module.create(encounter, seed);
+}
+
+void to_turn(CombatSession &c, EntityId id)
+{
+    while (c.snapshot().actor != id)
+    {
+        cast(c, "end");
+    }
+}
+
+// Ice Knife's burst does not reach into a Resilient Sphere or a Forcecage's
+// box, nor roll a save for a banished creature.
+void ice_knife_burst_spares_the_walled_off()
+{
+    const auto module = rules();
+    const Character apprentice = caster("wizard", 13, {"fire_bolt", "ray_of_frost", "chill_touch"},
+                                        {"magic_missile", "ice_knife"});
+    for (const std::string wall : {"resilient_sphere", "banishment", "forcecage_box"})
+    {
+        const bool box = wall == "forcecage_box";
+        const auto mage = with_spells(apprentice, {"ice_knife", box ? "forcecage" : wall});
+        // The 10-foot box spans columns 5 and 6: the target stands outside it.
+        auto c =
+            meet(*module, {{1, mage, {1, 2}}}, {{98, "feeble", {4, 2}}, {97, "feeble", {5, 2}}});
+        to_turn(*c, 1);
+        if (box)
+        {
+            cast_at(*c, wall, {5, 2});
+        }
+        else
+        {
+            cast(*c, wall, 97);
+            if (c->snapshot().spell_targeting)
+            {
+                cast(*c, "spell_cast");
+            }
+        }
+        reach(*c, 1);
+        const auto rolled = dice_of(
+            [&]
+            {
+                cast(*c, "ice_knife", 98);
+            });
+        check(lost(*c, 97) == 0, "The burst does no harm behind " + wall);
+        check(count_of(rolled, 20) == 2,
+              "Only the attack and the target's save are rolled, not one behind " + wall);
+        check(lost(*c, 98) > 0, "The target takes the burst");
+    }
+}
+
 Character warlock(unsigned level = 1)
 {
     return caster("warlock", level, {"eldritch_blast", "chill_touch"}, {"hex", "hellish_rebuke"});
@@ -1254,6 +1418,78 @@ void declining_hellish_rebuke_costs_nothing()
         reach(*c, 1);
         check(offered(*c, "hex", 98) == !rebukes, "Only the rebuke spends the slot");
     }
+}
+
+// Evasion: a made Dexterity save against Hellish Rebuke takes nothing, a failed
+// one half.
+void evasion_answers_hellish_rebuke()
+{
+    const auto module = rules();
+    const auto evader = caster("monk", 7, {}, {}).sheet();
+    unsigned made = 0, failed = 0;
+    for (std::uint64_t seed = 1; seed <= 60; ++seed)
+    {
+        auto c =
+            meet(*module, {{1, warlock().sheet(), {1, 2}}, {98, evader, {2, 2}, Side::opposition}},
+                 {}, seed);
+        to_turn(*c, 98);
+        cast(*c, "melee", 1);
+        if (!offered(*c, "rebuke"))
+        {
+            continue; // The monk missed, or felled the warlock.
+        }
+        const auto rolled = dice_of(
+            [&]
+            {
+                cast(*c, "rebuke");
+            });
+        const auto log = c->snapshot().log();
+        const bool saved =
+            std::any_of(log.begin(), log.end(),
+                        [](const auto &line)
+                        {
+                            return line.find("Dexterity save") != std::string::npos &&
+                                   line.find("(success)") != std::string::npos;
+                        });
+        ++(saved ? made : failed);
+        check(lost(*c, 98) == (saved ? 0 : sum_of(rolled, 10) / 2),
+              "Evasion halves the rebuke once more");
+    }
+    check(made && failed, "The monk makes some saves and fails others");
+}
+
+// Counterspell answers Hellish Rebuke as it does the warlock's other spells:
+// the countered rebuke burns nobody and costs the Reaction but not the slot.
+void hellish_rebuke_can_be_countered()
+{
+    const auto module = rules();
+    const auto mage = with_spells(
+        caster("wizard", 5, {"fire_bolt", "ray_of_frost", "chill_touch"}, {"magic_missile"}),
+        {"counterspell"});
+    unsigned stopped = 0, cast_through = 0;
+    for (std::uint64_t seed = 1; seed <= 60; ++seed)
+    {
+        auto c =
+            meet(*module, {{1, warlock().sheet(), {1, 2}}, {98, mage, {2, 2}, Side::opposition}},
+                 {}, seed);
+        to_turn(*c, 98);
+        cast(*c, "melee", 1);
+        if (!offered(*c, "rebuke"))
+        {
+            continue; // The mage missed.
+        }
+        cast(*c, "rebuke");
+        check(c->snapshot().actor == 98 && offered(*c, "counterspell"),
+              "The mage is asked about Counterspell");
+        cast(*c, "counterspell");
+        const bool countered = opengold::test::logged(*c, "spell dissipates");
+        ++(countered ? stopped : cast_through);
+        check((lost(*c, 98) == 0) == countered, "Only a rebuke that stands burns the mage");
+        check(!unit(*c, 1).reaction && !unit(*c, 98).reaction, "Both Reactions are spent");
+        to_turn(*c, 1);
+        check(offered(*c, "hex", 98) == countered, "A countered rebuke keeps its slot");
+    }
+    check(stopped && cast_through, "The warlock fails some saves and makes others");
 }
 
 // The dice of the warlock's single-beam Eldritch Blast at the foe.
@@ -1508,6 +1744,23 @@ void sanctuary_ends_when_the_warded_creature_acts()
     }
 }
 
+// Hellish Rebuke is a spell the warded warlock casts, so it ends the ward too.
+void hellish_rebuke_ends_its_casters_sanctuary()
+{
+    const auto module = rules();
+    for (const bool rebukes : {false, true})
+    {
+        auto c = meet(*module, {{1, cleric().sheet(), {1, 2}}, {2, warlock().sheet(), {2, 2}}},
+                      {{97, "acrobat", {3, 1}}, {98, "brute", {3, 2}}});
+        to_turn(*c, 1);
+        cast(*c, "sanctuary", 2);
+        to_turn(*c, 97);
+        cast(*c, "melee", 2); // The acrobat makes its save against the ward.
+        cast(*c, rebukes ? "rebuke" : "decline");
+        check(ward_holds(*c, 2) == !rebukes, "Only the rebuke ends the ward");
+    }
+}
+
 // A damaging spell aimed at the warded creature is lost when its caster fails
 // a Wisdom save.
 void sanctuary_stops_spells()
@@ -1555,6 +1808,7 @@ int main()
         shillelagh_die_grows_with_each_tier();
         true_strike_adds_radiant_dice_by_tier();
         produce_flame_hurl_is_a_fire_attack();
+        produce_flame_hurl_grows_with_each_tier();
         produce_flame_burns_for_ten_minutes();
         produce_flame_cast_again_starts_anew();
         sorcerous_burst_deals_the_chosen_type();
@@ -1577,8 +1831,11 @@ int main()
         chromatic_orb_deals_the_chosen_type();
         ice_knife_bursts_around_its_target();
         ice_knife_types_and_a_miss();
+        ice_knife_burst_spares_the_walled_off();
         hellish_rebuke_burns_the_attacker();
         declining_hellish_rebuke_costs_nothing();
+        evasion_answers_hellish_rebuke();
+        hellish_rebuke_can_be_countered();
         hex_adds_necrotic_damage_to_a_hit();
         hex_moves_when_its_creature_drops();
         hex_ends_with_concentration();
@@ -1588,6 +1845,7 @@ int main()
         damage_wakes_a_sleeper();
         sleep_leaves_the_undead_awake();
         sanctuary_ends_when_the_warded_creature_acts();
+        hellish_rebuke_ends_its_casters_sanctuary();
         sanctuary_stops_spells();
         sanctuary_lasts_a_minute();
         std::cout << "SRD cantrip and level-one spell efficacy checks passed\n";

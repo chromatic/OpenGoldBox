@@ -109,7 +109,9 @@ void Session::damage(Actor &target, int amount, bool critical)
                         !def(target).regeneration};
     detail::damage_life(target.life, amount, max_hp(target), options);
     // Contingency: dropping to half Hit Points or to 0 sets off its spell. A
-    // copy of the effects, which firing changes, only when one waits.
+    // copy of the effects, which firing changes, only when one waits. The blow
+    // is over by then: it tests no Concentration the spell begins.
+    bool newly_concentrating = false;
     if (detail::has_effect(target.effects, detail::EffectKind::contingency))
     {
         for (const auto &e : std::vector<detail::Effect>(target.effects.active))
@@ -118,7 +120,7 @@ void Session::damage(Actor &target, int amount, bool critical)
                 ((e.dc % 4 == 0 && target.life.hp * 2 <= max_hp(target)) ||
                  (e.dc % 4 == 2 && target.life.hp == 0)))
             {
-                fire_contingency(target);
+                newly_concentrating |= fire_contingency(target);
             }
         }
     }
@@ -325,7 +327,8 @@ void Session::damage(Actor &target, int amount, bool critical)
     // Relentless Hunter (Ranger 13): damage cannot break Hunter's Mark.
     const bool relentless_mark = def(target).relentless_hunter && target.life.hp > 0 &&
                                  !target.life.dead && holds_hunters_mark(target);
-    if (target.concentration.active() && !relentless_mark)
+    if (target.concentration.active() && !relentless_mark &&
+        (!newly_concentrating || target.life.hp == 0))
     {
         const bool rolls = target.life.hp > 0 && !target.life.dead;
         auto modifiers = detail::saving_modifiers(detail::Ability::constitution,
@@ -998,8 +1001,8 @@ void Session::drop_concentration_effects(const Actor &caster)
     {
         for (const auto &e : other.effects.active)
         {
-            if (e.kind == detail::EffectKind::hasted && e.source_actor == caster.source.id &&
-                e.source_scope == scope_)
+            if (e.kind == detail::EffectKind::hasted && !granted_by_item(e) &&
+                e.source_actor == caster.source.id && e.source_scope == scope_)
             {
                 hastened.push_back(other.source.id);
             }
@@ -1017,6 +1020,7 @@ void Session::drop_concentration_effects(const Actor &caster)
                                      e.source_actor == caster.source.id &&
                                      e.source_scope == scope_ &&
                                      !(e.kind == detail::EffectKind::cursed && e.dc >= 10) &&
+                                     !granted_by_item(e) &&
                                      !(e.kind == detail::EffectKind::petrified && e.dc);
                           });
         }

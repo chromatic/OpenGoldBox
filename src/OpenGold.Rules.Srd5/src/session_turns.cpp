@@ -1324,7 +1324,8 @@ void Session::advance_turn_time()
             {
                 knitted.push_back({event.target, event.effect.source_actor});
             }
-            if (event.removed && event.effect.kind == detail::EffectKind::hasted)
+            if (event.removed && event.effect.kind == detail::EffectKind::hasted &&
+                !granted_by_item(event.effect))
             {
                 hastened.push_back(event.target);
             }
@@ -1989,6 +1990,11 @@ void Session::progress_movement()
             }
             if ((zone.kind == ZoneKind::swarm || zone.kind == ZoneKind::blades) &&
                 in_zone(zone, destination) && !in_zone(zone, departed))
+            {
+                swarm_strikes(zone, a);
+            }
+            // Each space of Wall of Thorns entered, from another of them too.
+            if (zone.kind == ZoneKind::thorns && in_zone(zone, destination))
             {
                 swarm_strikes(zone, a);
             }

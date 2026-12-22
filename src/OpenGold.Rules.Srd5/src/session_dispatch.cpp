@@ -390,6 +390,18 @@ void Session::rebuke(const Actor &attacker, Actor &warlock)
         return;
     }
     warlock.reaction = false;
+    end_sanctuary(warlock);
+    end_hiding(warlock.source.id);
+    auto &foe = actor(attacker.source.id);
+    const auto &spell = *detail::find_spell("hellish_rebuke");
+    log(warlock.source.name + " casts Hellish Rebuke at " + foe.source.name + ".",
+        {"{name} casts Hellish Rebuke at {target}.",
+         {{"name", warlock.source.name}, {"target", foe.source.name}}});
+    // Counterspell: a stopped spell keeps its slot.
+    if (countered(warlock, spell))
+    {
+        return;
+    }
     // The free cast first: it can pay for nothing else.
     const auto bit = initiate_bit(def(warlock), "hellish_rebuke");
     const bool free = (warlock.initiate_casts & bit) != 0;
@@ -403,15 +415,11 @@ void Session::rebuke(const Actor &attacker, Actor &warlock)
         warlock.spent_slot = true;
         --warlock.slots[level];
     }
-    auto &foe = actor(attacker.source.id);
-    end_hiding(warlock.source.id);
-    log(warlock.source.name + " casts Hellish Rebuke at " + foe.source.name + ".",
-        {"{name} casts Hellish Rebuke at {target}.",
-         {{"name", warlock.source.name}, {"target", foe.source.name}}});
-    const bool saved =
-        saving_throw_succeeds(foe, detail::Ability::dexterity, spell_dc(warlock, "hellish_rebuke"));
+    const bool saved = saving_throw_succeeds(foe, spell.save, spell_dc(warlock, spell.id));
     const int rolled = dice({static_cast<int>(level) + 1, 10, 0});
-    const int amount = resolved_damage(foe, detail::DamageType::fire, saved ? rolled / 2 : rolled);
+    const int amount =
+        resolved_damage(foe, detail::DamageType::fire,
+                        evaded(foe, spell.save, spell.half_on_success, saved, rolled));
     log(foe.source.name + " takes " + std::to_string(amount) + " Fire damage.",
         {"{name} takes {damage} {type} damage.",
          {{"name", foe.source.name}, {"damage", std::to_string(amount)}, {"type", "Fire", true}}});
@@ -1198,16 +1206,18 @@ void Session::dispatch(const Command &command)
     }
     else if (command.verb == "hurl_flame")
     {
-        // A Magic action, not a casting: a ranged spell attack for 1d8 Fire.
+        // A Magic action, not a casting: a ranged spell attack for the cantrip's
+        // 1d8 Fire for each tier, with a Druid's Potent Spellcasting.
         a.nick_origin = 0;
         (void)a.actions.spend(true);
         end_sanctuary(a);
         log(a.source.name + " hurls Produce Flame.",
             {"{name} hurls {spell}.", {{"name", a.source.name}, {"spell", "Produce Flame", true}}});
-        (void)attack(a, actor(command.target), AttackRange::ranged,
-                     SpellAttack{.dice = {1, 8, 0},
-                                 .type = detail::DamageType::fire,
-                                 .spell = "produce_flame"});
+        (void)attack(
+            a, actor(command.target), AttackRange::ranged,
+            SpellAttack{.dice = {cantrip_tier(d), 8, d.druid_potent ? casting_modifier(d) : 0},
+                        .type = detail::DamageType::fire,
+                        .spell = "produce_flame"});
     }
     else if (command.verb.starts_with("font_of_inspiration_"))
     {
@@ -1606,12 +1616,21 @@ void Session::dispatch(const Command &command)
         {
             log("The hand strikes " + target.source.name + ".",
                 {"The hand strikes {name}.", {{"name", target.source.name}}});
-            (void)attack(a, target, AttackRange::melee,
-                         SpellAttack{.dice = {spell.dice.count +
-                                                  2 * static_cast<int>(hand.slot - spell.level),
-                                              spell.dice.sides, 0},
-                                     .type = spell.damage,
-                                     .spell = spell.id});
+            // Empowered Evocation adds to one damage roll of the spell: the
+            // first fist that hits.
+            const bool empowered = d.empowered && !hand.dealt;
+            const bool struck =
+                attack(a, target, AttackRange::melee,
+                       SpellAttack{.dice = {spell.dice.count +
+                                                2 * static_cast<int>(hand.slot - spell.level),
+                                            spell.dice.sides, empowered ? casting_modifier(d) : 0},
+                                   .type = spell.damage,
+                                   .spell = spell.id});
+            // Found again: the attack can end a Concentration and remove zones.
+            if (auto *fist = zone_of(a.source.id, ZoneKind::hand); fist && struck && empowered)
+            {
+                fist->dealt = 1;
+            }
         }
         else
         {

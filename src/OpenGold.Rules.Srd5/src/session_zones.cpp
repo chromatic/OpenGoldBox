@@ -2091,7 +2091,7 @@ bool Session::globe_wards(const Actor &caster, Cell cell, unsigned level) const
                        });
 }
 
-void Session::fire_contingency(Actor &a)
+bool Session::fire_contingency(Actor &a)
 {
     const auto stored = std::find_if(a.effects.active.begin(), a.effects.active.end(),
                                      [](const auto &e)
@@ -2100,7 +2100,7 @@ void Session::fire_contingency(Actor &a)
                                      });
     if (stored == a.effects.active.end() || a.life.dead)
     {
-        return;
+        return false;
     }
     // std::span has no at() before C++26: check the stored place as at() did.
     const auto spells = detail::spell_table();
@@ -2122,13 +2122,14 @@ void Session::fire_contingency(Actor &a)
             rolled.bonus = casting_modifier(def(a), spell.id);
         }
         heal(a, healing_roll(a, rolled) + disciple_of_life(a, spell.level));
-        return;
+        return false;
     }
     if (spell.concentration)
     {
         begin_concentration(a, spell);
     }
     apply_rider(spell, spell.id, a, a, spell_dc(a, spell.id));
+    return spell.concentration;
 }
 
 void Session::explode_bead(Actor &caster, const Zone &bead)
@@ -2891,7 +2892,9 @@ void Session::ice_burst(Actor &caster, const Actor &target, unsigned steps)
     const int dc = spell_dc(caster, "ice_knife");
     for (auto &other : actors_)
     {
-        if (other.life.dead || distance(target, other) > 5)
+        if (other.life.dead || absent(other) || distance(target, other) > 5 || sealed_off(other) ||
+            globe_wards(caster, other.source.cell, 1 + steps) ||
+            caged_apart(target.source.cell, other.source.cell, false))
         {
             continue;
         }

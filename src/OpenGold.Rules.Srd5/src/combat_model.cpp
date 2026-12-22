@@ -533,11 +533,20 @@ Definition strengthened(Definition d, int giant)
     {
         return d;
     }
-    if (d.melee_ability == d.strength)
+    // Martial Arts uses the better of Strength and Dexterity.
+    const bool martial = d.martial_arts && d.melee_ability == d.martial_modifier;
+    if (d.melee_ability == d.strength || (martial && giant > d.martial_modifier))
     {
-        d.melee_bonus += gain;
-        d.melee.bonus += gain;
+        const int added = giant - d.melee_ability;
+        d.melee_bonus += added;
+        // An Unarmed Strike without a die deals 1 + Strength, never below 0, so a
+        // Strength modifier under -1 took nothing from it.
+        d.melee.bonus += d.melee.count ? added : 1 + giant - std::max(0, 1 + d.strength);
         d.melee_ability = giant;
+    }
+    if (d.martial_arts)
+    {
+        d.martial_modifier = std::max(d.martial_modifier, giant);
     }
     d.saves[static_cast<std::size_t>(Ability::strength)] += gain;
     d.athletics += gain;

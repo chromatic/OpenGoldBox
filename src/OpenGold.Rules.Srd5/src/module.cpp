@@ -2273,8 +2273,6 @@ class Module final : public RulesModule, public RestResourceRules
         {
             return;
         }
-        (void)detail::heal_life(actor.life, max_hp(actor), max_hp(actor),
-                                !detail::healing_blocked(actor.effects));
         // A Long Rest makes Prayer of Healing able to help the creature again,
         // and gives back Relentless Endurance, a species trait's uses and a
         // free Overchannel.
@@ -2296,6 +2294,9 @@ class Module final : public RulesModule, public RestResourceRules
                                  e.kind == detail::EffectKind::heroic_inspiration ||
                                  e.kind == detail::EffectKind::life_drained;
                       });
+        // To the maximum a drained creature has back.
+        (void)detail::heal_life(actor.life, max_hp(actor), max_hp(actor),
+                                !detail::healing_blocked(actor.effects));
         // Back from the dead: the penalty eases by 1 with each Long Rest.
         for (auto &e : actor.effects.active)
         {

@@ -1424,6 +1424,7 @@ std::unique_ptr<Session> Session::restore(std::shared_ptr<const Content> content
              kind != static_cast<unsigned>(ZoneKind::bead) &&
              kind != static_cast<unsigned>(ZoneKind::sword) &&
              kind != static_cast<unsigned>(ZoneKind::fey) &&
+             kind != static_cast<unsigned>(ZoneKind::hand) &&
              kind != static_cast<unsigned>(ZoneKind::wave)) ||
             (kind == static_cast<unsigned>(ZoneKind::wave) &&
              static_cast<std::size_t>(zone.dealt) >= wave_headings.size()) ||

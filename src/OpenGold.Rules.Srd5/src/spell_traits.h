@@ -100,6 +100,17 @@ constexpr bool concentration_effect(EffectKind kind)
            kind == EffectKind::aloft || kind == EffectKind::mazed || kind == EffectKind::compelled;
 }
 
+// The value of a Haste from a Potion of Speed and an Invisibility from the Dust
+// of Disappearance, which no Concentration holds and no lethargy follows; the
+// spells' own is 0.
+inline constexpr int item_effect_value = 1;
+
+[[nodiscard]] inline bool granted_by_item(const Effect &effect) noexcept
+{
+    return (effect.kind == EffectKind::hasted || effect.kind == EffectKind::invisible) &&
+           effect.dc == item_effect_value;
+}
+
 // The level of the spell an effect comes from (0 for a cantrip), or none for
 // a feature's, a weapon's or a marker's, which Dispel Magic leaves be.
 constexpr std::optional<unsigned> spell_level_of(EffectKind kind)
