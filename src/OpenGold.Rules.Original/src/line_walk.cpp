@@ -5,11 +5,12 @@
 
 namespace opengold::original::detail
 {
-// Whether the line from one square to another is clear (pathing.pas,
-// WalkLine): a square on it, both ends too, blocks it when the square's
-// blocking height is above the clearance of the square looked from. Without
-// heights an obstacle blocks and nothing else does.
-bool clear_line(const rules::Battlefield &board, rules::Cell from, rules::Cell to)
+// The first square that blocks a line (pathing.pas, WalkLine): a square on it,
+// both ends too, blocks it when the square's blocking height is above the
+// clearance of the square looked from. Without heights an obstacle blocks and
+// nothing else does.
+std::optional<rules::Cell> first_blocked(const rules::Battlefield &board, rules::Cell from,
+                                         rules::Cell to)
 {
     const auto at = [&board](rules::Cell cell)
     {
@@ -34,10 +35,15 @@ bool clear_line(const rules::Battlefield &board, rules::Cell from, rules::Cell t
     {
         if (blocking(line.at) > eye)
         {
-            return false;
+            return line.at;
         }
     } while (line.next());
-    return true;
+    return std::nullopt;
+}
+
+bool clear_line(const rules::Battlefield &board, rules::Cell from, rules::Cell to)
+{
+    return !first_blocked(board, from, to);
 }
 
 // Whether a direction leads from one cell toward another: the other cell lies

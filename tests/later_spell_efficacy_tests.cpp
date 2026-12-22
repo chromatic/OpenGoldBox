@@ -43,6 +43,9 @@ constexpr auto darkness = GoldBoxGame::pools_of_darkness;
 constexpr auto treasures = GoldBoxGame::treasures_of_the_savage_frontier;
 constexpr auto champions = GoldBoxGame::champions_of_krynn;
 constexpr auto dark_queen = GoldBoxGame::dark_queen_of_krynn;
+constexpr auto gateway = GoldBoxGame::gateway_to_the_savage_frontier;
+constexpr auto death_knights = GoldBoxGame::death_knights_of_krynn;
+constexpr auto kit = GoldBoxGame::unlimited_adventures;
 
 void check_equal(int actual, int expected, const std::string &what)
 {
@@ -555,7 +558,8 @@ void use_item(rules::CombatSession &session, std::string_view user, int power)
     until_turn_of(session, user);
     for (const auto &command : session.legal_commands())
     {
-        if (command.verb == "use" && command.item == static_cast<unsigned>(power))
+        if (command.verb == "use" &&
+            original::decode_item_use(command.item).power == static_cast<unsigned>(power))
         {
             check(session.submit(command), "The item is used");
             return;
@@ -1981,7 +1985,6 @@ void the_gift_of_bless_in_camp_covers_the_living()
 // level (its spell table, row 45), and is still on it when a fight begins.
 void gateways_blink_cast_in_camp_lasts_into_a_fight()
 {
-    constexpr auto gateway = GoldBoxGame::gateway_to_the_savage_frontier;
     constexpr int blink = 45, blinking = 37, level = 9;
     const auto mage = camp_caster(gateway, "magic_user", ClassSlot::magic_user, level, blink);
     const auto module = original::rules_module({{}, {}, gateway});
@@ -1999,6 +2002,345 @@ void gateways_blink_cast_in_camp_lasts_into_a_fight()
             member.state = own;
         });
     check(has_effect(*fight.session, "Mage", blinking), "The mage blinks as the fight begins");
+}
+
+// Poison (168) strikes its target at once: it saves against poison or dies,
+// and the caster gains nothing (every game's magic.pas, SpellPoison, or
+// spellfx.c; effhndlr.pas, PoisonTarget).
+void poison_slays_its_target()
+{
+    constexpr int poison = 168, poison_attack = 64;
+    for (const auto game :
+         {curse, secret, gateway, darkness, treasures, champions, death_knights, dark_queen, kit})
+    {
+        for (const bool saves : {false, true})
+        {
+            auto fight =
+                arrange({{"Priest", Side::party, {3, 3}, caster(ClassSlot::cleric, 9, {poison})},
+                         {"Orc", Side::opposition, {4, 3}, saves ? resolute() : victim()},
+                         {"Witness", Side::opposition, {7, 7}, victim()}},
+                        game, 1);
+            cast_at(*fight.session, "Priest", poison, {"Orc"});
+            check(view_of(*fight.session, "Orc").dead != saves,
+                  "Only one that fails its save dies of the poison");
+            check(!has_effect(*fight.session, "Priest", poison_attack), "The caster gains nothing");
+        }
+    }
+}
+
+// What turns a spell's effect away turns Poison (168) away before the save:
+// an iron golem takes no spell (Secret's magic.pas, SpellPoison, condition 9),
+// and Death Knights' poison spares one immune to death magic (its
+// effhndlr.pas, PoisonTarget).
+void poison_spares_the_immune()
+{
+    constexpr int poison = 168, iron_golem = 479;
+    auto golem = victim();
+    golem.effects = {{iron_golem, 0, 255, false}};
+    auto undying = victim();
+    undying.traits = original::trait::immune_to_death_magic;
+    for (const auto &[game, target] : {std::pair{secret, golem}, std::pair{death_knights, undying}})
+    {
+        auto fight =
+            arrange({{"Priest", Side::party, {3, 3}, caster(ClassSlot::cleric, 9, {poison})},
+                     {"Target", Side::opposition, {4, 3}, target}},
+                    game, 1);
+        cast_at(*fight.session, "Priest", poison, {"Target"});
+        check_equal(hit_points_of(*fight.session, "Target"), 100, "Hit Points of one immune");
+    }
+}
+
+// Dispel Evil (173) lasts a round a caster level (row 73: 0 and 1 a level).
+void dispel_evil_ends_after_a_round_a_level()
+{
+    constexpr int dispel_evil = 173, ward = 204, touch = 345, level = 9;
+    for (const auto game :
+         {curse, secret, gateway, darkness, treasures, death_knights, dark_queen, kit})
+    {
+        auto fight = arrange(
+            {{"Priest", Side::party, {1, 3}, caster(ClassSlot::cleric, level, {dispel_evil})},
+             {"Orc", Side::opposition, {6, 3}, victim()}},
+            game, 1);
+        cast_unaimed(*fight.session, "Priest", dispel_evil);
+        for (const int effect : {ward, touch})
+        {
+            check_equal(effect_on(*fight.session, "Priest", effect).value().minutes, level,
+                        "Dispel Evil's rounds");
+        }
+    }
+}
+
+// Champions' Dispel Evil (173) and Feeblemind (193) are empty procedures (its
+// magic.pas, SpellDispelEvil and SpellFeeblemind): the spell is spent.
+void champions_dispel_evil_and_feeblemind_do_nothing()
+{
+    constexpr int dispel_evil = 173, feeblemind = 193, ward = 204, feebleminded = 268;
+    auto fight =
+        arrange({{"Priest", Side::party, {1, 3}, caster(ClassSlot::cleric, 9, {dispel_evil})},
+                 {"Mage", Side::party, {1, 5}, caster(ClassSlot::magic_user, 9, {feeblemind})},
+                 {"Orc", Side::opposition, {6, 3}, victim()}},
+                champions, 1);
+    cast_unaimed(*fight.session, "Priest", dispel_evil);
+    check(!has_effect(*fight.session, "Priest", ward), "Champions' Dispel Evil does nothing");
+    cast_at(*fight.session, "Mage", feeblemind, {"Orc"});
+    check(!has_effect(*fight.session, "Orc", feebleminded), "Champions' Feeblemind does nothing");
+}
+
+// The Elixir of Youth (263) can be drunk in a fight in Secret, Pools of
+// Darkness and Treasures (their row 63).
+void youth_is_drunk_in_a_fight()
+{
+    constexpr int youth = 263, age_in_years = original::age_in_years, years = 40;
+    for (const auto game : {secret, darkness, treasures})
+    {
+        auto drinker = holder_of(youth);
+        drinker.effects = {{age_in_years, 0, years, false}};
+        auto fight = arrange(
+            {{"User", Side::party, {1, 3}, drinker}, {"Orc", Side::opposition, {6, 3}, victim()}},
+            game, 1);
+        use_item(*fight.session, "User", youth);
+        const int younger =
+            years - effect_on(*fight.session, "User", age_in_years).value().strength;
+        check(younger >= 2 && younger <= 5, "The elixir takes 1d4+1 years");
+    }
+}
+
+// An item whose power is numbered past 255 casts that power in a fight, and
+// spends its own charge: Secret's Disintegrate (311), not Slow (55).
+void an_items_later_spell_is_the_one_cast()
+{
+    constexpr int disintegrate = 311;
+    auto fight = arrange({{"User", Side::party, {1, 3}, holder_of(disintegrate)},
+                          {"Orc", Side::opposition, {3, 3}, victim()}},
+                         secret, 1);
+    auto &session = *fight.session;
+    use_item(session, "User", disintegrate);
+    check(session.submit(order(session, "aim", "Orc")), "The item is aimed");
+    check(hit_points_of(session, "Orc") == 0, "The orc is disintegrated");
+    check(!offered(session, "use"), "The item's one charge is spent");
+}
+
+// Destruction (304) leaves one immune to death magic alone (Pools of
+// Darkness's and Treasures' magic.pas, SpellDestruction; the C games' spellfx.c).
+void destruction_spares_one_immune_to_death_magic()
+{
+    constexpr int destruction = 304;
+    auto immune = resolute();
+    immune.traits = original::trait::immune_to_death_magic;
+    for (const auto game : {darkness, treasures, dark_queen, kit})
+    {
+        auto fight =
+            arrange({{"Priest", Side::party, {3, 3}, caster(ClassSlot::cleric, 14, {destruction})},
+                     {"Target", Side::opposition, {4, 3}, immune},
+                     {"Orc", Side::opposition, {7, 7}, creature(100)}},
+                    game, 1);
+        cast_at(*fight.session, "Priest", destruction, {"Target"});
+        check_equal(hit_points_of(*fight.session, "Target"), 100, "Hit Points of one immune");
+    }
+}
+
+// One of these classes' levels.
+original::Combatant classed(std::initializer_list<std::pair<ClassSlot, int>> levels, int race)
+{
+    auto c = creature(100);
+    c.race = race;
+    for (const auto &[slot, level] : levels)
+    {
+        c.class_levels[static_cast<std::size_t>(slot)] = level;
+        c.level = std::max(c.level, level);
+    }
+    return c;
+}
+
+// The change a class makes to its save against Feeblemind.
+int feeblemind_modifier(GoldBoxGame game, const original::Combatant &numbers)
+{
+    constexpr int feeblemind = 193, feebleminded = 268;
+    return save_modifier(
+        [&](int save_number, std::vector<RolledDie> &rolled)
+        {
+            auto target = numbers;
+            target.saving_throws.fill(save_number);
+            auto fight = arrange(
+                {{"Mage", Side::party, {0, 3}, caster(ClassSlot::magic_user, 9, {feeblemind})},
+                 {"Target", Side::opposition, {5, 3}, target}},
+                game, 513);
+            rolled = cast_at(*fight.session, "Mage", feeblemind, {"Target"});
+            return !has_effect(*fight.session, "Target", feebleminded);
+        });
+}
+
+// Outside Secret only a cleric or a magic-user of that class alone has its own
+// change to the save against Feeblemind; one of several classes saves 2 worse
+// as anyone else (Curse's magic.pas, SpellFeeblemind, which reads charClass).
+void feeblemind_reads_the_whole_class()
+{
+    constexpr int elf = 2;
+    for (const auto game : {curse, gateway, darkness, treasures, dark_queen, kit})
+    {
+        check_equal(feeblemind_modifier(
+                        game, classed({{ClassSlot::cleric, 5}, {ClassSlot::fighter, 5}}, elf)),
+                    -2, "A cleric/fighter's save against Feeblemind");
+        check_equal(feeblemind_modifier(
+                        game, classed({{ClassSlot::fighter, 5}, {ClassSlot::magic_user, 5}}, elf)),
+                    -2, "A fighter/magic-user's save against Feeblemind");
+    }
+}
+
+// Secret's Feeblemind (193) takes rangers, paladins and those with a cleric's
+// or a magic-user's magic, each with its own change to the save, and leaves
+// everyone else alone (its magic.pas, SpellFeeblemind).
+void secrets_feeblemind_goes_by_class()
+{
+    constexpr int feeblemind = 193, feebleminded = 268, elf = 2, human = 7;
+    using C = ClassSlot;
+    for (const auto &[numbers, modifier] :
+         {std::pair{classed({{C::cleric, 9}}, human), 1},
+          std::pair{classed({{C::cleric, 5}, {C::fighter, 5}}, elf), 1},
+          std::pair{classed({{C::ranger, 7}}, human), 0},
+          std::pair{classed({{C::ranger, 8}}, human), -1},
+          std::pair{classed({{C::ranger, 9}}, human), -2},
+          std::pair{classed({{C::paladin, 8}}, human), 0},
+          std::pair{classed({{C::paladin, 9}}, human), -4},
+          std::pair{classed({{C::magic_user, 5}}, human), -4},
+          std::pair{classed({{C::magic_user, 5}}, elf), -2},
+          std::pair{classed({{C::fighter, 5}, {C::magic_user, 5}}, elf), -2},
+          std::pair{classed({{C::cleric, 5}, {C::magic_user, 5}}, elf), -2}})
+    {
+        check_equal(feeblemind_modifier(secret, numbers), modifier,
+                    "What Secret's Feeblemind changes the save by");
+    }
+    for (auto spared : {classed({{C::fighter, 9}}, human), classed({{C::thief, 9}}, human),
+                        classed({{C::fighter, 5}, {C::thief, 5}}, elf), creature(100)})
+    {
+        spared.saving_throws.fill(40);
+        auto fight = arrange({{"Mage", Side::party, {0, 3}, caster(C::magic_user, 9, {feeblemind})},
+                              {"Target", Side::opposition, {5, 3}, spared}},
+                             secret, 1);
+        cast_at(*fight.session, "Mage", feeblemind, {"Target"});
+        check(!has_effect(*fight.session, "Target", feebleminded),
+              "A fighter, a thief or a monster is unaffected");
+    }
+}
+
+// Feeblemind (193) stops its target casting and leaves its spells memorized,
+// but for one it is casting, which is lost (Curse's effhndlr.pas,
+// EffFeeblemind).
+void feeblemind_leaves_spells_memorized()
+{
+    constexpr int feeblemind = 193, hold_monster = 194, magic_missile = 15;
+    for (const auto game : {curse, secret, gateway, darkness, treasures, dark_queen, kit})
+    {
+        auto wizard = caster(ClassSlot::magic_user, 9, {magic_missile, hold_monster});
+        wizard.saving_throws.fill(40);
+        auto fight =
+            arrange({{"Mage", Side::party, {0, 3}, caster(ClassSlot::magic_user, 9, {feeblemind})},
+                     {"Wizard", Side::opposition, {5, 3}, wizard}},
+                    game, 1);
+        cast_at(*fight.session, "Mage", feeblemind, {"Wizard"});
+        check_equal(static_cast<int>(numbers_of(*fight.session, "Wizard").spells.size()), 2,
+                    "The spells still memorized");
+    }
+
+    // The dice of some fight let the mage begin first and the wizard's spell
+    // still be under way as the mage's goes off.
+    auto wizard = caster(ClassSlot::magic_user, 9, {magic_missile, hold_monster});
+    wizard.saving_throws.fill(40);
+    const std::vector<Placed> placed{
+        {"Mage", Side::party, {0, 3}, caster(ClassSlot::magic_user, 9, {feeblemind})},
+        {"Wizard", Side::opposition, {5, 3}, wizard}};
+    Fight fight;
+    for (std::uint64_t seed = 1; seed < 100; ++seed)
+    {
+        fight = arrange(placed, curse, seed);
+        if (actor_name(*fight.session) != "Mage")
+        {
+            continue;
+        }
+        check(fight.session->submit(cast_command(*fight.session, feeblemind).value()),
+              "The mage begins to cast");
+        if (actor_name(*fight.session) != "Wizard")
+        {
+            continue;
+        }
+        check(fight.session->submit(cast_command(*fight.session, hold_monster).value()),
+              "The wizard begins to cast");
+        if (actor_name(*fight.session) == "Mage")
+        {
+            break;
+        }
+    }
+    check(fight.session->submit(offered(*fight.session, "aim", "Wizard").value()),
+          "The mage's spell goes off first");
+    check(numbers_of(*fight.session, "Wizard").spells == std::vector{magic_missile},
+          "The spell it was casting is lost");
+}
+
+// A meteor whose square the caster cannot see lands on the square beside the
+// aim on that side (Pools of Darkness's magic.pas, SpellMeteorSwarm, TryAim;
+// the C games' spellfx.c, swarm_step): here (6, 3), not the aim.
+void a_meteor_lands_beside_the_wall()
+{
+    constexpr int meteor_swarm = 324;
+    for (const auto game : {darkness, treasures, dark_queen, kit})
+    {
+        auto fight = arrange(
+            {{"Mage", Side::party, {0, 3}, caster(ClassSlot::magic_user, 18, {meteor_swarm})},
+             {"Target", Side::opposition, {7, 2}, victim(500)},
+             {"Orc", Side::opposition, {0, 7}, victim(500)}},
+            game, 1,
+            [](rules::Encounter &encounter)
+            {
+                encounter.battlefield.terrain[2 * 8 + 5] = rules::Terrain::obstacle;
+            });
+        cast_at_cell(*fight.session, "Mage", meteor_swarm, {5, 3});
+        check(hit_points_of(*fight.session, "Target") < 500, "The meteor lands at (6, 3)");
+    }
+}
+
+// Every game after Pool of Radiance hides one that blinks once it has acted,
+// from the end of its turn to the end of the round (their effhndlr.pas,
+// EffBlinking, and fxcombat.c, fx_blink: initiative = 0).
+void blink_hides_one_that_has_acted()
+{
+    constexpr int blink = 45;
+    for (const auto game :
+         {curse, secret, gateway, darkness, treasures, champions, death_knights, dark_queen, kit})
+    {
+        auto early = creature(100);
+        early.initiative_bonus = 14;
+        auto fight =
+            arrange({{"Mage", Side::party, {3, 3}, caster(ClassSlot::magic_user, 9, {blink})},
+                     {"Early orc", Side::opposition, {4, 2}, early},
+                     {"Late orc", Side::opposition, {4, 4}, creature(100)}},
+                    game, 1);
+        auto &session = *fight.session;
+        cast_unaimed(session, "Mage", blink);
+        until_turn_of(session, "Late orc");
+        check(!offered(session, "melee", "Mage"), "The mage has acted and blinked out");
+        until_turn_of(session, "Early orc");
+        check(offered(session, "melee", "Mage").has_value(),
+              "In the next round it can be struck until it acts");
+    }
+}
+
+// Detect Magic cast in camp marks magic items in the Krynn games too (their
+// charhlp.pas, or hero.c, look for effect 5 in the party): the deity's gift
+// (503) and the magic-user's (11).
+void detect_magic_works_in_krynns_camps()
+{
+    constexpr int gift = 503, mages = 11;
+    for (const auto game : {champions, death_knights, dark_queen})
+    {
+        const auto module = original::rules_module({{}, {}, game});
+        for (const auto &user : {camp_caster(game, "cleric", ClassSlot::cleric, 12, gift),
+                                 camp_caster(game, "magic_user", ClassSlot::magic_user, 5, mages)})
+        {
+            const auto outcome =
+                module->camp_spell_outcome(user, "cast:" + user.prepared_spells.front());
+            check(outcome.detect_magic.count() > 0, "Detect Magic marks magic items for a while");
+        }
+    }
 }
 
 } // namespace
@@ -2051,6 +2393,19 @@ int main()
         camp_cures_take_away_what_they_name();
         the_gift_of_bless_in_camp_covers_the_living();
         gateways_blink_cast_in_camp_lasts_into_a_fight();
+        poison_slays_its_target();
+        poison_spares_the_immune();
+        dispel_evil_ends_after_a_round_a_level();
+        champions_dispel_evil_and_feeblemind_do_nothing();
+        youth_is_drunk_in_a_fight();
+        an_items_later_spell_is_the_one_cast();
+        destruction_spares_one_immune_to_death_magic();
+        feeblemind_reads_the_whole_class();
+        secrets_feeblemind_goes_by_class();
+        feeblemind_leaves_spells_memorized();
+        a_meteor_lands_beside_the_wall();
+        blink_hides_one_that_has_acted();
+        detect_magic_works_in_krynns_camps();
         std::cout << "Later spell efficacy passed.\n";
     }
     catch (const std::exception &e)

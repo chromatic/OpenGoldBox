@@ -142,7 +142,7 @@ constexpr int bite_hold = 74, blood_drain = 75, rot = 50, poisoned = 55, mummy_r
               strength_wasted = original::strength_wasted, delayed_blast = 500, animated = 32,
               snake_charm = 51, slow_poison_tick = 15, slow_poison = 22, revival = 78,
               read_magic = 16, dust = 71, age_in_years = original::age_in_years,
-              spiritual_hammer = 23;
+              drained_level = original::drained_level, spiritual_hammer = 23;
 // Haste keeps whether it has aged its creature in this bit of its strength,
 // which no caster's level reaches. The original's bit 0x10 is set already by
 // a caster of level 16 to 31, whose Haste so never aged (Bugs).
@@ -1309,6 +1309,7 @@ class Session final : public rules::CombatSession
     void paralyze(Fighter &victim, int minutes, int modifier);
     void kill(Fighter &victim, std::string_view message = "{name} is killed.");
     void drain_levels(Fighter &victim, int levels);
+    void restore_level(Fighter &target);
     void rake(Fighter &attacker, Fighter &victim);
     void attached_turn(Fighter &f);
     void curse_turn_start(Fighter &f);

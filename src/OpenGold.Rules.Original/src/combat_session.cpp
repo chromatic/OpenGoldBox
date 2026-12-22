@@ -233,13 +233,13 @@ bool spell_built(int number)
     static constexpr std::array built{
         26, 27, 36, 41, 46, 57, 58, 59, 60, 61, 62, 63, 64, 65, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
         12, 13, 15, 16, 17, 19, 20, 21, 23, 24, 25, 28, 29, 30, 32, 33, 35, 37, 38, 40, 42, 34, 43,
-        44, 45, 47, 48, 49, 50, 51, 52, 53, 54, 55,
+        44, 45, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56,
         // Curse's (spells.cpp, curse_spells).
         158, 166, 168, 169, 170, 171, 172, 173, 174, 176, 177, 178, 179, 180, 181, 182, 183, 184,
         185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200,
         native_elixir_youth,
         // Secret's (spells.cpp, secret_spells).
-        236, 256, 290, 296, 298, 310, 311, 312, 313, 314, 315, 316, 317,
+        236, 256, 263, 290, 296, 298, 310, 311, 312, 313, 314, 315, 316, 317,
         // Pools of Darkness's that are cast in fights (spells.cpp, darkness_spells).
         301, 303, 304, 308, 309, 318, 319, 320, 321, 322, 323, 324, 325, 326, 501, 502, 503, 504,
         505, 506, 507};
@@ -1922,9 +1922,12 @@ void Session::diseased_now(Fighter &victim, int level, bool lasting)
 }
 
 // A poisoned touch kills unless saved against (save 0, paralysis and poison).
+// Death Knights' spares one immune to death magic (effhndlr.pas, PoisonTarget).
 void Session::poison(Fighter &victim, int modifier)
 {
-    if (saving_throw(victim, Save::paralysis_poison_death, modifier))
+    if (saving_throw(victim, Save::paralysis_poison_death, modifier) ||
+        (game_ == GoldBoxGame::death_knights_of_krynn &&
+         (victim.numbers.traits & trait::immune_to_death_magic) != 0))
     {
         return;
     }
@@ -1988,6 +1991,24 @@ void Session::swallow_whole(Fighter &swallower, Fighter &victim)
     log({roll(100) <= 50 ? "{name} belches in satisfaction." : "{victim} is digested instantly.",
          {{"name", swallower.name}, {"victim", victim.name}}});
 }
+
+namespace
+{
+// THAC0, the saving throws and the highest level follow a change of the
+// class levels from those before it.
+void follow_class_levels(Combatant &numbers, const ClassLevels &before, GoldBoxGame game)
+{
+    const auto &classes = numbers.class_levels;
+    numbers.thac0 += thac0(classes, game) - thac0(before, game);
+    const auto saves_before = saving_throws(before, game);
+    const auto saves_after = saving_throws(classes, game);
+    for (std::size_t save = 0; save < numbers.saving_throws.size(); ++save)
+    {
+        numbers.saving_throws[save] += saves_after[save] - saves_before[save];
+    }
+    numbers.level = *std::max_element(classes.begin(), classes.end());
+}
+} // namespace
 
 // A level drain, no save (effhndlr.pas, EffDrainOne and EffDrainTwo). Each
 // level takes the Hit Points of a level (its maximum over its levels) from
@@ -2121,15 +2142,15 @@ void Session::drain_levels(Fighter &victim, int levels)
         {
             const auto before = classes;
             --classes[drained];
-            const auto game = game_;
-            numbers.thac0 += thac0(classes, game) - thac0(before, game);
-            const auto saves_before = saving_throws(before, game);
-            const auto saves_after = saving_throws(classes, game);
-            for (std::size_t save = 0; save < numbers.saving_throws.size(); ++save)
+            follow_class_levels(numbers, before, game_);
+            if (restoration_cast_in_fights(game_))
             {
-                numbers.saving_throws[save] += saves_after[save] - saves_before[save];
+                numbers.effects.insert(
+                    numbers.effects.begin(),
+                    {effect::drained_level, 0,
+                     per_level * static_cast<int>(class_slot_count) + static_cast<int>(drained),
+                     false});
             }
-            numbers.level = *std::max_element(classes.begin(), classes.end());
         }
         else
         {
@@ -2141,6 +2162,31 @@ void Session::drain_levels(Fighter &victim, int levels)
             return;
         }
     }
+}
+
+// Restoration gives back the last level drained and the Hit Points that went
+// with it; one with every level gains nothing (magic.pas, SpellRestoration).
+void Session::restore_level(Fighter &target)
+{
+    const auto *lost = target.find_effect(effect::drained_level);
+    if (!lost)
+    {
+        return;
+    }
+    constexpr int slots = static_cast<int>(class_slot_count);
+    const int hit_points = lost->strength / slots;
+    const auto slot = static_cast<std::size_t>(lost->strength % slots);
+    target.remove(effect::drained_level);
+    auto &numbers = target.numbers;
+    const auto before = numbers.class_levels;
+    ++numbers.class_levels[slot];
+    follow_class_levels(numbers, before, game_);
+    numbers.max_hit_points += hit_points;
+    if (target.hit_points > 0)
+    {
+        target.hit_points += hit_points;
+    }
+    log({"{name} is restored.", {{"name", target.name}}});
 }
 
 // Casting (combat.pas, CastSpellCombat): a spell with a casting time takes it
@@ -2380,6 +2426,53 @@ void Session::lose_spell(Fighter &caster)
     caster.picked.clear();
 }
 
+namespace
+{
+// What a creature's class adds to its save against Feeblemind (magic.pas,
+// SpellFeeblemind): a cleric saves 1 better, a magic-user 4 worse, and any
+// other, one of several classes too, 2 worse. Secret's has its own changes,
+// and takes no fighter, thief or monster (nothing). Its procedure never
+// decides whether it takes a cleric, whose save it changes; it does here.
+std::optional<int> feeblemind_save_change(const Fighter &target, GoldBoxGame game)
+{
+    const auto &levels = target.numbers.class_levels;
+    const bool human = target.numbers.race == human_race;
+    const auto highest =
+        static_cast<std::size_t>(std::ranges::max_element(levels) - levels.begin());
+    // A human has one class: another's levels are its earlier class's.
+    const auto of = [&](ClassSlot slot)
+    {
+        return level_in(levels, slot) > 0 && (!human || highest == static_cast<std::size_t>(slot));
+    };
+    const bool cleric = of(ClassSlot::cleric), magic_user = of(ClassSlot::magic_user);
+    const bool warrior_or_thief = of(ClassSlot::fighter) || of(ClassSlot::paladin) ||
+                                  of(ClassSlot::ranger) || of(ClassSlot::thief);
+    if (game != GoldBoxGame::secret_of_the_silver_blades)
+    {
+        const bool one_class = cleric != magic_user && !warrior_or_thief;
+        return !one_class ? -2 : cleric ? 1 : -4;
+    }
+    if (magic_user)
+    {
+        return human ? -4 : -2;
+    }
+    if (of(ClassSlot::ranger))
+    {
+        const int level = level_in(levels, ClassSlot::ranger);
+        return cleric || level >= 9 ? -2 : level == 8 ? -1 : 0;
+    }
+    if (cleric)
+    {
+        return 1;
+    }
+    if (of(ClassSlot::paladin))
+    {
+        return level_in(levels, ClassSlot::paladin) >= 9 ? -4 : 0;
+    }
+    return std::nullopt;
+}
+} // namespace
+
 // The spell goes off at its targets (magic.pas, CastSpell): the caster turns
 // to its aim and shows itself, the memorized copy is spent, and its actions end.
 void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell aim, Flames flames)
@@ -2422,9 +2515,11 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
         end_actions(caster);
         return;
     }
-    if (number == 180 && champions())
+    if ((number == 180 && champions()) ||
+        (game_ == GoldBoxGame::champions_of_krynn && (number == 173 || number == 193)))
     {
-        // Champions' SpellInvisibilityToAnimals is an empty procedure.
+        // Champions' SpellInvisibilityToAnimals, SpellDispelEvil and
+        // SpellFeeblemind are empty procedures.
         end_actions(caster);
         return;
     }
@@ -2884,20 +2979,25 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
         }
         break;
     case 193:
-        // Feeblemind: a cleric saves 1 better, a magic-user 4 worse, any
-        // other 2 worse; one feebleminded casts nothing (Curse, AffectFeebleMind).
+        // Feeblemind: one feebleminded casts nothing and loses the spell it is
+        // casting; the others stay memorized (effhndlr.pas, EffFeeblemind).
         for (const auto id : targets)
         {
             auto &f = *find(id);
-            const auto &l = f.numbers.class_levels;
-            const int modifier = level_in(l, ClassSlot::cleric) > 0       ? 1
-                                 : level_in(l, ClassSlot::magic_user) > 0 ? -4
-                                                                          : -2;
-            cast_generic(caster, number, level, {id}, 0, 0, modifier);
+            const auto save_change = feeblemind_save_change(f, game_);
+            if (!save_change)
+            {
+                log({"{name} is unaffected.", {{"name", f.name}}});
+                continue;
+            }
+            cast_generic(caster, number, level, {id}, 0, 0, *save_change);
             if (f.has(268))
             {
-                f.numbers.spells.clear();
                 f.cast_allowed = false;
+                if (f.pending_spell != 0)
+                {
+                    lose_spell(f);
+                }
             }
         }
         break;
@@ -2916,11 +3016,14 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
         }
         break;
     case 173:
+    {
         // Dispel Evil: on the caster, whose blows send the evil away.
-        (void)add_with_message(caster, {204, known.minutes_fixed, level, false}, false, false, 0,
-                               level, &known);
-        caster.numbers.effects.push_back({345, known.minutes_fixed, level, false});
+        const int minutes = known.minutes_fixed + known.minutes_per_level * level;
+        (void)add_with_message(caster, {204, minutes, level, false}, false, false, 0, level,
+                               &known);
+        caster.numbers.effects.push_back({345, minutes, level, false});
         break;
+    }
     case 185:
     {
         // Fire Shield, hot or cold as its caster chose (the AI and Quick at
@@ -3087,9 +3190,41 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
         }
         break;
     }
+    case 56:
+        for (const auto id : targets)
+        {
+            restore_level(*find(id));
+        }
+        break;
     case 168:
-        // Poison: the caster's touch carries poison (ovr023, SpellPoison).
-        add_with_message(caster, {64, 0, level, false}, false, false, 0, level, &known);
+        // Poison: the caster's touch poisons at once, unless what turns a
+        // spell's effect away turns the poison attack (64) away (SpellPoison);
+        // from Secret on, but for Champions and Death Knights, an image may
+        // take it (fxengine.pas, condition 9).
+        for (const auto id : targets)
+        {
+            auto &target = *find(id);
+            auto dice = fight_dice();
+            if (refuses_effect(target, 64, 0, level, &known, dice, true))
+            {
+                log({"{name} is unaffected.", {{"name", target.name}}});
+                continue;
+            }
+            const bool images_take_it =
+                !curse() && (!champions() || game_ == GoldBoxGame::dark_queen_of_krynn);
+            if (images_take_it && mirror_absorbs(target))
+            {
+                continue;
+            }
+            if (secret())
+            {
+                secret_poison(target, 0);
+            }
+            else
+            {
+                poison(target, 0);
+            }
+        }
         break;
     case 12:
     case 13:
@@ -4548,11 +4683,13 @@ void Session::cast_darkness_spell(Fighter &caster, int number, int level,
         }
         break;
     case destruction:
-        // Gone for good, unless magic resistance turns it away (SpellDestruction).
+        // Gone for good, unless magic resistance turns it away or it is immune
+        // to death magic (SpellDestruction).
         for (const auto id : targets)
         {
             auto &target = *find(id);
             if (turns_aside_slaying(target) ||
+                (target.numbers.traits & trait::immune_to_death_magic) != 0 ||
                 (resists_magic_at_all(target) && magic_resists(target, level, roll(100))))
             {
                 log({"{name} is unaffected.", {{"name", target.name}}});
@@ -4713,10 +4850,10 @@ void Session::cast_power_word_blind(const std::vector<EntityId> &targets)
     }
 }
 
-// Meteor Swarm: four meteors land on the squares diagonal to the aim, or on
-// it where the caster cannot see them; each strikes all on its way for 10d4
-// and bursts on all within a square of where it lands for 10d4, halved by a
-// save (SpellMeteorSwarm).
+// Meteor Swarm: four meteors land on the squares diagonal to the aim, or near
+// them where the caster cannot see them (meteor_fall); each strikes all on its
+// way for 10d4 and bursts on all within a square of where it lands for 10d4,
+// halved by a save (SpellMeteorSwarm).
 void Session::cast_meteor_swarm(Fighter &caster, int level, Cell aim)
 {
     const int previous_dice = damage_dice_;
@@ -4756,17 +4893,41 @@ void Session::cast_meteor_swarm(Fighter &caster, int level, Cell aim)
     }
 }
 
-// Where a meteor of Meteor Swarm lands, by its offset from the aim (on the
-// aim where the caster cannot see the square), and whom it strikes on its
-// way there: everyone standing on its path but the caster and the one where
-// it lands (cast_meteor_swarm).
+// Where a meteor of Meteor Swarm lands, by its offset from the aim, and whom it
+// strikes on its way there: everyone standing on its path but the caster and
+// the one where it lands (cast_meteor_swarm). Where the caster cannot see the
+// square, it tries the aim's column, then the square beside the aim, then its
+// column again, and at last falls short, on the square in the way. A try at the
+// column keeps the row the one before it left: a line's end becomes the square
+// that blocked it (Pools of Darkness's magic.pas, TryAim; pathing.pas, WalkLine).
 Session::MeteorFall Session::meteor_fall(const Fighter &caster, Cell aim, Cell offset) const
 {
     MeteorFall fall{{aim.x + offset.x, aim.y + offset.y}, {}};
-    if (!board_.contains(fall.landing) ||
-        !rules::has_line_of_sight(board_, caster.cell, fall.landing))
+    const auto lands = [&]
     {
-        fall.landing = aim;
+        if (!board_.contains(fall.landing))
+        {
+            return false;
+        }
+        const auto blocked = first_blocked(board_, caster.cell, fall.landing);
+        fall.landing = blocked.value_or(fall.landing);
+        return !blocked;
+    };
+    bool landed = lands();
+    if (!landed)
+    {
+        fall.landing.x = aim.x;
+        landed = lands();
+    }
+    if (!landed)
+    {
+        fall.landing = {aim.x + offset.x, aim.y};
+        landed = lands();
+    }
+    if (!landed)
+    {
+        fall.landing.x = aim.x;
+        (void)lands();
     }
     LineWalk path(caster.cell, fall.landing);
     while (path.next())
@@ -5498,15 +5659,15 @@ void Session::dispel(Fighter &target, int level)
 }
 
 // Whether Dispel Magic may take an effect: one of a strength below 255, but
-// never a creature's age, nor in Treasures love, a kampfult's crushing, a
+// never a creature's age or drained level, nor in Treasures love, a kampfult's crushing, a
 // stone golem's or a yeti's grab (its magic.pas, SpellDispelMagic).
 bool Session::dispellable(const Effect &e) const
 {
     const bool treasures_kept =
         treasures() && (e.code == effect::in_love || e.code == effect::crushes ||
                         (e.code >= effect::stone_golem && e.code <= effect::grabs_6d4));
-    return e.code != effect::age_in_years && e.code != ua_cure_allowance && !treasures_kept &&
-           e.strength < 255;
+    return e.code != effect::age_in_years && e.code != effect::drained_level &&
+           e.code != ua_cure_allowance && !treasures_kept && e.strength < 255;
 }
 
 // The percent chance Dispel Magic of a caster's level takes an effect: 50,
@@ -6843,22 +7004,31 @@ void Session::stand_up(Fighter &f, int hit_points, std::string_view message)
     log({std::string(message), {{"name", f.name}}});
 }
 
+namespace
+{
+// Whether one that blinks is out of reach: in Pool of Radiance before it has
+// acted this round, in every later game once it has (effhndlr.pas,
+// EffBlinking). The later games' creatures bring their own effect, 237.
+bool blinked_out(const Fighter &f, GoldBoxGame game)
+{
+    if (game == GoldBoxGame::pool_of_radiance)
+    {
+        return f.has(effect::blink) && f.initiative > 0;
+    }
+    return (f.has(effect::blink) || f.has(237)) && f.initiative <= 0;
+}
+} // namespace
+
 // Whether the attacker may single out the target (cbtacts.pas, CanTarget): not
-// an invisible one unless it sees the invisible, not a blinking one before it
-// has acted this round, and nothing that holds up a mirror or holy symbol to a
-// gazing monster.
+// an invisible one unless it sees the invisible, not one that has blinked out,
+// and nothing that holds up a mirror or holy symbol to a gazing monster.
 bool can_target(const Fighter &attacker, const Fighter &target, GoldBoxGame game)
 {
     if (target.has(effect::invisible) && !attacker.has(effect::see_invisible))
     {
         return false;
     }
-    if (target.has(effect::blink) && target.initiative > 0)
-    {
-        return false;
-    }
-    // Curse's blink hides it once it has acted (AffectBlink in its reconstruction).
-    if (target.has(237) && target.initiative <= 0)
+    if (blinked_out(target, game))
     {
         return false;
     }
@@ -6882,14 +7052,13 @@ bool can_target(const Fighter &attacker, const Fighter &target, GoldBoxGame game
 }
 
 // An attack roll a defender turns aside, even a natural 20 (fxengine.pas,
-// ATTACK_ROLL_DEF): a blinking one before it has acted this round, and a
-// displaced one the first attack each round. The original readied
+// ATTACK_ROLL_DEF): one that has blinked out, and a displaced one the first
+// attack each round. The original readied
 // displacement only at the fight's start, so it turned aside one attack a
 // fight; once a round here, as its own notes say (an obvious bug, fixed).
 bool Session::turned_aside(Fighter &defender)
 {
-    if ((defender.has(effect::blink) && defender.initiative > 0) ||
-        (defender.has(237) && defender.initiative <= 0))
+    if (blinked_out(defender, game_))
     {
         return true;
     }
@@ -8277,7 +8446,8 @@ std::vector<rules::Command> Session::legal_commands() const
                 use.revision = revision_;
                 use.actor = actor->id;
                 use.verb = "use";
-                use.item = static_cast<unsigned>(item.ordinal * 256 + number);
+                use.item = encode_item_use(
+                    {static_cast<unsigned>(item.ordinal), static_cast<unsigned>(number)});
                 use.label = std::string(known->name);
                 commands.push_back(use);
                 if (!item.scroll)
@@ -8614,9 +8784,10 @@ bool Session::submit(const rules::Command &command)
     {
         // An item's spell goes off at once (viewchar.pas, UseItem). A
         // scroll misread spends its spell and the reader's actions.
-        actor.using_item = static_cast<int>(command.item / 256);
+        const auto use = decode_item_use(command.item);
+        actor.using_item = static_cast<int>(use.ordinal);
         log({"{name} uses an item.", {{"name", actor.name}}});
-        const int number = static_cast<int>(command.item % 256);
+        const int number = static_cast<int>(use.power);
         if (scroll_in_use(actor) && !reads_scroll(actor))
         {
             log({"{name} oops!", {{"name", actor.name}}});
