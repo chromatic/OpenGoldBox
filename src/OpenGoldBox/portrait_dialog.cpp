@@ -66,7 +66,30 @@ void PortraitDialog::open(CampaignAccess campaign, opengold::MemberId member,
     member_ = member;
     portraits_ = &portraits;
     changed_ = std::move(changed);
-    const auto &draft = this->member().character.creation_data();
+    list_offered();
+    set_title(
+        i18n::format(N_("{name}'s portrait"),
+                     {{"name", String::utf8(this->member().character.sheet().name.c_str())}}));
+    show_portrait();
+    popup_centered();
+}
+
+void PortraitDialog::catalog_reloaded()
+{
+    if (!is_visible())
+    {
+        return;
+    }
+
+    list_offered();
+    show_portrait();
+}
+
+// Offers the catalog's portraits of the member's race and gender, else all,
+// by their place in the catalog.
+void PortraitDialog::list_offered()
+{
+    const auto &draft = member().character.creation_data();
     offered_.clear();
     const auto &entries = portraits_->entries();
     for (std::size_t i = 0; i < entries.size(); ++i)
@@ -90,11 +113,6 @@ void PortraitDialog::open(CampaignAccess campaign, opengold::MemberId member,
     {
         choice.add_item(presentation::gs(entries[index].filename));
     }
-    set_title(
-        i18n::format(N_("{name}'s portrait"),
-                     {{"name", String::utf8(this->member().character.sheet().name.c_str())}}));
-    show_portrait();
-    popup_centered();
 }
 
 void PortraitDialog::report_failure(const std::exception &failure)

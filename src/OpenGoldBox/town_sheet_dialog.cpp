@@ -93,7 +93,14 @@ void TownSheetDialog::connect_advancement(AdvancementAllowed allowed, OpenAdvanc
 
 void TownSheetDialog::forget_portraits()
 {
-    portraits_.reset();
+    if (!portraits_)
+    {
+        return;
+    }
+
+    // Read again in place: the portrait dialog keeps a pointer to them.
+    portraits_ = PortraitCatalog::load(application_settings(*this));
+    required_node<PortraitDialog>(*this, "PortraitDialog").catalog_reloaded();
 }
 
 void TownSheetDialog::report_failure(const std::exception &failure)

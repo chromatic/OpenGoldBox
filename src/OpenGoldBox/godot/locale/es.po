@@ -3131,7 +3131,7 @@ msgstr "Cambia las puntuaciones de característica y los puntos de golpe de un p
 msgid "Change of class: a human of one class may change to another once, at a training hall, with 15 or more in each prime ability of its class, 17 or more in each prime ability of the new class and an alignment the new class allows. Its experience returns to 0 and it starts the new class at level 1; the old class's levels count again once the new class's level has passed them. No other race may change class."
 msgstr "Cambio de clase: un humano de una sola clase puede cambiar a otra una vez, en una sala de entrenamiento, con 15 o más en cada característica principal de su clase, 17 o más en cada característica principal de la nueva y un alineamiento que la nueva clase admita. Su experiencia vuelve a 0 y empieza la nueva clase en el nivel 1; los niveles de la clase anterior vuelven a contar cuando el nivel de la nueva los supera. Ninguna otra raza puede cambiar de clase."
 
-#: src/OpenGoldBox/town_sheet_dialog.cpp:242
+#: src/OpenGoldBox/town_sheet_dialog.cpp:249
 msgid "Change portrait"
 msgstr "Cambiar retrato"
 
@@ -22459,7 +22459,7 @@ msgstr "La jabalina de {name} se convierte en un relámpago."
 msgid "{name}'s mind clears."
 msgstr "La mente de {name} se aclara."
 
-#: src/OpenGoldBox/portrait_dialog.cpp:94
+#: src/OpenGoldBox/portrait_dialog.cpp:71
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name}'s portrait"
 msgstr "Retrato de {name}"

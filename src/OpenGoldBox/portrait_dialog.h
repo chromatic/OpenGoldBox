@@ -24,6 +24,9 @@ class PortraitDialog : public godot::Window
     // `changed` follows every change.
     void open(CampaignAccess campaign, opengold::MemberId member, PortraitCatalog &portraits,
               std::function<void()> changed);
+    // The catalog given to open() was read again in place, from another new
+    // art folder: an open dialog lists its portraits again and redraws.
+    void catalog_reloaded();
     // Shows a failed handler's error; called by presentation::run_guarded.
     void report_failure(const std::exception &failure);
 
@@ -34,6 +37,7 @@ class PortraitDialog : public godot::Window
 
   private:
     void connect_controls();
+    void list_offered();
     void show_portrait();
     void step_new(std::int64_t direction);
     void new_selected(std::int64_t index);

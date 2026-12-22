@@ -479,6 +479,13 @@ func check_portrait() -> void:
 		"The portrait is a control named by its tooltip")
 	await click(picture)
 	require(portraits.visible, "A click on the portrait opens the portraits")
+	# An asset pack enabled while the portraits are open reads their catalog
+	# again: the dialog stays open, lists the same portraits and reports nothing.
+	var choice: OptionButton = portraits.get_node("%Choice")
+	var offered := choice.item_count
+	current_scene.asset_pack_enabled("POOLRAD"); await settle()
+	require(portraits.visible and choice.item_count == offered and portraits.get_node("%Problem").text.is_empty(),
+		"The portraits stay open and listed when the art changes under them")
 	portraits.hide(); await settle()
 	for key in [KEY_ENTER, KEY_SPACE]:
 		portrait().grab_focus(); await settle()

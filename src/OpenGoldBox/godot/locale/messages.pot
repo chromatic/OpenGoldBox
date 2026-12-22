@@ -3131,7 +3131,7 @@ msgstr ""
 msgid "Change of class: a human of one class may change to another once, at a training hall, with 15 or more in each prime ability of its class, 17 or more in each prime ability of the new class and an alignment the new class allows. Its experience returns to 0 and it starts the new class at level 1; the old class's levels count again once the new class's level has passed them. No other race may change class."
 msgstr ""
 
-#: src/OpenGoldBox/town_sheet_dialog.cpp:242
+#: src/OpenGoldBox/town_sheet_dialog.cpp:249
 msgid "Change portrait"
 msgstr ""
 
@@ -22459,7 +22459,7 @@ msgstr ""
 msgid "{name}'s mind clears."
 msgstr ""
 
-#: src/OpenGoldBox/portrait_dialog.cpp:94
+#: src/OpenGoldBox/portrait_dialog.cpp:71
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name}'s portrait"
 msgstr ""
