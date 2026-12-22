@@ -507,12 +507,7 @@ void RolfTourView::restore_campaign(std::shared_ptr<CampaignParty> party,
     session_ = std::make_unique<DaxExplorationSession>(std::move(session));
     forget_monster_picture();
     auto &campaign = dax_session();
-    campaign.encounter_challenge(settings::encounter_challenge());
-    campaign.difficulty(settings::difficulty_setting());
-    campaign.set_auto_equip(auto_equip_setting());
-    campaign.keep_mines_safe(settings::secret_mines_stay_safe());
-    campaign.train_after_win(settings::curse_win_training());
-    campaign.keep_vaults(settings::vault_folder());
+    apply_session_settings(campaign);
     apply_step_times();
     // OpenGoldBox's shops and companions are Pool of Radiance's, as a new
     // campaign's are.
@@ -521,6 +516,11 @@ void RolfTourView::restore_campaign(std::shared_ptr<CampaignParty> party,
         use_shop_data(application_settings(*this), campaign);
         campaign.companion_rules(campaign_->character_rules(), game_companions());
     }
+    show_restored_session();
+}
+
+void RolfTourView::show_restored_session()
+{
     shown_revision_ = 0;
     rendered_pose_.reset();
     rendered_sprite_id_ = 999;
@@ -533,7 +533,7 @@ void RolfTourView::restore_campaign(std::shared_ptr<CampaignParty> party,
 
 std::optional<DesignSave> RolfTourView::saved_design() const
 {
-    const auto *design = dynamic_cast<const opengold::ua::UaSession *>(session_.get());
+    const auto *design = played_design();
     if (!design)
     {
         return std::nullopt;
@@ -554,14 +554,7 @@ void RolfTourView::restore_design(std::shared_ptr<CampaignParty> party,
     apply_design_difficulty();
     apply_step_times();
     forget_monster_picture();
-    shown_revision_ = 0;
-    rendered_pose_.reset();
-    rendered_sprite_id_ = 999;
-    rendered_picture_revision_ = 0;
-    played_footsteps_ = session_->snapshot().footsteps;
-    played_thunder_ = session_->snapshot().thunder;
-    played_script_sounds_ = session_->snapshot().script_sounds;
-    refresh();
+    show_restored_session();
 }
 
 void RolfTourView::show_note(const String &note)

@@ -87,11 +87,7 @@ void Session::ready_metamagic(Actor &a, std::string_view choice)
     // A second option joins the first during Sorcery Incarnate.
     if (choice == "cancel" || readied_metamagic(a).size() >= metamagic_room(a))
     {
-        std::erase_if(a.effects.active,
-                      [](const auto &e)
-                      {
-                          return e.kind == detail::EffectKind::metamagic;
-                      });
+        detail::remove_effects(a.effects, detail::EffectKind::metamagic);
     }
     if (choice == "cancel")
     {
@@ -848,40 +844,30 @@ void Session::remove_fled()
 {
     for (std::size_t i = actors_.size(); i-- > 0;)
     {
-        const auto &a = actors_[i];
+        auto &a = actors_[i];
         if (!a.fled)
         {
             continue;
         }
         // A summoned creature vanishes; it never leaves the fight as one that fled.
-        if (detail::has_effect(a.effects, detail::EffectKind::summoned))
+        if (!detail::has_effect(a.effects, detail::EffectKind::summoned))
         {
-            actors_.erase(actors_.begin() + static_cast<std::ptrdiff_t>(i));
-            if (i < turn_)
+            Departed gone{{}, a.surrendered ? 0 : a.life.hp, max_hp(a), armor_class(a), vitals(a)};
+            gone.surrendered = a.surrendered;
+            if (!a.source.character_profile.empty())
             {
-                --turn_;
+                for (const auto &gear : detail::thrown_gear_items)
+                {
+                    gone.thrown_gear_left.emplace_back(
+                        std::string(gear.key),
+                        a.thrown_gear_left[static_cast<std::size_t>(gear.effect)]);
+                }
             }
-            else if (turn_ >= actors_.size())
-            {
-                turn_ = 0;
-            }
-            continue;
+            gone.item_uses = a.item_uses;
+            // `a` is erased next, so its participant moves rather than copies.
+            gone.source = std::move(a.source);
+            fled_.push_back(std::move(gone));
         }
-        Departed gone{{}, a.surrendered ? 0 : a.life.hp, max_hp(a), armor_class(a), vitals(a)};
-        gone.surrendered = a.surrendered;
-        if (!a.source.character_profile.empty())
-        {
-            for (const auto &gear : detail::thrown_gear_items)
-            {
-                gone.thrown_gear_left.emplace_back(
-                    std::string(gear.key),
-                    a.thrown_gear_left[static_cast<std::size_t>(gear.effect)]);
-            }
-        }
-        gone.item_uses = a.item_uses;
-        // `a` is erased next, so its participant moves rather than copies.
-        gone.source = std::move(a.source);
-        fled_.push_back(std::move(gone));
         actors_.erase(actors_.begin() + static_cast<std::ptrdiff_t>(i));
         if (i < turn_)
         {

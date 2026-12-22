@@ -1,4 +1,5 @@
 #include "opengold/encounter_formation.h"
+#include "combat_geometry.h"
 #include <algorithm>
 #include <array>
 #include <set>
@@ -11,6 +12,7 @@ namespace opengold::por
 {
 namespace
 {
+using combat_geometry::squares_of;
 using rules::Cell;
 
 // Each side is laid out on an 11 by 6 grid over one exploration square. Grid
@@ -186,19 +188,6 @@ std::vector<Cell> slots(const DungeonBattlefield &field, const Side &side)
         }
     }
     return result;
-}
-
-std::vector<Cell> squares_of(Cell start, rules::Footprint footprint)
-{
-    std::vector<Cell> squares;
-    for (int dy = 0; dy < footprint.height; ++dy)
-    {
-        for (int dx = 0; dx < footprint.width; ++dx)
-        {
-            squares.push_back({start.x + dx, start.y + dy});
-        }
-    }
-    return squares;
 }
 
 // Gives each member the first of the side's slots where all its squares are

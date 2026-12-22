@@ -680,7 +680,7 @@ RolfTourSession RolfTourSession::load(const std::filesystem::path &directory,
     town->script = town_script;
     town->bank = town_bank;
     town->combat_archive = read_archive(resolve_archive(directory, "CPIC3.DAX"));
-    town->terrain_art = terrain_art;
+    town->terrain_art = std::move(terrain_art);
     fix_pool_scripts(*town);
     fix_trap_door_glance(*town);
     apply_chances(encounters, *town);
@@ -693,10 +693,13 @@ RolfTourSession::RolfTourSession(GeoMap map, std::shared_ptr<const EclProgram> p
                                  std::array<opengold::Image, 3> sprites, std::uint32_t entry,
                                  WallArtSet wall_art, std::shared_ptr<const PhlanResources> town)
     // A town supplies its own map and wall art, as restart() reloads them.
-    : map_(town && town->map ? *town->map : std::move(map)), program_(std::move(program)),
+    // The town's are named as copies so that the other choice, the argument,
+    // is moved: a choice between the town's own object and the argument is a
+    // reference to const, and copies whichever it picks.
+    : map_(town && town->map ? GeoMap(*town->map) : std::move(map)), program_(std::move(program)),
       sprites_(std::move(sprites)),
-      wall_art_(town && town->map ? town->wall_art.get() : std::move(wall_art)), machine_(program_),
-      entry_(entry), town_(std::move(town))
+      wall_art_(town && town->map ? WallArtSet(town->wall_art.get()) : std::move(wall_art)),
+      machine_(program_), entry_(entry), town_(std::move(town))
 {
     // The members above are initialized once; only the per-run state is reset
     // here (Effective C++ Item 4).

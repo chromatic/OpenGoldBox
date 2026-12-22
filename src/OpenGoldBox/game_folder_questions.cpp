@@ -30,7 +30,7 @@ String game_heading(opengold::GoldBoxGame game)
         return i18n::text("Pool of Radiance game files");
     }
     return i18n::format(N_("{game} game files"),
-                        {{"game", i18n::text(opengold::game_title(game).data())}});
+                        {{"game", i18n::text(opengold::game_title(game))}});
 }
 } // namespace
 

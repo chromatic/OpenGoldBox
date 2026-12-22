@@ -7,11 +7,7 @@ namespace opengold
 {
 std::optional<std::reference_wrapper<const InventoryItem>> Inventory::find(std::uint64_t id) const
 {
-    const auto it = std::find_if(items_.begin(), items_.end(),
-                                 [&](const auto &item)
-                                 {
-                                     return item.id == id;
-                                 });
+    const auto it = std::ranges::find(items_, id, &InventoryItem::id);
     if (it == items_.end())
     {
         return std::nullopt;
@@ -51,11 +47,7 @@ std::uint64_t Inventory::add_after(std::uint64_t previous, NewItem item)
 
 void Inventory::rename(std::uint64_t id, std::string name)
 {
-    const auto it = std::find_if(items_.begin(), items_.end(),
-                                 [&](const auto &item)
-                                 {
-                                     return item.id == id;
-                                 });
+    const auto it = std::ranges::find(items_, id, &InventoryItem::id);
     if (it == items_.end() || name.find_first_not_of(" \t\r\n") == std::string::npos)
     {
         throw std::runtime_error("Unknown item or empty name");
@@ -65,11 +57,7 @@ void Inventory::rename(std::uint64_t id, std::string name)
 
 void Inventory::redefine(std::uint64_t id, std::string definition_id)
 {
-    const auto it = std::find_if(items_.begin(), items_.end(),
-                                 [&](const auto &item)
-                                 {
-                                     return item.id == id;
-                                 });
+    const auto it = std::ranges::find(items_, id, &InventoryItem::id);
     if (it == items_.end() || definition_id.empty())
     {
         throw std::runtime_error("Unknown item or empty definition");
@@ -90,11 +78,7 @@ void Inventory::replace(std::uint64_t id, NewItem item)
 
 void Inventory::set_quantity(std::uint64_t id, std::uint32_t quantity)
 {
-    const auto it = std::find_if(items_.begin(), items_.end(),
-                                 [&](const auto &item)
-                                 {
-                                     return item.id == id;
-                                 });
+    const auto it = std::ranges::find(items_, id, &InventoryItem::id);
     if (!quantity || it == items_.end())
     {
         throw std::runtime_error("Unknown item or empty quantity");
@@ -104,11 +88,7 @@ void Inventory::set_quantity(std::uint64_t id, std::uint32_t quantity)
 
 void Inventory::remove(std::uint64_t id, std::uint32_t quantity)
 {
-    const auto it = std::find_if(items_.begin(), items_.end(),
-                                 [&](const auto &item)
-                                 {
-                                     return item.id == id;
-                                 });
+    const auto it = std::ranges::find(items_, id, &InventoryItem::id);
     if (!quantity || it == items_.end() || quantity > it->quantity)
     {
         throw std::runtime_error("Invalid inventory removal");

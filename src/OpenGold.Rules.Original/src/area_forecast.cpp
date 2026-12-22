@@ -149,7 +149,7 @@ class Session::Forecast
     static constexpr int burst_way = 0, bolt_way = 1, mark_way = 2, meteor_path_way = 3,
                          meteor_burst_way = 4;
 
-    double save_chance(const Fighter &target, int save, int modifier,
+    double save_chance(const Fighter &target, Save save, int modifier,
                        const Fighter *caster = nullptr, int element = 0) const
     {
         return session_.save_chance(target, save, modifier, caster, element, spell_.save_type == 4);
@@ -330,9 +330,10 @@ class Session::Forecast
     // save negates; then its immunities may.
     [[nodiscard]] double effect_takes(const Fighter &target, int code, int save_modifier) const
     {
-        const double save = spell_.save_result == 1
-                                ? save_chance(target, spell_.save_type, save_modifier, &caster_)
-                                : 0.0;
+        const double save =
+            spell_.save_result == 1
+                ? save_chance(target, static_cast<Save>(spell_.save_type), save_modifier, &caster_)
+                : 0.0;
         return (1 - save) * (1 - refusal(target, code, level_, spell_));
     }
 
@@ -649,9 +650,10 @@ class Session::Forecast
             const auto &target = fighter(hit.id);
             const bool whole = number_ == 198 && target.numbers.creature_type == plant;
             save_results.push_back(whole ? 0 : spell_.save_result);
-            saves.push_back(save_results.back() != 0
-                                ? save_chance(target, spell_.save_type, 0, &caster_, element)
-                                : 0.0);
+            saves.push_back(
+                save_results.back() != 0
+                    ? save_chance(target, static_cast<Save>(spell_.save_type), 0, &caster_, element)
+                    : 0.0);
         }
         std::vector<Scenario> scenarios;
         for (const auto &roll : rolls)
@@ -698,7 +700,7 @@ class Session::Forecast
         std::vector<double> saves;
         for (const auto &hit : reach.hits)
         {
-            saves.push_back(save_chance(fighter(hit.id), 4, 0, nullptr, bolt_element));
+            saves.push_back(save_chance(fighter(hit.id), Save::spell, 0, nullptr, bolt_element));
         }
         std::vector<Scenario> scenarios;
         for (const auto &[chance, total] : rolls)
@@ -730,7 +732,8 @@ class Session::Forecast
         {
             const auto &target = fighter(hit.id);
             const bool burst = hit.way == meteor_burst_way;
-            const double save = burst ? save_chance(target, 4, 0, &caster_, fire_and_magic) : 0.0;
+            const double save =
+                burst ? save_chance(target, Save::spell, 0, &caster_, fire_and_magic) : 0.0;
             Fate fate;
             fate.loss =
                 struck_by_dice(target, meteor_dice, save, burst ? 2 : 0, fire_and_magic, number_);
@@ -871,7 +874,7 @@ class Session::Forecast
             for (const auto id : session_.outdoors_ ? targets : std::vector<EntityId>{})
             {
                 const auto &target = fighter(id);
-                const double save = save_chance(target, 4, 0, &caster_);
+                const double save = save_chance(target, Save::spell, 0, &caster_);
                 fate_of(id, disabled_by((1 - save) *
                                         (1 - refusal(target, effect::held_still, level_, spell_))));
             }
@@ -881,7 +884,7 @@ class Session::Forecast
             for (const auto id : targets)
             {
                 const auto &target = fighter(id);
-                const double save = save_chance(target, 4, 0, &caster_);
+                const double save = save_chance(target, Save::spell, 0, &caster_);
                 fate_of(id, disabled_by((1 - save) *
                                         (1 - refusal(target, effect::fear, level_, spell_))));
             }
@@ -892,7 +895,7 @@ class Session::Forecast
                 if (take == MassCharmTake::tried)
                 {
                     const auto &target = fighter(id);
-                    const double save = save_chance(target, 4, -2, &caster_);
+                    const double save = save_chance(target, Save::spell, -2, &caster_);
                     fate_of(id, disabled_by((1 - save) *
                                             (1 - refusal(target, effect::charm, level_, spell_))));
                 }
@@ -934,7 +937,7 @@ class Session::Forecast
         {
             return 0;
         }
-        const double save = save_chance(f, 0, 0);
+        const double save = save_chance(f, Save::paralysis_poison_death, 0);
         const int level = session_.later_spell_clouds() ? level_ : 0;
         return (1 - save) * (1 - refusal(f, effect::nausea, level, *session_.game_spell(34),
                                          !session_.treasures() || f.id != caster_.id));
@@ -963,7 +966,8 @@ class Session::Forecast
         {
             return {};
         }
-        const double save = level >= 5 ? save_chance(f, 0, level == 5 ? -4 : 0) : 0.0;
+        const double save =
+            level >= 5 ? save_chance(f, Save::paralysis_poison_death, level == 5 ? -4 : 0) : 0.0;
         return slain(f, 1 - save);
     }
 
@@ -984,7 +988,7 @@ class Session::Forecast
                     resisted += resists ? way : 0;
                 });
         }
-        const double cut = (1 - resisted) * (1 - save_chance(f, 4, 0, &caster_));
+        const double cut = (1 - resisted) * (1 - save_chance(f, Save::spell, 0, &caster_));
         Fate fate;
         fate.loss = struck_by_dice(f, blade_dice, 0, 0, 0, number_);
         for (auto &chance : fate.loss)
@@ -1127,7 +1131,7 @@ bool Session::weighs_area_spell(const Fighter &f, int number) const
 std::optional<Cell> Session::party_area_aim(const Fighter &f, int number) const
 {
     const auto &known = *game_spell(number);
-    Forecast forecast(*this, f, number, caster_level(f, known, game_of(identity_)));
+    Forecast forecast(*this, f, number, caster_level(f, known, game_));
     return forecast.best_aim(party_spell_limits_);
 }
 
@@ -1159,7 +1163,7 @@ std::optional<rules::AreaOutlook> Session::area_outlook(EntityId caster, unsigne
     {
         return std::nullopt;
     }
-    Forecast forecast(*this, *f, number, caster_level(*f, *known, game_of(identity_)));
+    Forecast forecast(*this, *f, number, caster_level(*f, *known, game_));
     return forecast.outlook(aim);
 }
 

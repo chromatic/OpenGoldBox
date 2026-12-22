@@ -393,8 +393,8 @@ class SkillSpending
     void reset_dependent(Skill changed, int required, Skill dependent, bool raised,
                          bool career_pool);
 
-    GoldBoxGame game_;
-    Profession career_;
+    GoldBoxGame game_{};
+    Profession career_{};
     int level_{};
     SkillLevels levels_{}, floors_{};
     int career_points_{}, general_points_{}, max_per_skill_{};

@@ -21,6 +21,11 @@
 #include <functional>
 #include <exception>
 
+namespace opengold::ua
+{
+class UaSession;
+} // namespace opengold::ua
+
 class RolfTourView : public godot::Control
 {
     GDCLASS(RolfTourView, godot::Control)
@@ -46,8 +51,22 @@ class RolfTourView : public godot::Control
         return !session_ || session_->can_leave();
     }
 
-    [[nodiscard]] bool can_open_crew_menu(bool trade_credits) const;
-    bool open_crew_menu(opengold::MemberId owner, bool trade_credits, bool from_sheet);
+    // What the Buck Rogers crew menu opens on, and where it was opened from:
+    // closed, a menu opened from a member's sheet returns to that sheet.
+    enum class CrewMenuPage
+    {
+        gear,
+        trade_credits
+    };
+
+    enum class OpenedFrom
+    {
+        town,
+        sheet
+    };
+
+    [[nodiscard]] bool can_open_crew_menu(CrewMenuPage page) const;
+    bool open_crew_menu(opengold::MemberId owner, CrewMenuPage page, OpenedFrom from);
     void resume_party()
     {
         shown_revision_ = 0;
@@ -184,8 +203,19 @@ class RolfTourView : public godot::Control
     // A DAX campaign's session, where the view needs one (its checks and
     // what only it shows); throws without one.
     [[nodiscard]] opengold::por::RolfTourSession &dax_session() const;
+    // The Unlimited Adventures design played; null without one or while a
+    // DAX campaign plays.
+    [[nodiscard]] opengold::ua::UaSession *played_design() const noexcept;
     // Auto-equip as the Options screen sets it (EQUIP-1): nothing for off.
     [[nodiscard]] static std::optional<opengold::UnidentifiedMagic> auto_equip_setting();
+    // A DAX campaign plays the encounter challenge, difficulty, auto-equip,
+    // mines, training and vaults as the Options screen sets them.
+    static void apply_session_settings(opengold::por::RolfTourSession &campaign);
+    // Shows a session a save has just put back: nothing drawn or played
+    // before it counts as shown.
+    void show_restored_session();
+    // A member's name as the screen shows it.
+    [[nodiscard]] godot::String member_name(opengold::MemberId id) const;
     // A design plays the difficulty as the Options screen sets it.
     void apply_design_difficulty();
     // How long the game's steps take, from its settings (step_time).
@@ -372,6 +402,9 @@ class RolfTourView : public godot::Control
     void setup_rest();
     void check_rest_controls();
     void check_mastery_rest_controls();
+    // The rest checks' session: a script named `label` that only waits where
+    // the party may camp, played by the party.
+    void start_camp_check_session(const char *label);
     // The open Camp dialog's Cast / Use row gives the Orc its Adrenaline Rush.
     void check_camp_adrenaline_rush(opengold::MemberId orc);
     unsigned rest_check_stage_{};
@@ -440,6 +473,17 @@ class RolfTourView : public godot::Control
     void equip_item(bool equip);
     void change_stack(bool halve);
     void trade_item_to(std::int64_t slot);
+
+    // The row selected in the inventory list with a copy of its item: a
+    // copy, as equipping, selling or dropping can replace the inventory.
+    // Throws when no row, or none of an item, is selected.
+    struct InventoryPick
+    {
+        std::int32_t row{};
+        opengold::InventoryItem item;
+    };
+
+    [[nodiscard]] InventoryPick picked_inventory_item() const;
     [[nodiscard]] std::uint64_t selected_inventory_item() const;
     void identify_item();
     // The shop's Sell (sell) or Drop: the first press says what happens, the

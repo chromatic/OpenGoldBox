@@ -1036,7 +1036,7 @@ MemberId member_with(CampaignParty &party,
     CharacterCreator creator(rules, 30);
     creator.select(CreationField::race, std::move(race));
     creator.select(CreationField::character_class, profession);
-    creator.name(std::move(name));
+    creator.name(name);
     for (int page = 0; page < 3; ++page)
     {
         creator.next();
@@ -5448,7 +5448,7 @@ MemberId original_member(CampaignParty &party, std::string profession, std::stri
     CharacterCreator creator(party.character_rules(), seed);
     creator.select(CreationField::race, "human");
     creator.select(CreationField::character_class, std::move(profession));
-    creator.name(std::move(name));
+    creator.name(name);
     test::walk_original_creation(creator);
     return party.add_pc(creator.create_character());
 }

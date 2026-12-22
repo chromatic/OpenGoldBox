@@ -313,7 +313,8 @@ bool Session::ground_ai_move_attack(Fighter &f)
             const auto nearby = enemies_within(f, f.half_moves > 4 ? 1 : range, true);
             if (nearby.empty())
             {
-                if (!acquire_target(f, 255, false, false) || !ai_step(f, last_direction, stuck))
+                if (!acquire_target(f, 255, TargetChoice::strict, TargetLock::keep) ||
+                    !ai_step(f, last_direction, stuck))
                 {
                     if (f.initiative > 0)
                     {

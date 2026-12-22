@@ -7,6 +7,7 @@
 #include "game_lifecycle.h"
 #include "game_menu_view.h"
 #include "godot_nodes.h"
+#include "godot_text.h"
 #include "guarded_handlers.h"
 #include "rolf_tour_view.h"
 #include "town_sheet_dialog.h"
@@ -207,7 +208,7 @@ void CharacterCreationView::asset_pack_enabled(const String &game_folder)
                               {
                                   const auto chosen = opengold::game_folder(
                                       application_settings(*this).chosen_game());
-                                  if (game_folder == String(chosen.data()))
+                                  if (game_folder == presentation::gs(chosen))
                                   {
                                       new_art_changed();
                                   }

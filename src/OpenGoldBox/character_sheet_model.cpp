@@ -24,23 +24,14 @@ using rules::Ability;
 
 namespace
 {
+using creation_sheet::message_parts::effect_of;
+using creation_sheet::message_parts::fact;
+using creation_sheet::message_parts::number;
+using creation_sheet::message_parts::signed_text;
+using creation_sheet::message_parts::text;
+using creation_sheet::message_parts::translated;
+
 constexpr const char *no_value = "—";
-
-Message text(const char *source)
-{
-    return {source, {}, {}, {}};
-}
-
-// An English label the catalog translates, such as a race the rules name.
-Message translated(std::string label)
-{
-    return {"{value}", {{"value", std::move(label), true}}, {}, {}};
-}
-
-Message number(long long value)
-{
-    return literal(std::to_string(value));
-}
 
 // A number with its thousands grouped, which the view groups for its
 // language: 11,250.
@@ -57,24 +48,6 @@ std::string grouped_text(long long value)
 Message grouped(long long value)
 {
     return literal(grouped_text(value));
-}
-
-std::string signed_text(int value)
-{
-    return value > 0 ? "+" + std::to_string(value) : std::to_string(value);
-}
-
-// A modifier helps the character when it is above 0, or, for a value that
-// is better lower, below 0. A zero is plain.
-Effect effect_of(int modifier, bool lower_is_better = false)
-{
-    const int benefit = lower_is_better ? -modifier : modifier;
-    return benefit > 0 ? Effect::helps : benefit < 0 ? Effect::hurts : Effect::plain;
-}
-
-Fact fact(const char *label, Message value, Effect effect = Effect::plain)
-{
-    return {text(label), std::move(value), effect, {}};
 }
 
 Fact signed_fact(const char *label, int value, bool lower_is_better = false)

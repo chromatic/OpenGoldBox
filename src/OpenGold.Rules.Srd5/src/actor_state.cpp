@@ -503,11 +503,7 @@ Actor actor_from(const Definition &definition, const VitalState &state)
 
 void end_befuddlement(Actor &a)
 {
-    std::erase_if(a.effects.active,
-                  [](const auto &e)
-                  {
-                      return e.kind == detail::EffectKind::befuddled;
-                  });
+    detail::remove_effects(a.effects, detail::EffectKind::befuddled);
 }
 
 VitalState vitals(const Actor &a)
@@ -535,11 +531,7 @@ VitalState vitals(const Actor &a)
     out << ' ' << a.initiate_casts << ' ';
     // A creature hides from one fight's enemies; it is not hidden after it.
     auto effects = all_effects(a);
-    std::erase_if(effects.active,
-                  [](const auto &e)
-                  {
-                      return e.kind == detail::EffectKind::hidden;
-                  });
+    detail::remove_effects(effects, detail::EffectKind::hidden);
     detail::write_effects(out, effects);
     std::string description;
     for (unsigned level = 1; level <= max_slot_level; ++level)

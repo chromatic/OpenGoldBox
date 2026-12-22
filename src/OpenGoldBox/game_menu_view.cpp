@@ -5,6 +5,7 @@
 #include "game_lifecycle.h"
 #include "godot_nodes.h"
 #include "godot_keys.h"
+#include "godot_text.h"
 #include "guarded_handlers.h"
 #include "localization.h"
 #include "monster_ability_options.h"
@@ -65,6 +66,15 @@ void GameMenuView::_bind_methods()
 }
 
 void GameMenuView::_ready()
+{
+    presentation::run_guarded(*this,
+                              [&]
+                              {
+                                  connect_controls();
+                              });
+}
+
+void GameMenuView::connect_controls()
 {
     i18n::prepare_ui(*this);
     required_node<Button>(*this, "Menu/Resume")
@@ -531,8 +541,9 @@ void GameMenuView::ability_selected(std::int64_t index, std::int64_t row)
 {
     const auto never = static_cast<std::int64_t>(i18n::ability_from_names.size()) - 1;
     const String from =
-        index == never ? String("never")
-                       : String(opengold::difficulty_names[static_cast<std::size_t>(index)].data());
+        index == never
+            ? String("never")
+            : presentation::gs(opengold::difficulty_names[static_cast<std::size_t>(index)]);
     settings::save_monster_ability(
         i18n::monster_ability_options[static_cast<std::size_t>(row)].ability, from);
 }
@@ -679,9 +690,10 @@ void GameMenuView::show_asset_packs()
     const auto folder = settings::new_art_directory();
     const String summary =
         required_node<Control>(*this, "AssetPacks")
-            .call("summary", settings::asset_pack_root(),
-                  String(opengold::game_folder(application_settings(*this).chosen_game()).data()),
-                  folder);
+            .call(
+                "summary", settings::asset_pack_root(),
+                presentation::gs(opengold::game_folder(application_settings(*this).chosen_game())),
+                folder);
     required_node<Label>(*this, "Options/Interface/Page/Choices/NewArtFolder").set_text(summary);
     required_node<Button>(*this, "Options/Interface/Page/Choices/NewArtChoose")
         .set_disabled(!may_change_art_);
@@ -700,13 +712,13 @@ void GameMenuView::open_asset_packs()
     Dictionary games;
     for (const auto game : opengold::gold_box_games)
     {
-        games[String(opengold::game_folder(game).data())] =
-            i18n::text(opengold::game_title(game).data());
+        games[presentation::gs(opengold::game_folder(game))] =
+            i18n::text(opengold::game_title(game));
     }
     required_node<Control>(*this, "Options").hide();
     required_node<Control>(*this, "AssetPacks")
         .call("open_packs", settings::asset_pack_root(), settings::new_art_directory(), games,
-              String(opengold::game_folder(application_settings(*this).chosen_game()).data()),
+              presentation::gs(opengold::game_folder(application_settings(*this).chosen_game())),
               settings::original_portraits(), settings::original_wall_art(),
               settings::original_combat_art());
 }

@@ -10,6 +10,7 @@
 #include "opengold/ua_design.h"
 #include "godot_game_search.h"
 #include "godot_path.h"
+#include "godot_text.h"
 #include <godot_cpp/classes/config_file.hpp>
 #include <godot_cpp/classes/dir_access.hpp>
 #include <godot_cpp/classes/file_access.hpp>
@@ -82,19 +83,16 @@ bool save_config(const std::function<void(ConfigFile &)> &change)
     }
     for (const auto &[ability, from] : opengold::ability_defaults)
     {
-        if (!config->has_section_key("monsters", String(std::string(ability).c_str())))
+        if (!config->has_section_key("monsters", presentation::gs(ability)))
         {
-            config->set_value("monsters", String(std::string(ability).c_str()),
-                              String(std::string(from).c_str()));
+            config->set_value("monsters", presentation::gs(ability), presentation::gs(from));
         }
     }
     if (!config->has_section_key("game", "difficulty"))
     {
-        config->set_value(
-            "game", "difficulty",
-            String(
-                opengold::difficulty_names[static_cast<std::size_t>(opengold::default_difficulty)]
-                    .data()));
+        config->set_value("game", "difficulty",
+                          presentation::gs(opengold::difficulty_names[static_cast<std::size_t>(
+                              opengold::default_difficulty)]));
     }
     const String temporary = settings::path() + ".tmp";
     if (config->save(temporary) != OK)
@@ -373,8 +371,8 @@ String monster_ability_option(const std::string &ability)
                          return option.first == ability;
                      });
     const String standard = fallback == opengold::ability_defaults.end()
-                                ? String(opengold::difficulty_names.front().data())
-                                : String(std::string(fallback->second).c_str());
+                                ? presentation::gs(opengold::difficulty_names.front())
+                                : presentation::gs(fallback->second);
     const auto value = read("monsters", std::string(ability).c_str()).to_lower();
     return value == "never" || opengold::parse_difficulty(value.utf8().get_data()) ? value
                                                                                    : standard;
@@ -383,13 +381,12 @@ String monster_ability_option(const std::string &ability)
 bool save_difficulty(opengold::Difficulty difficulty)
 {
     return save("game", "difficulty",
-                String(opengold::difficulty_names[static_cast<std::size_t>(difficulty)].data()));
+                presentation::gs(opengold::difficulty_names[static_cast<std::size_t>(difficulty)]));
 }
 
 bool save_difficulty_setting(opengold::DifficultySetting setting)
 {
-    return save("game", "difficulty",
-                String(std::string(opengold::difficulty_setting_name(setting)).c_str()));
+    return save("game", "difficulty", presentation::gs(opengold::difficulty_setting_name(setting)));
 }
 
 bool original_wall_art()
@@ -448,7 +445,7 @@ String asset_pack_root()
 std::vector<String> art_directories(opengold::GoldBoxGame game, const char *category)
 {
     const auto profile =
-        asset_pack_root().path_join(String(opengold::game_folder(game).data()) + ".json");
+        asset_pack_root().path_join(presentation::gs(opengold::game_folder(game)) + ".json");
     std::vector<String> result;
     if (!OS::get_singleton()->get_environment("OPENGOLD_NEW_ART_DIR").strip_edges().is_empty() ||
         !FileAccess::file_exists(profile))

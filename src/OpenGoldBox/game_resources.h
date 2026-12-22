@@ -7,10 +7,9 @@
 #include <godot_cpp/classes/os.hpp>
 #include <godot_cpp/classes/project_settings.hpp>
 
-// The native rules loader reads ordinary files, not Godot's packed resources.
-inline godot::String game_rules_file()
+// A file or folder the game ships beside its executable, such as data/shops.
+inline godot::String game_data_path(const char *relative)
 {
-    constexpr auto relative = "data/rules/srd-5.2.1/combat.rules";
     auto *os = godot::OS::get_singleton(); // borrowed engine singleton
     if (os->has_feature("editor"))
     {
@@ -25,38 +24,20 @@ inline godot::String game_rules_file()
     return executable_dir.path_join(relative);
 }
 
+// The native rules loader reads ordinary files, not Godot's packed resources.
+inline godot::String game_rules_file()
+{
+    return game_data_path("data/rules/srd-5.2.1/combat.rules");
+}
+
 inline godot::String game_combat_body_file()
 {
-    constexpr auto relative = "data/art/combat-body-looks.tsv";
-    auto *os = godot::OS::get_singleton();
-    if (os->has_feature("editor"))
-    {
-        return godot::ProjectSettings::get_singleton()->globalize_path(godot::String("res://") +
-                                                                       relative);
-    }
-    const auto executable_dir = os->get_executable_path().get_base_dir();
-    if (os->has_feature("macos"))
-    {
-        return executable_dir.get_base_dir().path_join("Resources").path_join(relative);
-    }
-    return executable_dir.path_join(relative);
+    return game_data_path("data/art/combat-body-looks.tsv");
 }
 
 inline godot::String game_combat_weapon_file()
 {
-    constexpr auto relative = "data/art/combat-weapon-options.tsv";
-    auto *os = godot::OS::get_singleton();
-    if (os->has_feature("editor"))
-    {
-        return godot::ProjectSettings::get_singleton()->globalize_path(godot::String("res://") +
-                                                                       relative);
-    }
-    const auto executable_dir = os->get_executable_path().get_base_dir();
-    if (os->has_feature("macos"))
-    {
-        return executable_dir.get_base_dir().path_join("Resources").path_join(relative);
-    }
-    return executable_dir.path_join(relative);
+    return game_data_path("data/art/combat-weapon-options.tsv");
 }
 
 // What each set of rules plays with: the SRD's content pack and the chosen
@@ -69,23 +50,6 @@ inline RulesFiles game_rules_files(const settings::Settings &settings)
             presentation::path_from_godot(settings.game_folder(game)), game,
             design ? presentation::path_from_godot(settings.design_folder())
                    : std::filesystem::path{}};
-}
-
-// A file or folder the game ships beside its executable, such as data/shops.
-inline godot::String game_data_path(const char *relative)
-{
-    auto *os = godot::OS::get_singleton();
-    if (os->has_feature("editor"))
-    {
-        return godot::ProjectSettings::get_singleton()->globalize_path(godot::String("res://") +
-                                                                       relative);
-    }
-    const auto executable_dir = os->get_executable_path().get_base_dir();
-    if (os->has_feature("macos"))
-    {
-        return executable_dir.get_base_dir().path_join("Resources").path_join(relative);
-    }
-    return executable_dir.path_join(relative);
 }
 
 #endif

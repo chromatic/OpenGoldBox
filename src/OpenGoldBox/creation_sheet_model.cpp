@@ -9,21 +9,19 @@
 namespace presentation::creation_sheet
 {
 using namespace opengold;
-using rules::Ability;
 
 Message literal(std::string value)
 {
     return {"{value}", {{"value", std::move(value), false}}, {}, {}};
 }
 
-namespace
+namespace message_parts
 {
 Message text(const char *source)
 {
     return {source, {}, {}, {}};
 }
 
-// An English label the catalog translates, such as a race the rules name.
 Message translated(std::string label)
 {
     return {"{value}", {{"value", std::move(label), true}}, {}, {}};
@@ -39,22 +37,30 @@ std::string signed_text(int value)
     return value > 0 ? "+" + std::to_string(value) : std::to_string(value);
 }
 
-Message signed_number(int value)
-{
-    return literal(signed_text(value));
-}
-
-// A modifier helps the character when it is above 0, or, for a value that
-// is better lower, below 0.
-Effect effect_of(int modifier, bool lower_is_better = false)
+Effect effect_of(int modifier, bool lower_is_better)
 {
     const int benefit = lower_is_better ? -modifier : modifier;
     return benefit > 0 ? Effect::helps : benefit < 0 ? Effect::hurts : Effect::plain;
 }
 
-Fact fact(const char *label, Message value, Effect effect = Effect::plain)
+Fact fact(const char *label, Message value, Effect effect)
 {
     return {text(label), std::move(value), effect, {}};
+}
+} // namespace message_parts
+
+namespace
+{
+using message_parts::effect_of;
+using message_parts::fact;
+using message_parts::number;
+using message_parts::signed_text;
+using message_parts::text;
+using message_parts::translated;
+
+Message signed_number(int value)
+{
+    return literal(signed_text(value));
 }
 
 // A message made of translated parts, such as "Fighter 3 / Wizard 2": a

@@ -484,7 +484,7 @@ Character character(std::string name, std::uint64_t seed = 42,
     creator.select(rules::CreationField::race, "human");
     creator.select(rules::CreationField::character_class, character_class);
     creator.roll();
-    creator.name(std::move(name));
+    creator.name(name);
     std::array<unsigned, 6> best{0, 1, 2, 3, 4, 5};
     const auto &rolls = creator.draft().rolls;
     std::stable_sort(best.begin(), best.end(),

@@ -3,6 +3,7 @@
 #include <cmath>
 #include <limits>
 #include <numbers>
+#include <utility>
 
 // Session: casting a spell, its riders and attacks, the spells offered, and
 // the class features cast like spells.
@@ -40,7 +41,7 @@ void Session::apply_rider(const detail::SpellDef &spell, std::string_view verb, 
     {
         // Poisoned until the end of the caster's next turn.
         const auto index = index_of(a.source.id);
-        const unsigned slot = turn_end_ms(index) - (index ? turn_end_ms(index - 1) : 0);
+        const unsigned slot = turn_length_ms(index);
         detail::apply_poisoned(target.effects, effect_source(a), a.source.name,
                                next_turn_ms(a) + slot);
         log(target.source.name + " is Poisoned.",
@@ -125,14 +126,7 @@ void Session::apply_rider(const detail::SpellDef &spell, std::string_view verb, 
         log(target.source.name + " gains False Life.",
             {"{name} gains {spell}.",
              {{"name", target.source.name}, {"spell", "False Life", true}}});
-        if (target.life.temporary_hp.amount)
-        {
-            temporary_offer_ = std::move(offered);
-        }
-        else
-        {
-            detail::grant_temporary_hp(target.life, offered, TemporaryHpChoice::use_new);
-        }
+        offer_temporary_hp(target, std::move(offered));
         return;
     }
     case detail::Rider::expeditious_retreat:
@@ -223,7 +217,7 @@ void Session::apply_rider(const detail::SpellDef &spell, std::string_view verb, 
     case detail::Rider::starry_wisp:
     {
         const auto index = index_of(a.source.id);
-        const unsigned slot = turn_end_ms(index) - (index ? turn_end_ms(index - 1) : 0);
+        const unsigned slot = turn_length_ms(index);
         detail::apply_poisoned(target.effects, effect_source(a), a.source.name,
                                next_turn_ms(a) + slot, detail::EffectKind::lit);
         return;
@@ -310,11 +304,7 @@ void Session::apply_rider(const detail::SpellDef &spell, std::string_view verb, 
             {"An aura of antilife surrounds {name}.", {{"name", a.source.name}}});
         return;
     case detail::Rider::mind_blank:
-        std::erase_if(target.effects.active,
-                      [](const auto &e)
-                      {
-                          return e.kind == detail::EffectKind::mind_blank;
-                      });
+        detail::remove_effects(target.effects, detail::EffectKind::mind_blank);
         detail::apply_spell_benefit(target.effects, effect_source(a), a.source.name,
                                     detail::EffectKind::mind_blank, 0);
         log(target.source.name + " gains Mind Blank.",
@@ -540,11 +530,7 @@ void Session::apply_rider(const detail::SpellDef &spell, std::string_view verb, 
         }
         else if (detail::greater_harms[harm] == "befuddled")
         {
-            std::erase_if(target.effects.active,
-                          [](const auto &e)
-                          {
-                              return e.kind == detail::EffectKind::befuddled;
-                          });
+            detail::remove_effects(target.effects, detail::EffectKind::befuddled);
             log(target.source.name + "'s mind clears.",
                 {"{name}'s mind clears.", {{"name", target.source.name}}});
         }
@@ -635,11 +621,7 @@ void Session::apply_rider(const detail::SpellDef &spell, std::string_view verb, 
     case detail::Rider::fire_shield:
     {
         const bool chill = verb.find("chill") != std::string_view::npos;
-        std::erase_if(target.effects.active,
-                      [](const auto &e)
-                      {
-                          return e.kind == detail::EffectKind::fire_shield;
-                      });
+        detail::remove_effects(target.effects, detail::EffectKind::fire_shield);
         detail::apply_spell_benefit(target.effects, effect_source(a), a.source.name,
                                     detail::EffectKind::fire_shield, chill ? 1 : 0);
         log(target.source.name +
@@ -734,11 +716,7 @@ void Session::apply_rider(const detail::SpellDef &spell, std::string_view verb, 
         // The doubled Speed applies at once; the second action from its next turn.
         return;
     case detail::Rider::blink:
-        std::erase_if(target.effects.active,
-                      [](const auto &e)
-                      {
-                          return e.kind == detail::EffectKind::blinking;
-                      });
+        detail::remove_effects(target.effects, detail::EffectKind::blinking);
         detail::apply_spell_benefit(target.effects, effect_source(a), a.source.name,
                                     detail::EffectKind::blinking, 0);
         log(target.source.name + " gains Blink.",
@@ -942,7 +920,7 @@ void Session::apply_rider(const detail::SpellDef &spell, std::string_view verb, 
     {
         // Until the end of the caster's next turn.
         const auto index = index_of(a.source.id);
-        const unsigned slot = turn_end_ms(index) - (index ? turn_end_ms(index - 1) : 0);
+        const unsigned slot = turn_length_ms(index);
         detail::apply_guiding_bolt(target.effects, effect_source(a), a.source.name,
                                    next_turn_ms(a) + slot);
         log(target.source.name + " is lit by Guiding Bolt.",
@@ -1070,7 +1048,7 @@ void Session::apply_rider(const detail::SpellDef &spell, std::string_view verb, 
     }
     case detail::Rider::chill_touch:
     {
-        const unsigned slot = turn_end_ms(turn_) - (turn_ ? turn_end_ms(turn_ - 1) : 0);
+        const unsigned slot = turn_length_ms(turn_);
         detail::apply_chill_touch(target.effects, effect_source(a), a.source.name,
                                   detail::round_ms + slot);
         log(target.source.name + " cannot regain HP until the end of the caster's next turn.",
@@ -1117,7 +1095,7 @@ void Session::apply_rider(const detail::SpellDef &spell, std::string_view verb, 
     {
         const auto option = detail::command_option(verb).value();
         const auto index = index_of(target.source.id);
-        const unsigned slot = turn_end_ms(index) - (index ? turn_end_ms(index - 1) : 0);
+        const unsigned slot = turn_length_ms(index);
         detail::apply_command(target.effects, effect_source(a), a.source.name, option,
                               next_turn_ms(target) + slot);
         log(target.source.name + " must obey " + a.source.name +
@@ -1157,7 +1135,8 @@ void Session::resolve_spell(const detail::SpellDef &spell, std::string_view verb
 void Session::strike_with_spell(const detail::SpellDef &spell, std::string_view verb, Actor &a,
                                 Actor &target, const Dice &rolled, unsigned steps, int dc)
 {
-    const auto &d = def(a);
+    // The caster's definition is read at each use, not held: the attack and a
+    // new Concentration can end the form it would name.
     // Spiritual Weapon's force appears beside the target and lasts with the
     // caster's Concentration, whether or not this first attack hits.
     if (spell.rider == detail::Rider::spiritual_weapon)
@@ -1182,12 +1161,12 @@ void Session::strike_with_spell(const detail::SpellDef &spell, std::string_view 
     const auto type = cast_damage_type(
         detail::chromatic_type(verb).value_or(detail::burst_type(verb).value_or(spell.damage)));
     // Sorcerous Burst: each 8 adds a d8, at most the spellcasting modifier.
-    const int bursts = spell.id == "sorcerous_burst" ? std::max(1, casting_modifier(d)) : 0;
+    const int bursts = spell.id == "sorcerous_burst" ? std::max(1, casting_modifier(def(a))) : 0;
     const bool struck =
         attack(a, target, spell.melee ? AttackRange::melee : AttackRange::ranged,
                SpellAttack{.dice = rolled, .type = type, .bursts = bursts, .spell = spell.id});
     // Repelling Blast pushes a Large or smaller creature 10 feet away.
-    if (struck && d.repelling.contains(spell.id) && !target.life.dead && def(target).size <= 3)
+    if (struck && def(a).repelling.contains(spell.id) && !target.life.dead && def(target).size <= 3)
     {
         push_away(a, target, 2);
     }
@@ -1205,7 +1184,7 @@ void Session::strike_with_spell(const detail::SpellDef &spell, std::string_view 
              {{"name", target.source.name}, {"damage", std::to_string(amount)}}});
         damage(target, amount, false);
     }
-    else if (d.evoker && !spell.level && target.life.hp > 0)
+    else if (def(a).evoker && !spell.level && target.life.hp > 0)
     {
         potent_cantrip(target, spell, rolled);
     }
@@ -1287,6 +1266,9 @@ void Session::cast_resolved_spell(const detail::SpellDef &spell, std::string_vie
     const unsigned steps = upcast_steps(verb, spell);
     // A potion, missile or dust is not a spell: nothing counters it (MAGIC-3).
     const bool from_item = detail::item_verb(verb);
+    // A charge Use Magic Device kept is kept for this use only, even when the
+    // spell ends before it is paid for.
+    const detail::ResetAtExit<bool> keeps_charge_reset{a.keeps_charge, false};
     if (from_item)
     {
         log_item_use(a, spell);
@@ -1777,7 +1759,7 @@ void Session::cast_resolved_spell(const detail::SpellDef &spell, std::string_vie
                  detail::can_apply(target.effects))
         {
             const auto index = index_of(target.source.id);
-            const unsigned slot = turn_end_ms(index) - (index ? turn_end_ms(index - 1) : 0);
+            const unsigned slot = turn_length_ms(index);
             detail::apply_poisoned(target.effects, effect_source(a), a.source.name,
                                    next_turn_ms(target) + slot, detail::EffectKind::jigging);
             log(target.source.name + " dances in place until the end of its next turn.",
@@ -2451,9 +2433,8 @@ void Session::lightning_javelin(Actor &a, Actor &target, unsigned token)
               {"type", "Lightning", true}}});
         damage(other, amount);
     }
-    a.lightning_throw = true;
+    const detail::SetWhileAlive bolt_flies{a.lightning_throw};
     throw_weapon(a, target, token);
-    a.lightning_throw = false;
 }
 
 void Session::log_item_use(Actor &a, const detail::SpellDef &spell)
@@ -2575,7 +2556,10 @@ void Session::cast_area()
             {
                 if (zone.kind == ZoneKind::sanctuary && zone.caster == a.source.id)
                 {
-                    zone.cells = std::move(cells);
+                    // A caster holds one sanctuary. A second, which only a
+                    // hand-made checkpoint could hold, is left without cells,
+                    // as the moved-from vector always left it.
+                    zone.cells = std::exchange(cells, {});
                 }
             }
             log("The spectral trees move.", {"The spectral trees move.", {}});
@@ -2651,11 +2635,7 @@ void Session::breath_weapon(Actor &dragonborn, const PendingArea &aimed)
 
 std::optional<int> Session::heroic_reroll(Actor &a)
 {
-    if (!conscious(a) || !std::erase_if(a.effects.active,
-                                        [](const auto &e)
-                                        {
-                                            return e.kind == detail::EffectKind::heroic_inspiration;
-                                        }))
+    if (!conscious(a) || !detail::remove_effects(a.effects, detail::EffectKind::heroic_inspiration))
     {
         return std::nullopt;
     }
@@ -2687,7 +2667,7 @@ void Session::cast_aimed_area(Actor &a, const PendingArea &aimed)
     // The Draconic Spirit breathes besides its Rends, once a turn.
     if (spell.id == "spirit_breath")
     {
-        const unsigned rest_of_turn = turn_end_ms(turn_) - (turn_ ? turn_end_ms(turn_ - 1) : 0);
+        const unsigned rest_of_turn = turn_length_ms(turn_);
         detail::apply_poisoned(a.effects, effect_source(a), a.source.name, rest_of_turn,
                                detail::EffectKind::breathed);
         log(a.source.name + " breathes.", {"{name} breathes.", {{"name", a.source.name}}});
@@ -2714,6 +2694,9 @@ void Session::cast_aimed_area(Actor &a, const PendingArea &aimed)
     const bool again = aimed.verb == "sunbeam_line" || aimed.verb == "telekinesis_again" ||
                        aimed.verb == "call_lightning_again";
     const bool from_item = detail::item_verb(aimed.verb);
+    // A charge Use Magic Device kept is kept for this use only, even when the
+    // spell ends before it is paid for.
+    const detail::ResetAtExit<bool> keeps_charge_reset{a.keeps_charge, false};
     if (from_item)
     {
         log_item_use(a, spell);
@@ -3029,7 +3012,7 @@ void Session::cast_aimed_area(Actor &a, const PendingArea &aimed)
         hand.save_dc = area_dc(a, spell);
         hand.slot = slot_level_of(aimed.verb, spell);
         zones_.push_back(std::move(hand));
-        const unsigned rest_of_turn = turn_end_ms(turn_) - (turn_ ? turn_end_ms(turn_ - 1) : 0);
+        const unsigned rest_of_turn = turn_length_ms(turn_);
         detail::apply_poisoned(a.effects, effect_source(a), a.source.name, rest_of_turn,
                                detail::EffectKind::hand_ready);
         log("A hand of shimmering force appears.", {"A hand of shimmering force appears.", {}});
@@ -3208,7 +3191,7 @@ void Session::cast_aimed_area(Actor &a, const PendingArea &aimed)
         if (!target.life.dead && detail::can_apply(target.effects))
         {
             const auto index = index_of(a.source.id);
-            const unsigned slot = turn_end_ms(index) - (index ? turn_end_ms(index - 1) : 0);
+            const unsigned slot = turn_length_ms(index);
             detail::apply_poisoned(target.effects, effect_source(a), a.source.name,
                                    next_turn_ms(a) + slot, detail::EffectKind::lifted);
         }
@@ -3402,7 +3385,7 @@ void Session::cast_aimed_area(Actor &a, const PendingArea &aimed)
         const auto cells =
             area_cells(spell, aimed.verb, origin_toward(a, aimed.center), aimed.center);
         const auto index = index_of(a.source.id);
-        const unsigned slot = turn_end_ms(index) - (index ? turn_end_ms(index - 1) : 0);
+        const unsigned slot = turn_length_ms(index);
         zones_.push_back(
             {a.source.id, ZoneKind::hail, cells, elapsed_ms_ + next_turn_ms(a) + slot});
         damage_area(a, spell, aimed.verb, cells, area_dc(a, spell));
@@ -4233,11 +4216,7 @@ void Session::revivify(Actor &cleric, const Command &command)
     pay_for_spell(cleric, command.verb, spell);
     const auto offering = static_cast<unsigned>(300 * def(target).level);
     offerings_gold_ += offering;
-    std::erase_if(target.effects.active,
-                  [](const auto &e)
-                  {
-                      return e.kind == detail::EffectKind::fallen;
-                  });
+    detail::remove_effects(target.effects, detail::EffectKind::fallen);
     target.life.dead = false;
     target.life.successes = target.life.failures = 0;
     target.life.stable = false;
@@ -4279,16 +4258,12 @@ void Session::guardian_tests(Actor &creature)
         {
             continue;
         }
-        const auto caster = std::find_if(actors_.begin(), actors_.end(),
-                                         [&](const auto &a)
-                                         {
-                                             return a.source.id == guardian.caster;
-                                         });
-        if (caster == actors_.end() || caster->source.side == creature.source.side)
+        const auto *caster = find_actor(guardian.caster);
+        if (!caster || caster->source.side == creature.source.side)
         {
             continue;
         }
-        const unsigned rest_of_turn = turn_end_ms(turn_) - (turn_ ? turn_end_ms(turn_ - 1) : 0);
+        const unsigned rest_of_turn = turn_length_ms(turn_);
         if (detail::can_apply(creature.effects))
         {
             detail::apply_poisoned(creature.effects, effect_source(*caster), caster->source.name,

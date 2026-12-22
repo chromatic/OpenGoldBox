@@ -496,8 +496,7 @@ BuckRogersScriptListing list_buck_rogers_scripts(const std::filesystem::path &fo
     BuckRogersScriptListing listing;
     for (const auto &[name, path] : script_archives(folder))
     {
-        const auto bytes = por::detail::read_archive_bytes<std::runtime_error>(
-            path, name + " is too large", "Cannot open " + name, "Cannot read " + name);
+        const auto bytes = por::detail::read_named_file(path, name);
         const auto archive = decode_dax_archive(bytes);
         if (!archive)
         {

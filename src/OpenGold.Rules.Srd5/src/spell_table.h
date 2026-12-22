@@ -665,7 +665,7 @@ inline std::optional<std::size_t> wall_side(std::string_view verb)
     for (std::size_t n = 0; n < wall_sides.size(); ++n)
     {
         if (verb.ends_with(wall_sides[n]) && verb.size() > wall_sides[n].size() &&
-            verb[verb.size() - wall_sides[n].size() - 1] == '_' && verb.find("wall_of_fire") == 0)
+            verb[verb.size() - wall_sides[n].size() - 1] == '_' && verb.starts_with("wall_of_fire"))
         {
             return n;
         }

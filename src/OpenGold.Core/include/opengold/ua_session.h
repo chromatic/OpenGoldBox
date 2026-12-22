@@ -386,7 +386,7 @@ class UaSession final : public ExplorationSession
     [[nodiscard]] unsigned pop_event();
 
     // What an event shows, then what waits for the player.
-    void say(std::string words);
+    void say(const std::string &words);
     // The kit's own words and choices, which the view translates.
     void say_kit(rules::Message message);
     void ask_kit(std::vector<rules::Message> choices, std::function<void(std::size_t)> then);
@@ -460,35 +460,35 @@ class UaSession final : public ExplorationSession
     // with the event it chose, or the small town's menu takes over again.
     using ServiceEnd = std::function<void(unsigned)>;
     [[nodiscard]] ServiceEnd service_end(const EventRecord &event);
-    void training_event(const EventRecord &event, bool in_town, ServiceEnd end);
-    void hall_menu(const EventRecord &event, ServiceEnd end);
-    void choose_class(const EventRecord &event, ServiceEnd end, MemberId member);
-    void train_member(const EventRecord &event, ServiceEnd end, unsigned fee, MemberId id);
-    void tavern_event(const EventRecord &event, bool in_town, ServiceEnd end);
-    void tavern_menu(const EventRecord &event, bool in_town, ServiceEnd end);
-    void drink(const EventRecord &event, bool in_town, ServiceEnd end);
-    void shop_event(const EventRecord &event, bool in_town, ServiceEnd end);
-    void shop_menu(const EventRecord &event, ServiceEnd end);
-    void shop_buy(const EventRecord &event, ServiceEnd end);
-    void shop_sell(const EventRecord &event, ServiceEnd end, bool identify);
+    void training_event(const EventRecord &event, bool in_town, const ServiceEnd &end);
+    void hall_menu(const EventRecord &event, const ServiceEnd &end);
+    void choose_class(const EventRecord &event, const ServiceEnd &end, MemberId member);
+    void train_member(const EventRecord &event, const ServiceEnd &end, unsigned fee, MemberId id);
+    void tavern_event(const EventRecord &event, bool in_town, const ServiceEnd &end);
+    void tavern_menu(const EventRecord &event, bool in_town, const ServiceEnd &end);
+    void drink(const EventRecord &event, bool in_town, const ServiceEnd &end);
+    void shop_event(const EventRecord &event, bool in_town, const ServiceEnd &end);
+    void shop_menu(const EventRecord &event, const ServiceEnd &end);
+    void shop_buy(const EventRecord &event, const ServiceEnd &end);
+    void shop_sell(const EventRecord &event, const ServiceEnd &end, bool identify);
     [[nodiscard]] bool can_sell_item(MemberId seller, std::uint64_t item) const;
-    void quote_shop_service(const EventRecord &event, ServiceEnd end, bool identify,
+    void quote_shop_service(const EventRecord &event, const ServiceEnd &end, bool identify,
                             MemberId seller, std::uint64_t item);
-    void temple_event(const EventRecord &event, bool in_town, ServiceEnd end);
-    void temple_menu(const EventRecord &event, bool in_town, ServiceEnd end);
-    void temple_heal(const EventRecord &event, bool in_town, ServiceEnd end);
+    void temple_event(const EventRecord &event, bool in_town, const ServiceEnd &end);
+    void temple_menu(const EventRecord &event, bool in_town, const ServiceEnd &end);
+    void temple_heal(const EventRecord &event, bool in_town, const ServiceEnd &end);
     void cure(rules::TempleService service, unsigned price, MemberId id);
-    void donate(const EventRecord &event, bool in_town, ServiceEnd end);
+    void donate(const EventRecord &event, bool in_town, const ServiceEnd &end);
     void appraise(std::function<void()> back);
     void appraise_one(bool gem, std::function<void()> back);
-    void vault_event(const EventRecord &event, bool in_town, ServiceEnd end);
-    void vault_menu(ServiceEnd end);
-    void vault_leave_item(ServiceEnd end);
-    void vault_take(ServiceEnd end);
-    void vault_take_item(ServiceEnd end);
+    void vault_event(const EventRecord &event, bool in_town, const ServiceEnd &end);
+    void vault_menu(const ServiceEnd &end);
+    void vault_leave_item(const ServiceEnd &end);
+    void vault_take(const ServiceEnd &end);
+    void vault_take_item(const ServiceEnd &end);
     // An item as its record keeps it, of the design's types and words.
     [[nodiscard]] por::Equipment item_from_record(const por::ItemRecord &stored) const;
-    void inn_event(const EventRecord &event, bool in_town, ServiceEnd end);
+    void inn_event(const EventRecord &event, bool in_town, const ServiceEnd &end);
     void town_event(const EventRecord &event);
     void tour_event(const EventRecord &event);
     void tour_step(const EventRecord &event, unsigned step);
@@ -607,8 +607,15 @@ class UaSession final : public ExplorationSession
     // kit's cursor_obj 1FDh), from the party's arrival in the area.
     std::array<unsigned, 8> step_counts_{};
 
-    // The event loop's state between steps.
-    std::uint8_t loop_step_{};
+    // The event loop's place between steps.
+    enum class LoopStep : std::uint8_t
+    {
+        outer,
+        next_event,
+        after_kind,
+    };
+
+    LoopStep loop_step_{LoopStep::outer};
     unsigned current_{}, chained_event_{};
     bool running_{}, chain_due_{}, chain_allowed_{true}, party_moved_{}, moved_last_pass_{};
     bool rerun_square_{}, step_back_due_{}, again_{};

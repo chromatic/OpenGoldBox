@@ -628,7 +628,7 @@ void RolfTourView::check_walk_to(unsigned tx, unsigned ty)
         check_pending_edge_.reset();
     }
     static constexpr std::array dx{0, 1, 0, -1}, dy{-1, 0, 1, 0};
-    std::array<int, 256> previous;
+    std::array<int, 256> previous{};
     previous.fill(-1);
     std::queue<int> cells;
     const int origin = s.pose.y * 16 + s.pose.x;

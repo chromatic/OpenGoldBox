@@ -243,7 +243,7 @@ RobeMoon robe_moon(int robe, GoldBoxGame game)
         Combatant saver;
         saver.class_levels = numbers.class_levels;
         saver.effects.push_back({death_knights_effect::casting_moon, 0, 4 * robe + phase, false});
-        effects.saving_throws = detail::saving_throw_modifier(saver, 4, 0, 0, game);
+        effects.saving_throws = detail::saving_throw_modifier(saver, Save::spell, 0, 0, game);
         for (int mage_level = 1; mage_level <= highest_mage_level; ++mage_level)
         {
             if (effects.caster_level > 0 &&
@@ -479,8 +479,7 @@ bool readies(const ItemKind &kind, const ClassLevels &levels, Race race, GoldBox
                                                       : std::uint8_t{0};
     item.type = kind.base;
     const ItemUser user{usability_of(levels, game), record_race(race, game),
-                        static_cast<unsigned>(robe_order),
-                        levels[static_cast<std::size_t>(ClassSlot::thief)]};
+                        static_cast<unsigned>(robe_order), level_in(levels, ClassSlot::thief)};
     return !class_refusal(item, user, game);
 }
 
@@ -506,7 +505,7 @@ por::CharacterRecord scroll_reader(std::span<const ClassSlot> classes, int level
     ClassLevels levels{};
     for (const auto slot : classes)
     {
-        levels[static_cast<std::size_t>(slot)] = level;
+        level_in(levels, slot) = level;
     }
     por::CharacterRecord reader;
     reader.game = game;

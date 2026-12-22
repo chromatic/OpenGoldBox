@@ -461,11 +461,7 @@ std::vector<Command> Session::offered_commands() const
     }
     if (pending())
     {
-        const auto reactor = std::find_if(actors_.begin(), actors_.end(),
-                                          [&](const auto &a)
-                                          {
-                                              return a.source.id == pending();
-                                          });
+        const auto *reactor = find_actor(pending());
         add_weapons(*reactor, true);
         if (weapon_reaction(*reactor, def(*reactor)))
         {
@@ -1011,12 +1007,7 @@ std::vector<Command> Session::offered_commands() const
         add(id, "retreat_dash", "Expeditious Retreat: Dash");
     }
     // Conjure Woodland Beings: Disengage as a Bonus Action while it lasts.
-    if (a.bonus && !a.disengaged &&
-        std::any_of(zones_.begin(), zones_.end(),
-                    [&](const auto &zone)
-                    {
-                        return zone.kind == ZoneKind::beings && zone.caster == id;
-                    }))
+    if (a.bonus && !a.disengaged && zone_of(id, ZoneKind::beings))
     {
         add(id, "woodland_disengage", "Disengage (Conjure Woodland Beings)");
     }
@@ -1094,23 +1085,13 @@ std::vector<Command> Session::offered_commands() const
         }
     }
     // Call Lightning: a Magic action calls another bolt while it lasts.
-    if (a.actions.available(true) && std::any_of(zones_.begin(), zones_.end(),
-                                                 [&](const auto &zone)
-                                                 {
-                                                     return zone.kind == ZoneKind::storm &&
-                                                            zone.caster == id;
-                                                 }))
+    if (a.actions.available(true) && zone_of(id, ZoneKind::storm))
     {
         commands.push_back({revision_, id, 0, "call_lightning_again",
                             "Call Lightning: another bolt", Cell{}, 0, true});
     }
     // Sunbeam: a Magic action fires a new Line while it lasts.
-    if (a.actions.available(true) && std::any_of(zones_.begin(), zones_.end(),
-                                                 [&](const auto &zone)
-                                                 {
-                                                     return zone.kind == ZoneKind::sunbeam &&
-                                                            zone.caster == id;
-                                                 }))
+    if (a.actions.available(true) && zone_of(id, ZoneKind::sunbeam))
     {
         commands.push_back(
             {revision_, id, 0, "sunbeam_line", "Sunbeam: a new Line", Cell{}, 0, true});
@@ -1352,22 +1333,14 @@ std::vector<Command> Session::offered_commands() const
         commands.push_back(
             {revision_, id, 0, "natures_sanctuary", "Nature's Sanctuary", Cell{}, 0, true});
     }
-    if (a.bonus && std::any_of(zones_.begin(), zones_.end(),
-                               [&](const auto &zone)
-                               {
-                                   return zone.kind == ZoneKind::sanctuary && zone.caster == id;
-                               }))
+    if (a.bonus && zone_of(id, ZoneKind::sanctuary))
     {
         commands.push_back(
             {revision_, id, 0, "move_sanctuary", "Move Nature's Sanctuary", Cell{}, 0, true});
     }
     // Delayed Blast Fireball: ending the spell, which takes no action, bursts
     // the bead.
-    if (std::any_of(zones_.begin(), zones_.end(),
-                    [&](const auto &zone)
-                    {
-                        return zone.kind == ZoneKind::bead && zone.caster == id;
-                    }))
+    if (zone_of(id, ZoneKind::bead))
     {
         add(id, "detonate", "Burst the bead (Delayed Blast Fireball)");
     }
@@ -2367,12 +2340,8 @@ std::vector<Cell> Session::movement_reach(EntityId id) const
     {
         return cells;
     }
-    const auto actor = std::find_if(actors_.begin(), actors_.end(),
-                                    [&](const auto &a)
-                                    {
-                                        return a.source.id == id;
-                                    });
-    if (actor == actors_.end() || !conscious(*actor))
+    const auto *actor = find_actor(id);
+    if (!actor || !conscious(*actor))
     {
         return cells;
     }

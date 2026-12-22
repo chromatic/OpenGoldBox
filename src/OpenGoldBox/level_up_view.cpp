@@ -50,8 +50,7 @@ void CharacterCreationView::setup_advancement()
     advancement_check_ = args.has("--advancement-check") || args.has("--champion-creator");
     advancement_review_ = args.has("--level-up-review");
     auto dialog = LevelUpDialog::create();
-    auto *level_up = Object::cast_to<LevelUpDialog>(dialog.get());
-    level_up->connect_host(
+    dialog->connect_host(
         [this]() -> opengold::CampaignParty &
         {
             return *campaign_;

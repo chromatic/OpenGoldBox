@@ -20,7 +20,7 @@ class LevelUpDialog : public godot::Window
     GDCLASS(LevelUpDialog, godot::Window)
   public:
     // The hidden window, named LevelUp, with all of its controls.
-    [[nodiscard]] static presentation::NodeOwner<> create();
+    [[nodiscard]] static presentation::NodeOwner<LevelUpDialog> create();
     // The host's campaign, read at each use because loading a save replaces
     // it; what follows a confirmed level-up; and where a failed handler is
     // shown. All three are required.

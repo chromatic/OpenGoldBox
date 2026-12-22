@@ -4,6 +4,8 @@
 #include "character_class.h"
 #include "opengold/rules.h"
 #include <array>
+#include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <iosfwd>
 #include <string_view>
@@ -751,6 +753,12 @@ void apply_command(EffectState &, EffectSource source, std::string name, Command
 // The Command the target must obey, if any.
 [[nodiscard]] const Effect *command_effect(const EffectState &);
 bool has_effect(const EffectState &, EffectKind) noexcept;
+// Removes every effect of the kind; how many went.
+std::size_t remove_effects(EffectState &, EffectKind);
+// The effect with the id, or none once it has gone: an effect found before a
+// save or damage is found again by its id, since either may add or remove
+// effects.
+[[nodiscard]] Effect *effect_by_id(EffectState &, std::uint64_t id) noexcept;
 // Aid's increase to the Hit Point maximum; Aid does not stack with itself.
 [[nodiscard]] int hit_point_bonus(const EffectState &);
 [[nodiscard]] RollModifiers saving_modifiers(Ability ability, bool untrained_armor, bool dodge);

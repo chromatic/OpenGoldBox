@@ -9,17 +9,9 @@ using namespace rules;
 
 void Session::remember_target(const Command &command)
 {
-    const auto find = [&](rules::EntityId id)
-    {
-        return std::find_if(actors_.begin(), actors_.end(),
-                            [&](const Actor &a)
-                            {
-                                return a.source.id == id;
-                            });
-    };
-    const auto user = find(command.actor), target = find(command.target);
-    if (command.target && user != actors_.end() && target != actors_.end() &&
-        target->source.side != user->source.side)
+    auto *user = find_actor(command.actor);
+    const auto *target = find_actor(command.target);
+    if (command.target && user && target && target->source.side != user->source.side)
     {
         user->last_target = command.target;
     }
@@ -677,12 +669,8 @@ void Session::follow_carrier(const Actor &monk, Cell departed)
 
 void Session::dispatch_tracking_turn(const Command &command)
 {
-    const auto acting = std::find_if(actors_.begin(), actors_.end(),
-                                     [&](const auto &a)
-                                     {
-                                         return a.source.id == command.actor;
-                                     });
-    if (acting == actors_.end())
+    const auto *acting = find_actor(command.actor);
+    if (!acting)
     {
         dispatch(command);
         return;
@@ -752,19 +740,20 @@ void Session::dispatch(const Command &command)
     if (const auto chosen = cunning_choice(command.verb))
     {
         cunning_ = PendingCunning{command.actor, chosen->first, chosen->second};
+        const detail::ResetAtExit<std::optional<PendingCunning>> cunning_reset{cunning_,
+                                                                               std::nullopt};
         auto plain = command;
         plain.verb = command.verb.starts_with("melee_") ? "melee" : "ranged";
         dispatch(plain);
-        cunning_.reset();
         return;
     }
     if (command.verb == "melee_stun")
     {
         stunning_ = command.actor;
+        const detail::ResetAtExit<EntityId> stunning_reset{stunning_, 0};
         auto melee = command;
         melee.verb = "melee";
         dispatch(melee);
-        stunning_ = 0;
         return;
     }
     if (const auto found = std::find_if(brutal_blows.begin(), brutal_blows.end(),
@@ -776,10 +765,10 @@ void Session::dispatch(const Command &command)
     {
         actor(command.actor).brutal_used = true;
         brutal_ = BrutalStrike{command.actor, std::get<2>(*found)};
+        const detail::ResetAtExit<std::optional<BrutalStrike>> brutal_reset{brutal_, std::nullopt};
         auto melee = command;
         melee.verb = "melee";
         dispatch(melee);
-        brutal_.reset();
         return;
     }
     // Tactical Master: Push, Sap or Slow in place of the weapon's mastery.
@@ -790,10 +779,11 @@ void Session::dispatch(const Command &command)
             if (command.verb == std::string(base) + "_" + std::string(option.suffix))
             {
                 tactical_mastery_ = TacticalMastery{command.actor, option.kind};
+                const detail::ResetAtExit<std::optional<TacticalMastery>> tactical_mastery_reset{
+                    tactical_mastery_, std::nullopt};
                 auto plain = command;
                 plain.verb = base;
                 dispatch(plain);
-                tactical_mastery_.reset();
                 return;
             }
         }
@@ -802,10 +792,11 @@ void Session::dispatch(const Command &command)
         command.verb == "melee_radiant" || command.verb == "melee_force")
     {
         pact_damage_ = detail::damage_type(std::string_view(command.verb).substr(6));
+        const detail::ResetAtExit<std::optional<detail::DamageType>> pact_damage_reset{
+            pact_damage_, std::nullopt};
         auto melee = command;
         melee.verb = "melee";
         dispatch(melee);
-        pact_damage_.reset();
         return;
     }
     auto &a = actor(command.actor);
@@ -862,7 +853,7 @@ void Session::dispatch(const Command &command)
     }
     else if (graze_)
     {
-        const auto g = std::move(*graze_);
+        const auto g = *graze_;
         graze_.reset();
         if (command.verb == "effect_use")
         {
@@ -907,7 +898,7 @@ void Session::dispatch(const Command &command)
     }
     else if (command.verb == "mind_use" || command.verb == "mind_skip")
     {
-        const auto check = std::move(*check_choice_);
+        const auto check = *check_choice_;
         check_choice_.reset();
         const int boost = command.verb == "mind_use" ? roll(10) : 0;
         if (boost && check.natural + d.medicine + check.guidance + boost >= 10)
@@ -1024,11 +1015,7 @@ void Session::dispatch(const Command &command)
     }
     else if (command.verb == "rampage")
     {
-        std::erase_if(a.effects.active,
-                      [](const auto &e)
-                      {
-                          return e.kind == detail::EffectKind::rampaging;
-                      });
+        detail::remove_effects(a.effects, detail::EffectKind::rampaging);
         attack(a, actor(command.target), AttackRange::melee);
     }
     else if (command.verb == "aggressive")
@@ -1083,6 +1070,7 @@ void Session::dispatch(const Command &command)
         --a.surges[CharacterClass::monk];
         log(a.source.name + " uses Flurry of Blows.",
             {"{name} uses Flurry of Blows.", {{"name", a.source.name}}});
+        const detail::ResetAtExit<EntityId> stunning_reset{stunning_, 0};
         if (command.verb == "flurry_stun")
         {
             stunning_ = a.source.id;
@@ -1098,7 +1086,6 @@ void Session::dispatch(const Command &command)
                 open_hand(a, actor(command.target), command.verb);
             }
         }
-        stunning_ = 0;
     }
     else if (command.verb.starts_with("patient_defense") ||
              command.verb.starts_with("step_of_the_wind"))
@@ -1135,14 +1122,7 @@ void Session::dispatch(const Command &command)
             log(a.source.name + " gains False Life.",
                 {"{name} gains {spell}.",
                  {{"name", a.source.name}, {"spell", "False Life", true}}});
-            if (a.life.temporary_hp.amount)
-            {
-                temporary_offer_ = std::move(offered);
-            }
-            else
-            {
-                detail::grant_temporary_hp(a.life, offered, TemporaryHpChoice::use_new);
-            }
+            offer_temporary_hp(a, std::move(offered));
         }
         if (was_invisible)
         {
@@ -1172,11 +1152,7 @@ void Session::dispatch(const Command &command)
         a.bonus = false;
         --a.channel_divinity[CharacterClass::druid];
         const auto *form = detail::beast_form(std::string_view(command.verb).substr(11));
-        std::erase_if(a.effects.active,
-                      [](const auto &e)
-                      {
-                          return e.kind == detail::EffectKind::wild_shape;
-                      });
+        detail::remove_effects(a.effects, detail::EffectKind::wild_shape);
         detail::apply_spell_benefit(a.effects, effect_source(a), a.source.name,
                                     detail::EffectKind::wild_shape,
                                     static_cast<int>(form - detail::beast_forms.data()) + 1);
@@ -1191,14 +1167,7 @@ void Session::dispatch(const Command &command)
         // Temporary Hit Points equal to the Druid level.
         TemporaryHitPoints offered{def(a).class_levels[CharacterClass::druid],
                                    "feature:wild_shape"};
-        if (a.life.temporary_hp.amount)
-        {
-            temporary_offer_ = std::move(offered);
-        }
-        else
-        {
-            detail::grant_temporary_hp(a.life, offered, TemporaryHpChoice::use_new);
-        }
+        offer_temporary_hp(a, std::move(offered));
     }
     else if (command.verb == "leave_wild_shape")
     {
@@ -1404,12 +1373,7 @@ void Session::dispatch(const Command &command)
     {
         a.bonus = false;
         auto &target = actor(command.target);
-        auto &sphere = *std::find_if(zones_.begin(), zones_.end(),
-                                     [&](const auto &zone)
-                                     {
-                                         return zone.kind == ZoneKind::flaming_sphere &&
-                                                zone.caster == a.source.id;
-                                     });
+        auto &sphere = *zone_of(a.source.id, ZoneKind::flaming_sphere);
         sphere.cells.front() = spectral_cell(target, sphere.cells.front());
         log(a.source.name + " rolls the Flaming Sphere into " + target.source.name + ".",
             {"{name} rolls the Flaming Sphere into {target}.",
@@ -1453,7 +1417,7 @@ void Session::dispatch(const Command &command)
             return;
         }
         const auto index = index_of(a.source.id);
-        const unsigned slot = turn_end_ms(index) - (index ? turn_end_ms(index - 1) : 0);
+        const unsigned slot = turn_length_ms(index);
         detail::apply_poisoned(target.effects, effect_source(a), a.source.name,
                                next_turn_ms(a) + slot, detail::EffectKind::hurled);
         log(target.source.name + " is hurled through the Lower Planes.",
@@ -1515,12 +1479,7 @@ void Session::dispatch(const Command &command)
         a.bonus = false;
         end_sanctuary(a);
         auto &target = actor(command.target);
-        auto &sword =
-            *std::find_if(zones_.begin(), zones_.end(),
-                          [&](const auto &zone)
-                          {
-                              return zone.kind == ZoneKind::sword && zone.caster == a.source.id;
-                          });
+        auto &sword = *zone_of(a.source.id, ZoneKind::sword);
         sword.cells.front() = spectral_cell(target, sword.cells.front());
         log(a.source.name + "'s Arcane Sword strikes.",
             {"{name}'s Arcane Sword strikes.", {{"name", a.source.name}}});
@@ -1533,12 +1492,7 @@ void Session::dispatch(const Command &command)
         a.bonus = false;
         end_sanctuary(a);
         auto &target = actor(command.target);
-        auto &spirit =
-            *std::find_if(zones_.begin(), zones_.end(),
-                          [&](const auto &zone)
-                          {
-                              return zone.kind == ZoneKind::fey && zone.caster == a.source.id;
-                          });
+        auto &spirit = *zone_of(a.source.id, ZoneKind::fey);
         spirit.cells.front() = spectral_cell(target, spirit.cells.front());
         const int count = 3 + static_cast<int>(spirit.slot) - 6;
         log(a.source.name + "'s fey spirit strikes.",
@@ -1572,12 +1526,7 @@ void Session::dispatch(const Command &command)
         a.bonus = false;
         end_sanctuary(a);
         auto &target = actor(command.target);
-        auto &force = *std::find_if(zones_.begin(), zones_.end(),
-                                    [&](const auto &zone)
-                                    {
-                                        return zone.kind == ZoneKind::spiritual_weapon &&
-                                               zone.caster == a.source.id;
-                                    });
+        auto &force = *zone_of(a.source.id, ZoneKind::spiritual_weapon);
         force.cells.front() = spectral_cell(target, force.cells.front());
         log(a.source.name + "'s Spiritual Weapon strikes.",
             {"{name}'s Spiritual Weapon strikes.", {{"name", a.source.name}}});
@@ -1626,7 +1575,7 @@ void Session::dispatch(const Command &command)
         a.bonus = false;
         --a.lay_on_hands[CharacterClass::ranger];
         const auto index = index_of(a.source.id);
-        const unsigned slot = turn_end_ms(index) - (index ? turn_end_ms(index - 1) : 0);
+        const unsigned slot = turn_length_ms(index);
         detail::apply_poisoned(a.effects, effect_source(a), a.source.name, next_turn_ms(a) + slot,
                                detail::EffectKind::veiled);
         log(a.source.name + " uses Nature's Veil and is Invisible until the end of its next turn.",
@@ -1643,20 +1592,11 @@ void Session::dispatch(const Command &command)
     }
     else if (command.verb == "hand_fist" || command.verb == "hand_push")
     {
-        if (!std::erase_if(a.effects.active,
-                           [](const auto &e)
-                           {
-                               return e.kind == detail::EffectKind::hand_ready;
-                           }))
+        if (!detail::remove_effects(a.effects, detail::EffectKind::hand_ready))
         {
             a.bonus = false;
         }
-        auto &hand =
-            *std::find_if(zones_.begin(), zones_.end(),
-                          [&](const auto &zone)
-                          {
-                              return zone.kind == ZoneKind::hand && zone.caster == a.source.id;
-                          });
+        auto &hand = *zone_of(a.source.id, ZoneKind::hand);
         auto &target = actor(command.target);
         hand.cells = {spectral_cell(target, hand.cells.front())};
         const auto &spell = *detail::find_spell("arcane_hand");
@@ -1682,7 +1622,11 @@ void Session::dispatch(const Command &command)
                 Actor origin = a;
                 origin.source.cell = hand.cells.front();
                 push_away(origin, target, 1 + std::max(0, casting_modifier(def(a))));
-                hand.cells = {spectral_cell(target, hand.cells.front())};
+                // Found again: the slam can end a Concentration and remove zones.
+                if (auto *moved = zone_of(a.source.id, ZoneKind::hand))
+                {
+                    moved->cells = {spectral_cell(target, moved->cells.front())};
+                }
             }
         }
     }
@@ -1721,11 +1665,7 @@ void Session::dispatch(const Command &command)
                                   spell_dc(actor(dance->source_actor), "irresistible_dance"),
                                   def(a).fey_ancestry))
         {
-            std::erase_if(a.effects.active,
-                          [](const auto &e)
-                          {
-                              return e.kind == detail::EffectKind::dancing;
-                          });
+            detail::remove_effects(a.effects, detail::EffectKind::dancing);
             log(a.source.name + " stops dancing.",
                 {"{name} stops dancing.", {{"name", a.source.name}}});
         }
@@ -1735,16 +1675,8 @@ void Session::dispatch(const Command &command)
         a.nick_origin = 0;
         (void)a.actions.spend(true);
         auto &caster = actor(controller(a)->source.id);
-        std::erase_if(a.effects.active,
-                      [](const auto &e)
-                      {
-                          return e.kind == detail::EffectKind::dominated;
-                      });
-        std::erase_if(caster.effects.active,
-                      [](const auto &e)
-                      {
-                          return e.kind == detail::EffectKind::jarred;
-                      });
+        detail::remove_effects(a.effects, detail::EffectKind::dominated);
+        detail::remove_effects(caster.effects, detail::EffectKind::jarred);
         log(caster.source.name + "'s soul returns to its body.",
             {"{name}'s soul returns to its body.", {{"name", caster.source.name}}});
     }
@@ -1771,12 +1703,7 @@ void Session::dispatch(const Command &command)
     {
         a.nick_origin = 0;
         (void)a.actions.spend(true);
-        auto &hound =
-            *std::find_if(zones_.begin(), zones_.end(),
-                          [&](const auto &zone)
-                          {
-                              return zone.kind == ZoneKind::hound && zone.caster == a.source.id;
-                          });
+        auto &hound = *zone_of(a.source.id, ZoneKind::hound);
         hound.cells = {spectral_cell(actor(command.target), hound.cells.front())};
         log(a.source.name + " sends the hound after " + actor(command.target).source.name + ".",
             {"{name} sends the hound after {target}.",
@@ -1816,14 +1743,7 @@ void Session::dispatch(const Command &command)
         TemporaryHitPoints offered{std::max(1, roll(8) + d.wisdom), "feature:tireless"};
         log(a.source.name + " uses Tireless.",
             {"{name} uses Tireless.", {{"name", a.source.name}}});
-        if (a.life.temporary_hp.amount)
-        {
-            temporary_offer_ = std::move(offered);
-        }
-        else
-        {
-            detail::grant_temporary_hp(a.life, offered, TemporaryHpChoice::use_new);
-        }
+        offer_temporary_hp(a, std::move(offered));
     }
     else if (command.verb == "horde_breaker")
     {
@@ -1910,14 +1830,7 @@ void Session::dispatch(const Command &command)
         a.movement += d.speed;
         ++a.dashes;
         TemporaryHitPoints offered{d.rushes, std::string(rush_source)};
-        if (a.life.temporary_hp.amount)
-        {
-            temporary_offer_ = std::move(offered);
-        }
-        else
-        {
-            detail::grant_temporary_hp(a.life, offered, TemporaryHpChoice::use_new);
-        }
+        offer_temporary_hp(a, std::move(offered));
         log(a.source.name + " uses Adrenaline Rush.",
             {"{name} uses Adrenaline Rush.", {{"name", a.source.name}}});
     }
@@ -1930,9 +1843,8 @@ void Session::dispatch(const Command &command)
             {
                 actor(boss->source.id).reaction = false;
             }
-            opportunity_ = true;
+            const detail::SetWhileAlive opportunity{opportunity_};
             attack(a, actor(command.target), AttackRange::melee);
-            opportunity_ = false;
         }
         if (!champion_move_ && !graze_ && !effect_waiting())
         {
@@ -2364,18 +2276,20 @@ void Session::dispatch(const Command &command)
                     attack_as(a, gore_loadout(a), target, AttackRange::melee);
                     n = attacks;
                 }
+                // Between and after the attacks the definition is read again
+                // at each use: an attack can end the form `d` names.
                 for (; n < attacks && goes_on(); ++n)
                 {
                     // An Adult Bronze Dragon breathes Repulsion Breath for
                     // its last attack when it catches two enemies or more.
-                    if (melee && d.repulsion_dc && n == attacks - 1 &&
+                    if (melee && def(a).repulsion_dc && n == attacks - 1 &&
                         repulsion_catches(a, actor(command.target).source.cell) >= 2)
                     {
                         repulsion_breath(a, actor(command.target).source.cell);
                     }
-                    else if (melee && d.last_attack && n == attacks - 1)
+                    else if (melee && def(a).last_attack && n == attacks - 1)
                     {
-                        attack_as(a, attack_loadout(a, *d.last_attack), actor(command.target),
+                        attack_as(a, attack_loadout(a, *def(a).last_attack), actor(command.target),
                                   AttackRange::melee);
                     }
                     else
@@ -2386,7 +2300,7 @@ void Session::dispatch(const Command &command)
                 }
                 // A Centaur tramples with its Bonus Action after its attacks
                 // when a straight run tramples two enemies or more.
-                if (d.trample_dc && a.bonus && trait_uses_left(a) > 0 && conscious(a))
+                if (def(a).trample_dc && a.bonus && trait_uses_left(a) > 0 && conscious(a))
                 {
                     if (const auto run = trampling_run(a); run && run->enemies >= 2)
                     {
@@ -2395,7 +2309,8 @@ void Session::dispatch(const Command &command)
                 }
                 // A Phase Spider slips away with its Bonus Action after its
                 // attacks; it comes back as its next turn starts.
-                if (d.ethereal_jaunt && a.bonus && conscious(a) && detail::can_apply(a.effects))
+                if (def(a).ethereal_jaunt && a.bonus && conscious(a) &&
+                    detail::can_apply(a.effects))
                 {
                     jaunt_away(a);
                 }
@@ -2502,11 +2417,28 @@ bool Session::stop_illegal_route()
     {
         return false;
     }
+    clear_route();
+    return true;
+}
+
+void Session::clear_route()
+{
     path_.clear();
     path_index_ = 0;
     reactors_.clear();
     reactor_index_ = 0;
     flight_.reset();
-    return true;
+}
+
+void Session::offer_temporary_hp(Actor &a, TemporaryHitPoints offered)
+{
+    if (a.life.temporary_hp.amount)
+    {
+        temporary_offer_ = std::move(offered);
+    }
+    else
+    {
+        detail::grant_temporary_hp(a.life, offered, TemporaryHpChoice::use_new);
+    }
 }
 } // namespace opengold::srd5::detail

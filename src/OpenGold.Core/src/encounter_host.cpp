@@ -966,13 +966,7 @@ bool EncounterHost::resolve_combat(TourHost &tour, const rules::Snapshot &result
     combat_request_ = 0;
     encounter_.reset();
     monster_picture_id_.reset();
-    staged_enemies_.clear();
-    staged_art_.clear();
-    staged_records_.clear();
-    party_side_monsters_.clear();
-    staged_undead_loads_ = 0;
-    staged_allies_.clear();
-    staged_ally_art_.clear();
+    forget_staged();
     // A later script fault must never restore pre-combat HP or erase a victory.
     tour.keep_event();
     if (!tour.treasure_service().pending_loot().empty())
@@ -1808,7 +1802,7 @@ bool EncounterHost::fight(TourHost &tour, const EclRequest &request)
     return false;
 }
 
-void EncounterHost::ward_off()
+void EncounterHost::clear_staged_enemies()
 {
     staged_enemies_.clear();
     staged_art_.clear();
@@ -1817,13 +1811,14 @@ void EncounterHost::ward_off()
     staged_undead_loads_ = 0;
 }
 
+void EncounterHost::ward_off()
+{
+    clear_staged_enemies();
+}
+
 void EncounterHost::forget_staged()
 {
-    staged_enemies_.clear();
-    staged_art_.clear();
-    staged_records_.clear();
-    party_side_monsters_.clear();
-    staged_undead_loads_ = 0;
+    clear_staged_enemies();
     staged_allies_.clear();
     staged_ally_art_.clear();
 }
@@ -1932,11 +1927,7 @@ void EncounterHost::end_meeting(TourSnapshot &snapshot)
 void EncounterHost::reset()
 {
     buck_aftermath_.reset();
-    staged_enemies_.clear();
-    staged_art_.clear();
-    staged_records_.clear();
-    party_side_monsters_.clear();
-    staged_undead_loads_ = 0;
+    clear_staged_enemies();
     encounter_menu_.reset();
     encounter_.reset();
     monster_picture_id_.reset();

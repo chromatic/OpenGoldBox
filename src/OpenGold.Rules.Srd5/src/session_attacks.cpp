@@ -194,11 +194,7 @@ void Session::damage(Actor &target, int amount, bool critical)
     const bool killed = target.life.dead;
     // Death Ward: the first drop to 0 Hit Points, even a deadly one, leaves 1.
     if (standing && target.life.hp == 0 && target.source.side == Side::party &&
-        std::erase_if(target.effects.active,
-                      [](const auto &e)
-                      {
-                          return e.kind == detail::EffectKind::death_ward;
-                      }))
+        detail::remove_effects(target.effects, detail::EffectKind::death_ward))
     {
         target.life.dead = false;
         target.life.successes = target.life.failures = 0;
@@ -225,17 +221,9 @@ void Session::damage(Actor &target, int amount, bool critical)
         {
             auto &caster = actor(boss->source.id);
             end_concentration(caster);
-            std::erase_if(target.effects.active,
-                          [](const auto &e)
-                          {
-                              return e.kind == detail::EffectKind::dominated;
-                          });
+            detail::remove_effects(target.effects, detail::EffectKind::dominated);
             release(target);
-            if (std::erase_if(caster.effects.active,
-                              [](const auto &e)
-                              {
-                                  return e.kind == detail::EffectKind::jarred;
-                              }))
+            if (detail::remove_effects(caster.effects, detail::EffectKind::jarred))
             {
                 log(caster.source.name + "'s soul returns to its body.",
                     {"{name}'s soul returns to its body.", {{"name", caster.source.name}}});
@@ -249,11 +237,7 @@ void Session::damage(Actor &target, int amount, bool critical)
              detail::has_effect(jarrer->effects, detail::EffectKind::jarred))
     {
         auto &caster = actor(jarrer->source.id);
-        std::erase_if(caster.effects.active,
-                      [](const auto &e)
-                      {
-                          return e.kind == detail::EffectKind::jarred;
-                      });
+        detail::remove_effects(caster.effects, detail::EffectKind::jarred);
         if (saving_throw_succeeds(caster, detail::Ability::charisma, spell_dc(caster, "magic_jar")))
         {
             log(caster.source.name + "'s soul returns to its body.",
@@ -400,15 +384,23 @@ void Session::damage(Actor &target, int amount, bool critical)
     // Hideous Laughter: damage calls for a new Wisdom save, with Advantage.
     for (std::size_t n = 0; n < target.effects.active.size() && target.life.hp > 0; ++n)
     {
-        if (target.effects.active[n].kind == detail::EffectKind::laughing &&
-            saving_throw_succeeds(
+        if (target.effects.active[n].kind != detail::EffectKind::laughing)
+        {
+            continue;
+        }
+        // Erased by its id: the save may add or spend an effect before it.
+        const auto laughing_id = target.effects.active[n].id;
+        if (saving_throw_succeeds(
                 target, detail::Ability::wisdom, target.effects.active[n].dc, true,
                 detail::heightened_against(target.effects, target.effects.active[n].source_scope,
                                            target.effects.active[n].source_actor,
                                            "hideous_laughter")))
         {
-            target.effects.active.erase(target.effects.active.begin() +
-                                        static_cast<std::ptrdiff_t>(n));
+            std::erase_if(target.effects.active,
+                          [&](const auto &e)
+                          {
+                              return e.id == laughing_id;
+                          });
             log(target.source.name + " stops laughing.",
                 {"{name} stops laughing.", {{"name", target.source.name}}});
             break;
@@ -417,11 +409,7 @@ void Session::damage(Actor &target, int amount, bool critical)
     // Sacred Weapon ends when its wielder is Incapacitated.
     if (target.life.hp == 0)
     {
-        std::erase_if(target.effects.active,
-                      [](const auto &e)
-                      {
-                          return e.kind == detail::EffectKind::sacred_weapon;
-                      });
+        detail::remove_effects(target.effects, detail::EffectKind::sacred_weapon);
     }
     if (target.life.hp == 0 && !target.life.dead && !target.life.stable)
     {
@@ -663,11 +651,7 @@ bool Session::invisible(const Actor &a) noexcept
 void Session::end_invisibility(EntityId id)
 {
     auto &a = actor(id);
-    if (std::erase_if(a.effects.active,
-                      [](const auto &e)
-                      {
-                          return e.kind == detail::EffectKind::invisible;
-                      }))
+    if (detail::remove_effects(a.effects, detail::EffectKind::invisible))
     {
         log(a.source.name + " is no longer Invisible.",
             {"{name} is no longer Invisible.", {{"name", a.source.name}}});
@@ -851,11 +835,7 @@ void Session::notice_hidden()
 
 void Session::find_hidden(Actor &hider, const Actor &finder)
 {
-    std::erase_if(hider.effects.active,
-                  [](const auto &e)
-                  {
-                      return e.kind == detail::EffectKind::hidden;
-                  });
+    detail::remove_effects(hider.effects, detail::EffectKind::hidden);
     log(finder.source.name + " finds " + hider.source.name + ".",
         {"{finder} finds {name}.", {{"finder", finder.source.name}, {"name", hider.source.name}}});
 }
@@ -863,11 +843,7 @@ void Session::find_hidden(Actor &hider, const Actor &finder)
 void Session::end_hiding(EntityId id)
 {
     auto &a = actor(id);
-    if (std::erase_if(a.effects.active,
-                      [](const auto &e)
-                      {
-                          return e.kind == detail::EffectKind::hidden;
-                      }))
+    if (detail::remove_effects(a.effects, detail::EffectKind::hidden))
     {
         log(a.source.name + " is no longer hidden.",
             {"{name} is no longer hidden.", {{"name", a.source.name}}});
@@ -876,11 +852,7 @@ void Session::end_hiding(EntityId id)
 
 void Session::end_sanctuary(Actor &a)
 {
-    std::erase_if(a.effects.active,
-                  [](const auto &e)
-                  {
-                      return e.kind == detail::EffectKind::sanctuary;
-                  });
+    detail::remove_effects(a.effects, detail::EffectKind::sanctuary);
 }
 
 bool Session::sanctuary_stops(Actor &attacker, const Actor &target)
@@ -1097,6 +1069,8 @@ void Session::burn_searing_smites(Actor &a)
             continue;
         }
         const int dc = a.effects.active[n].dc;
+        // Found again by its id: the burn and the save may add or remove effects.
+        const auto smite_id = a.effects.active[n].id;
         // 1d6, and 1d6 more for each slot level above 1.
         const int burn = static_cast<int>(std::max(1u, a.effects.active[n].slot));
         const int amount = resolved_damage(a, detail::DamageType::fire, dice({burn, 6, 0}));
@@ -1106,7 +1080,10 @@ void Session::burn_searing_smites(Actor &a)
         damage(a, amount, false);
         if (a.life.hp > 0 && saving_throw_succeeds(a, detail::Ability::constitution, dc))
         {
-            a.effects.active[n].remaining_ms = 0;
+            if (auto *smite = detail::effect_by_id(a.effects, smite_id))
+            {
+                smite->remaining_ms = 0;
+            }
         }
     }
     std::erase_if(a.effects.active,
@@ -1408,7 +1385,7 @@ void Session::study(const Actor &fighter, Actor &target)
 {
     // Studied Attacks lasts until the end of the Fighter's next turn, as Vex does.
     const auto index = index_of(fighter.source.id);
-    const unsigned slot = turn_end_ms(index) - (index ? turn_end_ms(index - 1) : 0);
+    const unsigned slot = turn_length_ms(index);
     detail::apply_studied(target.effects, effect_source(fighter), fighter.source.name,
                           next_turn_ms(actor(fighter.source.id)) + slot);
     log(fighter.source.name + " studies " + target.source.name + ".",
@@ -1536,7 +1513,7 @@ void Session::apply_hit(Actor &a, Actor &target, const ResolvedAttack &resolved)
         {
             const auto &source = actor(a.source.id);
             const auto index = index_of(source.source.id);
-            const unsigned slot = turn_end_ms(index) - (index ? turn_end_ms(index - 1) : 0);
+            const unsigned slot = turn_length_ms(index);
             const auto kind = property == detail::Mastery::sap ? detail::EffectKind::sap
                                                                : detail::EffectKind::vex;
             detail::apply_attack_mastery(target.effects, kind, effect_source(a), a.source.name,
@@ -1579,11 +1556,7 @@ void Session::apply_hit(Actor &a, Actor &target, const ResolvedAttack &resolved)
     }
     if (pending() == a.source.id && mover().life.hp == 0 && (effect_waiting() || champion_move_))
     {
-        path_.clear();
-        path_index_ = 0;
-        reactors_.clear();
-        reactor_index_ = 0;
-        flight_.reset();
+        clear_route();
     }
 }
 
@@ -1993,13 +1966,15 @@ bool Session::attack(Actor &a, Actor &target, AttackRange range,
                              .savage = savage,
                              .parry = parry,
                              .dice = damage_dice_shown});
+    // From here the attacker's definition is read again at each use: the hit's
+    // reactions and the damage it takes back can end the form `d` names.
     // A Specter's Life Drain: the damage taken lowers the Hit Point maximum.
-    if (hit && !ranged && !spell && d.life_drain_attack)
+    if (hit && !ranged && !spell && def(a).life_drain_attack)
     {
         lower_hit_point_maximum(a, target, hit_points_before - target.life.hp);
     }
     // A Mummy's Rotting Fist curses the creature it hits.
-    if (hit && !ranged && !spell && d.rotting_curse && !target.life.dead &&
+    if (hit && !ranged && !spell && def(a).rotting_curse && !target.life.dead &&
         detail::can_apply(target.effects) &&
         !detail::has_effect(target.effects, detail::EffectKind::rotting_curse))
     {
@@ -2013,7 +1988,7 @@ bool Session::attack(Actor &a, Actor &target, AttackRange range,
         strike_riders(a, target, ranged);
     }
     // A Stirge's Proboscis attaches it to the creature it hits.
-    if (hit && !ranged && !spell && d.attach_drain && !target.life.dead && !attached_host(a) &&
+    if (hit && !ranged && !spell && def(a).attach_drain && !target.life.dead && !attached_host(a) &&
         detail::can_apply(a.effects))
     {
         detail::apply_spell_benefit(a.effects, effect_source(target), target.source.name,
@@ -2031,14 +2006,14 @@ bool Session::attack(Actor &a, Actor &target, AttackRange range,
     // Holy Aura: a Fiend or Undead that hits a warded creature in melee saves
     // or is Blinded until the end of its next turn.
     if (const auto *aura = hit && !ranged ? holy_aura(target) : nullptr;
-        aura && (d.creature_type == "fiend" || d.creature_type == "undead") && !a.life.dead &&
-        detail::can_apply(a.effects))
+        aura && (def(a).creature_type == "fiend" || def(a).creature_type == "undead") &&
+        !a.life.dead && detail::can_apply(a.effects))
     {
         const auto &caster = actor(aura->caster);
         if (!saving_throw_succeeds(a, detail::Ability::constitution, aura->save_dc))
         {
             const auto index = index_of(a.source.id);
-            const unsigned slot = turn_end_ms(index) - (index ? turn_end_ms(index - 1) : 0);
+            const unsigned slot = turn_length_ms(index);
             detail::apply_poisoned(a.effects, effect_source(caster), caster.source.name,
                                    next_turn_ms(a) + slot, detail::EffectKind::dazzled);
             log(a.source.name + " is Blinded by the holy aura.",
@@ -2047,13 +2022,8 @@ bool Session::attack(Actor &a, Actor &target, AttackRange range,
     }
     // Conjure Minor Elementals: a hit on a creature in the caster's Emanation
     // deals 2d8 more of the chosen type, 1d8 more per slot level above 4.
-    if (const auto spirits = std::find_if(zones_.begin(), zones_.end(),
-                                          [&](const auto &zone)
-                                          {
-                                              return zone.kind == ZoneKind::elementals &&
-                                                     zone.caster == a.source.id;
-                                          });
-        hit && spirits != zones_.end() && !target.life.dead && in_emanation(*spirits, target))
+    if (const auto *spirits = zone_of(a.source.id, ZoneKind::elementals);
+        hit && spirits && !target.life.dead && in_emanation(*spirits, target))
     {
         for (const auto &e : a.effects.active)
         {
@@ -2097,10 +2067,10 @@ bool Session::attack(Actor &a, Actor &target, AttackRange range,
     }
     // A hit's added damage of a second type (the Hobgoblin Warrior's poison,
     // a Ghoul's Necrotic bite).
-    if (const auto &added = ranged ? d.ranged_extra : d.melee_extra;
+    if (const auto &added = ranged ? def(a).ranged_extra : def(a).melee_extra;
         hit && !spell && added.count && !target.life.dead)
     {
-        const auto type = ranged ? d.ranged_extra_type : d.melee_extra_type;
+        const auto type = ranged ? def(a).ranged_extra_type : def(a).melee_extra_type;
         const int extra_roll = dice(added, critical_hit(a, target, natural));
         const int extra = resolved_damage(
             target, type, std::max(0, extra_roll - cut_damage(a, target, extra_roll, type)));
@@ -2113,14 +2083,14 @@ bool Session::attack(Actor &a, Actor &target, AttackRange range,
         damage(target, extra, false);
     }
     // A Gnoll rampages after damaging a creature that was already Bloodied.
-    if (hit && amount > 0 && d.rampage && a.bonus && trait_uses_left(a) > 0 &&
+    if (hit && amount > 0 && def(a).rampage && a.bonus && trait_uses_left(a) > 0 &&
         actors_[turn_].source.id == a.source.id && hit_points_before > 0 &&
         hit_points_before * 2 <= max_hp(target))
     {
         start_rampage(a);
     }
     // A Phase Spider's Bite, its Poison damage too, dropped the creature to 0.
-    if (hit && !ranged && !spell && d.paralyzing_venom && hit_points_before > 0 &&
+    if (hit && !ranged && !spell && def(a).paralyzing_venom && hit_points_before > 0 &&
         target.life.hp == 0 && !target.life.dead)
     {
         envenom(a, target);
@@ -2242,8 +2212,9 @@ bool Session::attack(Actor &a, Actor &target, AttackRange range,
     {
         end_hiding(a.source.id);
     }
-    if (hit && stunning_ == a.source.id && !spell && !ranged && d.martial_arts && !a.stun_used &&
-        a.surges[CharacterClass::monk] > 0 && !target.life.dead && target.life.hp > 0)
+    if (hit && stunning_ == a.source.id && !spell && !ranged && def(a).martial_arts &&
+        !a.stun_used && a.surges[CharacterClass::monk] > 0 && !target.life.dead &&
+        target.life.hp > 0)
     {
         stunning_strike(a, target);
     }
@@ -2300,61 +2271,54 @@ bool Session::holds_hunters_mark(const Actor &caster) const
                        });
 }
 
-bool Session::marked_by(const Actor &target, const Actor &caster) const
+bool Session::bound_by(const Actor &target, const Actor &caster, detail::EffectKind kind) const
 {
     return std::any_of(target.effects.active.begin(), target.effects.active.end(),
                        [&](const auto &e)
                        {
-                           return e.kind == detail::EffectKind::hunters_mark &&
-                                  e.source_scope == scope_ && e.source_actor == caster.source.id;
-                       });
-}
-
-bool Session::hexed_by(const Actor &target, const Actor &caster) const
-{
-    return std::any_of(target.effects.active.begin(), target.effects.active.end(),
-                       [&](const auto &e)
-                       {
-                           return e.kind == detail::EffectKind::hex && e.source_scope == scope_ &&
+                           return e.kind == kind && e.source_scope == scope_ &&
                                   e.source_actor == caster.source.id;
                        });
 }
 
-bool Session::hex_can_move(const Actor &caster) const
+bool Session::bond_can_move(const Actor &caster, detail::EffectKind kind) const
 {
-    // Hex moves once its creature drops, while the caster concentrates on it.
-    bool hexed = false;
+    bool bound = false;
     for (const auto &other : actors_)
     {
-        if (hexed_by(other, caster))
+        if (bound_by(other, caster, kind))
         {
             if (other.life.hp > 0 && !other.life.dead)
             {
                 return false;
             }
-            hexed = true;
+            bound = true;
         }
     }
-    return hexed;
+    return bound;
+}
+
+bool Session::marked_by(const Actor &target, const Actor &caster) const
+{
+    return bound_by(target, caster, detail::EffectKind::hunters_mark);
+}
+
+bool Session::hexed_by(const Actor &target, const Actor &caster) const
+{
+    return bound_by(target, caster, detail::EffectKind::hex);
+}
+
+bool Session::hex_can_move(const Actor &caster) const
+{
+    // Hex moves once its creature drops, while the caster concentrates on it.
+    return bond_can_move(caster, detail::EffectKind::hex);
 }
 
 bool Session::mark_can_move(const Actor &caster) const
 {
     // The mark moves once its creature drops to 0 Hit Points, while the
     // caster still concentrates on it.
-    bool marked = false;
-    for (const auto &other : actors_)
-    {
-        if (marked_by(other, caster))
-        {
-            if (other.life.hp > 0 && !other.life.dead)
-            {
-                return false;
-            }
-            marked = true;
-        }
-    }
-    return marked;
+    return bond_can_move(caster, detail::EffectKind::hunters_mark);
 }
 
 bool Session::attack_as(Actor &a, Loadout loadout, Actor &target, AttackRange range)

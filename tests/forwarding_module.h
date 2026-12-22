@@ -711,7 +711,7 @@ class ForwardingModule : public rules::RulesModule, public rules::RestResourceRu
     bool use_original_scroll(const rules::CharacterSheet &user, rules::VitalState &user_state,
                              const rules::CharacterSheet &target, rules::VitalState &target_state,
                              std::string_view scroll, std::string_view action,
-                             RandomState &random_state, bool underwater = false) const override
+                             RandomState &random_state, bool underwater) const override
     {
         return rules_->use_original_scroll(user, user_state, target, target_state, scroll, action,
                                            random_state, underwater);
@@ -729,17 +729,17 @@ class ForwardingModule : public rules::RulesModule, public rules::RestResourceRu
     {
         return rules_->friends_bonus(sheet, state);
     }
+
     rules::CampSpellOutcome camp_spell_outcome(const rules::CharacterSheet &caster,
                                                std::string_view action,
-                                               const rules::VitalState &state = {}) const override
+                                               const rules::VitalState &state) const override
     {
         return rules_->camp_spell_outcome(caster, action, state);
     }
 
-    std::vector<rules::ScrollCopy> scroll_copies(const rules::CharacterSheet &sheet,
-                                                 const rules::VitalState &state,
-                                                 std::string_view scroll,
-                                                 std::optional<unsigned> bundle_name_flags = {}) const override
+    std::vector<rules::ScrollCopy>
+    scroll_copies(const rules::CharacterSheet &sheet, const rules::VitalState &state,
+                  std::string_view scroll, std::optional<unsigned> bundle_name_flags) const override
     {
         return rules_->scroll_copies(sheet, state, scroll, bundle_name_flags);
     }

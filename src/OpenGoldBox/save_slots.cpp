@@ -17,6 +17,7 @@
 #include <memory>
 #include <stdexcept>
 #include <string_view>
+#include <utility>
 using namespace godot;
 using presentation::required_node;
 
@@ -324,7 +325,7 @@ void SaveSlots::act()
         if ((!saving_ || std::filesystem::exists(path)) && (!confirmed_ || pending_ != path))
         {
             confirmed_ = true;
-            pending_ = path;
+            pending_ = std::move(path);
             required_node<Label>(*this, "Status")
                 .set_text(i18n::text(
                     saving_ ? N_("Overwrite this save? Its previous version will be retained.")

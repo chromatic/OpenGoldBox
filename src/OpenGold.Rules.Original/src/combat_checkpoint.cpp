@@ -8,10 +8,6 @@ namespace opengold::original::detail
 
 namespace
 {
-[[noreturn]] void invalid()
-{
-    throw std::runtime_error("Invalid original-rules combat checkpoint");
-}
 constexpr std::string_view linked_scroll_checkpoint_format = "OGORIGINALCOMBAT 40";
 constexpr std::string_view buck_terrain_checkpoint_format = "OGORIGINALCOMBAT 34";
 } // namespace
@@ -19,9 +15,8 @@ constexpr std::string_view buck_terrain_checkpoint_format = "OGORIGINALCOMBAT 34
 std::string Session::save() const
 {
     Writer out;
-    const bool dark_queen = game_of(identity_) == GoldBoxGame::dark_queen_of_krynn;
-    const bool native_calendar =
-        dark_queen || game_of(identity_) == GoldBoxGame::death_knights_of_krynn;
+    const bool dark_queen = game_ == GoldBoxGame::dark_queen_of_krynn;
+    const bool native_calendar = dark_queen || game_ == GoldBoxGame::death_knights_of_krynn;
     const auto format =
         !board_.buck_terrain.empty() ? buck_terrain_checkpoint_format :
         move_origin_ ? (dark_queen ? moving_dark_queen_checkpoint_format : moving_checkpoint_format)
@@ -237,7 +232,7 @@ void read_gear(Reader &in, Fighter &f, const Content &content)
         f.record = decode_fight_record(record);
         if (!f.record)
         {
-            invalid();
+            invalid_checkpoint();
         }
     }
     f.weighs_unreadied = in.as<bool>();
@@ -245,14 +240,14 @@ void read_gear(Reader &in, Fighter &f, const Content &content)
     const auto count = in.as<std::size_t>();
     if (count > 255)
     {
-        invalid();
+        invalid_checkpoint();
     }
     for (std::size_t n = 0; n < count; ++n)
     {
         auto item = por::item_of_original_key(in.text());
         if (!item || item->type >= content.item_types.size())
         {
-            invalid();
+            invalid_checkpoint();
         }
         Held held{{*item, content.item_types[item->type]}};
         auto &raw = held.carried.item;
@@ -274,7 +269,7 @@ void read_gear(Reader &in, Fighter &f, const Content &content)
         const auto at = in.as<int>();
         if (at < 0 || static_cast<std::size_t>(at) >= f.held.size())
         {
-            invalid();
+            invalid_checkpoint();
         }
         f.worked_from.push_back(at);
     }
@@ -294,13 +289,13 @@ std::unique_ptr<Session> Session::restored(rules::Identity identity, std::string
             (game != GoldBoxGame::secret_of_the_silver_blades &&
              game != GoldBoxGame::dark_queen_of_krynn && game != GoldBoxGame::unlimited_adventures))
         {
-            invalid();
+            invalid_checkpoint();
         }
         auto session = restored(identity, base, content);
         const auto count = in.as<std::size_t>();
         if (!count || count > 255 * session->fighters_.size())
         {
-            invalid();
+            invalid_checkpoint();
         }
         for (std::size_t i = 0; i < count; ++i)
         {
@@ -308,7 +303,7 @@ std::unique_ptr<Session> Session::restored(rules::Identity identity, std::string
             const auto n = in.as<std::size_t>();
             if (!f || n >= f->held.size() || f->held[n].was_bundle())
             {
-                invalid();
+                invalid_checkpoint();
             }
             auto &held = f->held[n];
             held.reveals_all = in.as<bool>();
@@ -316,7 +311,7 @@ std::unique_ptr<Session> Session::restored(rules::Identity identity, std::string
             const auto children = in.as<std::size_t>();
             if (children > 255 || (children > 1 && held.carried.item.type != 73))
             {
-                invalid();
+                invalid_checkpoint();
             }
             for (std::size_t child = 0; child < children; ++child)
             {
@@ -324,7 +319,7 @@ std::unique_ptr<Session> Session::restored(rules::Identity identity, std::string
                 if (!raw || (raw->type != 39 && raw->type != 40) ||
                     raw->type >= content.item_types.size())
                 {
-                    invalid();
+                    invalid_checkpoint();
                 }
                 raw->raw[52] = raw->readied_raw = in.as<std::uint8_t>();
                 raw->raw[57] = raw->stack_size = in.as<std::uint8_t>();
@@ -333,21 +328,21 @@ std::unique_ptr<Session> Session::restored(rules::Identity identity, std::string
             const auto uses = in.as<std::size_t>();
             if (uses > 3 * 255 || (!uses && !children))
             {
-                invalid();
+                invalid_checkpoint();
             }
             for (std::size_t j = 0; j < uses; ++j)
             {
                 const auto spell = in.as<unsigned>();
                 if (spell == 0 || spell > 127)
                 {
-                    invalid();
+                    invalid_checkpoint();
                 }
                 held.spells_read.push_back(spell);
             }
         }
         if (!in.finished())
         {
-            invalid();
+            invalid_checkpoint();
         }
         return session;
     }
@@ -401,8 +396,11 @@ std::unique_ptr<Session> Session::restored(rules::Identity identity, std::string
         ((format == moving_checkpoint_format || format == checkpoint_format ||
           format == allyless_checkpoint_format) &&
          game_of(identity) == GoldBoxGame::death_knights_of_krynn);
+    // The empty session's constructor is private, which this member reaches
+    // and std::make_unique cannot (R.11's exception).
     std::unique_ptr<Session> session(new Session);
     session->identity_ = std::move(identity);
+    session->game_ = game_of(session->identity_);
     session->item_types_ = content.item_types;
     auto &board = session->board_;
     board.width = in.as<int>();
@@ -417,7 +415,7 @@ std::unique_ptr<Session> Session::restored(rules::Identity identity, std::string
     }
     if (board.width < 2 || board.height < 2 || board.width > 64 || board.height > 64)
     {
-        throw std::runtime_error("Invalid original-rules combat checkpoint");
+        invalid_checkpoint();
     }
     board.terrain.resize(static_cast<std::size_t>(board.width * board.height));
     for (auto &tile : board.terrain)
@@ -427,7 +425,7 @@ std::unique_ptr<Session> Session::restored(rules::Identity identity, std::string
     const auto plants = in.as<std::size_t>();
     if (plants != 0 && plants != board.terrain.size())
     {
-        throw std::runtime_error("Invalid original-rules combat checkpoint");
+        invalid_checkpoint();
     }
     for (std::size_t n = 0; n < plants; ++n)
     {
@@ -436,7 +434,7 @@ std::unique_ptr<Session> Session::restored(rules::Identity identity, std::string
     const auto heights = in.as<std::size_t>();
     if (heights != 0 && heights != board.terrain.size())
     {
-        throw std::runtime_error("Invalid original-rules combat checkpoint");
+        invalid_checkpoint();
     }
     for (std::size_t n = 0; n < heights; ++n)
     {
@@ -446,14 +444,14 @@ std::unique_ptr<Session> Session::restored(rules::Identity identity, std::string
     const auto costs = has_costs ? in.as<std::size_t>() : 0;
     if (costs != 0 && costs != board.terrain.size())
     {
-        throw std::runtime_error("Invalid original-rules combat checkpoint");
+        invalid_checkpoint();
     }
     for (std::size_t n = 0; n < costs; ++n)
     {
         const auto cost = in.as<std::uint64_t>();
         if (cost == 0 || cost > std::numeric_limits<std::uint8_t>::max())
         {
-            throw std::runtime_error("Invalid original-rules combat checkpoint");
+            invalid_checkpoint();
         }
         board.move_cost.push_back(static_cast<std::uint8_t>(cost));
     }
@@ -496,7 +494,7 @@ std::unique_ptr<Session> Session::restored(rules::Identity identity, std::string
     const auto clouds = in.as<std::size_t>();
     if (clouds > 64)
     {
-        throw std::runtime_error("Invalid original-rules combat checkpoint");
+        invalid_checkpoint();
     }
     for (std::size_t n = 0; n < clouds; ++n)
     {
@@ -507,7 +505,7 @@ std::unique_ptr<Session> Session::restored(rules::Identity identity, std::string
         const auto kind = in.as<unsigned>();
         if (kind > static_cast<unsigned>(CloudKind::acid))
         {
-            throw std::runtime_error("Invalid original-rules combat checkpoint");
+            invalid_checkpoint();
         }
         cloud.kind = static_cast<CloudKind>(kind);
         for (auto &covers : cloud.covers)
@@ -519,7 +517,7 @@ std::unique_ptr<Session> Session::restored(rules::Identity identity, std::string
     const auto blasts = in.as<std::size_t>();
     if (blasts > 64)
     {
-        throw std::runtime_error("Invalid original-rules combat checkpoint");
+        invalid_checkpoint();
     }
     for (std::size_t n = 0; n < blasts; ++n)
     {
@@ -533,7 +531,7 @@ std::unique_ptr<Session> Session::restored(rules::Identity identity, std::string
     const auto ordered = in.as<std::size_t>();
     if (ordered > 256)
     {
-        throw std::runtime_error("Invalid original-rules combat checkpoint");
+        invalid_checkpoint();
     }
     for (std::size_t n = 0; n < ordered; ++n)
     {
@@ -542,12 +540,12 @@ std::unique_ptr<Session> Session::restored(rules::Identity identity, std::string
     if (session->morale_threshold_ > 100 || session->hostile_hit_points_percent_ < 0 ||
         session->hostile_hit_points_percent_ > 100)
     {
-        throw std::runtime_error("Invalid original-rules combat checkpoint");
+        invalid_checkpoint();
     }
     const auto count = in.as<std::size_t>();
     if (count > 256)
     {
-        throw std::runtime_error("Invalid original-rules combat checkpoint");
+        invalid_checkpoint();
     }
     for (std::size_t fighter_index = 0; fighter_index < count; ++fighter_index)
     {
@@ -559,10 +557,10 @@ std::unique_ptr<Session> Session::restored(rules::Identity identity, std::string
         f.cell = {in.as<int>(), in.as<int>()};
         f.footprint = {in.as<int>(), in.as<int>()};
         f.facing_left = in.as<bool>();
-        const auto numbers = Combatant::decode(in.text(), game_of(session->identity_));
+        const auto numbers = Combatant::decode(in.text(), session->game_);
         if (!numbers)
         {
-            throw std::runtime_error("Invalid original-rules combat checkpoint");
+            invalid_checkpoint();
         }
         f.numbers = *numbers;
         f.hit_points = in.as<int>();
@@ -603,17 +601,17 @@ std::unique_ptr<Session> Session::restored(rules::Identity identity, std::string
         f.arrival_round = in.as<int>();
         if (const auto before = in.text(); !before.empty())
         {
-            f.before_animation = Combatant::decode(before, game_of(session->identity_));
+            f.before_animation = Combatant::decode(before, session->game_);
             if (!f.before_animation)
             {
-                throw std::runtime_error("Invalid original-rules combat checkpoint");
+                invalid_checkpoint();
             }
         }
         const auto picked = in.as<std::size_t>();
         if (picked > 8 || (f.pending_spell && !spell(f.pending_spell)) ||
             (f.aiming && !spell(f.aiming)))
         {
-            throw std::runtime_error("Invalid original-rules combat checkpoint");
+            invalid_checkpoint();
         }
         for (std::size_t n = 0; n < picked; ++n)
         {
@@ -623,7 +621,7 @@ std::unique_ptr<Session> Session::restored(rules::Identity identity, std::string
         const auto counted = in.as<std::size_t>();
         if (counted > 255)
         {
-            throw std::runtime_error("Invalid original-rules combat checkpoint");
+            invalid_checkpoint();
         }
         for (std::size_t n = 0; n < counted; ++n)
         {
@@ -634,7 +632,7 @@ std::unique_ptr<Session> Session::restored(rules::Identity identity, std::string
         if (f.condition > Condition::stoned || f.attack_phase < 0 || f.attack_phase > 1 ||
             f.direction < 0 || f.direction > 7)
         {
-            throw std::runtime_error("Invalid original-rules combat checkpoint");
+            invalid_checkpoint();
         }
         session->fighters_.push_back(std::move(f));
     }
@@ -664,7 +662,7 @@ std::unique_ptr<Session> Session::restored(rules::Identity identity, std::string
         const auto woken = in.as<std::size_t>();
         if (woken > session->fighters_.size())
         {
-            throw std::runtime_error("Invalid original-rules combat checkpoint");
+            invalid_checkpoint();
         }
         for (std::size_t n = 0; n < woken; ++n)
         {
@@ -707,12 +705,12 @@ std::unique_ptr<Session> Session::restored(rules::Identity identity, std::string
         const auto *actor = session->find(session->actor_);
         if (!actor || !actor->able() || actor->helpless() || session->buck_rogers() ||
             session->outcome_ != rules::Outcome::ongoing ||
-            dark_queen != (game_of(session->identity_) == GoldBoxGame::dark_queen_of_krynn) ||
+            dark_queen != (session->game_ == GoldBoxGame::dark_queen_of_krynn) ||
             !board.contains(origin.cell) || origin.cell.x > board.width - actor->footprint.width ||
             origin.cell.y > board.height - actor->footprint.height || origin.half_moves <= 0 ||
             origin.direction < 0 || origin.direction > 7)
         {
-            throw std::runtime_error("Invalid original-rules combat checkpoint");
+            invalid_checkpoint();
         }
         session->move_origin_ = origin;
     }
@@ -731,19 +729,19 @@ std::unique_ptr<Session> Session::restored(rules::Identity identity, std::string
     }
     if (lost_gear)
     {
-        const auto game = game_of(session->identity_);
+        const auto game = session->game_;
         const auto lost_count = in.as<std::size_t>();
         if ((!vga_engine(game) && game != GoldBoxGame::unlimited_adventures) || !lost_count ||
             lost_count > session->fighters_.size())
         {
-            throw std::runtime_error("Invalid original-rules combat checkpoint");
+            invalid_checkpoint();
         }
         for (std::size_t i = 0; i < lost_count; ++i)
         {
             auto *fighter = session->find(in.as<EntityId>());
             if (!fighter || fighter->equipment_destroyed)
             {
-                throw std::runtime_error("Invalid original-rules combat checkpoint");
+                invalid_checkpoint();
             }
             fighter->equipment_destroyed = true;
         }
@@ -755,11 +753,11 @@ std::unique_ptr<Session> Session::restored(rules::Identity identity, std::string
                                                  });
     if (!in.finished() || !order_known)
     {
-        throw std::runtime_error("Invalid original-rules combat checkpoint");
+        invalid_checkpoint();
     }
     // Older Treasures and Dark Queen checkpoints retained initiative but never
     // recorded a queue. Recover the unacted turns, keeping roster order for ties.
-    if ((session->treasures() || game_of(session->identity_) == GoldBoxGame::dark_queen_of_krynn) &&
+    if ((session->treasures() || session->game_ == GoldBoxGame::dark_queen_of_krynn) &&
         session->outcome_ == rules::Outcome::ongoing && session->turn_order_.empty())
     {
         for (const auto &fighter : session->fighters_)

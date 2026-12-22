@@ -1340,16 +1340,12 @@ void Session::write_ground(Writer &out) const
 
 void Session::read_ground(Reader &in)
 {
-    const auto invalid = []
-    {
-        throw std::runtime_error("Invalid original-rules combat checkpoint");
-    };
     zero_gravity_ = in.as<bool>();
     tactics_ = {in.as<bool>(), in.as<bool>()};
     const auto clouds = in.as<std::size_t>();
     if (clouds > 64)
     {
-        invalid();
+        invalid_checkpoint();
     }
     for (std::size_t n = 0; n < clouds; ++n)
     {
@@ -1359,7 +1355,7 @@ void Session::read_ground(Reader &in)
         const auto matter = in.as<unsigned>();
         if (matter > static_cast<unsigned>(CloudMatter::mist))
         {
-            invalid();
+            invalid_checkpoint();
         }
         cloud.matter = static_cast<CloudMatter>(matter);
         for (auto &covers : cloud.covers)
@@ -1378,7 +1374,7 @@ void Session::read_ground(Reader &in)
         const auto effects = in.as<std::size_t>();
         if (!gear || effects > 64 || (effects && !gear->effects.empty()))
         {
-            invalid();
+            invalid_checkpoint();
         }
         GroundFighter g{std::move(*gear)};
         for (std::size_t n = 0; n < effects; ++n)

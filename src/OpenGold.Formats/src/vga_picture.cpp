@@ -276,7 +276,7 @@ Image vga_rgba(const VgaImage &image, const VgaColorTable &colors,
 
     // Widening each color once, not once for every pixel that shows it: loading
     // a game converts millions of pixels.
-    std::array<std::array<std::uint8_t, 4>, std::tuple_size_v<VgaColorTable>> widened;
+    std::array<std::array<std::uint8_t, 4>, std::tuple_size_v<VgaColorTable>> widened{};
 
     for (std::size_t index = 0; index < widened.size(); ++index)
     {

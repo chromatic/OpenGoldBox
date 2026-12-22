@@ -68,7 +68,7 @@ roll_native_drain(const NativeProgression &progression, const ClassLevels &level
     const auto slot = *chosen;
     const int before = level_in(levels, slot);
     auto after = levels;
-    --after[static_cast<std::size_t>(slot)];
+    --level_in(after, slot);
     const bool kit = game == GoldBoxGame::unlimited_adventures;
     const int dual = kit && record ? record->level_at_class_change : 0;
     const bool adjust_hp = before - 1 >= dual;

@@ -42,9 +42,7 @@ std::optional<std::filesystem::path> file_in(const std::filesystem::path &folder
 
 Bytes read_file(const std::filesystem::path &path)
 {
-    const auto name = path_text(path);
-    return por::detail::read_archive_bytes<std::runtime_error>(
-        path, name + " is too large", "Cannot open " + name, "Cannot read " + name);
+    return por::detail::read_named_file(path, path_text(path));
 }
 
 } // namespace

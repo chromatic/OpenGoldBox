@@ -15,6 +15,7 @@
 #include <array>
 #include <cctype>
 #include <cmath>
+#include <span>
 #include <utility>
 
 namespace opengold::por
@@ -1125,6 +1126,49 @@ void fix_selected_blindness(TourHost &tour, MemberId patient, unsigned count,
     outcome.words.push_back({"{name} regains sight",
                              {{"name", tour.campaign()->member(selected).character.sheet().name}}});
 }
+
+// A member casts in a Fix while it stands: alive, awake and not stone.
+bool fix_caster_stands(const CampaignParty &party, MemberId id)
+{
+    if (!id || !party.member(id).character.sheet().original)
+    {
+        return false;
+    }
+
+    const auto &vitals = party.member(id).vitals;
+    return !vitals.dead && vitals.hit_points > 0 &&
+           !party.temple_service_helps(id, rules::TempleService::stone_to_flesh);
+}
+
+unsigned slot_count(int count)
+{
+    return static_cast<unsigned>(std::max(count, 0));
+}
+
+// A cure's healing: its eight-sided dice, each drawn in turn, and its bonus.
+int roll_cure(const VgaHost::Dice &dice, unsigned d8s, int plus)
+{
+    int total = plus;
+    for (unsigned die = 0; die < d8s; ++die)
+    {
+        total += static_cast<int>(dice(8)) + 1;
+    }
+
+    return total;
+}
+
+// The healing is spent on the living in the party's order, waking the
+// unconscious (HealParty).
+void spend_healing(CampaignParty &party, std::span<const MemberId> members, int healing)
+{
+    for (const auto id : members)
+    {
+        if (id && !party.temple_service_helps(id, rules::TempleService::stone_to_flesh))
+        {
+            healing -= party.restore_hit_points(id, healing);
+        }
+    }
+}
 } // namespace
 
 VgaHost::FixOutcome VgaHost::fix_party(TourHost &tour, const Dice &dice)
@@ -1177,21 +1221,6 @@ VgaHost::FixOutcome VgaHost::fix_party(TourHost &tour, const Dice &dice)
         const auto &known = tour.campaign()->member(id).character.sheet().original->known_spells;
         return number && std::ranges::find(known, *number) != known.end();
     };
-    // A member casts while it stands: alive, awake and not stone.
-    const auto standing = [&](MemberId id)
-    {
-        if (!id || !tour.campaign()->member(id).character.sheet().original)
-        {
-            return false;
-        }
-        const auto &vitals = tour.campaign()->member(id).vitals;
-        return !vitals.dead && vitals.hit_points > 0 &&
-               !tour.campaign()->temple_service_helps(id, TempleService::stone_to_flesh);
-    };
-    const auto slots = [](int count)
-    {
-        return static_cast<unsigned>(std::max(count, 0));
-    };
 
     // The cures a member's slots allow; the slot arrays count from level 1.
     struct Cures
@@ -1207,7 +1236,7 @@ VgaHost::FixOutcome VgaHost::fix_party(TourHost &tour, const Dice &dice)
         unsigned drained = 0;
         for (std::size_t at = 0; at < numbers.class_levels.size(); ++at)
         {
-            drained += slots(numbers.peak_class_levels[at] - numbers.class_levels[at]);
+            drained += slot_count(numbers.peak_class_levels[at] - numbers.class_levels[at]);
         }
         return drained;
     };
@@ -1218,7 +1247,7 @@ VgaHost::FixOutcome VgaHost::fix_party(TourHost &tour, const Dice &dice)
     unsigned light = 0, serious = 0, critical = 0, heals = 0, longest = 0;
     for (const auto id : members)
     {
-        if (!standing(id))
+        if (!fix_caster_stands(*tour.campaign(), id))
         {
             continue;
         }
@@ -1229,15 +1258,16 @@ VgaHost::FixOutcome VgaHost::fix_party(TourHost &tour, const Dice &dice)
                    (knows(id, "cleric:cure_serious_wounds") ? cleric[3] * 17 : 0) +
                    (knows(id, "cleric:cure_critical_wounds") ? cleric[4] * 27 : 0) +
                    (knows(id, "cleric:heal") ? cleric[5] * 50 : 0);
-        cures.neutralize_poison += knows(id, "cleric:neutralize_poison") ? slots(cleric[3]) : 0;
-        cures.raise_dead += knows(id, "cleric:raise_dead") ? slots(cleric[4]) : 0;
+        cures.neutralize_poison +=
+            knows(id, "cleric:neutralize_poison") ? slot_count(cleric[3]) : 0;
+        cures.raise_dead += knows(id, "cleric:raise_dead") ? slot_count(cleric[4]) : 0;
         cures.remove_curse +=
-            (knows(id, "cleric:remove_curse") ? slots(cleric[2]) : 0) +
-            (knows(id, "magic_user:remove_curse") ? slots(mage[treasures ? 3 : 2]) : 0);
-        cures.stone_to_flesh += knows(id, "magic_user:stone_to_flesh") ? slots(mage[5]) : 0;
-        cures.cure_blindness += knows(id, "cleric:cure_blindness") ? slots(cleric[2]) : 0;
-        cures.resurrection += knows(id, "cleric:resurrection") ? slots(cleric[5]) : 0;
-        cures.heal += knows(id, "cleric:heal") ? slots(cleric[5]) : 0;
+            (knows(id, "cleric:remove_curse") ? slot_count(cleric[2]) : 0) +
+            (knows(id, "magic_user:remove_curse") ? slot_count(mage[treasures ? 3 : 2]) : 0);
+        cures.stone_to_flesh += knows(id, "magic_user:stone_to_flesh") ? slot_count(mage[5]) : 0;
+        cures.cure_blindness += knows(id, "cleric:cure_blindness") ? slot_count(cleric[2]) : 0;
+        cures.resurrection += knows(id, "cleric:resurrection") ? slot_count(cleric[5]) : 0;
+        cures.heal += knows(id, "cleric:heal") ? slot_count(cleric[5]) : 0;
         if (tour.campaign()->member(id).character.sheet().scores[rules::Ability::wisdom] <= 3)
         {
             continue;
@@ -1245,13 +1275,14 @@ VgaHost::FixOutcome VgaHost::fix_party(TourHost &tour, const Dice &dice)
         // The casting time: a quarter hour for each first-level slot, half an
         // hour for each second-level druid slot, an hour, an hour and a
         // quarter and an hour and a half for each fourth- to sixth-level one.
-        light += slots(cleric[0]) + slots(numbers.druid_slots[1]);
-        serious += slots(cleric[3]);
-        critical += slots(cleric[4]);
-        heals += slots(cleric[5]);
-        longest = std::max(longest, slots(cleric[0]) * 15 + slots(numbers.druid_slots[1]) * 30 +
-                                        slots(cleric[3]) * 60 + slots(cleric[4]) * 75 +
-                                        slots(cleric[5]) * 90);
+        light += slot_count(cleric[0]) + slot_count(numbers.druid_slots[1]);
+        serious += slot_count(cleric[3]);
+        critical += slot_count(cleric[4]);
+        heals += slot_count(cleric[5]);
+        longest =
+            std::max(longest, slot_count(cleric[0]) * 15 + slot_count(numbers.druid_slots[1]) * 30 +
+                                  slot_count(cleric[3]) * 60 + slot_count(cleric[4]) * 75 +
+                                  slot_count(cleric[5]) * 90);
     }
     // Healing more than the party needs takes as much less time.
     if (healing > missing)
@@ -1345,30 +1376,21 @@ VgaHost::FixOutcome VgaHost::fix_party(TourHost &tour, const Dice &dice)
     {
         return outcome;
     }
-    const auto roll = [&dice](unsigned count)
-    {
-        int total = 0;
-        for (unsigned die = 0; die < count; ++die)
-        {
-            total += static_cast<int>(dice(8)) + 1;
-        }
-        return total;
-    };
     for (unsigned slot = 0; slot < light; ++slot)
     {
-        healing += roll(1);
+        healing += roll_cure(dice, 1, 0);
     }
     for (unsigned slot = 0; slot < serious; ++slot)
     {
-        healing += roll(2) + 1;
+        healing += roll_cure(dice, 2, 0) + 1;
     }
     for (unsigned slot = 0; slot < critical; ++slot)
     {
-        healing += roll(3) + 3;
+        healing += roll_cure(dice, 3, 0) + 3;
     }
     for (unsigned slot = 0; slot < heals; ++slot)
     {
-        healing += roll(4) + 3;
+        healing += roll_cure(dice, 4, 0) + 3;
     }
     cure_party();
     for (const auto id : members)
@@ -1434,19 +1456,20 @@ VgaHost::FixOutcome VgaHost::fix_party(TourHost &tour, const Dice &dice)
     }
     for (const auto id : members)
     {
-        if (!standing(id))
+        if (!fix_caster_stands(*tour.campaign(), id))
         {
             continue;
         }
         const auto &numbers = *tour.campaign()->member(id).character.sheet().original;
-        cures.restoration += slots(numbers.cleric_slots[6]);
-        cures.resurrection += slots(numbers.cleric_slots[6]);
-        cures.heal += slots(numbers.cleric_slots[5]);
-        cures.stone_to_flesh += slots(numbers.magic_user_slots[5]);
-        cures.raise_dead += slots(numbers.cleric_slots[4]);
-        cures.neutralize_poison += slots(numbers.cleric_slots[3]);
-        cures.remove_curse += slots(numbers.magic_user_slots[3]) + slots(numbers.cleric_slots[2]);
-        cures.cure_blindness += slots(numbers.cleric_slots[2]);
+        cures.restoration += slot_count(numbers.cleric_slots[6]);
+        cures.resurrection += slot_count(numbers.cleric_slots[6]);
+        cures.heal += slot_count(numbers.cleric_slots[5]);
+        cures.stone_to_flesh += slot_count(numbers.magic_user_slots[5]);
+        cures.raise_dead += slot_count(numbers.cleric_slots[4]);
+        cures.neutralize_poison += slot_count(numbers.cleric_slots[3]);
+        cures.remove_curse +=
+            slot_count(numbers.magic_user_slots[3]) + slot_count(numbers.cleric_slots[2]);
+        cures.cure_blindness += slot_count(numbers.cleric_slots[2]);
     }
     const unsigned raising = cures.resurrection > 0
                                      ? std::min(cures.resurrection, dead_members) * 105
@@ -1492,37 +1515,13 @@ VgaHost::FixOutcome VgaHost::curse_fix_party(TourHost &tour, const Dice &dice)
     {
         return outcome;
     }
-    // A member casts while its status is okay: alive, awake and not stone.
-    const auto standing = [&](MemberId id)
-    {
-        if (!id || !tour.campaign()->member(id).character.sheet().original)
-        {
-            return false;
-        }
-        const auto &vitals = tour.campaign()->member(id).vitals;
-        return !vitals.dead && vitals.hit_points > 0 &&
-               !tour.campaign()->temple_service_helps(id, TempleService::stone_to_flesh);
-    };
-    const auto slots = [](int count)
-    {
-        return static_cast<unsigned>(std::max(count, 0));
-    };
-    const auto roll = [&dice](unsigned count, int plus)
-    {
-        int total = plus;
-        for (unsigned die = 0; die < count; ++die)
-        {
-            total += static_cast<int>(dice(8)) + 1;
-        }
-        return total;
-    };
 
     // Each cure memorized by a standing member is rolled into the healing
     // (RollMemorizedCures), and none is spent.
     int healing = 0;
     for (const auto id : members)
     {
-        if (!standing(id))
+        if (!fix_caster_stands(*tour.campaign(), id))
         {
             continue;
         }
@@ -1530,15 +1529,15 @@ VgaHost::FixOutcome VgaHost::curse_fix_party(TourHost &tour, const Dice &dice)
         {
             if (spell == "cleric:cure_light_wounds")
             {
-                healing += roll(1, 0);
+                healing += roll_cure(dice, 1, 0);
             }
             else if (spell == "cleric:cure_serious_wounds")
             {
-                healing += roll(2, 1);
+                healing += roll_cure(dice, 2, 1);
             }
             else if (spell == "cleric:cure_critical_wounds")
             {
-                healing += roll(3, 3);
+                healing += roll_cure(dice, 3, 3);
             }
         }
     }
@@ -1559,13 +1558,13 @@ VgaHost::FixOutcome VgaHost::curse_fix_party(TourHost &tour, const Dice &dice)
             continue;
         }
 
-        if (standing(id))
+        if (fix_caster_stands(*tour.campaign(), id))
         {
             const auto &cleric =
                 tour.campaign()->member(id).character.sheet().original->cleric_slots;
-            first = slots(cleric[0]);
-            fourth = slots(cleric[3]);
-            fifth = slots(cleric[4]);
+            first = slot_count(cleric[0]);
+            fourth = slot_count(cleric[3]);
+            fifth = slot_count(cleric[4]);
             light += first;
             serious += fourth;
             critical += fifth;
@@ -1601,25 +1600,17 @@ VgaHost::FixOutcome VgaHost::curse_fix_party(TourHost &tour, const Dice &dice)
     // One roll for each cure slot (RollCureSlots).
     for (unsigned slot = 0; slot < light; ++slot)
     {
-        healing += roll(1, 0);
+        healing += roll_cure(dice, 1, 0);
     }
     for (unsigned slot = 0; slot < serious; ++slot)
     {
-        healing += roll(2, 1);
+        healing += roll_cure(dice, 2, 1);
     }
     for (unsigned slot = 0; slot < critical; ++slot)
     {
-        healing += roll(3, 3);
+        healing += roll_cure(dice, 3, 3);
     }
-    // The healing is spent on the living in the party's order, waking the
-    // unconscious (HealParty).
-    for (const auto id : members)
-    {
-        if (id && !tour.campaign()->temple_service_helps(id, TempleService::stone_to_flesh))
-        {
-            healing -= tour.campaign()->restore_hit_points(id, healing);
-        }
-    }
+    spend_healing(*tour.campaign(), members, healing);
     return outcome;
 }
 
@@ -1646,17 +1637,6 @@ VgaHost::FixOutcome VgaHost::gateway_fix_party(TourHost &tour, const Dice &dice)
         }
         return missing;
     };
-    // A member casts while its status is okay: alive, awake and not stone.
-    const auto standing = [&](MemberId id)
-    {
-        if (!id || !party.member(id).character.sheet().original)
-        {
-            return false;
-        }
-        const auto &vitals = party.member(id).vitals;
-        return !vitals.dead && vitals.hit_points > 0 &&
-               !party.temple_service_helps(id, TempleService::stone_to_flesh);
-    };
     const auto knows_cure_disease = [&](MemberId id)
     {
         const auto number = original::spell_number("cleric:cure_disease", tour.game());
@@ -1671,7 +1651,7 @@ VgaHost::FixOutcome VgaHost::gateway_fix_party(TourHost &tour, const Dice &dice)
             std::ranges::count_if(members,
                                   [&](MemberId id)
                                   {
-                                      return standing(id) && knows_cure_disease(id);
+                                      return fix_caster_stands(party, id) && knows_cure_disease(id);
                                   }));
         const auto sick = static_cast<unsigned>(std::ranges::count_if(
             members,
@@ -1680,19 +1660,6 @@ VgaHost::FixOutcome VgaHost::gateway_fix_party(TourHost &tour, const Dice &dice)
                 return id && party.temple_service_helps(id, TempleService::cure_disease);
             }));
         return curers == 0 || sick == 0 ? 0U : ((sick - 1) / curers + 1) * 45;
-    };
-    const auto roll = [&dice](unsigned count, int plus)
-    {
-        int total = plus;
-        for (unsigned die = 0; die < count; ++die)
-        {
-            total += static_cast<int>(dice(8)) + 1;
-        }
-        return total;
-    };
-    const auto slots = [](int count)
-    {
-        return static_cast<unsigned>(std::max(count, 0));
     };
     // A day of rest gives every living member a Hit Point back
     // (CheckRestingHeal), counted over the Fix's rests.
@@ -1735,15 +1702,15 @@ VgaHost::FixOutcome VgaHost::gateway_fix_party(TourHost &tour, const Dice &dice)
         int healing = 0;
         for (const auto id : members)
         {
-            if (!standing(id))
+            if (!fix_caster_stands(party, id))
             {
                 continue;
             }
             for (const auto &spell : party.memorized_spells(id))
             {
-                healing += spell == "cleric:cure_light_wounds"      ? roll(1, 0)
-                           : spell == "cleric:cure_serious_wounds"  ? roll(2, 1)
-                           : spell == "cleric:cure_critical_wounds" ? roll(3, 3)
+                healing += spell == "cleric:cure_light_wounds"      ? roll_cure(dice, 1, 0)
+                           : spell == "cleric:cure_serious_wounds"  ? roll_cure(dice, 2, 1)
+                           : spell == "cleric:cure_critical_wounds" ? roll_cure(dice, 3, 3)
                                                                     : 0;
             }
         }
@@ -1753,13 +1720,13 @@ VgaHost::FixOutcome VgaHost::gateway_fix_party(TourHost &tour, const Dice &dice)
         unsigned light = 0, serious = 0, critical = 0, longest = 0, minutes = 0;
         for (const auto id : members)
         {
-            if (!standing(id))
+            if (!fix_caster_stands(party, id))
             {
                 continue;
             }
             const auto &cleric = party.member(id).character.sheet().original->cleric_slots;
-            const unsigned first = slots(cleric[0]), fourth = slots(cleric[3]),
-                           fifth = slots(cleric[4]);
+            const unsigned first = slot_count(cleric[0]), fourth = slot_count(cleric[3]),
+                           fifth = slot_count(cleric[4]);
             light += first;
             serious += fourth;
             critical += fifth;
@@ -1806,23 +1773,17 @@ VgaHost::FixOutcome VgaHost::gateway_fix_party(TourHost &tour, const Dice &dice)
         }
         for (unsigned slot = 0; slot < light; ++slot)
         {
-            healing += roll(1, 0);
+            healing += roll_cure(dice, 1, 0);
         }
         for (unsigned slot = 0; slot < serious; ++slot)
         {
-            healing += roll(2, 1);
+            healing += roll_cure(dice, 2, 1);
         }
         for (unsigned slot = 0; slot < critical; ++slot)
         {
-            healing += roll(3, 3);
+            healing += roll_cure(dice, 3, 3);
         }
-        for (const auto id : members)
-        {
-            if (id && !party.temple_service_helps(id, TempleService::stone_to_flesh))
-            {
-                healing -= party.restore_hit_points(id, healing);
-            }
-        }
+        spend_healing(party, members, healing);
     }
     return outcome;
 }
@@ -1847,30 +1808,6 @@ VgaHost::FixOutcome VgaHost::secret_fix_party(TourHost &tour, const Dice &dice)
     {
         return outcome;
     }
-    // A member casts while its status is okay: alive, awake and not stone.
-    const auto standing = [&](MemberId id)
-    {
-        if (!id || !tour.campaign()->member(id).character.sheet().original)
-        {
-            return false;
-        }
-        const auto &vitals = tour.campaign()->member(id).vitals;
-        return !vitals.dead && vitals.hit_points > 0 &&
-               !tour.campaign()->temple_service_helps(id, TempleService::stone_to_flesh);
-    };
-    const auto slots = [](int count)
-    {
-        return static_cast<unsigned>(std::max(count, 0));
-    };
-    const auto roll = [&dice](unsigned count, int plus)
-    {
-        int total = plus;
-        for (unsigned die = 0; die < count; ++die)
-        {
-            total += static_cast<int>(dice(8)) + 1;
-        }
-        return total;
-    };
 
     // The cures the Fix can apply, from the spells memorized and, for its
     // second rest, the slots.
@@ -1885,7 +1822,7 @@ VgaHost::FixOutcome VgaHost::secret_fix_party(TourHost &tour, const Dice &dice)
     int healing = 0;
     for (const auto id : members)
     {
-        if (!standing(id))
+        if (!fix_caster_stands(*tour.campaign(), id))
         {
             continue;
         }
@@ -1900,13 +1837,13 @@ VgaHost::FixOutcome VgaHost::secret_fix_party(TourHost &tour, const Dice &dice)
                 {
                 case 3:
                 case 58:
-                    healing += roll(2, 1);
+                    healing += roll_cure(dice, 2, 1);
                     break;
                 case 71:
-                    healing += roll(3, 3);
+                    healing += roll_cure(dice, 3, 3);
                     break;
                 case 53:
-                    healing += roll(4, 5);
+                    healing += roll_cure(dice, 4, 5);
                     ++cures.heal;
                     break;
                 case 67:
@@ -1930,19 +1867,19 @@ VgaHost::FixOutcome VgaHost::secret_fix_party(TourHost &tour, const Dice &dice)
             }
             if (spell == "cleric:cure_light_wounds" || spell == "druid:cure_light_wounds")
             {
-                healing += roll(1, 0);
+                healing += roll_cure(dice, 1, 0);
             }
             else if (spell == "cleric:cure_serious_wounds")
             {
-                healing += roll(2, 1);
+                healing += roll_cure(dice, 2, 1);
             }
             else if (spell == "cleric:cure_critical_wounds")
             {
-                healing += roll(3, 3);
+                healing += roll_cure(dice, 3, 3);
             }
             else if (spell == "cleric:heal")
             {
-                healing += roll(4, 5);
+                healing += roll_cure(dice, 4, 5);
                 ++cures.heal;
             }
             cures.neutralize_poison += spell == "cleric:neutralize_poison" ? 1 : 0;
@@ -1972,15 +1909,15 @@ VgaHost::FixOutcome VgaHost::secret_fix_party(TourHost &tour, const Dice &dice)
         }
 
         const auto &sheet = tour.campaign()->member(id).character.sheet();
-        if (standing(id) && sheet.scores[rules::Ability::wisdom] > 3 &&
+        if (fix_caster_stands(*tour.campaign(), id) && sheet.scores[rules::Ability::wisdom] > 3 &&
             (!death_knights || has_fix_spell_record(*sheet.original)))
         {
             const auto &cleric = sheet.original->cleric_slots;
-            first = slots(cleric[0]);
-            druid = slots(sheet.original->druid_slots[1]);
-            fourth = slots(cleric[3]);
-            fifth = slots(cleric[4]);
-            sixth = slots(cleric[5]);
+            first = slot_count(cleric[0]);
+            druid = slot_count(sheet.original->druid_slots[1]);
+            fourth = slot_count(cleric[3]);
+            fifth = slot_count(cleric[4]);
+            sixth = slot_count(cleric[5]);
             light += first + druid;
             serious += fourth;
             critical += fifth;
@@ -2094,30 +2031,22 @@ VgaHost::FixOutcome VgaHost::secret_fix_party(TourHost &tour, const Dice &dice)
     // One roll for each cure slot (RollCureSlots), a Heal's 4d8+3.
     for (unsigned slot = 0; slot < light; ++slot)
     {
-        healing += roll(1, 0);
+        healing += roll_cure(dice, 1, 0);
     }
     for (unsigned slot = 0; slot < serious; ++slot)
     {
-        healing += roll(2, 1);
+        healing += roll_cure(dice, 2, 1);
     }
     for (unsigned slot = 0; slot < critical; ++slot)
     {
-        healing += roll(3, 3);
+        healing += roll_cure(dice, 3, 3);
     }
     for (unsigned slot = 0; slot < heals; ++slot)
     {
-        healing += roll(4, 3);
+        healing += roll_cure(dice, 4, 3);
     }
     cure_party();
-    // The healing is spent on the living in the party's order, waking the
-    // unconscious (HealParty).
-    for (const auto id : members)
-    {
-        if (id && !tour.campaign()->temple_service_helps(id, TempleService::stone_to_flesh))
-        {
-            healing -= tour.campaign()->restore_hit_points(id, healing);
-        }
-    }
+    spend_healing(*tour.campaign(), members, healing);
     // A second rest for the cures left to do, the standing members' slots
     // added to the counts (ComputeCureTime): an hour and a half for each
     // Heal on the feebleminded and each Stone to Flesh, an hour and a
@@ -2153,20 +2082,21 @@ VgaHost::FixOutcome VgaHost::secret_fix_party(TourHost &tour, const Dice &dice)
     }
     for (const auto id : members)
     {
-        if (!standing(id))
+        if (!fix_caster_stands(*tour.campaign(), id))
         {
             continue;
         }
         const auto &numbers = *tour.campaign()->member(id).character.sheet().original;
-        cures.heal += slots(numbers.cleric_slots[5]);
-        cures.stone_to_flesh += slots(numbers.magic_user_slots[5]);
-        cures.raise_dead += slots(numbers.cleric_slots[4]);
-        cures.neutralize_poison += slots(numbers.cleric_slots[3]);
-        cures.remove_curse += slots(numbers.magic_user_slots[3]) + slots(numbers.cleric_slots[2]);
-        cures.cure_blindness += slots(numbers.cleric_slots[2]);
+        cures.heal += slot_count(numbers.cleric_slots[5]);
+        cures.stone_to_flesh += slot_count(numbers.magic_user_slots[5]);
+        cures.raise_dead += slot_count(numbers.cleric_slots[4]);
+        cures.neutralize_poison += slot_count(numbers.cleric_slots[3]);
+        cures.remove_curse +=
+            slot_count(numbers.magic_user_slots[3]) + slot_count(numbers.cleric_slots[2]);
+        cures.cure_blindness += slot_count(numbers.cleric_slots[2]);
         if (!death_knights)
         {
-            cures.cure_disease += slots(numbers.cleric_slots[2]);
+            cures.cure_disease += slot_count(numbers.cleric_slots[2]);
         }
     }
     const unsigned curing =

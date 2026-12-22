@@ -9,9 +9,9 @@
 #include <fstream>
 #include <iterator>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <string_view>
-#include <utility>
 #include <vector>
 
 namespace opengold::por::detail
@@ -33,19 +33,19 @@ inline std::string upper_ascii(std::string_view text)
 }
 
 template <class Error>
-std::vector<std::uint8_t> read_archive_bytes(const std::filesystem::path &path,
-                                             std::string too_large, std::string cannot_open,
-                                             std::string cannot_read)
+std::vector<std::uint8_t>
+read_archive_bytes(const std::filesystem::path &path, const std::string &too_large,
+                   const std::string &cannot_open, const std::string &cannot_read)
 {
     const auto size = std::filesystem::file_size(path);
     if (size > archive_size_limit)
     {
-        throw Error(std::move(too_large));
+        throw Error(too_large);
     }
     std::ifstream input(path, std::ios::binary);
     if (!input)
     {
-        throw Error(std::move(cannot_open));
+        throw Error(cannot_open);
     }
     // One read of the whole file: an iterator over the stream takes it a byte
     // at a time.
@@ -54,14 +54,22 @@ std::vector<std::uint8_t> read_archive_bytes(const std::filesystem::path &path,
     if (input.gcount() != static_cast<std::streamsize>(size) ||
         input.peek() != std::ifstream::traits_type::eof() || input.bad())
     {
-        throw Error(std::move(cannot_read));
+        throw Error(cannot_read);
     }
     return bytes;
 }
 
+// A whole file, a failure to read it told by the name the caller knows it by.
+inline std::vector<std::uint8_t> read_named_file(const std::filesystem::path &path,
+                                                 const std::string &name)
+{
+    return read_archive_bytes<std::runtime_error>(path, name + " is too large",
+                                                  "Cannot open " + name, "Cannot read " + name);
+}
+
 template <class Error>
 std::filesystem::path find_archive(const std::filesystem::path &directory, std::string_view name,
-                                   std::string ambiguous, std::string missing)
+                                   const std::string &ambiguous, const std::string &missing)
 {
     std::optional<std::filesystem::path> match;
     const auto entries = archive_loader().entries(directory);
@@ -74,13 +82,13 @@ std::filesystem::path find_archive(const std::filesystem::path &directory, std::
         }
         if (match)
         {
-            throw Error(std::move(ambiguous));
+            throw Error(ambiguous);
         }
         match = file.path();
     }
     if (!match)
     {
-        throw Error(std::move(missing));
+        throw Error(missing);
     }
     return *match;
 }

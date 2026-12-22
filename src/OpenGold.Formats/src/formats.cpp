@@ -110,6 +110,15 @@ constexpr std::array<std::array<std::uint8_t, 3>, 16> ega_palette{{{0, 0, 0},
                                                                    {255, 255, 85},
                                                                    {255, 255, 255}}};
 
+// Pictures and combat icons draw color 13 as bright magenta; sprites and
+// ega_rgb() draw it black, as ega_palette has it.
+constexpr std::array<std::uint8_t, 3> bright_magenta{255, 85, 255};
+
+constexpr std::array<std::uint8_t, 3> picture_rgb(std::uint8_t index) noexcept
+{
+    return index == 13 ? bright_magenta : ega_palette[index];
+}
+
 // A picture's or combat icon's 17-byte header, then its frames: rows and
 // width in 8-pixel cells as words, the frame count at byte 8.
 struct EgaFrames
@@ -285,16 +294,11 @@ ImageDecodeResult decode_ega_combat_icon(std::span<const std::uint8_t> dax, std:
          ++pixel)
     {
         const auto index = ega_index(pixels, pixel);
-        std::copy(ega_palette[index].begin(), ega_palette[index].end(), rgba.begin() + pixel * 4);
+        const auto rgb = picture_rgb(index);
+        std::copy(rgb.begin(), rgb.end(), rgba.begin() + pixel * 4);
         if (index == 8)
         {
             rgba[pixel * 4] = rgba[pixel * 4 + 1] = rgba[pixel * 4 + 2] = 0;
-        }
-        if (index == 13)
-        {
-            rgba[pixel * 4] = 255;
-            rgba[pixel * 4 + 1] = 85;
-            rgba[pixel * 4 + 2] = 255;
         }
 
         rgba[pixel * 4 + 3] = index == 0 ? 0 : 255;
@@ -319,15 +323,8 @@ ImageDecodeResult decode_ega_picture(std::span<const std::uint8_t> record)
     for (std::size_t pixel = 0; pixel < static_cast<std::size_t>(image.width) * image.height;
          ++pixel)
     {
-        const auto color = ega_index(pixels, pixel);
-        std::copy(ega_palette[color].begin(), ega_palette[color].end(), rgba.begin() + pixel * 4);
-        if (color == 13)
-        {
-            rgba[pixel * 4] = 255;
-            rgba[pixel * 4 + 1] = 85;
-            rgba[pixel * 4 + 2] = 255;
-        }
-
+        const auto rgb = picture_rgb(ega_index(pixels, pixel));
+        std::copy(rgb.begin(), rgb.end(), rgba.begin() + pixel * 4);
         rgba[pixel * 4 + 3] = 255;
     }
 
@@ -347,18 +344,19 @@ AnimationDecodeResult decode_ega_animation(std::span<const std::uint8_t> record)
     std::size_t offset = 1;
     for (unsigned n = 0; n < frame_count; ++n)
     {
-        if (record.size() - offset < 4 + 17)
+        if (record.size() - offset < 4 + EgaFrames::header_size)
         {
             return {};
         }
         const auto delay = read_u32(record, offset);
-        const auto header = record.subspan(offset + 4, 17);
+        const auto header = record.subspan(offset + 4, EgaFrames::header_size);
         if (header[8] != 1)
         {
             return {}; // Each frame holds exactly one picture.
         }
         const std::size_t frame_size =
-            17 + static_cast<std::size_t>(read_u16(header, 0)) * read_u16(header, 2) * 4;
+            EgaFrames::header_size +
+            static_cast<std::size_t>(read_u16(header, 0)) * read_u16(header, 2) * 4;
         if (record.size() - offset - 4 < frame_size)
         {
             return {};
@@ -377,7 +375,7 @@ AnimationDecodeResult decode_ega_animation(std::span<const std::uint8_t> record)
         else
         {
             // XOR on packed bytes is XOR on each 4-bit color index they hold.
-            for (std::size_t i = 17; i < frame.size(); ++i)
+            for (std::size_t i = EgaFrames::header_size; i < frame.size(); ++i)
             {
                 frame[i] ^= first_frame[i];
             }

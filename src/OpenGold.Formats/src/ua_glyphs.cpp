@@ -1,4 +1,5 @@
 #include "opengold/ua_formats.h"
+#include "opengold/vga_levels.h"
 #include "little_endian.h"
 #include "ua_detail.h"
 
@@ -26,6 +27,19 @@ std::int16_t read_i16(Bytes bytes, std::size_t offset)
     return static_cast<std::int16_t>(read_u16(bytes, offset));
 }
 
+// The layouts' numbers, the low nibble of the header's last byte. A file may
+// hold a number that is none of these.
+enum class Layout : std::uint8_t
+{
+    planar = 0,
+    masked = 1,
+    packed_rows = 2,
+    keyed = 5,
+    coded_runs = 7,
+    palette = 8,
+    composite = 9,
+};
+
 // A glyph's header: rows, the place it is drawn moved up and left by
 // origin_row and origin_column, the bytes of each plane's row, and the layout.
 struct GlyphHeader
@@ -34,26 +48,14 @@ struct GlyphHeader
     std::int16_t origin_row{};
     std::int16_t origin_column{};
     std::uint8_t row_bytes{};
-    std::uint8_t layout{};
+    Layout layout{};
 };
 
 GlyphHeader read_glyph_header(Bytes item)
 {
     return {read_i16(item, 0), read_i16(item, 2), read_i16(item, 4), item[6],
-            static_cast<std::uint8_t>(item[7] & 0x0F)};
+            static_cast<Layout>(item[7] & 0x0F)};
 }
-
-// The layouts' numbers, the low nibble of the header's last byte.
-enum Layout : std::uint8_t
-{
-    planar = 0,
-    masked = 1,
-    packed_rows = 2,
-    keyed = 5,
-    coded_runs = 7,
-    palette_layout = 8,
-    composite_layout = 9,
-};
 
 // Each plane holds every fourth pixel of a row: pixel x is in plane x % 4.
 std::size_t pixel_of(const VgaImage &image, unsigned plane, std::size_t row, std::size_t byte)
@@ -96,7 +98,7 @@ std::optional<Glyph> decode_planar(Bytes body, const GlyphHeader &header)
         return std::nullopt;
     }
     read_planes(body, header, glyph.image);
-    if (header.layout == keyed)
+    if (header.layout == Layout::keyed)
     {
         glyph.see_through.resize(glyph.image.pixels.size());
         std::transform(glyph.image.pixels.begin(), glyph.image.pixels.end(),
@@ -243,7 +245,7 @@ std::optional<Glyph> decode_palette(Bytes body, const GlyphHeader &header)
         for (std::size_t channel = 0; channel < 3; ++channel)
         {
             glyph.palette.colors[color][channel] =
-                static_cast<std::uint8_t>(body[color * 3 + channel] >> 2);
+                format::narrow_vga_level(body[color * 3 + channel]);
         }
     }
     for (std::size_t cycle = 0; cycle < cycles; ++cycle)
@@ -279,18 +281,18 @@ std::optional<Glyph> decode_glyph_body(Bytes body, const GlyphHeader &header)
 {
     switch (header.layout)
     {
-    case planar:
-    case keyed:
+    case Layout::planar:
+    case Layout::keyed:
         return decode_planar(body, header);
-    case masked:
+    case Layout::masked:
         return decode_masked(body, header);
-    case packed_rows:
+    case Layout::packed_rows:
         return decode_packed_rows(body, header);
-    case coded_runs:
+    case Layout::coded_runs:
         return decode_coded_runs(body, header);
-    case palette_layout:
+    case Layout::palette:
         return decode_palette(body, header);
-    case composite_layout:
+    case Layout::composite:
         return decode_composite(body);
     default:
         return std::nullopt;

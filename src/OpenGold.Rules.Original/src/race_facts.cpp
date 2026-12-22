@@ -20,12 +20,6 @@ constexpr int gnome_attack = 18, dwarf_attack = 26, giant_defense = 47, bugbear_
 // The fight's race codes (fight_race_code).
 constexpr int elf_code = 2, human_code = 7;
 
-[[nodiscard]] bool has_class(Profession profession, ClassSlot slot)
-{
-    const auto classes = classes_of(profession);
-    return std::ranges::find(classes, slot) != classes.end();
-}
-
 // The profession that is the class alone, a Krynn knight for the slot its
 // levels take.
 [[nodiscard]] std::optional<Profession> single_class(ClassSlot slot,
@@ -125,7 +119,7 @@ constitution_saves(const AbilityLimits &limits, std::span<const int> effects, Go
         for (std::size_t save = 0; save < at.roll_bonus.size(); ++save)
         {
             at.roll_bonus[save] =
-                detail::saving_throw_modifier(saver, static_cast<int>(save), 0, 0, game);
+                detail::saving_throw_modifier(saver, static_cast<Save>(save), 0, 0, game);
         }
         if (!saves.empty() && saves.back().roll_bonus == at.roll_bonus)
         {

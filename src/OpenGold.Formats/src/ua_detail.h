@@ -12,7 +12,10 @@
 
 // What Unlimited Adventures' decoders share: big-endian fields, PackBits and
 // IFF chunks. The kit's own records and the common formats it reads (ILBM,
-// XMI) both use them.
+// XMI) both use them. Two Gold Box decoders use them too, in place of copies
+// of their own: the music bank (music_bank.cpp) the big-endian fields and
+// tags, The Dark Queen of Krynn's records (dark_queen_records.cpp) the
+// big-endian fields and PackBits.
 namespace opengold::ua::detail
 {
 

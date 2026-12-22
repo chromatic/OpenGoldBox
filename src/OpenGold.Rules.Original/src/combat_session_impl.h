@@ -351,6 +351,33 @@ template <class Range, class Matches> auto *first_matching(Range &range, const M
     return found == range.end() ? nullptr : &*found;
 }
 
+// Puts back, as its scope ends, what `target` held when the guard was made:
+// a value changed for the length of a call comes back on every way out of
+// it, an exception's too (E.6).
+template <class T> class [[nodiscard]] Restore
+{
+  public:
+    explicit Restore(T &target) : target_(target), previous_(target)
+    {
+    }
+
+    ~Restore()
+    {
+        target_ = previous_;
+    }
+
+    // It puts the value back once, so it can neither be copied nor moved: a
+    // second owner would put it back twice (C.21).
+    Restore(const Restore &) = delete;
+    Restore(Restore &&) = delete;
+    Restore &operator=(const Restore &) = delete;
+    Restore &operator=(Restore &&) = delete;
+
+  private:
+    T &target_;
+    T previous_;
+};
+
 // An item a creature carries, which it may ready or put away in a fight
 // (viewchar.pas, ToggleReadyItem): its record, readied or not, with what is
 // left of it, and its type; its inventory entry (0 for a monster's own) and
@@ -585,35 +612,56 @@ struct Fighter
 };
 
 // The fight's helpers, defined in combat_session.cpp.
-bool adjacent(const Fighter &a, const Fighter &b);
-std::vector<Cell> squares_of(const Fighter &f);
-int distance(const Fighter &a, const Fighter &b);
-bool sees(const rules::Battlefield &board, const Fighter &a, const Fighter &b);
-int attack_modifier(const Fighter &attacker, const Fighter &defender, GoldBoxGame game);
-bool dispel_evil_takes(const Fighter &f, GoldBoxGame game);
-bool giant_bane_strikes(const Fighter &attacker, const Fighter &defender, GoldBoxGame game);
-int paced(const Fighter &f, int rate);
-int caster_level(const Fighter &caster, const Spell &spell, GoldBoxGame game);
-int spell_range(const Spell &spell, int level);
-int doubled_distance(Cell a, Cell b);
+[[nodiscard]] bool adjacent(const Fighter &a, const Fighter &b);
+[[nodiscard]] std::vector<Cell> squares_of(const Fighter &f);
+[[nodiscard]] int distance(const Fighter &a, const Fighter &b);
+[[nodiscard]] bool sees(const rules::Battlefield &board, const Fighter &a, const Fighter &b);
+[[nodiscard]] int attack_modifier(const Fighter &attacker, const Fighter &defender,
+                                  GoldBoxGame game);
+[[nodiscard]] bool dispel_evil_takes(const Fighter &f, GoldBoxGame game);
+[[nodiscard]] bool giant_bane_strikes(const Fighter &attacker, const Fighter &defender,
+                                      GoldBoxGame game);
+[[nodiscard]] int paced(const Fighter &f, int rate);
+[[nodiscard]] int caster_level(const Fighter &caster, const Spell &spell, GoldBoxGame game);
+[[nodiscard]] int spell_range(const Spell &spell, int level);
+[[nodiscard]] int doubled_distance(Cell a, Cell b);
 [[nodiscard]] bool can_target(const Fighter &attacker, const Fighter &target, GoldBoxGame game);
 [[nodiscard]] std::vector<EntityId> krynn_target_order(const rules::Battlefield &board,
                                                        std::span<const Fighter> fighters,
                                                        const Fighter &actor, int range, bool sight);
 [[nodiscard]] bool can_be_hurt(const Fighter &target);
+
+// Whether a creature choosing its target may settle, once nothing in sight
+// will do, for an enemy it cannot attack.
+enum class TargetChoice
+{
+    strict,
+    relaxed
+};
+
+// Whether it keeps the enemy it has locked on, if that one still serves, or
+// chooses again.
+enum class TargetLock
+{
+    keep,
+    renew
+};
+
 [[nodiscard]] bool acquire_combat_target(const rules::Battlefield &board,
                                          std::span<const Fighter> fighters, Fighter &actor,
-                                         int range, bool relaxed, bool force_new, GoldBoxGame game,
-                                         RandomState &random);
-bool can_aim_at_ground(const rules::Battlefield &board, Cell caster, Cell aim, int range);
-bool underwater_spell(int number);
-bool spell_built(int number);
-bool magic_resists(const Fighter &target, int caster_level, int roll_100);
-bool resists_magic_at_all(const Fighter &target);
-bool absorbs_harm(const Fighter &target, int element);
+                                         int range, TargetChoice choice, TargetLock held,
+                                         GoldBoxGame game, RandomState &random);
+[[nodiscard]] bool can_aim_at_ground(const rules::Battlefield &board, Cell caster, Cell aim,
+                                     int range);
+[[nodiscard]] bool underwater_spell(int number);
+[[nodiscard]] bool spell_built(int number);
+[[nodiscard]] bool magic_resists(const Fighter &target, int caster_level, int roll_100);
+[[nodiscard]] bool resists_magic_at_all(const Fighter &target);
+[[nodiscard]] bool absorbs_harm(const Fighter &target, int element);
 // A Buck Rogers creature as the fight takes it, defined in ground_combat.cpp.
-GroundFighter ground_fighter(const rules::Participant &p, const std::string &name);
-Combatant ground_combatant(const GroundFighter &fighter, const GroundNumbers &numbers);
+[[nodiscard]] GroundFighter ground_fighter(const rules::Participant &p, const std::string &name);
+[[nodiscard]] Combatant ground_combatant(const GroundFighter &fighter,
+                                         const GroundNumbers &numbers);
 
 // Curse's Fire Shield, whose caster chooses its flames as it goes off, and
 // the choice: the AI's (and Quick's) at random (SpellFireShield).
@@ -695,22 +743,44 @@ constexpr auto true_most_hit_points = [](const Fighter &f)
     return f.numbers.max_hit_points;
 };
 
+// What a new fight is made of, each part by its name: the flags and the
+// numbers among them are too many to tell apart by their place in a list.
+struct FightSetup
+{
+    rules::Identity identity;
+    rules::Battlefield board;
+    std::vector<Fighter> fighters;
+    std::uint64_t seed{};
+    unsigned morale{};
+    bool outdoors{};
+    bool escape_ends_fight{};
+    int party_facing{};
+    int party_move_modifier{};
+    bool crystals{};
+    bool frightening_surprise{};
+    int turning_tries{};
+    int turning_penalty{};
+    std::uint64_t time_minutes{};
+    bool zero_gravity{};
+    bool underwater{};
+    bool gateway_underwater{};
+    std::vector<bool> summoning_ground;
+};
+
 class Session final : public rules::CombatSession
 {
   public:
-    Session(rules::Identity identity, rules::Battlefield board, std::vector<Fighter> fighters,
-            std::uint64_t seed, unsigned morale, bool outdoors, bool escape_ends_fight,
-            int party_facing, int party_move_modifier, bool crystals, bool frightening_surprise,
-            int turning_tries, int turning_penalty, std::uint64_t time_minutes, bool zero_gravity,
-            bool underwater, bool gateway_underwater, std::vector<bool> summoning_ground)
-        : identity_(std::move(identity)), board_(std::move(board)), fighters_(std::move(fighters)),
-          summoning_ground_(std::move(summoning_ground)), random_{seed},
-          morale_threshold_(std::min(morale, 100U)), outdoors_(outdoors), underwater_(underwater),
-          escape_ends_fight_(escape_ends_fight), gateway_underwater_(gateway_underwater),
-          party_facing_(party_facing), party_move_modifier_(party_move_modifier),
-          crystals_(crystals), frightening_surprise_(frightening_surprise),
-          turning_tries_(turning_tries), turning_penalty_(turning_penalty),
-          starting_time_minutes_(time_minutes), zero_gravity_(zero_gravity)
+    explicit Session(FightSetup setup)
+        : identity_(std::move(setup.identity)), game_(game_of(identity_)),
+          board_(std::move(setup.board)), fighters_(std::move(setup.fighters)),
+          summoning_ground_(std::move(setup.summoning_ground)), random_{setup.seed},
+          morale_threshold_(std::min(setup.morale, 100U)), outdoors_(setup.outdoors),
+          underwater_(setup.underwater), escape_ends_fight_(setup.escape_ends_fight),
+          gateway_underwater_(setup.gateway_underwater), party_facing_(setup.party_facing),
+          party_move_modifier_(setup.party_move_modifier), crystals_(setup.crystals),
+          frightening_surprise_(setup.frightening_surprise), turning_tries_(setup.turning_tries),
+          turning_penalty_(setup.turning_penalty), starting_time_minutes_(setup.time_minutes),
+          zero_gravity_(setup.zero_gravity)
     {
         rules::validate_battlefield(board_);
         if (!board_.buck_terrain.empty() &&
@@ -786,6 +856,9 @@ class Session final : public rules::CombatSession
     Session() = default;
 
     rules::Identity identity_;
+    // The identity's game, read once: game_of compares the edition's name.
+    // A checkpoint keeps the identity alone.
+    GoldBoxGame game_{};
     rules::Battlefield board_;
     std::vector<Fighter> fighters_;
     std::vector<bool> summoning_ground_;
@@ -961,19 +1034,19 @@ class Session final : public rules::CombatSession
   private:
     [[nodiscard]] bool curse() const
     {
-        return game_of(identity_) == GoldBoxGame::curse_of_the_azure_bonds;
+        return game_ == GoldBoxGame::curse_of_the_azure_bonds;
     }
 
     [[nodiscard]] bool secret() const
     {
-        return game_of(identity_) == GoldBoxGame::secret_of_the_silver_blades;
+        return game_ == GoldBoxGame::secret_of_the_silver_blades;
     }
 
     // Curse's and Gateway's fights, from the same cbtacts.pas: their own
     // backstab and turning to face an attacker.
     [[nodiscard]] bool curse_engine() const
     {
-        return curse() || game_of(identity_) == GoldBoxGame::gateway_to_the_savage_frontier;
+        return curse() || game_ == GoldBoxGame::gateway_to_the_savage_frontier;
     }
 
     // Every game from Curse to Death Knights on the Gold Box engine keeps a
@@ -983,33 +1056,32 @@ class Session final : public rules::CombatSession
     // neither rule.
     [[nodiscard]] bool class_bound_magic() const
     {
-        return armor_bars_human_magic(game_of(identity_));
+        return armor_bars_human_magic(game_);
     }
 
     [[nodiscard]] bool kit() const
     {
-        return game_of(identity_) == GoldBoxGame::unlimited_adventures;
+        return game_ == GoldBoxGame::unlimited_adventures;
     }
 
     [[nodiscard]] bool later_spell_clouds() const
     {
-        return darkness() || treasures() || kit() ||
-               game_of(identity_) == GoldBoxGame::dark_queen_of_krynn;
+        return darkness() || treasures() || kit() || game_ == GoldBoxGame::dark_queen_of_krynn;
     }
 
     [[nodiscard]] bool darkness() const
     {
-        return game_of(identity_) == GoldBoxGame::pools_of_darkness;
+        return game_ == GoldBoxGame::pools_of_darkness;
     }
 
     [[nodiscard]] bool champions() const
     {
-        return krynn_game(game_of(identity_));
+        return krynn_game(game_);
     }
 
     [[nodiscard]] bool treasures() const
     {
-        return game_of(identity_) == GoldBoxGame::treasures_of_the_savage_frontier;
+        return game_ == GoldBoxGame::treasures_of_the_savage_frontier;
     }
 
     // Whether each leg of a bolt costs only the ground it walks (Curse's,
@@ -1017,7 +1089,7 @@ class Session final : public rules::CombatSession
     // walked again at each (Pool of Radiance's, which the others keep here).
     [[nodiscard]] bool bolt_legs_count_apart() const
     {
-        switch (game_of(identity_))
+        switch (game_)
         {
         case GoldBoxGame::curse_of_the_azure_bonds:
         case GoldBoxGame::secret_of_the_silver_blades:
@@ -1033,7 +1105,7 @@ class Session final : public rules::CombatSession
     // own rules (GroundFighter).
     [[nodiscard]] bool buck_rogers() const
     {
-        return is_buck_rogers(game_of(identity_));
+        return is_buck_rogers(game_);
     }
 
     // Whether the fight moves as the original does (Content::original_movement,
@@ -1057,12 +1129,12 @@ class Session final : public rules::CombatSession
     // the same way, by its own ratings, and never uses an item either.
     [[nodiscard]] bool native_weighs_spells() const
     {
-        return game_of(identity_) == GoldBoxGame::dark_queen_of_krynn;
+        return game_ == GoldBoxGame::dark_queen_of_krynn;
     }
 
     [[nodiscard]] bool gateway() const
     {
-        return game_of(identity_) == GoldBoxGame::gateway_to_the_savage_frontier;
+        return game_ == GoldBoxGame::gateway_to_the_savage_frontier;
     }
 
     // Whether `defender` is an elf Gateway's option spares the paralyzing
@@ -1095,8 +1167,8 @@ class Session final : public rules::CombatSession
     [[nodiscard]] bool ordered_rounds() const
     {
         return secret_engine() || treasures() || kit() ||
-               game_of(identity_) == GoldBoxGame::dark_queen_of_krynn ||
-               game_of(identity_) == GoldBoxGame::death_knights_of_krynn || buck_rogers();
+               game_ == GoldBoxGame::dark_queen_of_krynn ||
+               game_ == GoldBoxGame::death_knights_of_krynn || buck_rogers();
     }
 
     // Every game after Pool of Radiance ends a fight in which no one has
@@ -1105,7 +1177,7 @@ class Session final : public rules::CombatSession
     // MakeAttack; the kit's cmbsetup.c and cbaction.c, combat_attack).
     [[nodiscard]] bool has_round_limit() const
     {
-        return game_of(identity_) != GoldBoxGame::pool_of_radiance;
+        return game_ != GoldBoxGame::pool_of_radiance;
     }
 
     void win_fight();
@@ -1118,12 +1190,31 @@ class Session final : public rules::CombatSession
     // A spell as this fight's game has it (Gateway changes four rows).
     [[nodiscard]] const Spell *game_spell(int number) const
     {
-        return spell(number, game_of(identity_));
+        return spell(number, game_);
     }
 
     int roll(int sides)
     {
         return roll_die(random_, sides);
+    }
+
+    // So many dice of so many sides, drawn one after another, and their sum.
+    int roll_sum(int count, int sides)
+    {
+        int total = 0;
+
+        for (int die = 0; die < count; ++die)
+        {
+            total += roll(sides);
+        }
+
+        return total;
+    }
+
+    // A spell's dice and its bonus.
+    int roll_sum(const SpellDice &dice)
+    {
+        return dice.bonus + roll_sum(dice.count, dice.sides);
     }
 
     // The fight's own dice, for a rule written to draw from any dice (each_way).
@@ -1170,7 +1261,7 @@ class Session final : public rules::CombatSession
     void make_attack(Fighter &attacker, Fighter &defender, bool from_behind);
     [[nodiscard]] bool can_target(const Fighter &attacker, const Fighter &target) const
     {
-        return detail::can_target(attacker, target, game_of(identity_));
+        return detail::can_target(attacker, target, game_);
     }
     [[nodiscard]] std::optional<std::string> attack_verb(const Fighter &attacker,
                                                          const Fighter &target) const;
@@ -1260,7 +1351,7 @@ class Session final : public rules::CombatSession
     template <typename Dice>
     [[nodiscard]] bool image_takes_it(const Effect &images, Dice &dice) const
     {
-        const int count = images.strength / mirror_image_unit(game_of(identity_), images.strength);
+        const int count = images.strength / mirror_image_unit(game_, images.strength);
         return dice(count + 1) > 1;
     }
 
@@ -1313,7 +1404,7 @@ class Session final : public rules::CombatSession
     // Radiance, 9 in Treasures and 7 in the other games (resolve_spell).
     [[nodiscard]] int bolt_length() const
     {
-        const auto game = game_of(identity_);
+        const auto game = game_;
         return game == GoldBoxGame::pool_of_radiance                   ? 8
                : game == GoldBoxGame::treasures_of_the_savage_frontier ? 9
                                                                        : 7;
@@ -1329,8 +1420,7 @@ class Session final : public rules::CombatSession
     // and the kit (resolve_spell).
     [[nodiscard]] int ice_storm_element() const
     {
-        return darkness() || kit() || game_of(identity_) == GoldBoxGame::dark_queen_of_krynn ? 8
-                                                                                             : 10;
+        return darkness() || kit() || game_ == GoldBoxGame::dark_queen_of_krynn ? 8 : 10;
     }
 
     void remove_with_handler(Fighter &f, std::size_t node);
@@ -1345,10 +1435,10 @@ class Session final : public rules::CombatSession
     void breathe_cloudkill(Fighter &f);
     void breathe_darkness_cloudkill(Fighter &f);
     [[nodiscard]] int cloud_caster_level(CloudKind kind, int spell_number) const;
-    bool lightning_at(Cell cell, int damage, int level, int save = 4, int element = 12,
+    bool lightning_at(Cell cell, int damage, int level, Save save = Save::spell, int element = 12,
                       int spell_number = 51);
     void lightning_path(Cell origin, Cell aim, int length, int damage, int level, bool bounce,
-                        int save = 4, int element = 12, int spell_number = 51);
+                        Save save = Save::spell, int element = 12, int spell_number = 51);
     [[nodiscard]] bool turns_bolt(Cell cell) const;
     [[nodiscard]] bool ends_bolt_leg(Cell cell) const;
     template <typename Strike>
@@ -1455,12 +1545,12 @@ class Session final : public rules::CombatSession
     [[nodiscard]] int six_weapons_blow(const Fighter &attacker, int primary_attacks, int damage);
     bool eat_armor(const Fighter &pudding, Fighter &target);
     void age_effects();
-    [[nodiscard]] bool saving_throw(const Fighter &f, int save, int modifier,
+    [[nodiscard]] bool saving_throw(const Fighter &f, Save save, int modifier,
                                     const Fighter *caster = nullptr, int element = 0);
-    [[nodiscard]] bool saves_with(const Fighter &f, int natural, int save, int modifier,
+    [[nodiscard]] bool saves_with(const Fighter &f, int natural, Save save, int modifier,
                                   const Fighter *caster = nullptr, int element = 0,
                                   bool spell_uses_spell_save = false) const;
-    [[nodiscard]] double save_chance(const Fighter &f, int save, int modifier,
+    [[nodiscard]] double save_chance(const Fighter &f, Save save, int modifier,
                                      const Fighter *caster = nullptr, int element = 0,
                                      bool spell_uses_spell_save = false) const;
 
@@ -1509,7 +1599,7 @@ class Session final : public rules::CombatSession
                                          int number) const;
     [[nodiscard]] std::optional<Cell> native_area_aim(const Fighter &f, int number);
     [[nodiscard]] const Fighter *cure_search(const Fighter &f) const;
-    bool acquire_target(Fighter &f, int range, bool relaxed, bool force_new);
+    bool acquire_target(Fighter &f, int range, TargetChoice choice, TargetLock held);
     [[nodiscard]] std::vector<EntityId> enemies_within(const Fighter &f, int range,
                                                        bool sight) const;
     bool ai_move_attack(Fighter &f);
@@ -1834,7 +1924,7 @@ Session::Defended Session::defended_harm(const Fighter &target, int damage, int 
     // an effect too, so a Fireball's goes through (fxengine.pas,
     // CheckSpellResistance, in its reconstruction).
     const auto *cast = game_spell(spell_number);
-    const bool resistible = game_of(identity_) == GoldBoxGame::dark_queen_of_krynn ||
+    const bool resistible = game_ == GoldBoxGame::dark_queen_of_krynn ||
                             target.numbers.magic_resistance == 0 || (cast && cast->effect != 0);
     if ((element & 8) && resistible && resists_magic_at_all(target) &&
         magic_resists(target, caster_level, dice(100)))
@@ -1862,13 +1952,13 @@ Session::Defended Session::defended_harm(const Fighter &target, int damage, int 
     {
         damage = 0;
         const int growth = dice(8);
-        defended.grown = game_of(identity_) == GoldBoxGame::dark_queen_of_krynn ? 8 : growth;
+        defended.grown = game_ == GoldBoxGame::dark_queen_of_krynn ? 8 : growth;
     }
     // Resisting fire and cold (282): a save takes none of a spell that allows
     // one, else half.
     if ((element & 3) && target.has(282) && damage > 0)
     {
-        const bool saved_whole = saves_with(target, save_die(target, dice), 4, 0);
+        const bool saved_whole = saves_with(target, save_die(target, dice), Save::spell, 0);
         damage = saved_whole && save_result != 0 ? 0 : damage / 2;
     }
     if ((element & 1) && target.has(112))
@@ -1924,7 +2014,7 @@ Session::Defended Session::defended_harm(const Fighter &target, int damage, int 
     {
         damage /= 2;
     }
-    if (game_of(identity_) == GoldBoxGame::dark_queen_of_krynn &&
+    if (game_ == GoldBoxGame::dark_queen_of_krynn &&
         (((element & 1) && target.has(254)) || ((element & 2) && target.has(250))))
     {
         damage = saved ? 0 : damage / 2;

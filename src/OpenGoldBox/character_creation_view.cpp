@@ -22,6 +22,7 @@
 #include "godot_path.h"
 #include "guarded_handlers.h"
 #include "scoped_flag.h"
+#include "sheet_format.h"
 #include "godot_nodes.h"
 #include <godot_cpp/classes/button.hpp>
 #include <godot_cpp/classes/check_box.hpp>
@@ -55,6 +56,7 @@ using namespace godot;
 using namespace opengold;
 using namespace opengold::rules;
 using presentation::required_node;
+using presentation::signed_number;
 
 namespace
 {
@@ -97,11 +99,6 @@ constexpr std::array<const char *, 16> colors{
     N_("Light red"), N_("Pink"),       N_("Yellow"),      N_("White")};
 constexpr std::array<const char *, 6> parts{N_("Weapon"), N_("Body"), N_("Hair / Face"),
                                             N_("Shield"), N_("Arms"), N_("Legs")};
-
-std::string signed_number(int n)
-{
-    return (n >= 0 ? "+" : "") + std::to_string(n);
-}
 
 std::string selection(const CharacterDraft &d, CreationField f)
 {
@@ -1275,7 +1272,7 @@ String CharacterCreationView::steps_identity() const
         return at != pages.end() &&
                at <= std::ranges::find(pages, creator_->step());
     };
-    const auto race = chosen_label(CreationField::race);
+    auto race = chosen_label(CreationField::race);
     if (!reached(CreationStep::character_class))
     {
         return race;

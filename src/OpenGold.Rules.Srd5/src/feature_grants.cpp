@@ -868,27 +868,27 @@ GrantEffects validate_grants(std::span<const rules::FeatureGrant> grants,
         }
         if (grant.id == "feat:alert")
         {
-            effects.feats |= 32;
+            effects.feats |= feat_bit::alert;
         }
         if (grant.id == "feat:defense")
         {
-            effects.feats |= 1;
+            effects.feats |= feat_bit::defense;
         }
         if (grant.id == "feat:savage_attacker")
         {
-            effects.feats |= 2;
+            effects.feats |= feat_bit::savage_attacker;
         }
         if (grant.id == "feat:archery")
         {
-            effects.feats |= 4;
+            effects.feats |= feat_bit::archery;
         }
         if (grant.id == "feat:great_weapon_fighting")
         {
-            effects.feats |= 8;
+            effects.feats |= feat_bit::great_weapon_fighting;
         }
         if (grant.id == "feat:two_weapon_fighting")
         {
-            effects.feats |= 16;
+            effects.feats |= feat_bit::two_weapon_fighting;
         }
     }
     for (const auto style : {CharacterClass::paladin, CharacterClass::ranger})

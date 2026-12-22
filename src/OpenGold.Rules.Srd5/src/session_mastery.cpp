@@ -303,12 +303,12 @@ bool Session::use_effect(const Command &command)
     else if (command.item >= 2)
     {
         const auto index = command.item - 2;
-        auto move = std::move(champion_offers_.at(index));
+        auto move = champion_offers_.at(index);
         champion_offers_.erase(champion_offers_.begin() + index);
         if (command.verb == "effect_use")
         {
             move.origin = actor(move.actor).source.cell;
-            champion_move_ = std::move(move);
+            champion_move_ = move;
         }
     }
     else
@@ -376,18 +376,10 @@ void Session::validate_mastery_state() const
     if (mastery_)
     {
         const auto &m = *mastery_;
-        const auto a = std::find_if(actors_.begin(), actors_.end(),
-                                    [&](const auto &a)
-                                    {
-                                        return a.source.id == m.actor;
-                                    });
-        const auto t = std::find_if(actors_.begin(), actors_.end(),
-                                    [&](const auto &a)
-                                    {
-                                        return a.source.id == m.target;
-                                    });
-        if (a == actors_.end() || t == actors_.end() || a == t || !conscious(*a) ||
-            m.weapon.size() > 80 || !detail::weapon(m.weapon) ||
+        const auto *a = find_actor(m.actor);
+        const auto *t = find_actor(m.target);
+        if (!a || !t || a == t || !conscious(*a) || m.weapon.size() > 80 ||
+            !detail::weapon(m.weapon) ||
             (m.kind != detail::Mastery::slow && m.kind != detail::Mastery::topple &&
              m.kind != detail::Mastery::cleave && m.kind != detail::Mastery::push) ||
             m.natural < 2 || m.natural > 20 || m.origin.x < 0 || m.origin.y < 0 ||
@@ -455,25 +447,17 @@ void Session::validate_mastery_state() const
     bool cleave = false, ordinary = false;
     for (const auto &c : champion_offers_)
     {
-        const auto who = std::find_if(actors_.begin(), actors_.end(),
-                                      [&](const auto &a)
-                                      {
-                                          return a.source.id == c.actor;
-                                      });
-        const auto target = std::find_if(actors_.begin(), actors_.end(),
-                                         [&](const auto &a)
-                                         {
-                                             return a.source.id == c.target;
-                                         });
+        const auto *who = find_actor(c.actor);
+        const auto *target = find_actor(c.target);
         if (!targets.insert(c.target).second ||
             (c.cleave ? std::exchange(cleave, true) : std::exchange(ordinary, true)) ||
             !board_.contains(c.origin) || board_.at(c.origin) == Terrain::obstacle ||
             !board_.contains(c.trigger_origin) ||
             board_.at(c.trigger_origin) == Terrain::obstacle || !board_.contains(c.target_origin) ||
             board_.at(c.target_origin) == Terrain::obstacle || c.origin != c.trigger_origin ||
-            (champion_move_ && champion_move_->actor != c.actor) || who == actors_.end() ||
-            target == actors_.end() || !c.triggered || !def(*who).champion || !conscious(*who) ||
-            c.actor == c.target || c.natural < 2 || c.natural > 20 ||
+            (champion_move_ && champion_move_->actor != c.actor) || !who || !target ||
+            !c.triggered || !def(*who).champion || !conscious(*who) || c.actor == c.target ||
+            c.natural < 2 || c.natural > 20 ||
             c.remaining != std::max(0, def(*who).speed - detail::speed_penalty(who->effects)) / 2 ||
             !(c.natural == 20 || (!c.spell && c.natural == 19) ||
               ((c.helpless || target->life.hp == 0) &&

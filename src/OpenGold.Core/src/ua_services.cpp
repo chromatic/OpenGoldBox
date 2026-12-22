@@ -7,6 +7,7 @@
 
 #include "opengold/coin_purse.h"
 #include "opengold/original_rules.h"
+#include "ua_event_fields.h"
 
 #include <algorithm>
 #include <cctype>
@@ -19,18 +20,10 @@ namespace opengold::ua
 namespace
 {
 
+using detail::long_at;
+using detail::word_at;
 using por::TourPhase;
 using rules::Message;
-
-[[nodiscard]] unsigned word_at(const EventRecord &event, std::size_t at)
-{
-    return event[at] | event[at + 1] << 8;
-}
-
-[[nodiscard]] std::uint32_t long_at(const EventRecord &event, std::size_t at)
-{
-    return static_cast<std::uint32_t>(word_at(event, at)) | word_at(event, at + 2) << 16;
-}
 
 [[nodiscard]] std::string upper(std::string_view text)
 {
@@ -47,22 +40,12 @@ using rules::Message;
 // The menu's options of a menu text, as menu_event reads them.
 [[nodiscard]] std::vector<std::string> menu_words(const std::string &menu)
 {
-    std::vector<std::string> options;
-    for (const char c : menu)
-    {
-        if (c == '~' || c == '^')
-        {
-            options.emplace_back();
-        }
-        else if (!options.empty())
-        {
-            options.back() += c;
-        }
-    }
+    auto options = detail::menu_options(menu);
     for (auto &option : options)
     {
         option = upper(option);
     }
+
     return options;
 }
 
@@ -300,7 +283,7 @@ UaSession::ServiceEnd UaSession::service_end(const EventRecord &event)
 
 // Kind 6: a hall training the classes of byte 8's bits for a fee in
 // platinum, 1,000 at byte 9's rate (evcmds.c, event_train; train.c).
-void UaSession::training_event(const EventRecord &event, bool in_town, ServiceEnd end)
+void UaSession::training_event(const EventRecord &event, bool in_town, const ServiceEnd &end)
 {
     const auto open = [this, event, end]
     {
@@ -324,7 +307,7 @@ void UaSession::training_event(const EventRecord &event, bool in_town, ServiceEn
     show_event_text(event, open);
 }
 
-void UaSession::hall_menu(const EventRecord &event, ServiceEnd end)
+void UaSession::hall_menu(const EventRecord &event, const ServiceEnd &end)
 {
     const auto fee = rated_price(1000, event[9]);
     say_kit({"Training costs {fee} platinum. Who will train?", {{"fee", std::to_string(fee)}}});
@@ -369,7 +352,7 @@ void UaSession::hall_menu(const EventRecord &event, ServiceEnd end)
             });
 }
 
-void UaSession::choose_class(const EventRecord &event, ServiceEnd end, MemberId id)
+void UaSession::choose_class(const EventRecord &event, const ServiceEnd &end, MemberId id)
 {
     const auto &sheet = party_->member(id).character.sheet();
     const auto options = original::class_change_options(sheet);
@@ -396,7 +379,8 @@ void UaSession::choose_class(const EventRecord &event, ServiceEnd end, MemberId 
             });
 }
 
-void UaSession::train_member(const EventRecord &event, ServiceEnd end, unsigned fee, MemberId id)
+void UaSession::train_member(const EventRecord &event, const ServiceEnd &end, unsigned fee,
+                             MemberId id)
 {
     const auto again = [this, event, end]
     {
@@ -483,7 +467,7 @@ void UaSession::train_member(const EventRecord &event, ServiceEnd end, unsigned 
 }
 
 // Kind 7: a tavern's drinks, tales and brawl (mapevent.c, event_tavern).
-void UaSession::tavern_event(const EventRecord &event, bool in_town, ServiceEnd end)
+void UaSession::tavern_event(const EventRecord &event, bool in_town, const ServiceEnd &end)
 {
     drunkenness_ = 0;
     const auto open = [this, event, in_town, end]
@@ -500,7 +484,7 @@ void UaSession::tavern_event(const EventRecord &event, bool in_town, ServiceEnd 
     open();
 }
 
-void UaSession::tavern_menu(const EventRecord &event, bool in_town, ServiceEnd end)
+void UaSession::tavern_menu(const EventRecord &event, bool in_town, const ServiceEnd &end)
 {
     std::vector<std::string> tales;
     for (std::size_t at = 8; at < 16; at += 2)
@@ -578,7 +562,7 @@ void UaSession::tavern_menu(const EventRecord &event, bool in_town, ServiceEnd e
             });
 }
 
-void UaSession::drink(const EventRecord &event, bool in_town, ServiceEnd end)
+void UaSession::drink(const EventRecord &event, bool in_town, const ServiceEnd &end)
 {
     const auto again = [this, event, in_town, end]
     {
@@ -616,7 +600,7 @@ void UaSession::drink(const EventRecord &event, bool in_town, ServiceEnd end)
 
 // Kind 8: a shop whose stock four masks pick from ITEM.DAT, at byte 5's rate
 // (mapevent.c, event_shop; shop.c).
-void UaSession::shop_event(const EventRecord &event, bool in_town, ServiceEnd end)
+void UaSession::shop_event(const EventRecord &event, bool in_town, const ServiceEnd &end)
 {
     shop_stock_.clear();
     for (std::size_t mask = 8; mask < 20; mask += 3)
@@ -646,7 +630,7 @@ void UaSession::shop_event(const EventRecord &event, bool in_town, ServiceEnd en
     shop_menu(event, end);
 }
 
-void UaSession::shop_menu(const EventRecord &event, ServiceEnd end)
+void UaSession::shop_menu(const EventRecord &event, const ServiceEnd &end)
 {
     std::vector<Message> choices;
     if (!shop_stock_.empty())
@@ -690,7 +674,7 @@ void UaSession::shop_menu(const EventRecord &event, ServiceEnd end)
     shop_menu_ticket_ = snapshot_.continue_ticket;
 }
 
-void UaSession::shop_buy(const EventRecord &event, ServiceEnd end)
+void UaSession::shop_buy(const EventRecord &event, const ServiceEnd &end)
 {
     std::vector<Message> choices;
     std::vector<por::Equipment> wares;
@@ -752,7 +736,7 @@ void UaSession::shop_buy(const EventRecord &event, ServiceEnd end)
 }
 
 // Sells, or identifies for 20 platinum, an item the selected member carries.
-void UaSession::shop_sell(const EventRecord &event, ServiceEnd end, bool identify)
+void UaSession::shop_sell(const EventRecord &event, const ServiceEnd &end, bool identify)
 {
     const auto seller = party_->selected();
     const auto &items = party_->member(seller).character.inventory().items();
@@ -787,7 +771,7 @@ bool UaSession::can_sell_item(MemberId seller, std::uint64_t item) const
            holder.character.inventory().find(item).has_value();
 }
 
-void UaSession::quote_shop_service(const EventRecord &event, ServiceEnd end, bool identify,
+void UaSession::quote_shop_service(const EventRecord &event, const ServiceEnd &end, bool identify,
                                    MemberId seller, std::uint64_t item)
 {
     const auto &holder = party_->member(seller);
@@ -874,7 +858,7 @@ void UaSession::quote_shop_service(const EventRecord &event, ServiceEnd end, boo
 
 // Kind 9: a temple's cures at byte 4's level and byte 5's rate, and the
 // donations that may run event 0Ch (evcmds.c, event_temple; temple.c).
-void UaSession::temple_event(const EventRecord &event, bool in_town, ServiceEnd end)
+void UaSession::temple_event(const EventRecord &event, bool in_town, const ServiceEnd &end)
 {
     temple_child_on_leave_ = 0;
     const auto welcome = in_town ? 0 : word_at(event, 0xD);
@@ -889,7 +873,7 @@ void UaSession::temple_event(const EventRecord &event, bool in_town, ServiceEnd 
     temple_menu(event, in_town, end);
 }
 
-void UaSession::temple_menu(const EventRecord &event, bool in_town, ServiceEnd end)
+void UaSession::temple_menu(const EventRecord &event, bool in_town, const ServiceEnd &end)
 {
     const auto greeting = in_town ? 0 : word_at(event, 0xF);
     if (greeting != 0)
@@ -957,7 +941,7 @@ void UaSession::temple_menu(const EventRecord &event, bool in_town, ServiceEnd e
         });
 }
 
-void UaSession::temple_heal(const EventRecord &event, bool in_town, ServiceEnd end)
+void UaSession::temple_heal(const EventRecord &event, bool in_town, const ServiceEnd &end)
 {
     std::vector<Message> choices;
     std::vector<TempleOffer> offered;
@@ -1031,7 +1015,7 @@ void UaSession::cure(rules::TempleService service, unsigned price, MemberId id)
     say_kit({"{name} is cured.", {{"name", member_name(id)}}});
 }
 
-void UaSession::donate(const EventRecord &event, bool in_town, ServiceEnd end)
+void UaSession::donate(const EventRecord &event, bool in_town, const ServiceEnd &end)
 {
     say_kit({"How much platinum do you donate?", {}});
     type_answer(true,
@@ -1204,7 +1188,7 @@ void UaSession::appraise_one(bool gem, std::function<void()> back)
 }
 
 // Kind 24: a vault the party's money is left in and taken from.
-void UaSession::vault_event(const EventRecord &event, bool in_town, ServiceEnd end)
+void UaSession::vault_event(const EventRecord &event, bool in_town, const ServiceEnd &end)
 {
     if (!in_town && word_at(event, 4) != 0)
     {
@@ -1230,7 +1214,7 @@ constexpr std::size_t vault_capacity = 50;
 // The vault (shop.c, vault_menu): Money leaves the party's money in it,
 // Items one of the selected member's items, and Take brings back what it
 // holds.
-void UaSession::vault_menu(ServiceEnd end)
+void UaSession::vault_menu(const ServiceEnd &end)
 {
     say_kit({"The vault holds {platinum} platinum, {gems} gems and {jewelry} jewelry.",
              {{"platinum", std::to_string(vault_[0])},
@@ -1271,7 +1255,7 @@ void UaSession::vault_menu(ServiceEnd end)
 }
 
 // One of the selected member's items left in the vault, while it has room.
-void UaSession::vault_leave_item(ServiceEnd end)
+void UaSession::vault_leave_item(const ServiceEnd &end)
 {
     const auto owner = party_->selected();
     const auto &member = party_->member(owner);
@@ -1320,7 +1304,7 @@ void UaSession::vault_leave_item(ServiceEnd end)
 
 // Take (postcmbt.c, loot_take, on the vault's pool): its money, or with
 // items there too, the money or an item, as the treasure menu asks.
-void UaSession::vault_take(ServiceEnd end)
+void UaSession::vault_take(const ServiceEnd &end)
 {
     const auto take_money = [this]
     {
@@ -1357,7 +1341,7 @@ void UaSession::vault_take(ServiceEnd end)
 
 // An item of the vault's, by name, to the selected member; an overloaded
 // member takes nothing.
-void UaSession::vault_take_item(ServiceEnd end)
+void UaSession::vault_take_item(const ServiceEnd &end)
 {
     std::vector<Message> choices;
     for (const auto &stored : vault_items_)
@@ -1394,7 +1378,7 @@ void UaSession::vault_take_item(ServiceEnd end)
 }
 
 // Kind 29: an inn, where the party rests with no encounter.
-void UaSession::inn_event(const EventRecord &event, bool in_town, ServiceEnd end)
+void UaSession::inn_event(const EventRecord &event, bool in_town, const ServiceEnd &end)
 {
     if (!in_town && word_at(event, 4) != 0)
     {

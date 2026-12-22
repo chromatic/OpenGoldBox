@@ -541,7 +541,7 @@ struct MenuSituation
 // where it was. The original's rows ran from one above to three below, so
 // the lurch drifted south; here it runs two either way (docs/PROJECT-REFERENCE.md,
 // Bugs).
-[[nodiscard]] rules::Cell lurch_step(rules::Cell from, RandomState &random) noexcept;
+[[nodiscard]] rules::Cell lurch_step(rules::Cell from, RandomState &random);
 inline constexpr int lurch_steps = 11;
 
 } // namespace opengold::original

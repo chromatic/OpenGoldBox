@@ -15,6 +15,11 @@
 namespace opengold::format
 {
 
+// An item's record: 17 bytes in the games that keep no name in it, and in
+// the earlier games a 46-byte name area, then those 17 bytes.
+inline constexpr std::size_t item_size = 17;
+inline constexpr std::size_t named_item_size = 63;
+
 [[nodiscard]] constexpr int signed_byte(std::uint8_t value) noexcept
 {
     return value < 128 ? value : static_cast<int>(value) - 256;

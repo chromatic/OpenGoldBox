@@ -72,7 +72,7 @@ void Session::dreadful_glare(Actor &mummy, Actor &target)
     }
     // Until the end of the mummy's next turn.
     const auto index = index_of(mummy.source.id);
-    const unsigned turn = turn_end_ms(index) - (index ? turn_end_ms(index - 1) : 0);
+    const unsigned turn = turn_length_ms(index);
     detail::apply_poisoned(target.effects, effect_source(mummy), mummy.source.name,
                            next_turn_ms(mummy) + turn, detail::EffectKind::glared);
     log(target.source.name + " is Frightened.",
@@ -125,7 +125,7 @@ void Session::strike_riders(Actor &a, Actor &target, bool ranged)
     const auto &d = def(a);
     const auto strike = ranged ? Definition::Strike::ranged : Definition::Strike::melee;
     const auto index = index_of(target.source.id);
-    const unsigned slot = turn_end_ms(index) - (index ? turn_end_ms(index - 1) : 0);
+    const unsigned slot = turn_length_ms(index);
     if (d.poisoning == strike && detail::can_apply(target.effects))
     {
         detail::apply_poisoned(target.effects, effect_source(a), a.source.name,
@@ -564,11 +564,7 @@ void Session::recharge_gaze(Actor &a)
     {
         return;
     }
-    std::erase_if(a.effects.active,
-                  [](const auto &e)
-                  {
-                      return e.kind == detail::EffectKind::trait_uses;
-                  });
+    detail::remove_effects(a.effects, detail::EffectKind::trait_uses);
     if (d.breath_recharge || d.trample_recharge)
     {
         const std::string label = d.breath_recharge
@@ -598,11 +594,7 @@ void Session::drain_attached(Actor &a)
     const auto *target = find_actor(*host);
     if (!target || target->life.dead || a.life.hp == 0 || distance(a, *target) > 5)
     {
-        std::erase_if(a.effects.active,
-                      [](const auto &e)
-                      {
-                          return e.kind == detail::EffectKind::attached;
-                      });
+        detail::remove_effects(a.effects, detail::EffectKind::attached);
         log(a.source.name + " lets go.", {"{name} lets go.", {{"name", a.source.name}}});
         return;
     }
@@ -624,11 +616,7 @@ void Session::drain_attached(Actor &a)
 // with an action.
 void Session::pull_off(Actor &a, Actor &clinger)
 {
-    std::erase_if(clinger.effects.active,
-                  [](const auto &e)
-                  {
-                      return e.kind == detail::EffectKind::attached;
-                  });
+    detail::remove_effects(clinger.effects, detail::EffectKind::attached);
     log(a.source.name + " pulls " + clinger.source.name + " off.",
         {"{name} pulls {target} off.", {{"name", a.source.name}, {"target", clinger.source.name}}});
 }
@@ -716,16 +704,28 @@ void Session::resist_petrifying(Actor &a)
     {
         return;
     }
-    if (saving_throw_succeeds(a, detail::Ability::constitution, gazed->dc))
+    const auto gaze_id = gazed->id;
+    const bool saved = saving_throw_succeeds(a, detail::Ability::constitution, gazed->dc);
+    // Found again by its id: the save may have added or spent an effect.
+    auto *stone = detail::effect_by_id(a.effects, gaze_id);
+    if (!stone)
     {
-        a.effects.active.erase(gazed);
+        return;
+    }
+    if (saved)
+    {
+        std::erase_if(a.effects.active,
+                      [&](const auto &e)
+                      {
+                          return e.id == gaze_id;
+                      });
         log(a.source.name + " shakes off the stone.",
             {"{name} shakes off the stone.", {{"name", a.source.name}}});
         return;
     }
-    gazed->kind = detail::EffectKind::petrified;
-    gazed->dc = 1;
-    gazed->remaining_ms = detail::benefit_duration_ms(detail::EffectKind::petrified);
+    stone->kind = detail::EffectKind::petrified;
+    stone->dc = 1;
+    stone->remaining_ms = detail::benefit_duration_ms(detail::EffectKind::petrified);
     log(a.source.name + " turns to stone.", {"{name} turns to stone.", {{"name", a.source.name}}});
 }
 
@@ -872,11 +872,7 @@ void Session::jaunt_away(Actor &spider)
 
 bool Session::jaunt_back(Actor &spider)
 {
-    if (!std::erase_if(spider.effects.active,
-                       [](const auto &e)
-                       {
-                           return e.kind == detail::EffectKind::jaunted;
-                       }))
+    if (!detail::remove_effects(spider.effects, detail::EffectKind::jaunted))
     {
         return false;
     }
@@ -892,7 +888,7 @@ void Session::start_rampage(Actor &gnoll)
     spend_trait_use(gnoll);
     gnoll.movement += def(gnoll).speed / 2;
     ++gnoll.dashes;
-    const unsigned rest_of_turn = turn_end_ms(turn_) - (turn_ ? turn_end_ms(turn_ - 1) : 0);
+    const unsigned rest_of_turn = turn_length_ms(turn_);
     detail::apply_poisoned(gnoll.effects, effect_source(gnoll), gnoll.source.name, rest_of_turn,
                            detail::EffectKind::rampaging);
     log(gnoll.source.name + " rampages.", {"{name} rampages.", {{"name", gnoll.source.name}}});
@@ -931,7 +927,7 @@ void Session::paralyze(Actor &ghoul, Actor &target)
         return;
     }
     const auto index = index_of(target.source.id);
-    const unsigned slot = turn_end_ms(index) - (index ? turn_end_ms(index - 1) : 0);
+    const unsigned slot = turn_length_ms(index);
     detail::apply_poisoned(target.effects, effect_source(ghoul), ghoul.source.name,
                            next_turn_ms(target) + slot, detail::EffectKind::clawed);
     log(target.source.name + " is Paralyzed.",
@@ -977,11 +973,7 @@ void Session::overchannel_backlash()
 
 void Session::end_polymorph(Actor &a)
 {
-    std::erase_if(a.effects.active,
-                  [](const auto &e)
-                  {
-                      return e.kind == detail::EffectKind::polymorphed;
-                  });
+    detail::remove_effects(a.effects, detail::EffectKind::polymorphed);
     if (a.life.temporary_hp.source_id == "spell:polymorph")
     {
         a.life.temporary_hp = {};
@@ -1000,7 +992,7 @@ void Session::tire(Actor &a)
         return;
     }
     const auto index = index_of(a.source.id);
-    const unsigned slot = turn_end_ms(index) - (index ? turn_end_ms(index - 1) : 0);
+    const unsigned slot = turn_length_ms(index);
     detail::apply_poisoned(a.effects, effect_source(a), a.source.name, next_turn_ms(a) + slot,
                            detail::EffectKind::lethargic);
     a.actions.haste = false;

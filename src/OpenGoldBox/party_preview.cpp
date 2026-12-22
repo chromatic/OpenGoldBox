@@ -156,13 +156,15 @@ void CharacterCreationView::setup_party()
             {
                 auto *town = Object::cast_to<RolfTourView>(get_node_or_null("CampaignTown"));
                 using Action = TownSheetDialog::CrewAction;
-                const bool trade = action == Action::trade || action == Action::trade_available;
-                if (!town || !town->can_open_crew_menu(trade))
+                const auto page = action == Action::trade || action == Action::trade_available
+                                      ? RolfTourView::CrewMenuPage::trade_credits
+                                      : RolfTourView::CrewMenuPage::gear;
+                if (!town || !town->can_open_crew_menu(page))
                 {
                     return false;
                 }
                 return action == Action::gear_available || action == Action::trade_available ||
-                       town->open_crew_menu(member, trade, true);
+                       town->open_crew_menu(member, page, RolfTourView::OpenedFrom::sheet);
             },
             [this](opengold::MemberId member) -> Ref<Texture2D>
             {
@@ -488,9 +490,9 @@ void CharacterCreationView::show_modify()
     }
     required_node<ModifyCharacterDialog>(*this, "ModifyModal")
         .open({rules, campaign_->modify_draft(id), rules->modify_renames(), std::move(taken),
-               [this, id](rules::CharacterDraft draft)
+               [this, id](const rules::CharacterDraft &draft)
                {
-                   campaign_->modify(id, std::move(draft));
+                   campaign_->modify(id, draft);
                    error_ = "";
                    refresh_party();
                }});

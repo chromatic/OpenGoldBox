@@ -11,7 +11,6 @@
 #include <optional>
 #include <string>
 #include <string_view>
-#include <utility>
 #include <vector>
 
 namespace opengold::por
@@ -89,7 +88,7 @@ class BuckRogersMenuService
     // The item comes first in the booty, as the original inserts it.
     void add_booty(buck_rogers::Item item)
     {
-        buck_rogers_booty_.insert(buck_rogers_booty_.begin(), std::move(item));
+        buck_rogers_booty_.insert(buck_rogers_booty_.begin(), item);
     }
 
     [[nodiscard]] bool booty_waiting() const noexcept
@@ -152,7 +151,7 @@ class BuckRogersMenuService
 
         struct Choice
         {
-            Action action;
+            Action action{};
             std::size_t index{};
         };
 

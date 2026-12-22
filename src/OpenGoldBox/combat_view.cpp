@@ -38,6 +38,7 @@
 #include "godot_path.h"
 #include "godot_keys.h"
 #include "guarded_handlers.h"
+#include "scoped_flag.h"
 #include <godot_cpp/classes/button.hpp>
 #include <godot_cpp/classes/engine.hpp>
 #include <godot_cpp/classes/font.hpp>
@@ -1176,7 +1177,7 @@ void CombatView::sync_art(const settings::Settings &settings, bool preserve_effe
     in_hand_art_ = std::move(built.in_hand);
     portraits_ = std::move(built.portraits);
     terrain_art_ = std::move(built.terrain);
-    skull_art_ = std::move(built.skull);
+    skull_art_ = built.skull;
     missile_art_ = std::move(built.missiles);
     // Without a combat the campaign's art stays as it is.
     if (demo_)
@@ -1215,7 +1216,7 @@ std::optional<std::array<Ref<ImageTexture>, 2>> new_boulder_art(opengold::GoldBo
         const auto upright = godot::Image::load_from_file(path);
         if (upright.is_null())
         {
-            log_unloadable_art(std::string(("Cannot load missile art " + path).utf8().get_data()));
+            log_unloadable_art(("Cannot load missile art " + path).utf8().get_data());
             continue;
         }
         const Ref<godot::Image> turned = upright->duplicate();
@@ -2346,11 +2347,6 @@ Color effect_color(std::uint32_t rgb)
                  static_cast<float>(rgb & 0xFF) / 255.0F);
 }
 
-String effect_text(std::string_view text)
-{
-    return String::utf8(text.data(), static_cast<int64_t>(text.size()));
-}
-
 // The squares of an aimed area, spreading out from where it starts.
 PackedVector3Array area_arrivals(const AreaTargeting &area, Vector2 origin, float &size)
 {
@@ -2462,7 +2458,7 @@ PackedStringArray CombatView::spell_effects_in_play() const
     PackedStringArray names;
     for (const auto &cast : spell_casts_)
     {
-        names.push_back(effect_text(cast.effect->spell));
+        names.push_back(gs(cast.effect->spell));
     }
     return names;
 }
@@ -2474,9 +2470,9 @@ Array CombatView::spell_effect_rows() const
     for (const auto &effect : presentation::spell_effects)
     {
         Dictionary row;
-        row["spell"] = effect_text(effect.spell);
-        row["travel"] = effect_text(effect.travel);
-        row["arrive"] = effect_text(effect.arrive);
+        row["spell"] = gs(effect.spell);
+        row["travel"] = gs(effect.travel);
+        row["arrive"] = gs(effect.arrive);
         row["color"] = effect_color(effect.color);
         row["accent"] = effect_color(effect.accent);
         row["seconds"] = effect.seconds;
@@ -2520,9 +2516,9 @@ void CombatView::attack_ally()
         if (c.actor == chosen.actor && c.target == chosen.target && c.verb == chosen.verb &&
             c.item == chosen.item && c.destination == chosen.destination)
         {
-            ally_attack_confirmed_ = true;
+            // Cleared however the attack ends, so the next one is asked about.
+            const presentation::ScopedFlag confirmed(ally_attack_confirmed_);
             act(c);
-            ally_attack_confirmed_ = false;
             return;
         }
     }
@@ -4600,8 +4596,8 @@ Dictionary CombatView::battlefield_visuals()
     for (const auto &cast : spell_casts_)
     {
         Dictionary entry;
-        entry["travel"] = effect_text(cast.effect->travel);
-        entry["arrive"] = effect_text(cast.effect->arrive);
+        entry["travel"] = gs(cast.effect->travel);
+        entry["arrive"] = gs(cast.effect->arrive);
         entry["color"] = effect_color(cast.effect->color);
         entry["accent"] = effect_color(cast.effect->accent);
         entry["amount"] = cast.effect->amount;

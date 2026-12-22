@@ -1240,7 +1240,7 @@ void CharacterCreator::swap_scores(rules::Ability first, rules::Ability second)
     std::swap(draft_.assignment[first], draft_.assignment[second]);
 }
 
-void CharacterCreator::name(std::string text)
+void CharacterCreator::name(const std::string &text)
 {
     require_editable();
     if (former_)

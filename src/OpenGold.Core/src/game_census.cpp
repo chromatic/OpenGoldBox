@@ -36,13 +36,12 @@ namespace opengold
 namespace
 {
 
+using census_detail::extension;
+using census_detail::GameFile;
+using census_detail::read_bytes;
+using census_detail::require;
+using census_detail::RowBuilder;
 using Bytes = std::vector<std::uint8_t>;
-
-struct GameFile
-{
-    std::string name; // Upper case, as the original names it.
-    std::filesystem::path path;
-};
 
 // The file's name without its extension and without the disk number at its end:
 // "ECL3.DAX" is "ECL", "8X8D1.DAX" is "8X8D".
@@ -56,23 +55,10 @@ std::string family(std::string_view name)
     return stem;
 }
 
-std::string extension(std::string_view name)
-{
-    const auto dot = name.rfind('.');
-    return dot == std::string_view::npos ? std::string{} : std::string(name.substr(dot + 1));
-}
-
 bool is_program_file(const GameFile &file)
 {
     static const std::set<std::string> programs{"EXE", "OVR", "COM", "BAT", "CFG", "DRV"};
     return file.name != "START.EXE" && programs.contains(extension(file.name));
-}
-
-Bytes read_bytes(const std::filesystem::path &path)
-{
-    const auto name = path_text(path);
-    return por::detail::read_archive_bytes<std::runtime_error>(
-        path, name + " is too large", "Cannot open " + name, "Cannot read " + name);
 }
 
 std::vector<DaxRecord> archive_records(const GameFile &file)
@@ -85,19 +71,9 @@ std::vector<DaxRecord> archive_records(const GameFile &file)
     return std::move(archive.records);
 }
 
-using census_detail::RowBuilder;
-
 std::string record_name(const GameFile &file, const DaxRecord &record)
 {
     return file.name + " record " + std::to_string(record.id);
-}
-
-void require(bool decoded, const char *why)
-{
-    if (!decoded)
-    {
-        throw std::runtime_error(why);
-    }
 }
 
 // Each record of each file through one decoder.

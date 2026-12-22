@@ -204,7 +204,7 @@ Character character(std::string klass = "fighter", std::string name = "Ada")
     creator.select(CreationField::race, "human");
     creator.select(CreationField::character_class, klass);
     creator.roll();
-    creator.name(std::move(name));
+    creator.name(name);
     for (unsigned i = 0; i < 6; ++i)
     {
         creator.assign_roll(i, static_cast<Ability>(i));

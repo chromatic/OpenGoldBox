@@ -112,11 +112,15 @@ Cell Session::spectral_cell(const Actor &target, Cell from) const
 
 const Session::Zone *Session::spiritual_weapon(const Actor &caster) const
 {
+    return zone_of(caster.source.id, ZoneKind::spiritual_weapon);
+}
+
+const Session::Zone *Session::zone_of(EntityId caster, ZoneKind kind) const
+{
     const auto found = std::find_if(zones_.begin(), zones_.end(),
                                     [&](const auto &zone)
                                     {
-                                        return zone.kind == ZoneKind::spiritual_weapon &&
-                                               zone.caster == caster.source.id;
+                                        return zone.kind == kind && zone.caster == caster;
                                     });
     return found == zones_.end() ? nullptr : &*found;
 }
@@ -191,12 +195,7 @@ detail::MovementGrid Session::movement_grid(const Actor &mover) const
     // A guardian whose caster has left the fight serves no one.
     for (const auto &zone : zones_)
     {
-        if (const auto caster = std::find_if(actors_.begin(), actors_.end(),
-                                             [&](const auto &a)
-                                             {
-                                                 return a.source.id == zone.caster;
-                                             });
-            zone.kind == ZoneKind::guardian && caster != actors_.end())
+        if (const auto *caster = find_actor(zone.caster); zone.kind == ZoneKind::guardian && caster)
         {
             occupants.push_back(
                 {zone.cells.front(), caster->source.side != mover.source.side, false, false});

@@ -137,6 +137,10 @@ class AreaFiles
                     std::map<unsigned, std::vector<AnimationFrame>> &destination) const;
 
   private:
+    // An item of a list or of the definitions, by its record and its type's
+    // template: its bonuses and, where the game names it by words, its names.
+    [[nodiscard]] Equipment equipment_from(const ItemRecord &item) const;
+
     std::filesystem::path directory_;
     std::vector<ItemTemplate> templates_;
     std::vector<std::string> item_words_;

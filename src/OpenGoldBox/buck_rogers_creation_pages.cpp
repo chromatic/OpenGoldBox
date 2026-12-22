@@ -957,13 +957,16 @@ const opengold::por::BuckRogersTraining *CharacterCreationView::buck_rogers_trai
 void CharacterCreationView::open_buck_rogers_training()
 {
     auto *town = Object::cast_to<RolfTourView>(get_node_or_null("CampaignTown"));
-    training_open_ = true;
-    const auto *training = buck_rogers_training();
-    if (!town || !training)
+    // Asked of the town: buck_rogers_training() answers only once the pages are open.
+    const auto *session = town ? town->waiting_buck_rogers_training() : nullptr;
+    const auto *training = session ? session->buck_rogers_training() : nullptr;
+
+    if (!training)
     {
-        training_open_ = false;
         return;
     }
+
+    training_open_ = true;
     training_on_skills_ = training->choices.specializations_owed() == 0;
     training_career_given_ = training->choices.spending().career_points();
     training_general_given_ = training->choices.spending().general_points();

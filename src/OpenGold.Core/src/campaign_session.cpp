@@ -1339,8 +1339,8 @@ por::RolfTourSession load_later_campaign(const std::filesystem::path &folder, Go
         district->animations.insert(animations.begin(), animations.end());
         root->districts.emplace(map_id.record, std::move(district));
     }
-    root->pictures = pictures;
-    root->animations = animations;
+    root->pictures = std::move(pictures);
+    root->animations = std::move(animations);
     return por::RolfTourSession(por::GeoMap{}, opening, {}, 0, {}, std::move(root));
 }
 

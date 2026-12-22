@@ -4,6 +4,7 @@
 #include <limits>
 #include <queue>
 #include <stdexcept>
+#include <utility>
 
 namespace opengold::rules
 {
@@ -32,11 +33,10 @@ void validate_battlefield(const Battlefield &board)
     }
 }
 
-MovementGrid::MovementGrid(const Battlefield &board, Cell origin,
-                           std::span<const Occupant> occupants, bool crawling, bool flying,
-                           bool incorporeal, Footprint footprint, StepCosts costs,
-                           StepRules step_rules)
-    : board_(board), origin_(origin), crawling_(crawling), flying_(flying),
+MovementGrid::MovementGrid(Battlefield board, Cell origin, std::span<const Occupant> occupants,
+                           bool crawling, bool flying, bool incorporeal, Footprint footprint,
+                           StepCosts costs, StepRules step_rules)
+    : board_(std::move(board)), origin_(origin), crawling_(crawling), flying_(flying),
       incorporeal_(incorporeal), footprint_(footprint), costs_(costs), step_rules_(step_rules)
 {
     validate_battlefield(board_);
@@ -202,7 +202,7 @@ ReachableCells MovementGrid::reachable(int budget) const
     // Equal costs use the row-major cell index, preserving deterministic paths
     // (and therefore which opportunity attacks occur along those paths).
     using QueueItem = std::pair<int, int>;
-    std::priority_queue<QueueItem, std::vector<QueueItem>, std::greater<QueueItem>> queue;
+    std::priority_queue<QueueItem, std::vector<QueueItem>, std::greater<>> queue;
     result.costs_[result.origin_] = 0;
     queue.push({0, result.origin_});
     while (!queue.empty())

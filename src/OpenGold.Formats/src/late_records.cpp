@@ -19,10 +19,10 @@ std::uint8_t shared_race(std::uint8_t race)
     return race < shared.size() ? shared[race] : 0;
 }
 
+using format::item_size;
+using format::named_item_size;
+
 constexpr std::size_t creature_size = 510;
-constexpr std::size_t item_size = 17;
-// An earlier game's item: a 46-byte name area, then these 17 bytes.
-constexpr std::size_t named_item_size = 63;
 
 // The spell slot lists (cleric, druid, magic-user), nine spell levels each.
 constexpr std::size_t spell_slots_offset = 381, levels_a_list = 9;

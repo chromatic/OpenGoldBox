@@ -64,6 +64,16 @@ void write_u16(std::vector<std::uint8_t> &bytes, std::size_t at, unsigned value)
     bytes[at + 1] = static_cast<std::uint8_t>((value >> 8) & 0xFF);
 }
 
+// A seed from the script's dice: two 16-bit draws, the high word drawn first.
+// Each draw is its own statement, as the operands of one expression may be
+// evaluated in either order and every platform must draw the same.
+[[nodiscard]] std::uint32_t script_seed(EclMachine &machine, std::uint64_t request)
+{
+    const auto high = machine.host_random(request, 65536);
+    const auto low = machine.host_random(request, 65536);
+    return (static_cast<std::uint32_t>(high) << 16) | low;
+}
+
 // Whether a record offset is one of a number's later bytes, which the
 // number's own cell holds.
 [[nodiscard]] constexpr bool inside_number(std::uint16_t offset) noexcept
@@ -347,10 +357,7 @@ bool BuckRogersHost::handle_buck_rogers_host(TourHost &tour, EncounterHost &enco
     // rolls again the same.
     const auto dice = [&]
     {
-        return RandomState{
-            (static_cast<std::uint64_t>(tour.script_machine().host_random(request.id, 65536))
-             << 16) |
-            tour.script_machine().host_random(request.id, 65536)};
+        return RandomState{script_seed(tour.script_machine(), request.id)};
     };
     const auto archive =
         "ECL" + std::to_string(tour.town_resources().script_banks.at(tour.current_script())) +
@@ -936,9 +943,7 @@ original::ShipCombat &ShipService::open(TownServiceHost &host, const PhlanResour
         crew.push_back({member.record.creature, member.record.items, false, false});
     }
     // The script's dice, as each of its commands rolls them.
-    auto dice = std::make_shared<RandomState>(
-        RandomState{(static_cast<std::uint64_t>(machine.host_random(request, 65536)) << 16) |
-                    machine.host_random(request, 65536)});
+    auto dice = std::make_shared<RandomState>(RandomState{script_seed(machine, request)});
     auto start =
         ship_combat_start(host.game(), party_ship_in(machine, town->buck_rogers_party_ship.size()),
                           *town->buck_rogers_ship_fight_files, ship_call,
@@ -1073,9 +1078,7 @@ void BuckRogersHost::buck_rogers_damage(TourHost &tour, const EclRequest &reques
         return static_cast<unsigned>(
             tour.script_machine().operand_value(request.instruction->operands.at(n)) & 0xFF);
     };
-    auto random = RandomState{
-        (static_cast<std::uint64_t>(tour.script_machine().host_random(request.id, 65536)) << 16) |
-        tour.script_machine().host_random(request.id, 65536)};
+    auto random = RandomState{script_seed(tour.script_machine(), request.id)};
     const auto attack = value(0), count = value(1), sides = value(2), bonus = value(3),
                target = value(4);
     const auto roll = [&]
@@ -1376,9 +1379,7 @@ void EncounterHost::buck_rogers_combat(TourHost &tour, const EclRequest &request
     const auto set = buck_rogers_tile_set(kind);
     const auto &tiles = tour.town_resources().buck_rogers_tile_sets.at(std::string(set.file));
     const auto pose = tour.screen().pose;
-    const auto seed =
-        (static_cast<std::uint32_t>(tour.script_machine().host_random(request.id, 65536)) << 16) |
-        tour.script_machine().host_random(request.id, 65536);
+    const auto seed = script_seed(tour.script_machine(), request.id);
     auto arena =
         buck_rogers_battlefield(tour.loaded_map(), pose.x, pose.y, kind, tour.current_script(),
                                 tour.script_machine().variable(wilderness_ground) & 0xFF, seed,
@@ -1556,10 +1557,7 @@ bool EncounterHost::resolve_buck_rogers_combat(TourHost &tour, const rules::Snap
     }
     if ((tour.script_machine().variable(skips_treatment) & 0xFF) == 0)
     {
-        after.random = RandomState{
-            (static_cast<std::uint64_t>(tour.script_machine().host_random(combat_request_, 65536))
-             << 16) |
-            tour.script_machine().host_random(combat_request_, 65536)};
+        after.random = RandomState{script_seed(tour.script_machine(), combat_request_)};
         after.care.emplace().advance(after.crew, after.random);
     }
     present_buck_ground_care(tour);
@@ -1657,9 +1655,7 @@ void EncounterHost::repair_after_boarding(TourHost &tour, std::uint64_t request)
     const auto options = boarded ? boarded->options : original::ShipCombatOptions{};
     auto *captured = boarded ? &boarded->ship : nullptr;
     const int boarded_experience = boarded ? boarded->experience : 0;
-    auto random = RandomState{
-        (static_cast<std::uint64_t>(tour.script_machine().host_random(request, 65536)) << 16) |
-        tour.script_machine().host_random(request, 65536)};
+    auto random = RandomState{script_seed(tour.script_machine(), request)};
     const auto report =
         original::repair_ship(tour.game(), ship, crew, boarded_experience, captured, true, options,
                               [&random](int sides)
@@ -2154,10 +2150,7 @@ bool BuckRogersMenuService::choose_in_buck_rogers_menu(TownServiceHost &host, st
         {
             return false;
         }
-        RandomState random{
-            (static_cast<std::uint64_t>(host.script_machine().host_random(menu.request, 65536))
-             << 16) |
-            host.script_machine().host_random(menu.request, 65536)};
+        RandomState random{script_seed(host.script_machine(), menu.request)};
         auto trained = member->record.creature;
         original::train_buck_rogers_character(trained, host.game(), random);
         buck_rogers_training_.emplace(BuckRogersTraining{

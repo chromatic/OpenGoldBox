@@ -195,7 +195,7 @@ class CharacterCreator
     void assign_roll(unsigned roll, rules::Ability ability);
     [[nodiscard]] bool scores_assigned() const;
     void swap_scores(rules::Ability first, rules::Ability second);
-    void name(std::string text);
+    void name(const std::string &text);
     void appearance(por::CharacterAppearance value);
     void next();
     void back();

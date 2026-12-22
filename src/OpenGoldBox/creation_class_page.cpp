@@ -842,7 +842,7 @@ String spell_group_name(const Subject &subject, const StartingSpells &group)
     {
         alignments.push_back(label_of(choices, id));
     }
-    const auto alignment_list = joined(alignments);
+    auto alignment_list = joined(alignments);
     if (group.orders.robe == 1 || group.orders.robe == 2)
     {
         return i18n::format("{robe} ({alignments})",

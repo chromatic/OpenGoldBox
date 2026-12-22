@@ -31,6 +31,7 @@
 #include "opengold/scroll_key.h"
 #include "opengold/ua_session.h"
 #include "godot_path.h"
+#include "godot_text.h"
 #include "guarded_handlers.h"
 #include "godot_sound_output.h"
 #include "monster_picture_timing.h"
@@ -388,7 +389,7 @@ constexpr EclAddress curse_town_cell{0x4C9B};
         return i18n::text(campaign ? curse_area_name(s, *campaign)
                                    : N_("Curse of the Azure Bonds"));
     default:
-        return i18n::text(opengold::game_title(game).data());
+        return i18n::text(opengold::game_title(game));
     }
 }
 
@@ -714,6 +715,16 @@ RolfTourSession &RolfTourView::dax_session() const
     return *campaign;
 }
 
+opengold::ua::UaSession *RolfTourView::played_design() const noexcept
+{
+    return dynamic_cast<opengold::ua::UaSession *>(session_.get());
+}
+
+String RolfTourView::member_name(opengold::MemberId id) const
+{
+    return presentation::gs(campaign_->member(id).character.sheet().name);
+}
+
 void RolfTourView::restart()
 {
     forget_monster_picture();
@@ -778,12 +789,7 @@ void RolfTourView::restart()
                         presentation::path_from_godot(settings.game_folder(game)), game));
             }
             auto &campaign = dax_session();
-            campaign.encounter_challenge(settings::encounter_challenge());
-            campaign.difficulty(settings::difficulty_setting());
-            campaign.set_auto_equip(auto_equip_setting());
-            campaign.keep_mines_safe(settings::secret_mines_stay_safe());
-            campaign.train_after_win(settings::curse_win_training());
-            campaign.keep_vaults(settings::vault_folder());
+            apply_session_settings(campaign);
             apply_step_times();
             if (pool_of_radiance)
             {
@@ -1009,9 +1015,19 @@ std::optional<opengold::UnidentifiedMagic> RolfTourView::auto_equip_setting()
                                                : opengold::UnidentifiedMagic::equip;
 }
 
+void RolfTourView::apply_session_settings(RolfTourSession &campaign)
+{
+    campaign.encounter_challenge(settings::encounter_challenge());
+    campaign.difficulty(settings::difficulty_setting());
+    campaign.set_auto_equip(auto_equip_setting());
+    campaign.keep_mines_safe(settings::secret_mines_stay_safe());
+    campaign.train_after_win(settings::curse_win_training());
+    campaign.keep_vaults(settings::vault_folder());
+}
+
 void RolfTourView::apply_design_difficulty()
 {
-    if (auto *design = dynamic_cast<opengold::ua::UaSession *>(session_.get()))
+    if (auto *design = played_design())
     {
         design->difficulty(settings::difficulty(), settings::design_difficulty());
     }
@@ -1036,12 +1052,7 @@ void RolfTourView::apply_settings()
     }
     if (auto *campaign = dax())
     {
-        campaign->difficulty(settings::difficulty_setting());
-        campaign->encounter_challenge(settings::encounter_challenge());
-        campaign->set_auto_equip(auto_equip_setting());
-        campaign->keep_mines_safe(settings::secret_mines_stay_safe());
-        campaign->train_after_win(settings::curse_win_training());
-        campaign->keep_vaults(settings::vault_folder());
+        apply_session_settings(*campaign);
     }
     const bool showed_position = always_show_position_;
     always_show_position_ = settings::always_show_position();
@@ -1179,9 +1190,8 @@ void RolfTourView::detect_treasure_magic()
     }
     campaign_->use_camp_action(id, id, *action);
     treasure_leave_warned_ = false;
-    treasure_notice_ = i18n::format(
-        N_("{name} casts Detect Magic: a * marks each magic item."),
-        {{"name", String::utf8(campaign_->member(id).character.sheet().name.c_str())}});
+    treasure_notice_ = i18n::format(N_("{name} casts Detect Magic: a * marks each magic item."),
+                                    {{"name", member_name(id)}});
     // The pile is listed again, marked, at the next refresh.
     displayed_ticket_ = std::numeric_limits<std::uint64_t>::max();
     refresh();
@@ -1196,8 +1206,7 @@ void RolfTourView::take_treasure(std::int64_t item)
         return;
     }
     const auto label = String::utf8(dax_session().treasure_pile()[item].label().c_str());
-    const auto taker =
-        String::utf8(campaign_->member(campaign_->selected()).character.sheet().name.c_str());
+    const auto taker = member_name(campaign_->selected());
     if (dax_session().take_treasure(s.continue_ticket, static_cast<std::size_t>(item)))
     {
         treasure_leave_warned_ = false;
@@ -1212,19 +1221,19 @@ void RolfTourView::take_treasure(std::int64_t item)
     }
 }
 
-bool RolfTourView::can_open_crew_menu(bool trade_credits) const
+bool RolfTourView::can_open_crew_menu(CrewMenuPage page) const
 {
     return dax() && dax()->can_open_buck_rogers_gear() &&
-           (!trade_credits || !session_->snapshot().solar_map);
+           (page != CrewMenuPage::trade_credits || !session_->snapshot().solar_map);
 }
 
-bool RolfTourView::open_crew_menu(opengold::MemberId owner, bool trade_credits, bool from_sheet)
+bool RolfTourView::open_crew_menu(opengold::MemberId owner, CrewMenuPage page, OpenedFrom from)
 {
-    if (!dax() || !dax()->open_buck_rogers_gear(owner, trade_credits))
+    if (!dax() || !dax()->open_buck_rogers_gear(owner, page == CrewMenuPage::trade_credits))
     {
         return false;
     }
-    return_to_crew_sheet_ = from_sheet ? owner : 0;
+    return_to_crew_sheet_ = from == OpenedFrom::sheet ? owner : 0;
     refresh();
     return true;
 }
@@ -1245,7 +1254,7 @@ void RolfTourView::inventory()
     {
         if (campaign_)
         {
-            open_crew_menu(campaign_->selected(), false, false);
+            open_crew_menu(campaign_->selected(), CrewMenuPage::gear, OpenedFrom::town);
         }
         return;
     }
@@ -1296,8 +1305,7 @@ void RolfTourView::refresh_inventory()
     required_node<Button>(*this, "InventoryPanel/%Unequip").set_disabled(!items->get_item_count());
     const bool native = dax() && campaign_->rule_module().plays_original_records() &&
                         !opengold::is_buck_rogers(dax()->game());
-    const bool design = campaign_->rule_module().plays_original_records() &&
-                        dynamic_cast<opengold::ua::UaSession *>(session_.get());
+    const bool design = campaign_->rule_module().plays_original_records() && played_design();
     required_node<Control>(*this, "InventoryPanel/%OriginalActions").set_visible(native || design);
     required_node<Button>(*this, "InventoryPanel/%Halve").set_visible(native);
     required_node<MenuButton>(*this, "InventoryPanel/%Trade").set_visible(native);
@@ -1315,8 +1323,7 @@ void RolfTourView::refresh_inventory()
             const auto id = campaign_->state().slots[slot];
             if (id && id != m.id)
             {
-                menu.add_item(String::utf8(campaign_->member(id).character.sheet().name.c_str()),
-                              slot);
+                menu.add_item(member_name(id), slot);
             }
         }
         for (const char *path :
@@ -1399,15 +1406,29 @@ void RolfTourView::inventory_selected(std::int64_t index)
     }
 }
 
-std::uint64_t RolfTourView::selected_inventory_item() const
+RolfTourView::InventoryPick RolfTourView::picked_inventory_item() const
 {
     const auto selection =
         required_node<ItemList>(*this, "InventoryPanel/%Items").get_selected_items();
+
     if (selection.is_empty() || !campaign_ || !campaign_->selected())
     {
         throw std::runtime_error("Select an item first.");
     }
-    return campaign_->member(campaign_->selected()).character.inventory().items()[selection[0]].id;
+
+    const auto items = campaign_->member(campaign_->selected()).character.inventory().items();
+
+    if (selection[0] < 0 || static_cast<std::size_t>(selection[0]) >= items.size())
+    {
+        throw std::runtime_error("Select an existing item.");
+    }
+
+    return {selection[0], items[static_cast<std::size_t>(selection[0])]};
+}
+
+std::uint64_t RolfTourView::selected_inventory_item() const
+{
+    return picked_inventory_item().item.id;
 }
 
 void RolfTourView::change_stack(bool halve)
@@ -1420,7 +1441,7 @@ void RolfTourView::change_stack(bool halve)
         {
             campaign_->halve_item(donor, item);
         }
-        else if (auto *design = dynamic_cast<opengold::ua::UaSession *>(session_.get()))
+        else if (auto *design = played_design())
         {
             design->join_scrolls(donor, item);
         }
@@ -1479,26 +1500,12 @@ void RolfTourView::equip_item(bool equip)
 {
     try
     {
-        const auto selection =
-            required_node<ItemList>(*this, "InventoryPanel/%Items").get_selected_items();
-        if (selection.is_empty())
-        {
-            throw std::runtime_error("Select an item first.");
-        }
-        const auto id = campaign_->selected();
         // Copies: equipping can replace the member's inventory, and with it
         // anything still pointing into it (Effective C++ Item 28).
-        std::uint64_t item{};
-        std::string definition;
-        {
-            const auto items = campaign_->member(id).character.inventory().items();
-            if (selection[0] < 0 || static_cast<std::size_t>(selection[0]) >= items.size())
-            {
-                throw std::runtime_error("Select an existing item.");
-            }
-            item = items[selection[0]].id;
-            definition = opengold::rules_definition(campaign_->member(id), items[selection[0]]);
-        }
+        const auto picked = picked_inventory_item();
+        const auto id = campaign_->selected();
+        const auto item = picked.item.id;
+        const auto definition = opengold::rules_definition(campaign_->member(id), picked.item);
         std::optional<opengold::rules::HazardAttackResult> burn;
         if (equip)
         {
@@ -1509,7 +1516,7 @@ void RolfTourView::equip_item(bool equip)
             campaign_->unequip(id, item);
         }
         refresh_inventory();
-        required_node<ItemList>(*this, "InventoryPanel/%Items").select(selection[0]);
+        required_node<ItemList>(*this, "InventoryPanel/%Items").select(picked.row);
         refresh();
         // An alignment-bound sword refuses a wielder of another alignment (#267).
         if (burn)
@@ -1517,8 +1524,7 @@ void RolfTourView::equip_item(bool equip)
             required_node<Label>(*this, "InventoryPanel/%Status")
                 .set_text(i18n::format(
                     N_("The sword will not stay in {name}'s hand and burns for {damage} Force damage."),
-                    {{"name", String::utf8(campaign_->member(id).character.sheet().name.c_str())},
-                     {"damage", burn->damage}}));
+                    {{"name", member_name(id)}, {"damage", burn->damage}}));
             return;
         }
         required_node<Label>(*this, "InventoryPanel/%Status")
@@ -1537,22 +1543,12 @@ void RolfTourView::identify_item()
 {
     try
     {
-        const auto selection =
-            required_node<ItemList>(*this, "InventoryPanel/%Items").get_selected_items();
-        if (selection.is_empty())
-        {
-            throw std::runtime_error("Select an item first.");
-        }
+        const auto picked = picked_inventory_item();
         const auto id = campaign_->selected();
-        const auto items = campaign_->member(id).character.inventory().items();
-        if (selection[0] < 0 || static_cast<std::size_t>(selection[0]) >= items.size())
-        {
-            throw std::runtime_error("Select an existing item.");
-        }
-        const auto item = items[selection[0]].id;
+        const auto item = picked.item.id;
         const bool revealed = campaign_->identify_at_shop(id, item);
         refresh_inventory();
-        required_node<ItemList>(*this, "InventoryPanel/%Items").select(selection[0]);
+        required_node<ItemList>(*this, "InventoryPanel/%Items").select(picked.row);
         refresh();
         const auto name = campaign_->member(id).character.inventory().find(item)->get().name;
         required_node<Label>(*this, "InventoryPanel/%Status")
@@ -1580,21 +1576,11 @@ void RolfTourView::give_up_item(bool sell)
 {
     try
     {
-        const auto selection =
-            required_node<ItemList>(*this, "InventoryPanel/%Items").get_selected_items();
-        if (selection.is_empty())
-        {
-            throw std::runtime_error("Select an item first.");
-        }
+        const auto picked = picked_inventory_item();
         const auto id = campaign_->selected();
         const auto &m = campaign_->member(id);
-        const auto items = m.character.inventory().items();
-        if (selection[0] < 0 || static_cast<std::size_t>(selection[0]) >= items.size())
-        {
-            throw std::runtime_error("Select an existing item.");
-        }
-        const auto item = items[selection[0]].id;
-        const auto label = inventory_label(m, items[selection[0]]);
+        const auto item = picked.item.id;
+        const auto label = inventory_label(m, picked.item);
         const auto name = String::utf8(m.character.sheet().name.c_str());
         auto &status = required_node<Label>(*this, "InventoryPanel/%Status");
         // As in the original, the shop makes its offer and Drop warns before
@@ -1629,7 +1615,7 @@ void RolfTourView::give_up_item(bool sell)
         auto &list = required_node<ItemList>(*this, "InventoryPanel/%Items");
         if (list.get_item_count())
         {
-            const auto next = std::min<std::int32_t>(selection[0], list.get_item_count() - 1);
+            const auto next = std::min<std::int32_t>(picked.row, list.get_item_count() - 1);
             list.select(next);
             inventory_selected(next);
         }
@@ -1673,20 +1659,11 @@ void RolfTourView::use_inventory_item()
 {
     try
     {
-        const auto selection =
-            required_node<ItemList>(*this, "InventoryPanel/%Items").get_selected_items();
-        if (selection.is_empty())
-        {
-            throw std::runtime_error("Select an item first.");
-        }
+        // A copy of the item: reading or drinking it takes it from the inventory.
+        const auto picked = picked_inventory_item();
         const auto id = campaign_->selected();
-        const auto items = campaign_->member(id).character.inventory().items();
-        if (selection[0] < 0 || static_cast<std::size_t>(selection[0]) >= items.size())
-        {
-            throw std::runtime_error("Select an existing item.");
-        }
-        const auto item = items[selection[0]];
-        const auto name = String::utf8(campaign_->member(id).character.sheet().name.c_str());
+        const auto &item = picked.item;
+        const auto name = member_name(id);
         // A scroll's spells are read, or copied, from the Cast menu (MAGIC-6);
         // an original scroll's are scribed.
         if (opengold::rules::parse_scroll_key(item.definition_id) ||
@@ -1738,7 +1715,7 @@ void RolfTourView::read_or_copy_scroll(const std::string &id, opengold::MemberId
                                        const String &label)
 {
     const auto caster = campaign_->selected();
-    const auto name = String::utf8(campaign_->member(caster).character.sheet().name.c_str());
+    const auto name = member_name(caster);
     String result;
     if (id.starts_with("copy:"))
     {
@@ -1770,19 +1747,9 @@ void RolfTourView::cast_identify()
 {
     try
     {
-        const auto selection =
-            required_node<ItemList>(*this, "InventoryPanel/%Items").get_selected_items();
-        if (selection.is_empty())
-        {
-            throw std::runtime_error("Select an item first.");
-        }
+        const auto picked = picked_inventory_item();
         const auto holder = campaign_->selected();
-        const auto items = campaign_->member(holder).character.inventory().items();
-        if (selection[0] < 0 || static_cast<std::size_t>(selection[0]) >= items.size())
-        {
-            throw std::runtime_error("Select an existing item.");
-        }
-        const auto item = items[selection[0]].id;
+        const auto item = picked.item.id;
         const auto caster = campaign_->identifier();
         if (!caster)
         {
@@ -1790,11 +1757,10 @@ void RolfTourView::cast_identify()
         }
         const bool revealed = campaign_->cast_identify(*caster, holder, item);
         refresh_inventory();
-        required_node<ItemList>(*this, "InventoryPanel/%Items").select(selection[0]);
+        required_node<ItemList>(*this, "InventoryPanel/%Items").select(picked.row);
         refresh();
         const auto name = campaign_->member(holder).character.inventory().find(item)->get().name;
-        const auto caster_name =
-            String::utf8(campaign_->member(*caster).character.sheet().name.c_str());
+        const auto caster_name = member_name(*caster);
         required_node<Label>(*this, "InventoryPanel/%Status")
             .set_text(i18n::format(
                 revealed ? N_("{name} casts Identify: {item}.")
@@ -1903,7 +1869,7 @@ void RolfTourView::refresh_cast()
         if (id)
         {
             const int index = target->get_item_count();
-            target->add_item(String::utf8(campaign_->member(id).character.sheet().name.c_str()));
+            target->add_item(member_name(id));
             target->set_item_metadata(index, static_cast<int64_t>(id));
         }
     }
@@ -2950,10 +2916,9 @@ void RolfTourView::sync_monster_picture()
         auto replacement = presentation::load_close_up_art(folder, monster_delays_);
         if (!replacement.problem.is_empty())
         {
-            log_unloadable_art(
-                std::string(("Cannot load close-up art " + folder + ": " + replacement.problem)
-                                .utf8()
-                                .get_data()));
+            log_unloadable_art(("Cannot load close-up art " + folder + ": " + replacement.problem)
+                                   .utf8()
+                                   .get_data());
         }
         if (replacement.art)
         {
@@ -3369,7 +3334,7 @@ void RolfTourView::refresh()
     if (shopping && campaign_ && campaign_->selected())
     {
         const auto chosen = campaign_->selected();
-        const auto name = String::utf8(campaign_->member(chosen).character.sheet().name.c_str());
+        const auto name = member_name(chosen);
         const auto &listed = treasure ? dax_session().treasure_pile() : dax_session().shop_stock();
         const auto purse = campaign_->purse_gold();
         bool any_unusable = false, any_unaffordable = false, any_no_gain = false;

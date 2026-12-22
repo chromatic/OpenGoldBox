@@ -115,11 +115,7 @@ void Session::finish_reaction()
     {
         if (mover().life.hp == 0)
         {
-            path_.clear();
-            path_index_ = 0;
-            reactors_.clear();
-            reactor_index_ = 0;
-            flight_.reset();
+            clear_route();
         }
         else if (!pending() && !stop_illegal_route())
         {
@@ -355,11 +351,7 @@ bool Session::begin_turn()
     }
     auto &a = actors_[turn_];
     // Legendary Actions return as the monster's turn starts.
-    std::erase_if(a.effects.active,
-                  [](const auto &e)
-                  {
-                      return e.kind == detail::EffectKind::legendary_spent;
-                  });
+    detail::remove_effects(a.effects, detail::EffectKind::legendary_spent);
     if (a.fled)
     {
         return false;
@@ -377,11 +369,7 @@ bool Session::begin_turn()
             return false;
         }
     }
-    std::erase_if(a.effects.active,
-                  [](const auto &effect)
-                  {
-                      return effect.kind == detail::EffectKind::shocking_grasp;
-                  });
+    detail::remove_effects(a.effects, detail::EffectKind::shocking_grasp);
     // Maze: the lost creature's turn goes to seeking the way out.
     if (!a.life.dead && detail::has_effect(a.effects, detail::EffectKind::mazed))
     {
@@ -492,13 +480,8 @@ bool Session::begin_turn()
         if (e.kind == detail::EffectKind::engulfed && e.source_scope == scope_)
         {
             const auto &caster = actor(e.source_actor);
-            const auto spirit = std::find_if(zones_.begin(), zones_.end(),
-                                             [&](const auto &zone)
-                                             {
-                                                 return zone.kind == ZoneKind::elemental &&
-                                                        zone.caster == caster.source.id;
-                                             });
-            if (spirit == zones_.end())
+            const auto *spirit = zone_of(caster.source.id, ZoneKind::elemental);
+            if (!spirit)
             {
                 continue;
             }
@@ -835,12 +818,8 @@ bool Session::begin_turn()
     // Bestow Curse: a Wisdom save as its turn starts, or only the Dodge action.
     if (const auto *curse = curse_on(a, 7); curse && conscious(a))
     {
-        if (const auto caster = std::find_if(actors_.begin(), actors_.end(),
-                                             [&](const auto &other)
-                                             {
-                                                 return other.source.id == curse->source_actor;
-                                             });
-            caster != actors_.end() &&
+        if (const auto *caster = find_actor(curse->source_actor);
+            caster &&
             !saving_throw_succeeds(a, detail::Ability::wisdom, spell_dc(*caster, "bestow_curse")))
         {
             (void)a.actions.spend(true);
@@ -1276,7 +1255,7 @@ void Session::advance_turn_time()
     // Partition one six-second round across its fixed initiative slots. Integer
     // boundaries telescope to exactly 6000 ms, even with 7 or 64 participants.
     // Dead/unconscious slots still pass time; menus and repeated snapshots don't.
-    const unsigned delta = turn_end_ms(turn_) - (turn_ ? turn_end_ms(turn_ - 1) : 0);
+    const unsigned delta = turn_length_ms(turn_);
     for (auto &a : actors_)
     {
         detail::start_stable_recovery(a.life, rng_);
@@ -1548,11 +1527,7 @@ void Session::advance_turn_time()
     {
         if (rage_of(a) && (detail::incapacitated(a.effects) || a.life.hp == 0))
         {
-            std::erase_if(a.effects.active,
-                          [](const auto &e)
-                          {
-                              return e.kind == detail::EffectKind::raging;
-                          });
+            detail::remove_effects(a.effects, detail::EffectKind::raging);
         }
     }
     // An ended Aid lowers the maximum, and Hit Points above it with it.
@@ -1699,19 +1674,26 @@ void Session::end_turn()
             !actors_[turn_].life.dead)
         {
             const auto source = e.source_actor;
+            const auto stoning_id = e.id;
             const bool saved = saving_throw_succeeds(actors_[turn_], detail::Ability::constitution,
                                                      spell_dc(actor(source), "flesh_to_stone"));
-            e.dc += saved ? 1 : 10;
-            if (e.dc % 10 >= 3)
+            // Found again by its id: the save may have added or spent an effect.
+            auto *stoning = detail::effect_by_id(actors_[turn_].effects, stoning_id);
+            if (!stoning)
+            {
+                break;
+            }
+            stoning->dc += saved ? 1 : 10;
+            if (stoning->dc % 10 >= 3)
             {
                 end_concentration(actor(source));
                 log(actors_[turn_].source.name + " shakes off the stone.",
                     {"{name} shakes off the stone.", {{"name", actors_[turn_].source.name}}});
             }
-            else if (e.dc / 10 >= 3)
+            else if (stoning->dc / 10 >= 3)
             {
-                e.kind = detail::EffectKind::petrified;
-                e.dc = 0;
+                stoning->kind = detail::EffectKind::petrified;
+                stoning->dc = 0;
                 log(actors_[turn_].source.name + " turns to stone.",
                     {"{name} turns to stone.", {{"name", actors_[turn_].source.name}}});
             }
@@ -1728,23 +1710,32 @@ void Session::end_turn()
                          });
         indigo != actors_[turn_].effects.active.end() && !actors_[turn_].life.dead)
     {
+        const auto indigo_id = indigo->id;
         const bool saved =
             saving_throw_succeeds(actors_[turn_], detail::Ability::constitution, indigo->dc / 100);
-        indigo->dc += saved ? 1 : 10;
-        if (indigo->dc % 10 >= 3)
+        // Found again by its id: the save may have added or spent an effect.
+        if (auto *ray = detail::effect_by_id(actors_[turn_].effects, indigo_id))
         {
-            actors_[turn_].effects.active.erase(indigo);
-            log(actors_[turn_].source.name + " shakes off the stone.",
-                {"{name} shakes off the stone.", {{"name", actors_[turn_].source.name}}});
-        }
-        else if (indigo->dc % 100 / 10 >= 3)
-        {
-            // Stone for good, until Greater Restoration.
-            indigo->kind = detail::EffectKind::petrified;
-            indigo->dc = 1;
-            indigo->remaining_ms = detail::benefit_duration_ms(detail::EffectKind::petrified);
-            log(actors_[turn_].source.name + " turns to stone.",
-                {"{name} turns to stone.", {{"name", actors_[turn_].source.name}}});
+            ray->dc += saved ? 1 : 10;
+            if (ray->dc % 10 >= 3)
+            {
+                std::erase_if(actors_[turn_].effects.active,
+                              [&](const auto &e)
+                              {
+                                  return e.id == indigo_id;
+                              });
+                log(actors_[turn_].source.name + " shakes off the stone.",
+                    {"{name} shakes off the stone.", {{"name", actors_[turn_].source.name}}});
+            }
+            else if (ray->dc % 100 / 10 >= 3)
+            {
+                // Stone for good, until Greater Restoration.
+                ray->kind = detail::EffectKind::petrified;
+                ray->dc = 1;
+                ray->remaining_ms = detail::benefit_duration_ms(detail::EffectKind::petrified);
+                log(actors_[turn_].source.name + " turns to stone.",
+                    {"{name} turns to stone.", {{"name", actors_[turn_].source.name}}});
+            }
         }
     }
     // Power Word Stun: a Constitution save at the end of each of its turns.
@@ -1754,12 +1745,20 @@ void Session::end_turn()
                          {
                              return e.kind == detail::EffectKind::word_stunned;
                          });
-        stun != actors_[turn_].effects.active.end() && !actors_[turn_].life.dead &&
-        saving_throw_succeeds(actors_[turn_], detail::Ability::constitution, stun->dc))
+        stun != actors_[turn_].effects.active.end() && !actors_[turn_].life.dead)
     {
-        actors_[turn_].effects.active.erase(stun);
-        log(actors_[turn_].source.name + " is no longer Stunned.",
-            {"{name} is no longer Stunned.", {{"name", actors_[turn_].source.name}}});
+        // Erased by its id: the save may add or spend an effect before it.
+        const auto stun_id = stun->id;
+        if (saving_throw_succeeds(actors_[turn_], detail::Ability::constitution, stun->dc))
+        {
+            std::erase_if(actors_[turn_].effects.active,
+                          [&](const auto &e)
+                          {
+                              return e.id == stun_id;
+                          });
+            log(actors_[turn_].source.name + " is no longer Stunned.",
+                {"{name} is no longer Stunned.", {{"name", actors_[turn_].source.name}}});
+        }
     }
     // Eyebite: panic ends at least 60 feet from the caster, out of its sight.
     std::erase_if(actors_[turn_].effects.active,
@@ -1769,13 +1768,9 @@ void Session::end_turn()
                       {
                           return false;
                       }
-                      const auto caster = std::find_if(actors_.begin(), actors_.end(),
-                                                       [&](const auto &other)
-                                                       {
-                                                           return other.source.id == e.source_actor;
-                                                       });
-                      return caster == actors_.end() || (distance(*caster, actors_[turn_]) >= 60 &&
-                                                         !can_see(actors_[turn_], *caster));
+                      const auto *caster = find_actor(e.source_actor);
+                      return !caster || (distance(*caster, actors_[turn_]) >= 60 &&
+                                         !can_see(actors_[turn_], *caster));
                   });
     // Phantasmal Killer: a Wisdom save at the end of each of its turns; a
     // failure deals the Psychic damage again, a success ends the spell.
@@ -1954,12 +1949,7 @@ void Session::progress_movement()
         reactors_.clear();
         reactor_index_ = 0;
         // Antilife Shell ends when its caster forces a creature through it.
-        if (a.concentration.active() &&
-            std::any_of(zones_.begin(), zones_.end(),
-                        [&](const auto &zone)
-                        {
-                            return zone.kind == ZoneKind::antilife && zone.caster == a.source.id;
-                        }) &&
+        if (a.concentration.active() && zone_of(a.source.id, ZoneKind::antilife) &&
             std::any_of(actors_.begin(), actors_.end(),
                         [&](const auto &other)
                         {
@@ -2033,8 +2023,7 @@ void Session::progress_movement()
                 !detail::has_effect(a.effects, detail::EffectKind::wall_burned) &&
                 detail::can_apply(a.effects))
             {
-                const unsigned rest_of_turn =
-                    turn_end_ms(turn_) - (turn_ ? turn_end_ms(turn_ - 1) : 0);
+                const unsigned rest_of_turn = turn_length_ms(turn_);
                 detail::apply_poisoned(a.effects, effect_source(a), a.source.name, rest_of_turn,
                                        detail::EffectKind::wall_burned);
                 wall_burns(zone, a);
@@ -2066,11 +2055,7 @@ void Session::progress_movement()
             break;
         }
     }
-    path_.clear();
-    path_index_ = 0;
-    reactors_.clear();
-    reactor_index_ = 0;
-    flight_.reset();
+    clear_route();
 }
 
 rules::SpellFacts Session::spell_facts(const Actor &a, const detail::SpellDef &spell) const

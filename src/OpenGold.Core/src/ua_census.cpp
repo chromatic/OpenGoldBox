@@ -22,14 +22,11 @@ namespace opengold
 namespace
 {
 
+using census_detail::extension;
+using census_detail::GameFile;
+using census_detail::read_bytes;
+using census_detail::require;
 using census_detail::RowBuilder;
-using Bytes = std::vector<std::uint8_t>;
-
-struct GameFile
-{
-    std::string name; // Upper case, with its folder: "DISK2/PICA.TLB".
-    std::filesystem::path path;
-};
 
 std::string base_name(std::string_view name)
 {
@@ -41,12 +38,6 @@ std::string stem(std::string_view name)
 {
     const auto base = base_name(name);
     return base.substr(0, base.find('.'));
-}
-
-std::string extension(std::string_view name)
-{
-    const auto dot = name.rfind('.');
-    return dot == std::string_view::npos ? std::string{} : std::string(name.substr(dot + 1));
 }
 
 // The folders the game's data sits in.
@@ -87,21 +78,6 @@ void add_files(const std::filesystem::path &folder, const std::string &prefix,
     }
 }
 
-Bytes read_bytes(const GameFile &file)
-{
-    const auto name = path_text(file.path);
-    return por::detail::read_archive_bytes<std::runtime_error>(
-        file.path, name + " is too large", "Cannot open " + name, "Cannot read " + name);
-}
-
-void require(bool decoded, const char *why)
-{
-    if (!decoded)
-    {
-        throw std::runtime_error(why);
-    }
-}
-
 std::string item_name(const GameFile &file, std::size_t item)
 {
     return file.name + " item " + std::to_string(item);
@@ -114,7 +90,7 @@ std::optional<ua::Library> open_library(RowBuilder &row, const GameFile &file)
     std::optional<ua::Library> library;
     try
     {
-        library = ua::decode_library(read_bytes(file));
+        library = ua::decode_library(read_bytes(file.path));
     }
     catch (const std::exception &error)
     {
@@ -262,7 +238,7 @@ void check_file(RowBuilder &row, const GameFile &file, const ItemDecoder &decode
     row.check(file.name,
               [&]
               {
-                  require(decode(read_bytes(file)), "does not decode");
+                  require(decode(read_bytes(file.path)), "does not decode");
               });
 }
 
@@ -273,7 +249,7 @@ void check_voice_file(RowBuilder &row, const GameFile &file)
     std::optional<std::vector<ua::VoiceSection>> sections;
     try
     {
-        sections = ua::decode_voice_file(read_bytes(file));
+        sections = ua::decode_voice_file(read_bytes(file.path));
     }
     catch (const std::exception &error)
     {
@@ -307,7 +283,7 @@ void check_music(RowBuilder &row, const GameFile &file)
     std::optional<std::vector<ua::XmiSequence>> sequences;
     try
     {
-        sequences = ua::decode_xmi(read_bytes(file));
+        sequences = ua::decode_xmi(read_bytes(file.path));
     }
     catch (const std::exception &error)
     {

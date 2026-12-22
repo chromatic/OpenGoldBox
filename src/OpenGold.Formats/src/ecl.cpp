@@ -198,26 +198,54 @@ std::vector<EclOpcode> buck_rogers_opcodes()
 }
 
 // The original engine routines each game's CALL names (ecl.h EclEngineRoutines).
-constexpr EclEngineRoutines pool_of_radiance_routines{0x2C90, 0xC018, 0xC01E, 0x8001,
-                                                      0x8000, 0xBA03, 0};
+// A routine a game lacks is left out, and so is 0.
+constexpr EclEngineRoutines pool_of_radiance_routines{.redraw_view = 0x2C90,
+                                                      .refresh_wall_ahead = 0xC018,
+                                                      .move_forward = 0xC01E,
+                                                      .duel = 0x8001,
+                                                      .mirror_duel = 0x8000,
+                                                      .sound = 0xBA03};
 // Curse matches the address less 7FFFh against its routines' numbers
 // (AE11h, 4019h, 401Fh, 2, 1, 3201h, E804h); these are the addresses.
-constexpr EclEngineRoutines curse_routines{0x2E10, 0xC018, 0xC01E, 0x8001, 0x8000, 0xB200, 0x6803};
+constexpr EclEngineRoutines curse_routines{.redraw_view = 0x2E10,
+                                           .refresh_wall_ahead = 0xC018,
+                                           .move_forward = 0xC01E,
+                                           .duel = 0x8001,
+                                           .mirror_duel = 0x8000,
+                                           .sound = 0xB200,
+                                           .portrait_animation_step = 0x6803};
 // As Curse, matched less 7FFFh (ADCCh, 4019h, 401Fh, 3204h, E804h);
 // Secret has no duels.
-constexpr EclEngineRoutines secret_routines{0x2DCB, 0xC018, 0xC01E, 0, 0, 0xB203, 0x6803};
+constexpr EclEngineRoutines secret_routines{.redraw_view = 0x2DCB,
+                                            .refresh_wall_ahead = 0xC018,
+                                            .move_forward = 0xC01E,
+                                            .sound = 0xB203,
+                                            .portrait_animation_step = 0x6803};
 // Its EclCall uses Curse's redraw and Secret's sound routine;
 // it has neither of Curse's duel calls.
-constexpr EclEngineRoutines champions_routines{0x2E10, 0xC018, 0xC01E, 0, 0, 0xB203, 0x6803};
+constexpr EclEngineRoutines champions_routines{.redraw_view = 0x2E10,
+                                               .refresh_wall_ahead = 0xC018,
+                                               .move_forward = 0xC01E,
+                                               .sound = 0xB203,
+                                               .portrait_animation_step = 0x6803};
 // As Curse, matched less 7FFFh (AE11h, 401Bh, 401Fh, 2, 1, 3201h,
 // E804h, 880Ah, 880Dh, 8810h); 401Bh rereads the party's cell. Its
 // new routines are in docs/PROJECT-REFERENCE.md.
-constexpr EclEngineRoutines gateway_routines{0x2E10, 0xC01A, 0xC01E, 0x8001, 0x8000,
-                                             0xB200, 0x6803, 0x0809, 0x080C, 0x080F};
+constexpr EclEngineRoutines gateway_routines{.redraw_view = 0x2E10,
+                                             .refresh_wall_ahead = 0xC01A,
+                                             .move_forward = 0xC01E,
+                                             .duel = 0x8001,
+                                             .mirror_duel = 0x8000,
+                                             .sound = 0xB200,
+                                             .portrait_animation_step = 0x6803,
+                                             .wait_for_enter = 0x0809,
+                                             .ask_yes_no = 0x080C,
+                                             .change_coins_up = 0x080F};
 // The 256-color engine's CALL names three routines by number: 1
 // redraws the view, 2 steps forward, 3 shows the portrait's next
 // frame (its EclCall).
-constexpr EclEngineRoutines vga_routines{1, 0, 2, 0, 0, 0, 3};
+constexpr EclEngineRoutines vga_routines{
+    .redraw_view = 1, .move_forward = 2, .portrait_animation_step = 3};
 
 // Where each game's scripts run (ecl.h EclMemory).
 constexpr EclMemory pool_of_radiance_memory{EclProgram::origin, EclProgram::limit};
@@ -292,6 +320,15 @@ std::span<const EclOpcode> game_opcodes(GoldBoxGame game)
     return script_engine(game).opcodes;
 }
 
+// The numbers of the commands that decide where a script goes next, as the
+// tables above place them. 23h is CLEAR AND EXIT only in the games
+// falls_through() names; 3Bh, 3Ch and 42h are the Buck Rogers games'.
+constexpr std::uint8_t exit_opcode = 0x00, goto_opcode = 0x01, gosub_opcode = 0x02,
+                       return_opcode = 0x13, first_if_opcode = 0x16, last_if_opcode = 0x1B,
+                       new_ecl_opcode = 0x20, clear_and_exit_opcode = 0x23, on_goto_opcode = 0x25,
+                       on_gosub_opcode = 0x26, empty_3b_opcode = 0x3B, empty_3c_opcode = 0x3C,
+                       clear_and_stop_opcode = 0x42;
+
 // Whether a script goes on to the command after this one: EXIT, GOTO, RETURN
 // and NEW ECL leave, and so does Pools of Darkness' and Treasures' CLEAR AND
 // EXIT, which data may follow. The Buck Rogers games' CLEAR AND STOP leaves,
@@ -299,14 +336,15 @@ std::span<const EclOpcode> game_opcodes(GoldBoxGame game)
 bool falls_through(std::uint8_t opcode, GoldBoxGame game)
 {
     const bool clears_and_exits =
-        opcode == 0x23 &&
+        opcode == clear_and_exit_opcode &&
         (game == GoldBoxGame::death_knights_of_krynn || game == GoldBoxGame::dark_queen_of_krynn ||
          game == GoldBoxGame::pools_of_darkness ||
          game == GoldBoxGame::treasures_of_the_savage_frontier);
     const bool buck_rogers_stop =
-        is_buck_rogers(game) && (opcode == 0x42 || opcode == 0x3B || opcode == 0x3C);
-    return opcode != 0 && opcode != 1 && opcode != 19 && opcode != 32 && !clears_and_exits &&
-           !buck_rogers_stop;
+        is_buck_rogers(game) &&
+        (opcode == clear_and_stop_opcode || opcode == empty_3b_opcode || opcode == empty_3c_opcode);
+    return opcode != exit_opcode && opcode != goto_opcode && opcode != return_opcode &&
+           opcode != new_ecl_opcode && !clears_and_exits && !buck_rogers_stop;
 }
 
 } // namespace
@@ -423,7 +461,8 @@ EclInstruction EclProgram::instruction(std::uint32_t address,
     }
     if (spec.variable_list)
     {
-        const auto &count = result.operands.back();
+        // A copy: the operands read below grow the vector this one sits in.
+        const auto count = result.operands.back();
         if ((count.tag != 0 && count.tag != 2) || count.value > 255)
         {
             throw EclError("Dynamic or invalid operand list length");
@@ -485,7 +524,7 @@ EclProgram EclProgram::decode(std::span<const std::uint8_t> bytes, std::string_v
         for (auto &target : program.entries_)
         {
             const auto entry = program.instruction(cursor);
-            if (entry.opcode != 1 || entry.operands[0].tag >= 128)
+            if (entry.opcode != goto_opcode || entry.operands[0].tag >= 128)
             {
                 throw EclError("Invalid entry jump");
             }
@@ -554,12 +593,12 @@ EclWalk walk_reachable(const EclProgram &program)
             spans[pc] = i.next;
             walk.instructions.push_back(i);
 
-            if (i.opcode == 1 || i.opcode == 2)
+            if (i.opcode == goto_opcode || i.opcode == gosub_opcode)
             {
                 queue.emplace_back(i.operands[0].value, fallthrough_from);
             }
 
-            if (i.opcode == 37 || i.opcode == 38)
+            if (i.opcode == on_goto_opcode || i.opcode == on_gosub_opcode)
             {
                 for (std::size_t n = 2; n < i.operands.size(); ++n)
                 {
@@ -567,15 +606,15 @@ EclWalk walk_reachable(const EclProgram &program)
                 }
             }
 
-            if (i.opcode >= 22 && i.opcode <= 27)
+            if (i.opcode >= first_if_opcode && i.opcode <= last_if_opcode)
             {
                 queue.emplace_back(program.instruction(i.next).next, fallthrough_from);
             }
 
             if (falls_through(i.opcode, program.game()))
             {
-                queue.emplace_back(i.next,
-                                   i.opcode == 37 ? std::optional(i.address) : fallthrough_from);
+                queue.emplace_back(i.next, i.opcode == on_goto_opcode ? std::optional(i.address)
+                                                                      : fallthrough_from);
             }
         }
         catch (const EclError &e)

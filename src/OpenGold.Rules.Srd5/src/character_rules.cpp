@@ -381,7 +381,7 @@ std::vector<CreationChoice> CreatorRules::choices(CreationField field) const
 std::vector<ScoreAdjustment> CreatorRules::adjustments(std::string_view background) const
 {
     using enum Ability;
-    std::array<Ability, 3> allowed;
+    std::array<Ability, 3> allowed{};
     if (background == "acolyte")
     {
         allowed = {intelligence, wisdom, charisma};

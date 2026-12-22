@@ -76,9 +76,9 @@ class MovementGrid
     // A flier crosses Difficult Terrain underfoot at no extra cost; an
     // incorporeal mover passes creatures and obstacles as Difficult Terrain,
     // never stopping in them.
-    MovementGrid(const rules::Battlefield &board, rules::Cell origin,
-                 std::span<const Occupant> occupants, bool crawling = false, bool flying = false,
-                 bool incorporeal = false, rules::Footprint footprint = {}, StepCosts costs = {},
+    MovementGrid(rules::Battlefield board, rules::Cell origin, std::span<const Occupant> occupants,
+                 bool crawling = false, bool flying = false, bool incorporeal = false,
+                 rules::Footprint footprint = {}, StepCosts costs = {},
                  StepRules step_rules = StepRules::standard);
     [[nodiscard]] bool can_stop_at(rules::Cell destination) const;
     // What the step charges.

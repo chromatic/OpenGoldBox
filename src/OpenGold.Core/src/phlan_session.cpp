@@ -2966,7 +2966,7 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
             // members to the staged monsters, so this index names one, which
             // becomes the current creature (eclvm.pas, EclLoadCharacter).
             // Writes made before it was current are not its.
-            current_staged_monster_ = *monster;
+            current_staged_monster_ = monster;
             (void)machine_.consume_script_write(game_cell(ecl_character_npc));
             (void)machine_.consume_script_write(game_cell(ecl_character_allegiance));
             break;

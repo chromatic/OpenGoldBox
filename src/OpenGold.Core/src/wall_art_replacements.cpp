@@ -62,13 +62,15 @@ void require_size(const std::filesystem::path &path, unsigned view, unsigned wid
     }
 }
 
-// Match the pack installer's limit and IHDR checks even for loose files.
-// Recheck the bytes sent to the decoder in case a file changed after discovery.
-std::vector<std::uint8_t> read_piece(const std::filesystem::path &path, unsigned view,
-                                     bool header_only)
+constexpr std::streamoff piece_size_limit = 16 * 1024 * 1024;
+constexpr std::size_t piece_header_size = 33;
+
+// Match the pack installer's limit and IHDR checks even for loose files: the
+// start of a piece's file, at most `limit` bytes of it, once its size and its
+// header are found to be a piece's.
+std::vector<std::uint8_t> read_piece_start(const std::filesystem::path &path, unsigned view,
+                                           std::size_t limit)
 {
-    constexpr std::streamoff max_size = 16 * 1024 * 1024;
-    constexpr std::size_t header_size = 33;
     static constexpr std::array<std::uint8_t, 16> prefix{
         0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n', 0, 0, 0, 13, 'I', 'H', 'D', 'R'};
     if (!std::filesystem::is_regular_file(path))
@@ -77,11 +79,11 @@ std::vector<std::uint8_t> read_piece(const std::filesystem::path &path, unsigned
     }
     std::ifstream in(path, std::ios::binary | std::ios::ate);
     const std::streamoff length = in.tellg();
-    if (!in || length < static_cast<std::streamoff>(header_size) || length > max_size)
+    if (!in || length < static_cast<std::streamoff>(piece_header_size) || length > piece_size_limit)
     {
         throw std::runtime_error("Invalid wall art file size " + path_text(path));
     }
-    std::vector<std::uint8_t> bytes(header_only ? header_size : static_cast<std::size_t>(length));
+    std::vector<std::uint8_t> bytes(std::min(static_cast<std::size_t>(length), limit));
     in.seekg(0);
     if (!in.read(reinterpret_cast<char *>(bytes.data()),
                  static_cast<std::streamsize>(bytes.size())) ||
@@ -102,6 +104,18 @@ std::vector<std::uint8_t> read_piece(const std::filesystem::path &path, unsigned
     return bytes;
 }
 
+// Recheck the bytes sent to the decoder in case a file changed after discovery.
+std::vector<std::uint8_t> read_piece(const std::filesystem::path &path, unsigned view)
+{
+    return read_piece_start(path, view, static_cast<std::size_t>(piece_size_limit));
+}
+
+// Throws as read_piece does for a file that is not a piece of the view's size.
+void check_piece_header(const std::filesystem::path &path, unsigned view)
+{
+    (void)read_piece_start(path, view, piece_header_size);
+}
+
 // One appearance's ten pieces, each the original's size times the new art's
 // scale. Throws naming the first file that cannot be used.
 std::array<Image, 10> wall_pieces(const std::filesystem::path &folder, const PngDecoder &decode)
@@ -110,7 +124,7 @@ std::array<Image, 10> wall_pieces(const std::filesystem::path &folder, const Png
     for (unsigned view = 0; view < pieces.size(); ++view)
     {
         const auto path = folder / view_files[view];
-        auto image = decode(read_piece(path, view, false));
+        auto image = decode(read_piece(path, view));
         if (!image || !consistent(*image) || image->width == 0 || image->height == 0)
         {
             throw std::runtime_error("Cannot decode wall art " + path_text(path));
@@ -298,7 +312,7 @@ WallArtReplacements load_wall_art_packs(std::span<const std::filesystem::path> f
                 }
                 for (unsigned view = 0; view < view_files.size(); ++view)
                 {
-                    (void)read_piece(path / view_files[view], view, true);
+                    check_piece_header(path / view_files[view], view);
                 }
                 candidates[*key].push_back(path);
             }

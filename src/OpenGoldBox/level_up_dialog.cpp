@@ -61,7 +61,7 @@ void keep_offered(opengold::rules::TrainingChoices &learning,
 }
 } // namespace
 
-presentation::NodeOwner<> LevelUpDialog::create()
+presentation::NodeOwner<LevelUpDialog> LevelUpDialog::create()
 {
     auto scene = presentation::instantiate_scene("res://scenes/level_up_dialog.tscn");
     auto *dialog = Object::cast_to<LevelUpDialog>(scene.get());
@@ -69,9 +69,13 @@ presentation::NodeOwner<> LevelUpDialog::create()
     {
         throw std::runtime_error("Invalid level-up dialog scene");
     }
-    dialog->set_title(i18n::text(N_("Level up")));
-    dialog->bind_controls();
-    return scene;
+
+    // The scene is the dialog: the typed owner takes it over.
+    (void)scene.release();
+    presentation::NodeOwner<LevelUpDialog> owned(dialog);
+    owned->set_title(i18n::text(N_("Level up")));
+    owned->bind_controls();
+    return owned;
 }
 
 void LevelUpDialog::connect_host(CampaignAccess campaign, std::function<void()> advanced,

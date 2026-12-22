@@ -293,7 +293,7 @@ GameSearch environment_game_search(const fs::path &start)
 
 fs::path checkout_folder(const fs::path &folder)
 {
-    const auto full = tidy(folder);
+    auto full = tidy(folder);
     for (auto candidate = full; !candidate.empty(); candidate = candidate.parent_path())
     {
         std::error_code error;

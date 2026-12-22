@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <array>
 #include <concepts>
+#include <cstddef>
 #include <optional>
 #include <set>
 #include <stdexcept>
@@ -1128,96 +1129,55 @@ TrainingChoiceGroup starting_cantrip_options(CharacterClass klass)
     return group;
 }
 
+namespace
+{
+// The grants for a class's chosen cantrips: each must be one the class offers,
+// chosen once, and there may be at most `most` of them.
+std::vector<FeatureGrant>
+chosen_cantrip_grants(CharacterClass klass, std::string_view origin,
+                      const std::optional<std::vector<std::string>> &cantrips,
+                      std::optional<std::size_t> most = {})
+{
+    std::vector<FeatureGrant> result;
+    std::set<std::string> unique;
+    const auto offered = starting_cantrip_options(klass).options;
+    require(!most || !cantrips || cantrips->size() <= *most);
+    for (const auto &id : cantrips.value_or(std::vector<std::string>{}))
+    {
+        require(std::any_of(offered.begin(), offered.end(),
+                            [&](const auto &option)
+                            {
+                                return option.id == id;
+                            }) &&
+                unique.insert(id).second);
+        result.push_back(grant(id, 1, origin));
+    }
+    return result;
+}
+} // namespace
+
 std::vector<FeatureGrant>
 starting_spell_grants(CharacterClass klass, const std::optional<std::vector<std::string>> &cantrips)
 {
     if (klass == CharacterClass::sorcerer)
     {
-        std::vector<FeatureGrant> result;
-        std::set<std::string> unique;
-        const auto offered = starting_cantrip_options(CharacterClass::sorcerer).options;
-        const auto chosen = cantrips.value_or(std::vector<std::string>{});
-        require(chosen.size() <= 4);
-        for (const auto &id : chosen)
-        {
-            require(std::any_of(offered.begin(), offered.end(),
-                                [&](const auto &option)
-                                {
-                                    return option.id == id;
-                                }) &&
-                    unique.insert(id).second);
-            result.push_back(grant(id, 1, "class:sorcerer:spellcasting"));
-        }
-        return result;
+        return chosen_cantrip_grants(klass, "class:sorcerer:spellcasting", cantrips, 4);
     }
     if (klass == CharacterClass::warlock)
     {
-        std::vector<FeatureGrant> result;
-        std::set<std::string> unique;
-        const auto offered = starting_cantrip_options(CharacterClass::warlock).options;
-        require(!cantrips || cantrips->size() <= 2);
-        for (const auto &id : cantrips.value_or(std::vector<std::string>{}))
-        {
-            require(std::any_of(offered.begin(), offered.end(),
-                                [&](const auto &option)
-                                {
-                                    return option.id == id;
-                                }) &&
-                    unique.insert(id).second);
-            result.push_back(grant(id, 1, "class:warlock:pact_magic"));
-        }
-        return result;
+        return chosen_cantrip_grants(klass, "class:warlock:pact_magic", cantrips, 2);
     }
     if (klass == CharacterClass::druid)
     {
-        std::vector<FeatureGrant> result;
-        std::set<std::string> unique;
-        const auto offered = starting_cantrip_options(CharacterClass::druid).options;
-        for (const auto &id : cantrips.value_or(std::vector<std::string>{}))
-        {
-            require(std::any_of(offered.begin(), offered.end(),
-                                [&](const auto &option)
-                                {
-                                    return option.id == id;
-                                }) &&
-                    unique.insert(id).second);
-            result.push_back(grant(id, 1, "class:druid:spellcasting"));
-        }
-        return result;
+        return chosen_cantrip_grants(klass, "class:druid:spellcasting", cantrips);
     }
     if (klass == CharacterClass::bard)
     {
-        std::vector<FeatureGrant> result;
-        std::set<std::string> unique;
-        const auto offered = starting_cantrip_options(CharacterClass::bard).options;
-        for (const auto &id : cantrips.value_or(std::vector<std::string>{}))
-        {
-            require(std::any_of(offered.begin(), offered.end(),
-                                [&](const auto &option)
-                                {
-                                    return option.id == id;
-                                }) &&
-                    unique.insert(id).second);
-            result.push_back(grant(id, 1, "class:bard:spellcasting"));
-        }
-        return result;
+        return chosen_cantrip_grants(klass, "class:bard:spellcasting", cantrips);
     }
     if (klass == CharacterClass::cleric)
     {
-        std::vector<FeatureGrant> result;
-        std::set<std::string> unique;
-        const auto offered = starting_cantrip_options(CharacterClass::cleric).options;
-        for (const auto &id : cantrips.value_or(std::vector<std::string>{}))
-        {
-            require(std::any_of(offered.begin(), offered.end(),
-                                [&](const auto &option)
-                                {
-                                    return option.id == id;
-                                }) &&
-                    unique.insert(id).second);
-            result.push_back(grant(id, 1, "class:cleric:spellcasting"));
-        }
-        return result;
+        return chosen_cantrip_grants(klass, "class:cleric:spellcasting", cantrips);
     }
     if (klass != CharacterClass::wizard)
     {

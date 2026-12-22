@@ -355,7 +355,7 @@ ItemUser sheet_item_user(const CharacterSheet &sheet)
     return {usability_of(usable_class_levels(numbers), game),
             record_race(static_cast<Race>(numbers.race), game),
             static_cast<unsigned>(numbers.robe_order),
-            numbers.class_levels[static_cast<std::size_t>(ClassSlot::thief)]};
+            level_in(numbers.class_levels, ClassSlot::thief)};
 }
 
 // The sheet's numbers that follow from its class levels, worked out again.
@@ -710,7 +710,7 @@ Combatant character_combatant(const CharacterSheet &sheet, std::span<const Carri
     {
         innate(8);
     }
-    if (c.class_levels[static_cast<std::size_t>(ClassSlot::ranger)] > 0)
+    if (level_in(c.class_levels, ClassSlot::ranger) > 0)
     {
         innate(334);
     }
@@ -3971,11 +3971,11 @@ HazardAttackResult OriginalModule::hazard_attack(VitalState &state, const Charac
         const auto game = game_of(sheet.identity);
         const int modifier = attack.original_save_modifier;
         const int prayer = own_prayer(c);
-        result.save_total =
-            roll + c.save_bonus +
-            detail::saving_throw_modifier(c, attack.original_save, modifier + prayer, 0, game);
-        result.saved = detail::makes_saving_throw(c, game, roll, attack.original_save, modifier,
-                                                  {.prayer = prayer});
+        const auto category = static_cast<Save>(attack.original_save);
+        result.save_total = roll + c.save_bonus +
+                            detail::saving_throw_modifier(c, category, modifier + prayer, 0, game);
+        result.saved =
+            detail::makes_saving_throw(c, game, roll, category, modifier, {.prayer = prayer});
         if (result.saved && !attack.half_on_save)
         {
             return result;

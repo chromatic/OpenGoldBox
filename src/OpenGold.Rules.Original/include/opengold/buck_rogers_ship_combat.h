@@ -383,8 +383,8 @@ class ShipCombat
     void remove_jury_rigs();
     void emit(ShipEvent event);
 
-    GoldBoxGame game_;
-    int enemy_ship_number_;
+    GoldBoxGame game_{};
+    int enemy_ship_number_{};
     ShipDice dice_;
     std::array<ShipState, 2> ships_;
     ShipCombatOptions options_;

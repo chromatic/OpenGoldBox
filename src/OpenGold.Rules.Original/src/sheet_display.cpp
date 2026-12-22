@@ -188,7 +188,7 @@ std::array<SavingThrowDisplay, 5> sheet_saving_throws(const CharacterSheet &shee
     constexpr int magic = 8;
     const auto modifier_of = [game](const Combatant &who, std::size_t stored)
     {
-        return detail::saving_throw_modifier(who, static_cast<int>(stored), 0, magic, game, true);
+        return detail::saving_throw_modifier(who, static_cast<Save>(stored), 0, magic, game, true);
     };
     const auto add = [](SavingThrowDisplay &row, SaveBonusSource source, int amount)
     {

@@ -2215,7 +2215,7 @@ void end_pool_animation(Combatant &target)
     target.creature_type = 0;
     target.undead_level = 0;
     target.movement = 12;
-    target.attack_level = target.class_levels[static_cast<std::size_t>(ClassSlot::fighter)];
+    target.attack_level = level_in(target.class_levels, ClassSlot::fighter);
     if (target.morale == pool_animated_member)
     {
         target.morale = 0;
@@ -3013,7 +3013,7 @@ namespace opengold::original::detail
 // protection against the caster), as Dark Queen's ward against element 16
 // sets the modifier whole. A script's saving throw counts these too
 // (RollSavingThrow), with no element and no caster.
-int saving_throw_modifier(const Combatant &saver, int save, int modifier, int element,
+int saving_throw_modifier(const Combatant &saver, Save save, int modifier, int element,
                           GoldBoxGame game, bool spell_uses_spell_save)
 {
     const auto has = [&saver](int code)
@@ -3030,8 +3030,10 @@ int saving_throw_modifier(const Combatant &saver, int save, int modifier, int el
                                                : 0;
     // The Krynn games' 494 counts Constitution against all three (their 94,
     // EffConPsnSave).
-    const bool poison_spell_or_wand = save == 0 || save == 2 || save == 4;
-    if ((has(90) && save == 0) || (has(97) && (save == 4 || save == 2)) ||
+    const bool poison_spell_or_wand =
+        save == Save::paralysis_poison_death || save == Save::rod_staff_wand || save == Save::spell;
+    if ((has(90) && save == Save::paralysis_poison_death) ||
+        (has(97) && (save == Save::spell || save == Save::rod_staff_wand)) ||
         (has(effect::hardy) && poison_spell_or_wand))
     {
         modifier += hardiness;
@@ -3040,8 +3042,8 @@ int saving_throw_modifier(const Combatant &saver, int save, int modifier, int el
     // paralysis, poison and death by 1 to 4 for Constitution 19 to 25
     // (RecalcSaves; herostat.c, recalc_saves), a slip that makes the save
     // worse; here it helps the roll (the owner, 2026-12-20).
-    if (save == 0 && game != GoldBoxGame::pool_of_radiance && !is_buck_rogers(game) &&
-        constitution >= 19 && constitution <= 25)
+    if (save == Save::paralysis_poison_death && game != GoldBoxGame::pool_of_radiance &&
+        !is_buck_rogers(game) && constitution >= 19 && constitution <= 25)
     {
         modifier += (constitution - 17) / 2;
     }
@@ -3079,8 +3081,8 @@ int saving_throw_modifier(const Combatant &saver, int save, int modifier, int el
     // use the mage's robe moon; Champions reads a different DOS byte.
     const auto moon = std::ranges::find(saver.effects, dkk_effect::casting_moon, &Effect::code);
     if ((native || game == GoldBoxGame::death_knights_of_krynn) &&
-        saver.class_levels[static_cast<std::size_t>(ClassSlot::magic_user)] > 0 &&
-        moon != saver.effects.end() && moon->strength / 4 >= 1 && moon->strength / 4 <= 3)
+        level_in(saver.class_levels, ClassSlot::magic_user) > 0 && moon != saver.effects.end() &&
+        moon->strength / 4 >= 1 && moon->strength / 4 <= 3)
     {
         const int phase = moon->strength % 4;
         modifier += phase == 0 ? -1 : phase == 2 ? 1 : 0;

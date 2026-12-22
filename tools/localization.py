@@ -104,7 +104,7 @@ def extract():
     # The original rules' messages, spells and refusals: their sentences, and
     # every spell name in the spell table.
     for name in ("combat_session.cpp", "combat_session_impl.h", "ground_combat.cpp", "ground_ai.cpp",
-                 "area_forecast.cpp", "combat_checkpoint.cpp", "game_specials.cpp",
+                 "area_forecast.cpp", "combat_checkpoint.cpp", "checkpoint_text.h", "game_specials.cpp",
                  "monster_ai.cpp", "rules_module.cpp", "history_entries.cpp", "spells.cpp"):
         source = ROOT / "src/OpenGold.Rules.Original/src" / name
         content = source.read_text(encoding="utf-8-sig")

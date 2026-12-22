@@ -245,6 +245,9 @@ class EncounterHost
     // Moves those monsters to the allies before a fight; the other enemies
     // keep their order and are numbered afresh.
     void field_party_side_monsters();
+    // Forgets the staged enemies with their art, records and tries at
+    // turning; monsters staged as the party's allies stay.
+    void clear_staged_enemies();
     // Pools of Darkness: the LOAD MONSTERs since the last fight that brought
     // undead, each a try at turning them (rules::Encounter::turning_tries).
     unsigned staged_undead_loads_{};

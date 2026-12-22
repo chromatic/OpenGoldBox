@@ -125,7 +125,7 @@ static String translate_template(std::string_view source)
             opengold::save_version_message,
             {{"saved", gs(*saved)}, {"version", static_cast<int>(opengold::save_version)}});
     }
-    const String translated = TranslationServer::get_singleton()->translate(gs(source));
+    String translated = TranslationServer::get_singleton()->translate(gs(source));
     // "Longsword +2", an enchanted item, is its translated label and its bonus.
     const auto size = source.size();
     if (translated == gs(source) && size > 3 && source[size - 3] == ' ' &&
@@ -328,6 +328,20 @@ String render(const std::vector<opengold::rules::Message> &messages)
         result += render(message);
     }
     return result;
+}
+
+String with_arguments(const opengold::rules::Message &message)
+{
+    auto filled = text(message.source);
+
+    for (const auto &argument : message.arguments)
+    {
+        filled = filled.replace(String::utf8(("{" + argument.name + "}").c_str()),
+                                argument.translate ? text(argument.value)
+                                                   : String::utf8(argument.value.c_str()));
+    }
+
+    return filled;
 }
 
 String language()

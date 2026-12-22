@@ -73,7 +73,7 @@ inline void modify_to_the_highest(CampaignParty &party, MemberId id)
             draft = std::move(raised);
         }
     }
-    party.modify(id, std::move(draft));
+    party.modify(id, draft);
 }
 
 } // namespace opengold::test

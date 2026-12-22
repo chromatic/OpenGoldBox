@@ -182,29 +182,31 @@ class EclMachine
     void cancel_read_replacement(EclAddress address);
     [[nodiscard]] bool read_replacement_pending(EclAddress address) const;
     [[nodiscard]] std::string string(EclAddress address) const;
-    bool start(std::size_t entry_slot);
+    [[nodiscard]] bool start(std::size_t entry_slot);
     // Load another script while idle, keeping the variables, as the original's
     // NEW ECL does; the host then installs the map and party and starts slot 4.
     void switch_program(std::shared_ptr<const EclProgram> next);
     // Explicit isolated research entry, and the instruction after a PROGRAM 9
     // whose camp the script goes on from. Bypasses campaign entry scheduling; the
     // caller must identify an instruction boundary from its compatibility profile.
-    bool start_at_for_inspection(std::uint32_t address);
+    [[nodiscard]] bool start_at_for_inspection(std::uint32_t address);
     [[nodiscard]] EclRunResult run(std::size_t budget = 1000);
     // Text expects no choice; menus use zero-based indices (PARLAY stores its value).
     // Invalid/stale replies do not change machine state or spend the pending request.
-    bool resume(std::uint64_t request_id, std::optional<std::size_t> choice = std::nullopt);
-    bool resume_input(std::uint64_t request_id, std::string_view input);
-    bool resume_host(std::uint64_t request_id, const EclHostReply &reply);
+    [[nodiscard]] bool resume(std::uint64_t request_id,
+                              std::optional<std::size_t> choice = std::nullopt);
+    [[nodiscard]] bool resume_input(std::uint64_t request_id, std::string_view input);
+    [[nodiscard]] bool resume_host(std::uint64_t request_id, const EclHostReply &reply);
     // Refresh live host data while keeping the current request paused. Only
     // its active ticket may update bound data cells; no control flow changes.
     // Invalid/stale updates are atomic and leave the request available.
-    bool refresh_host_variables(std::uint64_t request_id, std::span<const EclMemoryWrite> writes);
+    [[nodiscard]] bool refresh_host_variables(std::uint64_t request_id,
+                                              std::span<const EclMemoryWrite> writes);
     // Host dice share the checkpointed script RNG. Returns [0, count).
-    unsigned host_random(std::uint64_t request_id, unsigned count);
+    [[nodiscard]] unsigned host_random(std::uint64_t request_id, unsigned count);
     // Engine dice rolled between scripts, such as camp interruption checks. They
     // share the same saved RNG so a reload reproduces them. Returns [0, count).
-    unsigned engine_random(unsigned count);
+    [[nodiscard]] unsigned engine_random(unsigned count);
 
     // The dice's state, to roll ahead and take the rolls back (a rest's
     // interruption foreseen before its spells are chosen).
@@ -289,6 +291,8 @@ class EclMachine
     [[nodiscard]] unsigned draw(unsigned count);
     void request_host(const EclInstruction &instruction);
     void request_engine_prompt(const EclInstruction &instruction, bool yes_or_no);
+    void request_yes_no_comparison(const EclInstruction &instruction);
+    void request_clear_and_stop(const EclInstruction &instruction);
     // The 256-color engine's commands that need no host: true when it ran one.
     [[nodiscard]] bool execute_later_command(const EclInstruction &instruction);
     // The Buck Rogers games' commands the machine runs itself, and their
@@ -299,6 +303,7 @@ class EclMachine
     // script runs (eclvm.pas eclLoopStart); a script is never saved mid-run.
     std::uint32_t loop_start_{};
     void jump(std::uint32_t address);
+    void begin_run(std::uint32_t address);
     void execute(const EclInstruction &instruction);
 };
 } // namespace opengold::por

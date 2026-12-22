@@ -61,7 +61,7 @@ struct SettledPurse
 // played say (RulesModule::coin_worth).
 struct CoinRates
 {
-    std::array<std::uint64_t, 5> worth;
+    std::array<std::uint64_t, 5> worth{};
     // Index of the coin used by prices: gold normally, steel in Krynn.
     std::size_t price_coin{3};
 };

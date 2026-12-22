@@ -772,23 +772,31 @@ const PartyMember &CampaignParty::member(MemberId id) const
     return member_in(state_, id);
 }
 
-const PartyMember &CampaignParty::member_in(const PartyState &state, MemberId id)
+namespace
 {
-    const auto found = std::find_if(state.roster.begin(), state.roster.end(),
-                                    [&](const auto &m)
-                                    {
-                                        return m.id == id;
-                                    });
+// A member of `state`, const when the state is: one body serves both
+// member_in() overloads without casting const away.
+template <typename State> [[nodiscard]] auto &find_member(State &state, MemberId id)
+{
+    const auto found = std::ranges::find(state.roster, id, &PartyMember::id);
+
     if (found == state.roster.end())
     {
         throw std::runtime_error("Unknown party member");
     }
+
     return *found;
+}
+} // namespace
+
+const PartyMember &CampaignParty::member_in(const PartyState &state, MemberId id)
+{
+    return find_member(state, id);
 }
 
 PartyMember &CampaignParty::member_in(PartyState &state, MemberId id)
 {
-    return const_cast<PartyMember &>(member_in(std::as_const(state), id));
+    return find_member(state, id);
 }
 
 std::string CampaignParty::game_record(MemberId id) const
@@ -843,7 +851,7 @@ void CampaignParty::keep_game_record_pair(MemberId first, std::string first_reco
 
 PartyMember &CampaignParty::edit(MemberId id)
 {
-    return const_cast<PartyMember &>(std::as_const(*this).member(id));
+    return member_in(state_, id);
 }
 
 void CampaignParty::select(PartySlot slot)
@@ -1222,7 +1230,7 @@ rules::CharacterDraft CampaignParty::modify_draft(MemberId id) const
     return draft;
 }
 
-void CampaignParty::modify(MemberId id, rules::CharacterDraft draft)
+void CampaignParty::modify(MemberId id, const rules::CharacterDraft &draft)
 {
     editable();
     if (!modifiable(id))
@@ -1309,22 +1317,42 @@ bool CampaignParty::has_room_for_player_character() const
     return free_position(false).has_value();
 }
 
-MemberId CampaignParty::create_simulacrum(MemberId caster, MemberId original,
-                                          std::string_view action, std::string name)
+void CampaignParty::require_active(std::initializer_list<MemberId> ids) const
 {
-    editable();
-    outside_combat();
-    if (state_.short_rest || state_.spell_rest || state_.training_rest)
-    {
-        throw std::runtime_error("Finish the rest's choices before casting Simulacrum");
-    }
-    for (const auto id : {caster, original})
+    for (const auto id : ids)
     {
         if (std::find(state_.slots.begin(), state_.slots.end(), id) == state_.slots.end())
         {
             throw std::runtime_error("Camp actions are for active members");
         }
     }
+}
+
+std::vector<rules::CampTarget> CampaignParty::camp_targets(PartyState &state)
+{
+    std::vector<rules::CampTarget> party;
+
+    for (const auto id : state.slots)
+    {
+        if (id)
+        {
+            auto &m = member_in(state, id);
+            party.push_back({m.character.sheet(), m.vitals, !m.npc_source.empty()});
+        }
+    }
+
+    return party;
+}
+
+MemberId CampaignParty::create_simulacrum(MemberId caster, MemberId original,
+                                          std::string_view action, std::string name)
+{
+    editable();
+    if (state_.short_rest || state_.spell_rest || state_.training_rest)
+    {
+        throw std::runtime_error("Finish the rest's choices before casting Simulacrum");
+    }
+    require_active({caster, original});
     const auto actions = camp_actions(caster);
     if (!action.starts_with("simulacrum") || action == "simulacrum_repair" ||
         std::none_of(actions.begin(), actions.end(),
@@ -1405,18 +1433,11 @@ void CampaignParty::reincarnate(const rules::CharacterRules &creation, MemberId 
                                 ReincarnationChoices choices, por::CharacterAppearance appearance)
 {
     editable();
-    outside_combat();
     if (state_.short_rest || state_.spell_rest || state_.training_rest)
     {
         throw std::runtime_error("Finish the rest's choices before casting Reincarnate");
     }
-    for (const auto id : {caster, target})
-    {
-        if (std::find(state_.slots.begin(), state_.slots.end(), id) == state_.slots.end())
-        {
-            throw std::runtime_error("Camp actions are for active members");
-        }
-    }
+    require_active({caster, target});
     const auto actions = camp_actions(caster);
     if (!action.starts_with("reincarnate") || caster == target ||
         std::none_of(actions.begin(), actions.end(),
@@ -2478,7 +2499,6 @@ ItemPreview CampaignParty::preview(MemberId id, const por::Equipment &item) cons
 void CampaignParty::read_manual(MemberId id, std::uint64_t item)
 {
     editable();
-    outside_combat();
     auto reader = member(id);
     const auto book = reader.character.inventory().find(item);
     if (!book || book->get().definition_id != "manual_of_bodily_health")
@@ -2502,7 +2522,6 @@ void CampaignParty::read_manual(MemberId id, std::uint64_t item)
 void CampaignParty::drink_potion(MemberId id, std::uint64_t item)
 {
     editable();
-    outside_combat();
     auto next = state_;
     auto &drinker = member_in(next, id);
     const auto potion = drinker.character.inventory().find(item);
@@ -2529,7 +2548,6 @@ void CampaignParty::drink_potion(MemberId id, std::uint64_t item)
 void CampaignParty::use_wand_of_secrets(MemberId id, std::uint64_t item)
 {
     editable();
-    outside_combat();
     auto user = member(id);
     const auto charges = wand_charges(user, item);
     if (user.vitals.dead || user.vitals.hit_points <= 0)
@@ -2960,6 +2978,21 @@ std::uint64_t CampaignParty::purse_gold() const
     return gold_value(state_.wealth, coin_rates());
 }
 
+void CampaignParty::remove_items(MemberId id, std::span<const std::uint64_t> items)
+{
+    auto holder = member(id);
+    const auto gear_before = equipped_definitions(holder);
+
+    for (const auto item : items)
+    {
+        remove_item(holder, item);
+    }
+
+    // Also with nothing removed, as each caller did before.
+    forget_spells_lost_with_gear(holder, gear_before);
+    edit(id) = std::move(holder);
+}
+
 // The original lowered the chance for good at the first heavy item, so every
 // item after it went at the lower chance too: a slip, since the weight is
 // the item's own. Each item's chance is lowered by its own weight here
@@ -2969,7 +3002,7 @@ void CampaignParty::rob_items(MemberId id, unsigned chance_percent)
     editable();
     constexpr unsigned light_limit = 24, heavy_limit = 255;
     constexpr unsigned light_loss = 50, heavy_loss = 90;
-    auto holder = member(id);
+    const auto &holder = member(id);
     std::vector<std::uint64_t> taken;
     for (const auto &item : holder.character.inventory().items())
     {
@@ -2989,13 +3022,7 @@ void CampaignParty::rob_items(MemberId id, unsigned chance_percent)
             taken.push_back(item.id);
         }
     }
-    const auto gear_before = equipped_definitions(holder);
-    for (const auto item : taken)
-    {
-        remove_item(holder, item);
-    }
-    forget_spells_lost_with_gear(holder, gear_before);
-    edit(id) = std::move(holder);
+    remove_items(id, taken);
 }
 
 void CampaignParty::destroy_items(std::uint8_t type)
@@ -3007,22 +3034,15 @@ void CampaignParty::destroy_items(std::uint8_t type)
         {
             continue;
         }
-        auto holder = member(id);
         std::vector<std::uint64_t> gone;
-        for (const auto &[item, source] : holder.item_sources)
+        for (const auto &[item, source] : member(id).item_sources)
         {
             if (source.stored.type == type)
             {
                 gone.push_back(item);
             }
         }
-        const auto gear_before = equipped_definitions(holder);
-        for (const auto item : gone)
-        {
-            remove_item(holder, item);
-        }
-        forget_spells_lost_with_gear(holder, gear_before);
-        edit(id) = std::move(holder);
+        remove_items(id, gone);
     }
 }
 
@@ -3051,11 +3071,7 @@ bool CampaignParty::find_named_item(std::uint8_t type, std::array<std::uint8_t, 
         {
             const auto item = match->first;
             editable();
-            auto holder = member(id);
-            const auto gear_before = equipped_definitions(holder);
-            remove_item(holder, item);
-            forget_spells_lost_with_gear(holder, gear_before);
-            edit(id) = std::move(holder);
+            remove_items(id, std::span<const std::uint64_t>(&item, 1));
         }
         return true;
     }
@@ -3321,6 +3337,21 @@ bool CampaignParty::award_loot(const std::array<unsigned, 7> &wealth,
     return true;
 }
 
+namespace
+{
+// The member with `share` more experience; throws, adding none, when its
+// count cannot hold it.
+void gain_experience(PartyMember &member, unsigned share)
+{
+    if (share > std::numeric_limits<unsigned>::max() - member.experience)
+    {
+        throw std::runtime_error("Experience overflow");
+    }
+
+    member.experience += share;
+}
+} // namespace
+
 void CampaignParty::award_experience(unsigned amount, std::string reward_id, MemberId only)
 {
     award_experience(amount, std::move(reward_id),
@@ -3357,12 +3388,8 @@ void CampaignParty::award_experience(unsigned amount, std::string reward_id,
                 continue;
             }
             const auto share = rules_->experience_share(member.character.sheet(), amount);
-            if (share > std::numeric_limits<unsigned>::max() - member.experience)
-            {
-                throw std::runtime_error("Experience overflow");
-            }
+            gain_experience(member, share);
             awarded = true;
-            member.experience += share;
         }
     }
     // A fight that also killed every member awards no one, as the original's
@@ -3404,11 +3431,7 @@ void CampaignParty::grant_script_experience(unsigned amount, std::span<const Mem
                                                                     })
                                             : 1;
         const auto share = amount / static_cast<unsigned>(std::max<std::ptrdiff_t>(classes, 1));
-        if (share > std::numeric_limits<unsigned>::max() - member.experience)
-        {
-            throw std::runtime_error("Experience overflow");
-        }
-        member.experience += share;
+        gain_experience(member, share);
     }
     state_ = std::move(next);
 }
@@ -3430,11 +3453,7 @@ void CampaignParty::grant_experience_shares(unsigned amount, std::span<const Mem
             continue;
         }
         const auto share = rules_->experience_share(member.character.sheet(), amount);
-        if (share > std::numeric_limits<unsigned>::max() - member.experience)
-        {
-            throw std::runtime_error("Experience overflow");
-        }
-        member.experience += share;
+        gain_experience(member, share);
     }
     state_ = std::move(next);
 }
@@ -3656,7 +3675,6 @@ ExperienceOffer CampaignParty::experience_offer(MemberId id, TrainingHall hall) 
 void CampaignParty::buy_experience(MemberId id, TrainingHall hall)
 {
     editable();
-    outside_combat();
     const auto offer = experience_offer(id, hall);
     if (offer.denial != TrainingDenial::none)
     {
@@ -4151,7 +4169,7 @@ CampaignParty::Elapsed CampaignParty::elapsed(const PartyState &state,
     return result;
 }
 
-void CampaignParty::apply(PartyState &state, Elapsed &&elapsed) noexcept
+void CampaignParty::apply(PartyState &state, Elapsed elapsed) noexcept
 {
     for (auto &[id, vitals] : elapsed.vitals)
     {
@@ -4160,6 +4178,7 @@ void CampaignParty::apply(PartyState &state, Elapsed &&elapsed) noexcept
             if (member.id == id)
             {
                 member.vitals = std::move(vitals);
+                break; // A roster holds an id once (validate).
             }
         }
     }
@@ -4183,6 +4202,7 @@ void CampaignParty::apply(PartyState &state, Elapsed &&elapsed) noexcept
                           {
                               return !kept.find(source.first);
                           });
+            break; // A roster holds an id once (validate).
         }
     }
     state.random_state = elapsed.random;
@@ -4883,14 +4903,7 @@ bool CampaignParty::read_scroll(MemberId user, std::uint64_t item, MemberId targ
                                 std::string_view action, bool underwater)
 {
     editable();
-    outside_combat();
-    for (const auto id : {user, target})
-    {
-        if (std::find(state_.slots.begin(), state_.slots.end(), id) == state_.slots.end())
-        {
-            throw std::runtime_error("Camp actions are for active members");
-        }
-    }
+    require_active({user, target});
     const auto actions = scroll_actions(user, item);
     const auto chosen = std::find_if(actions.begin(), actions.end(),
                                      [&](const auto &a)
@@ -4917,15 +4930,7 @@ bool CampaignParty::read_scroll(MemberId user, std::uint64_t item, MemberId targ
     bool cast = false;
     if (chosen->whole_party)
     {
-        std::vector<rules::CampTarget> party;
-        for (const auto id : next.slots)
-        {
-            if (id)
-            {
-                auto &m = member_in(next, id);
-                party.push_back({m.character.sheet(), m.vitals, !m.npc_source.empty()});
-            }
-        }
+        auto party = camp_targets(next);
         cast = resources->use_party_scroll(reader.character.sheet(), reader.vitals, party, key,
                                            action, next.random_state);
     }
@@ -4981,18 +4986,10 @@ bool CampaignParty::read_original_scroll(MemberId user, std::uint64_t item, Memb
         identify_item(reader, item);
         key = rules_definition(reader, reader.character.inventory().find(item)->get());
     }
-    bool cast;
+    bool cast = false;
     if (chosen.whole_party)
     {
-        std::vector<rules::CampTarget> party;
-        for (const auto id : next.slots)
-        {
-            if (id)
-            {
-                auto &m = member_in(next, id);
-                party.push_back({m.character.sheet(), m.vitals, !m.npc_source.empty()});
-            }
-        }
+        auto party = camp_targets(next);
         cast = rules_->use_original_party_scroll(reader.character.sheet(), reader.vitals, party,
                                                  key, chosen.id, next.random_state);
     }
@@ -5131,7 +5128,6 @@ std::vector<CampaignParty::ScrollCopy> CampaignParty::copyable_spells(MemberId i
 void CampaignParty::copy_scroll_spell(MemberId id, std::uint64_t item, unsigned entry)
 {
     editable();
-    outside_combat();
     if (std::find(state_.slots.begin(), state_.slots.end(), id) == state_.slots.end())
     {
         throw std::runtime_error("Only an active member copies a spell");
@@ -5347,13 +5343,7 @@ void CampaignParty::use_camp_action(MemberId user, MemberId target, std::string_
     {
         throw std::runtime_error("Identify is cast on an item from the inventory");
     }
-    for (const auto id : {user, target})
-    {
-        if (std::find(state_.slots.begin(), state_.slots.end(), id) == state_.slots.end())
-        {
-            throw std::runtime_error("Camp actions are for active members");
-        }
-    }
+    require_active({user, target});
     auto next = state_;
     const auto find = [&](MemberId id) -> PartyMember &
     {
@@ -5375,15 +5365,7 @@ void CampaignParty::use_camp_action(MemberId user, MemberId target, std::string_
     // among the active ones; `target` is not used.
     if (chosen != actions.end() && chosen->whole_party)
     {
-        std::vector<rules::CampTarget> party;
-        for (const auto id : next.slots)
-        {
-            if (id)
-            {
-                auto &m = find(id);
-                party.push_back({m.character.sheet(), m.vitals, !m.npc_source.empty()});
-            }
-        }
+        auto party = camp_targets(next);
         rules_->use_party_camp_action(caster.character.sheet(), caster.vitals, party, action,
                                       next.random_state);
         if (action.starts_with("detect_magic"))

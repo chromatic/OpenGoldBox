@@ -105,7 +105,7 @@ Definition character_definition(std::string_view bytes,
     {
         in >> score;
     }
-    if (!in || level < 1 || level > 20 || features > 63 ||
+    if (!in || level < 1 || level > 20 || features > feat_bit::all ||
         std::any_of(scores.begin(), scores.end(),
                     [](int n)
                     {
@@ -137,7 +137,7 @@ Definition character_definition(std::string_view bytes,
               dex = ability_modifier(scores[Ability::dexterity]),
               con = ability_modifier(scores[Ability::constitution]);
     // The Proficiency Bonus: +2 through level 4, +3 from 5, +4 from 9.
-    const int proficiency = 2 + (static_cast<int>(level) - 1) / 4;
+    const int proficiency = proficiency_bonus(static_cast<int>(level));
     std::vector<int> hp_modifiers(level, con);
     for (auto &modifier : hp_modifiers)
     {
@@ -179,14 +179,8 @@ Definition character_definition(std::string_view bytes,
     {
         throw std::runtime_error("Invalid character HP history or equipment count");
     }
-    const int die = klass == CharacterClass::barbarian ? 12
-                    : (klass == CharacterClass::fighter || klass == CharacterClass::paladin ||
-                       klass == CharacterClass::ranger)
-                        ? 10
-                    : (klass == CharacterClass::wizard || klass == CharacterClass::sorcerer) ? 6
-                                                                                             : 8;
     Definition d;
-    d.hit_die = die;
+    d.hit_die = class_hit_die(klass);
     d.constitution = con;
     d.dwarf = race == "Dwarf";
     d.gnomish_cunning = race == "Gnome";
@@ -261,7 +255,7 @@ Definition character_definition(std::string_view bytes,
             ability_modifier(scores[ability]) +
             (detail::save_proficient(klass, levels, ability) ? proficiency : 0);
     }
-    d.alert = (features & 32) != 0;
+    d.alert = (features & feat_bit::alert) != 0;
     d.ac = 10 + dex;
     // Jack of All Trades adds half the Proficiency Bonus to Initiative, as
     // SRD-DECISIONS keeps it, unless Alert already adds the whole bonus.
@@ -380,8 +374,8 @@ Definition character_definition(std::string_view bytes,
     d.tactical_mind = at(CharacterClass::fighter) >= 2;
     d.cunning = at(CharacterClass::rogue) >= 2;
     d.sneak_level = at(CharacterClass::rogue) > 0 ? at(CharacterClass::rogue) : 0;
-    d.great_weapon_fighting = (features & 8) != 0;
-    d.two_weapon_fighting = (features & 16) != 0;
+    d.great_weapon_fighting = (features & feat_bit::great_weapon_fighting) != 0;
+    d.two_weapon_fighting = (features & feat_bit::two_weapon_fighting) != 0;
     d.surges = at(CharacterClass::fighter) >= 2 ? 1 : 0;
     // Second Wind: 2 uses, 3 from level 4, 4 from level 10.
     d.winds = at(CharacterClass::fighter) > 0 ? (at(CharacterClass::fighter) >= 10  ? 4
@@ -433,13 +427,13 @@ Definition character_definition(std::string_view bytes,
     const auto main_caster = casters.empty() ? klass : casters.front();
     const Ability casting_ability = ability_of(main_caster);
     d.casting = proficiency + ability_modifier(scores[casting_ability]);
-    if ((features & 1) && !at(CharacterClass::fighter) && !at(CharacterClass::paladin) &&
-        !at(CharacterClass::ranger))
+    if ((features & feat_bit::defense) && !at(CharacterClass::fighter) &&
+        !at(CharacterClass::paladin) && !at(CharacterClass::ranger))
     {
         throw std::runtime_error("Invalid prepared spells or feat prerequisites");
     }
     d.spells = stored_spells;
-    d.savage = (features & 2) != 0;
+    d.savage = (features & feat_bit::savage_attacker) != 0;
     d.known_cantrips = detail::spells_of_level(d.spells, true);
 
     bool weapon = false, armor = false, shield = false;
@@ -474,31 +468,15 @@ Definition character_definition(std::string_view bytes,
     in >> std::quoted(background);
     const auto grants = detail::read_grants(in);
     d.hp = maximum_hit_points(detail::ClassHistory(level_ids), race == "Dwarf", hp_modifiers);
-    d.fast_hands = std::any_of(grants.begin(), grants.end(),
-                               [](const auto &g)
-                               {
-                                   return g.id == "feature:fast_hands";
-                               });
-    d.use_magic_device = std::any_of(grants.begin(), grants.end(),
-                                     [](const auto &g)
-                                     {
-                                         return g.id == "feature:use_magic_device";
-                                     });
+    d.fast_hands = detail::has_grant(grants, "feature:fast_hands");
+    d.use_magic_device = detail::has_grant(grants, "feature:use_magic_device");
     // A species' creation choices: size, a Wood Elf's speed and a Tiefling's
     // or Dragonborn's resistance.
-    const auto chose = [&](std::string_view id)
-    {
-        return std::any_of(grants.begin(), grants.end(),
-                           [&](const auto &g)
-                           {
-                               return g.id == id;
-                           });
-    };
-    if (chose("size:small"))
+    if (detail::has_grant(grants, "size:small"))
     {
         d.size = 1;
     }
-    if (chose("lineage:wood_elf"))
+    if (detail::has_grant(grants, "lineage:wood_elf"))
     {
         d.speed = 35;
     }
@@ -519,7 +497,7 @@ Definition character_definition(std::string_view bytes,
              {"dragon:silver", DamageType::cold},
              {"dragon:white", DamageType::cold}})
     {
-        if (chose(choice))
+        if (detail::has_grant(grants, choice))
         {
             d.affinities.push_back(
                 {detail::AffinityKind::resistance, type, "species/" + std::string(choice)});
@@ -540,7 +518,7 @@ Definition character_definition(std::string_view bytes,
              {"giant:stone", GiantBoon::stone},
              {"giant:storm", GiantBoon::storm}})
     {
-        if (chose(choice))
+        if (detail::has_grant(grants, choice))
         {
             d.giant = boon;
             d.trait_uses = proficiency;
@@ -738,7 +716,7 @@ Definition character_definition(std::string_view bytes,
             if (item->range)
             {
                 d.ranged_ability = modifier;
-                d.ranged_bonus = bonus + ((item->ranged && (features & 4)) ? 2 : 0);
+                d.ranged_bonus = bonus + ((item->ranged && (features & feat_bit::archery)) ? 2 : 0);
                 d.ranged = {item->dice, item->sides,
                             item->fixed_damage ? item->fixed_damage : modifier};
                 d.ranged_type = item->type;
@@ -1085,7 +1063,7 @@ Definition character_definition(std::string_view bytes,
         d.mage_armor_ac = std::max(13 + dex, bracers_ac) + shield_ac + worn_ac;
         d.unarmored_arcane_caster = at(CharacterClass::wizard) || at(CharacterClass::sorcerer);
     }
-    if (armor && (features & 1))
+    if (armor && (features & feat_bit::defense))
     {
         ++d.ac;
     }
@@ -1104,6 +1082,10 @@ Definition character_definition(std::string_view bytes,
         throw std::runtime_error("Invalid character profile fields");
     }
     // Gauntlets of Ogre Power: Strength 19, a +4 modifier.
-    return ogre_power ? strengthened(std::move(d), 4) : d;
+    if (ogre_power)
+    {
+        return strengthened(std::move(d), 4);
+    }
+    return d;
 }
 } // namespace opengold::srd5::detail

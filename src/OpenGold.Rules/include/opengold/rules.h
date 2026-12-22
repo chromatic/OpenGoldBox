@@ -19,6 +19,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace opengold::rules
@@ -62,7 +63,8 @@ template <class T> class AbilityArray
 
     constexpr AbilityArray(T strength, T dexterity, T constitution, T intelligence, T wisdom,
                            T charisma)
-        : values_{strength, dexterity, constitution, intelligence, wisdom, charisma}
+        : values_{std::move(strength),     std::move(dexterity), std::move(constitution),
+                  std::move(intelligence), std::move(wisdom),    std::move(charisma)}
     {
     }
 
@@ -1516,8 +1518,9 @@ class CombatRules
 
     // Rebuild equipment-dependent maximum HP. On load the saved current HP
     // already includes the change, so there is no live state to adjust.
-    virtual void apply_gear_hit_points(CharacterSheet &, VitalState *, std::span<const std::string>,
-                                       std::span<const std::string>) const
+    virtual void apply_gear_hit_points(CharacterSheet &, VitalState * /*state*/,
+                                       std::span<const std::string> /*gear_before*/,
+                                       std::span<const std::string> /*gear_after*/) const
     {
     }
 
@@ -1645,7 +1648,7 @@ class EquipmentRules
     }
 
     // Whether a native inventory record stores spell entries in its charge bytes.
-    [[nodiscard]] virtual bool original_scroll_item(unsigned, unsigned) const
+    [[nodiscard]] virtual bool original_scroll_item(unsigned /*type*/, unsigned /*slot*/) const
     {
         return false;
     }
@@ -2160,11 +2163,24 @@ class CampMagicRules
     // record's key), for rules that play the original records, as
     // use_camp_action() and use_party_camp_action() use a camp action; the
     // campaign erases the spell from the scroll. Rules that read the
-    // campaign's scroll keys read them through rest_resources().
-    virtual bool use_original_scroll(const CharacterSheet &user, VitalState &user_state,
-                                     const CharacterSheet &target, VitalState &target_state,
-                                     std::string_view scroll, std::string_view action,
-                                     RandomState &random_state, bool underwater = false) const
+    // campaign's scroll keys read them through rest_resources(). This form
+    // reads out of the water. The other has no default: an override cannot
+    // redefine one (Effective C++ Item 37).
+    [[nodiscard]] bool use_original_scroll(const CharacterSheet &user, VitalState &user_state,
+                                           const CharacterSheet &target, VitalState &target_state,
+                                           std::string_view scroll, std::string_view action,
+                                           RandomState &random_state) const
+    {
+        return use_original_scroll(user, user_state, target, target_state, scroll, action,
+                                   random_state, false);
+    }
+
+    [[nodiscard]] virtual bool use_original_scroll(const CharacterSheet &user,
+                                                   VitalState &user_state,
+                                                   const CharacterSheet &target,
+                                                   VitalState &target_state,
+                                                   std::string_view scroll, std::string_view action,
+                                                   RandomState &random_state, bool underwater) const
     {
         (void)underwater;
         (void)user;
@@ -2177,9 +2193,10 @@ class CampMagicRules
         throw std::runtime_error("These rules read no original scrolls");
     }
 
-    virtual bool use_original_party_scroll(const CharacterSheet &user, VitalState &user_state,
-                                           std::span<CampTarget> party, std::string_view scroll,
-                                           std::string_view action, RandomState &random_state) const
+    [[nodiscard]] virtual bool
+    use_original_party_scroll(const CharacterSheet &user, VitalState &user_state,
+                              std::span<CampTarget> party, std::string_view scroll,
+                              std::string_view action, RandomState &random_state) const
     {
         (void)user;
         (void)user_state;
@@ -2192,10 +2209,17 @@ class CampMagicRules
 
     // What the camp action `action`, or the scroll action read so, leaves the
     // campaign to keep once used by `caster` (CampSpellOutcome); nothing by
-    // default.
+    // default. This form passes a state with nothing on it; the other has no
+    // default (Effective C++ Item 37).
+    [[nodiscard]] CampSpellOutcome camp_spell_outcome(const CharacterSheet &caster,
+                                                      std::string_view action) const
+    {
+        return camp_spell_outcome(caster, action, VitalState{});
+    }
+
     [[nodiscard]] virtual CampSpellOutcome camp_spell_outcome(const CharacterSheet &caster,
                                                               std::string_view action,
-                                                              const VitalState & = {}) const
+                                                              const VitalState &) const
     {
         (void)caster;
         (void)action;
@@ -2210,10 +2234,19 @@ class CampMagicRules
     // The spells the member can copy into its spellbook from an original
     // scroll (`scroll`, a record's key), for rules that play the original
     // records: each by the record's spell byte it is on. Empty for rules that
-    // read the campaign's scroll keys (copyable_spell_level).
+    // read the campaign's scroll keys (copyable_spell_level). This form
+    // passes no bundle name flags; the other has no default (Effective C++
+    // Item 37).
+    [[nodiscard]] std::vector<ScrollCopy> scroll_copies(const CharacterSheet &sheet,
+                                                        const VitalState &state,
+                                                        std::string_view scroll) const
+    {
+        return scroll_copies(sheet, state, scroll, std::nullopt);
+    }
+
     [[nodiscard]] virtual std::vector<ScrollCopy>
     scroll_copies(const CharacterSheet &, const VitalState &, std::string_view /*scroll*/,
-                  std::optional<unsigned> /*bundle name flags*/ = {}) const
+                  std::optional<unsigned> /*bundle name flags*/) const
     {
         return {};
     }

@@ -16,8 +16,6 @@ namespace opengold::ua
 namespace
 {
 
-using rules::Message;
-
 constexpr unsigned day_minutes = 24 * 60;
 // The rest menu's longest rest: 99 days, 23 hours and 55 minutes.
 constexpr unsigned longest_rest = 100 * day_minutes - 5;

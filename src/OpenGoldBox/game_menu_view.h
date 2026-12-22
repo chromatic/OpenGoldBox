@@ -40,6 +40,7 @@ class GameMenuView : public godot::Control
     static void _bind_methods();
 
   private:
+    void connect_controls();
     void respond_to_input(const godot::Ref<godot::InputEvent> &event);
     void menu_save(bool saving);
     void menu_quick(bool saving);

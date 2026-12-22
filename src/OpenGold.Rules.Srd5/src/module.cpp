@@ -579,9 +579,9 @@ class Module final : public RulesModule, public RestResourceRules
             }
             if (result.level == 5 || result.level == 9 || result.level == 13)
             {
-                result.description += (result.description.empty() ? "" : "\n") +
-                                      std::string("Proficiency Bonus +") +
-                                      std::to_string(2 + (result.level - 1) / 4) + ".";
+                result.description +=
+                    (result.description.empty() ? "" : "\n") + std::string("Proficiency Bonus +") +
+                    std::to_string(proficiency_bonus(static_cast<int>(result.level))) + ".";
             }
         }
         return result;
@@ -1687,14 +1687,6 @@ class Module final : public RulesModule, public RestResourceRules
                                   detail::option_swap_offer(sheet, klass));
         detail::apply_discovery_swap(next, choice.discovery_swap,
                                      detail::discovery_swap_offer(sheet, klass));
-        const auto held = [&](std::string_view id)
-        {
-            return std::any_of(next.grants.begin(), next.grants.end(),
-                               [&](const auto &g)
-                               {
-                                   return g.id == id;
-                               });
-        };
         // A blast invocation needs the cantrip it improves.
         for (const auto &g : next.grants)
         {
@@ -1702,7 +1694,8 @@ class Module final : public RulesModule, public RestResourceRules
                  {"invocation:agonizing_blast:", "invocation:eldritch_spear:",
                   "invocation:repelling_blast:"})
             {
-                if (g.id.starts_with(blast) && !held("spell:" + g.id.substr(blast.size())))
+                if (g.id.starts_with(blast) &&
+                    !detail::has_grant(next.grants, "spell:" + g.id.substr(blast.size())))
                 {
                     throw std::runtime_error("A blast invocation needs the cantrip it improves.");
                 }
@@ -1979,8 +1972,9 @@ class Module final : public RulesModule, public RestResourceRules
             }
             next.modifiers[ability] = ability_modifier(next.scores[ability]);
             next.saving_throws[ability] =
-                next.modifiers[ability] +
-                (next.save_proficiencies[ability] ? 2 + (static_cast<int>(next.level) - 1) / 4 : 0);
+                next.modifiers[ability] + (next.save_proficiencies[ability]
+                                               ? proficiency_bonus(static_cast<int>(next.level))
+                                               : 0);
         }
         if (points)
         {
@@ -3069,11 +3063,7 @@ class Module final : public RulesModule, public RestResourceRules
                 throw std::runtime_error("Revivify needs a member dead less than a minute");
             }
             pay_for_spell(caster, action, *raise);
-            std::erase_if(patient.effects.active,
-                          [](const auto &e)
-                          {
-                              return e.kind == detail::EffectKind::fallen;
-                          });
+            detail::remove_effects(patient.effects, detail::EffectKind::fallen);
             patient.life.dead = false;
             patient.life.successes = patient.life.failures = 0;
             patient.life.stable = false;
@@ -3739,11 +3729,7 @@ class Module final : public RulesModule, public RestResourceRules
                 cast_at(*stored, lowest_slot(caster, stored->level), std::string(stored->id), "")
                     .first,
                 *stored);
-            std::erase_if(caster.effects.active,
-                          [](const auto &e)
-                          {
-                              return e.kind == detail::EffectKind::contingency;
-                          });
+            detail::remove_effects(caster.effects, detail::EffectKind::contingency);
             // Camp effects carry scope 1: there is no encounter to source them.
             if (detail::can_apply(caster.effects))
             {
@@ -3760,11 +3746,7 @@ class Module final : public RulesModule, public RestResourceRules
         {
             // Eight hours in which no rest is interrupted (LEVELS-1).
             pay_for_spell(caster, action, spell);
-            std::erase_if(caster.effects.active,
-                          [](const auto &e)
-                          {
-                              return e.kind == detail::EffectKind::sheltered;
-                          });
+            detail::remove_effects(caster.effects, detail::EffectKind::sheltered);
             // Camp effects carry scope 1: there is no encounter to source them.
             if (detail::can_apply(caster.effects))
             {
@@ -3908,11 +3890,7 @@ class Module final : public RulesModule, public RestResourceRules
     // which doubles it.
     unsigned carrying_capacity_pounds(const CharacterSheet &sheet) const override
     {
-        const bool powerful_build = std::any_of(sheet.grants.begin(), sheet.grants.end(),
-                                                [](const auto &grant)
-                                                {
-                                                    return grant.id == "trait:powerful_build";
-                                                });
+        const bool powerful_build = detail::has_grant(sheet.grants, "trait:powerful_build");
         const auto strength = std::max(0, sheet.scores[rules::Ability::strength]);
         return static_cast<unsigned>(strength) * (powerful_build ? 30u : 15u);
     }
@@ -4496,7 +4474,7 @@ class Module final : public RulesModule, public RestResourceRules
         out << ' ' << std::quoted(sheet.alignment);
         auto data = out.str();
         const auto d = character_definition(data);
-        const int proficiency = 2 + (static_cast<int>(sheet.level) - 1) / 4;
+        const int proficiency = proficiency_bonus(static_cast<int>(sheet.level));
         const auto bonus = std::to_string(proficiency);
         if (d.hp != sheet.hit_points)
         {
@@ -4598,21 +4576,21 @@ class Module final : public RulesModule, public RestResourceRules
                 (key == stone_of_good_luck ? "Source: carried " : "Source: equipped ") +
                 weapon_label(key) + ". " + equipment_note(sheet, key) + "\n";
         }
-        if (features & 1)
+        if (features & feat_bit::defense)
         {
             result.item_modifiers += "Defense feat: +1 AC while wearing armor.\n";
         }
-        if (features & 8)
+        if (features & feat_bit::great_weapon_fighting)
         {
             result.item_modifiers +=
                 "Great Weapon Fighting: eligible Melee weapon damage dice showing 1 or 2 count as 3 while held in two hands.\n";
         }
-        if (features & 32)
+        if (features & feat_bit::alert)
         {
             result.item_modifiers +=
                 "Alert: add proficiency to Initiative; optionally swap Initiative with an eligible ally before the first turn.\n";
         }
-        if (features & 2)
+        if (features & feat_bit::savage_attacker)
         {
             result.item_modifiers +=
                 "Savage Attacker: once per turn on a weapon hit, weapon damage is rolled twice and the higher result is kept automatically.\n";
@@ -4775,23 +4753,23 @@ class Module final : public RulesModule, public RestResourceRules
                       {"score", score}}});
             }
         }
-        if (features & 1)
+        if (features & feat_bit::defense)
         {
             result.item_messages.push_back({"Defense feat: +1 AC while wearing armor.", {}});
         }
-        if (features & 8)
+        if (features & feat_bit::great_weapon_fighting)
         {
             result.item_messages.push_back(
                 {"Great Weapon Fighting: eligible Melee weapon damage dice showing 1 or 2 count as 3 while held in two hands.",
                  {}});
         }
-        if (features & 32)
+        if (features & feat_bit::alert)
         {
             result.item_messages.push_back(
                 {"Alert: add proficiency to Initiative; optionally swap Initiative with an eligible ally before the first turn.",
                  {}});
         }
-        if (features & 2)
+        if (features & feat_bit::savage_attacker)
         {
             result.item_messages.push_back(
                 {"Savage Attacker: once per turn on a weapon hit, weapon damage is rolled twice and the higher result is kept automatically.",

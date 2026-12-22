@@ -2,6 +2,7 @@
 #include "opengold/dice.h"
 
 #include <array>
+#include <atomic>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -30,7 +31,8 @@ struct DiagnosticLog
 {
     std::mutex mutex;
     std::ofstream file;
-    bool enabled{};
+    // Read without the mutex by every thread that logs or rolls.
+    std::atomic<bool> enabled{false};
 };
 
 thread_local std::string roll_purpose;
@@ -142,7 +144,8 @@ int syslog_priority(LogPriority priority)
 #endif
 } // namespace
 
-RollPurpose::RollPurpose(std::string purpose) : previous_(std::exchange(roll_purpose, purpose))
+RollPurpose::RollPurpose(std::string purpose)
+    : previous_(std::exchange(roll_purpose, std::move(purpose)))
 {
 }
 

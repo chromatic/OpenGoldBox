@@ -1,6 +1,8 @@
 #include "combat_session_impl.h"
 #include "kit_spell_ai.h"
 
+#include <ranges>
+
 // The Session's computer play (combat_session_impl.h; combatai.pas): the
 // original's AI, and Treasures' and Dark Queen's spell ratings and area aims.
 
@@ -16,8 +18,8 @@ void Session::ai_turn(Fighter &f, bool magic)
     f.fought = false;
     // Native's final Aurak form its frenzy's timer made (raw 213: the blazing
     // shape without the slain form's zap) ends its turn at once (aiturn.c).
-    if (game_of(identity_) == GoldBoxGame::dark_queen_of_krynn &&
-        f.has(effect::aurak_invulnerable) && !f.has(effect::aurak_zap))
+    if (game_ == GoldBoxGame::dark_queen_of_krynn && f.has(effect::aurak_invulnerable) &&
+        !f.has(effect::aurak_zap))
     {
         end_actions(f);
         return;
@@ -58,8 +60,7 @@ void Session::ai_turn(Fighter &f, bool magic)
     // Pools of Darkness's AI turns undead only while it does not flee
     // (combatai.pas, TurnUndeadAi).
     const bool fleeing_prevents_turning =
-        f.fleeing &&
-        (darkness() || kit() || game_of(identity_) == GoldBoxGame::dark_queen_of_krynn);
+        f.fleeing && (darkness() || kit() || game_ == GoldBoxGame::dark_queen_of_krynn);
     if (may_turn(f, true) && undead_in_sight && !fleeing_prevents_turning)
     {
         turn_undead(f);
@@ -75,7 +76,7 @@ void Session::ai_turn(Fighter &f, bool magic)
     }
     while (f.able() && f.initiative > 0)
     {
-        if (!acquire_target(f, 255, true, false) || f.initiative <= 0)
+        if (!acquire_target(f, 255, TargetChoice::relaxed, TargetLock::keep) || f.initiative <= 0)
         {
             finish_round(f);
             return;
@@ -191,10 +192,9 @@ std::vector<EntityId> Session::enemies_within(const Fighter &f, int range, bool 
     return enemies_in_range(board_, fighters_, f, range, sight);
 }
 
-bool Session::acquire_target(Fighter &f, int range, bool relaxed, bool force_new)
+bool Session::acquire_target(Fighter &f, int range, TargetChoice choice, TargetLock held)
 {
-    return acquire_combat_target(board_, fighters_, f, range, relaxed, force_new,
-                                 game_of(identity_), random_);
+    return acquire_combat_target(board_, fighters_, f, range, choice, held, game_, random_);
 }
 
 // Whether anything the computer does can hurt the target. The originals'
@@ -210,9 +210,11 @@ bool can_be_hurt(const Fighter &target)
 // The EGA games allow twenty attempts per pass. Dark Queen's combat_target_pick
 // uses the actual candidate count, and only forces the yeller with 19 attempts left.
 bool acquire_combat_target(const rules::Battlefield &board, std::span<const Fighter> fighters,
-                           Fighter &f, int range, bool relaxed, bool force_new, GoldBoxGame game,
-                           RandomState &random)
+                           Fighter &f, int range, TargetChoice choice, TargetLock held,
+                           GoldBoxGame game, RandomState &random)
 {
+    const bool relaxed = choice == TargetChoice::relaxed;
+    const bool force_new = held == TargetLock::renew;
     const bool dark_queen = game == GoldBoxGame::dark_queen_of_krynn;
     if (const auto locked = std::ranges::find(fighters, f.lock, &Fighter::id);
         locked != fighters.end() && !force_new && locked->side != f.side && locked->able() &&
@@ -348,7 +350,7 @@ bool Session::ai_move_attack(Fighter &f)
                           });
             if (in_reach.empty())
             {
-                if (!acquire_target(f, 255, false, false))
+                if (!acquire_target(f, 255, TargetChoice::strict, TargetLock::keep))
                 {
                     finish_round(f);
                     return true;
@@ -446,8 +448,7 @@ bool Session::can_step(const Fighter &f, int direction, bool &edge) const
     // of Radiance, whose computer spends its last half-moves.
     const auto grid = grid_for(f);
     const auto price = grid.step_price(f.cell, moved.cell);
-    const bool keeps_some =
-        original_movement() && game_of(identity_) != GoldBoxGame::pool_of_radiance;
+    const bool keeps_some = original_movement() && game_ != GoldBoxGame::pool_of_radiance;
     const bool affordable =
         price && (keeps_some ? price->need < f.half_moves : price->need <= f.half_moves);
     if (!affordable || !grid.can_stop_at(moved.cell))
@@ -475,7 +476,7 @@ bool Session::can_step(const Fighter &f, int direction, bool &edge) const
 // or it saves against paralysis.
 Session::CloudBalk Session::cloud_balk(const Fighter &f, const Fighter &moved) const
 {
-    const auto game = game_of(identity_);
+    const auto game = game_;
     const bool proof = f.has(canonical_effect(99, game));
     if (in_cloud(moved, CloudKind::deadly) && f.numbers.movement < 7 && !proof && !f.turned)
     {
@@ -499,7 +500,7 @@ bool Session::darkness_balks(const Fighter &f, const Fighter &moved) const
     {
         return false;
     }
-    const auto game = game_of(identity_);
+    const auto game = game_;
     const int traits = f.numbers.traits;
     const bool poison_proof = (traits & trait::poison_proof) != 0;
     const bool breathes_stench = f.has(effect::coughing) || f.has(canonical_effect(63, game)) ||
@@ -572,7 +573,7 @@ std::optional<Session::Route> Session::route_to_enemy(const Fighter &f) const
 bool Session::ai_step(Fighter &f, int &last_direction, int &stuck)
 {
     const bool lone_mage =
-        f.numbers.class_levels[static_cast<std::size_t>(ClassSlot::magic_user)] > 0 &&
+        level_in(f.numbers.class_levels, ClassSlot::magic_user) > 0 &&
         std::count_if(f.numbers.class_levels.begin(), f.numbers.class_levels.end(),
                       [](int level)
                       {
@@ -602,7 +603,7 @@ bool Session::ai_step(Fighter &f, int &last_direction, int &stuck)
         // step clockwise of the earlier games', north giving north and
         // south south.
         f.stance = roll(2);
-        const int turned = vga_engine(game_of(identity_)) ? 1 : 0;
+        const int turned = vga_engine(game_) ? 1 : 0;
         base = (along_party_facing() + turned + (f.side == Side::party ? 4 : 0)) % 8;
     }
     else if (locked)
@@ -619,7 +620,8 @@ bool Session::ai_step(Fighter &f, int &last_direction, int &stuck)
         moved.cell = {f.cell.x + step_x[static_cast<std::size_t>(direction)],
                       f.cell.y + step_y[static_cast<std::size_t>(direction)]};
         if (can_step(f, direction, edge) &&
-            (!secret() || cloud_balk(f, moved) != CloudBalk::unless_saved || saving_throw(f, 0, 0)))
+            (!secret() || cloud_balk(f, moved) != CloudBalk::unless_saved ||
+             saving_throw(f, Save::paralysis_poison_death, 0)))
         {
             chosen = direction;
             break;
@@ -654,7 +656,7 @@ bool Session::ai_step(Fighter &f, int &last_direction, int &stuck)
                 f.half_moves = 0;
                 return false;
             }
-            if (!acquire_target(f, 255, true, false))
+            if (!acquire_target(f, 255, TargetChoice::relaxed, TargetLock::keep))
             {
                 finish_round(f);
                 return false;
@@ -802,16 +804,16 @@ bool Session::treasures_ai_cast(Fighter &f, bool magic)
         return false;
     }
     std::vector<int> ranked;
-    for (auto copy = f.numbers.spells.rbegin(); copy != f.numbers.spells.rend(); ++copy)
+    for (const int copy : std::views::reverse(f.numbers.spells))
     {
-        if (kit() && native_spell(*copy, GoldBoxGame::unlimited_adventures) >= 128)
+        if (kit() && native_spell(copy, GoldBoxGame::unlimited_adventures) >= 128)
         {
             continue;
         }
-        const auto *known = game_spell(*copy);
-        if (known && known->when != 0 && spell_built(*copy))
+        const auto *known = game_spell(copy);
+        if (known && known->when != 0 && spell_built(copy))
         {
-            ranked.push_back(*copy);
+            ranked.push_back(copy);
         }
     }
     std::ranges::stable_sort(ranked, std::greater{},
@@ -830,11 +832,10 @@ bool Session::treasures_ai_cast(Fighter &f, bool magic)
     }
     const auto &levels = f.numbers.class_levels;
     // Dark Queen keeps a knight's levels in the monk's slot.
-    const int knight =
-        (native_weighs_spells() || kit()) ? levels[static_cast<std::size_t>(ClassSlot::monk)] : 0;
-    const int fighting = 4 * (knight + levels[static_cast<std::size_t>(ClassSlot::fighter)] +
-                              levels[static_cast<std::size_t>(ClassSlot::paladin)] +
-                              levels[static_cast<std::size_t>(ClassSlot::ranger)]);
+    const int knight = (native_weighs_spells() || kit()) ? level_in(levels, ClassSlot::monk) : 0;
+    const int fighting =
+        4 * (knight + level_in(levels, ClassSlot::fighter) + level_in(levels, ClassSlot::paladin) +
+             level_in(levels, ClassSlot::ranger));
     // The kit multiplies into an unsigned byte (aiturn.c, try_spell).
     const int threshold = kit() ? static_cast<unsigned char>(fighting) : fighting;
     if (roll(100) <= threshold || game_spell(*chosen)->ai_priority < roll(5))
@@ -861,7 +862,7 @@ int Session::treasures_spell_rating(const Fighter &caster, const Fighter &target
         return native_rank_target(caster, target, number);
     }
     // Pools of Darkness numbers these effects as Treasures does.
-    const auto game = game_of(identity_);
+    const auto game = game_;
     const auto &known = *game_spell(number);
     const Side enemies = caster.side == Side::party ? Side::opposition : Side::party;
     if (target.side != (known.offensive ? enemies : caster.side))
@@ -978,7 +979,7 @@ bool Session::treasures_spell_has_target(const Fighter &f, int number) const
     {
         return treasures_spell_rating(f, f, number) > 0;
     }
-    const int range = spell_range(known, caster_level(f, known, game_of(identity_)));
+    const int range = spell_range(known, caster_level(f, known, game_));
     return std::any_of(fighters_.begin(), fighters_.end(),
                        [&](const Fighter &o)
                        {
@@ -995,11 +996,12 @@ bool Session::treasures_spell_has_target(const Fighter &f, int number) const
 Fighter *Session::treasures_spell_target(Fighter &f, int number)
 {
     const auto &known = *game_spell(number);
-    const int range = spell_range(known, caster_level(f, known, game_of(identity_)));
+    const int range = spell_range(known, caster_level(f, known, game_));
     Fighter *pick = nullptr;
     if (known.offensive)
     {
-        pick = acquire_target(f, range, false, true) ? find(f.lock) : nullptr;
+        pick = acquire_target(f, range, TargetChoice::strict, TargetLock::renew) ? find(f.lock)
+                                                                                 : nullptr;
     }
     else
     {
@@ -1029,7 +1031,7 @@ Fighter *Session::treasures_spell_target(Fighter &f, int number)
 std::optional<Cell> Session::treasures_area_aim(const Fighter &f, int number)
 {
     const auto &known = *game_spell(number);
-    const int range = spell_range(known, caster_level(f, known, game_of(identity_)));
+    const int range = spell_range(known, caster_level(f, known, game_));
     const int radius = known.area & 7;
     // Only a square near one the spell may take can rate above 0.
     std::vector<Cell> takeable;
@@ -1081,7 +1083,7 @@ std::optional<Cell> Session::treasures_area_aim(const Fighter &f, int number)
 // order.
 int Session::native_rank_target(const Fighter &caster, const Fighter &target, int number) const
 {
-    const auto game = game_of(identity_);
+    const auto game = game_;
     const int native = native_spell(number, game);
     if (native <= 0 || (kit() && native > static_cast<int>(kit_ai::blockers.size())))
     {
@@ -1242,7 +1244,7 @@ std::optional<Cell> Session::native_area_aim(const Fighter &f, int number)
     constexpr int stinking_cloud = 34, fireball = 47, ice_storm = 187, blade_barrier = 301,
                   delayed_blast_fireball = 315;
     const auto &known = *game_spell(number);
-    const int range = spell_range(known, caster_level(f, known, game_of(identity_)));
+    const int range = spell_range(known, caster_level(f, known, game_));
     // The bursts as the spells go off: Ice Storm's 3 under water, and a
     // fireball's 1 less out of doors (cbaction.c, 2075-2082).
     int radius = number == ice_storm && underwater_     ? 3
@@ -1354,8 +1356,7 @@ bool Session::treasures_ai_aim(Fighter &f)
     };
     if (area == 5)
     {
-        int budget =
-            number == faerie_fire ? caster_level(f, known, game_of(identity_)) : roll(4) + roll(4);
+        int budget = number == faerie_fire ? caster_level(f, known, game_) : roll(4) + roll(4);
         int weight = 0;
         while (budget > 0)
         {
@@ -1436,7 +1437,7 @@ bool Session::ai_decides(const Fighter &f, int number, int least_priority,
         }
         return aim->second.has_value();
     }
-    const int range = spell_range(known, caster_level(f, known, game_of(identity_)));
+    const int range = spell_range(known, caster_level(f, known, game_));
     const auto targets = enemies_within(f, range, true);
     if (targets.empty())
     {
@@ -1527,7 +1528,7 @@ bool Session::ai_aim(Fighter &f)
             f.cell);
         return true;
     }
-    const int range = spell_range(known, caster_level(f, known, game_of(identity_)));
+    const int range = spell_range(known, caster_level(f, known, game_));
     const bool makes_helpless = std::find(helpless_effects.begin(), helpless_effects.end(),
                                           known.effect) != helpless_effects.end();
     std::vector<EntityId> picked;
@@ -1536,7 +1537,7 @@ bool Session::ai_aim(Fighter &f)
     {
         for (int tries = 0; tries < 20; ++tries)
         {
-            if (!acquire_target(f, range, false, true))
+            if (!acquire_target(f, range, TargetChoice::strict, TargetLock::renew))
             {
                 break;
             }

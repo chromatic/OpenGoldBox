@@ -4,6 +4,7 @@
 #include "game_resources.h"
 #include "game_rules.h"
 #include "godot_nodes.h"
+#include "godot_path.h"
 #include "localization.h"
 #include "training_control.h"
 #include "opengold/campaign_save.h"
@@ -16,11 +17,38 @@
 #include <godot_cpp/classes/viewport_texture.hpp>
 #include <godot_cpp/classes/window.hpp>
 #include <algorithm>
+#include <array>
+#include <cstdint>
 #include <filesystem>
+#include <memory>
 #include <stdexcept>
+#include <vector>
 
 using namespace godot;
 using namespace opengold::por;
+
+void RolfTourView::start_camp_check_session(const char *label)
+{
+    std::vector<std::uint8_t> bytes{0, 0};
+
+    for (int n = 0; n < 5; ++n)
+    {
+        bytes.insert(bytes.end(), {1, 1, 0x15, 0x99});
+    }
+
+    bytes.insert(bytes.end(), {0, 0});
+    auto program = std::make_shared<const opengold::por::EclProgram>(
+        opengold::por::EclProgram::decode(bytes, label));
+    auto resources = std::make_shared<opengold::por::PhlanResources>();
+    resources->programs[0] = program;
+    const opengold::Image placeholder{1, 1, 0, 0, {0, 0, 0, 255}};
+    session_ = std::make_unique<opengold::DaxExplorationSession>(opengold::por::RolfTourSession(
+        opengold::por::GeoMap{}, program,
+        std::array<opengold::Image, 3>{placeholder, placeholder, placeholder}, 0x9914,
+        opengold::por::WallArtSet{}, resources));
+    session_->campaign_party(campaign_);
+    session_->advance(1);
+}
 
 void RolfTourView::check_mastery_rest_controls()
 {
@@ -38,8 +66,8 @@ void RolfTourView::check_mastery_rest_controls()
         {
             auto draft = campaign_->member(campaign_->selected()).character.creation_data();
             // The SRD's classes and their training.
-            campaign_ = new_campaign_party(
-                GameRules{}, {std::filesystem::path(game_rules_file().utf8().get_data()), {}});
+            campaign_ = new_campaign_party(GameRules{},
+                                           {presentation::path_from_godot(game_rules_file()), {}});
             const auto &rules = campaign_->character_rules();
             unsigned index = 0;
             for (const std::string klass :
@@ -122,24 +150,7 @@ void RolfTourView::check_mastery_rest_controls()
                 }
                 ++index;
             }
-            std::vector<std::uint8_t> bytes{0, 0};
-            for (int n = 0; n < 5; ++n)
-            {
-                bytes.insert(bytes.end(), {1, 1, 0x15, 0x99});
-            }
-            bytes.insert(bytes.end(), {0, 0});
-            auto program = std::make_shared<const opengold::por::EclProgram>(
-                opengold::por::EclProgram::decode(bytes, "mastery rest controls"));
-            auto resources = std::make_shared<opengold::por::PhlanResources>();
-            resources->programs[0] = program;
-            const opengold::Image placeholder{1, 1, 0, 0, {0, 0, 0, 255}};
-            session_ =
-                std::make_unique<opengold::DaxExplorationSession>(opengold::por::RolfTourSession(
-                    opengold::por::GeoMap{}, program,
-                    std::array<opengold::Image, 3>{placeholder, placeholder, placeholder}, 0x9914,
-                    opengold::por::WallArtSet{}, resources));
-            session_->campaign_party(campaign_);
-            session_->advance(1);
+            start_camp_check_session("mastery rest controls");
             camp();
             auto *picker = &presentation::required_node<Window>(*this, "RestDialog");
             presentation::required_node<OptionButton>(*picker, "Kind").select(1);

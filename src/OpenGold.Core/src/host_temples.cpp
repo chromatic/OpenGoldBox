@@ -104,7 +104,7 @@ void TempleService::show_temple(TownServiceHost &host, std::vector<Message> noti
     const auto add = [&](Message label, TempleChoice choice)
     {
         choices.push_back(std::move(label));
-        visit.choices.push_back(std::move(choice));
+        visit.choices.push_back(choice);
     };
     const auto spell = [](const opengold::TempleOffering &offering)
     {

@@ -28,6 +28,7 @@
 #include <filesystem>
 #include <stdexcept>
 #include <tuple>
+#include <utility>
 
 using namespace godot;
 using namespace opengold::por;
@@ -515,14 +516,7 @@ void RolfTourView::rest_recover()
         const String id = choice->get_selected_metadata();
         const auto result = campaign_->recover_rest_choice(campaign_->state().short_rest->ticket,
                                                            rest_member_, id.utf8().get_data());
-        rest_result_ = i18n::text(result.source);
-        for (const auto &argument : result.arguments)
-        {
-            rest_result_ =
-                rest_result_.replace(String::utf8(("{" + argument.name + "}").c_str()),
-                                     argument.translate ? i18n::text(argument.value)
-                                                        : String::utf8(argument.value.c_str()));
-        }
+        rest_result_ = i18n::with_arguments(result);
         refresh_rest();
     }
     catch (const std::exception &e)
@@ -581,7 +575,7 @@ bool RolfTourView::refresh_rest_use(const std::vector<opengold::MemberRestInfo> 
     for (const auto &info : infos)
     {
         const int index = target->get_item_count();
-        target->add_item(String::utf8(campaign_->member(info.id).character.sheet().name.c_str()));
+        target->add_item(member_name(info.id));
         target->set_item_metadata(index, static_cast<int64_t>(info.id));
         if (target->get_item_metadata(index) == previous_target)
         {
@@ -612,12 +606,8 @@ std::optional<String> RolfTourView::use_outside_combat(opengold::MemberId user,
         auto &rest = presentation::required_node<Window>(*this, "RestDialog");
         const bool from_rest = rest.is_visible();
         auto question = presentation::instantiate_control<Window>("res://scenes/cure_anyway.tscn");
-        question->set(
-            "dialog_text",
-            i18n::format(
-                N_("{name} is not diseased. Cure anyway?"),
-                {{"name",
-                  String::utf8(campaign_->member(patient).character.sheet().name.c_str())}}));
+        question->set("dialog_text", i18n::format(N_("{name} is not diseased. Cure anyway?"),
+                                                  {{"name", member_name(patient)}}));
         question->connect(
             "confirmed",
             presentation::guarded(this, &RolfTourView::confirm_healthy_cure)
@@ -634,9 +624,8 @@ std::optional<String> RolfTourView::use_outside_combat(opengold::MemberId user,
     // Cast menu refuses (camp.pas, CanDoSpellActivity).
     if (dax() && dax()->magic_barred())
     {
-        return i18n::format(
-            N_("{name} cannot cast spells in this area."),
-            {{"name", String::utf8(campaign_->member(user).character.sheet().name.c_str())}});
+        return i18n::format(N_("{name} cannot cast spells in this area."),
+                            {{"name", member_name(user)}});
     }
     // HP restored across the party, so a whole-party spell reports its total.
     const auto party_hp = [&]
@@ -699,8 +688,7 @@ std::optional<String> RolfTourView::use_outside_combat(opengold::MemberId user,
     // Simulacrum makes a copy of the chosen member, which joins the party.
     if (id.begins_with("simulacrum") && id != String("simulacrum_repair"))
     {
-        const auto original =
-            String::utf8(campaign_->member(patient).character.sheet().name.c_str());
+        const auto original = member_name(patient);
         const auto name = i18n::formatted(N_("{name}'s simulacrum"), {{"name", original}});
         campaign_->create_simulacrum(user, patient, id.utf8().get_data(), name);
         return i18n::format(N_("{name} joins the party."), {{"name", String::utf8(name.c_str())}});
@@ -751,9 +739,7 @@ void RolfTourView::confirm_healthy_cure(std::int64_t user_id, std::int64_t patie
     try
     {
         campaign_->use_camp_action(user, patient, "paladin:cure_disease", true);
-        message = i18n::format(
-            N_("{name} cures the healthy."),
-            {{"name", String::utf8(campaign_->member(user).character.sheet().name.c_str())}});
+        message = i18n::format(N_("{name} cures the healthy."), {{"name", member_name(user)}});
     }
     catch (const std::exception &e)
     {
@@ -761,7 +747,7 @@ void RolfTourView::confirm_healthy_cure(std::int64_t user_id, std::int64_t patie
     }
     if (from_rest)
     {
-        rest_result_ = message;
+        rest_result_ = std::move(message);
         refresh_rest();
     }
     else
@@ -792,11 +778,10 @@ void RolfTourView::rest_use()
         {
             const auto spell = std::string(id.substr(6).utf8().get_data());
             campaign_->write_scroll(rest_member_, spell);
-            rest_result_ = i18n::format(
-                N_("{name} writes a scroll of {spell}."),
-                {{"name",
-                  String::utf8(campaign_->member(rest_member_).character.sheet().name.c_str())},
-                 {"spell", i18n::text(opengold::srd5::spell_label(spell))}});
+            rest_result_ =
+                i18n::format(N_("{name} writes a scroll of {spell}."),
+                             {{"name", member_name(rest_member_)},
+                              {"spell", i18n::text(opengold::srd5::spell_label(spell))}});
             refresh_rest();
             return;
         }
@@ -941,24 +926,7 @@ void RolfTourView::check_rest_controls()
                 }
             }
             campaign_->restore(std::move(state));
-            std::vector<std::uint8_t> bytes{0, 0};
-            for (int n = 0; n < 5; ++n)
-            {
-                bytes.insert(bytes.end(), {1, 1, 0x15, 0x99});
-            }
-            bytes.insert(bytes.end(), {0, 0});
-            auto p = std::make_shared<const opengold::por::EclProgram>(
-                opengold::por::EclProgram::decode(bytes, "rest controls"));
-            auto resources = std::make_shared<opengold::por::PhlanResources>();
-            resources->programs[0] = p;
-            const opengold::Image placeholder{1, 1, 0, 0, {0, 0, 0, 255}};
-            session_ =
-                std::make_unique<opengold::DaxExplorationSession>(opengold::por::RolfTourSession(
-                    opengold::por::GeoMap{}, p,
-                    std::array<opengold::Image, 3>{placeholder, placeholder, placeholder}, 0x9914,
-                    opengold::por::WallArtSet{}, resources));
-            session_->campaign_party(campaign_);
-            session_->advance(1);
+            start_camp_check_session("rest controls");
             camp();
             check(w->is_visible(), "Camp opens the Rest picker");
             presentation::required_node<OptionButton>(*w, "Kind").select(0);
@@ -1064,23 +1032,7 @@ void RolfTourView::check_rest_controls()
                 }
             }
             campaign_->restore(std::move(state));
-            std::vector<std::uint8_t> bytes{0, 0};
-            for (int n = 0; n < 5; ++n)
-            {
-                bytes.insert(bytes.end(), {1, 1, 0x15, 0x99});
-            }
-            bytes.insert(bytes.end(), {0, 0});
-            auto program = std::make_shared<const opengold::por::EclProgram>(
-                opengold::por::EclProgram::decode(bytes, "arcane UI camp"));
-            auto resources = std::make_shared<opengold::por::PhlanResources>();
-            resources->programs[0] = program;
-            const opengold::Image pixel{1, 1, 0, 0, {0, 0, 0, 255}};
-            session_ = std::make_unique<opengold::DaxExplorationSession>(
-                opengold::por::RolfTourSession(opengold::por::GeoMap{}, program,
-                                               std::array<opengold::Image, 3>{pixel, pixel, pixel},
-                                               0x9914, opengold::por::WallArtSet{}, resources));
-            session_->campaign_party(campaign_);
-            session_->advance(1);
+            start_camp_check_session("arcane UI camp");
             camp();
             auto *kind = &presentation::required_node<OptionButton>(*w, "Kind");
             kind->select(0);

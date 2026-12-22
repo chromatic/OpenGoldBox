@@ -508,7 +508,7 @@ CreatureCatalog CreatureCatalog::load(const std::filesystem::path &directory, Go
                     EffectDefinition definition;
                     definition.code = stored.code;
                     definition.name = "Native Dark Queen effect";
-                    creature.effects.push_back({std::move(stored), definition});
+                    creature.effects.push_back({stored, definition});
                 }
                 catalog.creatures_.emplace(creature.id, std::move(creature));
             }
@@ -682,7 +682,7 @@ CreatureCatalog CreatureCatalog::load(const std::filesystem::path &directory, Go
                             creature.interpretation_notes.push_back("Unknown SPC effect " +
                                                                     std::to_string(effect.code));
                         }
-                        creature.effects.push_back({std::move(effect), definition});
+                        creature.effects.push_back({effect, definition});
                     }
                 }
                 if (!creature.abilities.strength_to_hit ||

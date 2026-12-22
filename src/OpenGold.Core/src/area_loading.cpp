@@ -160,6 +160,27 @@ std::map<unsigned, std::vector<Equipment>> AreaFiles::item_lists(const std::stri
     return lists;
 }
 
+// The item's type must be one of the templates: the callers check it, each
+// with its own words for a record that names no type.
+Equipment AreaFiles::equipment_from(const ItemRecord &item) const
+{
+    Equipment equipment;
+    equipment.stored = item;
+    equipment.base = templates_[item.type];
+    equipment.bonuses = equipment_bonuses(item, equipment.base);
+    // Fixed lists name their magic items as the original does ("Long
+    // Sword +2 Flame Tongue"); without START.EXE's words they keep the
+    // generic label and bonus. A game that names every item by its words
+    // (names_every_item) names its plain items so too.
+    if ((is_magic(item) || names_every_item(game_)) && !item_words_.empty())
+    {
+        equipment.decoded_name = item_name(item, item_words_);
+        equipment.unidentified_name = item_name(item, item_words_, item.hidden_name_words);
+    }
+
+    return equipment;
+}
+
 std::vector<Equipment> AreaFiles::equipment_list(std::span<const std::uint8_t> bytes,
                                                  const std::string &source) const
 {
@@ -176,20 +197,8 @@ std::vector<Equipment> AreaFiles::equipment_list(std::span<const std::uint8_t> b
         {
             throw EclError("Invalid item type in " + source);
         }
-        Equipment equipment;
+        auto equipment = equipment_from(item);
         equipment.index = list.size();
-        equipment.stored = item;
-        equipment.base = templates_[item.type];
-        equipment.bonuses = equipment_bonuses(item, equipment.base);
-        // Fixed lists name their magic items as the original does ("Long
-        // Sword +2 Flame Tongue"); without START.EXE's words they keep the
-        // generic label and bonus. A game that names every item by its words
-        // (names_every_item) names its plain items so too.
-        if ((is_magic(item) || names_every_item(game_)) && !item_words_.empty())
-        {
-            equipment.decoded_name = item_name(item, item_words_);
-            equipment.unidentified_name = item_name(item, item_words_, item.hidden_name_words);
-        }
         list.push_back(std::move(equipment));
     }
     return list;
@@ -231,16 +240,7 @@ std::map<unsigned, Equipment> AreaFiles::item_definitions(const std::string &nam
         {
             throw EclError("Invalid item type in " + name);
         }
-        Equipment equipment;
-        equipment.stored = item;
-        equipment.base = templates_[item.type];
-        equipment.bonuses = equipment_bonuses(item, equipment.base);
-        if ((is_magic(item) || names_every_item(game_)) && !item_words_.empty())
-        {
-            equipment.decoded_name = item_name(item, item_words_);
-            equipment.unidentified_name = item_name(item, item_words_, item.hidden_name_words);
-        }
-        definitions.emplace(static_cast<unsigned>(n + 1), std::move(equipment));
+        definitions.emplace(static_cast<unsigned>(n + 1), equipment_from(item));
     }
     return definitions;
 }

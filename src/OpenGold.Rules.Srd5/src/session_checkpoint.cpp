@@ -605,19 +605,13 @@ void Session::validate_champion_move() const
         return;
     }
     const auto &c = *champion_move_;
-    const auto who = std::find_if(actors_.begin(), actors_.end(),
-                                  [&](const auto &a)
-                                  {
-                                      return a.source.id == c.actor;
-                                  });
+    const auto *who = find_actor(c.actor);
     if (c.toward)
     {
         // Forceful Blow: the turn's Barbarian follows the creature it struck.
         const int budget =
-            who == actors_.end()
-                ? 0
-                : std::max(0, def(*who).speed - detail::speed_penalty(who->effects)) / 2;
-        if (who == actors_.end() || !def(*who).brutal_strike || !conscious(*who) ||
+            !who ? 0 : std::max(0, def(*who).speed - detail::speed_penalty(who->effects)) / 2;
+        if (!who || !def(*who).brutal_strike || !conscious(*who) ||
             c.actor != actors_[turn_].source.id || c.target != c.toward || c.natural || c.spell ||
             c.triggered || c.shift || !who->brutal_used || pending() || c.remaining < 0 ||
             c.remaining > budget || !board_.contains(c.origin) ||
@@ -636,10 +630,8 @@ void Session::validate_champion_move() const
     {
         // Withdraw: the turn's Rogue, after a Cunning Strike.
         const int budget =
-            who == actors_.end()
-                ? 0
-                : std::max(0, def(*who).speed - detail::speed_penalty(who->effects)) / 2;
-        if (who == actors_.end() || !def(*who).cunning_strike || !conscious(*who) ||
+            !who ? 0 : std::max(0, def(*who).speed - detail::speed_penalty(who->effects)) / 2;
+        if (!who || !def(*who).cunning_strike || !conscious(*who) ||
             c.actor != actors_[turn_].source.id || c.target != c.actor || c.natural || c.spell ||
             c.triggered || c.shift || c.toward || !who->sneak_used || pending() ||
             c.remaining < 0 || c.remaining > budget || !board_.contains(c.origin) ||
@@ -653,10 +645,8 @@ void Session::validate_champion_move() const
     {
         // Tactical Shift: the turn's Fighter, after its Second Wind.
         const int budget =
-            who == actors_.end()
-                ? 0
-                : std::max(0, def(*who).speed - detail::speed_penalty(who->effects)) / 2;
-        if (who == actors_.end() || !def(*who).tactical_shift || !conscious(*who) ||
+            !who ? 0 : std::max(0, def(*who).speed - detail::speed_penalty(who->effects)) / 2;
+        if (!who || !def(*who).tactical_shift || !conscious(*who) ||
             c.actor != actors_[turn_].source.id || c.target != c.actor || c.natural || c.spell ||
             c.triggered || who->bonus || pending() || c.remaining < 0 || c.remaining > budget ||
             !board_.contains(c.origin) || distance(c.origin, *who) > budget - c.remaining)
@@ -665,16 +655,12 @@ void Session::validate_champion_move() const
         }
         return;
     }
-    const auto target = std::find_if(actors_.begin(), actors_.end(),
-                                     [&](const auto &a)
-                                     {
-                                         return a.source.id == c.target;
-                                     });
-    if (who == actors_.end() || target == actors_.end() || c.actor == c.target ||
-        !def(*who).champion || !conscious(*who) || c.natural < 2 || c.natural > 20 ||
-        c.origin.x < 0 || c.origin.y < 0 || c.origin.x >= board_.width ||
-        c.origin.y >= board_.height || board_.at(c.origin) == Terrain::obstacle || check_choice_ ||
-        temporary_offer_ || outcome_ != Outcome::ongoing)
+    const auto *target = find_actor(c.target);
+    if (!who || !target || c.actor == c.target || !def(*who).champion || !conscious(*who) ||
+        c.natural < 2 || c.natural > 20 || c.origin.x < 0 || c.origin.y < 0 ||
+        c.origin.x >= board_.width || c.origin.y >= board_.height ||
+        board_.at(c.origin) == Terrain::obstacle || check_choice_ || temporary_offer_ ||
+        outcome_ != Outcome::ongoing)
     {
         throw std::runtime_error("Invalid Champion movement source");
     }
@@ -720,16 +706,12 @@ void Session::validate_check() const
     }
     const auto &c = *check_choice_;
     const auto &a = actors_[turn_];
-    const auto target = std::find_if(actors_.begin(), actors_.end(),
-                                     [&](const auto &t)
-                                     {
-                                         return t.source.id == c.target;
-                                     });
+    const auto *target = find_actor(c.target);
     if (c.actor != a.source.id || !conscious(a) || !def(a).tactical_mind || a.winds <= 0 ||
         c.natural < 1 || c.natural > 20 || c.natural + def(a).medicine + c.guidance >= 10 ||
-        target == actors_.end() || target->life.hp != 0 || target->life.dead ||
-        target->life.stable || distance(a, *target) > 5 || !line_of_sight(a, *target) ||
-        pending() || temporary_offer_ || outcome_ != Outcome::ongoing || a.actions.surge ||
+        !target || target->life.hp != 0 || target->life.dead || target->life.stable ||
+        distance(a, *target) > 5 || !line_of_sight(a, *target) || pending() || temporary_offer_ ||
+        outcome_ != Outcome::ongoing || a.actions.surge ||
         (c.surge_spent ? !a.surge_used : a.actions.normal))
     {
         throw std::runtime_error("Invalid pending ability check");
@@ -743,17 +725,9 @@ void Session::validate_graze() const
         return;
     }
     const auto &g = *graze_;
-    const auto a = std::find_if(actors_.begin(), actors_.end(),
-                                [&](const auto &a)
-                                {
-                                    return a.source.id == g.actor;
-                                });
-    const auto t = std::find_if(actors_.begin(), actors_.end(),
-                                [&](const auto &a)
-                                {
-                                    return a.source.id == g.target;
-                                });
-    if (a == actors_.end() || t == actors_.end() || a == t || !conscious(*a) || t->life.dead ||
+    const auto *a = find_actor(g.actor);
+    const auto *t = find_actor(g.target);
+    if (!a || !t || a == t || !conscious(*a) || t->life.dead ||
         weapon_mastery(*a, AttackRange::melee) != detail::Mastery::graze || g.natural < 1 ||
         g.natural > 20 || attack_hits(g.natural, def(*a).melee_bonus, armor_class(*t)) ||
         g.natural >= def(*a).critical_from || distance(*a, *t) > def(*a).reach ||
@@ -1009,11 +983,7 @@ void Session::validate_pending_movement() const
     }
     for (auto i = reactor_index_; i < reactors_.size(); ++i)
     {
-        const auto reactor = std::find_if(actors_.begin(), actors_.end(),
-                                          [&](const auto &actor)
-                                          {
-                                              return actor.source.id == reactors_[i];
-                                          });
+        const auto *reactor = find_actor(reactors_[i]);
         // restore_movement already established that every reactor ID exists.
         const auto &actor = *reactor;
         if (effect_reaction_origin_ && i == reactor_index_)

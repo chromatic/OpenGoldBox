@@ -1,5 +1,6 @@
 #include "opengold/music_bank.h"
 #include "little_endian.h"
+#include "ua_detail.h"
 
 #include <algorithm>
 #include <array>
@@ -23,22 +24,9 @@ constexpr std::uint8_t end_of_track = 0xFF;
 constexpr std::uint32_t whole_note_units = 0x6900;
 
 // The music's numbers are stored high byte first.
-std::uint16_t read_be16(Bytes bytes, std::size_t offset) noexcept
-{
-    return static_cast<std::uint16_t>((bytes[offset] << 8) | bytes[offset + 1]);
-}
-
-std::uint32_t read_be32(Bytes bytes, std::size_t offset) noexcept
-{
-    return (static_cast<std::uint32_t>(read_be16(bytes, offset)) << 16) |
-           read_be16(bytes, offset + 2);
-}
-
-bool has_tag(Bytes bytes, std::size_t offset, std::string_view tag) noexcept
-{
-    return bytes.size() - offset >= tag.size() &&
-           std::equal(tag.begin(), tag.end(), bytes.begin() + static_cast<std::ptrdiff_t>(offset));
-}
+using ua::detail::has_tag;
+using ua::detail::read_big_u16;
+using ua::detail::read_big_u32;
 
 // The units of a note's length: a whole note shortened by halving (bits 0 to
 // 2), dotted (bit 3), and played as n of n + 1 equal parts (bits 4 and 5 give
@@ -68,7 +56,7 @@ std::uint16_t tick_divisor(std::uint16_t tempo, GoldBoxGame game) noexcept
 
 std::optional<std::vector<std::vector<std::uint8_t>>> decode_instruments(Bytes library)
 {
-    const auto count = read_be16(library, 10);
+    const auto count = read_big_u16(library, 10);
     if (count > voices_per_card * instrument_sizes.size() ||
         library.size() < library_header_size + 2 * std::size_t{count})
     {
@@ -78,7 +66,7 @@ std::optional<std::vector<std::vector<std::uint8_t>>> decode_instruments(Bytes l
     auto offset = library_header_size + 2 * std::size_t{count};
     for (std::size_t index = 0; index < count; ++index)
     {
-        const auto size = read_be16(library, library_header_size + 2 * index);
+        const auto size = read_big_u16(library, library_header_size + 2 * index);
         if (size != instrument_sizes[index / voices_per_card] || library.size() - offset < size)
         {
             return std::nullopt;
@@ -131,7 +119,7 @@ std::optional<MusicSong> decode_song(Bytes song, GoldBoxGame game)
         return std::nullopt;
     }
     MusicSong decoded;
-    decoded.tempo = read_be16(song, 0);
+    decoded.tempo = read_big_u16(song, 0);
     decoded.velocity = song[2];
     decoded.tick_divisor = tick_divisor(decoded.tempo, game);
     const std::size_t track_count = song[3];
@@ -141,7 +129,7 @@ std::optional<MusicSong> decode_song(Bytes song, GoldBoxGame game)
     }
     for (std::size_t index = 0; index < track_count; ++index)
     {
-        const auto start = song_header_size + read_be16(song, 4 + 2 * index);
+        const auto start = song_header_size + read_big_u16(song, 4 + 2 * index);
         if (start >= song.size())
         {
             return std::nullopt;
@@ -171,8 +159,8 @@ std::optional<std::vector<MusicSong>> decode_songs(Bytes list, GoldBoxGame game)
     std::vector<MusicSong> songs;
     for (std::size_t index = 0; index < count; ++index)
     {
-        const auto start = first_song + read_be16(list, song_list_header_size + 2 * index);
-        const auto end = first_song + read_be16(list, song_list_header_size + 2 * (index + 1));
+        const auto start = first_song + read_big_u16(list, song_list_header_size + 2 * index);
+        const auto end = first_song + read_big_u16(list, song_list_header_size + 2 * (index + 1));
         if (start > end || end > list.size())
         {
             return std::nullopt;
@@ -206,14 +194,14 @@ std::optional<MusicBank> decode_music_bank(Bytes bytes, GoldBoxGame game)
     {
         return std::nullopt;
     }
-    const std::size_t library_size = read_be32(bytes, 4);
+    const std::size_t library_size = read_big_u32(bytes, 4);
     if (library_size < library_header_size || library_size > bytes.size() ||
         !has_tag(bytes, library_size, "SLBR") ||
         bytes.size() - library_size < song_list_header_size)
     {
         return std::nullopt;
     }
-    const std::size_t list_size = read_be32(bytes, library_size + 4);
+    const std::size_t list_size = read_big_u32(bytes, library_size + 4);
     // Some files carry stray bytes after the songs, which the driver never reads.
     if (list_size < song_list_header_size || list_size > bytes.size() - library_size)
     {

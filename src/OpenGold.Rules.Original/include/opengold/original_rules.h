@@ -160,6 +160,8 @@ using ClassLevels = std::array<int, class_slot_count>;
 
 // The classes a profession holds levels in.
 [[nodiscard]] std::span<const ClassSlot> classes_of(Profession profession);
+// Whether a profession holds levels in a class.
+[[nodiscard]] bool has_class(Profession profession, ClassSlot slot);
 // A class's stable ID ("magic_user"), as sheets list the classes of their levels.
 [[nodiscard]] std::string_view class_slot_id(ClassSlot slot) noexcept;
 [[nodiscard]] std::string_view class_slot_id(ClassSlot slot, GoldBoxGame game) noexcept;

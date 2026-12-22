@@ -7,6 +7,7 @@
 #include "opengold/pool_radiance.h"
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <stdexcept>
 #include <string_view>
 #include <utility>
@@ -57,7 +58,7 @@ class PartyReader
     [[nodiscard]] int whole(const Json &value, std::string_view where, int low, int high) const
     {
         const auto *number = std::get_if<double>(&value.value);
-        if (!number || *number != static_cast<int>(*number) || *number < low || *number > high)
+        if (!number || *number != std::floor(*number) || *number < low || *number > high)
         {
             reject(where, "a whole number from " + std::to_string(low) + " to " +
                               std::to_string(high) + " is needed");

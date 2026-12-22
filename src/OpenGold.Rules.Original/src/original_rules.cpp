@@ -596,12 +596,6 @@ constexpr std::array<std::array<int, 5>, 11> thief_dexterity_adjustments{{{-15, 
     return total;
 }
 
-[[nodiscard]] bool has_class(Profession profession, ClassSlot slot)
-{
-    const auto classes = classes_of(profession);
-    return std::ranges::find(classes, slot) != classes.end();
-}
-
 // What the original's age categories do to an ability at this age. Each
 // category's changes add to those before it; the young adult's -1 Wisdom is
 // undone at maturity.
@@ -898,6 +892,12 @@ std::span<const ClassSlot> classes_of(Profession profession)
     return {profession_classes[at].data(), profession_class_counts[at]};
 }
 
+bool has_class(Profession profession, ClassSlot slot)
+{
+    const auto classes = classes_of(profession);
+    return std::ranges::find(classes, slot) != classes.end();
+}
+
 ClassLevels active_class_levels(const ClassLevels &current, const ClassLevels &earlier,
                                 int level_at_change)
 {
@@ -941,8 +941,7 @@ bool ranger_party_full(const rules::CharacterSheet &candidate,
 {
     const auto ranger = [](const rules::CharacterSheet &sheet)
     {
-        return sheet.original &&
-               sheet.original->class_levels[static_cast<std::size_t>(ClassSlot::ranger)] > 0;
+        return sheet.original && level_in(sheet.original->class_levels, ClassSlot::ranger) > 0;
     };
     if (!ranger(candidate))
     {
@@ -1552,7 +1551,7 @@ std::vector<StartingItem> realms_starting_items(const ClassLevels &levels, GoldB
     // rest's bracers, ring, quarterstaff and darts. Treasures' (its gdconsts
     // startingItems): a fighter's five, a thief's two, a cleric's four and
     // the rest's three.
-    enum Family : std::size_t
+    enum class Family : std::size_t
     {
         fighters,
         thieves,
@@ -1576,23 +1575,24 @@ std::vector<StartingItem> realms_starting_items(const ClassLevels &levels, GoldB
     const bool fights = level_in(levels, ClassSlot::fighter) > 0 ||
                         level_in(levels, ClassSlot::ranger) > 0 ||
                         level_in(levels, ClassSlot::paladin) > 0;
-    const auto family = fights                                    ? fighters
-                        : level_in(levels, ClassSlot::thief) > 0  ? thieves
-                        : level_in(levels, ClassSlot::cleric) > 0 ? clerics
-                                                                  : the_rest;
+    const auto family = fights                                    ? Family::fighters
+                        : level_in(levels, ClassSlot::thief) > 0  ? Family::thieves
+                        : level_in(levels, ClassSlot::cleric) > 0 ? Family::clerics
+                                                                  : Family::the_rest;
+    const auto &family_definitions = definitions[static_cast<std::size_t>(family)];
     // Pools of Darkness readies all but the fourth item; Treasures readies
     // none (its CreateStartingItems copies them unreadied). A fighter's
     // fifth item and the rest's fourth come 50 to the bundle.
     constexpr std::size_t carried_only = 3;
     const auto bundled = [family](std::size_t at)
     {
-        return (family == fighters && at == 4) || (family == the_rest && at == 3);
+        return (family == Family::fighters && at == 4) || (family == Family::the_rest && at == 3);
     };
     constexpr int bundle_count = 50;
     std::vector<StartingItem> items;
-    for (std::size_t at = 0; at < definitions[family].size(); ++at)
+    for (std::size_t at = 0; at < family_definitions.size(); ++at)
     {
-        const auto definition = definitions[family][at];
+        const auto definition = family_definitions[at];
         if (definition == 0)
         {
             continue;
@@ -2274,7 +2274,7 @@ std::vector<int> realms_known_spells(const ClassLevels &levels, int wisdom,
     const auto slots = caster_slots(levels, wisdom, 9, game);
     // A ranger's own slots, which Secret's ranger knows every spell of.
     ClassLevels ranger_alone{};
-    ranger_alone[static_cast<std::size_t>(ClassSlot::ranger)] = level_in(levels, ClassSlot::ranger);
+    level_in(ranger_alone, ClassSlot::ranger) = level_in(levels, ClassSlot::ranger);
     const auto ranger_slots = caster_slots(ranger_alone, wisdom, 9, game);
     // Secret's and Pools of Darkness's rangers know every magic-user spell
     // of a level they have slots of (classcal.pas, RecalcSpellSlots).

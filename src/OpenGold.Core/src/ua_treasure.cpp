@@ -57,7 +57,7 @@ std::optional<std::string> UaSession::detect_magic_spell() const
     for (const auto native : native_detect_magic_spells)
     {
         const auto number = original::canonical_spell(native, GoldBoxGame::unlimited_adventures);
-        const auto action = "cast:" + original::spell_id(number);
+        auto action = "cast:" + original::spell_id(number);
         if (std::ranges::find(actions, action, &rules::CampAction::id) != actions.end())
         {
             return action;

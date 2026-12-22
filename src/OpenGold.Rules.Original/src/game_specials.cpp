@@ -199,7 +199,7 @@ bool Session::forced_quick(const Fighter &f) const
         !f.ground && f.numbers.morale >= non_player && !f.has(dq_effect::led_by_leader);
     return f.side == Side::party &&
            (frenzy || npc || f.has(effect::berserk) ||
-            (game_of(identity_) == GoldBoxGame::pool_of_radiance && f.has(pool_animation)));
+            (game_ == GoldBoxGame::pool_of_radiance && f.has(pool_animation)));
 }
 
 // Pools of Darkness's gazes, played only where the game's option asks
@@ -225,7 +225,8 @@ void Session::darkness_gazes(Fighter &f)
             log({"{name} reflects it.", {{"name", lock->name}}});
             victim = &f;
         }
-        if (!saving_throw(*victim, 1, 3, &f) && !victim->has(effect::gaze_proof))
+        if (!saving_throw(*victim, Save::petrification_polymorph, 3, &f) &&
+            !victim->has(effect::gaze_proof))
         {
             log({"{name} is paralyzed.", {{"name", victim->name}}});
             victim->numbers.effects.push_back({effect::paralysis, 10, 12, false});
@@ -235,7 +236,7 @@ void Session::darkness_gazes(Fighter &f)
     if (f.has(effect::darkness_charming_gaze) && in_sight())
     {
         log({"{name} gazes.", {{"name", f.name}}});
-        const bool saved = saving_throw(*lock, 4, 0, &f) || lock->has(effect::gaze_proof);
+        const bool saved = saving_throw(*lock, Save::spell, 0, &f) || lock->has(effect::gaze_proof);
         if (add_with_message(*lock,
                              {effect::charm, 0, (f.side == Side::opposition ? 128 : 0) + 12, true},
                              true, saved, 0, 12, game_spell(10)))
@@ -250,7 +251,7 @@ void Session::darkness_gazes(Fighter &f)
 // breath and the ankheg's acid, at its lock.
 void Session::monster_specials(Fighter &f)
 {
-    if (game_of(identity_) == GoldBoxGame::death_knights_of_krynn)
+    if (game_ == GoldBoxGame::death_knights_of_krynn)
     {
         if (f.has(dkk_effect::death_breath) && f.able() && f.initiative > 0)
         {
@@ -261,7 +262,7 @@ void Session::monster_specials(Fighter &f)
             if (auto *target = secret_target(f, 6, false))
             {
                 log({"{name} gazes.", {{"name", f.name}}});
-                if (!saving_throw(*target, 4, 0, &f) &&
+                if (!saving_throw(*target, Save::spell, 0, &f) &&
                     add_with_message(*target, {effect::charm, 0, 255, true}, false, false, 0,
                                      f.numbers.level, game_spell(10)))
                 {
@@ -289,7 +290,7 @@ void Session::monster_specials(Fighter &f)
                     rating = score;
                 }
             }
-            if (best && !saving_throw(*best, 3, 0, &f))
+            if (best && !saving_throw(*best, Save::breath_weapon, 0, &f))
             {
                 (void)add_with_message(*best, {dkk_effect::smoked, 0, 0, false}, false, false, 0,
                                        f.numbers.level, nullptr);
@@ -314,7 +315,7 @@ void Session::monster_specials(Fighter &f)
             log({"{name} reflects it.", {{"name", lock->name}}});
             victim = &f;
         }
-        if (!saving_throw(*victim, 1, 0, &f))
+        if (!saving_throw(*victim, Save::petrification_polymorph, 0, &f))
         {
             victim->condition = Condition::stoned;
             victim->hit_points = 0;
@@ -333,7 +334,7 @@ void Session::monster_specials(Fighter &f)
     // vampires' (its 124), only: Curse's and Gateway's shambling mounds carry
     // it as their absorbing of electricity (their effhndlr.pas), which charms
     // nothing.
-    const bool charming = game_of(identity_) == GoldBoxGame::pool_of_radiance || kit();
+    const bool charming = game_ == GoldBoxGame::pool_of_radiance || kit();
     if (f.has(84) && charming && lock && lock->able() && can_target(f, *lock) &&
         sees(board_, f, *lock))
     {
@@ -345,7 +346,7 @@ void Session::monster_specials(Fighter &f)
         // (fxcombat.c, fx_spell_gaze).
         const int gaze_modifier = kit() ? 0 : -2;
         const bool saved =
-            saving_throw(*lock, 4, gaze_modifier, &f) || lock->has(effect::gaze_proof);
+            saving_throw(*lock, Save::spell, gaze_modifier, &f) || lock->has(effect::gaze_proof);
         if (add_with_message(*lock,
                              {effect::charm, 0, (f.side == Side::opposition ? 128 : 0) + 12, true},
                              true, saved, 0, 12, game_spell(10)))
@@ -366,9 +367,8 @@ void Session::monster_specials(Fighter &f)
         // no enemy in reach the original breathed on itself and spent the
         // breath (an obvious bug, fixed: it holds its breath).
         const int strength = breath->strength;
-        const int reach =
-            4 + f.numbers.class_levels[static_cast<std::size_t>(ClassSlot::magic_user)];
-        if (acquire_target(f, reach, false, true))
+        const int reach = 4 + level_in(f.numbers.class_levels, ClassSlot::magic_user);
+        if (acquire_target(f, reach, TargetChoice::strict, TargetLock::renew))
         {
             log({"{name} breathes.", {{"name", f.name}}});
             const Cell aim = find(f.lock)->cell;
@@ -380,8 +380,8 @@ void Session::monster_specials(Fighter &f)
                 f.remove(effect::invisible);
             }
             const int damage = f.numbers.max_hit_points;
-            lightning_at(first, damage, 12, 3);
-            lightning_path(f.cell, first, 10, damage, 12, false, 3);
+            lightning_at(first, damage, 12, Save::breath_weapon);
+            lightning_path(f.cell, first, 10, damage, 12, false, Save::breath_weapon);
             // A breath that came back off a wall may have downed the dragon,
             // which loses the effect with its life.
             if (auto *left = f.find_effect(88); left && strength > 253)
@@ -404,12 +404,9 @@ void Session::monster_specials(Fighter &f)
         // obvious bug, fixed).
         end_actions(f);
         log({"{name} spits acid.", {{"name", f.name}}});
-        int damage = 0;
-        for (int die = 0; die < 8; ++die)
-        {
-            damage += roll(4);
-        }
-        nonweapon_damage(*lock, damage, 2, saving_throw(*lock, 3, 0, &f, 16), 16, 12, 0, false);
+        const int damage = roll_sum(8, 4);
+        nonweapon_damage(*lock, damage, 2, saving_throw(*lock, Save::breath_weapon, 0, &f, 16), 16,
+                         12, 0, false);
         f.remove(121);
         f.remove(80);
     }
@@ -441,7 +438,7 @@ void Session::stone_golem_turn(Fighter &golem)
         }
         return;
     }
-    if (!acquire_target(golem, 255, false, true))
+    if (!acquire_target(golem, 255, TargetChoice::strict, TargetLock::renew))
     {
         return;
     }
@@ -470,7 +467,7 @@ void Session::savage_frontier_specials(Fighter &f)
     if (f.has(effect::gateway_paralyzing_gaze) && lock && lock->able())
     {
         log({"{name} gazes.", {{"name", f.name}}});
-        if (!saving_throw(*lock, 1, 0, &f))
+        if (!saving_throw(*lock, Save::petrification_polymorph, 0, &f))
         {
             log({"{name} is paralyzed.", {{"name", lock->name}}});
             lock->numbers.effects.push_back({effect::paralysis, 0, 12, false});
@@ -481,38 +478,44 @@ void Session::savage_frontier_specials(Fighter &f)
     for (const auto &[code, element] :
          {std::pair{effect::hell_hound_breath, 0x21}, std::pair{effect::ice_hound_breath, 0x22}})
     {
-        if (f.has(code) && acquire_target(f, 12, false, false) && (lock = find(f.lock)) &&
-            distance(f, *lock) <= 1)
+        if (f.has(code) && acquire_target(f, 12, TargetChoice::strict, TargetLock::keep) &&
+            (lock = find(f.lock)) && distance(f, *lock) <= 1)
         {
             log({element == 0x21 ? "{name} breathes fire." : "{name} breathes ice.",
                  {{"name", f.name}}});
-            nonweapon_damage(*lock, 7, 2, saving_throw(*lock, 3, 0, &f, element & 3), element, 12,
-                             0, false);
+            nonweapon_damage(*lock, 7, 2,
+                             saving_throw(*lock, Save::breath_weapon, 0, &f, element & 3), element,
+                             12, 0, false);
         }
     }
     // Six spines of 1d6 at one it sees within 10 squares (EffManticoreSpikes).
-    if (f.has(effect::manticore_spines) && acquire_target(f, 10, false, true) &&
-        (lock = find(f.lock)) && sees(board_, f, *lock))
+    if (f.has(effect::manticore_spines) &&
+        acquire_target(f, 10, TargetChoice::strict, TargetLock::renew) && (lock = find(f.lock)) &&
+        sees(board_, f, *lock))
     {
         log({"{name} fires its spines.", {{"name", f.name}}});
         auto &blow = f.numbers.attacks[0];
-        const auto own = blow;
-        blow = {own.rate_per_two_rounds, 1, 6, 0};
-        f.attacks_left = {6, 0};
-        f.attack_phase = 0;
-        make_attack(f, *lock, false);
-        blow = own;
+
+        {
+            const Restore<AttackForm> own{blow};
+            blow = {blow.rate_per_two_rounds, 1, 6, 0};
+            f.attacks_left = {6, 0};
+            f.attack_phase = 0;
+            make_attack(f, *lock, false);
+        }
+
         end_actions(f);
         return;
     }
     // Twice a fight, at one within 2 squares: stoned unless saved against as
     // petrification or proof against gazes (EffStoneBreath).
     if (f.has(effect::stone_breath) && uses(f, effect::stone_breath) < 2 &&
-        acquire_target(f, 2, false, true) && (lock = find(f.lock)))
+        acquire_target(f, 2, TargetChoice::strict, TargetLock::renew) && (lock = find(f.lock)))
     {
         spend_use(f, effect::stone_breath);
         log({"{name} breathes.", {{"name", f.name}}});
-        if (!lock->has(effect::gaze_proof) && !saving_throw(*lock, 1, 0, &f))
+        if (!lock->has(effect::gaze_proof) &&
+            !saving_throw(*lock, Save::petrification_polymorph, 0, &f))
         {
             turn_to_stone(*lock);
         }
@@ -546,9 +549,10 @@ void Session::kit_specials(Fighter &f)
     if (auto *breath = poison_or_steam; breath && f.able() && f.initiative > 0)
     {
         breath->strength = std::min(breath->strength, 3);
-        const auto targets = breath->strength > 0 && acquire_target(f, 3, false, true)
-                                 ? path_area(f, find(f.lock)->cell, 3, 1)
-                                 : std::vector<EntityId>{};
+        const auto targets =
+            breath->strength > 0 && acquire_target(f, 3, TargetChoice::strict, TargetLock::renew)
+                ? path_area(f, find(f.lock)->cell, 3, 1)
+                : std::vector<EntityId>{};
         if (!targets.empty())
         {
             --breath->strength;
@@ -559,7 +563,8 @@ void Session::kit_specials(Fighter &f)
             {
                 auto &victim = *find(id);
                 nonweapon_damage(victim, f.numbers.max_hit_points, 2,
-                                 saving_throw(victim, 3, 0, &f, 0x20), 0x20, 12, 0, false);
+                                 saving_throw(victim, Save::breath_weapon, 0, &f, 0x20), 0x20, 12,
+                                 0, false);
             }
             end_actions(f);
             return;
@@ -568,9 +573,10 @@ void Session::kit_specials(Fighter &f)
     if (auto *breath = f.find_effect(effect::gorgon_breath); breath && f.able() && f.initiative > 0)
     {
         breath->strength = std::min(breath->strength, 4);
-        const auto targets = breath->strength > 0 && acquire_target(f, 6, false, true)
-                                 ? path_area(f, find(f.lock)->cell, 6, 2)
-                                 : std::vector<EntityId>{};
+        const auto targets =
+            breath->strength > 0 && acquire_target(f, 6, TargetChoice::strict, TargetLock::renew)
+                ? path_area(f, find(f.lock)->cell, 6, 2)
+                : std::vector<EntityId>{};
         const bool spares_friends = std::ranges::none_of(targets,
                                                          [&](EntityId id)
                                                          {
@@ -583,7 +589,7 @@ void Session::kit_specials(Fighter &f)
             for (const auto id : targets)
             {
                 auto &victim = *find(id);
-                if (victim.able() && !saving_throw(victim, 1, 0, &f))
+                if (victim.able() && !saving_throw(victim, Save::petrification_polymorph, 0, &f))
                 {
                     turn_to_stone(victim);
                 }
@@ -626,7 +632,7 @@ void Session::dark_queen_specials(Fighter &f)
                     for (const auto id : targets)
                     {
                         auto &victim = *find(id);
-                        const bool saved = saving_throw(victim, 3, 0, &f);
+                        const bool saved = saving_throw(victim, Save::breath_weapon, 0, &f);
                         (void)add_with_message(victim, {effect::paralysis, 10, 12, false}, true,
                                                saved, paralysis ? 0 : 0x22, 12, nullptr);
                     }
@@ -669,7 +675,8 @@ void Session::dark_queen_specials(Fighter &f)
     for (const auto id : targets)
     {
         auto &target = *find(id);
-        const bool saved = saving_throw(target, death_ray ? 3 : 0, 0, &f);
+        const bool saved = saving_throw(
+            target, death_ray ? Save::breath_weapon : Save::paralysis_poison_death, 0, &f);
         if (death_ray)
         {
             nonweapon_damage(target, roll(4) + roll(4) + roll(4) + roll(4), 1, saved, 0, 0, 0,
@@ -710,7 +717,7 @@ void Session::kit_turn_start(Fighter &f)
         for (auto &other : fighters_)
         {
             if (other.side != f.side && other.able() && adjacent(f, other) &&
-                !saving_throw(other, 4, 0, &f))
+                !saving_throw(other, Save::spell, 0, &f))
             {
                 log({"{name} is sickened.", {{"name", other.name}}});
                 other.numbers.effects.push_back({effect::sickened, 1, 0, false});
@@ -729,7 +736,7 @@ void Session::kit_turn_start(Fighter &f)
 // is (its picker's spell 61) passes a helpless one over.
 Fighter *Session::secret_target(Fighter &f, int range, bool skip_helpless)
 {
-    if (!acquire_target(f, range, false, true))
+    if (!acquire_target(f, range, TargetChoice::strict, TargetLock::renew))
     {
         return nullptr;
     }
@@ -756,7 +763,8 @@ void Session::secret_specials(Fighter &f)
         distance(f, *lock) < 2)
     {
         log({"{name} breathes fire.", {{"name", f.name}}});
-        nonweapon_damage(*lock, 8, 2, saving_throw(*lock, 3, 0, &f, 0x21), 0x21, 12, 0, false);
+        nonweapon_damage(*lock, 8, 2, saving_throw(*lock, Save::breath_weapon, 0, &f, 0x21), 0x21,
+                         12, 0, false);
     }
     // The umber hulk's gaze confuses one beside it for 1d10+2 rounds unless
     // it saves against spells (EffReflectSpell) or meets gazes unharmed.
@@ -765,7 +773,7 @@ void Session::secret_specials(Fighter &f)
         if (auto *target = secret_target(f, 1, false))
         {
             log({"{name} gazes.", {{"name", f.name}}});
-            if (!saving_throw(*target, 4, 0, &f) && !target->has(effect::gaze_proof))
+            if (!saving_throw(*target, Save::spell, 0, &f) && !target->has(effect::gaze_proof))
             {
                 (void)add_with_message(*target, {235, roll(10) + 2, f.numbers.level, true}, true,
                                        false, 0, f.numbers.level, game_spell(182));
@@ -779,8 +787,8 @@ void Session::secret_specials(Fighter &f)
         if (auto *target = secret_target(f, 1, false))
         {
             log({"{name} breathes fire.", {{"name", f.name}}});
-            nonweapon_damage(*target, 7, 2, saving_throw(*target, 3, 0, &f, 0x21), 0x21, 12, 0,
-                             false);
+            nonweapon_damage(*target, 7, 2, saving_throw(*target, Save::breath_weapon, 0, &f, 0x21),
+                             0x21, 12, 0, false);
         }
     }
     // A giant slug spits 4d8 of acid at one within 6 squares: 1 time in 10 in
@@ -793,12 +801,9 @@ void Session::secret_specials(Fighter &f)
             if (roll(100) <= chance)
             {
                 log({"{name} spits acid.", {{"name", f.name}}});
-                int damage = 0;
-                for (int die = 0; die < 4; ++die)
-                {
-                    damage += roll(8);
-                }
-                nonweapon_damage(*target, damage, 2, saving_throw(*target, 3, 0, &f, 16), 16, 12, 0,
+                const int damage = roll_sum(4, 8);
+                nonweapon_damage(*target, damage, 2,
+                                 saving_throw(*target, Save::breath_weapon, 0, &f, 16), 16, 12, 0,
                                  false);
             }
             else
@@ -848,7 +853,7 @@ void Session::petrifying_gaze(Fighter &gazer)
     // The kit spares an iron golem too (its 79; effects.c, fx_stone_gaze).
     const bool spared =
         victim->has(effect::gaze_proof) || (kit() && victim->has(effect::iron_golem));
-    if (!saving_throw(*victim, 1, 0, &gazer, 16) && !spared)
+    if (!saving_throw(*victim, Save::petrification_polymorph, 0, &gazer, 16) && !spared)
     {
         turn_to_stone(*victim);
     }
@@ -893,8 +898,9 @@ bool Session::secret_breath(Fighter &dragon, int code, int length, int element, 
     for (const auto id : targets)
     {
         auto &victim = *find(id);
-        nonweapon_damage(victim, harm, 2, saving_throw(victim, 3, 0, &dragon, element), element, 12,
-                         0, false);
+        nonweapon_damage(victim, harm, 2,
+                         saving_throw(victim, Save::breath_weapon, 0, &dragon, element), element,
+                         12, 0, false);
     }
     end_actions(dragon);
     return true;
@@ -964,8 +970,8 @@ bool Session::lightning_breath(Fighter &dragon)
     const Cell aim = target->cell;
     constexpr int electric_breath = 0x24;
     const int damage = dragon.numbers.max_hit_points, level = dragon.numbers.level;
-    lightning_at(aim, damage, level, 4, electric_breath, 0);
-    lightning_path(dragon.cell, aim, 9, damage, level, false, 4, electric_breath, 0);
+    lightning_at(aim, damage, level, Save::spell, electric_breath, 0);
+    lightning_path(dragon.cell, aim, 9, damage, level, false, Save::spell, electric_breath, 0);
     end_actions(dragon);
     return true;
 }
@@ -979,7 +985,7 @@ bool Session::lightning_breath(Fighter &dragon)
 const Fighter *Session::lightning_bolt_aim(Fighter &caster)
 {
     constexpr int lightning_bolt = 51;
-    const int level = caster_level(caster, *game_spell(lightning_bolt), game_of(identity_));
+    const int level = caster_level(caster, *game_spell(lightning_bolt), game_);
     const auto *target = secret_target(caster, 4 + 4 * level, false);
     const bool proof = target && (target->has(335) || target->has(263) ||
                                   target->has(effect::globe_of_invulnerability) ||
@@ -1002,7 +1008,7 @@ void Session::dragon_fear(const Fighter &dragon)
         {
             continue;
         }
-        const bool saved = kit() && saving_throw(f, 4, 0, &dragon);
+        const bool saved = kit() && saving_throw(f, Save::spell, 0, &dragon);
         const int rounds = kit() ? roll(6) + roll(6) + roll(6) + roll(6) : 0;
         if (add_with_message(f, {effect::fear, rounds, 255, true}, true, saved, 0,
                              dragon.numbers.level, game_spell(184)))
@@ -1021,7 +1027,7 @@ void Session::darkness_dragon_fear(const Fighter &dragon)
     for (auto &f : fighters_)
     {
         if (f.side == dragon.side || !f.able() || f.has(effect::dragon_feared) ||
-            saving_throw(f, 1, -4, &dragon))
+            saving_throw(f, Save::petrification_polymorph, -4, &dragon))
         {
             continue;
         }
@@ -1058,7 +1064,8 @@ void Session::curse_specials(Fighter &f)
 {
     const auto breathe = [&](int code, int length, int width, int element, bool spare_friends)
     {
-        if (!f.has(code) || uses(f, code) >= 3 || !acquire_target(f, 6, false, false))
+        if (!f.has(code) || uses(f, code) >= 3 ||
+            !acquire_target(f, 6, TargetChoice::strict, TargetLock::keep))
         {
             return false;
         }
@@ -1077,7 +1084,8 @@ void Session::curse_specials(Fighter &f)
         {
             auto &target = *find(id);
             nonweapon_damage(target, f.numbers.max_hit_points, 2,
-                             saving_throw(target, 3, 0, &f, element), element, 12, 0, false);
+                             saving_throw(target, Save::breath_weapon, 0, &f, element), element, 12,
+                             0, false);
         }
         end_actions(f);
         return true;
@@ -1092,18 +1100,19 @@ void Session::curse_specials(Fighter &f)
     // A hell hound breathes 7 of fire at one beside it, half the time.
     // Gateway's breath is fire alone, which no proof against breath turns
     // aside (its magic.pas, EffBreatheFireAdjacent).
-    if (f.has(331) && acquire_target(f, 12, false, false) && (lock = find(f.lock)) &&
-        distance(f, *lock) <= 1 && roll(100) <= 50)
+    if (f.has(331) && acquire_target(f, 12, TargetChoice::strict, TargetLock::keep) &&
+        (lock = find(f.lock)) && distance(f, *lock) <= 1 && roll(100) <= 50)
     {
         log({"{name} breathes fire.", {{"name", f.name}}});
         const int element = gateway() ? 0x01 : 0x21;
-        nonweapon_damage(*lock, 7, 2, saving_throw(*lock, 3, 0, &f, 1), element, 12, 0, false);
+        nonweapon_damage(*lock, 7, 2, saving_throw(*lock, Save::breath_weapon, 0, &f, 1), element,
+                         12, 0, false);
         end_actions(f);
         return;
     }
     // Tyranthraxus throws lightning in the first four rounds: 16d6 along
     // the bolt and again on its way back (cast_throw_lightening).
-    if (f.has(332) && round_ <= 4 && acquire_target(f, 12, false, false))
+    if (f.has(332) && round_ <= 4 && acquire_target(f, 12, TargetChoice::strict, TargetLock::keep))
     {
         const Cell aim = find(f.lock)->cell;
         while (f.has(effect::invisible))
@@ -1113,12 +1122,7 @@ void Session::curse_specials(Fighter &f)
         log({"{name} throws lightning.", {{"name", f.name}}});
         const auto bolt = [this]
         {
-            int total = 0;
-            for (int die = 0; die < 16; ++die)
-            {
-                total += roll(6);
-            }
-            return total;
+            return roll_sum(16, 6);
         };
         lightning_at(aim, bolt(), 12);
         lightning_path(f.cell, aim, 8, bolt(), 12, true);
@@ -1130,8 +1134,9 @@ void Session::curse_specials(Fighter &f)
     // untyped, as Pool of Radiance's ankheg (an obvious bug, fixed: acid).
     // Gateway's for 1d12 (its EffSpitAcidBreath), Treasures' for 1d13+3
     // (its EffSpitAcid).
-    if ((f.has(286) || f.has(effect::slug_acid)) && acquire_target(f, 12, false, false) &&
-        (lock = find(f.lock)) && distance(f, *lock) <= 6)
+    if ((f.has(286) || f.has(effect::slug_acid)) &&
+        acquire_target(f, 12, TargetChoice::strict, TargetLock::keep) && (lock = find(f.lock)) &&
+        distance(f, *lock) <= 6)
     {
         if (roll(100) <= 30)
         {
@@ -1139,7 +1144,8 @@ void Session::curse_specials(Fighter &f)
             const int damage = gateway()                  ? roll(12)
                                : f.has(effect::slug_acid) ? roll(13) + 3
                                                           : f.numbers.max_hit_points;
-            nonweapon_damage(*lock, damage, 2, saving_throw(*lock, 3, 0, &f, 16), 16, 12, 0, false);
+            nonweapon_damage(*lock, damage, 2, saving_throw(*lock, Save::breath_weapon, 0, &f, 16),
+                             16, 12, 0, false);
         }
         else
         {
@@ -1148,11 +1154,11 @@ void Session::curse_specials(Fighter &f)
     }
     // A paralyzing gaze: saved against as petrification, or held for an hour
     // (cast_gaze_paralyze).
-    if (f.has(326) && acquire_target(f, 12, false, false) && (lock = find(f.lock)) &&
-        sees(board_, f, *lock))
+    if (f.has(326) && acquire_target(f, 12, TargetChoice::strict, TargetLock::keep) &&
+        (lock = find(f.lock)) && sees(board_, f, *lock))
     {
         log({"{name} gazes.", {{"name", f.name}}});
-        if (!saving_throw(*lock, 1, 0, &f))
+        if (!saving_throw(*lock, Save::petrification_polymorph, 0, &f))
         {
             log({"{name} is paralyzed.", {{"name", lock->name}}});
             lock->numbers.effects.push_back({effect::paralysis, 60, 12, false});
@@ -1178,8 +1184,8 @@ void Session::beholder_rays(Fighter &f)
     int used_this_turn = 0;
     for (int tries = 0; tries < 4 && f.able(); ++tries)
     {
-        const bool fresh_lock = kit_eyes && tries == 0;
-        if (!acquire_target(f, kit_eyes ? 255 : 12, false, fresh_lock))
+        const auto lock = kit_eyes && tries == 0 ? TargetLock::renew : TargetLock::keep;
+        if (!acquire_target(f, kit_eyes ? 255 : 12, TargetChoice::strict, lock))
         {
             return;
         }
@@ -1213,7 +1219,7 @@ void Session::beholder_rays(Fighter &f)
         if (reaches(2) && power(1))
         {
             log({"{name} fires a disintegrating ray.", {{"name", f.name}}});
-            if (!saving_throw(target, 3, 0, &f))
+            if (!saving_throw(target, Save::breath_weapon, 0, &f))
             {
                 target.condition = Condition::gone;
                 target.hit_points = 0;
@@ -1226,7 +1232,7 @@ void Session::beholder_rays(Fighter &f)
         else if (reaches(3) && power(2))
         {
             log({"{name} fires a petrifying ray.", {{"name", f.name}}});
-            if (!saving_throw(target, 1, 0, &f))
+            if (!saving_throw(target, Save::petrification_polymorph, 0, &f))
             {
                 turn_to_stone(target);
             }
@@ -1234,7 +1240,7 @@ void Session::beholder_rays(Fighter &f)
         else if (reaches(4) && power(4))
         {
             log({"{name} fires a death ray.", {{"name", f.name}}});
-            if (!saving_throw(target, 0, 0, &f))
+            if (!saving_throw(target, Save::paralysis_poison_death, 0, &f))
             {
                 log({"{name} is slain.", {{"name", target.name}}});
                 kill(target);
@@ -1244,8 +1250,7 @@ void Session::beholder_rays(Fighter &f)
         {
             log({"{name} fires a wounding ray.", {{"name", f.name}}});
             constexpr int cause_serious_wounds = 66;
-            const int wound =
-                kit_eyes ? canonical_spell(cause_serious_wounds, game_of(identity_)) : 0;
+            const int wound = kit_eyes ? canonical_spell(cause_serious_wounds, game_) : 0;
             nonweapon_damage(target, roll(8) + roll(8) + 1, 0, false, 8, 12, wound, false);
         }
         else
@@ -1360,7 +1365,7 @@ void Session::curse_turn_start(Fighter &f)
         {
             log({"{name} is enraged.", {{"name", f.name}}});
         }
-        if (saving_throw(f, 4, -2))
+        if (saving_throw(f, Save::spell, -2))
         {
             f.remove(235);
         }
@@ -1394,9 +1399,8 @@ int effective_paladin_level(const por::CharacterRecord &record)
 // as Krynn's knights never change class.
 int leading_level(const Fighter &leader, ClassSlot leading)
 {
-    return leading == ClassSlot::paladin
-               ? effective_paladin_level(*leader.record)
-               : leader.numbers.class_levels[static_cast<std::size_t>(ClassSlot::monk)];
+    return leading == ClassSlot::paladin ? effective_paladin_level(*leader.record)
+                                         : level_in(leader.numbers.class_levels, ClassSlot::monk);
 }
 
 // A player character, not an NPC, standing and of status OKAY.
@@ -1432,7 +1436,7 @@ bool may_be_led(const Fighter &follower, GoldBoxGame game)
 // the kit).
 void Session::native_leadership()
 {
-    const auto game = game_of(identity_);
+    const auto game = game_;
     const auto leading = leading_class(game);
     if (!leading)
     {
@@ -1480,7 +1484,7 @@ void Session::native_leadership()
 
 void Session::aurak_final_form(Fighter &f, bool revived)
 {
-    if (game_of(identity_) == GoldBoxGame::dark_queen_of_krynn)
+    if (game_ == GoldBoxGame::dark_queen_of_krynn)
     {
         f.remove(effect::aurak_energy);
     }
@@ -1500,7 +1504,7 @@ void Session::aurak_final_form(Fighter &f, bool revived)
     }
     f.numbers.effects.push_back({effect::aurak_invulnerable, 0, 255, false});
     f.numbers.effects.push_back({effect::aurak_explosion, 3, 255, true});
-    if (revived || game_of(identity_) != GoldBoxGame::dark_queen_of_krynn)
+    if (revived || game_ != GoldBoxGame::dark_queen_of_krynn)
     {
         f.numbers.effects.push_back({effect::aurak_zap, 0, 255, false});
     }
@@ -1508,8 +1512,8 @@ void Session::aurak_final_form(Fighter &f, bool revived)
 
 void Session::draconian_explosion(Fighter &f, int dice, bool stuns)
 {
-    const bool native_enchanted = game_of(identity_) == GoldBoxGame::dark_queen_of_krynn &&
-                                  f.has(dq_effect::enchanted_draconian) && stuns;
+    const bool native_enchanted =
+        game_ == GoldBoxGame::dark_queen_of_krynn && f.has(dq_effect::enchanted_draconian) && stuns;
     const int die_faces = native_enchanted ? 8 : 6;
     if (native_enchanted)
     {
@@ -1528,14 +1532,10 @@ void Session::draconian_explosion(Fighter &f, int dice, bool stuns)
         {
             continue;
         }
-        int damage = 0;
-        for (int count = 0; count < dice; ++count)
-        {
-            damage += roll(die_faces);
-        }
+        const int damage = roll_sum(dice, die_faces);
         nonweapon_damage(other, damage, 0, false, 0, 0, 0, false);
-        if (stuns && other.able() && !saving_throw(other, 4, 0) &&
-            !(game_of(identity_) == GoldBoxGame::dark_queen_of_krynn &&
+        if (stuns && other.able() && !saving_throw(other, Save::spell, 0) &&
+            !(game_ == GoldBoxGame::dark_queen_of_krynn &&
               (other.has(effect::aurak_madness) || other.has(effect::aurak_transformation) ||
                other.has(effect::aurak_explosion))))
         {
@@ -1554,7 +1554,7 @@ void Session::kender_yell(Fighter &f)
     for (auto &other : fighters_)
     {
         if (other.side != f.side && other.able() && !other.helpless() &&
-            other.numbers.intelligence > 3 && !saving_throw(other, 4, 0, &f))
+            other.numbers.intelligence > 3 && !saving_throw(other, Save::spell, 0, &f))
         {
             other.numbers.effects.push_back(
                 {effect::kender_taunted, 0, static_cast<int>(f.id), false});
@@ -1637,7 +1637,7 @@ void Session::champions_turn_start(Fighter &f)
     if (f.has(effect::death_knight_fireball))
     {
         const auto &fireball = *game_spell(47);
-        const int level = caster_level(f, fireball, game_of(identity_));
+        const int level = caster_level(f, fireball, game_);
         const int range = spell_range(fireball, level);
         for (unsigned attempt = 0; attempt < 20; ++attempt)
         {
@@ -1659,11 +1659,7 @@ void Session::champions_turn_start(Fighter &f)
             log({"{name} throws a fireball.", {{"name", f.name}}});
             f.remove(effect::death_knight_fireball);
             const auto targets = fireball_reach(within(aim, fireball.area & 7), aim);
-            int damage = 0;
-            for (unsigned die = 0; die < 15; ++die)
-            {
-                damage += roll(6);
-            }
+            const int damage = roll_sum(15, 6);
             cast_generic(f, 47, level, targets, damage, 9);
             break;
         }
@@ -1671,7 +1667,7 @@ void Session::champions_turn_start(Fighter &f)
     if (f.has(effect::death_knight_dispel) && roll(20) == 1)
     {
         const auto &spell = *game_spell(41);
-        const int level = caster_level(f, spell, game_of(identity_));
+        const int level = caster_level(f, spell, game_);
         if (const auto *target = secret_target(f, spell_range(spell, level), false))
         {
             log({"{name} invokes Dispel Magic.", {{"name", f.name}}});
@@ -1690,13 +1686,13 @@ void Session::champions_turn_start(Fighter &f)
                 continue;
             }
             if (f.has(effect::ghast_stench) && !other.has(effect::champions_sickened) &&
-                !saving_throw(other, 4, 0, &f))
+                !saving_throw(other, Save::spell, 0, &f))
             {
                 other.numbers.effects.push_back({effect::champions_sickened, 0, 255, false});
                 log({"{name} is affected by the evil stench.", {{"name", other.name}}});
             }
             if (f.has(effect::death_knight_fear) && !other.has(effect::fearless) &&
-                !other.has(effect::fear) && !saving_throw(other, 4, 0, &f))
+                !other.has(effect::fear) && !saving_throw(other, Save::spell, 0, &f))
             {
                 if (add_with_message(other, {effect::fear, 0, 255, true}, false, false, 0,
                                      f.numbers.level, game_spell(184)))
@@ -1710,7 +1706,7 @@ void Session::champions_turn_start(Fighter &f)
     {
         // Native's frenzy burns only the other side, with fire (effects.c,
         // fx_immolate).
-        const bool native = game_of(identity_) == GoldBoxGame::dark_queen_of_krynn;
+        const bool native = game_ == GoldBoxGame::dark_queen_of_krynn;
         for (auto &other : fighters_)
         {
             if (other.id != f.id && other.able() && distance(f, other) <= 1 &&
@@ -1727,21 +1723,16 @@ void Session::champions_turn_start(Fighter &f)
             if (other.side != f.side && other.able() && distance(f, other) <= 1)
             {
                 log({"{name} is struck by an energy bolt.", {{"name", other.name}}});
-                const bool native_enchanted =
-                    game_of(identity_) == GoldBoxGame::dark_queen_of_krynn &&
-                    f.has(dq_effect::enchanted_draconian);
-                int damage = 0;
-                for (int die = 0; die < (native_enchanted ? 8 : 2); ++die)
-                {
-                    damage += roll(native_enchanted ? 8 : 6);
-                }
+                const bool native_enchanted = game_ == GoldBoxGame::dark_queen_of_krynn &&
+                                              f.has(dq_effect::enchanted_draconian);
+                const int damage = native_enchanted ? roll_sum(8, 8) : roll_sum(2, 6);
                 nonweapon_damage(other, damage, 0, false, 0, 0, 0, false);
                 end_actions(f);
                 break;
             }
         }
     }
-    if (game_of(identity_) != GoldBoxGame::dark_queen_of_krynn && f.able() && f.initiative > 0 &&
+    if (game_ != GoldBoxGame::dark_queen_of_krynn && f.able() && f.initiative > 0 &&
         f.has(effect::aurak_energy) && roll(100) <= 75)
     {
         auto *power = f.find_effect(effect::aurak_energy);
@@ -1759,7 +1750,7 @@ void Session::champions_turn_start(Fighter &f)
             {
                 --power->strength;
                 log({"{name} breathes a blinding cloud.", {{"name", f.name}}});
-                const bool saved = saving_throw(*target, 3, 0, &f);
+                const bool saved = saving_throw(*target, Save::breath_weapon, 0, &f);
                 nonweapon_damage(*target, saved ? 10 : 20, 0, false, 0, 0, 0, false);
                 if (!saved)
                 {
@@ -1773,7 +1764,7 @@ void Session::champions_turn_start(Fighter &f)
         if (auto *target = secret_target(f, 6, true))
         {
             log({"{name} fires an energy bolt.", {{"name", f.name}}});
-            const bool targeted = game_of(identity_) == GoldBoxGame::dark_queen_of_krynn;
+            const bool targeted = game_ == GoldBoxGame::dark_queen_of_krynn;
             nonweapon_damage(*target, roll(8) + 2, 0, false, 0, 0, 0, targeted);
             if (target->able())
             {

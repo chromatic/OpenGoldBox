@@ -234,14 +234,14 @@ std::optional<CharacterRecord> decode_character(std::span<const std::uint8_t> by
 
 std::optional<std::vector<ItemRecord>> decode_items(std::span<const std::uint8_t> bytes)
 {
-    if (bytes.size() % 63 != 0)
+    if (bytes.size() % format::named_item_size != 0)
     {
         return std::nullopt;
     }
     std::vector<ItemRecord> result;
-    for (std::size_t p = 0; p < bytes.size(); p += 63)
+    for (std::size_t p = 0; p < bytes.size(); p += format::named_item_size)
     {
-        const auto b = bytes.subspan(p, 63);
+        const auto b = bytes.subspan(p, format::named_item_size);
         if (b[0] > 45)
         {
             return std::nullopt;
@@ -273,12 +273,12 @@ std::optional<std::vector<ItemRecord>> decode_items(std::span<const std::uint8_t
     {
         return late::decode_items(bytes);
     }
-    if (game == GoldBoxGame::pool_of_radiance || bytes.size() % 63 != 0)
+    if (game == GoldBoxGame::pool_of_radiance || bytes.size() % format::named_item_size != 0)
     {
         return decode_items(bytes);
     }
     std::vector<std::uint8_t> nameless(bytes.begin(), bytes.end());
-    for (std::size_t p = 0; p < nameless.size(); p += 63)
+    for (std::size_t p = 0; p < nameless.size(); p += format::named_item_size)
     {
         nameless[p] = 0;
     }
@@ -495,7 +495,7 @@ std::optional<ItemRecord> item_of_original_key(std::string_view key)
     }
     key.remove_prefix(item_key_prefix.size());
     key = key.substr(0, key.find(':'));
-    std::array<std::uint8_t, 63> bytes{};
+    std::array<std::uint8_t, format::named_item_size> bytes{};
     if (key.size() != bytes.size() * 2)
     {
         return std::nullopt;

@@ -99,5 +99,23 @@ struct CreationSheet
 
 // A message that is shown as it is, never translated: a name or a number.
 [[nodiscard]] Message literal(std::string value);
+
+// What this sheet and the original rules' (character_sheet_model.h) build
+// their facts from. In a namespace of their own: a file that uses this one's
+// names keeps its locals called `fact` or `text` without hiding these.
+namespace message_parts
+{
+// A label or sentence the catalog translates.
+[[nodiscard]] Message text(const char *source);
+// An English label the catalog translates, such as a race the rules name.
+[[nodiscard]] Message translated(std::string label);
+[[nodiscard]] Message number(long long value);
+// A modifier with its sign, and a plain 0.
+[[nodiscard]] std::string signed_text(int value);
+// A modifier helps the character when it is above 0, or, for a value that
+// is better lower, below 0. A zero is plain.
+[[nodiscard]] Effect effect_of(int modifier, bool lower_is_better = false);
+[[nodiscard]] Fact fact(const char *label, Message value, Effect effect = Effect::plain);
+} // namespace message_parts
 } // namespace presentation::creation_sheet
 #endif

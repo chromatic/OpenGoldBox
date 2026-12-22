@@ -434,7 +434,7 @@ std::string item_definition(const rules::EquipmentRules &rules, const por::Equip
 std::string equipment_conversion(const por::Equipment &item)
 {
     const auto &raw = item.stored;
-    const auto unsupported = "por:unsupported:" + std::to_string(raw.type);
+    auto unsupported = "por:unsupported:" + std::to_string(raw.type);
     if (auto scroll = scroll_conversion(raw); !scroll.empty())
     {
         return scroll;

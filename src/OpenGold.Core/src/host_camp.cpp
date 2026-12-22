@@ -13,7 +13,7 @@ void RolfTourSession::decline_camp()
     // shows the town's menu again.
     if (snapshot_.phase == TourPhase::completed && snapshot_.camp_offered && script_after_camp_)
     {
-        begin_event(EventTrigger::look, std::nullopt, {}, *std::exchange(script_after_camp_, {}));
+        begin_event(EventTrigger::look, std::nullopt, {}, std::exchange(script_after_camp_, {}));
         advance(0);
         return;
     }

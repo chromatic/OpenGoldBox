@@ -105,7 +105,7 @@ std::optional<std::vector<por::ItemRecord>> decode_item_list(std::span<const std
 {
     // The 17-byte item tails are the ones Pools of Darkness keeps; the game
     // holds at most 127 of them.
-    if (bytes.empty() || bytes.size() / 17 > 127)
+    if (bytes.empty() || bytes.size() / format::item_size > 127)
     {
         return std::nullopt;
     }

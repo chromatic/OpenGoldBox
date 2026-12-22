@@ -79,15 +79,15 @@ int import_item_word(int number) noexcept
 
 std::optional<std::vector<por::ItemRecord>> decode_items(std::span<const std::uint8_t> bytes)
 {
-    if (bytes.size() % 17 != 0)
+    if (bytes.size() % format::item_size != 0)
     {
         return std::nullopt;
     }
-    std::vector<std::uint8_t> common(bytes.size() / 17 * 63);
-    for (std::size_t n = 0; n < bytes.size() / 17; ++n)
+    std::vector<std::uint8_t> common(bytes.size() / format::item_size * format::named_item_size);
+    for (std::size_t n = 0; n < bytes.size() / format::item_size; ++n)
     {
-        const auto item = bytes.subspan(n * 17, 17);
-        auto out = std::span{common}.subspan(n * 63, 63);
+        const auto item = bytes.subspan(n * format::item_size, format::item_size);
+        auto out = std::span{common}.subspan(n * format::named_item_size, format::named_item_size);
         std::copy_n(item.begin(), 4, out.begin() + 46);
         out[50] = item[8];
         out[51] = item[9];
@@ -199,7 +199,8 @@ std::optional<Creature> decode_creature(std::span<const std::uint8_t> bytes)
     const std::span<const std::uint8_t> raw = creature.raw;
     const auto effect_count = raw[character_size];
     const auto item_count = raw[character_size + 1];
-    const auto content_size = character_size + 2 + 5 * effect_count + 17 * item_count;
+    const auto content_size =
+        character_size + 2 + 5 * effect_count + format::item_size * item_count;
     // mon_load uses the two counts and ignores the remaining bytes. Most
     // records have at most alignment padding; the shipped Sahuagin Lord
     // also retains eighteen unused bytes. Preserve them without granting items.
@@ -225,7 +226,8 @@ std::optional<Creature> decode_creature(std::span<const std::uint8_t> bytes)
         decoded.table_flag = raw[at + 4];
         creature.effects.push_back(decoded);
     }
-    auto items = decode_items(raw.subspan(character_size + 2 + 5 * effect_count, 17 * item_count));
+    auto items = decode_items(
+        raw.subspan(character_size + 2 + 5 * effect_count, format::item_size * item_count));
     if (!items)
     {
         return std::nullopt;

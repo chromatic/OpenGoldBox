@@ -50,6 +50,19 @@ inline constexpr std::string_view multiclass_prefix = "multiclass:";
 // and choices, with a multiclass character's extra level-one features.
 inline constexpr std::size_t max_grants = 96;
 
+// The bits of GrantEffects::feats, which a character's profile stores.
+namespace feat_bit
+{
+inline constexpr unsigned defense = 1;
+inline constexpr unsigned savage_attacker = 2;
+inline constexpr unsigned archery = 4;
+inline constexpr unsigned great_weapon_fighting = 8;
+inline constexpr unsigned two_weapon_fighting = 16;
+inline constexpr unsigned alert = 32;
+inline constexpr unsigned all =
+    defense | savage_attacker | archery | great_weapon_fighting | two_weapon_fighting | alert;
+} // namespace feat_bit
+
 struct GrantEffects
 {
     unsigned

@@ -1,6 +1,7 @@
 #include "opengold/ua_session.h"
 
 #include "archive_io.h"
+#include "ua_event_fields.h"
 #include "opengold/original_spells.h"
 #include "opengold/directions.h"
 #include "opengold/encounter_formation.h"
@@ -19,12 +20,12 @@ namespace opengold::ua
 namespace
 {
 
+using detail::header_spots;
+using detail::kit_facing;
 using por::MapDirection;
 using por::TourPhase;
 
 constexpr std::size_t event_count = 100, event_size = 20;
-// The area header's entry points: eight of y, x, facing and a spare byte.
-constexpr std::size_t header_spots = 0xE;
 // The area header's outdoor combat set and an overland area's sets by zone.
 constexpr std::size_t header_outdoor_set = 0xD, header_zone_sets = 0x108;
 // A fight's monsters take ids from here, as the DAX games' do.
@@ -95,11 +96,6 @@ void name_item(por::Equipment &item, std::span<const std::string> words)
     item.unidentified_name = por::item_name(item.stored, words, item.stored.hidden_name_words);
 }
 
-[[nodiscard]] por::MapDirection kit_facing(unsigned facing)
-{
-    return por::MapDirection{(facing & 7) / 2 % 4};
-}
-
 [[nodiscard]] std::uint16_t word_at(std::span<const std::uint8_t> bytes, std::size_t at)
 {
     return static_cast<std::uint16_t>(bytes[at] | bytes[at + 1] << 8);
@@ -114,8 +110,7 @@ void name_item(por::Equipment &item, std::span<const std::string> words)
         const auto path = folder / name;
         if (!folder.empty() && std::filesystem::is_regular_file(path))
         {
-            return por::detail::read_archive_bytes<std::runtime_error>(
-                path, name + " is too large", "Cannot open " + name, "Cannot read " + name);
+            return por::detail::read_named_file(path, name);
         }
     }
     throw std::runtime_error("The kit's " + name + " is missing");

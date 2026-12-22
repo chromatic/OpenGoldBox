@@ -8,27 +8,10 @@
 #include <godot_cpp/classes/option_button.hpp>
 #include <godot_cpp/variant/callable_method_pointer.hpp>
 #include <stdexcept>
-#include <string>
 #include <utility>
 
 using namespace godot;
 using presentation::required_node;
-
-namespace
-{
-// Fills a rules message's arguments into its translated source text.
-String equipment_message(const opengold::rules::Message &message)
-{
-    auto text = i18n::text(message.source);
-    for (const auto &argument : message.arguments)
-    {
-        text = text.replace(String::utf8(("{" + argument.name + "}").c_str()),
-                            argument.translate ? i18n::text(argument.value)
-                                               : String::utf8(argument.value.c_str()));
-    }
-    return text;
-}
-} // namespace
 
 presentation::NodeOwner<EquipmentChoiceDialog> EquipmentChoiceDialog::create()
 {
@@ -95,9 +78,9 @@ void EquipmentChoiceDialog::open(opengold::MemberId member, std::uint64_t item,
     int first = -1;
     for (unsigned i = 0; i < choices_.size(); ++i)
     {
-        hand->add_item(equipment_message(choices_[i].label));
+        hand->add_item(i18n::with_arguments(choices_[i].label));
         hand->set_item_disabled(i, !choices_[i].available);
-        hand->set_item_tooltip(i, equipment_message(choices_[i].explanation));
+        hand->set_item_tooltip(i, i18n::with_arguments(choices_[i].explanation));
         if (first < 0 && choices_[i].available)
         {
             first = i;
@@ -116,7 +99,7 @@ void EquipmentChoiceDialog::choice_selected(std::int64_t index)
         return;
     }
     const auto &choice = choices_[index];
-    required_node<Label>(*this, "Explanation").set_text(equipment_message(choice.explanation));
+    required_node<Label>(*this, "Explanation").set_text(i18n::with_arguments(choice.explanation));
     required_node<Button>(*this, "Equip")
         .set_disabled(!choice.available || campaign_().in_combat());
 }

@@ -506,7 +506,8 @@ void ega_constitution_saves_follow_the_class_tables()
                 const auto fighter = character_combatant(hero, {});
                 const int bonus = anyone + (race == Race::krynn_human ? 0 : short_folk);
                 check(n.saving_throws == base && fighter.saving_throws == base &&
-                          detail::saving_throw_modifier(fighter, 0, 0, 0, title) == bonus,
+                          detail::saving_throw_modifier(fighter, Save::paralysis_poison_death, 0, 0,
+                                                        title) == bonus,
                       "Constitution helps the roll against poison and raises no number");
             }
             if (race != Race::krynn_human)
@@ -522,8 +523,8 @@ void ega_constitution_saves_follow_the_class_tables()
                 const auto combat = character_combatant(hero, gear);
                 check(dressed.scores[rules::Ability::constitution] == (readied ? 18 : 17) &&
                           dressed.original->saving_throws[0] == base[0] &&
-                          detail::saving_throw_modifier(combat, 0, 0, 0, title) ==
-                              (readied ? 5 : 0),
+                          detail::saving_throw_modifier(combat, Save::paralysis_poison_death, 0, 0,
+                                                        title) == (readied ? 5 : 0),
                       "A readied Girdle of the Dwarves saves against poison as a dwarf does");
             }
         }
@@ -543,14 +544,14 @@ void robe_moon_changes_saving_throw_boundaries()
             mage.saving_throws.fill(10);
             mage.effects.push_back({death_knights_effect::casting_moon, 0, 4 * robe + phase, false});
             const int threshold = 10 + (robe && phase == 0 ? 1 : robe && phase == 2 ? -1 : 0);
-            check(detail::makes_saving_throw(mage, game, threshold, 4, 0, {}) &&
-                      !detail::makes_saving_throw(mage, game, threshold - 1, 4, 0, {}) &&
-                      detail::makes_saving_throw(mage, game, 20, 4, -20, {}) &&
-                      !detail::makes_saving_throw(mage, game, 1, 4, 20, {}),
+            check(detail::makes_saving_throw(mage, game, threshold, Save::spell, 0, {}) &&
+                      !detail::makes_saving_throw(mage, game, threshold - 1, Save::spell, 0, {}) &&
+                      detail::makes_saving_throw(mage, game, 20, Save::spell, -20, {}) &&
+                      !detail::makes_saving_throw(mage, game, 1, Save::spell, 20, {}),
                   "Only the mage's robe moon moves a marginal save; natural 1 and 20 stand");
             mage.class_levels[static_cast<std::size_t>(ClassSlot::magic_user)] = 0;
-            check(detail::makes_saving_throw(mage, game, 10, 4, 0, {}) &&
-                      !detail::makes_saving_throw(mage, game, 9, 4, 0, {}),
+            check(detail::makes_saving_throw(mage, game, 10, Save::spell, 0, {}) &&
+                      !detail::makes_saving_throw(mage, game, 9, Save::spell, 0, {}),
                   "The moon does not affect a nonmage's save");
         }
     }
@@ -1922,9 +1923,11 @@ void barkskin_native_saving_throws()
             {canonical_effect(title == death_knights_of_krynn ? 48 : 13, title), 10, 5, false});
         const bool ega = title == death_knights_of_krynn;
         check(
-            detail::saving_throw_modifier(target, 4, 0, 0, title) == 1 &&
-                detail::saving_throw_modifier(target, 4, 0, 0, title, true) == (ega ? 0 : 1) &&
-                detail::saving_throw_modifier(target, 1, 0, 8, title) == (ega ? 1 : 0),
+            detail::saving_throw_modifier(target, Save::spell, 0, 0, title) == 1 &&
+                detail::saving_throw_modifier(target, Save::spell, 0, 0, title, true) ==
+                    (ega ? 0 : 1) &&
+                detail::saving_throw_modifier(target, Save::petrification_polymorph, 0, 8, title) ==
+                    (ega ? 1 : 0),
             "Death Knights checks the current spell row; the other four inspect the magic element bit");
     }
 }

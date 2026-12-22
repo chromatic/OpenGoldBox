@@ -223,6 +223,28 @@ bool cleared_by_new_script(std::uint16_t address, GoldBoxGame game)
     return within(0x4C00, 0x4C1F) || within(0x7F79, 0x7F82);
 }
 
+// Marks an instruction as executing for as long as it lives, so that a script
+// error thrown from the instruction clears the mark as its end does.
+class ExecutingInstruction
+{
+  public:
+    explicit ExecutingInstruction(bool &mark) noexcept : mark_(mark)
+    {
+        mark_ = true;
+    }
+
+    ~ExecutingInstruction()
+    {
+        mark_ = false;
+    }
+
+    ExecutingInstruction(const ExecutingInstruction &) = delete;
+    ExecutingInstruction &operator=(const ExecutingInstruction &) = delete;
+
+  private:
+    bool &mark_;
+};
+
 } // namespace
 
 EclMachine::EclMachine(std::shared_ptr<const EclProgram> program)
@@ -592,14 +614,10 @@ void EclMachine::jump(std::uint32_t address)
     pc_ = address;
 }
 
-bool EclMachine::start(std::size_t slot)
+// A script's run starts at `address` with nothing left of the run before it.
+void EclMachine::begin_run(std::uint32_t address)
 {
-    if (slot >= program_->entries().size() ||
-        (state_ != EclState::idle && state_ != EclState::completed))
-    {
-        return false;
-    }
-    pc_ = program_->entries()[slot];
+    pc_ = address;
     state_ = EclState::running;
     stack_.clear();
     trace_.clear();
@@ -609,6 +627,16 @@ bool EclMachine::start(std::size_t slot)
     menu_values_.clear();
     diagnostic_.clear();
     total_instructions_ = 0;
+}
+
+bool EclMachine::start(std::size_t slot)
+{
+    if (slot >= program_->entries().size() ||
+        (state_ != EclState::idle && state_ != EclState::completed))
+    {
+        return false;
+    }
+    begin_run(program_->entries()[slot]);
     try
     {
         auto cursor = program_->memory().origin;
@@ -646,16 +674,7 @@ bool EclMachine::start_at_for_inspection(std::uint32_t address)
     {
         return false;
     }
-    pc_ = address;
-    state_ = EclState::running;
-    stack_.clear();
-    trace_.clear();
-    conditions_.fill(false);
-    pending_.reset();
-    destination_.reset();
-    menu_values_.clear();
-    diagnostic_.clear();
-    total_instructions_ = 0;
+    begin_run(address);
     return true;
 }
 
@@ -1073,6 +1092,31 @@ void EclMachine::request_engine_prompt(const EclInstruction &i, bool yes_or_no)
     state_ = EclState::waiting;
 }
 
+// A Yes or No whose answer only sets the comparison (resume); no cell keeps it.
+void EclMachine::request_yes_no_comparison(const EclInstruction &i)
+{
+    EclRequest request;
+    request.kind = EclRequestKind::menu;
+    request.instruction = i;
+    request.id = next_request_++;
+    request.choices = {"YES", "NO"};
+    menu_values_ = {0, 1};
+    pending_ = std::move(request);
+    state_ = EclState::waiting;
+}
+
+// The text box is cleared, then the script ends (resume).
+void EclMachine::request_clear_and_stop(const EclInstruction &i)
+{
+    EclRequest request;
+    request.kind = EclRequestKind::text;
+    request.clear = true;
+    request.instruction = i;
+    request.id = next_request_++;
+    pending_ = std::move(request);
+    state_ = EclState::waiting;
+}
+
 bool EclMachine::execute_later_command(const EclInstruction &i)
 {
     switch (i.opcode)
@@ -1089,30 +1133,11 @@ bool EclMachine::execute_later_command(const EclInstruction &i)
         pending_->clear = true;
         break;
     case vga_yes_no:
-    {
-        // The answer only sets the comparison (resume); no cell keeps it.
-        EclRequest request;
-        request.kind = EclRequestKind::menu;
-        request.instruction = i;
-        request.id = next_request_++;
-        request.choices = {"YES", "NO"};
-        menu_values_ = {0, 1};
-        pending_ = std::move(request);
-        state_ = EclState::waiting;
+        request_yes_no_comparison(i);
         break;
-    }
     case vga_clear_and_exit:
-    {
-        // The text box is cleared, then the script ends (resume).
-        EclRequest request;
-        request.kind = EclRequestKind::text;
-        request.clear = true;
-        request.instruction = i;
-        request.id = next_request_++;
-        pending_ = std::move(request);
-        state_ = EclState::waiting;
+        request_clear_and_stop(i);
         break;
-    }
     case vga_unused:
         break;
     default:
@@ -1288,18 +1313,9 @@ bool EclMachine::execute_buck_rogers_command(const EclInstruction &i)
         request_engine_prompt(i, false);
         break;
     case yes_no:
-    {
         // Yes sets the equal flag, No the not-equal one (EclYesNoCompare).
-        EclRequest request;
-        request.kind = EclRequestKind::menu;
-        request.instruction = i;
-        request.id = next_request_++;
-        request.choices = {"YES", "NO"};
-        menu_values_ = {0, 1};
-        pending_ = std::move(request);
-        state_ = EclState::waiting;
+        request_yes_no_comparison(i);
         break;
-    }
     case logbook_entry:
         // The Log Book entry the team is to read, by its number, and what it
         // holds (EclLogbookEntry); the player goes on with a key.
@@ -1308,17 +1324,9 @@ bool EclMachine::execute_buck_rogers_command(const EclInstruction &i)
                          text(a.at(0)) + ".";
         break;
     case clear_and_stop:
-    {
         // The text window is cleared and the script ends (EclClearAndStop).
-        EclRequest request;
-        request.kind = EclRequestKind::text;
-        request.clear = true;
-        request.instruction = i;
-        request.id = next_request_++;
-        pending_ = std::move(request);
-        state_ = EclState::waiting;
+        request_clear_and_stop(i);
         break;
-    }
     case skip:
         break;
     case loop_start:
@@ -1438,14 +1446,16 @@ EclRunResult EclMachine::run(std::size_t budget)
             trace_.push_back(pc_);
             ++count;
             ++total_instructions_;
-            executing_ = true;
-            execute(instruction);
-            executing_ = false;
+
+            {
+                const ExecutingInstruction executing(executing_);
+                execute(instruction);
+            }
+
             apply_read_replacements();
         }
         catch (const EclError &error)
         {
-            executing_ = false;
             std::ostringstream message;
             message << program_->source() << " @ 0x" << std::hex << pc_ << " (record offset 0x"
                     << (pc_ - program_->memory().origin + program_->memory().record_header_size)

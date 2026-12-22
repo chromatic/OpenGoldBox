@@ -251,20 +251,12 @@ int speed_penalty(const EffectState &effects) noexcept
 
 bool slowed(const EffectState &effects) noexcept
 {
-    return std::any_of(effects.active.begin(), effects.active.end(),
-                       [](const auto &e)
-                       {
-                           return e.kind == EffectKind::slow;
-                       });
+    return has_effect(effects, EffectKind::slow);
 }
 
 bool frosted(const EffectState &effects) noexcept
 {
-    return std::any_of(effects.active.begin(), effects.active.end(),
-                       [](const auto &e)
-                       {
-                           return e.kind == EffectKind::ray_of_frost;
-                       });
+    return has_effect(effects, EffectKind::ray_of_frost);
 }
 
 void apply_ray_of_frost(EffectState &effects, EffectSource source, std::string name,
@@ -325,11 +317,7 @@ void apply_hamstring(EffectState &effects, EffectSource source, std::string name
     {
         throw std::runtime_error("Invalid Hamstring Blow application");
     }
-    std::erase_if(effects.active,
-                  [](const auto &e)
-                  {
-                      return e.kind == EffectKind::hamstrung;
-                  });
+    remove_effects(effects, EffectKind::hamstrung);
     effects.active.push_back({effects.next_id++, source.scope, source.actor, std::move(name),
                               EffectKind::hamstrung, 0, duration_ms, 0});
 }
@@ -342,11 +330,7 @@ void apply_frosts_chill(EffectState &effects, EffectSource source, std::string n
         throw std::runtime_error("Invalid Frost's Chill application");
     }
     // A second chill renews the first rather than slowing further.
-    std::erase_if(effects.active,
-                  [](const auto &e)
-                  {
-                      return e.kind == EffectKind::frosts_chill;
-                  });
+    remove_effects(effects, EffectKind::frosts_chill);
     effects.active.push_back({effects.next_id++, source.scope, source.actor, std::move(name),
                               EffectKind::frosts_chill, 0, duration_ms, 0});
 }
@@ -552,11 +536,7 @@ void apply_sanctuary(EffectState &effects, EffectSource source, std::string name
     {
         throw std::runtime_error("Invalid Sanctuary application");
     }
-    std::erase_if(effects.active,
-                  [](const auto &e)
-                  {
-                      return e.kind == EffectKind::sanctuary;
-                  });
+    remove_effects(effects, EffectKind::sanctuary);
     effects.active.push_back({effects.next_id++, source.scope, source.actor, std::move(name),
                               EffectKind::sanctuary, dc, 60000, 0});
 }
@@ -877,11 +857,7 @@ void apply_command(EffectState &effects, EffectSource source, std::string name,
         throw std::runtime_error("Invalid Command application");
     }
     // A newer Command replaces an earlier one.
-    std::erase_if(effects.active,
-                  [](const auto &e)
-                  {
-                      return e.kind == EffectKind::command;
-                  });
+    remove_effects(effects, EffectKind::command);
     effects.active.push_back({effects.next_id++, source.scope, source.actor, std::move(name),
                               EffectKind::command, stored, duration_ms, 0});
 }
@@ -926,6 +902,25 @@ bool has_effect(const EffectState &effects, EffectKind kind) noexcept
                        {
                            return e.kind == kind;
                        });
+}
+
+std::size_t remove_effects(EffectState &effects, EffectKind kind)
+{
+    return std::erase_if(effects.active,
+                         [&](const auto &e)
+                         {
+                             return e.kind == kind;
+                         });
+}
+
+Effect *effect_by_id(EffectState &effects, std::uint64_t id) noexcept
+{
+    const auto found = std::find_if(effects.active.begin(), effects.active.end(),
+                                    [&](const auto &e)
+                                    {
+                                        return e.id == id;
+                                    });
+    return found == effects.active.end() ? nullptr : &*found;
 }
 
 RollModifiers mental_save_modifiers(Ability ability, const EffectSubject &subject)

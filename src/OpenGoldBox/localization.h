@@ -38,6 +38,9 @@ godot::String campaign(std::string_view resource, std::string_view original);
 godot::String in_context(std::string_view source, std::string_view context);
 godot::String render(const opengold::rules::Message &message);
 godot::String render(const std::vector<opengold::rules::Message> &messages);
+// A message's translated source with its arguments put in as they are: unlike
+// render(), it groups no number, converts no unit and reads no context.
+godot::String with_arguments(const opengold::rules::Message &message);
 godot::String language();
 void initialize(const settings::Settings &settings);
 bool select_language(settings::Settings &settings, const godot::String &locale);

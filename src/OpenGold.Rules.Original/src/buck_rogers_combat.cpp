@@ -1108,7 +1108,7 @@ GroundEffect scared_effect() noexcept
     return {ground_effect::scared, 10, 12};
 }
 
-rules::Cell lurch_step(rules::Cell from, RandomState &random) noexcept
+rules::Cell lurch_step(rules::Cell from, RandomState &random)
 {
     int roll = roll_die(random, 24) - 1;
     roll += roll >= 12 ? 1 : 0;

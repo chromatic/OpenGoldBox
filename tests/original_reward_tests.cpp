@@ -366,7 +366,7 @@ void play_rewards(GoldBoxGame game)
         auto draft = party->member(id).character.creation_data();
         while (creation->ability_score(draft, rules::Ability::strength).value() > 15)
             draft = creation->modified(draft, rules::ModifyRow::strength, rules::ModifyStep::lower);
-        party->modify(id, std::move(draft));
+        party->modify(id, draft);
     }
     const auto initial = party->checkpoint();
     recipients_and_coins(game, party, initial, world);

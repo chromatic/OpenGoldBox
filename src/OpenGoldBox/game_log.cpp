@@ -1,6 +1,7 @@
 #include "game_log.h"
 #include "application_settings.h"
 #include "godot_path.h"
+#include "godot_text.h"
 #include "opengold/diagnostic_log.h"
 #include "opengoldbox_commit.h"
 #include <godot_cpp/classes/dir_access.hpp>
@@ -43,20 +44,20 @@ void log_head(const settings::Settings &settings)
     {
         abilities += (abilities.is_empty() ? "" : ", ") + String::utf8(ability.c_str());
     }
-    log_session(
-        "settings: difficulty " +
-        String(
-            opengold::difficulty_names[static_cast<std::size_t>(settings::difficulty())].data()) +
-        ", encounter challenge " + String::num_uint64(settings::encounter_challenge()) +
-        ", combat zoom " + String::num_int64(settings::combat_zoom_percent()) +
-        "%, original wall art " + (settings::original_wall_art() ? "on" : "off") +
-        ", original combat art " + (settings::original_combat_art() ? "on" : "off") +
-        ", auto-equip " + (settings::auto_equip() ? "on" : "off") + ", unidentified magic " +
-        (settings::skip_unidentified_magic() ? "left packed" : "equipped") +
-        ", keep Quick after a fight " + (settings::keep_quick() ? "on" : "off") +
-        ", original shops " +
-        (settings::original_shops(opengold::GoldBoxGame::pool_of_radiance) ? "on" : "off") +
-        ", monster abilities off: " + (abilities.is_empty() ? "none" : abilities));
+    log_session("settings: difficulty " +
+                presentation::gs(
+                    opengold::difficulty_names[static_cast<std::size_t>(settings::difficulty())]) +
+                ", encounter challenge " + String::num_uint64(settings::encounter_challenge()) +
+                ", combat zoom " + String::num_int64(settings::combat_zoom_percent()) +
+                "%, original wall art " + (settings::original_wall_art() ? "on" : "off") +
+                ", original combat art " + (settings::original_combat_art() ? "on" : "off") +
+                ", auto-equip " + (settings::auto_equip() ? "on" : "off") +
+                ", unidentified magic " +
+                (settings::skip_unidentified_magic() ? "left packed" : "equipped") +
+                ", keep Quick after a fight " + (settings::keep_quick() ? "on" : "off") +
+                ", original shops " +
+                (settings::original_shops(opengold::GoldBoxGame::pool_of_radiance) ? "on" : "off") +
+                ", monster abilities off: " + (abilities.is_empty() ? "none" : abilities));
 }
 
 void remove_oldest_logs()

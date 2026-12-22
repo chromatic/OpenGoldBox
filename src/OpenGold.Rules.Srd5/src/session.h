@@ -21,6 +21,7 @@
 #include <istream>
 #include <iterator>
 #include <stdexcept>
+#include <utility>
 
 // One SRD fight: the actors on the board, their turns, commands and effects.
 // The declaration keeps its small bodies; the rest live in the themed
@@ -138,12 +139,7 @@ class Session final : public CombatSession
             throw std::runtime_error("Encounter needs both sides");
         }
         // Fixed tie adjudication: descending initiative, then stable entity ID.
-        std::stable_sort(actors_.begin(), actors_.end(),
-                         [](const Actor &a, const Actor &b)
-                         {
-                             return a.initiative != b.initiative ? a.initiative > b.initiative
-                                                                 : a.source.id < b.source.id;
-                         });
+        std::stable_sort(actors_.begin(), actors_.end(), acts_before);
         log("Combat begins. Each square is 5 feet.");
         if (!restoring)
         {
@@ -594,6 +590,11 @@ class Session final : public CombatSession
     // crawl farther than its movement allows. The mover stops where it is,
     // keeping the movement it has left. True when it stopped.
     bool stop_illegal_route();
+    // Forgets the mover's route, the reactions waiting on it and its flight.
+    void clear_route();
+    // Grants Temporary Hit Points, or offers them as a choice to one who has
+    // some already.
+    void offer_temporary_hp(Actor &a, TemporaryHitPoints offered);
     void validate_mastery_state() const;
     void offer_mastery(const Actor &, const Actor &, int natural, AttackRange range, int damage,
                        bool critical);
@@ -745,16 +746,7 @@ class Session final : public CombatSession
 
     const Actor &actor(EntityId id) const
     {
-        const auto found = std::find_if(actors_.begin(), actors_.end(),
-                                        [&](const auto &a)
-                                        {
-                                            return a.source.id == id;
-                                        });
-        if (found == actors_.end())
-        {
-            throw std::logic_error("No combatant has id " + std::to_string(id));
-        }
-        return *found;
+        return actors_[index_of(id)];
     }
 
     Actor &actor(EntityId id)
@@ -855,14 +847,20 @@ class Session final : public CombatSession
         return false;
     }
 
+    // A wall that stands in the way: stone always, force and ice when `force`
+    // asks for them too.
+    [[nodiscard]] static bool is_wall(const Zone &zone, bool force)
+    {
+        return zone.kind == ZoneKind::stone_wall ||
+               (force && (zone.kind == ZoneKind::force_wall || zone.kind == ZoneKind::ice_wall));
+    }
+
     [[nodiscard]] bool walled(bool force) const
     {
         return std::any_of(zones_.begin(), zones_.end(),
                            [&](const auto &zone)
                            {
-                               return zone.kind == ZoneKind::stone_wall ||
-                                      (force && (zone.kind == ZoneKind::force_wall ||
-                                                 zone.kind == ZoneKind::ice_wall));
+                               return is_wall(zone, force);
                            });
     }
 
@@ -874,8 +872,7 @@ class Session final : public CombatSession
         std::vector<Cell> walls;
         for (const auto &zone : zones_)
         {
-            if (zone.kind == ZoneKind::stone_wall ||
-                (force && (zone.kind == ZoneKind::force_wall || zone.kind == ZoneKind::ice_wall)))
+            if (is_wall(zone, force))
             {
                 walls.insert(walls.end(), zone.cells.begin(), zone.cells.end());
             }
@@ -1015,6 +1012,12 @@ class Session final : public CombatSession
         return static_cast<unsigned>((index + 1) * detail::round_ms / actors_.size());
     }
 
+    // The part of the round the turn at `index` takes.
+    [[nodiscard]] unsigned turn_length_ms(std::size_t index) const
+    {
+        return turn_end_ms(index) - (index ? turn_end_ms(index - 1) : 0);
+    }
+
     [[nodiscard]] bool shares_occupied_space(const Actor &who) const
     {
         return std::any_of(actors_.begin(), actors_.end(),
@@ -1095,6 +1098,14 @@ class Session final : public CombatSession
     [[nodiscard]] bool silenced(Cell cell) const;
     [[nodiscard]] Cell spectral_cell(const Actor &target, Cell from) const;
     [[nodiscard]] const Zone *spiritual_weapon(const Actor &caster) const;
+    // The first zone of the kind the caster holds, if it holds one.
+    [[nodiscard]] const Zone *zone_of(EntityId caster, ZoneKind kind) const;
+
+    [[nodiscard]] Zone *zone_of(EntityId caster, ZoneKind kind)
+    {
+        return const_cast<Zone *>(std::as_const(*this).zone_of(caster, kind));
+    }
+
     [[nodiscard]] Cell default_area_center(const Actor &caster,
                                            const detail::SpellDef &spell) const;
     void aim_area(const Command &command);
@@ -1267,6 +1278,12 @@ class Session final : public CombatSession
     bool spend_dark_luck(Actor &warlock);
     // The combatant with the id, or none once it has left the field.
     [[nodiscard]] const Actor *find_actor(EntityId id) const;
+
+    [[nodiscard]] Actor *find_actor(EntityId id)
+    {
+        return const_cast<Actor *>(std::as_const(*this).find_actor(id));
+    }
+
     // A save against an effect that Charms or Frightens: Countercharm (Bard 7)
     // rerolls a failure with Advantage.
     bool charm_or_fear_save(const Actor &target, detail::Ability ability, int dc,
@@ -1397,6 +1414,12 @@ class Session final : public CombatSession
     [[nodiscard]] bool mark_can_move(const Actor &caster) const;
     [[nodiscard]] bool hexed_by(const Actor &target, const Actor &caster) const;
     [[nodiscard]] bool hex_can_move(const Actor &caster) const;
+    // Hunter's Mark and Hex share their rules. Whether the caster's effect of
+    // the kind is on the target, and whether it may move: every creature that
+    // bears it has dropped.
+    [[nodiscard]] bool bound_by(const Actor &target, const Actor &caster,
+                                detail::EffectKind kind) const;
+    [[nodiscard]] bool bond_can_move(const Actor &caster, detail::EffectKind kind) const;
     // Sacred Weapon's attack bonus, 0 without it.
     [[nodiscard]] int sacred_weapon_bonus(const Actor &a) const;
     [[nodiscard]] detail::DamageType sacred_damage_type(const Actor &a) const;
@@ -1818,6 +1841,13 @@ class Session final : public CombatSession
                (a.surges[CharacterClass::monk] < def(a).focus || a.life.hp < max_hp(a));
     }
 
+    // Fixed tie adjudication: descending initiative, then stable entity ID.
+    [[nodiscard]] static bool acts_before(const Actor &a, const Actor &b)
+    {
+        return a.initiative != b.initiative ? a.initiative > b.initiative
+                                            : a.source.id < b.source.id;
+    }
+
     void resolve_initiative(const Command &command)
     {
         if (command.verb == "initiative_swap")
@@ -1846,12 +1876,7 @@ class Session final : public CombatSession
                  {{"name", barbarian.source.name}}});
         }
         std::erase(initiative_choices_, command.actor);
-        std::stable_sort(actors_.begin(), actors_.end(),
-                         [](const Actor &a, const Actor &b)
-                         {
-                             return a.initiative != b.initiative ? a.initiative > b.initiative
-                                                                 : a.source.id < b.source.id;
-                         });
+        std::stable_sort(actors_.begin(), actors_.end(), acts_before);
         if (initiative_choices_.empty())
         {
             start_encounter_turns();

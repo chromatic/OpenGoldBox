@@ -200,7 +200,8 @@ std::optional<RestResult> CampaignParty::rest_for(RestKind kind,
     }
     else
     {
-        long_rest_benefits(next, members, new_ticket(next), result);
+        result.members =
+            long_rest_benefits(next, members, new_ticket(next), result.duration_minutes);
     }
     state_ = std::move(next);
     return result;
@@ -397,9 +398,12 @@ void CampaignParty::short_rest_benefits(PartyState &state,
     }
 }
 
-void CampaignParty::long_rest_benefits(PartyState &state, const std::vector<MemberId> &members,
-                                       RestTicket ticket, RestResult &result) const
+std::vector<MemberId> CampaignParty::long_rest_benefits(PartyState &state,
+                                                        const std::vector<MemberId> &members,
+                                                        RestTicket ticket,
+                                                        std::uint64_t rested_minutes) const
 {
+    std::vector<MemberId> rested_members;
     for (auto id : members)
     {
         auto &member = member_in(state, id);
@@ -430,11 +434,8 @@ void CampaignParty::long_rest_benefits(PartyState &state, const std::vector<Memb
         {
             if (!state.spell_rest)
             {
-                state.spell_rest = ShortRestSession{ticket,
-                                                    state.time_minutes,
-                                                    state.subminute_milliseconds,
-                                                    {},
-                                                    result.duration_minutes};
+                state.spell_rest = ShortRestSession{
+                    ticket, state.time_minutes, state.subminute_milliseconds, {}, rested_minutes};
             }
             state.spells_after_short_rest = false;
             state.spell_rest->members.push_back(id);
@@ -449,10 +450,11 @@ void CampaignParty::long_rest_benefits(PartyState &state, const std::vector<Memb
             state.training_after_short_rest = false;
             state.training_rest->members.push_back(id);
         }
-        result.members.push_back(id);
+        rested_members.push_back(id);
         member.last_rest_minutes = state.time_minutes;
         member.last_rest_subminute_milliseconds = state.subminute_milliseconds;
     }
+    return rested_members;
 }
 
 void CampaignParty::require_rest_ticket(RestTicket ticket) const

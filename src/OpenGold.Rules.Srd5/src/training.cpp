@@ -127,24 +127,10 @@ void require(bool ok)
     }
 }
 
-int modifier(int score)
-{
-    return score < 10 ? (score - 11) / 2 : (score - 10) / 2;
-}
-
 int proficiency(unsigned level)
 {
     require(level >= 1 && level <= 20);
-    return 2 + static_cast<int>((level - 1) / 4);
-}
-
-bool source(std::span<const FeatureGrant> grants, std::string_view id)
-{
-    return std::any_of(grants.begin(), grants.end(),
-                       [&](const auto &g)
-                       {
-                           return g.id == id;
-                       });
+    return proficiency_bonus(static_cast<int>(level));
 }
 
 std::vector<FeatureGrant> fixed(std::string_view background)
@@ -611,7 +597,7 @@ std::vector<TrainingChoiceGroup> multiclass_options(CharacterClass klass,
     const auto id = std::string(class_id(klass));
     const auto held = [&](std::string_view skill)
     {
-        return source(grants, "skill:" + std::string(skill));
+        return has_grant(grants, "skill:" + std::string(skill));
     };
     const auto skill_group = "multiclass:" + id + ":skill";
     // A Bard's skill of any kind, a Ranger's or a Rogue's from its list.
@@ -653,7 +639,7 @@ std::vector<TrainingChoiceGroup> multiclass_options(CharacterClass klass,
                                   TrainingChoiceControl::single_selection};
         for (const auto &style : fighting_styles())
         {
-            if (!source(grants, "feat:" + style.id))
+            if (!has_grant(grants, "feat:" + style.id))
             {
                 group.options.push_back({style.id, style.label, style.description});
             }
@@ -693,7 +679,7 @@ std::vector<TrainingChoiceGroup> multiclass_options(CharacterClass klass,
         {
             if ((held(skill.id) ||
                  std::find(picked.begin(), picked.end(), skill.id) != picked.end()) &&
-                !source(grants, "expertise:" + std::string(skill.id)))
+                !has_grant(grants, "expertise:" + std::string(skill.id)))
             {
                 group.options.push_back({std::string(skill.id), std::string(skill.label), {}});
             }
@@ -727,10 +713,10 @@ AbilityCheckModifier check_modifier(std::span<const FeatureGrant> grants,
                                          }));
     const auto skill_id = "skill:" + std::string(skill),
                expert_id = "expertise:" + std::string(skill);
-    const bool trained_skill = !skill.empty() && source(grants, skill_id);
+    const bool trained_skill = !skill.empty() && has_grant(grants, skill_id);
     AbilityCheckModifier result;
-    result.ability_modifier = modifier(scores[ability]);
-    result.expertise = trained_skill && source(grants, expert_id);
+    result.ability_modifier = ability_modifier(scores[ability]);
+    result.expertise = trained_skill && has_grant(grants, expert_id);
     result.proficiency = result.expertise ? pb * 2 : trained_skill ? pb : 0;
     result.total = result.ability_modifier + result.proficiency;
     if (ability == Ability::strength && skill == "athletics")
@@ -758,7 +744,7 @@ AbilityCheckModifier check_modifier(std::span<const FeatureGrant> grants,
         {
             if (g.id == "order:thaumaturge" && g.source_id == divine_order)
             {
-                result.total += std::max(1, modifier(scores[Ability::wisdom]));
+                result.total += std::max(1, ability_modifier(scores[Ability::wisdom]));
                 result.sources.push_back(g);
             }
         }
@@ -808,7 +794,7 @@ TrainingChoiceGroup scholar_options(std::span<const FeatureGrant> grants)
                                         });
         if ((skill.id == "arcana" || skill.id == "history" || skill.id == "investigation" ||
              skill.id == "medicine" || skill.id == "nature" || skill.id == "religion") &&
-            source(grants, "skill:" + std::string(skill.id)) && !expert)
+            has_grant(grants, "skill:" + std::string(skill.id)) && !expert)
         {
             group.options.push_back({std::string(skill.id), std::string(skill.label), {}});
         }
@@ -830,7 +816,7 @@ TrainingChoiceGroup expertise_options(const ExpertisePick &pick,
                                         {
                                             return g.id == expertise_id && g.source_id != group.id;
                                         });
-        if (source(grants, "skill:" + std::string(skill.id)) && !expert)
+        if (has_grant(grants, "skill:" + std::string(skill.id)) && !expert)
         {
             group.options.push_back({std::string(skill.id), std::string(skill.label), {}});
         }
@@ -1319,7 +1305,7 @@ TrainingChoiceGroup skilled_options(std::span<const FeatureGrant> grants, unsign
     group.acquired_level = level;
     for (const auto &s : skills)
     {
-        if (!source(grants, "skill:" + std::string(s.id)))
+        if (!has_grant(grants, "skill:" + std::string(s.id)))
         {
             group.options.push_back({"skill:" + std::string(s.id), std::string(s.label), {}});
         }
@@ -1359,11 +1345,11 @@ TrainingChoiceGroup hall_training_options(std::span<const FeatureGrant> grants,
     for (const auto &s : skills)
     {
         const auto id = std::string(s.id);
-        if (!source(grants, "skill:" + id) && taught(s.id))
+        if (!has_grant(grants, "skill:" + id) && taught(s.id))
         {
             group.options.push_back({"skill:" + id, std::string(s.label), {}});
         }
-        else if (source(grants, "skill:" + id) && !source(grants, "expertise:" + id))
+        else if (has_grant(grants, "skill:" + id) && !has_grant(grants, "expertise:" + id))
         {
             group.options.push_back({"expertise:" + id, std::string(s.label), {}});
         }
@@ -1410,6 +1396,21 @@ std::vector<FeatureGrant> training_grants(CharacterClass klass, std::string_view
 
 namespace
 {
+// Records a grant as one pick from a group of options: the grant must name an
+// option behind `prefix`, and its source may hold fewer than `limit` so far.
+void record_pick(TrainingChoices &choices, const FeatureGrant &grant,
+                 const TrainingChoiceGroup &group, std::string_view prefix, std::size_t limit)
+{
+    require(std::any_of(group.options.begin(), group.options.end(),
+                        [&](const auto &option)
+                        {
+                            return grant.id == std::string(prefix) + option.id;
+                        }));
+    auto &picks = choices[grant.source_id];
+    require(picks.size() < limit);
+    picks.push_back(grant.id.substr(prefix.size()));
+}
+
 TrainingChoices training_choices(std::span<const FeatureGrant> grants,
                                  const ClassHistory &history, std::string_view race,
                                  std::string_view background)
@@ -1527,7 +1528,7 @@ TrainingChoices training_choices(std::span<const FeatureGrant> grants,
                                       {
                                           return other.id == grant.id;
                                       }) == 1);
-                require(kind == "skill" || source(grants, "skill:" + std::string(skill)));
+                require(kind == "skill" || has_grant(grants, "skill:" + std::string(skill)));
                 choices[grant.source_id].push_back(grant.id);
                 continue;
             }
@@ -1535,30 +1536,14 @@ TrainingChoices training_choices(std::span<const FeatureGrant> grants,
             {
                 require(grant.level == history.reached(CharacterClass::bard, 3) &&
                         grant.choices.empty());
-                const auto group = lore_options(grants);
-                require(std::any_of(group.options.begin(), group.options.end(),
-                                    [&](const auto &option)
-                                    {
-                                        return grant.id == "skill:" + option.id;
-                                    }));
-                auto &selected = choices[grant.source_id];
-                require(selected.size() < 3);
-                selected.push_back(grant.id.substr(6));
+                record_pick(choices, grant, lore_options(grants), "skill:", 3);
                 continue;
             }
             if (grant.source_id == "subclass:druid:land")
             {
                 require(grant.level == history.reached(CharacterClass::druid, 3) &&
                         grant.choices.empty());
-                const auto group = land_options();
-                require(std::any_of(group.options.begin(), group.options.end(),
-                                    [&](const auto &option)
-                                    {
-                                        return grant.id == "land:" + option.id;
-                                    }));
-                auto &selected = choices[grant.source_id];
-                require(selected.empty());
-                selected.push_back(grant.id.substr(5));
+                record_pick(choices, grant, land_options(), "land:", 1);
                 continue;
             }
             if (grant.source_id.starts_with("class:warlock:invocations:"))
@@ -1612,45 +1597,21 @@ TrainingChoices training_choices(std::span<const FeatureGrant> grants,
             {
                 require(grant.level == history.reached(CharacterClass::barbarian, 3) &&
                         grant.choices.empty());
-                const auto group = primal_knowledge_options(grants);
-                require(std::any_of(group.options.begin(), group.options.end(),
-                                    [&](const auto &option)
-                                    {
-                                        return grant.id == "skill:" + option.id;
-                                    }));
-                auto &selected = choices[grant.source_id];
-                require(selected.empty());
-                selected.push_back(grant.id.substr(6));
+                record_pick(choices, grant, primal_knowledge_options(grants), "skill:", 1);
                 continue;
             }
             if (const auto *pick = expertise_pick(grant.source_id))
             {
                 require(grant.level == history.reached(pick->klass, pick->level) &&
                         grant.choices.empty());
-                const auto group = expertise_options(*pick, grants);
-                require(std::any_of(group.options.begin(), group.options.end(),
-                                    [&](const auto &option)
-                                    {
-                                        return grant.id == "expertise:" + option.id;
-                                    }));
-                auto &selected = choices[grant.source_id];
-                require(selected.size() < 2);
-                selected.push_back(grant.id.substr(10));
+                record_pick(choices, grant, expertise_options(*pick, grants), "expertise:", 2);
                 continue;
             }
             if (grant.source_id == "class:wizard:scholar")
             {
                 require(grant.level == history.reached(CharacterClass::wizard, 2) &&
                         grant.choices.empty());
-                const auto group = scholar_options(grants);
-                require(std::any_of(group.options.begin(), group.options.end(),
-                                    [&](const auto &option)
-                                    {
-                                        return grant.id == "expertise:" + option.id;
-                                    }));
-                auto &selected = choices[grant.source_id];
-                require(selected.empty());
-                selected.push_back(grant.id.substr(10));
+                record_pick(choices, grant, scholar_options(grants), "expertise:", 1);
                 continue;
             }
             // Lessons of the First Ones' Skilled: three skills, taken with it.
@@ -1659,7 +1620,7 @@ TrainingChoices training_choices(std::span<const FeatureGrant> grants,
                 require(levels[CharacterClass::warlock] >= 2 &&
                         grant.level >= history.reached(CharacterClass::warlock, 2) &&
                         grant.choices.empty() && grant.id.starts_with("skill:") &&
-                        source(grants, std::string(lessons_skilled)));
+                        has_grant(grants, lessons_skilled));
                 auto &selected = choices[grant.source_id];
                 require(selected.size() < 3 &&
                         std::find(selected.begin(), selected.end(), grant.id) == selected.end());
@@ -1677,17 +1638,11 @@ TrainingChoices training_choices(std::span<const FeatureGrant> grants,
             if (grant.source_id == "class:warlock:invocations" && grant.level > 1)
             {
                 require(klass == CharacterClass::warlock && grant.choices.empty());
-                const auto group = invocation_options(
-                    history.class_level_by(CharacterClass::warlock, grant.level), grants,
-                    grant.source_id);
-                require(std::any_of(group.options.begin(), group.options.end(),
-                                    [&](const auto &option)
-                                    {
-                                        return grant.id == "invocation:" + option.id;
-                                    }));
-                auto &selected = choices[grant.source_id];
-                require(selected.empty());
-                selected.push_back(grant.id.substr(11));
+                record_pick(
+                    choices, grant,
+                    invocation_options(history.class_level_by(CharacterClass::warlock, grant.level),
+                                       grants, grant.source_id),
+                    "invocation:", 1);
                 swapped_first_invocation = true;
                 continue;
             }
@@ -1850,7 +1805,7 @@ TrainingProfile training_profile(std::span<const FeatureGrant> grants,
     {
         result.complete &= picked.size() == 3;
     }
-    if (source(grants, std::string(lessons_skilled)))
+    if (has_grant(grants, lessons_skilled))
     {
         result.complete &= selected(choices, lessons_skilled).size() == 3;
     }
@@ -1909,7 +1864,7 @@ TrainingProfile training_profile(std::span<const FeatureGrant> grants,
     {
         auto bonus = check_modifier(grants, scores, level, s.ability, s.id);
         result.skills.push_back({std::string(s.id), std::string(s.label), s.ability, bonus.total,
-                                 source(grants, "skill:" + std::string(s.id)), bonus.expertise,
+                                 has_grant(grants, "skill:" + std::string(s.id)), bonus.expertise,
                                  std::move(bonus.sources)});
     }
     return result;

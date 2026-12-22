@@ -10,6 +10,7 @@
 #include <chrono>
 #include <cstddef>
 #include <functional>
+#include <initializer_list>
 #include <limits>
 
 namespace opengold::por
@@ -385,7 +386,7 @@ class CampaignParty
     // Points; a Buck Rogers member keeps the Hit Points its changed record
     // has. Throws, changing nothing, unless the member is modifiable and the
     // draft keeps its race, gender, class and alignment.
-    void modify(MemberId id, rules::CharacterDraft draft);
+    void modify(MemberId id, const rules::CharacterDraft &draft);
 
     // Developer tools only (dev_tools/party_tester): player characters may
     // also take the two NPC positions, so up to eight of them fight. A game
@@ -503,8 +504,8 @@ class CampaignParty
     // place unless it rates worse; whatever it replaces goes to the pack. Untrained armor, armor
     // the member lacks the Strength for, a known cursed item and, when asked, an unidentified magic
     // item stay in the pack. Nothing is returned when nothing changed.
-    std::optional<GearChange> auto_equip(MemberId id, std::uint64_t item,
-                                         UnidentifiedMagic unidentified);
+    [[nodiscard]] std::optional<GearChange> auto_equip(MemberId id, std::uint64_t item,
+                                                       UnidentifiedMagic unidentified);
     // Reads a Manual of Bodily Health the member carries (MAGIC-3):
     // Constitution and its maximum rise by 2, Hit Points with the new maximum,
     // and the book's magic is spent.
@@ -516,7 +517,7 @@ class CampaignParty
     void use_wand_of_secrets(MemberId id, std::uint64_t item);
     // The shop's ID: for 200 gp from the party purse, any item's hidden name
     // words are revealed, as in the original. False when there were none.
-    bool identify_at_shop(MemberId id, std::uint64_t item);
+    [[nodiscard]] bool identify_at_shop(MemberId id, std::uint64_t item);
     // What the shop in `market` offers for an item the member carries, in
     // gold pieces, for the share of a stack still carried (shop_offer, SELL-1).
     // The higher Charisma modifier of the member and the leader bargains. An
@@ -527,7 +528,7 @@ class CampaignParty
     // The shop's Sell: the whole entry goes, taken off first when equipped,
     // and sale_offer() goes to the party purse in gold, which is returned.
     // Throws, changing nothing, for a cursed item, worn or packed (SELL-1).
-    unsigned sell(MemberId id, std::uint64_t item, const SaleMarket &market);
+    [[nodiscard]] unsigned sell(MemberId id, std::uint64_t item, const SaleMarket &market);
     void sell_for(MemberId id, std::uint64_t item, Coin coin, unsigned offer);
     // Drop: the whole entry is gone for good, taken off first when equipped.
     // Throws, changing nothing, for a cursed item, worn or packed (SELL-1).
@@ -562,7 +563,8 @@ class CampaignParty
     // (0 for any) whose three name words are these, the first word first (a
     // last word of 0 matches any name); with `take`, the first such item is
     // gone.
-    bool find_named_item(std::uint8_t type, std::array<std::uint8_t, 3> words, bool take);
+    [[nodiscard]] bool find_named_item(std::uint8_t type, std::array<std::uint8_t, 3> words,
+                                       bool take);
     void set_wealth(Purse wealth);
     // The steel a Champions save's bank held, as its characters come in
     // (PartyState::banked_steel); and that steel, taken as Death Knights'
@@ -663,7 +665,7 @@ class CampaignParty
     // longer use, unless it is cursed. Atomic.
     void keep_class_change(MemberId id, const rules::AdvancementChoice &change);
     // Roll and commit a module-defined scripted drain atomically.
-    bool drain_level(MemberId id);
+    [[nodiscard]] bool drain_level(MemberId id);
     // Long Rest spell choices for a member offered them by the completed rest,
     // by the slots its readied gear allows.
     [[nodiscard]] rules::SpellChoiceOptions spell_choice_options(MemberId id) const;
@@ -681,8 +683,8 @@ class CampaignParty
     void replace_rest_training(RestTicket, MemberId, std::span<const std::string>);
     void keep_rest_training(RestTicket, MemberId);
     // Atomic original loot delivery. A full party purse leaves it unclaimed.
-    bool award_loot(const std::array<unsigned, 7> &wealth, const std::vector<por::Equipment> &items,
-                    std::string reward_id);
+    [[nodiscard]] bool award_loot(const std::array<unsigned, 7> &wealth,
+                                  const std::vector<por::Equipment> &items, std::string reward_id);
     [[nodiscard]] bool rest();
     // The campaign service must first approve the location and interruption profile.
     [[nodiscard]] std::vector<MemberRestInfo> rest_info(RestKind kind) const;
@@ -736,11 +738,11 @@ class CampaignParty
     void repair_at_temple();
     // An attack from outside combat, such as an arrow trap, on a random active
     // conscious member; nothing when none is conscious.
-    std::optional<HazardHit> hazard_attack(const rules::HazardAttack &attack);
+    [[nodiscard]] std::optional<HazardHit> hazard_attack(const rules::HazardAttack &attack);
     // The same on an active member a script chose, such as a fall down a well;
     // nothing when that member is already down.
-    std::optional<rules::HazardAttackResult> hazard_attack(MemberId target,
-                                                           const rules::HazardAttack &attack);
+    [[nodiscard]] std::optional<rules::HazardAttackResult>
+    hazard_attack(MemberId target, const rules::HazardAttack &attack);
     // The chance in percent that the member climbs a sheer wall (CADORNA-1).
     [[nodiscard]] unsigned climbing_chance(MemberId id) const;
     // The chance in percent that the member picks a lock or disarms a trap
@@ -793,7 +795,7 @@ class CampaignParty
     [[nodiscard]] std::optional<MemberId> identifier() const;
     // Identify, cast by `caster` on an item `holder` carries. False when the
     // item hid nothing; the spell slot is spent either way.
-    bool cast_identify(MemberId caster, MemberId holder, std::uint64_t item);
+    [[nodiscard]] bool cast_identify(MemberId caster, MemberId holder, std::uint64_t item);
 
     // Whether Detect Magic is in effect: item lists mark magic items.
     [[nodiscard]] bool detecting_magic() const;
@@ -1012,13 +1014,21 @@ class CampaignParty
 
     [[nodiscard]] Elapsed elapsed(const PartyState &state, std::chrono::milliseconds elapsed,
                                   std::span<const MemberId> in_combat = {}) const;
-    static void apply(PartyState &state, Elapsed &&elapsed) noexcept;
+    static void apply(PartyState &state, Elapsed elapsed) noexcept;
     // A member of `state`, which may be a working copy of state_. Throws for a
     // missing id rather than dereferencing the end of the roster.
     [[nodiscard]] static const PartyMember &member_in(const PartyState &state, MemberId id);
     [[nodiscard]] static PartyMember &member_in(PartyState &state, MemberId id);
     void editable() const;
     void outside_combat() const;
+    // Throws unless each of `ids` holds a party position.
+    void require_active(std::initializer_list<MemberId> ids) const;
+    // The members in `state`'s positions, in party order, as a whole-party
+    // spell's targets. They refer into `state`.
+    [[nodiscard]] static std::vector<rules::CampTarget> camp_targets(PartyState &state);
+    // The member loses these items whole, readied or not, and the memorized
+    // spells its gear no longer gives slots for (forget_spells_lost_with_gear).
+    void remove_items(MemberId id, std::span<const std::uint64_t> items);
     void require_rest_ticket(RestTicket ticket) const;
     void elapse_rest(PartyState &state, std::span<const MemberId> members, std::uint64_t rested,
                      std::uint64_t remaining) const;
@@ -1031,8 +1041,12 @@ class CampaignParty
     pending_scribing(const PartyMember &member) const;
     void scribe_pending(PartyMember &member,
                         std::size_t count = std::numeric_limits<std::size_t>::max()) const;
-    void long_rest_benefits(PartyState &state, const std::vector<MemberId> &members,
-                            RestTicket ticket, RestResult &result) const;
+    // Gives the members who can rest a Long Rest's benefits after a rest of
+    // `rested_minutes`, and returns them in the order given.
+    [[nodiscard]] std::vector<MemberId> long_rest_benefits(PartyState &state,
+                                                           const std::vector<MemberId> &members,
+                                                           RestTicket ticket,
+                                                           std::uint64_t rested_minutes) const;
     [[nodiscard]] std::optional<RestResult> rest_for(RestKind kind,
                                                      std::optional<std::chrono::minutes> length);
     // The member's preparation for its scribing (pending_scribing) and its

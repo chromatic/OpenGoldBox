@@ -411,7 +411,7 @@ std::array<int, 5> dark_queen_saving_throws(const ClassLevels &levels)
     std::array<int, 5> saves{20, 20, 20, 20, 20};
     for (const auto slot : native_order)
     {
-        const int level = levels[static_cast<std::size_t>(slot)];
+        const int level = level_in(levels, slot);
         if (level <= 0)
         {
             continue;

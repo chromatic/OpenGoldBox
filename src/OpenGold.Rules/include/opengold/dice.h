@@ -25,7 +25,7 @@ inline std::atomic<void (*)(int sides, int result)> dice_observer{nullptr};
 class DiceTally
 {
   public:
-    explicit DiceTally(std::vector<RolledDie> &rolled) : previous_(dice_tally)
+    [[nodiscard]] explicit DiceTally(std::vector<RolledDie> &rolled) : previous_(dice_tally)
     {
         dice_tally = &rolled;
     }
@@ -48,7 +48,7 @@ class DiceTally
 
 // SplitMix64 with rejection sampling. Preserve the sequence for existing saves
 // and seeded encounters across all SRD dice consumers.
-inline int roll_die(std::uint64_t &state, int sides)
+[[nodiscard]] inline int roll_die(std::uint64_t &state, int sides)
 {
     // A die needs a side; zero would divide by zero below. Original game
     // scripts supply some dice, so bad data must be refused, not rolled.
@@ -78,7 +78,7 @@ inline int roll_die(std::uint64_t &state, int sides)
     return result;
 }
 
-inline int roll_die(RandomState &state, int sides)
+[[nodiscard]] inline int roll_die(RandomState &state, int sides)
 {
     return roll_die(state.value, sides);
 }

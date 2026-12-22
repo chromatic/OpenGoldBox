@@ -1,5 +1,6 @@
 #ifndef OPENGOLDBOX_TRAINING_CONTROL_H
 #define OPENGOLDBOX_TRAINING_CONTROL_H
+#include "godot_text.h"
 #include "localization.h"
 #include "opengold/character_creator.h"
 #include <godot_cpp/variant/callable.hpp>
@@ -17,7 +18,7 @@ namespace presentation
 {
 inline godot::String training_string(std::string_view s)
 {
-    return godot::String::utf8(s.data(), s.size());
+    return gs(s);
 }
 
 // The label of a training choice group's source (its class, class feature,

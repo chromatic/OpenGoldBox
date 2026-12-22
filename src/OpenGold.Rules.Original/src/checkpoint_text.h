@@ -10,6 +10,12 @@
 
 namespace opengold::original::detail
 {
+// What reading a fight's checkpoint throws for text that is none.
+[[noreturn]] inline void invalid_checkpoint()
+{
+    throw std::runtime_error("Invalid original-rules combat checkpoint");
+}
+
 // A checkpoint's text: numbers and length-prefixed strings, space-separated.
 class Writer
 {
@@ -62,7 +68,7 @@ class Reader
             std::from_chars(text_.data() + at_, text_.data() + text_.size(), value);
         if (error != std::errc{})
         {
-            throw std::runtime_error("Invalid original-rules combat checkpoint");
+            invalid_checkpoint();
         }
         at_ = static_cast<std::size_t>(end - text_.data());
         return value;
@@ -82,7 +88,7 @@ class Reader
         const auto size = static_cast<std::size_t>(number<long long>());
         if (at_ >= text_.size() || text_[at_] != ':' || size > text_.size() - at_ - 1)
         {
-            throw std::runtime_error("Invalid original-rules combat checkpoint");
+            invalid_checkpoint();
         }
         std::string value(text_.substr(at_ + 1, size));
         at_ += size + 1;

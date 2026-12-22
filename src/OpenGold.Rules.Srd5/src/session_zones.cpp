@@ -582,7 +582,7 @@ void Session::damage_area(Actor &caster, const detail::SpellDef &spell, std::str
             detail::can_apply(other.effects))
         {
             const auto index = index_of(other.source.id);
-            const unsigned slot = turn_end_ms(index) - (index ? turn_end_ms(index - 1) : 0);
+            const unsigned slot = turn_length_ms(index);
             detail::apply_poisoned(other.effects, effect_source(caster), caster.source.name,
                                    next_turn_ms(other) + slot, detail::EffectKind::vitriol);
         }
@@ -607,7 +607,7 @@ void Session::condition_area(Actor &caster, const detail::SpellDef &spell,
     const bool sleep = spell.rider == detail::Rider::sleep;
     const int dc = spell_dc(caster, spell.id);
     const auto index = index_of(caster.source.id);
-    const unsigned slot = turn_end_ms(index) - (index ? turn_end_ms(index - 1) : 0);
+    const unsigned slot = turn_length_ms(index);
     const auto careful = careful_allies(caster, cells);
     for (auto &other : actors_)
     {
@@ -794,11 +794,7 @@ void Session::protect(Actor &target)
 
 void Session::end_animal_shape(Actor &a)
 {
-    if (!std::erase_if(a.effects.active,
-                       [](const auto &e)
-                       {
-                           return e.kind == detail::EffectKind::animal_shaped;
-                       }))
+    if (!detail::remove_effects(a.effects, detail::EffectKind::animal_shaped))
     {
         return;
     }
@@ -819,11 +815,7 @@ void Session::end_wild_shape(Actor &a)
     {
         return;
     }
-    std::erase_if(a.effects.active,
-                  [](const auto &e)
-                  {
-                      return e.kind == detail::EffectKind::wild_shape;
-                  });
+    detail::remove_effects(a.effects, detail::EffectKind::wild_shape);
     const int form_speed = def(a).speed;
     a.form.reset();
     change_speed(a, form_speed);
@@ -1006,11 +998,7 @@ void Session::spirits_strike(const Zone &zone, Actor &creature)
     // The caster forces a save on each enemy it can see, once per turn; the
     // spirits may have ended with their caster's Concentration mid-turn.
     const bool pack = zone.kind == ZoneKind::animals, guardians = zone.kind == ZoneKind::guardians;
-    const auto caster = std::find_if(actors_.begin(), actors_.end(),
-                                     [&](const auto &a)
-                                     {
-                                         return a.source.id == zone.caster;
-                                     });
+    const auto *caster = find_actor(zone.caster);
     const bool standing =
         std::any_of(zones_.begin(), zones_.end(),
                     [&](const auto &other)
@@ -1020,14 +1008,13 @@ void Session::spirits_strike(const Zone &zone, Actor &creature)
     const auto tested = pack        ? detail::EffectKind::pack_tested
                         : guardians ? detail::EffectKind::guarded
                                     : detail::EffectKind::beings_tested;
-    if (!standing || caster == actors_.end() || creature.source.side == caster->source.side ||
-        creature.life.dead || creature.life.hp == 0 || absent(creature) ||
-        detail::has_effect(creature.effects, tested) || !can_see(*caster, creature) ||
-        sealed_off(creature))
+    if (!standing || !caster || creature.source.side == caster->source.side || creature.life.dead ||
+        creature.life.hp == 0 || absent(creature) || detail::has_effect(creature.effects, tested) ||
+        !can_see(*caster, creature) || sealed_off(creature))
     {
         return;
     }
-    const unsigned rest_of_turn = turn_end_ms(turn_) - (turn_ ? turn_end_ms(turn_ - 1) : 0);
+    const unsigned rest_of_turn = turn_length_ms(turn_);
     if (detail::can_apply(creature.effects))
     {
         detail::apply_poisoned(creature.effects, effect_source(*caster), caster->source.name,
@@ -1422,19 +1409,13 @@ void Session::swarm_strikes(const Zone &swarm, Actor &creature)
     {
         return;
     }
-    const auto caster = std::find_if(actors_.begin(), actors_.end(),
-                                     [&](const auto &a)
-                                     {
-                                         return a.source.id == swarm.caster;
-                                     });
-    const unsigned rest_of_turn = turn_end_ms(turn_) - (turn_ ? turn_end_ms(turn_ - 1) : 0);
+    const auto *caster = find_actor(swarm.caster);
+    const unsigned rest_of_turn = turn_length_ms(turn_);
     if (detail::can_apply(creature.effects))
     {
-        detail::apply_poisoned(creature.effects,
-                               caster != actors_.end() ? effect_source(*caster)
-                                                       : effect_source(creature),
-                               caster != actors_.end() ? caster->source.name : creature.source.name,
-                               rest_of_turn, tested);
+        detail::apply_poisoned(
+            creature.effects, caster ? effect_source(*caster) : effect_source(creature),
+            caster ? caster->source.name : creature.source.name, rest_of_turn, tested);
     }
     const auto &spell = *detail::find_spell(blades   ? "blade_barrier"
                                             : thorns ? "wall_of_thorns"
@@ -1496,18 +1477,14 @@ void Session::bathe(const Zone &pillar, Actor &creature)
                     {
                         return zone.kind == ZoneKind::pillar && zone.caster == pillar.caster;
                     });
-    const auto caster = std::find_if(actors_.begin(), actors_.end(),
-                                     [&](const auto &a)
-                                     {
-                                         return a.source.id == pillar.caster;
-                                     });
-    if (!standing || caster == actors_.end() || creature.life.dead || absent(creature) ||
-        sealed_off(creature) || detail::has_effect(creature.effects, detail::EffectKind::bathed) ||
+    const auto *caster = find_actor(pillar.caster);
+    if (!standing || !caster || creature.life.dead || absent(creature) || sealed_off(creature) ||
+        detail::has_effect(creature.effects, detail::EffectKind::bathed) ||
         !can_see(*caster, creature))
     {
         return;
     }
-    const unsigned rest_of_turn = turn_end_ms(turn_) - (turn_ ? turn_end_ms(turn_ - 1) : 0);
+    const unsigned rest_of_turn = turn_length_ms(turn_);
     if (detail::can_apply(creature.effects))
     {
         detail::apply_poisoned(creature.effects, effect_source(*caster), caster->source.name,
@@ -1629,12 +1606,8 @@ void Session::divine_word(Actor &cleric, int dc)
 
 void Session::tremor(const Zone &quake)
 {
-    const auto caster = std::find_if(actors_.begin(), actors_.end(),
-                                     [&](const auto &a)
-                                     {
-                                         return a.source.id == quake.caster;
-                                     });
-    if (caster == actors_.end())
+    const auto *caster = find_actor(quake.caster);
+    if (!caster)
     {
         return;
     }
@@ -1670,11 +1643,7 @@ void Session::finish_knitting(Actor &target, EntityId caster)
         {"{spell} takes hold of {name}.",
          {{"spell", "Regenerate", true}, {"name", target.source.name}}});
     heal(target, healing_roll(target, spell.dice) + disciple_of_life(actor(caster), spell.level));
-    std::erase_if(target.effects.active,
-                  [](const auto &e)
-                  {
-                      return e.kind == detail::EffectKind::regenerating;
-                  });
+    detail::remove_effects(target.effects, detail::EffectKind::regenerating);
     if (detail::can_apply(target.effects))
     {
         detail::apply_spell_benefit(target.effects, effect_source(actor(caster)),
@@ -1789,25 +1758,20 @@ std::vector<Cell> Session::storm_cells(const std::vector<Cell> &cubes) const
 
 void Session::grope(const Zone &tentacles, Actor &creature)
 {
-    const auto caster = std::find_if(actors_.begin(), actors_.end(),
-                                     [&](const auto &a)
-                                     {
-                                         return a.source.id == tentacles.caster;
-                                     });
+    const auto *caster = find_actor(tentacles.caster);
     const bool writhing =
         std::any_of(zones_.begin(), zones_.end(),
                     [&](const auto &zone)
                     {
                         return zone.kind == ZoneKind::tentacles && zone.caster == tentacles.caster;
                     });
-    if (!writhing || caster == actors_.end() || creature.life.dead || creature.life.hp == 0 ||
-        absent(creature) || sealed_off(creature) ||
-        detail::has_effect(creature.effects, detail::EffectKind::groped) ||
+    if (!writhing || !caster || creature.life.dead || creature.life.hp == 0 || absent(creature) ||
+        sealed_off(creature) || detail::has_effect(creature.effects, detail::EffectKind::groped) ||
         !detail::can_apply(creature.effects))
     {
         return;
     }
-    const unsigned rest_of_turn = turn_end_ms(turn_) - (turn_ ? turn_end_ms(turn_ - 1) : 0);
+    const unsigned rest_of_turn = turn_length_ms(turn_);
     detail::apply_poisoned(creature.effects, effect_source(*caster), caster->source.name,
                            rest_of_turn, detail::EffectKind::groped);
     const auto &spell = *detail::find_spell("black_tentacles");
@@ -1883,19 +1847,14 @@ std::vector<Cell> Session::burning_side(std::string_view verb, Cell center,
 
 void Session::wall_burns(const Zone &fire, Actor &creature)
 {
-    const auto caster = std::find_if(actors_.begin(), actors_.end(),
-                                     [&](const auto &a)
-                                     {
-                                         return a.source.id == fire.caster;
-                                     });
+    const auto *caster = find_actor(fire.caster);
     const bool burning =
         std::any_of(zones_.begin(), zones_.end(),
                     [&](const auto &zone)
                     {
                         return zone.kind == fire.kind && zone.caster == fire.caster;
                     });
-    if (!burning || caster == actors_.end() || creature.life.dead || absent(creature) ||
-        sealed_off(creature))
+    if (!burning || !caster || creature.life.dead || absent(creature) || sealed_off(creature))
     {
         return;
     }
@@ -1983,11 +1942,7 @@ std::vector<Cell> Session::free_squares_near(Cell from, Footprint size) const
 
 void Session::engulf(const Zone &spirit, Actor &creature)
 {
-    const auto caster = std::find_if(actors_.begin(), actors_.end(),
-                                     [&](const auto &a)
-                                     {
-                                         return a.source.id == spirit.caster;
-                                     });
+    const auto *caster = find_actor(spirit.caster);
     const bool standing =
         std::any_of(zones_.begin(), zones_.end(),
                     [&](const auto &zone)
@@ -2007,9 +1962,8 @@ void Session::engulf(const Zone &spirit, Actor &creature)
                                                       e.source_scope == scope_;
                                            });
                     });
-    if (!standing || holding || caster == actors_.end() ||
-        creature.source.side == caster->source.side || creature.life.dead ||
-        creature.life.hp == 0 || absent(creature) || sealed_off(creature) ||
+    if (!standing || holding || !caster || creature.source.side == caster->source.side ||
+        creature.life.dead || creature.life.hp == 0 || absent(creature) || sealed_off(creature) ||
         !can_see(*caster, creature))
     {
         return;
@@ -2053,25 +2007,20 @@ void Session::engulf(const Zone &spirit, Actor &creature)
 
 void Session::choke_cloud(const Zone &cloud, Actor &creature)
 {
-    const auto caster = std::find_if(actors_.begin(), actors_.end(),
-                                     [&](const auto &a)
-                                     {
-                                         return a.source.id == cloud.caster;
-                                     });
+    const auto *caster = find_actor(cloud.caster);
     const bool lingering =
         std::any_of(zones_.begin(), zones_.end(),
                     [&](const auto &zone)
                     {
                         return zone.kind == cloud.kind && zone.caster == cloud.caster;
                     });
-    if (!lingering || caster == actors_.end() || creature.life.dead || creature.life.hp == 0 ||
-        absent(creature) || sealed_off(creature) ||
-        detail::has_effect(creature.effects, detail::EffectKind::clouded) ||
+    if (!lingering || !caster || creature.life.dead || creature.life.hp == 0 || absent(creature) ||
+        sealed_off(creature) || detail::has_effect(creature.effects, detail::EffectKind::clouded) ||
         !detail::can_apply(creature.effects))
     {
         return;
     }
-    const unsigned rest_of_turn = turn_end_ms(turn_) - (turn_ ? turn_end_ms(turn_ - 1) : 0);
+    const unsigned rest_of_turn = turn_length_ms(turn_);
     detail::apply_poisoned(creature.effects, effect_source(*caster), caster->source.name,
                            rest_of_turn, detail::EffectKind::clouded);
     // Incendiary Cloud's embers burn as Cloudkill's fog poisons.
@@ -2315,12 +2264,7 @@ void Session::seek_maze_exit(Actor &a)
     log(a.source.name + " finds its way out of the maze.",
         {"{name} finds its way out of the maze.", {{"name", a.source.name}}});
     // Its escape ends the spell.
-    if (const auto found = std::find_if(actors_.begin(), actors_.end(),
-                                        [&](const auto &other)
-                                        {
-                                            return other.source.id == caster;
-                                        });
-        found != actors_.end())
+    if (auto *found = find_actor(caster))
     {
         end_concentration(*found);
     }
@@ -2338,11 +2282,7 @@ void Session::take_overchannel(Actor &caster, const detail::SpellDef &spell, std
     {
         return;
     }
-    std::erase_if(caster.effects.active,
-                  [](const auto &e)
-                  {
-                      return e.kind == detail::EffectKind::overchannel;
-                  });
+    detail::remove_effects(caster.effects, detail::EffectKind::overchannel);
     overchanneling_ = true;
     overchannel_caster_ = caster.source.id;
     const auto used = std::find_if(caster.effects.active.begin(), caster.effects.active.end(),
@@ -2456,23 +2396,19 @@ void Session::slow_area(Actor &caster, const detail::SpellDef &spell,
 
 void Session::sleet_falls(const Zone &sleet, Actor &creature)
 {
-    const auto caster = std::find_if(actors_.begin(), actors_.end(),
-                                     [&](const auto &a)
-                                     {
-                                         return a.source.id == sleet.caster;
-                                     });
+    const auto *caster = find_actor(sleet.caster);
     const bool falling =
         std::any_of(zones_.begin(), zones_.end(),
                     [&](const auto &zone)
                     {
                         return zone.kind == ZoneKind::sleet && zone.caster == sleet.caster;
                     });
-    if (!falling || caster == actors_.end() || creature.life.dead || absent(creature) ||
-        sealed_off(creature) || detail::has_effect(creature.effects, detail::EffectKind::sleeted))
+    if (!falling || !caster || creature.life.dead || absent(creature) || sealed_off(creature) ||
+        detail::has_effect(creature.effects, detail::EffectKind::sleeted))
     {
         return;
     }
-    const unsigned rest_of_turn = turn_end_ms(turn_) - (turn_ ? turn_end_ms(turn_ - 1) : 0);
+    const unsigned rest_of_turn = turn_length_ms(turn_);
     if (detail::can_apply(creature.effects))
     {
         detail::apply_poisoned(creature.effects, effect_source(*caster), caster->source.name,
@@ -2495,20 +2431,16 @@ void Session::sleet_falls(const Zone &sleet, Actor &creature)
 
 void Session::choke(const Zone &cloud, Actor &creature)
 {
-    const auto caster = std::find_if(actors_.begin(), actors_.end(),
-                                     [&](const auto &a)
-                                     {
-                                         return a.source.id == cloud.caster;
-                                     });
-    if (caster == actors_.end() || creature.life.dead || creature.life.hp == 0 ||
-        absent(creature) || sealed_off(creature) || !detail::can_apply(creature.effects) ||
+    const auto *caster = find_actor(cloud.caster);
+    if (!caster || creature.life.dead || creature.life.hp == 0 || absent(creature) ||
+        sealed_off(creature) || !detail::can_apply(creature.effects) ||
         saving_throw_succeeds(creature, detail::Ability::constitution, cloud.save_dc,
                               def(creature).dwarf,
                               heightened_against(creature, *caster, "stinking_cloud")))
     {
         return;
     }
-    const unsigned rest_of_turn = turn_end_ms(turn_) - (turn_ ? turn_end_ms(turn_ - 1) : 0);
+    const unsigned rest_of_turn = turn_length_ms(turn_);
     detail::apply_poisoned(creature.effects, effect_source(*caster), caster->source.name,
                            rest_of_turn, detail::EffectKind::retching);
     creature.actions = {false};
@@ -2672,11 +2604,7 @@ void Session::ready_vitality(Actor &caster, const detail::SpellDef &spell,
 
 void Session::grant_vitality(Actor &cleric, Actor &target)
 {
-    std::erase_if(cleric.effects.active,
-                  [](const auto &e)
-                  {
-                      return e.kind == detail::EffectKind::vitality;
-                  });
+    detail::remove_effects(cleric.effects, detail::EffectKind::vitality);
     // Temporary Hit Points do not stack: the Cleric is asked, as for False
     // Life; another creature keeps the larger.
     TemporaryHitPoints offered{2 * std::max(1, casting_modifier(def(cleric))),
@@ -2742,12 +2670,8 @@ void Session::contagion_save(Actor &a)
     {
         return;
     }
-    const auto caster = std::find_if(actors_.begin(), actors_.end(),
-                                     [&](const auto &other)
-                                     {
-                                         return other.source.id == found->source_actor;
-                                     });
-    const int dc = caster != actors_.end() ? spell_dc(*caster, "contagion") : 15;
+    const auto *caster = find_actor(found->source_actor);
+    const int dc = caster ? spell_dc(*caster, "contagion") : 15;
     const bool saved = saving_throw_succeeds(a, detail::Ability::constitution, dc, def(a).dwarf);
     // Re-found: the save may have changed the effects.
     found = std::find_if(a.effects.active.begin(), a.effects.active.end(),
@@ -2865,7 +2789,7 @@ void Session::moonbeam_burns(const Zone &beam, Actor &creature)
         return;
     }
     const auto &caster = actor(beam.caster);
-    const unsigned rest_of_turn = turn_end_ms(turn_) - (turn_ ? turn_end_ms(turn_ - 1) : 0);
+    const unsigned rest_of_turn = turn_length_ms(turn_);
     if (detail::can_apply(creature.effects))
     {
         detail::apply_poisoned(creature.effects, effect_source(caster), caster.source.name,
@@ -3163,7 +3087,7 @@ bool Session::held_by_wave(Actor &a)
         a.dashes = 0;
         return true;
     }
-    const unsigned rest_of_turn = turn_end_ms(turn_) - (turn_ ? turn_end_ms(turn_ - 1) : 0);
+    const unsigned rest_of_turn = turn_length_ms(turn_);
     if (detail::can_apply(a.effects))
     {
         detail::apply_poisoned(a.effects, effect_source(a), a.source.name, rest_of_turn,

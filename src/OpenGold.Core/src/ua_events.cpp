@@ -4,6 +4,8 @@
 // answer, and the loop goes on from where it stopped once it comes.
 #include "opengold/ua_session.h"
 
+#include "ua_event_fields.h"
+
 #include <algorithm>
 #include <stdexcept>
 #include <string>
@@ -13,57 +15,13 @@ namespace opengold::ua
 namespace
 {
 
+using detail::header_spots;
+using detail::kit_facing;
+using detail::long_at;
+using detail::menu_options;
+using detail::word_at;
 using por::TourPhase;
 
-[[nodiscard]] unsigned word_at(const EventRecord &event, std::size_t at)
-{
-    return event[at] | event[at + 1] << 8;
-}
-
-[[nodiscard]] std::uint32_t long_at(const EventRecord &event, std::size_t at)
-{
-    return static_cast<std::uint32_t>(word_at(event, at)) | word_at(event, at + 2) << 16;
-}
-
-// A facing as the kit keeps it, 0 north and on clockwise by twos to 6 west.
-[[nodiscard]] por::MapDirection kit_facing(unsigned facing)
-{
-    return por::MapDirection{(facing & 7) / 2 % 4};
-}
-
-// The options of a menu text: each starts at a ~ or ^ mark, the letter after
-// it being its key.
-[[nodiscard]] std::vector<std::string> menu_options(const std::string &menu)
-{
-    std::vector<std::string> options;
-    for (const char character : menu)
-    {
-        if (character == '~' || character == '^')
-        {
-            options.emplace_back();
-        }
-        else if (!options.empty())
-        {
-            options.back() += character;
-        }
-    }
-    for (auto &option : options)
-    {
-        const auto first = option.find_first_not_of(' ');
-        const auto last = option.find_last_not_of(' ');
-        option =
-            first == std::string::npos ? std::string{} : option.substr(first, last - first + 1);
-    }
-    return options;
-}
-
-// The loop's place between steps.
-enum class LoopStep : std::uint8_t
-{
-    outer,
-    next_event,
-    after_kind,
-};
 } // namespace
 
 void UaSession::run_events(unsigned n)
@@ -78,7 +36,7 @@ void UaSession::run_events(unsigned n)
     chain_due_ = false;
     step_back_due_ = false;
     rerun_square_ = false;
-    loop_step_ = static_cast<std::uint8_t>(LoopStep::outer);
+    loop_step_ = LoopStep::outer;
     snapshot_.dialogue.clear();
     snapshot_.choices.clear();
     snapshot_.host_dialogue.clear();
@@ -91,12 +49,12 @@ void UaSession::pump()
 {
     while (running_ && pending_.wait == Wait::nothing)
     {
-        switch (static_cast<LoopStep>(loop_step_))
+        switch (loop_step_)
         {
         case LoopStep::outer:
             chain_due_ = current_ != 0;
             party_moved_ = false;
-            loop_step_ = static_cast<std::uint8_t>(LoopStep::next_event);
+            loop_step_ = LoopStep::next_event;
             break;
         case LoopStep::next_event:
             if (chain_due_ && (!party_moved_ || rerun_square_ || again_))
@@ -105,7 +63,7 @@ void UaSession::pump()
                 chain_due_ = false;
                 const auto event = record(current_);
                 chained_event_ = event[3];
-                loop_step_ = static_cast<std::uint8_t>(LoopStep::after_kind);
+                loop_step_ = LoopStep::after_kind;
                 if (event_passes(current_, event))
                 {
                     set_done(current_, true);
@@ -127,7 +85,7 @@ void UaSession::pump()
             }
             if (current_ != 0 && !party_lost_)
             {
-                loop_step_ = static_cast<std::uint8_t>(LoopStep::outer);
+                loop_step_ = LoopStep::outer;
             }
             else
             {
@@ -178,7 +136,7 @@ void UaSession::after_kind()
     }
     moved_last_pass_ = party_moved_;
     party_moved_ = false;
-    loop_step_ = static_cast<std::uint8_t>(LoopStep::next_event);
+    loop_step_ = LoopStep::next_event;
     if (party_lost_)
     {
         chain_due_ = false;
@@ -408,7 +366,7 @@ void UaSession::unsupported(EventKind kind)
                            " is not played yet");
 }
 
-void UaSession::say(std::string words)
+void UaSession::say(const std::string &words)
 {
     if (words.empty())
     {
@@ -423,7 +381,7 @@ void UaSession::say(std::string words)
     {
         snapshot_.dialogue += '\n';
     }
-    snapshot_.dialogue += std::move(words);
+    snapshot_.dialogue += words;
 }
 
 void UaSession::wait_for_return(std::function<void()> then)
@@ -673,7 +631,7 @@ void UaSession::transfer(const EventRecord &event, EventKind kind)
     const auto spot_in = [this](unsigned slot) -> por::PartyPose
     {
         const auto &header = area_.area.header;
-        const std::size_t at = 0xE + 4 * ((slot == 0 ? 1 : slot) - 1);
+        const std::size_t at = header_spots + 4 * ((slot == 0 ? 1 : slot) - 1);
         return {std::min<unsigned>(header[at + 1], area_.area.columns - 1U),
                 std::min<unsigned>(header[at], area_.area.rows - 1U), kit_facing(header[at + 2])};
     };

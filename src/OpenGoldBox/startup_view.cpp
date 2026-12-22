@@ -10,6 +10,7 @@
 #include "save_slots.h"
 #include "godot_images.h"
 #include "godot_path.h"
+#include "godot_text.h"
 #include "godot_sound_output.h"
 #include "opengold/music_render.h"
 #include "opengold/diagnostic_log.h"
@@ -60,7 +61,7 @@ String StartupView::game_folder(const String &name)
     }
     for (const auto game : opengold::gold_box_games)
     {
-        if (name == String(std::string(opengold::game_folder(game)).c_str()))
+        if (name == presentation::gs(opengold::game_folder(game)))
         {
             return application_settings(*tree->get_root()).game_folder(game);
         }
@@ -119,9 +120,9 @@ constexpr std::array<std::pair<World, const char *>, 3> worlds{
 
 struct MenuGame
 {
-    opengold::GoldBoxGame game;
-    const char *title;
-    World world;
+    opengold::GoldBoxGame game{};
+    const char *title{};
+    World world{};
     // A game that does not play yet shows a disabled button.
     bool plays = true;
 };
@@ -207,7 +208,7 @@ std::optional<opengold::GoldBoxGame> game_from_command_line()
             const auto folder = arguments[i].trim_prefix("--game=");
             for (const auto &entry : playable_games)
             {
-                if (folder == String(std::string(opengold::game_folder(entry.game)).c_str()))
+                if (folder == presentation::gs(opengold::game_folder(entry.game)))
                 {
                     return entry.game;
                 }
