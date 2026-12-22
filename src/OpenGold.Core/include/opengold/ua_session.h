@@ -126,6 +126,10 @@ struct DesignItems
 [[nodiscard]] std::vector<por::Equipment> monster_items(const Monster &monster,
                                                         const DesignItems &items);
 
+// A MONST record's ten effects (+1AEh), held for good at strength FFh as the
+// kit loads them (saveload.c, mon_load).
+[[nodiscard]] std::vector<por::EffectRecord> monster_effects(const Monster &monster);
+
 // The numbers a MONST record fights with under the original rules: its
 // record and readied items as the original rules recalculate a creature
 // (original::combatant_from_record), its size its combat icon's.

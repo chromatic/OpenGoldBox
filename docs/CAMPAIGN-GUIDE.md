@@ -220,6 +220,28 @@ original's NPCs who join are built by `original_companion` (`companions.cpp`)
 with the creation rules the host gives the session: Skullcrusher (MON4CHA 27,
 CADORNA-1), the mad fighter of Mendor's Library, Dirten, Princess Fatima, the
 mystic of Valhingen Graveyard and Genheeris.
+
+Under the original rules an NPC who joins keeps the effects its record holds
+(*Curse*'s Alias and Dragonbait, *Secret*'s Vala and Sir Deric, *Dark Queen*'s
+elven knights), as every game's `LoadCreatureData` and the kit's `mon_load`
+give them; an effect its race, class or worn gear gives already is not given
+twice. An NPC who joined before 2026-12-22 is without them in its save.
+
+DAMAGE under the original rules follows each game's `EclDamage` and
+`EclInflictDamage`:
+
+- A call on the whole party makes one roll before the saves, which everyone
+  takes; *Secret* rolls for each member.
+- A random target is any of the party, so a blow that finds a dead member is
+  spent.
+- In the games up to *Gateway* harm reaches a member who is down, and 10 more
+  kill; *Secret* spares statues. *Treasures*, *Pools of Darkness* and *Dark
+  Queen* pass over anyone out of play.
+- *Gateway*'s dice operand with 80h strikes the current member in place of a
+  random one (the fall at ECL2:2 0x88B4).
+
+Under either rules a DAMAGE that leaves no one standing defeats the party, as
+a lost fight does (every game's `partyDefeated`).
 These contracts are reference-derived and synthetic-tested, not new DOS traces.
 
 The SRD compatibility mapping is explicit: script movement is speed in five-foot
@@ -3553,6 +3575,7 @@ scales Hit Points takes only the table's to-hit and Armor Class.
 | *Unlimited Adventures:* its saving throws at level 19 repeat level 18's for clerics and thieves, as Pools of Darkness's do | Level 20's, as there (the user's answer for Pools of Darkness) |
 | *Unlimited Adventures:* a rest encounter with a chance but no minutes between rolls divides by zero (`rest.c`, `encounter_roll`) | It never rolls |
 | *Unlimited Adventures:* a price rate above 19 reads past the kit's rate tables (`temple.c`, `rate_price`) | Taken as rate 19, a hundred times the price |
+| *Gateway:* the wish Krevish saved for Ascore (PROGRAM 12h) has the dead up at full Hit Points and in the next fight, but leaves their status dead, so the camp still refuses their spells (`eclvm.pas`, `HealPartyForProgram`) | They are alive again (2026-12-22) |
 | *Unlimited Adventures:* a wrong password says "wrong, try agin." (`evcmds.c`, the password event) | Spelt "Wrong, try again." |
 | *Unlimited Adventures:* an NPC refused by a full party still has its Hit Points set, on whichever member was current (`evcmds.c`, the NPC event) | A full party changes no one |
 | Every Gold Box game but *Unlimited Adventures:* an ADD NPC refused by a party of eight still gives the NPC's morale and NPC flag to whichever member is current, and in *Pool of Radiance* its hostility too (`eclvm.pas` `EclAddNpc` in *Pool of Radiance*, *Curse*, *Secret*, *Pools*, *Champions*, *Death Knights*, *Gateway*, *Treasures*, *Countdown* and *Matrix Cubed*; `eclcmds.c` `cmd_add_npc` in *Dark Queen*) | A full party changes no one (#898, #909, #910) |

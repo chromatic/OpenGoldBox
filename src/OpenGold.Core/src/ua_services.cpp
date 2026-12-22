@@ -1672,8 +1672,14 @@ void UaSession::add_npc_event(const EventRecord &event)
                         const auto record = files_.data("MONST", event[8]);
                         const auto monster = record ? decode_monster(*record) : std::nullopt;
                         const unsigned morale = monster ? (monster->raw[0x93] & 0x7FU) * 2 : 100;
+                        const auto roster_before = party_->state().roster.size();
                         const auto id =
                             party_->recruit(monster_key(event[8]), std::move(*character), morale);
+                        // One who was with the party before keeps what it carries.
+                        if (monster && party_->state().roster.size() > roster_before)
+                        {
+                            party_->keep_record_effects(id, monster_effects(*monster));
+                        }
                         // The newcomer is the current character (mon_add).
                         party_->select(PartySlot{
                             static_cast<unsigned>(std::ranges::find(slots, id) - slots.begin())});

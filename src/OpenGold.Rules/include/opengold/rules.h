@@ -470,6 +470,11 @@ struct HazardAttack
     // bit 10h allows a successful save to take the full amount. Its dice
     // are rolled before saving and shared by the whole-party form.
     bool original_half_on_failure{}, original_roll_damage_first{};
+    // An original script's random blow picks among the whole party (PARTY_SIZE),
+    // so one that finds a member out of play is spent. In the games up to
+    // Gateway its harm passes over only the dead (EclInflictDamage): a member
+    // who is down can still be killed.
+    bool original_picks_anyone{}, original_harms_fallen{};
 };
 
 struct HazardAttackResult

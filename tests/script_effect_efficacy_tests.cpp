@@ -1,17 +1,21 @@
 // What an event does to the party under the original rules: a script's DAMAGE
 // in each of its forms, its level drain, heal and repair (PROGRAM 3, 12h and
-// 5), Unlimited Adventures' damage and NPC events, and the to-hit a difficulty
-// gives the party's foes. Each script is a few bytes made here, so no game's
-// files are needed; only the kit's events, which a session reads from the kit's
-// own area template, wait for an installed kit.
+// 5), the effects an NPC it adds brings, Unlimited Adventures' damage and NPC
+// events, and the to-hit a difficulty gives the party's foes. Each script is a
+// few bytes made here, so no game's files are needed; only the NPCs, read from
+// their games' records, and the kit's events, which a session reads from the
+// kit's own area template, wait for installed games.
 // The numbers are those of each game's EclDamage and EclProgram (eclvm.pas;
 // Dark Queen's eclcmds.c and eclrun.c).
 #include "opengold/campaign_encounter.h"
 #include "opengold/campaign_party.h"
+#include "opengold/campaign_save.h"
 #include "opengold/character_creator.h"
+#include "opengold/creature_catalog.h"
 #include "opengold/dice.h"
 #include "opengold/original.h"
 #include "opengold/original_combat.h"
+#include "opengold/original_content.h"
 #include "opengold/ua_design.h"
 #include "opengold/ua_session.h"
 #include "dark_queen_rules.h"
@@ -27,6 +31,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <iterator>
 #include <memory>
 #include <optional>
 #include <string>
@@ -70,10 +75,11 @@ constexpr unsigned chosen = 0x80;
 using Party = std::shared_ptr<CampaignParty>;
 
 // Three fighters of `races` made under the game's own rules.
-Party new_party(GoldBoxGame game, const std::array<std::string, 3> &races)
+Party new_party(original::Content content, const std::array<std::string, 3> &races)
 {
+    const auto game = content.game;
     auto party =
-        std::make_shared<CampaignParty>(original::rules_module({{}, {}, game}),
+        std::make_shared<CampaignParty>(original::rules_module(std::move(content)),
                                         original::character_rules(original::default_aging, game));
     std::uint64_t seed = 30;
     for (const auto &race : races)
@@ -88,10 +94,15 @@ Party new_party(GoldBoxGame game, const std::array<std::string, 3> &races)
     return party;
 }
 
+Party new_party(original::Content content)
+{
+    const std::string human = krynn_game(content.game) ? "krynn_human" : "human";
+    return new_party(std::move(content), {human, human, human});
+}
+
 Party new_party(GoldBoxGame game)
 {
-    const std::string human = krynn_game(game) ? "krynn_human" : "human";
-    return new_party(game, {human, human, human});
+    return new_party(original::Content{{}, {}, game});
 }
 
 MemberId id_at(const CampaignParty &party, unsigned slot)
@@ -153,9 +164,10 @@ void load_dice(CampaignParty &party, const std::vector<Roll> &rolls)
 }
 
 // Runs `body` as an event of `game`'s script on `party`, the member at
-// `selected` current, until it waits or ends.
+// `selected` current, until it waits or ends. ADD NPC reads `creatures`.
 por::RolfTourSession run_script(const Party &party, GoldBoxGame game, const Bytes &body,
-                                unsigned selected = 0)
+                                unsigned selected = 0,
+                                std::shared_ptr<const por::CreatureCatalog> creatures = {})
 {
     constexpr unsigned script = 4;
     const auto memory = por::ecl_memory(game);
@@ -174,6 +186,7 @@ por::RolfTourSession run_script(const Party &party, GoldBoxGame game, const Byte
         por::EclProgram::decode(bytes, "script effect test", game));
     auto resources = std::make_shared<por::PhlanResources>();
     resources->programs[script] = program;
+    resources->creatures = std::move(creatures);
 
     por::RolfTourSession session({}, program, {}, idle, {}, resources);
     session.campaign_party(party);
@@ -431,19 +444,34 @@ void harm_adds_its_dice_and_bonus()
     }
 }
 
-// One roll serves the whole party where EclDamage rolls before its loop.
-// (Treasures and Pools of Darkness do too, and Secret rolls for each member;
-// those three wait on the engine.)
-void the_party_shares_one_roll()
+// One roll serves the whole party, made before EclDamage's loop; Secret's
+// loop rolls for each member (eclvm.pas).
+void only_secret_rolls_for_each_member()
 {
-    for (const auto game : {pool, curse, champions, death_knights, gateway, dark_queen})
+    for (const auto game : damage_games)
     {
         const auto party = new_party(game);
         const auto before = hit_points(*party);
         load_dice(*party, {{6, 4}, {6, 2}, {6, 1}});
         (void)run_damage(party, game, {special | whole_party | no_save, 1, 6, 0, 0});
-        check(lost_since(before, *party) == HitPoints{4, 4, 4},
-              std::string(game_title(game)) + "'s party takes the one roll");
+        check(lost_since(before, *party) ==
+                  (game == secret ? HitPoints{4, 2, 1} : HitPoints{4, 4, 4}),
+              std::string(game_title(game)) + "'s party takes its rolls");
+    }
+}
+
+// The shared roll comes before the saves, and each member who saves takes half
+// of it.
+void a_save_halves_the_shared_roll()
+{
+    for (const auto game : {death_knights, treasures, darkness})
+    {
+        const auto party = new_party(game);
+        const auto before = hit_points(*party);
+        load_dice(*party, {{6, 5}, natural_20, natural_1, natural_20});
+        (void)run_damage(party, game, {special | whole_party | hurts_on_save, 1, 6, 0, 0});
+        check(lost_since(before, *party) == HitPoints{2, 5, 2},
+              std::string(game_title(game)) + "'s members who save take half of the one roll");
     }
 }
 
@@ -470,28 +498,99 @@ void harm_fells_at_0_and_kills_at_10_below()
     }
 }
 
-// Death Knights' DAMAGE ends the game when it leaves no one standing
-// (partyDefeated). The other games' does too, which waits on the engine.
-void death_knights_harm_defeats_a_fallen_party()
+// The games up to Gateway harm a member who is down, and 10 more kill
+// (EclInflictDamage passes over only the dead, and in Secret statues); the
+// 256-color games pass over anyone out of play.
+void further_harm_kills_the_fallen_in_the_early_games()
 {
-    constexpr unsigned lethal = 200;
-    const auto party = new_party(death_knights);
-    const auto lost =
-        run_damage(party, death_knights, {special | whole_party | no_save, 0, 0, lethal, 0});
-    check(hit_points(*party) == HitPoints{0, 0, 0} && lost.snapshot().phase == TourPhase::defeated,
-          "With no one left standing the party is defeated");
-
-    const auto survivors = new_party(death_knights);
-    load_dice(*survivors, {natural_1, natural_20, natural_1});
-    const auto goes_on =
-        run_damage(survivors, death_knights, {special | whole_party, 0, 0, lethal, 0});
-    check(survivors->member(id_at(*survivors, 0)).vitals.dead && hit_points(*survivors)[1] > 0 &&
-              goes_on.snapshot().phase == TourPhase::awaiting_continue,
-          "One member who saved keeps the party going");
+    constexpr unsigned lethal = 10;
+    for (const auto game : damage_games)
+    {
+        const std::string title(game_title(game));
+        const bool passed_over = vga_engine(game);
+        const auto party = new_party(game);
+        rules::VitalState statue{0, false, {}, {}};
+        statue.description = original::stoned_description;
+        set_vitals(*party, 0, {0, false, {}, {}});
+        set_vitals(*party, 1, statue);
+        (void)run_damage(party, game, {special | whole_party | no_save, 0, 0, lethal, 0});
+        check(party->member(id_at(*party, 0)).vitals.dead == !passed_over,
+              title + (passed_over ? "'s fallen member is passed over" : "'s fallen member dies"));
+        const bool spares_statues = passed_over || game == secret;
+        const auto &struck = party->member(id_at(*party, 1)).vitals;
+        check(struck.dead == !spares_statues &&
+                  (struck.description == original::stoned_description) == spares_statues,
+              title + (spares_statues ? "'s statue is spared" : "'s statue is destroyed"));
+    }
 }
 
-// PROGRAM 12h, the wish Krevish saved: every living member is brought to full
-// Hit Points, and the script's next test is equal when it healed anyone.
+// A random member is any of the party, so harm that finds a dead one is spent.
+void random_harm_may_find_the_dead()
+{
+    for (const auto game : damage_games)
+    {
+        const std::string title(game_title(game));
+        const auto party = new_party(game);
+        set_vitals(*party, 0, {0, true, {}, {}});
+        const auto before = hit_points(*party);
+        load_dice(*party, {{3, 1}, natural_1});
+        (void)run_damage(party, game, {special, 0, 0, harm, 0});
+        check(lost_since(before, *party) == HitPoints{0, 0, 0},
+              title + "'s harm to a random member is spent on the dead one");
+
+        constexpr unsigned always = 100;
+        load_dice(*party, {{3, 1}, {3, 2}, natural_20});
+        (void)run_damage(party, game, {2, 0, 0, harm, always});
+        check(lost_since(before, *party) == HitPoints{0, full, 0},
+              title + "'s second attack follows one on the dead");
+    }
+}
+
+// Every game's DAMAGE ends the game when it leaves no one standing
+// (partyDefeated).
+void harm_defeats_a_fallen_party()
+{
+    constexpr unsigned lethal = 250;
+    for (const auto game : damage_games)
+    {
+        const std::string title(game_title(game));
+        const auto party = new_party(game);
+        const auto lost =
+            run_damage(party, game, {special | whole_party | no_save, 0, 0, lethal, 0});
+        check(hit_points(*party) == HitPoints{0, 0, 0} &&
+                  lost.snapshot().phase == TourPhase::defeated,
+              title + "'s party with no one left standing is defeated");
+
+        const auto survivors = new_party(game);
+        const auto goes_on = run_damage(survivors, game, {special, 0, 0, lethal, chosen});
+        check(survivors->member(id_at(*survivors, 0)).vitals.dead &&
+                  goes_on.snapshot().phase == TourPhase::awaiting_continue,
+              title + "'s party goes on while a member stands");
+    }
+}
+
+// Gateway's dice operand with 80h names the current member in place of a random
+// one (EclDamage's fromCur): its fall (ECL2:2 0x88B4) is one attack of 1d1+1
+// on the climber, which only a natural 1 misses.
+void gateways_fall_hurts_the_climber()
+{
+    constexpr unsigned climber = 1, from_current = 0x80;
+    const Damage fall{1, from_current | 1, 1, 1, 100};
+    const auto party = new_party(gateway);
+    const auto before = hit_points(*party);
+    load_dice(*party, {natural_20});
+    (void)run_damage(party, gateway, fall, climber);
+    check(lost_since(before, *party) == HitPoints{0, 2, 0}, "The climber alone takes 2");
+
+    const auto lucky = new_party(gateway);
+    load_dice(*lucky, {natural_1});
+    (void)run_damage(lucky, gateway, fall, climber);
+    check(lost_since(before, *lucky) == HitPoints{0, 0, 0}, "A natural 1 breaks the fall");
+}
+
+// PROGRAM 12h, the wish Krevish saved: every member is up and at full Hit
+// Points, the dead too (HealPartyForProgram), and the script's next test is
+// equal when it helped anyone.
 void gateways_wish_heals_and_says_so()
 {
     constexpr std::uint16_t answer = 0x4C08;
@@ -527,6 +626,72 @@ void gateways_wish_heals_and_says_so()
     check(hit_points(*party) == whole &&
               idle.script_variable(por::EclAddress{answer}) == nothing_to_heal,
           "A whole party changes nothing, and the script hears so");
+
+    set_vitals(*party, 2, {0, true, {}, {}});
+    const auto raised = run_script(party, gateway, wish);
+    check(!party->member(id_at(*party, 2)).vitals.dead && hit_points(*party) == whole &&
+              raised.script_variable(por::EclAddress{answer}) == healed,
+          "The dead member is up at full Hit Points, and the script hears so");
+}
+
+// How often a member carries an effect: those its race, classes and gear give
+// it and those kept from its record.
+std::ptrdiff_t times_carried(const CampaignParty &party, MemberId id, int code, GoldBoxGame game)
+{
+    auto effects = original::Combatant::decode(party.profile(id).data, game)->effects;
+    std::ranges::copy(original::carried_state(party.member(id).vitals.resources, game).conditions,
+                      std::back_inserter(effects));
+    return std::ranges::count(effects, original::canonical_effect(code, game),
+                              &original::Effect::code);
+}
+
+// An NPC a script adds keeps the effects its record holds (LoadCreatureData),
+// each once: Silk's cloak gives her one that her record holds too.
+void npcs_join_with_their_records_effects()
+{
+    struct Newcomer
+    {
+        GoldBoxGame game{};
+        std::uint8_t bank{}, record{};
+        std::string_view name;
+    };
+
+    for (const auto &[game, bank, record, name] :
+         {Newcomer{curse, 3, 22, "ALIAS"}, Newcomer{curse, 3, 23, "DRAGONBAIT"},
+          Newcomer{secret, 1, 78, "SIR DERIC"}, Newcomer{dark_queen, 1, 118, "ELGYNORA"},
+          Newcomer{treasures, 1, 109, "GAUHOK"}, Newcomer{darkness, 1, 115, "SILK"}})
+    {
+        const auto folder = test::installed_game_folder(game);
+        if (folder.empty())
+        {
+            std::cout << "Left out: " << name << ", whose game's files are not here.\n";
+            continue;
+        }
+        const auto creatures =
+            std::make_shared<const por::CreatureCatalog>(por::CreatureCatalog::load(folder, game));
+        const auto &creature = creatures->find({bank, record})->get();
+        check(creature.stored.name == name && !creature.effects.empty(),
+              std::string(name) + "'s record holds effects");
+
+        const auto party = new_party(load_original_content(folder, game));
+        (void)run_script(party, game, {54, 0, record, 0, 100, 0}, 0, creatures);
+        const auto joined = party->state().slots.at(party->state().selected_slot.index);
+        check(!party->member(joined).npc_source.empty(), std::string(name) + " joins");
+        const auto assets = campaign_asset_identity(folder);
+        const auto loaded =
+            decode_campaign(encode_campaign(*party, nullptr, assets, game),
+                            *party->character_rules(), party->rule_module(), assets, nullptr);
+        const auto after_loading = new_party(load_original_content(folder, game));
+        after_loading->restore(loaded.party);
+        for (const auto &effect : creature.effects)
+        {
+            const auto carried =
+                std::string(name) + " carries effect " + std::to_string(effect.stored.code);
+            check(times_carried(*party, joined, effect.stored.code, game) == 1, carried + " once");
+            check(times_carried(*after_loading, joined, effect.stored.code, game) == 1,
+                  carried + " from a save");
+        }
+    }
 }
 
 // PROGRAM 3 (fx_drain): the current member loses a level and the Hit Points of
@@ -652,7 +817,7 @@ void treasures_script_repairs_the_party()
               "Repair takes effect " + std::to_string(code) + " and the wounds away");
     }
 
-    const auto party = new_party(treasures, {"human", "elf", "human"});
+    const auto party = new_party(original::Content{{}, {}, treasures}, {"human", "elf", "human"});
     const auto whole = hit_points(*party);
     rules::VitalState statue{0, false, {}, {}};
     statue.description = original::stoned_description;
@@ -877,6 +1042,24 @@ void the_kits_damage_event_weighs_its_defence(const std::filesystem::path &kit)
         check(lost_since(before, *one) == HitPoints{0, 0, defence.on_1},
               "The kit's damage to the current member with " + what);
     }
+
+    // Byte 12 is what the attack adds to its d20, as the kit's editor stores a
+    // THAC0: 60 less it (evedit.c, field_load). The sum must top the target's
+    // stored Armor Class, 60 less the Armor Class.
+    const auto party = new_party(kit_game);
+    const auto armor_class =
+        original::Combatant::decode(party->profile(id_at(*party, 0)).data)->armor_class;
+    auto attack = kit_damage(current, 3);
+    attack[12] = static_cast<std::uint8_t>(60 - armor_class - 5);
+    for (const auto &[face, expected] : {std::pair{5, none}, std::pair{6, full}})
+    {
+        const auto one = new_party(kit_game);
+        const auto before = hit_points(*one);
+        load_dice(*one, {{20, face}});
+        play_kit_event(kit, one, attack);
+        check(lost_since(before, *one) == HitPoints{expected, 0, 0},
+              "The kit's attack that needs a 6 on a roll of " + std::to_string(face));
+    }
 }
 
 // Kind 13: monster byte 8 joins with byte 9's percent of its Hit Points, at
@@ -898,6 +1081,33 @@ void the_kits_npc_joins_wounded(const std::filesystem::path &kit)
               "The NPC joins with " + std::to_string(percent) + "% of its Hit Points");
     }
 }
+
+// The NPC keeps the ten effects at the tail of its record (mon_load).
+void the_kits_npc_keeps_its_records_effects(const std::filesystem::path &kit)
+{
+    constexpr std::size_t tail_effects = 0x1AE;
+    constexpr std::uint8_t resists_fire = 20, resists_cold = 10;
+    KitEvent event{13};
+    event[8] = 0x70;
+    event[9] = 100;
+    const auto files = design_with(kit, event);
+    auto record = ua::decode_monster(*files.data("MONST", event[8]))->raw;
+    record.at(tail_effects) = resists_fire;
+    record.at(tail_effects + 1) = resists_cold;
+    const auto altered = files.design() / "MONST112.DAT";
+    write_file(altered, Bytes(record.begin(), record.end()));
+
+    const auto party = new_party(kit_game);
+    play_kit_event(kit, party, event);
+    std::filesystem::remove(altered);
+    const auto newcomer = id_at(*party, 6);
+    check(static_cast<bool>(newcomer), "The NPC joins");
+    for (const auto code : {resists_fire, resists_cold})
+    {
+        check(times_carried(*party, newcomer, code, kit_game) == 1,
+              "The kit's NPC carries effect " + std::to_string(code));
+    }
+}
 } // namespace
 
 int main()
@@ -911,10 +1121,15 @@ int main()
         a_save_uses_its_category_and_modifier();
         attacks_need_to_hit();
         harm_adds_its_dice_and_bonus();
-        the_party_shares_one_roll();
+        only_secret_rolls_for_each_member();
+        a_save_halves_the_shared_roll();
         harm_fells_at_0_and_kills_at_10_below();
-        death_knights_harm_defeats_a_fallen_party();
+        further_harm_kills_the_fallen_in_the_early_games();
+        random_harm_may_find_the_dead();
+        harm_defeats_a_fallen_party();
+        gateways_fall_hurts_the_climber();
         gateways_wish_heals_and_says_so();
+        npcs_join_with_their_records_effects();
         dark_queens_script_drains_a_level();
         dark_queens_drain_kills_at_the_last_level();
         treasures_script_repairs_the_party();
@@ -923,6 +1138,7 @@ int main()
         {
             the_kits_damage_event_weighs_its_defence(kit);
             the_kits_npc_joins_wounded(kit);
+            the_kits_npc_keeps_its_records_effects(kit);
         }
         else
         {

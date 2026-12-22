@@ -318,7 +318,8 @@ void VgaHost::vga_damage(TourHost &tour, const EclRequest &request)
     rules::HazardAttack harm{0, number(1), number(2), static_cast<int>(number(3)), {}};
     harm.automatic = true;
     const bool native = tour.game() == GoldBoxGame::dark_queen_of_krynn;
-    harm.original_roll_damage_first = native;
+    harm.original_roll_damage_first = true;
+    harm.original_picks_anyone = tour.plays_original_records();
     if (!(attack & special))
     {
         harm.automatic = false;
@@ -337,7 +338,8 @@ void VgaHost::vga_damage(TourHost &tour, const EclRequest &request)
     const auto hurt_member = [&](MemberId id)
     {
         const auto result = tour.campaign()->hazard_attack(id, harm);
-        if (native && (attack & whole_party) && result)
+        // One roll, made before the saves, serves the whole party.
+        if ((attack & whole_party) && result)
         {
             harm.dice = 0;
             harm.damage_bonus = result->damage_rolled;
@@ -952,7 +954,7 @@ void VgaHost::repair_party(TourHost &tour)
             tour.campaign()->temple_service(id, TempleService::restoration, 0);
         }
     }
-    (void)tour.campaign()->heal_living_members();
+    tour.campaign()->heal_living_members();
 }
 
 bool VgaHost::camp_offers_fix(const TourHost &tour) const

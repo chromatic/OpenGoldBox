@@ -4558,38 +4558,50 @@ void CampaignParty::repair_at_temple()
     state_ = std::move(next);
 }
 
+bool CampaignParty::can_be_harmed(MemberId id, const rules::HazardAttack &attack) const
+{
+    const auto &vitals = member(id).vitals;
+    if (vitals.dead)
+    {
+        return false;
+    }
+    if (vitals.hit_points > 0)
+    {
+        return true;
+    }
+    // Only Secret's EclInflictDamage passes over a statue too.
+    return attack.original_harms_fallen &&
+           (vitals.description != original::stoned_description ||
+            original::game_of(rules_->identity()) != GoldBoxGame::secret_of_the_silver_blades);
+}
+
 std::optional<HazardHit> CampaignParty::hazard_attack(const rules::HazardAttack &attack)
 {
     editable();
-    std::vector<MemberId> conscious;
+    std::vector<MemberId> candidates;
     for (const auto id : state_.slots)
     {
-        if (id && !member(id).vitals.dead && member(id).vitals.hit_points > 0)
+        if (id && (attack.original_picks_anyone || can_be_harmed(id, attack)))
         {
-            conscious.push_back(id);
+            candidates.push_back(id);
         }
     }
-    if (conscious.empty())
+    if (candidates.empty())
     {
         return std::nullopt;
     }
-    auto next = state_;
     const RollPurpose purpose("the member a hazard strikes");
     const auto target =
-        conscious[roll_die(next.random_state, static_cast<int>(conscious.size())) - 1];
-    auto &struck = member_in(next, target);
-    HazardHit hit{target,
-                  rules_->hazard_attack(struck.vitals, struck.character.sheet(),
-                                        equipped_definitions(struck), attack, next.random_state)};
-    state_ = std::move(next);
-    return hit;
+        candidates[roll_die(state_.random_state, static_cast<int>(candidates.size())) - 1];
+    const auto result = hazard_attack(target, attack);
+    return result ? std::optional<HazardHit>{{target, *result}} : std::nullopt;
 }
 
 std::optional<rules::HazardAttackResult>
 CampaignParty::hazard_attack(MemberId target, const rules::HazardAttack &attack)
 {
     editable();
-    if (member(target).vitals.dead || member(target).vitals.hit_points <= 0)
+    if (!can_be_harmed(target, attack))
     {
         return std::nullopt;
     }
@@ -4647,10 +4659,9 @@ int CampaignParty::hit_point_maximum(MemberId id) const
     return rules_->hit_point_maximum(m.character.sheet(), m.vitals);
 }
 
-bool CampaignParty::heal_living_members()
+void CampaignParty::heal_living_members()
 {
     editable();
-    bool healed = false;
     for (const auto id : state_.slots)
     {
         if (!id || member(id).vitals.dead || member(id).vitals.hit_points >= hit_point_maximum(id))
@@ -4662,15 +4673,14 @@ bool CampaignParty::heal_living_members()
         auto vitals = m.vitals;
         rules_->set_hit_points(vitals, m.character.sheet(), maximum);
         m.vitals = std::move(vitals);
-        healed = true;
     }
-    return healed;
 }
 
-void CampaignParty::restore_every_member()
+bool CampaignParty::restore_every_member()
 {
     editable();
     auto next = state_;
+    bool changed = false;
     for (const auto id : next.slots)
     {
         if (!id)
@@ -4678,15 +4688,33 @@ void CampaignParty::restore_every_member()
             continue;
         }
         auto &restored = member_in(next, id);
+        const auto maximum = rules_->hit_point_maximum(restored.character.sheet(), restored.vitals);
+        changed = changed || restored.vitals.dead || restored.vitals.hit_points != maximum;
         // The original sets each status to okay: a statue's stone and death
         // go, and nothing else the member carries changes.
         restored.vitals.dead = false;
         restored.vitals.description.clear();
-        rules_->set_hit_points(
-            restored.vitals, restored.character.sheet(),
-            rules_->hit_point_maximum(restored.character.sheet(), restored.vitals));
+        rules_->set_hit_points(restored.vitals, restored.character.sheet(), maximum);
     }
     state_ = std::move(next);
+    return changed;
+}
+
+void CampaignParty::keep_record_effects(MemberId id, std::span<const por::EffectRecord> effects)
+{
+    outside_combat();
+    auto &joined = edit(id);
+    const auto game = original::game_of(rules_->identity());
+    const auto derived = original::Combatant::decode(profile(id).data, game);
+    auto kept = original::saved_character_effects(effects, game);
+    std::erase_if(kept,
+                  [&derived](const original::Effect &effect)
+                  {
+                      return derived &&
+                             std::ranges::find(derived->effects, effect.code,
+                                               &original::Effect::code) != derived->effects.end();
+                  });
+    joined.vitals.resources = original::rested_state(kept);
 }
 
 int CampaignParty::restore_hit_points(MemberId id, int amount)
