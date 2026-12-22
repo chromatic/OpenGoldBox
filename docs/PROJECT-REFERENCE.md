@@ -1535,8 +1535,14 @@ Items row above the log: Use on an action aimed at a creature selects it for a
 click, and Use on Take off shield acts at once. Below the controls, the
 prompt and the turn's status head the log panel and stay in view; the log under
 them follows its newest lines unless the player scrolls back. The prompt says what finishes
-the selected action. Click a destination to move, click a highlighted
-creature for an aimed action, or press Space for one without a target.
+the selected action. In Move, left-click a reachable square to follow a path
+there or an enemy to attack with the equipped weapon. If the weapon cannot
+reach, the character stays put. Click a highlighted creature to target a
+spell, or hover over a square to preview an area and left-click to cast.
+For Fire Storm, click each cube and finish with Cast spell or Enter.
+Right-click the battlefield to cancel reversible targeting. Under Original
+rules, use **Abort the spell** explicitly to give up a spell already being
+cast. Press Space for an action without a target.
 **Options > Interface > Show available moves** starts on. White-bordered dots
 mark legal destinations. Green means a weapon attack against an enemy is
 available from there, yellow means movement only. An interruption along the

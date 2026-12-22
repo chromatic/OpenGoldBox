@@ -22,13 +22,13 @@ func key(code: Key) -> void:
         event.keycode = code; event.pressed = down
         root.push_input(event)
     await settle()
-func click_cell(cell: Vector2) -> void:
+func click_cell(cell: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
     var canvas: Control = current_scene.get_node("BattlefieldScroll/Canvas")
     var tile := canvas.get_combined_minimum_size().x / 12.0
     var position := canvas.get_global_transform_with_canvas() * ((cell + Vector2(0.5, 0.5)) * tile)
     for down in [true, false]:
         var event := InputEventMouseButton.new()
-        event.button_index = MOUSE_BUTTON_LEFT; event.pressed = down; event.position = position
+        event.button_index = button; event.pressed = down; event.position = position
         root.push_input(event, true)
     await settle()
 func cycle_to(combat: Node, label: String) -> bool:
@@ -52,6 +52,9 @@ func run_checks() -> void:
         await load_fixture("command")
         var label := "Command: Grovel" if locale == "en" else "Orden imperiosa: Arrástrate"
         require(await cycle_to(combat, label), "The A cycle offers Command's options: " + locale)
+        await click_cell(Vector2(6, 1), MOUSE_BUTTON_RIGHT)
+        require(combat.get_node("Prompt").text.contains(tr("Move")), "Right-click goes back to Move")
+        require(await cycle_to(combat, label), "Canceling a creature target leaves Command available")
         await click_cell(Vector2(6, 1))
         var log: String = combat.get_node("%Log").get_parsed_text()
         var obeys := "must obey Paladin's Command: Grovel" if locale == "en" else "debe obedecer la orden imperiosa de Paladin: Arrástrate"

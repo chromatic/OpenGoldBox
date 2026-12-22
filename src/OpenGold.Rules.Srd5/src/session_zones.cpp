@@ -368,7 +368,7 @@ void Session::aim_area(const Command &command)
     }
     else if (detail::find_spell(area_->verb)->storm)
     {
-        place_storm_cube(command.destination);
+        place_storm_cube(*area_, command.destination);
     }
     else
     {
@@ -1696,25 +1696,25 @@ void Session::suppress_spells()
     }
 }
 
-void Session::place_storm_cube(Cell cell)
+void Session::place_storm_cube(PendingArea &aim, Cell cell)
 {
     // The board splits into 10-foot cubes, two squares by two. Clicking the
     // current cube again removes it; another placed cube becomes current; a
     // new one must touch a placed cube, unless it is the only one, which
     // then moves.
     const Cell cube{cell.x - cell.x % 2, cell.y - cell.y % 2};
-    auto &cubes = area_->cubes;
+    auto &cubes = aim.cubes;
     const auto placed = std::find(cubes.begin(), cubes.end(), cube);
     if (placed != cubes.end())
     {
-        if (cube == area_->center && cubes.size() > 1)
+        if (cube == aim.center && cubes.size() > 1)
         {
             cubes.erase(placed);
-            area_->center = cubes.back();
+            aim.center = cubes.back();
         }
         else
         {
-            area_->center = cube;
+            aim.center = cube;
         }
         return;
     }
@@ -1728,7 +1728,7 @@ void Session::place_storm_cube(Cell cell)
     {
         cubes.front() = cube;
     }
-    else if (touches && cubes.size() < detail::find_spell(area_->verb)->storm)
+    else if (touches && cubes.size() < detail::find_spell(aim.verb)->storm)
     {
         cubes.push_back(cube);
     }
@@ -1736,7 +1736,7 @@ void Session::place_storm_cube(Cell cell)
     {
         return;
     }
-    area_->center = cube;
+    aim.center = cube;
 }
 
 std::vector<Cell> Session::storm_cells(const std::vector<Cell> &cubes) const

@@ -1185,6 +1185,7 @@ std::vector<rules::Command> Session::ground_commands(const Fighter &actor) const
             if (!area && f.side != actor.side && f.able() && ground_reaches(actor, f))
             {
                 add(distance(actor, f) > 1 ? "ranged" : "melee", f.id);
+                commands.back().equipped_attack = true;
             }
         }
     }

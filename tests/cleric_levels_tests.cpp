@@ -955,6 +955,31 @@ void fire_storm_checks()
     {
         return c->snapshot().area_targeting->cells.size();
     };
+    const auto commands = c->legal_commands();
+    const auto storm = std::ranges::find(commands, "fire_storm", &Command::verb);
+    check(storm != commands.end(), "Fire Storm is available");
+    auto click = *storm;
+    const auto preview = c->preview_area(click, {5, 3});
+    check(preview && preview->size() == 4 && !c->snapshot().area_targeting,
+          "Hover previews one cube without starting a cast");
+    click.initial_aim = Cell{-1, 0};
+    check(!c->submit(click) && !c->snapshot().area_targeting,
+          "An invalid click cannot cast at the default square");
+    click.initial_aim = Cell{5, 3};
+    check(c->submit(click) && cells() == 4 && c->snapshot().area_targeting->center == Cell{4, 2},
+          "The first click places only the selected cube");
+    const auto placements = c->legal_commands();
+    const auto next =
+        std::ranges::find_if(placements,
+                             [](const auto &cmd)
+                             {
+                                 return cmd.verb == "area_move" && cmd.destination == Cell{6, 2};
+                             });
+    check(next != placements.end(), "A neighboring square is legal");
+    const auto two_cubes = c->preview_area(*next, next->destination);
+    check(two_cubes && two_cubes->size() == 8 && cells() == 4,
+          "Hover previews both cubes without committing the second");
+    check(submit(*c, "spell_cancel") && slots(*c, 7) == 1, "Cancel preserves the slot");
     check(submit(*c, "fire_storm") && cells() == 4 && c->snapshot().area_targeting->step == 2,
           "Fire Storm starts with one 10-foot cube");
     check(submit_cell(*c, "area_move", Cell{4, 2}) && cells() == 8, "A touching cube is added");

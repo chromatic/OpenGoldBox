@@ -138,16 +138,17 @@ std::vector<Command> Session::reaction_prompt_commands() const
     return commands;
 }
 
-std::vector<Command> Session::area_target_commands() const
+std::vector<Command> Session::area_target_commands(const PendingArea &aim,
+                                                   std::optional<Cell> only) const
 {
     std::vector<Command> commands;
-    const auto &caster = actor(area_->caster);
+    const auto &caster = actor(aim.caster);
     const auto add = [&](std::string verb, std::string label, Cell destination = {})
     {
         commands.push_back(
             {revision_, caster.source.id, 0, std::move(verb), std::move(label), destination});
     };
-    const auto &spell = *detail::find_spell(area_->verb);
+    const auto &spell = *detail::find_spell(aim.verb);
     // Misty Step, Flaming Sphere and the summoned need an unoccupied
     // space, as large as the creature put there (FOOT-1).
     const bool open_square =
@@ -170,15 +171,15 @@ std::vector<Command> Session::area_target_commands() const
     {
         const bool free = room_for(&caster, placed, cell);
         // Telekinesis moves its creature up to 30 feet.
-        const bool within = spell.rider != detail::Rider::telekinesis ||
-                            distance(actor(area_->companion), cell) <= 30;
+        const bool within =
+            spell.rider != detail::Rider::telekinesis || distance(actor(aim.companion), cell) <= 30;
         return (!open_square || teleport_open(caster, cell, placed)) && (!door || free) && within &&
                (!centered || line_of_sight(caster, cell));
     };
     // Call Lightning's later bolts strike under its cloud, wherever the
     // caster has gone.
     std::optional<Cell> origin;
-    if (area_->verb == "call_lightning_again")
+    if (aim.verb == "call_lightning_again")
     {
         for (const auto &zone : zones_)
         {
@@ -189,7 +190,7 @@ std::vector<Command> Session::area_target_commands() const
         }
     }
     // Nature's Sanctuary moves up to 60 feet from where it stands.
-    const bool trees_move = area_->verb == "move_sanctuary";
+    const bool trees_move = aim.verb == "move_sanctuary";
     if (trees_move)
     {
         for (const auto &zone : zones_)
@@ -200,24 +201,72 @@ std::vector<Command> Session::area_target_commands() const
             }
         }
     }
+    const auto offer_square = [&](Cell cell)
+    {
+        // From the caster's nearest square, or the cloud's or trees'.
+        const int away = origin ? distance(*origin, cell) : distance(caster, cell);
+        if (away <= (trees_move ? 60 : spell_range(caster, spell)) && aimable(cell))
+        {
+            add("area_move", std::string(spell.label), cell);
+        }
+    };
+    if (only)
+    {
+        offer_square(*only);
+        return commands;
+    }
     for (int y = 0; y < board_.height; ++y)
     {
         for (int x = 0; x < board_.width; ++x)
         {
-            // From the caster's nearest square, or the cloud's or trees'.
-            const int away = origin ? distance(*origin, Cell{x, y}) : distance(caster, Cell{x, y});
-            if (away <= (trees_move ? 60 : spell_range(caster, spell)) && aimable(Cell{x, y}))
-            {
-                add("area_move", std::string(spell.label), Cell{x, y});
-            }
+            offer_square({x, y});
         }
     }
-    if (spell.storm ? !area_->cubes.empty() : aimable(area_->center))
+    if (spell.storm ? !aim.cubes.empty() : aimable(aim.center))
     {
         add("area_cast", "Cast spell");
     }
     add("spell_cancel", "Cancel");
     return commands;
+}
+
+std::optional<std::vector<Cell>> Session::preview_area(const Command &command, Cell center) const
+{
+    if (command.revision != revision_ || !board_.contains(center))
+    {
+        return std::nullopt;
+    }
+    const bool moving = area_ && command.verb == "area_move" && command.destination == center;
+    if (!moving && !command.aims_area)
+    {
+        return std::nullopt;
+    }
+    const auto &verb = moving ? area_->verb : command.verb;
+    const auto *spell = detail::find_spell(verb);
+    if (!spell)
+    {
+        return std::nullopt;
+    }
+    if (!moving)
+    {
+        const PendingArea aim{command.actor, verb, center, {}, command.target};
+        const auto choices = area_target_commands(aim, center);
+        if (choices.empty())
+        {
+            return std::nullopt;
+        }
+    }
+    if (spell->storm)
+    {
+        if (moving)
+        {
+            auto pending = *area_;
+            place_storm_cube(pending, center);
+            return storm_cells(pending.cubes);
+        }
+        return storm_cells({{center.x - center.x % 2, center.y - center.y % 2}});
+    }
+    return area_cells(*spell, verb, origin_toward(actor(command.actor), center), center);
 }
 
 std::vector<Command> Session::offered_commands() const
@@ -240,7 +289,7 @@ std::vector<Command> Session::offered_commands() const
     // While aiming an area spell, only moving the preview, casting or cancelling.
     if (area_)
     {
-        return area_target_commands();
+        return area_target_commands(*area_);
     }
     // While choosing a spell's creatures, only the choice itself is open:
     // any living creature in range toggles, then cast or cancel.
@@ -1812,6 +1861,8 @@ std::vector<Command> Session::offered_commands() const
             add(id, "melee",
                 a.source.definition.starts_with("slums-kobold") ? "Dagger attack" : "Melee attack",
                 other.source.id);
+            // An archer's adjacent unarmed fallback is not the readied bow.
+            commands.back().equipped_attack = !d.ranged_weapon;
         }
         // Pact of the Blade: the pact weapon may deal Necrotic, Psychic
         // or Radiant damage instead of its own type.
@@ -1879,6 +1930,8 @@ std::vector<Command> Session::offered_commands() const
             !shield_blocks_bow(a))
         {
             add(id, "ranged", "Ranged attack", other.source.id);
+            // Prefer melee for a throwable weapon in reach.
+            commands.back().equipped_attack = d.ranged_weapon || feet > d.reach;
             offer_tactical(AttackRange::ranged, true, other);
             offer_cunning(AttackRange::ranged, true, other);
         }

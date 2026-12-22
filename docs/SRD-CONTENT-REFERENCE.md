@@ -2928,9 +2928,12 @@ uses go to Sacred Weapon.
 ### CLASS-5 (2026-10-05): aiming area spells
 
 Area spells (Entangle, Fog Cloud, later Burning Hands, Thunderwave and others)
-are aimed on the battlefield after choosing the spell: a left click on a cell,
-or the arrow keys, moves a preview of the affected squares; a right click, Space
-or Enter casts at the previewed spot; Escape cancels without spending anything.
+are aimed on the battlefield after choosing the spell. Updated 2026-12-22
+(questions 6-12): hover to preview the affected squares and left-click to cast.
+Right-click cancels reversible targeting, including creature selection. For Fire Storm,
+left-click to place each cube, then use Cast spell or Enter. The keyboard still
+starts aiming with Space or Enter, moves with arrows, casts with Space or Enter
+and cancels with Escape.
 
 <a id="docs-srd-decisions-class-6-2026-10-05-goodberry"></a>
 ### CLASS-6 (2026-10-05): Goodberry

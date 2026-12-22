@@ -31,6 +31,14 @@ func click_cell(cell: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
         event.button_index = button; event.pressed = down; event.position = position
         root.push_input(event, true)
     await settle()
+func hover_cell(cell: Vector2) -> void:
+    var canvas: Control = current_scene.get_node("BattlefieldScroll/Canvas")
+    var event := InputEventMouseMotion.new()
+    event.position = canvas.get_global_transform_with_canvas() * ((cell + Vector2(0.5, 0.5)) * current_scene.cell_pixels())
+    root.push_input(event, true)
+    await settle()
+func area_cells() -> Array:
+    return current_scene.battlefield_visuals().overlays.filter(func(item): return item.kind == "area").map(func(item): return item.cell)
 func cycle_to(combat: Node, label: String) -> bool:
     for attempt in range(30):
         await key(KEY_A)
@@ -59,11 +67,22 @@ func run_checks() -> void:
         await key(KEY_ESCAPE)
         require(not combat.get_node("Prompt").text.contains(aim), "Escape cancels the aim: " + locale)
         require(await cycle_to(combat, label), "Entangle is still offered after cancelling: " + locale)
-        await click_cell(Vector2(6, 1))
-        require(combat.get_node("Prompt").text.contains(aim), "A left click starts aiming at the square: " + locale)
+        await hover_cell(Vector2(6, 1))
+        var preview := area_cells()
+        require(preview.has(Vector2i(6, 1)), "Hover previews Entangle: " + locale)
+        await hover_cell(Vector2(2, 3))
+        require(not area_cells().is_empty() and area_cells() != preview, "Moving changes the preview")
+        await click_cell(Vector2(2, 3), MOUSE_BUTTON_RIGHT)
+        require(area_cells().is_empty(), "Right-click clears the preview")
+        require(await cycle_to(combat, label), "Right-click leaves the spell available")
+        await key(KEY_SPACE)
         await click_cell(Vector2(6, 1), MOUSE_BUTTON_RIGHT)
+        require(not combat.get_node("Prompt").text.contains(aim), "Right-click cancels a keyboard aim")
+        require(await cycle_to(combat, label), "The slot is still available")
+        await hover_cell(Vector2(6, 1))
+        await click_cell(Vector2(6, 1))
         var cast := "Ranger casts Entangle." if locale == "en" else "Ranger lanza Enmarañar."
-        require(combat.get_node("%Log").get_parsed_text().contains(cast), "A right click casts: " + locale)
+        require(combat.get_node("%Log").get_parsed_text().contains(cast), "A left click casts: " + locale)
     TranslationServer.set_locale("en")
     restore_files()
     print("Entangle view checks passed")

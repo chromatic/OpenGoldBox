@@ -845,6 +845,8 @@ class Session final : public rules::CombatSession
     [[nodiscard]] std::vector<rules::Command> legal_commands() const override;
     [[nodiscard]] std::vector<Cell> movement_reach(EntityId actor) const override;
     [[nodiscard]] std::vector<rules::MovePreview> move_previews() const override;
+    [[nodiscard]] std::optional<std::vector<rules::Cell>>
+    preview_area(const rules::Command &command, rules::Cell center) const override;
     bool submit(const rules::Command &command) override;
     void turn_against_party(const std::vector<EntityId> &turning) override;
     [[nodiscard]] bool sting_victory() override;

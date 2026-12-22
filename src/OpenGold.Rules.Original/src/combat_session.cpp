@@ -8175,6 +8175,7 @@ std::vector<rules::Command> Session::legal_commands() const
                 attack.target = f.id;
                 attack.verb = std::move(*verb);
                 attack.intent = rules::Intent::hostile;
+                attack.equipped_attack = true;
                 commands.push_back(attack);
             }
         }
@@ -8403,6 +8404,36 @@ std::vector<rules::Command> Session::legal_commands() const
     }
     offer("end");
     return commands;
+}
+
+std::optional<std::vector<Cell>> Session::preview_area(const rules::Command &command,
+                                                       Cell center) const
+{
+    if (command.revision != revision_ || command.verb != "aim" || command.target ||
+        command.destination != center)
+    {
+        return std::nullopt;
+    }
+    const auto *caster = find(command.actor);
+    if (!caster || !caster->aiming)
+    {
+        return std::nullopt;
+    }
+    const int radius = game_spell(caster->aiming)->area & 7;
+    std::vector<Cell> cells;
+    for (int y = 0; y < board_.height; ++y)
+    {
+        for (int x = 0; x < board_.width; ++x)
+        {
+            const Cell square{x, y};
+            if (in_burst(doubled_distance(center, square), radius) &&
+                clear_line(board_, center, square))
+            {
+                cells.push_back(square);
+            }
+        }
+    }
+    return cells;
 }
 
 std::vector<rules::MovePreview> Session::move_previews() const

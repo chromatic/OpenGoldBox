@@ -273,6 +273,10 @@ int main()
               battle(*module, fighter(), {{2, "healer", "Ally", Side::party, {1, 3}}, troll_beside},
                      sword_and_shield, pack),
               "torch");
+        auto tall_troll = troll_near;
+        tall_troll.footprint = {1, 2};
+        write(*module, directory, "readied-bow",
+              battle(*module, fighter(), {tall_troll}, {"longbow"}), "ranged");
         write(*module, directory, "gear-flasks",
               battle(*module, fighter(), {troll_near}, sword_and_shield, pack), "throw_oil");
         // Wounded with a potion too, as an item comes before taking off a shield.

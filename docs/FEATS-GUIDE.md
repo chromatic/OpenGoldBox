@@ -3503,7 +3503,7 @@ The Ranger advances to level 15, the game's cap
 - Verification: `opengold_ranger_spell_tests` (one aimed offer, the preview,
   moving and cancelling, a checkpoint, casting, the caster spared, Difficult
   Terrain, Concentration ending the plants) and `opengold_godot_entangle`
-  (Space, arrows and Escape; left click to aim and right click to cast; English
+  (Space, arrows and Escape; hover to aim, left-click to cast and right-click to cancel; English
   and Spanish).
 
 <a id="docs-ranger-fog-cloud"></a>

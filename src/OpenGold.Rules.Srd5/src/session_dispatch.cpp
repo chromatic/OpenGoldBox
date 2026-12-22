@@ -23,7 +23,9 @@ bool Session::submit(const Command &command)
     if (std::none_of(offered.begin(), offered.end(),
                      [&](const auto &c)
                      {
-                         return same_command(c, command);
+                         return same_command(c, command) &&
+                                (!command.initial_aim ||
+                                 (c.aims_area && preview_area(c, *command.initial_aim)));
                      }))
     {
         return false;
@@ -1958,6 +1960,10 @@ void Session::dispatch(const Command &command)
         if (aimed->rider == detail::Rider::telekinesis)
         {
             area_->center = actor(command.target).source.cell;
+        }
+        if (command.initial_aim)
+        {
+            area_->center = *command.initial_aim;
         }
         // Fire Storm's first cube holds the preview's square.
         if (aimed->storm)

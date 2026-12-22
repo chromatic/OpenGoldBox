@@ -282,7 +282,11 @@ class CombatView : public godot::Control
     void immediate(const godot::String &verb);
     // Area spells (CLASS-5): whether `verb` starts aiming one, and moving the preview.
     [[nodiscard]] bool aims_area(std::string_view verb) const;
+    void target_area(opengold::rules::Cell cell);
     void aim_area_at(opengold::rules::Cell cell);
+    void preview_spell(std::optional<opengold::rules::Cell> cell);
+    std::optional<opengold::rules::Cell> preview_cell_;
+    std::vector<opengold::rules::Cell> preview_cells_;
     // Launch or throw, and Land (Buck Rogers): the squares the selected one
     // is offered at, the one the keyboard has chosen, moving it, and acting
     // at a square.

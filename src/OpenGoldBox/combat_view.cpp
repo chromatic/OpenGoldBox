@@ -2018,6 +2018,75 @@ bool CombatView::aims_area(std::string_view verb) const
                        });
 }
 
+void CombatView::preview_spell(std::optional<Cell> cell)
+{
+    if (cell == preview_cell_)
+    {
+        return;
+    }
+    preview_cell_ = cell;
+    preview_cells_.clear();
+    if (cell)
+    {
+        const auto &state = demo_.snapshot();
+        for (const auto &c : demo_.legal_commands())
+        {
+            const bool offered =
+                state.area_targeting
+                    ? c.verb == "area_move" && c.destination == *cell
+                    : c.verb == mode_ &&
+                          (c.aims_area || (c.verb == "aim" && !c.target && c.destination == *cell));
+            if (offered)
+            {
+                if (auto cells = demo_->combat().preview_area(c, *cell))
+                {
+                    preview_cells_ = std::move(*cells);
+                }
+                break;
+            }
+        }
+    }
+    required_node<Control>(*this, "BattlefieldScroll/Canvas").queue_redraw();
+}
+
+void CombatView::target_area(Cell cell)
+{
+    const auto &s = demo_.snapshot();
+    const bool aiming = s.area_targeting.has_value();
+    // Validate this click even when no motion preceded it. Never cast at
+    // the previous preview when the clicked square is out of range.
+    const auto &choices = demo_.legal_commands();
+    const auto chosen_spell =
+        std::ranges::find_if(choices,
+                             [&](const auto &c)
+                             {
+                                 return aiming ? c.verb == "area_move" && c.destination == cell
+                                               : c.verb == mode_ && c.aims_area;
+                             });
+    if (chosen_spell == choices.end() ||
+        (!aiming && !demo_->combat().preview_area(*chosen_spell, cell)))
+    {
+        error_ = "That square is not a legal destination or target for the selected action.";
+        refresh();
+    }
+    else
+    {
+        auto command = *chosen_spell;
+        if (!aiming)
+        {
+            command.initial_aim = cell;
+        }
+        const auto revision = s.revision;
+        act(command);
+        const auto &after = demo_.snapshot();
+        if (after.revision != revision && after.area_targeting && after.area_targeting->step == 1 &&
+            after.area_targeting->center == cell)
+        {
+            immediate("area_cast");
+        }
+    }
+}
+
 void CombatView::aim_area_at(Cell cell)
 {
     for (const auto &c : demo_.legal_commands())
@@ -2949,7 +3018,14 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
             const auto code = key->get_keycode();
             if (code == Key::KEY_SPACE || code == Key::KEY_ENTER || code == Key::KEY_KP_ENTER)
             {
-                immediate("area_cast");
+                if (preview_cell_ && demo_.snapshot().area_targeting->step == 1)
+                {
+                    target_area(*preview_cell_);
+                }
+                else
+                {
+                    immediate("area_cast");
+                }
             }
             else if (code == Key::KEY_ESCAPE)
             {
@@ -2958,7 +3034,9 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
             else if (const auto step = movement_direction(code, key->is_shift_pressed()))
             {
                 const auto aim = *demo_.snapshot().area_targeting;
-                aim_area_at({aim.center.x + step->x * aim.step, aim.center.y + step->y * aim.step});
+                const auto from =
+                    aim.step == 1 && !preview_cells_.empty() ? *preview_cell_ : aim.center;
+                aim_area_at({from.x + step->x * aim.step, from.y + step->y * aim.step});
             }
             get_viewport()->set_input_as_handled();
             return;
@@ -3119,51 +3197,84 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
         return;
     }
     const Ref<InputEventMouseButton> mouse = event;
-    if (mouse.is_null())
+    const auto &s = demo_.snapshot();
+    const bool aiming = s.area_targeting.has_value();
+    if (mouse.is_null() &&
+        (motion.is_null() || mode_ == "move" || (!aiming && mode_ != "aim" && !aims_area(mode_))))
     {
         return;
     }
-    if (mouse->get_button_index() == MouseButton::MOUSE_BUTTON_MIDDLE && !mouse->is_pressed())
+    if (mouse.is_valid() && mouse->get_button_index() == MouseButton::MOUSE_BUTTON_MIDDLE &&
+        !mouse->is_pressed())
     {
         panning_ = false;
         return;
     }
-    const auto local =
-        get_global_transform_with_canvas().affine_inverse().xform(mouse->get_position());
+    const auto point = motion.is_valid() ? motion->get_position() : mouse->get_position();
+    const auto local = get_global_transform_with_canvas().affine_inverse().xform(point);
     // Keep clicks on the scrollbars out of combat targeting.
-    if (!scroll->get_rect().has_point(local))
+    if (!scroll->get_rect().has_point(local) ||
+        bool(required_node<Node>(*this, "CombatLayout").call("is_on_scrollbar", point)))
     {
+        preview_spell(std::nullopt);
         return;
     }
-    if (bool(required_node<Node>(*this, "CombatLayout")
-                 .call("is_on_scrollbar", mouse->get_position())))
+    if (mouse.is_valid() && mouse->get_button_index() == MouseButton::MOUSE_BUTTON_MIDDLE &&
+        mouse->is_pressed())
     {
-        return;
-    }
-    if (mouse->get_button_index() == MouseButton::MOUSE_BUTTON_MIDDLE && mouse->is_pressed())
-    {
+        preview_spell(std::nullopt);
         panning_ = true;
         scroll->grab_focus();
         get_viewport()->set_input_as_handled();
         return;
     }
-    if (defeated() || !mouse->is_pressed())
+    if (defeated() || (mouse.is_valid() && !mouse->is_pressed()))
     {
         return;
     }
     const auto canvas = required_node<Control>(*this, "BattlefieldScroll/Canvas")
                             .get_global_transform_with_canvas()
                             .affine_inverse()
-                            .xform(mouse->get_position());
+                            .xform(point);
     const Vector2i chosen =
         required_node<Node>(*this, "CombatLayout").call("cell_at_canvas", canvas, combat_zoom_);
     const Cell cell{chosen.x, chosen.y};
-    // Area spells (CLASS-5): a left click aims (starting the aim when the spell
-    // is selected), a right click casts at the preview.
-    const bool aiming = demo_.snapshot().area_targeting.has_value();
-    if (aiming && mouse->get_button_index() == MouseButton::MOUSE_BUTTON_RIGHT)
+    if (!s.battlefield.contains(cell))
     {
-        immediate("area_cast");
+        preview_spell(std::nullopt);
+        return;
+    }
+    const bool targeting = selected_ == s.actor && !s.reaction_pending && !s.free_movement &&
+                           !s.effect_targeting && !flee_mode_ && !quick_turn(s) &&
+                           s.outcome == Outcome::ongoing;
+    if (motion.is_valid())
+    {
+        if (targeting)
+        {
+            preview_spell(cell);
+        }
+        return;
+    }
+    if (mouse->get_button_index() == MouseButton::MOUSE_BUTTON_RIGHT)
+    {
+        // Original's Abort consumes the spell. Only its explicit control may do that.
+        if (targeting && (aiming || s.spell_targeting))
+        {
+            immediate("spell_cancel");
+        }
+        else if (targeting && mode_ != "move" && mode_ != "aim" && mode_ != "land" &&
+                 std::ranges::any_of(demo_.legal_commands(),
+                                     [&](const auto &c)
+                                     {
+                                         return c.verb == mode_ && (c.aims_area || c.target);
+                                     }))
+        {
+            select_mode("move");
+        }
+        else
+        {
+            return;
+        }
         get_viewport()->set_input_as_handled();
         return;
     }
@@ -3172,17 +3283,12 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
         return;
     }
     scroll->grab_focus();
-    if (aiming || aims_area(mode_))
+    if (targeting && (aiming || aims_area(mode_)))
     {
-        if (!aiming)
-        {
-            immediate(gs(mode_));
-        }
-        aim_area_at(cell);
+        target_area(cell);
         get_viewport()->set_input_as_handled();
         return;
     }
-    const auto &s = demo_.snapshot();
     // A click on an ally that the selected action can target casts on it
     // instead of selecting it; these modes always target.
     const auto &offered_here = demo_.legal_commands();
@@ -3199,7 +3305,8 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
                                                          {
                                                              return a.id == c.target;
                                                          });
-                        return target != s.combatants.end() && target->cell == cell;
+                        return target != s.combatants.end() &&
+                               rules::covers(target->cell, target->footprint, cell);
                     });
     if (!s.free_movement && !s.effect_targeting && !targets_clicked && mode_ != "stabilize" &&
         mode_ != "aim" && !aims_square(mode_) && mode_ != "bandage" && mode_ != "lay_on_hands" &&
@@ -3228,7 +3335,42 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
     {
         return;
     }
-    for (const auto &c : demo_.legal_commands())
+    // A fallen foe can share a legal movement square. Allow walking over it.
+    if (mode_ == "move" && targeting)
+    {
+        const auto enemy = std::ranges::find_if(s.combatants,
+                                                [&](const auto &a)
+                                                {
+                                                    return a.side != current->side &&
+                                                           a.hit_points > 0 && !a.dead && !a.fled &&
+                                                           !a.surrendered && !a.banished &&
+                                                           rules::covers(a.cell, a.footprint, cell);
+                                                });
+        if (enemy != s.combatants.end())
+        {
+            const auto attack = std::ranges::find_if(offered_here,
+                                                     [&](const auto &c)
+                                                     {
+                                                         return c.equipped_attack &&
+                                                                c.actor == s.actor &&
+                                                                c.target == enemy->id;
+                                                     });
+            if (attack != offered_here.end())
+            {
+                act(*attack);
+            }
+            else
+            {
+                error_ = current->action
+                             ? N_("Enemy out of range or blocked for the equipped weapon.")
+                             : "This character has already used their action.";
+                refresh();
+            }
+            get_viewport()->set_input_as_handled();
+            return;
+        }
+    }
+    for (const auto &c : offered_here)
     {
         if (c.verb == mode_ && matches_item(c))
         {
@@ -3247,7 +3389,8 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
                                                  {
                                                      return a.id == c.target;
                                                  });
-                if (target != s.combatants.end() && target->cell == cell)
+                if (target != s.combatants.end() &&
+                    rules::covers(target->cell, target->footprint, cell))
                 {
                     act(c);
                     get_viewport()->set_input_as_handled();
@@ -3382,6 +3525,8 @@ void CombatView::update_hover(const Vector2 &pointer)
 
 void CombatView::refresh()
 {
+    preview_cell_.reset();
+    preview_cells_.clear();
     if (!ready_)
     {
         return;
@@ -4007,9 +4152,27 @@ void CombatView::refresh()
         {
             if (!show_moves_)
             {
-                return i18n::format("Selected: {action}. Click a destination.", {{"action", name}});
+                return i18n::format(
+                    "Selected: {action}. Click a destination to move or an enemy to attack.",
+                    {{"action", name}});
             }
-            return i18n::format("Selected: {action}. Click a highlighted square.",
+            return i18n::format(
+                "Selected: {action}. Click a highlighted square to move or an enemy to attack.",
+                {{"action", name}});
+        }
+        if (aims_area(mode_))
+        {
+            return i18n::format(
+                "Selected: {action}. Hover to preview, left-click to target, right-click to cancel.",
+                {{"action", name}});
+        }
+        if (mode_ == "aim" && std::ranges::any_of(commands,
+                                                  [](const auto &c)
+                                                  {
+                                                      return c.verb == "aim" && !c.target;
+                                                  }))
+        {
+            return i18n::format("Selected: {action}. Hover to preview, left-click to cast.",
                                 {{"action", name}});
         }
         const bool targeted =
@@ -4169,13 +4332,15 @@ void CombatView::refresh()
             .set_text(i18n::render(s.effect_targeting->prompt) + "\n" +
                       i18n::text("Arrows: choose | Space: use | Escape: skip"));
     }
-    if (player && s.area_targeting)
+    if (error_.empty() && player && s.area_targeting)
     {
         required_node<Label>(*this, "Prompt")
             .set_text(
                 i18n::text("Aim the spell.") + "\n" +
                 i18n::text(
-                    "Left click or arrows: move | Right click, Space or Enter: cast | Escape: cancel"));
+                    s.area_targeting->step > 1
+                        ? N_("Left-click: place cube | Enter: cast | Right-click or Escape: cancel")
+                        : N_("Mouse or arrows: aim | Left-click, Space or Enter: cast | Right-click or Escape: cancel")));
     }
     if (player && s.spell_targeting)
     {
@@ -4505,12 +4670,13 @@ Dictionary CombatView::battlefield_visuals()
     {
         add_overlay(cell, "obscured");
     }
-    if (s.area_targeting)
+    const auto &area = s.area_targeting && (!preview_cell_ ||
+                                            (s.area_targeting->step > 1 && preview_cells_.empty()))
+                           ? s.area_targeting->cells
+                           : preview_cells_;
+    for (const auto cell : area)
     {
-        for (const auto cell : s.area_targeting->cells)
-        {
-            add_overlay(cell, "area");
-        }
+        add_overlay(cell, "area");
     }
     if (s.effect_targeting && active != s.combatants.end() && active->side == rules::Side::party)
     {

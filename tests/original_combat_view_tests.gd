@@ -50,6 +50,16 @@ func run_checks() -> void:
         var hot := "Hot flames" if locale == "en" else "Llamas calientes"
         var cold := "Cold flames" if locale == "en" else "Llamas frías"
         require(item_index(hot) >= 0 and item_index(cold) >= 0, "Fire Shield's flames are offered: " + locale)
+        require(item_index(tr("Abort the spell")) >= 0, "Aborting is an explicit action")
+        var canvas: Control = combat.get_node("BattlefieldScroll/Canvas")
+        for down in [true, false]:
+            var click := InputEventMouseButton.new()
+            click.button_index = MOUSE_BUTTON_RIGHT
+            click.position = canvas.get_global_transform_with_canvas() * (canvas.size * 0.5)
+            click.pressed = down
+            root.push_input(click, true)
+        await settle()
+        require(item_index(cold) >= 0, "Right-click keeps the committed spell pending")
         await use(cold)
         var log_text: String = combat.get_node("%Log").get_parsed_text()
         var spell := "Fire Shield" if locale == "en" else "Escudo de fuego"

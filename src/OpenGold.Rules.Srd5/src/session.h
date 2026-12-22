@@ -259,6 +259,8 @@ class Session final : public CombatSession
     [[nodiscard]] std::vector<Command> offered_commands() const;
     std::vector<Cell> movement_reach(EntityId actor) const override;
     [[nodiscard]] std::vector<MovePreview> move_previews() const override;
+    [[nodiscard]] std::optional<std::vector<Cell>> preview_area(const Command &command,
+                                                                Cell center) const override;
     bool submit(const Command &command) override;
     void turn_against_party(const std::vector<EntityId> &turning) override;
     // Records the enemy a command on the actor's own turn aims at.
@@ -272,7 +274,6 @@ class Session final : public CombatSession
 
   private:
     [[nodiscard]] std::vector<Command> reaction_prompt_commands() const;
-    [[nodiscard]] std::vector<Command> area_target_commands() const;
 
     std::shared_ptr<const Content> content_;
     Battlefield board_;
@@ -370,6 +371,8 @@ class Session final : public CombatSession
     };
 
     std::optional<PendingArea> area_;
+    [[nodiscard]] std::vector<Command>
+    area_target_commands(const PendingArea &aim, std::optional<Cell> only = std::nullopt) const;
     // A spell's lasting area, which lasts as long as its caster's Concentration
     // or, for Grease, a minute: Entangle's plants, Grease and Web are Difficult
     // Terrain, Fog Cloud is Heavily Obscured.
@@ -1226,7 +1229,7 @@ class Session final : public CombatSession
     void suppress_spells();
     // Fire Storm: placing or removing a 10-foot cube at a square (LEVELS-3),
     // and the squares the cubes fill.
-    void place_storm_cube(Cell cell);
+    static void place_storm_cube(PendingArea &aim, Cell cell);
     [[nodiscard]] std::vector<Cell> storm_cells(const std::vector<Cell> &cubes) const;
     // Haste's end: Incapacitated with a Speed of 0 until the end of its next turn.
     void tire(Actor &a);

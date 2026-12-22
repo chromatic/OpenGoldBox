@@ -1294,6 +1294,11 @@ struct Command
     // The same for its melee weapon against this target, on a ranged or thrown
     // attack: what it gives up by not closing in.
     int close_damage{};
+    // Default direct attack with the current loadout. Never auto-draw a
+    // different weapon or spend a special ability for a movement-mode click.
+    bool equipped_attack{};
+    // Optional first square for an area action, validated like area_move.
+    std::optional<Cell> initial_aim{};
 };
 
 // The player's limits on what an area spell cast by a computer-run member of
@@ -1390,6 +1395,13 @@ class CombatSession
     // Legal moves and enemy weapon attacks available on arrival. This preview
     // does not roll dice or predict interruptions such as opportunity attacks.
     [[nodiscard]] virtual std::vector<MovePreview> move_previews() const = 0;
+
+    // Project an offered area action without starting a cast or moving its cursor.
+    // No value means this square is not a legal aim.
+    [[nodiscard]] virtual std::optional<std::vector<Cell>> preview_area(const Command &, Cell) const
+    {
+        return std::nullopt;
+    }
 
     virtual bool submit(const Command &command) = 0;
     // A member under the player's command attacks its own side, as the
