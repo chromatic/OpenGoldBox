@@ -814,6 +814,7 @@ void use_item(rules::CombatSession &session, std::string_view user, std::string_
 void cast_at(rules::CombatSession &session, std::string_view caster, std::string_view target)
 {
     until_turn_of(session, caster);
+    const auto cast_before = logged(session, "{name} casts {spell}.");
     check(session.submit(order(session, "cast")), "The spell is begun");
     play_until(
         session,
@@ -829,14 +830,20 @@ void cast_at(rules::CombatSession &session, std::string_view caster, std::string
                 {
                     return *aim;
                 }
+                // A spell on an area asks for a square.
+                const auto square = view_of(session.snapshot(), target).cell;
+                if (const auto aim = offered(session, "aim", {}, square))
+                {
+                    return *aim;
+                }
             }
             return order(session, "end");
         },
         [&]
         {
-            return logged(session, "{name} casts {spell}.") > 0;
+            return logged(session, "{name} casts {spell}.") > cast_before;
         });
-    check(logged(session, "{name} casts {spell}.") > 0, "The spell is cast");
+    check(logged(session, "{name} casts {spell}.") > cast_before, "The spell is cast");
 }
 
 const original::Effect *effect_of(const original::Combatant &numbers, int code)
@@ -2117,10 +2124,37 @@ void remove_curse_lifts_one_curse_at_a_time()
     }
 }
 
+constexpr int remove_curse_spell = 43;
+
+// The party's fight against one monster far off, its member a cleric of the
+// 6th level with these spells.
+std::unique_ptr<rules::CombatSession> clerics_fight(CampaignParty &party, GoldBoxGame game,
+                                                    std::vector<int> spells)
+{
+    rules::Encounter encounter;
+    encounter.battlefield = {8, 8, std::vector<rules::Terrain>(64, rules::Terrain::open)};
+    encounter.participants = party.participants();
+    auto &fighter = encounter.participants.front();
+    fighter.cell = {3, 3};
+    auto numbers = *original::Combatant::decode(fighter.character_profile);
+    numbers.class_levels[static_cast<std::size_t>(original::ClassSlot::cleric)] = 6;
+    numbers.spells = std::move(spells);
+    fighter.character_profile = numbers.encode();
+    rules::Participant monster;
+    monster.id = 99;
+    monster.name = "Monster";
+    monster.definition = "monster";
+    monster.side = rules::Side::opposition;
+    monster.cell = {7, 7};
+    monster.character_profile = creature(30).encode();
+    encounter.participants.push_back(monster);
+    party.begin_combat();
+    return module_for(game)->create(std::move(encounter), 31);
+}
+
 // Cast in a fight it does the same, and the campaign keeps what it did.
 void remove_curse_in_a_fight_frees_a_cursed_item()
 {
-    constexpr int remove_curse = 43;
     for (const auto game : {pool, curse})
     {
         auto hero = adventurer(game);
@@ -2128,35 +2162,38 @@ void remove_curse_in_a_fight_frees_a_cursed_item()
         const auto sword = given(party, hero.id, cursed_sword);
         party.equip(hero.id, sword, rules::EquipmentOperation::equip);
 
-        rules::Encounter encounter;
-        encounter.battlefield = {8, 8, std::vector<rules::Terrain>(64, rules::Terrain::open)};
-        encounter.participants = party.participants();
-        auto &fighter = encounter.participants.front();
-        fighter.cell = {3, 3};
-        auto numbers = *original::Combatant::decode(fighter.character_profile);
-        numbers.class_levels[static_cast<std::size_t>(original::ClassSlot::cleric)] = 6;
-        numbers.spells = {remove_curse};
-        fighter.character_profile = numbers.encode();
-        rules::Participant monster;
-        monster.id = 99;
-        monster.name = "Monster";
-        monster.definition = "monster";
-        monster.side = rules::Side::opposition;
-        monster.cell = {7, 7};
-        monster.character_profile = creature(30).encode();
-        encounter.participants.push_back(monster);
-
-        const auto module = module_for(game);
-        party.begin_combat();
-        auto session = module->create(std::move(encounter), 31);
+        auto session = clerics_fight(party, game, {remove_curse_spell});
         cast_at(*session, "Brand", "Brand");
         // A fight saved and loaded keeps it too.
-        session = module->restore(session->save());
+        session = module_for(game)->restore(session->save());
         party.apply_combat(session->snapshot());
         check(in_pack(hero, sword) && worn(hero, sword) == (game == pool) &&
                   still_cursed(hero, sword) == (game == curse),
               "Pool's sword is cursed no more, and Curse's is put away");
     }
+}
+
+// The mark that carries the lifted curse home is no spell's, so Dispel Magic
+// cast later in the fight does not bring the curse back.
+void dispel_magic_leaves_an_uncursed_item_uncursed()
+{
+    constexpr int dispel_magic = 41, dispels = 4;
+    auto hero = adventurer(pool);
+    auto &party = *hero.party;
+    const auto sword = given(party, hero.id, cursed_sword);
+    party.equip(hero.id, sword, rules::EquipmentOperation::equip);
+
+    auto spells = std::vector<int>(dispels, dispel_magic);
+    spells.insert(spells.begin(), remove_curse_spell);
+    auto session = clerics_fight(party, pool, std::move(spells));
+    cast_at(*session, "Brand", "Brand");
+    check(logged(*session, "{name}'s item is un-cursed.") == 1, "The first spell lifts the curse");
+    for (int casting = 0; casting < dispels; ++casting)
+    {
+        cast_at(*session, "Brand", "Brand");
+    }
+    party.apply_combat(session->snapshot());
+    check(!still_cursed(hero, sword), "The curse stays lifted");
 }
 
 // Sold, dropped or traded, a readied item is refused: "Must be unreadied",
@@ -2263,6 +2300,7 @@ int main()
         the_later_games_remove_curse_puts_one_item_away();
         remove_curse_lifts_one_curse_at_a_time();
         remove_curse_in_a_fight_frees_a_cursed_item();
+        dispel_magic_leaves_an_uncursed_item_uncursed();
         a_readied_cursed_item_cannot_be_dropped();
         auto_equip_leaves_a_known_cursed_item_packed();
         a_packed_cursed_item_can_be_dropped();

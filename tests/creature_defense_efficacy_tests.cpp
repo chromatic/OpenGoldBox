@@ -51,7 +51,8 @@ namespace spell
 {
 constexpr int charm_person = 10, magic_missile = 15, sleep = 21, hold_person = 23,
               ray_of_enfeeblement = 33, fireball = 47, lightning_bolt = 51, confusion = 182,
-              fear = 184, cone_of_cold = 192, feeblemind = 193, stone_to_flesh = 313;
+              fear = 184, ice_storm = 187, cone_of_cold = 192, feeblemind = 193,
+              stone_to_flesh = 313;
 } // namespace spell
 
 // The conditions those spells lay (combat_session_impl.h, namespace effect).
@@ -957,11 +958,12 @@ void curse_and_gateway_defenses_halve_as_pools()
 }
 
 // Cold does nothing to Champions' creatures immune to it (effhndlr.pas,
-// EffImmuneCold, 98, which fxengine.pas runs on harm as on effects).
+// EffImmuneCold, 98, which fxengine.pas runs on harm as on effects). Its Cone
+// of Cold is an empty procedure, so an Ice Storm brings the cold.
 void champions_cold_immunity_stops_the_harm()
 {
     const auto immune = with(victim(), native(champions, 98));
-    const auto cold = blast(champions, spell::cone_of_cold, victim(), immune);
+    const auto cold = blast(champions, spell::ice_storm, victim(), immune);
     check(cold.defended_loss == 0, "Cold does nothing to it");
     const auto fire = blast(champions, spell::fireball, victim(), immune);
     check(fire.defended_loss == fire.plain_loss, "Fire harms it in full");
