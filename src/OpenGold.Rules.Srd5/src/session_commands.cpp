@@ -1,4 +1,5 @@
 #include "session.h"
+#include <algorithm>
 
 // Session: the commands a fighter may give (legal and offered), compulsions
 // and movement reach.
@@ -2315,6 +2316,46 @@ void Session::finish_compulsion(Actor &a)
         log(a.source.name + " is no longer Charmed.",
             {"{name} is no longer Charmed.", {{"name", a.source.name}}});
     }
+}
+
+std::vector<MovePreview> Session::move_previews() const
+{
+    std::vector<MovePreview> moves;
+    for (const auto &command : legal_commands())
+    {
+        if (command.verb == "move")
+        {
+            moves.push_back({command.destination});
+        }
+    }
+    if (moves.empty() || champion_move_)
+    {
+        return moves;
+    }
+    // Reuse the command filters (including sight, walls and action economy)
+    // on a single private projection. No further movement search is needed.
+    auto preview = *this;
+    auto &mover = preview.actors_[turn_];
+    mover.moved = true;
+    mover.movement = 0;
+    for (auto &move : moves)
+    {
+        mover.source.cell = move.destination;
+        move.can_attack =
+            std::ranges::any_of(preview.legal_commands(),
+                                [&](const Command &c)
+                                {
+                                    if (c.actor != mover.source.id || !c.target ||
+                                        !(attack_action(c.verb) || c.verb.starts_with("light_") ||
+                                          c.verb.starts_with("nick_")))
+                                    {
+                                        return false;
+                                    }
+                                    const auto *target = preview.find_actor(c.target);
+                                    return target && target->source.side != mover.source.side;
+                                });
+    }
+    return moves;
 }
 
 std::vector<Cell> Session::movement_reach(EntityId id) const

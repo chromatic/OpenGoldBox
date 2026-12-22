@@ -770,6 +770,7 @@ std::filesystem::path CombatView::local_path(const char *path) const
 
 void CombatView::_ready()
 {
+    show_moves_ = settings::show_available_moves();
     combat_zoom_ = settings::combat_zoom_percent() / 100.0;
     ai_pause_seconds_ = settings::combat_speed() * settings::seconds_per_combat_speed_step;
     i18n::prepare_ui(*this);
@@ -1131,6 +1132,16 @@ void CombatView::show_note(const String &note)
 {
     error_ = note.utf8().get_data();
     refresh();
+}
+
+void CombatView::refresh_move_markers()
+{
+    const bool show = settings::show_available_moves();
+    if (show != show_moves_)
+    {
+        show_moves_ = show;
+        refresh();
+    }
 }
 
 void CombatView::refresh_units()
@@ -3998,6 +4009,10 @@ void CombatView::refresh()
     {
         if (mode_ == "move")
         {
+            if (!show_moves_)
+            {
+                return i18n::format("Selected: {action}. Click a destination.", {{"action", name}});
+            }
             return i18n::format("Selected: {action}. Click a highlighted square.",
                                 {{"action", name}});
         }
@@ -4410,14 +4425,22 @@ Dictionary CombatView::battlefield_visuals()
                                        });
     if (selected != s.combatants.end() && !selected->dead)
     {
-        if (selected_ == s.actor && !aims_square(mode_))
+        if (show_moves_ && selected_ == s.actor && !aims_square(mode_))
         {
-            for (const auto cell : demo_->combat().movement_reach(selected_))
+            for (const auto &move : demo_.move_previews())
             {
-                add_overlay(cell, "reachable");
+                add_overlay(move.destination, move.can_attack ? "move_attack" : "move_only");
             }
         }
-        add_squares(*selected, "selected");
+        if (selected_ != s.actor)
+        {
+            add_squares(*selected, "selected");
+        }
+    }
+    if (active != s.combatants.end() && active->side == rules::Side::party && !active->dead &&
+        s.outcome == Outcome::ongoing)
+    {
+        add_squares(*active, "acting");
     }
     if (active != s.combatants.end() && active->side == rules::Side::party && mode_ != "move")
     {

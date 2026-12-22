@@ -1,5 +1,6 @@
 #include "combat_session_impl.h"
 #include "camp_magic.h"
+#include <algorithm>
 
 // A fight under the original rules, as Pool of Radiance's combat units play it
 // (docs/CAMPAIGN-GUIDE.md, "Combat"): melee and missiles.
@@ -8450,6 +8451,43 @@ std::vector<rules::Command> Session::legal_commands() const
     }
     offer("end");
     return commands;
+}
+
+std::vector<rules::MovePreview> Session::move_previews() const
+{
+    std::vector<rules::MovePreview> moves;
+    for (const auto &command : legal_commands())
+    {
+        if (command.verb == "move")
+        {
+            moves.push_back({command.destination});
+        }
+    }
+    if (moves.empty())
+    {
+        return moves;
+    }
+    // Keep the actual fighter and its undo state intact. Use the same
+    // attack offers as the combat menu, including Buck Rogers ground combat.
+    auto preview = *this;
+    auto &mover = *preview.find(actor_);
+    mover.half_moves = 0;
+    for (auto &move : moves)
+    {
+        mover.cell = move.destination;
+        move.can_attack = std::ranges::any_of(preview.legal_commands(),
+                                              [&](const rules::Command &c)
+                                              {
+                                                  if (c.verb != "melee" && c.verb != "ranged" &&
+                                                      c.verb != "throw")
+                                                  {
+                                                      return false;
+                                                  }
+                                                  const auto *target = preview.find(c.target);
+                                                  return target && target->side != mover.side;
+                                              });
+    }
+    return moves;
 }
 
 std::vector<Cell> Session::movement_reach(EntityId id) const

@@ -60,6 +60,13 @@ func run_checks() -> void:
             require(combat.load_original_check(fixtures.path_join("move.save"), 0), "Load the actual move through the combat screen")
             await settle()
             require(item_index(undo) >= 0, "The restored move offers Undo in " + locale)
+            # Walker has moved to (3,2). The kobold is at (7,7).
+            var marks: Array = combat.battlefield_visuals()["overlays"]
+            require(marks.has({"cell": Vector2i(3, 2), "kind": "acting"}) and
+                marks.has({"cell": Vector2i(6, 6), "kind": "move_attack"}) and
+                marks.has({"cell": Vector2i(4, 2), "kind": "move_only"}) and
+                not marks.any(func(mark): return mark["cell"] == Vector2i(7, 7)),
+                "Only legal moves have dots, green beside the kobold and yellow out of reach")
             # The movement left is in squares, as the original counts it.
             var heading: String = combat.get_node("%LogHeader").text
             var squares := RegEx.create_from_string("Move \\d+ squares? \\|" if locale == "en" else "Movimiento \\d+ casillas? \\|")

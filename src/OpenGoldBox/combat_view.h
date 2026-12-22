@@ -69,6 +69,7 @@ class CombatView : public godot::Control
     // The Combat art setting changed: the creatures follow it at once (#274).
     void refresh_art();
     void refresh_units();
+    void refresh_move_markers();
     // The Sound effects volume, to the fight's sounds, playing or not.
     void apply_sound_volume();
     // A note from the game around the fight, such as a refused quick save:
@@ -236,6 +237,7 @@ class CombatView : public godot::Control
     opengold::rules::EntityId last_actor_{};
     // The rows of controls the battlefield was last sized to leave room for.
     double combat_zoom_{1.0};
+    bool show_moves_{true};
     std::string mode_{"move"}, error_;
     opengold::rules::EntityId aid_target_{};
     double ai_delay_{};

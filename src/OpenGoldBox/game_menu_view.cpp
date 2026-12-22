@@ -236,6 +236,8 @@ void GameMenuView::open_options()
         .call("set_value_no_signal", settings::combat_speed());
     required_node<Control>(*this, "Options/Interface/Page/Choices/Zoom")
         .call("set_value_no_signal", settings::combat_zoom_percent());
+    required_node<Button>(*this, "Options/Interface/Page/Choices/ShowMoves")
+        .set_pressed_no_signal(settings::show_available_moves());
     for (std::int64_t kind : {0, 1})
     {
         show_volume(kind);
@@ -372,6 +374,8 @@ void GameMenuView::build_options()
         .connect("value_changed", presentation::guarded(this, &GameMenuView::challenge_changed));
     required_node<Control>(*this, "Options/Gameplay/Scroll/Page/Choices/CombatSpeed")
         .connect("value_changed", presentation::guarded(this, &GameMenuView::combat_speed_changed));
+    required_node<Button>(*this, "Options/Interface/Page/Choices/ShowMoves")
+        .connect("toggled", presentation::guarded(this, &GameMenuView::moves_toggled));
     // Auto-equip (EQUIP-1), Keep Quick and Original Shops: each On, then Off.
     for (const auto &[path, selected] :
          {std::pair{"Options/Gameplay/Scroll/Page/Choices/AutoEquip",
@@ -621,6 +625,11 @@ void GameMenuView::units_selected(std::int64_t index)
     {
         emit_signal("units_changed");
     }
+}
+
+void GameMenuView::moves_toggled(bool show)
+{
+    settings::save_show_available_moves(show);
 }
 
 void GameMenuView::zoom_changed(double value)

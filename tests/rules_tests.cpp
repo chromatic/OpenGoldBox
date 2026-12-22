@@ -409,6 +409,14 @@ void boundary_tests()
                           }),
               "Active movement preview uses legal destinations");
     }
+    const auto moves = session->move_previews();
+    check(moves.size() == preview.size() && session->save() == before &&
+              std::ranges::any_of(moves,
+                                  [](const auto &move)
+                                  {
+                                      return move.destination == Cell{2, 3} && move.can_attack;
+                                  }),
+          "Preview offers a melee attack beside the bandit without spending the turn");
     check(!session->movement_reach(2).empty() && session->movement_reach(999).empty(),
           "Off-turn combatants have rules-owned movement previews");
     auto invalid = command(*session, "melee");
@@ -424,6 +432,12 @@ void boundary_tests()
     check(session->snapshot().outcome != Outcome::ongoing || session->snapshot().actor == 1,
           "Melee attack preserves the actor's remaining turn");
     const auto after = session->save();
+    check(std::ranges::none_of(session->move_previews(),
+                               [](const auto &move)
+                               {
+                                   return move.can_attack;
+                               }),
+          "A spent attack does not turn any move green");
     check(!session->submit(attack) && session->save() == after,
           "Duplicate command rejected atomically");
     for (const auto &c : session->legal_commands())

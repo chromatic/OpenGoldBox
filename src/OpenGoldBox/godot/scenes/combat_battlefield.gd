@@ -44,6 +44,25 @@ func _sprite_rect(texture: Texture2D, visible: Rect2, area: Rect2, tile: float, 
     return Rect2(area.get_center() - visible.get_center() * scale, source * scale)
 
 
+# The original cursor has a one-pixel bevel on a 24-pixel tile.
+func _draw_acting_square(rect: Rect2) -> void:
+    var edge := rect.size.x / 24.0
+    draw_rect(rect, _palette("map_black"))
+    draw_rect(Rect2(rect.position, rect.size - Vector2.ONE * edge), _palette("combat_highlight"))
+    draw_rect(rect.grow(-edge), _palette("combat_acting"))
+
+
+# Seven pixels across at normal zoom, with a one-pixel white rim.
+func _draw_move_dot(rect: Rect2, zoom: float, can_attack: bool) -> void:
+    var pixel := maxf(1.0 / zoom, rect.size.x / 30.0)
+    pixel = minf(pixel, rect.size.x / 8.0)
+    var center := rect.get_center()
+    var rim := _palette("combat_highlight")
+    var color := _palette("combat_move_attack" if can_attack else "combat_move_only")
+    draw_circle(center, 3.5 * pixel, rim)
+    draw_circle(center, 2.5 * pixel, color)
+
+
 func _draw() -> void:
     var view := get_parent().get_parent()
     var data: Dictionary = view.battlefield_visuals()
@@ -56,19 +75,19 @@ func _draw() -> void:
     draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * zoom)
     var terrain: Array = data["terrain"]
     var art: Array = data["terrain_textures"]
+    # Transparent wall pixels reveal exactly the same floor as open tiles.
+    draw_rect(Rect2(Vector2.ZERO, Vector2(width, data["height"]) * tile), _palette("combat_board"))
     for i in terrain.size():
         var cell := Vector2i(i % width, i / width)
         var rect := _cell_rect(cell, tile)
         var kind: int = terrain[i]
-        var color_name := "terrain_obstacle" if kind == 2 else \
-            "terrain_difficult" if kind == 1 else \
-            "terrain_overgrown" if kind == 3 else \
-            "terrain_odd" if (cell.x + cell.y) % 2 else "terrain_even"
-        draw_rect(rect, _palette(color_name))
         if art[i] is Texture2D:
             draw_texture_rect(art[i], rect, false)
-        else:
-            draw_rect(rect, _palette("terrain_missing"), false)
+        elif kind != 0:
+            # Unillustrated arenas still need visible terrain distinctions.
+            var color_name := "terrain_obstacle" if kind == 2 else \
+                "terrain_difficult" if kind == 1 else "terrain_overgrown"
+            draw_rect(rect, _palette(color_name))
         if kind == 3:
             draw_rect(rect, _palette("combat_overgrowth_overlay"))
     for overlay in data["overlays"]:
@@ -79,12 +98,15 @@ func _draw() -> void:
             draw_circle(rect.get_center(),
                 tile * _metric("combat_%s_radius_percent" % kind) / 100.0,
                 _palette("combat_%s_overlay" % kind))
+        elif kind == "acting":
+            _draw_acting_square(rect)
+        elif kind in ["move_attack", "move_only"]:
+            _draw_move_dot(rect, zoom, kind == "move_attack")
         elif kind == "selected":
             draw_rect(_cell_rect(cell, tile, inset), _palette("combat_selected"), false,
                 _metric("combat_selected_border_width"))
         else:
             var color_name: String = {
-                "reachable": "combat_reachable_overlay",
                 "target": "combat_target_overlay",
                 "target_focus": "combat_target_focus_overlay",
                 "silence": "combat_silence_overlay",

@@ -33,6 +33,7 @@ using rules::Encounter;
 using rules::HeldItemView;
 using rules::LogEntry;
 using rules::MessageArgument;
+using rules::MovePreview;
 using rules::OptionalEffectChoice;
 using rules::Outcome;
 using rules::Side;
@@ -261,6 +262,7 @@ class Session final : public CombatSession
     std::vector<Command> legal_commands() const override;
     [[nodiscard]] std::vector<Command> offered_commands() const;
     std::vector<Cell> movement_reach(EntityId actor) const override;
+    [[nodiscard]] std::vector<MovePreview> move_previews() const override;
     bool submit(const Command &command) override;
     void turn_against_party(const std::vector<EntityId> &turning) override;
     // Records the enemy a command on the actor's own turn aims at.

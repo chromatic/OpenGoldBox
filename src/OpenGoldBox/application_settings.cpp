@@ -287,6 +287,16 @@ bool save_text_size(int percent)
            save("interface", "text_size", percent);
 }
 
+bool show_available_moves()
+{
+    return read("combat", "show_available_moves").to_lower() != "off";
+}
+
+bool save_show_available_moves(bool show)
+{
+    return save("combat", "show_available_moves", show ? "on" : "off");
+}
+
 int combat_zoom_percent()
 {
     Ref<ConfigFile> config;

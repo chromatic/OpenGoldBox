@@ -581,6 +581,12 @@ struct Cell
     auto operator<=>(const Cell &) const = default;
 };
 
+struct MovePreview
+{
+    Cell destination;
+    bool can_attack{};
+};
+
 // The squares a creature fills, as its combat art fills them in the original
 // (FOOT-1): tall art 1 by 2, wide art 2 by 1, the largest 2 by 2. A creature's
 // cell is the top-left square of its footprint.
@@ -1378,6 +1384,10 @@ class CombatSession
     // Preview the remaining movement range of a combatant, including one
     // selected outside its turn. Only legal_commands() can authorize a move.
     [[nodiscard]] virtual std::vector<Cell> movement_reach(EntityId actor) const = 0;
+
+    // Legal moves and enemy weapon attacks available on arrival. This preview
+    // does not roll dice or predict interruptions such as opportunity attacks.
+    [[nodiscard]] virtual std::vector<MovePreview> move_previews() const = 0;
 
     virtual bool submit(const Command &command) = 0;
     // A member under the player's command attacks its own side, as the

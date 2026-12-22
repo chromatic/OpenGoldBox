@@ -987,6 +987,19 @@ theme_type_variation = &"LabelMuted"
 text = "The battlefield's size when a fight opens."
 size_flags_horizontal = 3
 
+[node name="ShowMovesLabel" type="Label" parent="Options/Interface/Page/Choices"]
+text = "Show available moves"
+
+[node name="ShowMoves" type="CheckBox" parent="Options/Interface/Page/Choices"]
+button_pressed = true
+tooltip_text = "Show available moves"
+
+[node name="ShowMovesNote" type="Label" parent="Options/Interface/Page/Choices"]
+autowrap_mode = 3
+theme_type_variation = &"LabelMuted"
+text = "Green dots show where you can move and attack. Yellow dots show where you can only move."
+size_flags_horizontal = 3
+
 [node name="WallArtLabel" type="Label" parent="Options/Interface/Page/Choices"]
 text = "3D view art"
 

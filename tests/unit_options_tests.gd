@@ -26,7 +26,9 @@ func run_checks() -> void:
 	menu.get_node("Options/InterfaceTab").pressed.emit()
 	await settle()
 	var picker: OptionButton = menu.get_node(CHOICES + "Units")
+	var moves: CheckBox = menu.get_node(CHOICES + "ShowMoves")
 	if "--units-restart" in OS.get_cmdline_user_args():
+		require(not moves.button_pressed, "A new game restores the disabled movement dots")
 		require(picker.selected == 2 and "18.3 metres" in combat.get_node("HealingWord").tooltip_text,
 			"Opening a new game restores the saved system and applies it before entering a fight")
 		print("Unit preferences restored")
@@ -53,7 +55,11 @@ func run_checks() -> void:
 	await pick(menu, 0, "automatic")
 	require(combat.get_node("HealingWord").tooltip_text == regional, "Automatic restores the regional default")
 	await pick(menu, 2, "metric")
+	require(moves.button_pressed, "Movement dots default to on")
+	moves.button_pressed = false
 	await close_options(menu)
+	for overlay in combat.battlefield_visuals()["overlays"]:
+		require(overlay["kind"] not in ["move_attack", "move_only"], "Closing options hides movement dots")
 	for locale in ["es", "fr"]:
 		TranslationServer.set_locale(locale)
 		change_scene_to_file("res://scenes/combat_demo.tscn")

@@ -1535,8 +1535,14 @@ Items row above the log: Use on an action aimed at a creature selects it for a
 click, and Use on Take off shield acts at once. Below the controls, the
 prompt and the turn's status head the log panel and stay in view; the log under
 them follows its newest lines unless the player scrolls back. The prompt says what finishes
-the selected action: click a highlighted square to move, click a highlighted
+the selected action. Click a destination to move, click a highlighted
 creature for an aimed action, or press Space for one without a target.
+**Options > Interface > Show available moves** starts on. White-bordered dots
+mark legal destinations. Green means a weapon attack against an enemy is
+available from there, yellow means movement only. An interruption along the
+way can change the outcome. Turning dots off leaves the raised gray square
+under the acting party member and the gold outline on a different member
+selected for inspection.
 Clicking another party member shows it ("It is not ...'s turn"); choosing an
 action returns to the character whose turn it is, so the next click acts.
 **Quick** (beside Flee) hands the member whose turn it is to the computer, as

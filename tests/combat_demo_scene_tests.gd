@@ -105,8 +105,14 @@ func board_point(combat: Node, cell: Vector2i, fraction: Vector2) -> Vector2:
 
 
 func board_color(image: Image, combat: Node, cell: Vector2i) -> Color:
-    var point := board_point(combat, cell, Vector2(0.12, 0.12))
+    var point := board_point(combat, cell, Vector2(0.5, 0.5))
     return image.get_pixelv(Vector2i(root.get_final_transform() * point))
+
+
+# Both movement colors have a bright green channel and very little blue.
+func has_move_dot(image: Image, combat: Node, cell: Vector2i) -> bool:
+    var center := board_color(image, combat, cell)
+    return center.g > 0.7 and center.b < 0.35
 
 
 # The viewport center is the pointer location throughout the resize. Derive
@@ -315,8 +321,8 @@ func check_demo() -> void:
     await process_frame
     RenderingServer.force_draw(false)
     var screenshot := root.get_texture().get_image()
-    require(board_color(screenshot, combat, Vector2i(8, 5)).r > board_color(screenshot, combat, Vector2i(9, 5)).r,
-        "Reachable movement squares visibly lighten in the surrounded demo")
+    require(has_move_dot(screenshot, combat, Vector2i(8, 5)) and not has_move_dot(screenshot, combat, Vector2i(9, 5)),
+        "A movement dot marks the reachable square and leaves the obstacle clear")
     var click := InputEventMouseButton.new()
     click.button_index = MOUSE_BUTTON_LEFT
     click.pressed = true
@@ -331,8 +337,8 @@ func check_demo() -> void:
         "Selecting the portrait row selects its party character")
     require(first.theme_type_variation == &"SelectedMemberRow" and first.has_focus(),
         "Selected portrait row is visibly highlighted")
-    require(board_color(other_selected, combat, Vector2i(8, 5)).r < 0.25,
-        "Off-turn portrait selection shows no movement highlights")
+    require(board_color(other_selected, combat, Vector2i(8, 5)).to_html(false) == "555555",
+        "Off-turn portrait selection restores the plain gray floor")
     require(combat.get_node("%LogHeader").text.contains("It is not Liora Hallowgrove's turn."),
         "Off-turn selection explains why movement is unavailable")
     var off_turn_key := InputEventKey.new()
@@ -350,7 +356,7 @@ func check_demo() -> void:
         await process_frame
         RenderingServer.force_draw(false)
         screenshot = root.get_texture().get_image()
-        if board_color(screenshot, combat, Vector2i(8, 5)).r > board_color(screenshot, combat, Vector2i(9, 5)).r:
+        if has_move_dot(screenshot, combat, Vector2i(8, 5)) and not has_move_dot(screenshot, combat, Vector2i(9, 5)):
             break
     require(combat.selected_character_id() == 3 and combat.selected_character_cell() == Vector2i(7, 5),
         "Selecting the combat sprite selects the same active party character")
@@ -366,7 +372,7 @@ func check_demo() -> void:
     click.position = board_point(combat, Vector2i(7, 5), Vector2(0.5, 0.5))
     root.push_input(click, true)
     require(combat.selected_character_id() == 3, "Clicking the battlefield returns focus to combat")
-    require(board_color(screenshot, combat, Vector2i(8, 5)).r > board_color(screenshot, combat, Vector2i(9, 5)).r,
+    require(has_move_dot(screenshot, combat, Vector2i(8, 5)) and not has_move_dot(screenshot, combat, Vector2i(9, 5)),
         "Sprite selection shows the active hero's legal movement squares")
     var blocked_key := InputEventKey.new()
     blocked_key.keycode = KEY_LEFT

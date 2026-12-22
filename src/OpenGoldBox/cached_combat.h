@@ -24,6 +24,7 @@ class CachedCombat
         demo_ = std::move(demo);
         snapshot_.reset();
         legal_.reset();
+        moves_.reset();
         return *this;
     }
 
@@ -49,6 +50,7 @@ class CachedCombat
         }
         snapshot_.reset();
         legal_.reset();
+        moves_.reset();
         return *demo_;
     }
 
@@ -74,7 +76,17 @@ class CachedCombat
         return *legal_;
     }
 
+    [[nodiscard]] const std::vector<opengold::rules::MovePreview> &move_previews() const
+    {
+        if (!moves_)
+        {
+            moves_ = demo_->combat().move_previews();
+        }
+        return *moves_;
+    }
+
   private:
+    mutable std::optional<std::vector<opengold::rules::MovePreview>> moves_;
     std::unique_ptr<opengold::CombatDemo> demo_;
     mutable std::optional<opengold::rules::Snapshot> snapshot_;
     mutable std::optional<std::vector<opengold::rules::Command>> legal_;

@@ -313,15 +313,16 @@ Level-up choices (`LevelUpChoice`) have their own states. Corner radius is 3 px.
 
 | Color | Theme name | Used for |
 |---|---|---|
-| `#202D33` | `OpenGoldPalette/combat_board` | Battlefield backdrop. |
-| `#253137`, `#29373C` | `OpenGoldPalette/terrain_even`, `terrain_odd` | Open ground, alternating cells. |
-| `#64716D` | `OpenGoldPalette/terrain_obstacle` | Obstacles. |
+| `#555555` | `OpenGoldPalette/combat_board` | Uniform floor behind the battlefield and transparent wall art. |
+| `#AAAAAA` | `OpenGoldPalette/combat_acting` | Raised square behind the acting party member. |
+| `#FFFFFF`, `#000000` | `OpenGoldPalette/combat_highlight`, `map_black` | White top and left edges, black bottom and right edges. White also outlines movement dots. |
+| `#0AC344`, `#FFDA00` | `OpenGoldPalette/combat_move_attack`, `combat_move_only` | Move and attack, move only. |
+| `#64716D` | `OpenGoldPalette/terrain_obstacle` | Obstacles without art. |
 | `#665238` | `OpenGoldPalette/terrain_difficult` | Difficult ground. |
 | `#38662E` | `OpenGoldPalette/terrain_overgrown` | Overgrown ground. |
-| `#172228` | `OpenGoldPalette/terrain_missing` | Cells off the map. |
 | `#79D6D4` | `OpenGoldPalette/combat_party` | Number marker of a party figure without a sprite. |
 | `#DD9874` | `OpenGoldPalette/combat_enemy` | Number marker of an enemy figure without a sprite. |
-| `#E7C484` | `OpenGoldPalette/combat_selected` | The selected figure. |
+| `#E7C484` | `OpenGoldPalette/combat_selected` | A different party member selected for inspection. |
 | `#FFFFFF` | `OpenGoldPalette/combat_reachable` | Sprite tint of a conscious figure (no change). |
 | `#A6A6A6` | `OpenGoldPalette/combat_unconscious` | Sprite tint of an unconscious figure. |
 | `#1B282E`, `#344950` | `OpenGoldPalette/combat_row`, `combat_row_selected` | Party rows, normal and selected. |
@@ -333,7 +334,6 @@ Battlefield overlays are drawn over cells:
 
 | Color | Theme name |
 |---|---|
-| `#FFFFFF@0.18` | `combat_reachable_overlay` |
 | `#66CCBF@0.23` | `combat_target_overlay` |
 | `#66CCBF@0.60` | `combat_target_focus_overlay` |
 | `#66CCBF@0.65` | `combat_effect_focus_overlay` |
