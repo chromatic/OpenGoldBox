@@ -2058,14 +2058,23 @@ void detect_magic_in_camp_marks_magic_items()
 // Restoration.
 constexpr int restoration_spell = 56;
 
-MemberId ready_for_restoration(Camp &camp)
+// `drain` is a level drain the fighter has had already, as its history words it.
+MemberId ready_for_restoration(Camp &camp, const std::string &drain = {})
 {
     test::SheetCharacter veteran;
     veteran.name = "Brand";
     veteran.levels[static_cast<std::size_t>(ClassSlot::fighter)] = 3;
     veteran.hit_points = 24;
     veteran.experience = 4001;
-    const auto id = camp.party.add_pc(test::sheet_character(camp.party, veteran));
+    auto brand = test::sheet_character(camp.party, veteran);
+    if (!drain.empty())
+    {
+        rules::AdvancementChoice change;
+        change.rules_data = drain;
+        rules::VitalState vitals{veteran.hit_points};
+        check(brand.advance(camp.party.rule_module(), vitals, change), "Brand is drained");
+    }
+    const auto id = camp.party.add_pc(std::move(brand));
     const auto scroll =
         test::give(camp.party, camp.cleric,
                    item_of(cleric_scroll_type, false, {restoration_spell, restoration_spell, 0}));
@@ -2183,6 +2192,45 @@ void restoration_in_a_fight_gives_a_level_back()
     }
 }
 
+// A level given back and drained again before the party takes the fight's
+// changes, as when a foe acts within the command that cast Restoration: the
+// class levels end where they were, but the Hit Points that came with the level
+// need not be those the new drain takes (a level's share of the maximum).
+void a_level_restored_and_drained_at_once_is_kept()
+{
+    constexpr auto fighter = static_cast<std::size_t>(ClassSlot::fighter);
+    constexpr int most = 24, per_level = most / 3;
+    for (const int lost_before : {3, per_level, 14})
+    {
+        auto camp = make_camp(curse);
+        const auto id =
+            ready_for_restoration(camp, "drain 0 0 1 0 0 0 0 0 " + std::to_string(lost_before));
+        const auto &member = camp.party.member(id);
+        check(member.character.sheet().hit_points == most - lost_before &&
+                  member.character.sheet().original->class_levels[fighter] == 2,
+              "Brand comes a level drained");
+
+        camp.party.begin_combat();
+        const auto session = fight_of(camp.party, true);
+        camp.party.apply_combat(session->snapshot());
+        read_restoration(*session, "Brand");
+        until_turn_of(*session, "Foe");
+        submit(*session, order(*session, "melee", "Brand"));
+        for (int kept = 0; kept < 2; ++kept)
+        {
+            camp.party.apply_combat(session->snapshot());
+            const auto &sheet = member.character.sheet();
+            check(sheet.original->class_levels[fighter] == 2 &&
+                      sheet.hit_points == most - per_level && sheet.original->drained_levels == 1 &&
+                      sheet.original->drained_hit_points == per_level,
+                  "The sheet keeps the new drain in the old one's place");
+            check(member.vitals.hit_points == view_of(*session, "Brand").hit_points,
+                  "The party keeps the fight's Hit Points");
+        }
+        camp.party.end_combat();
+    }
+}
+
 } // namespace
 
 int main()
@@ -2231,6 +2279,7 @@ int main()
         restoration_does_nothing_for_the_undrained();
         detect_magic_in_camp_marks_magic_items();
         restoration_in_a_fight_gives_a_level_back();
+        a_level_restored_and_drained_at_once_is_kept();
         std::cout << "Original spell efficacy tests passed\n";
         return 0;
     }

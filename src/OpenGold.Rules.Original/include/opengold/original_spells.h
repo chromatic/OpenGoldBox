@@ -100,6 +100,9 @@ inline constexpr int native_elixir_youth = 201;
 // scripts'): Curse's spells beyond Pool of Radiance's, 58 and 66 up, are
 // curse_spell_offset higher.
 [[nodiscard]] int canonical_spell(int number, GoldBoxGame game) noexcept;
+// Whether a game's procedure for a spell is empty, so that casting it only
+// spends it.
+[[nodiscard]] bool empty_spell(int number, GoldBoxGame game) noexcept;
 // A non-scroll item's use-time power; Native remaps several stored codes
 // before dispatching its spell table. Scrolls use canonical_spell directly.
 [[nodiscard]] int canonical_item_power(int number, GoldBoxGame game) noexcept;

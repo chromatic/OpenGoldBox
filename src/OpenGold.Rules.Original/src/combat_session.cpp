@@ -1685,10 +1685,10 @@ void Session::on_hit(Fighter &attacker, Fighter &defender, int phase, int primar
             {
                 break;
             }
-            secret_poison(defender, 0);
+            poison(defender, 0);
             break;
         case effect::strong_poison_touch:
-            secret_poison(defender, -2);
+            poison(defender, -2);
             break;
         case effect::vorpal:
             // A primary blow on a natural 17 or more is the kit's critical
@@ -1921,10 +1921,40 @@ void Session::diseased_now(Fighter &victim, int level, bool lasting)
     log({"{name} is diseased.", {{"name", victim.name}}});
 }
 
+namespace
+{
+// The effect whose strength its bearer adds to its save against poison, 0 in a
+// game with none (effhndlr.pas, PoisonTarget; Dark Queen's fxcombat.c,
+// fx_poison_attack): a creature's own poison in Secret, and Krynn's resistance.
+int poison_resistance(GoldBoxGame game)
+{
+    switch (game)
+    {
+    case GoldBoxGame::secret_of_the_silver_blades:
+        return effect::poison_touch;
+    case GoldBoxGame::champions_of_krynn:
+        return effect::champions_poison_resistance;
+    case GoldBoxGame::death_knights_of_krynn:
+        return dkk_effect::poison_resistance;
+    case GoldBoxGame::dark_queen_of_krynn:
+        return dq_effect::poison_resistance;
+    default:
+        return 0;
+    }
+}
+} // namespace
+
 // A poisoned touch kills unless saved against (save 0, paralysis and poison).
+// One who resists poison saves better by the resistance's strength, against a
+// strong poison with no penalty instead. The original added it up in a signed
+// byte, so an item's 255 made the save 1 worse (an obvious bug, fixed).
 // Death Knights' spares one immune to death magic (effhndlr.pas, PoisonTarget).
 void Session::poison(Fighter &victim, int modifier)
 {
+    if (const auto *resistance = victim.find_effect(poison_resistance(game_)))
+    {
+        modifier = modifier < 0 ? 0 : modifier + resistance->strength;
+    }
     if (saving_throw(victim, Save::paralysis_poison_death, modifier) ||
         (game_ == GoldBoxGame::death_knights_of_krynn &&
          (victim.numbers.traits & trait::immune_to_death_magic) != 0))
@@ -1953,18 +1983,6 @@ void Session::paralyze(Fighter &victim, int minutes, int modifier)
     }
     log({"{name} is paralyzed.", {{"name", victim.name}}});
     victim.numbers.effects.push_back({effect::paralysis, minutes, 12, false});
-}
-
-// Secret's poisoned blow (effhndlr.pas, PoisonTarget, in its reconstruction):
-// a victim poisonous itself saves better by its own poison's strength
-// against plain poison, and with no penalty against strong poison.
-void Session::secret_poison(Fighter &victim, int modifier)
-{
-    if (const auto *own = victim.find_effect(effect::poison_touch))
-    {
-        modifier = modifier < 0 ? 0 : modifier + own->strength;
-    }
-    poison(victim, modifier);
 }
 
 // Turned to stone: out of the fight for good.
@@ -2515,11 +2533,8 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
         end_actions(caster);
         return;
     }
-    if ((number == 180 && champions()) ||
-        (game_ == GoldBoxGame::champions_of_krynn && (number == 173 || number == 193)))
+    if (empty_spell(number, game_))
     {
-        // Champions' SpellInvisibilityToAnimals, SpellDispelEvil and
-        // SpellFeeblemind are empty procedures.
         end_actions(caster);
         return;
     }
@@ -3216,14 +3231,7 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
             {
                 continue;
             }
-            if (secret())
-            {
-                secret_poison(target, 0);
-            }
-            else
-            {
-                poison(target, 0);
-            }
+            poison(target, 0);
         }
         break;
     case 12:
