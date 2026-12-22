@@ -1538,7 +1538,8 @@ ability.
 - **Produce Flame** (cantrip, Bonus Action, 10 minutes): a flame in hand,
   shown as a condition. While it lasts, "Hurl flame" is an Action (a Magic
   action, not a casting) making a ranged spell attack for 1d8 Fire within 60
-  feet; the flame stays. Casting it again replaces it.
+  feet, 2d8 from level 5 and 3d8 from 11, with Potent Spellcasting's Wisdom
+  modifier; the flame stays. Casting it again replaces it.
 - **Shillelagh** (cantrip, Bonus Action, 1 minute): offered only while holding
   a Club or Quarterstaff. Melee attacks with it use the spellcasting ability
   for the attack and damage rolls and a d8. "Melee attack (Force)" deals Force
@@ -1742,8 +1743,8 @@ The Druid advances to level 15, the cap ([LEVELS-1](SRD-CONTENT-REFERENCE.md#doc
   long in any of four directions or a ring 20 feet across (LEVELS-3); it hides
   what is in it, its squares cost 4 feet of movement a foot, and as it rises
   each creature in it makes a Dexterity save against 7d8 Piercing, half on a
-  success. Entering it or ending a turn in it is a Dexterity save against
-  7d8 Slashing, once a turn (1d8 more of each per slot level above 6).
+  success. Entering a square of it or ending a turn in it is a Dexterity save
+  against 7d8 Slashing, once a turn (1d8 more of each per slot level above 6).
 - **Reincarnate** (camp, an hour's casting): from the Camp dialog's Cast /
   Use list, on a member dead up to ten days, for Raise Dead's offering of
   300 gp times its level (LEVELS-5). A d10 names the new body's species (a 1
@@ -2589,7 +2590,9 @@ records the decisions.
     within 5 feet, as a Bonus Action; a held wand casts its spell with the
     Magic action at DC 15; a missile of the Necklace of Missiles explodes as an
     8d6 Fireball at DC 15; Dust of Disappearance, thrown with the Utilize
-    action, turns its user and allies within 10 feet Invisible; the Javelin of
+    action, turns its user and allies within 10 feet Invisible for 2d4 minutes;
+    a Potion of Speed ends without Haste's lethargy, and neither it nor the dust
+    needs Concentration; the Javelin of
     Lightning's bolt (4d6 in a line, DC 13, then 4d6 more on its hit) works once
     until a Long Rest. Potions, missiles and dust are not spells, so
     Counterspell cannot stop them and a raging creature can use them.
@@ -2616,7 +2619,9 @@ records the decisions.
     armor's is better; a shield still adds.
   - The Cloak of Displacement adds 2 to Armor Class, and the first attack
     roll against its wearer in each fight misses.
-  - Gauntlets of Ogre Power make Strength 19.
+  - Gauntlets of Ogre Power make Strength 19. It counts on an Unarmed Strike
+    too, as a Potion of Giant Strength's 21 does; a Monk's uses it when it beats
+    Dexterity.
   - The Ring of Fire Resistance stops ordinary fire (a Torch, Alchemist's
     Fire, burning oil) and takes 2 per die from magical fire, at least 1 per
     die; saves against magical fire gain +4.
@@ -4239,7 +4244,9 @@ ability; the earlier cantrip work is in [Eldritch Blast](SPELLCASTING-GUIDE.md#e
   the Warlock sees damages it, play stops: "You are hurt. Cast Hellish Rebuke
   at the attacker, or decline." (React/Decline). The creature makes a
   Dexterity save against 2d10 Fire (3d10 from a level-2 slot), half on a
-  success. An attack asks right after it; a spell or other damage, once the
+  success; Evasion helps against it. It is a casting: it ends a Sanctuary on the
+  Warlock, and Counterspell can stop it, which spends the Reaction and not the
+  slot. An attack asks right after it; a spell or other damage, once the
   command is done ([Reactions to damage](RECOVERY-GUIDE.md#docs-reactions)). Only one spell slot
   may be spent per turn: a Warlock who spent one on its own turn is not asked
   before that turn ends.
@@ -4534,7 +4541,8 @@ The Wizard advances to level 15, the cap
   Binding, Scrying, Seeming, Telepathic Bond and Teleportation Circle are cut.
 - **Empowered Evocation** (Evoker 10): the Intelligence modifier is added to
   the damage roll of a Wizard Evocation spell (Fire Bolt, Fireball, Cone of
-  Cold…). Magic Missile's darts, each its own roll, take none.
+  Cold…). Magic Missile's darts, each its own roll, take none; Arcane Hand's
+  first fist to hit takes it, and no later one.
 - **A fifth cantrip** (10).
 - **Level-6 spells** (11): one level-6 slot; prepared spells 16 at 11 and 12.
   Chain Lightning, Circle of Death, Contingency, Create Undead, Disintegrate,
@@ -4740,7 +4748,9 @@ The Wizard advances to level 15, the cap
   on itself with an action and no further choice (False Life, Mage Armor,
   Blur, Haste, Stoneskin, Greater Invisibility, Cure Wounds…). The spell takes
   effect on the Wizard alone, once, and lasts its usual time; a new
-  Contingency replaces an old one. It keeps for 10 days.
+  Contingency replaces an old one. It keeps for 10 days. The blow that sets the
+  spell off is over before it takes effect, so it calls for no save to keep a
+  Concentration the spell begins.
 - **Disintegrate** (Action, 60 feet): a Dexterity save or 10d6 + 40 Force (3d6
   more per slot level above 6); a creature it drops to 0 Hit Points turns to
   dust, dead at once, and only Resurrection revives it (LEVELS-3): Revivify,
@@ -5035,7 +5045,8 @@ baseline), and `tests/wizard_choices_view_tests.gd`.
   ends it. It also gives ability checks Disadvantage (rules 0.6.246).
 - **Ice Knife** (level 1, 60 feet): a spell attack for 1d10 Piercing; hit or
   miss, the target and every creature within 5 feet make a Dexterity save or
-  take 2d6 Cold (3d6 from a level-two slot).
+  take 2d6 Cold (3d6 from a level-two slot), except those a Resilient Sphere, a
+  Forcecage's box, a Globe of Invulnerability or an Antimagic Field walls off.
 - **Chromatic Orb** (level 1, 90 feet): a spell attack for 3d8 of the chosen
   type, offered once per type ("Chromatic Orb: Fire" and so on). The leap to
   another creature on matching dice is not modeled.
@@ -5062,7 +5073,7 @@ baseline), and `tests/wizard_choices_view_tests.gd`.
 - **Hideous Laughter** (level 1, 30 feet, Concentration up to 1 minute): an
   enemy makes a Wisdom save or falls **Prone and Incapacitated**, repeating the
   save at the end of each of its turns and, with Advantage, whenever it takes
-  damage. The extra target from a higher slot is not modeled.
+  damage. A higher slot takes one more creature for each level above 1.
 - **Color Spray** (level 1, 15-foot cone): each creature in the cone makes a
   Constitution save or is **Blinded** until the end of the Wizard's next turn.
 - An Incapacitated creature can only end its turn and takes no Reactions. The

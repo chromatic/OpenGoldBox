@@ -4877,7 +4877,7 @@ void keep_camp_spell(const rules::EquipmentRules &rules, PartyState &state, Part
     }
     // Friends, as the original's from a scroll, which casts at the 6th level:
     // 2d4 more Charisma for six minutes, to at most 25.
-    if (verb == "friends")
+    if (verb.starts_with("friends"))
     {
         state.friends_member = caster.id;
         const RollPurpose purpose("Friends' Charisma");
@@ -4886,7 +4886,7 @@ void keep_camp_spell(const rules::EquipmentRules &rules, PartyState &state, Part
     }
     // Read Magic reveals the caster's scrolls, as the original's did when they
     // were opened while it lasted.
-    if (verb == "read_magic")
+    if (verb.starts_with("read_magic"))
     {
         for (const auto &carried : caster.character.inventory().items())
         {
@@ -4897,7 +4897,7 @@ void keep_camp_spell(const rules::EquipmentRules &rules, PartyState &state, Part
         }
     }
     // Find Traps lasts 30 minutes, as the original's.
-    if (verb == "find_traps")
+    if (verb.starts_with("find_traps"))
     {
         state.find_traps_until = state.time_minutes + 30;
     }
@@ -5442,11 +5442,7 @@ void CampaignParty::use_camp_action(MemberId user, MemberId target, std::string_
         auto party = camp_targets(next);
         rules_->use_party_camp_action(caster.character.sheet(), caster.vitals, party, action,
                                       next.random_state);
-        if (action.starts_with("detect_magic"))
-        {
-            constexpr std::uint64_t detect_magic_minutes = 10;
-            next.detect_magic_until = next.time_minutes + detect_magic_minutes;
-        }
+        keep_camp_spell(*rules_, next, caster, caster, action);
     }
     else
     {

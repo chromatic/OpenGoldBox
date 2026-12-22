@@ -271,6 +271,7 @@ Definition character_definition(std::string_view bytes,
     }
     std::sort(d.level_dice.begin(), d.level_dice.end());
     d.melee_bonus = proficiency + str;
+    d.melee_ability = str;
     d.melee = {0, 0, std::max(0, 1 + str)};
     d.champion = at(CharacterClass::fighter) >= 3;
     d.critical_from = !d.champion ? 20 : at(CharacterClass::fighter) >= 15 ? 18 : 19;

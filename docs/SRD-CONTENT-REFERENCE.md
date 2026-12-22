@@ -3764,7 +3764,8 @@ The user chose how the original's charged and single-use items work (issue
   - Potion of Healing: 2d4 + 2.
   - Potion Extra Healing: its three doses are three Potions of Greater Healing,
     4d4 + 4 each.
-  - Potion of Speed: Haste for a minute, without Concentration.
+  - Potion of Speed: Haste for a minute, without Concentration or its lethargy
+    afterwards.
   - Potion of Giant Strength: Strength 21 for an hour.
   - Dust of Disappearance: the party is Invisible for 2d4 minutes.
 - **Necklace of Missiles** keeps its original name and its six missiles; each
@@ -4339,7 +4340,11 @@ they await the user's review ([audit](PROJECT-REFERENCE.md#docs-audits-valhingen
   Ring of Protection +2.
 - **Not modeled yet:** the Minotaur Skeleton's charging Gore. Since
   2026-10-25 the Mummy glares and its Rotting Fist curses (no Hit Points
-  regained, the maximum 3d6 lower each day until Remove Curse, dust at 0); the
+  regained, the maximum 3d6 lower each day until Remove Curse, dust when that
+  maximum reaches 0). Decided 2026-12-22: a blow of the Rotting Fist that drops
+  its victim to 0 Hit Points does not turn it to dust, though the SRD's does. No
+  original game's mummy does that: *Pool of Radiance*'s rot stops healing and
+  kills over months (`effhndlr.pas`, lines 1433 and 1838). The
   Vampire charms (Recharge 5-6) and bites (a creature it has Charmed or that
   is Incapacitated or Restrained, as it cannot grapple: SCOPE-2) and has its
   Legendary Actions and Legendary Resistance; and the Wraith raises specters

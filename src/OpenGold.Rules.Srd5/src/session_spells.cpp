@@ -710,7 +710,8 @@ void Session::apply_rider(const detail::SpellDef &spell, std::string_view verb, 
         return;
     case detail::Rider::haste:
         detail::apply_spell_benefit(target.effects, effect_source(a), a.source.name,
-                                    detail::EffectKind::hasted, 0);
+                                    detail::EffectKind::hasted,
+                                    spell.concentration ? 0 : item_effect_value);
         log(target.source.name + " gains Haste.",
             {"{name} gains {spell}.", {{"name", target.source.name}, {"spell", "Haste", true}}});
         // The doubled Speed applies at once; the second action from its next turn.
@@ -884,8 +885,10 @@ void Session::apply_rider(const detail::SpellDef &spell, std::string_view verb, 
             {"{name}'s Strength becomes 21.", {{"name", target.source.name}}});
         return;
     case detail::Rider::disappearance:
-        // The user and each ally within 10 feet turn Invisible; attacking or
-        // casting a spell ends it, as Invisibility does.
+    {
+        // The user and each ally within 10 feet turn Invisible for the same 2d4
+        // minutes; attacking or casting a spell ends it, as Invisibility does.
+        const auto lasting_ms = static_cast<unsigned>(dice({2, 4, 0})) * 60000U;
         for (auto &ally : actors_)
         {
             if (ally.source.side == a.source.side && !ally.life.dead && distance(a, ally) <= 10 &&
@@ -893,12 +896,14 @@ void Session::apply_rider(const detail::SpellDef &spell, std::string_view verb, 
                 !detail::has_effect(ally.effects, detail::EffectKind::invisible))
             {
                 detail::apply_spell_benefit(ally.effects, effect_source(a), a.source.name,
-                                            detail::EffectKind::invisible, 0);
+                                            detail::EffectKind::invisible, item_effect_value);
+                ally.effects.active.back().remaining_ms = lasting_ms;
                 log(ally.source.name + " turns Invisible.",
                     {"{name} turns Invisible.", {{"name", ally.source.name}}});
             }
         }
         return;
+    }
     case detail::Rider::enhance_ability:
         detail::apply_spell_benefit(target.effects, effect_source(a), a.source.name,
                                     detail::EffectKind::enhance_ability, 0);
@@ -4466,8 +4471,8 @@ void Session::dispel(Actor &caster, Cell cell, unsigned slot_level)
             }
             log("Dispel Magic ends a spell on " + target.source.name + ".",
                 {"Dispel Magic ends a spell on {name}.", {{"name", target.source.name}}});
-            if (!concentration_effect(effect.kind) || effect.source_scope != scope_ ||
-                !end_spell(effect.source_actor))
+            if (!concentration_effect(effect.kind) || granted_by_item(effect) ||
+                effect.source_scope != scope_ || !end_spell(effect.source_actor))
             {
                 std::erase_if(target.effects.active,
                               [&](const auto &e)

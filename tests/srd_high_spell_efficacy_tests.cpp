@@ -2,6 +2,7 @@
 #include "opengold/campaign_party.h"
 #include "opengold/character.h"
 #include "opengold/ecl_party_host.h"
+#include "opengold/scroll_key.h"
 #include "opengold/srd5.h"
 #include "spell_table.h"
 #include "status_effects.h"
@@ -974,6 +975,78 @@ void find_traps_spends_its_slot()
           "Find Traps spends one level-2 slot");
 }
 
+// A prepared Find Traps lasts 30 minutes, as one read from a scroll does.
+void prepared_find_traps()
+{
+    Character priest = hero("cleric", 2);
+    VitalState life{priest.sheet().hit_points, false, {}};
+    auto choice = test_rules().default_advancement(priest.sheet());
+    choice.spells.back() = "find_traps";
+    check(priest.advance(test_rules(), life, choice), "The Cleric prepares Find Traps");
+    CampaignParty party(srd5::load(root / "data/rules/srd-5.2.1/combat.rules"));
+    const auto id = party.add_pc(priest);
+    party.use_camp_action(id, id, "find_traps");
+    party.advance_time(std::chrono::minutes{29});
+    check(party.finding_traps(), "The party finds traps");
+    party.advance_time(std::chrono::minutes{1});
+    check(!party.finding_traps(), "Find Traps ends after 30 minutes");
+}
+
+// A Wizard with Friends, Read Magic and a level-2 slot casts them in camp:
+// Friends raises the caster's Charisma by 2d4, to at most 25, for six minutes,
+// and Read Magic reveals the caster's scrolls.
+void prepared_friends_and_read_magic()
+{
+    auto choices = draft("wizard");
+    choices.spells = SpellChoices{
+        {{"spellbook:1",
+          {"friends", "read_magic", "shield", "mage_armor", "false_life", "thunderwave"}}},
+        std::vector<std::string>{"friends", "read_magic"},
+        {},
+        {}};
+    Character mage(*srd5::character_rules(), choices, {});
+    VitalState life{mage.sheet().hit_points, false, {}};
+    while (mage.sheet().level < 3)
+    {
+        check(mage.advance(test_rules(), life, test_rules().default_advancement(mage.sheet())),
+              "An ordinary level-up");
+    }
+    for (const std::string slot : {"", "_2"})
+    {
+        CampaignParty party(srd5::load(root / "data/rules/srd-5.2.1/combat.rules"));
+        const auto id = party.add_pc(mage);
+        // A level-2 slot casts them once the four of level 1 are gone.
+        for (unsigned spent = 0; !slot.empty() && spent < 4; ++spent)
+        {
+            party.use_camp_action(id, id, "read_magic");
+        }
+        const int charisma = party.reaction_charisma(id);
+        party.use_camp_action(id, id, "friends" + slot);
+        const int raised = party.reaction_charisma(id) - charisma;
+        check(raised >= 2 && raised <= 8, "Friends" + slot + " raises Charisma by 2d4");
+        party.advance_time(std::chrono::minutes{6});
+        check(party.reaction_charisma(id) == charisma, "Friends ends after six minutes");
+
+        por::Equipment scroll;
+        scroll.stored.type = 61; // a magic-user's scroll
+        scroll.stored.magic_bonus = 1;
+        scroll.stored.effect_codes = {47, 0, 0}; // the original's Fireball
+        scroll.stored.stack_size = 1;
+        scroll.stored.name_components = {0, 1, 2};
+        scroll.stored.hidden_name_words = 6;
+        check(party.award_loot({}, {scroll}, "test:read-magic"), "Collect the scroll");
+        const auto unread = [&]
+        {
+            const auto &reader = party.member(id);
+            const auto key = rules_definition(reader, reader.character.inventory().items().back());
+            return rules::parse_scroll_key(key)->unidentified;
+        };
+        check(unread(), "The scroll is hidden");
+        party.use_camp_action(id, id, "read_magic" + slot);
+        check(!unread(), "Read Magic" + slot + " reveals the scroll");
+    }
+}
+
 // Find Traps read from a scroll: for 30 minutes the scripts' check for the
 // original's effect 19 finds it on the party.
 void find_traps()
@@ -1621,6 +1694,37 @@ void sunbeam()
     }
 }
 
+// Empowered Evocation adds the Intelligence modifier (5) to one damage roll of
+// the spell: the first fist that hits, whenever it does, and none after it.
+void empowered_fist()
+{
+    const auto sheet = preparing("wizard", 11, {"arcane_hand"});
+    std::vector<int> first, later;
+    for (std::uint64_t seed = 1; seed <= damage_seeds; ++seed)
+    {
+        auto c = fight({party_member(1, sheet, {0, 4}), foe(2, "weak", {6, 4})}, seed);
+        check(cast_at(*c, "arcane_hand", {5, 4}), "Cast Arcane Hand");
+        for (unsigned hits = 0; hits < 2;)
+        {
+            const int before = hit_points(*c, 2);
+            const auto line = attack(*c, 1, 2, "hand_fist");
+            const int dealt = before - hit_points(*c, 2);
+            if (!dealt)
+            {
+                continue; // A miss leaves the bonus to the next fist.
+            }
+            // A Critical Hit doubles the dice, so it is not compared.
+            if (line.find("d20 20 ") == std::string::npos)
+            {
+                (hits ? later : first).push_back(dealt);
+            }
+            ++hits;
+        }
+    }
+    check_rolls(first, {5, 8, 5}, "An Evoker's first fist to hit");
+    check_rolls(later, {5, 8}, "An Evoker's next fist");
+}
+
 // Contingency: a level-6 slot and the stored spell's own; the spell waits for
 // its trigger, half the Hit Points gone or all of them.
 void contingency()
@@ -1663,6 +1767,28 @@ void contingency()
             check(hit_points(*c, 1) == 0 || has_effect(*c, 1, fx::EffectKind::mirror_image),
                   "The stored spell works");
         }
+    }
+}
+
+// The blow that sets off a stored spell is over before the spell takes effect,
+// so it tests no Concentration the spell begins.
+void stored_blur_survives_its_trigger()
+{
+    const auto sheet = preparing("wizard", 11, {"contingency", "blur"});
+    VitalState waiting{sheet.hit_points, false, {}};
+    RandomState random{1};
+    std::vector<CampTarget> party{{sheet, waiting}};
+    test_rules().use_party_camp_action(sheet, waiting, party, "contingency_blur_bloodied", random);
+    waiting.hit_points = sheet.hit_points / 2 + 31;
+    for (std::uint64_t seed = 1; seed <= 20; ++seed)
+    {
+        auto c = fight({party_member(1, sheet, {4, 4}, waiting), foe(2, "archer", {5, 4})}, seed);
+        while (hit_points(*c, 1) * 2 > sheet.hit_points)
+        {
+            (void)attack(*c, 2, 1);
+        }
+        check(has_effect(*c, 1, fx::EffectKind::blur) && concentrating(*c, 1),
+              "The stored Blur protects the Wizard");
     }
 }
 
@@ -1725,6 +1851,39 @@ void wall_of_thorns()
     };
     check(reaches({7, 4}) && !reaches({8, 4}) && reaches({0, 3}),
           "Entering a square of thorns costs 20 feet");
+}
+
+// Entering a square of the wall costs a save against 7d8 Slashing damage, once
+// a turn: crossing it, stopping in it and moving on through it alike.
+void thorns_scratch_on_entry()
+{
+    std::vector<int> rolls;
+    for (std::uint64_t seed = 1; seed <= damage_seeds; ++seed)
+    {
+        const auto crossing = [&](const std::string &kind)
+        {
+            auto c = fight({ally(1, "caster", {0, 4}), foe(2, kind, {4, 4})}, seed);
+            check(cast_at(*c, "wall_of_thorns_vertical_innate", {6, 4}), "Grow the wall");
+            to_turn(*c, 2);
+            check(submit_cell(*c, "move", {7, 4}) && unit(*c, 2).cell == Cell{7, 4},
+                  "Walk through the wall");
+            return damage_logged(*c, 2, "Slashing");
+        };
+        rolls.push_back(crossing("weak"));
+        check(crossing("apt_1") == rolls.back() / 2, "A Dexterity save halves the scratches");
+    }
+    check_rolls(rolls, {7, 8}, "The thorns' damage to a creature crossing them");
+
+    auto c = fight({ally(1, "caster", {0, 4}), foe(2, "weak", {5, 4})});
+    check(cast_at(*c, "wall_of_thorns_vertical_innate", {6, 4}), "Grow the wall");
+    to_turn(*c, 2);
+    check(submit_cell(*c, "move", {6, 4}), "Walk into the wall");
+    const int entering = damage_logged(*c, 2, "Slashing");
+    check(submit(*c, "end") && damage_logged(*c, 2, "Slashing") == entering,
+          "Ending the turn there scratches no second time");
+    to_turn(*c, 2);
+    check(submit_cell(*c, "move", {6, 5}) && damage_logged(*c, 2, "Slashing") > entering,
+          "Entering another square of the wall on a later turn scratches again");
 }
 
 // Prismatic Spray: one ray for each creature, or two on an 8. Five deal 12d6
@@ -1985,6 +2144,8 @@ int main()
         enhance_ability();
         find_traps_spends_its_slot();
         find_traps();
+        prepared_find_traps();
+        prepared_friends_and_read_magic();
         protection_from_energy();
         stoneskin();
         bestow_curse_on_an_ability();
@@ -1999,11 +2160,14 @@ int main()
         greater_restoration();
         raise_dead();
         arcane_hand();
+        empowered_fist();
         heroes_feast();
         sunbeam();
         contingency();
+        stored_blur_survives_its_trigger();
         conjure_fey();
         wall_of_thorns();
+        thorns_scratch_on_entry();
         prismatic_spray_damage();
         prismatic_spray_afflictions();
         mind_blank();

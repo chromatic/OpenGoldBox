@@ -624,6 +624,55 @@ void potion_of_speed()
           "The potion wears off after ten rounds");
 }
 
+// A Potion of Speed ends without Haste's wave of lethargy, and losing
+// Concentration on another spell does not end it.
+void speed_ends_without_lethargy()
+{
+    const auto module = rules();
+    auto c = begin(*module, {member(*module, hero_id, fighter().sheet(), {1, 1}, {"longsword"},
+                                    {{"potion_of_speed"}}),
+                             {foe_id, "dummy", "Foe", Side::opposition, {2, 1}}});
+    turn_of(*c, hero_id);
+    check(submit(*c, "potion_of_speed_item", hero_id), "Drink the potion");
+    for (int round = 1; round <= 10; ++round)
+    {
+        next_turn_of(*c, hero_id);
+    }
+    check(!shows(*c, hero_id, "Haste") && offered(*c, "melee"),
+          "The drinker acts as usual once the potion wears off");
+
+    auto priest = made("cleric", 5).sheet();
+    for (const std::string spell : {"bless", "shield_of_faith"})
+    {
+        auto &prepared = priest.prepared_spells;
+        if (std::find(prepared.begin(), prepared.end(), spell) == prepared.end())
+        {
+            *std::find_if(prepared.begin(), prepared.end(),
+                          [](const auto &other)
+                          {
+                              return other != "bless";
+                          }) = spell;
+        }
+    }
+    auto held = begin(*module, {member(*module, hero_id, priest, {1, 1}, {"mace"},
+                                       {{"potion_of_speed"}, {"dust_of_disappearance"}}),
+                                {other_id, "dummy", "Ally", Side::party, {1, 2}},
+                                {foe_id, "dummy", "Foe", Side::opposition, {8, 1}}});
+    turn_of(*held, hero_id);
+    check(submit(*held, "bless", hero_id), "Begin Bless");
+    (void)submit(*held, "spell_cast");
+    check(shows(*held, hero_id, "Concentrating") && submit(*held, "potion_of_speed_item", hero_id),
+          "Drink the potion while concentrating");
+    next_turn_of(*held, hero_id);
+    check(submit(*held, "dust_of_disappearance_item") && shows(*held, other_id, "Invisible"),
+          "Throw the dust");
+    check(submit(*held, "shield_of_faith", hero_id) && logged(*held, "Hero1 loses Concentration."),
+          "Another spell ends the Concentration on Bless");
+    check(shows(*held, hero_id, "Haste") && shows(*held, other_id, "Invisible") &&
+              !shows(*held, hero_id, "lethargy"),
+          "The potion and the dust need no Concentration");
+}
+
 // A Potion of Giant Strength drunk in camp makes Strength 21 (a modifier of 5
 // for the fighter's 3) for an hour, into the next fight.
 void potion_of_giant_strength()
@@ -659,6 +708,44 @@ void potion_of_giant_strength()
     strengthened_by(0, "An hour later the Strength is the fighter's own");
 }
 
+// Strength 21, or 19 from the Gauntlets of Ogre Power, counts on an Unarmed
+// Strike as on a weapon: the fighter's modifier is 3. A Monk's uses it when it
+// is better than the Dexterity its Martial Arts would use, the Bonus Action's
+// strike too.
+void great_strength_barehanded()
+{
+    const auto module = rules();
+    const auto blow = [&](const CharacterSheet &sheet, std::string_view verb,
+                          const std::vector<std::string> &worn, bool drinks)
+    {
+        auto c = begin(
+            *module, {member(*module, hero_id, sheet, {1, 1}, worn, {{"potion_of_giant_strength"}}),
+                      {foe_id, "dummy", "Foe", Side::opposition, {2, 1}}});
+        turn_of(*c, hero_id);
+        if (drinks)
+        {
+            check(submit(*c, "potion_of_giant_strength_item", hero_id), "Drink the potion");
+            next_turn_of(*c, hero_id);
+        }
+        return strike(*c, verb, foe_id);
+    };
+    for (const auto &[klass, verb] :
+         {std::pair{"fighter", "melee"}, {"monk", "melee"}, {"monk", "martial_arts"}})
+    {
+        const auto sheet = made(klass).sheet();
+        const auto usual = blow(sheet, verb, {}, false), giant = blow(sheet, verb, {}, true);
+        const auto ogre = blow(sheet, verb, {"gauntlets_of_ogre_power"}, false);
+        const auto what = std::string(klass) + "'s " + verb;
+        check(usual.damage > 0 && giant.damage > 0, "The compared strikes hit");
+        check(giant.attack.bonus == usual.attack.bonus + 2 &&
+                  ogre.attack.bonus == usual.attack.bonus + 1,
+              "Great Strength adds to the attack roll of a " + what);
+        check(ogre.damage == usual.damage + 1, "And to its damage");
+    }
+    const auto brawler = fighter().sheet();
+    check(blow(brawler, "melee", {}, true).damage == 1 + 5, "An Unarmed Strike deals 1 + Strength");
+}
+
 // Dust of Disappearance turns its user and the allies within 10 feet Invisible:
 // attacks on them have Disadvantage, and one that attacks is seen again.
 void dust_of_disappearance()
@@ -683,6 +770,42 @@ void dust_of_disappearance()
     check(submit(*c, "melee", foe_id) && !shows(*c, hero_id, "Invisible") &&
               shows(*c, 4, "Invisible"),
           "Attacking ends the attacker's Invisible condition alone");
+}
+
+// The dust lasts 2d4 minutes, the same for everyone it hides.
+void dust_lasts_minutes()
+{
+    unsigned shortest = 99, longest = 0;
+    for (std::uint64_t seed = 1; seed <= 40; ++seed)
+    {
+        CampaignParty party(rules());
+        const auto id = party.add_pc(fighter()), friend_id = party.add_pc(fighter());
+        (void)awarded(party, id, original_item(84, {1, 86, 0}, 1));
+        auto c = campaign_fight(party, "dummy", seed);
+        turn_of(*c, id);
+        check(submit(*c, "dust_of_disappearance_item"), "Throw the dust");
+        finish(party, *c);
+        const auto hidden = [&](MemberId who)
+        {
+            const auto effects = party.status_effects(who);
+            return std::any_of(effects.begin(), effects.end(),
+                               [](const auto &effect)
+                               {
+                                   return effect.name.source == "Invisible";
+                               });
+        };
+        unsigned minutes = 0;
+        for (; hidden(id) && minutes < 60; ++minutes)
+        {
+            check(hidden(friend_id), "The dust lasts as long on an ally");
+            party.advance_time(std::chrono::minutes{1});
+        }
+        check(!hidden(friend_id), "The dust wears off everyone at once");
+        shortest = std::min(shortest, minutes);
+        longest = std::max(longest, minutes);
+    }
+    check(shortest >= 1 && shortest <= 3 && longest >= 7 && longest <= 8,
+          "The dust lasts 2d4 minutes");
 }
 
 // --- Worn items ---------------------------------------------------------------
@@ -1107,6 +1230,30 @@ void life_drain_lasts_until_a_long_rest()
           "The maximum stays lowered after the fight");
     check(party.rest(RestKind::long_rest).has_value(), "Take a Long Rest");
     check(party.hit_point_maximum(id) == whole, "A Long Rest restores the maximum");
+    check(party.member(id).vitals.hit_points == whole, "A Long Rest restores every Hit Point");
+}
+
+// A Petrified creature is Immune to the Poisoned condition: a wyvern's sting
+// leaves none, though it does its damage.
+void petrified_shrugs_off_poison()
+{
+    const auto module = rules();
+    for (const bool stone : {false, true})
+    {
+        std::vector<Affliction> afflictions;
+        if (stone)
+        {
+            afflictions.push_back({fx::EffectKind::petrified, foe_id, 1, 4000000000u});
+        }
+        auto c = begin(
+            *module,
+            {afflicted(*module, {hero_id, "dummy", "Hero1", Side::party, {2, 1}}, afflictions),
+             {other_id, "dummy", "Ally", Side::party, {8, 1}},
+             {foe_id, "wyvern", "Wyvern", Side::opposition, {1, 1}}});
+        turn_of(*c, foe_id);
+        check(submit(*c, "melee", hero_id) && lost(*c, hero_id) > 0, "The wyvern stings");
+        check(shows(*c, hero_id, "Poisoned") == !stone, "Only flesh is Poisoned");
+    }
 }
 
 // --- Monsters --------------------------------------------------------------------
@@ -1346,6 +1493,24 @@ void vampire_bite_heals()
     }
 }
 
+// A Vampire may bite a Restrained creature, not one that is only Poisoned.
+void vampire_bites_the_restrained()
+{
+    const auto module = rules();
+    const auto bitten = [&](const Affliction &affliction)
+    {
+        auto c = begin(
+            *module,
+            {afflicted(*module, {hero_id, "frail", "Hero1", Side::party, {2, 1}}, {affliction}),
+             {foe_id, "vampire", "Vampire", Side::opposition, {1, 1}}});
+        turn_of(*c, foe_id);
+        check(submit(*c, "melee", hero_id), "The vampire attacks");
+        return logged(*c, "Vampire uses Bite on Hero1.");
+    };
+    check(bitten({fx::EffectKind::entangle, foe_id, 30}), "The vampire bites the Restrained");
+    check(!bitten(poison), "A Poisoned creature can resist the bite");
+}
+
 // A master thief's and a tiger's Bonus Action: Disengage leaves without an
 // Opportunity Attack, Dash doubles the movement, and the Action is kept.
 void bonus_action_escapes()
@@ -1512,8 +1677,11 @@ int main()
         javelin_damage();
         javelin_returns_with_a_long_rest();
         potion_of_speed();
+        speed_ends_without_lethargy();
         potion_of_giant_strength();
+        great_strength_barehanded();
         dust_of_disappearance();
+        dust_lasts_minutes();
         worn_save_bonuses();
         fire_resistance_saves();
         cursed_necklace_is_removed();
@@ -1522,6 +1690,7 @@ int main()
         frightened_attacks();
         stunned_and_petrified();
         petrified_outlasts_the_fight();
+        petrified_shrugs_off_poison();
         rotting_curse_blocks_healing();
         rotting_curse_turns_to_dust();
         greater_restoration();
@@ -1534,6 +1703,7 @@ int main()
         wyvern_poison();
         dreadful_glare_ends();
         vampire_bite_heals();
+        vampire_bites_the_restrained();
         bonus_action_escapes();
         divine_aid();
         yarash_spells();

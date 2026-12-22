@@ -156,7 +156,7 @@ class Session final : public CombatSession
                     {
                         if (e.kind == detail::EffectKind::contingency && e.dc % 4 == 1)
                         {
-                            fire_contingency(a);
+                            (void)fire_contingency(a);
                         }
                     }
                 }
@@ -443,8 +443,9 @@ class Session final : public CombatSession
         // Grease outlasts a caster who runs off the field, so a zone keeps the
         // DC its creatures save against rather than looking the caster up.
         int save_dc{};
-        // Guardian of Faith's damage so far, which it vanishes at 60, or the
-        // turns Delayed Blast Fireball's bead has waited.
+        // Guardian of Faith's damage so far, which it vanishes at 60, the turns
+        // Delayed Blast Fireball's bead has waited, or 1 once Empowered
+        // Evocation has added to a fist of Arcane Hand's.
         int dealt{};
         unsigned warded{}; // Magic Circle's creature type, an index into ward_types
         unsigned slot{};   // the slot level a zone whose damage grows with it was cast at
@@ -1271,8 +1272,9 @@ class Session final : public CombatSession
     // Globe of Invulnerability: whether a spell of `level` the caster casts
     // from outside a globe leaves the square inside it be.
     [[nodiscard]] bool globe_wards(const Actor &caster, Cell cell, unsigned level) const;
-    // Contingency: the stored spell takes effect on its caster.
-    void fire_contingency(Actor &a);
+    // Contingency: the stored spell takes effect on its caster. Whether the
+    // caster now concentrates on it.
+    [[nodiscard]] bool fire_contingency(Actor &a);
     // Dark One's Own Luck (Fiend 6): 1d10 on a failed save it could still pass.
     void dark_ones_luck(Actor &warlock, detail::SaveResult &result);
     // And on a failed ability check `shortfall` short: the die rolled, or 0.
