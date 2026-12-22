@@ -726,17 +726,20 @@ void EclMachine::execute(const EclInstruction &i)
         const bool darkness_won = (program_->game() == GoldBoxGame::pools_of_darkness ||
                                    program_->game() == GoldBoxGame::dark_queen_of_krynn) &&
                                   id == darkness_win;
-        // Gateway's PROGRAM 12h heals the party, and its 3 ends the game.
+        // Gateway's PROGRAM 12h heals the party, and its 3 ends the game, as
+        // Curse's does.
         const bool gateway_program =
             (id == 0x12 || id == 3) &&
             program_->game() == GoldBoxGame::gateway_to_the_savage_frontier;
+        const bool curse_defeat =
+            id == 3 && program_->game() == GoldBoxGame::curse_of_the_azure_bonds;
         // Treasures' PROGRAM 3 reads the luck, 4 is the camp's Fix, 5 makes
         // the party whole.
         const bool treasures_program =
             id >= 3 && id <= 5 && program_->game() == GoldBoxGame::treasures_of_the_savage_frontier;
         const bool native_drain = id == 3 && program_->game() == GoldBoxGame::dark_queen_of_krynn;
         const bool matrix_win = id == 2 && program_->game() == GoldBoxGame::matrix_cubed;
-        if (id != 0 && id != 8 && id != 9 && !darkness_won && !gateway_program &&
+        if (id != 0 && id != 8 && id != 9 && !darkness_won && !gateway_program && !curse_defeat &&
             !treasures_program && !native_drain && !matrix_win)
         {
             pc_ = i.next;

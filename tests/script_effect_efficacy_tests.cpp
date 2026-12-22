@@ -569,6 +569,25 @@ void harm_defeats_a_fallen_party()
     }
 }
 
+// PROGRAM 3 is the party's defeat in Curse and Gateway, whoever stands
+// (EclProgram, partyDefeated). It is another service in Treasures and Dark
+// Queen, and none in the other games, whose scripts go on.
+void program_3_defeats_the_party_in_curse_and_gateway()
+{
+    const Bytes defeat{56, 0, 3, 0};
+    for (const auto game : {curse, gateway, pool, secret, champions, death_knights, darkness})
+    {
+        const auto party = new_party(game);
+        const auto before = hit_points(*party);
+        const auto session = run_script(party, game, defeat);
+        const bool ends = game == curse || game == gateway;
+        check(session.snapshot().phase == (ends ? TourPhase::defeated : TourPhase::completed) &&
+                  hit_points(*party) == before,
+              std::string(game_title(game)) + "'s PROGRAM 3 " +
+                  (ends ? "defeats the party" : "does nothing"));
+    }
+}
+
 // Gateway's dice operand with 80h names the current member in place of a random
 // one (EclDamage's fromCur): its fall (ECL2:2 0x88B4) is one attack of 1d1+1
 // on the climber, which only a natural 1 misses.
@@ -1127,6 +1146,7 @@ int main()
         further_harm_kills_the_fallen_in_the_early_games();
         random_harm_may_find_the_dead();
         harm_defeats_a_fallen_party();
+        program_3_defeats_the_party_in_curse_and_gateway();
         gateways_fall_hurts_the_climber();
         gateways_wish_heals_and_says_so();
         npcs_join_with_their_records_effects();

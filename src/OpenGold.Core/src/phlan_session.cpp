@@ -3009,8 +3009,13 @@ void RolfTourSession::finish_damage(std::uint64_t request)
     }
     // The script stops here: its following COMBAT must never start an empty
     // fight.
-    snapshot_.phase = TourPhase::defeated;
     snapshot_.dialogue += "\nThe party is defeated.";
+    defeat_party();
+}
+
+void RolfTourSession::defeat_party()
+{
+    snapshot_.phase = TourPhase::defeated;
     snapshot_.choices.clear();
     snapshot_.continue_ticket = 0;
     ++snapshot_.revision;
@@ -4476,16 +4481,15 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
             reply = character_reply(selected_character_);
             break;
         }
-        // Gateway's PROGRAM 3 ends the game as a party's defeat does (its
-        // partyDefeated): the statuettes given to Sundabar's fountain
-        // (ECL5:19 0x8FCE).
-        if (arg(0) == 3 && campaign_ && game() == GoldBoxGame::gateway_to_the_savage_frontier)
+        // Gateway's and Curse's PROGRAM 3 ends the game as a party's defeat
+        // does (partyDefeated): the statuettes given to Sundabar's fountain
+        // (Gateway, ECL5:19 0x8FCE), and the end of each game's demo.
+        if (arg(0) == 3 && campaign_ &&
+            (game() == GoldBoxGame::gateway_to_the_savage_frontier ||
+             game() == GoldBoxGame::curse_of_the_azure_bonds))
         {
             read_character();
-            snapshot_.phase = TourPhase::defeated;
-            snapshot_.choices.clear();
-            snapshot_.continue_ticket = 0;
-            ++snapshot_.revision;
+            defeat_party();
             return true;
         }
         // Gateway's PROGRAM 12h has every member up at full Hit Points, the

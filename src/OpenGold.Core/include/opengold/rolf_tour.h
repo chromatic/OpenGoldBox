@@ -703,6 +703,8 @@ class RolfTourSession final : private TourHost
     // After a DAMAGE: the party is defeated when no one is left standing (every
     // game's EclDamage, partyDefeated), else its report waits for Continue.
     void finish_damage(std::uint64_t request);
+    // The game ends as after a lost fight, and the script goes no further.
+    void defeat_party();
     // The game won: `dialogue` shown, its Continue answering the script's
     // `request` (PROGRAM 8, and Pools of Darkness's and Dark Queen's 1).
     void announce_win(std::uint64_t request, std::string dialogue);
