@@ -232,6 +232,14 @@ and a single differently rounded number sends a route down another path.
   that is running, cannot be deleted, renamed or overwritten. Close a file
   before you replace it, and don't relink a test binary while ctest is running
   it.
+- **A leading dot hides a file only on macOS and Linux.** Godot's `DirAccess`
+  leaves out hidden entries unless `include_hidden` is set, and on Windows
+  "hidden" is a file attribute, not a name that starts with a dot. So
+  `get_directories_at()` lists `.remove-…` and `.install-…` folders on
+  Windows only. A check that compared the pack folder's listing right after a
+  cancel failed the Windows release build while the sweeper was still
+  deleting the cancelled pack (`asset_pack_tests.gd`, `pack_folders`). Filter
+  dot-names yourself when they must not count.
 
 ## Godot windows and screens
 

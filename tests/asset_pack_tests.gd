@@ -122,6 +122,12 @@ func staging(folder_path: String) -> Array:
     return hidden(folder_path, ".install-")
 
 
+# The pack folders, without the dot-named ones that wait for the sweeper or
+# hold an installation: Windows lists those, where macOS and Linux hide them.
+func pack_folders(folder_path: String) -> Array:
+    return Array(DirAccess.get_directories_at(folder_path)).filter(func(name): return not name.begins_with("."))
+
+
 # A catalog signed with a key made here, naming first.zip, and its one entry
 # as the game reads it back.
 func publish(folder_path: String, manifest: Dictionary, zip: String) -> Dictionary:
@@ -289,7 +295,7 @@ func check_jobs() -> void:
 
     # Cancel may find the worker before, in or after its work: each must leave nothing.
     var before := enabled_in(packs)
-    var folders := DirAccess.get_directories_at(packs)
+    var folders := pack_folders(packs)
     for attempt in 20:
         jobs.install_zip("POOLRAD", fixtures.path_join("first.zip"))
         if attempt % 2:
@@ -297,8 +303,9 @@ func check_jobs() -> void:
         jobs.cancel()
         check(idle.call() and jobs._worker == null and staging(packs).is_empty()
             and not FileAccess.file_exists(packs.path_join("pending.json"))
-            and DirAccess.get_directories_at(packs) == folders and enabled_in(packs) == before,
+            and pack_folders(packs) == folders and enabled_in(packs) == before,
             "Cancel leaves nothing behind")
+    await until(func(): return discarded(packs).is_empty(), "What cancel left is deleted in the background")
     jobs.install_zip("POOLRAD", fixtures.path_join("broken.zip"))
     await until(idle, "A bad ZIP ends the installation")
     check(jobs.message.begins_with("Invalid artwork") and enabled_in(packs) == before, "A bad ZIP is reported")
