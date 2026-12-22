@@ -2568,7 +2568,7 @@ class Module final : public RulesModule, public RestResourceRules
                 {}, rng);
             result.save_total = save.natural + save.bonus;
             result.saved = save.success;
-            result.hit = !save.success;
+            result.hit = !save.success || attack.half_on_save;
         }
         if (result.hit)
         {
@@ -2579,8 +2579,10 @@ class Module final : public RulesModule, public RestResourceRules
                 rolled += result.damage_dice.back();
             }
             result.damage_rolled = std::max(0, rolled);
-            const detail::DamagePart part{detail::damage_type(attack.damage_type),
-                                          std::max(0, rolled)};
+            const int taken =
+                damage_after_save(actor.definition, actor.effects, attack.save_ability,
+                                  attack.half_on_save, result.saved, result.damage_rolled);
+            const detail::DamagePart part{detail::damage_type(attack.damage_type), taken};
             const auto &d = actor.form ? *actor.form : actor.definition;
             result.damage = detail::resolve_damage({&part, 1}, d.affinities).total;
             detail::damage_life(actor.life, result.damage, max_hp(actor));

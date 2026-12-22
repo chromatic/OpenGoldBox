@@ -700,7 +700,8 @@ void Session::sphere_burns(const Zone &sphere, Actor &creature)
     // 1d6 more for each slot level above 2.
     const int rolled =
         dice({spell.dice.count + static_cast<int>(sphere.slot - spell.level), spell.dice.sides, 0});
-    const int amount = resolved_damage(creature, spell.damage, saved ? rolled / 2 : rolled);
+    const int amount =
+        resolved_damage(creature, spell.damage, evaded(creature, spell.save, true, saved, rolled));
     log(creature.source.name + " takes " + std::to_string(amount) +
             " Fire damage from the Flaming Sphere.",
         {"{name} takes {damage} Fire damage from the Flaming Sphere.",
@@ -762,7 +763,7 @@ void Session::refresh_form(Actor &a)
     }
     if (detail::has_effect(a.effects, detail::EffectKind::giant_strength))
     {
-        a.form = strengthened(a.form ? *a.form : a.definition, 5);
+        a.form = strengthened(a.form ? *a.form : a.definition, giant_strength_modifier);
     }
 }
 
@@ -809,15 +810,29 @@ void Session::end_animal_shape(Actor &a)
         {"{name} returns to its own shape.", {{"name", a.source.name}}});
 }
 
+bool Session::transformed(const Actor &a) noexcept
+{
+    return a.form && (detail::has_effect(a.effects, detail::EffectKind::wild_shape) ||
+                      detail::has_effect(a.effects, detail::EffectKind::polymorphed) ||
+                      detail::has_effect(a.effects, detail::EffectKind::animal_shaped) ||
+                      detail::has_effect(a.effects, detail::EffectKind::summoned));
+}
+
+Definition Session::with_giant_strength(const Actor &a, Definition d)
+{
+    return detail::has_effect(a.effects, detail::EffectKind::giant_strength)
+               ? strengthened(std::move(d), giant_strength_modifier)
+               : d;
+}
+
 void Session::end_wild_shape(Actor &a)
 {
-    if (!a.form)
+    if (!detail::remove_effects(a.effects, detail::EffectKind::wild_shape))
     {
         return;
     }
-    detail::remove_effects(a.effects, detail::EffectKind::wild_shape);
     const int form_speed = def(a).speed;
-    a.form.reset();
+    refresh_form(a);
     change_speed(a, form_speed);
     log(a.source.name + " leaves Wild Shape.",
         {"{name} leaves Wild Shape.", {{"name", a.source.name}}});
@@ -1425,7 +1440,8 @@ void Session::swarm_strikes(const Zone &swarm, Actor &creature)
     const int rolled = dice({count, spell.dice.sides, 0});
     // The thorns slash a creature moving in them; they pierced as they rose.
     const auto type = thorns ? detail::DamageType::slashing : spell.damage;
-    const int amount = resolved_damage(creature, type, saved ? rolled / 2 : rolled);
+    const int amount =
+        resolved_damage(creature, type, evaded(creature, spell.save, true, saved, rolled));
     if (thorns)
     {
         log(creature.source.name + " takes " + std::to_string(amount) +
@@ -1505,7 +1521,8 @@ void Session::bathe(const Zone &pillar, Actor &creature)
     const bool saved = saving_throw_succeeds(creature, spell.save, pillar.save_dc, false,
                                              heightened_against(creature, *caster, spell.id));
     const int rolled = dice({spell.dice.count + more, spell.dice.sides, 0});
-    const int amount = resolved_damage(creature, spell.damage, saved ? rolled / 2 : rolled);
+    const int amount =
+        resolved_damage(creature, spell.damage, evaded(creature, spell.save, true, saved, rolled));
     log(creature.source.name + " takes " + std::to_string(amount) +
             " Radiant damage from the searing light.",
         {"{name} takes {damage} Radiant damage from the searing light.",
@@ -2029,7 +2046,8 @@ void Session::choke_cloud(const Zone &cloud, Actor &creature)
     const bool saved = saving_throw_succeeds(creature, spell.save, cloud.save_dc, false,
                                              heightened_against(creature, *caster, spell.id));
     const int rolled = dice({spell.dice.count + static_cast<int>(cloud.slot - spell.level), 8, 0});
-    const int amount = resolved_damage(creature, spell.damage, saved ? rolled / 2 : rolled);
+    const int amount =
+        resolved_damage(creature, spell.damage, evaded(creature, spell.save, true, saved, rolled));
     if (embers)
     {
         log(creature.source.name + " takes " + std::to_string(amount) +
@@ -2491,19 +2509,31 @@ bool Session::countered(Actor &caster, const detail::SpellDef &spell)
         }
         wizard.reaction = false;
         const auto &counter = *detail::find_spell("counterspell");
+        log(wizard.source.name + " casts Counterspell.",
+            {"{name} casts {spell}.",
+             {{"name", wizard.source.name}, {"spell", "Counterspell", true}}});
+        end_sanctuary(wizard);
+        end_invisibility(wizard.source.id);
         if (protective)
         {
             spend_trait_use(wizard);
         }
-        else
+        // Its Somatic component lets another Counterspell stop it. The caster
+        // whose spell takes its slot for the turn has none left for one.
+        const bool had_spent_slot =
+            std::exchange(caster.spent_slot, caster.spent_slot || spell.level > 0);
+        const bool stopped = countered(wizard, counter);
+        caster.spent_slot = had_spent_slot;
+        if (stopped)
+        {
+            continue;
+        }
+        if (!protective)
         {
             pay_for_spell(wizard,
                           cast_at(counter, lowest_slot(wizard, 3), "counterspell", "").first,
                           counter);
         }
-        log(wizard.source.name + " casts Counterspell.",
-            {"{name} casts {spell}.",
-             {{"name", wizard.source.name}, {"spell", "Counterspell", true}}});
         if (saving_throw_succeeds(caster, detail::Ability::constitution,
                                   spell_dc(wizard, "counterspell")))
         {

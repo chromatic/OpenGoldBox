@@ -992,8 +992,8 @@ Part of [#176](https://github.com/stdarg/OpenGoldBox/issues/176) (levels 5–15)
   Searing Smite's hit and its burn each deal 1d6 more for each level above 1.
   Ensnaring Strike's vines deal 1d6 more a turn for each level above 1; the
   caster carries the count (an `ensnaring` effect) while it concentrates.
-- Shield and Hellish Rebuke, cast as Reactions, take the lowest slot left;
-  Hellish Rebuke deals 1d10 more for each level above 1.
+- Shield and Hellish Rebuke, cast as Reactions, take the lowest slot left, and
+  none when Counterspell stops them; Hellish Rebuke deals 1d10 more for each level above 1.
 - Upcast rules added with the Paladin: Heroism takes one more creature per
   level above 1, Prayer of Healing heals 1d8 more per level above 2.
 - Upcast rules added for levels 5–10 (2026-10-25), from each spell's "Using a

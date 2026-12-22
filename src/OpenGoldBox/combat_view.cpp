@@ -162,6 +162,18 @@ std::string spell_verb(std::string verb, unsigned slot)
     return verb;
 }
 
+// The reactions React answers besides an opportunity attack.
+constexpr std::array<std::string_view, 11> prompted_reactions{
+    "shield",        "deflect",          "redirect",       "rebuke",
+    "giant_boon",    "stones_endurance", "storms_thunder", "retaliate",
+    "uncanny_dodge", "superior_defense", "counterspell"};
+
+bool is_prompted_reaction(const Command &command)
+{
+    return std::find(prompted_reactions.begin(), prompted_reactions.end(), command.verb) !=
+           prompted_reactions.end();
+}
+
 // What the Goliath's boon would add to the hit, named by its React label.
 const char *giant_boon_prompt(const std::vector<Command> &offered)
 {
@@ -2202,11 +2214,10 @@ void CombatView::immediate(const String &verb)
         wanted = "area_cast";
     }
     // React answers whichever reaction is asked: an opportunity attack, Shield,
-    // Deflect Attacks or its redirect, Hellish Rebuke or a Giant Ancestry boon.
+    // Deflect Attacks or its redirect, Hellish Rebuke, a Giant Ancestry boon or
+    // Counterspell.
     const auto &legal = demo_.legal_commands();
-    for (const char *reaction :
-         {"shield", "deflect", "redirect", "rebuke", "giant_boon", "stones_endurance",
-          "storms_thunder", "retaliate", "uncanny_dodge", "superior_defense"})
+    for (const auto reaction : prompted_reactions)
     {
         if (wanted == "opportunity" && std::any_of(legal.begin(), legal.end(),
                                                    [&](const auto &c)
@@ -4078,9 +4089,7 @@ void CombatView::refresh()
     {
         required_node<Button>(*this, node).set_disabled(!enabled(verb));
     }
-    if (enabled("shield") || enabled("deflect") || enabled("redirect") || enabled("rebuke") ||
-        enabled("giant_boon") || enabled("stones_endurance") || enabled("storms_thunder") ||
-        enabled("retaliate") || enabled("uncanny_dodge") || enabled("superior_defense"))
+    if (std::any_of(prompted_reactions.begin(), prompted_reactions.end(), enabled))
     {
         required_node<Button>(*this, "%React").set_disabled(false);
     }
@@ -4111,10 +4120,7 @@ void CombatView::refresh()
         String react = i18n::text("Opportunity attack");
         for (const auto &c : offered)
         {
-            if (c.verb == "shield" || c.verb == "deflect" || c.verb == "redirect" ||
-                c.verb == "rebuke" || c.verb == "giant_boon" || c.verb == "stones_endurance" ||
-                c.verb == "storms_thunder" || c.verb == "retaliate" || c.verb == "uncanny_dodge" ||
-                c.verb == "superior_defense")
+            if (is_prompted_reaction(c))
             {
                 react = i18n::text(c.label);
                 break;
@@ -4228,6 +4234,8 @@ void CombatView::refresh()
             : s.reaction_pending && enabled("retaliate")
                 ? i18n::text(
                       "You are hurt. Strike back at the attacker with a melee attack (Retaliation), or decline.")
+            : s.reaction_pending && enabled("counterspell")
+                ? i18n::text("A spell is being cast. Cast Counterspell or decline.")
             : s.reaction_pending   ? i18n::text("Use or decline the opportunity attack.")
             : player && flee_mode_ ? i18n::text("Your party is fleeing.")
             : player               ? selected_prompt(offered, action)

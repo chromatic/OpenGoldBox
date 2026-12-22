@@ -1006,7 +1006,7 @@ std::vector<Command> Session::offered_commands() const
                 }
             }
         }
-        if (a.form)
+        if (detail::has_effect(a.effects, detail::EffectKind::wild_shape))
         {
             add(id, "leave_wild_shape", "Leave Wild Shape");
         }
@@ -1805,7 +1805,7 @@ std::vector<Command> Session::offered_commands() const
         }
         // A Wild Shape form cannot wield its equipment (SRD 5.2.1), so it
         // draws no Torch or bow and throws no flask.
-        const bool wields_equipment = !a.form;
+        const bool wields_equipment = !transformed(a);
         // A carried Torch is drawn as part of the attack (SRD 5.2.1: a weapon
         // can be equipped with each attack of the Attack action).
         if (wields_equipment && feet <= 5 && carries(a, "torch") && !bound_to_cursed_item(a, true))

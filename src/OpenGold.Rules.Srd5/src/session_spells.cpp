@@ -1211,6 +1211,10 @@ void Session::missile_hits(Actor &a, Actor &target, const detail::SpellDef &spel
     if (spell.id == "magic_missile")
     {
         ask_reaction(target, Asked::missile);
+        if (takes_shield(target, Asked::missile))
+        {
+            cast_shield(target, false);
+        }
     }
     if (spell.id == "magic_missile" &&
         detail::has_effect(target.effects, detail::EffectKind::shield))
@@ -4276,7 +4280,9 @@ void Session::guardian_tests(Actor &creature)
         }
         const bool saved =
             saving_throw_succeeds(creature, detail::Ability::dexterity, guardian.save_dc);
-        const int amount = resolved_damage(creature, detail::DamageType::radiant, saved ? 10 : 20);
+        const int amount =
+            resolved_damage(creature, detail::DamageType::radiant,
+                            evaded(creature, detail::Ability::dexterity, true, saved, 20));
         log(creature.source.name + " takes " + std::to_string(amount) +
                 " Radiant damage from the Guardian of Faith.",
             {"{name} takes {damage} Radiant damage from the Guardian of Faith.",

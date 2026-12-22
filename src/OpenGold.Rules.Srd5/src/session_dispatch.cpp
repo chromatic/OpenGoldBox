@@ -158,6 +158,56 @@ void Session::ask_reaction(const Actor &target, Asked asked, bool deflectable, b
     }
 }
 
+bool Session::takes_shield(const Actor &target, Asked asked)
+{
+    const auto found = std::find_if(reaction_answers_.begin(), reaction_answers_.end(),
+                                    [&](const auto &answer)
+                                    {
+                                        return answer.target == target.source.id &&
+                                               answer.asked == asked && answer.verb == "shield";
+                                    });
+    if (found == reaction_answers_.end())
+    {
+        return false;
+    }
+    // Cast once: a later hit in the same command meets the same Shield.
+    found->verb = "shielded";
+    // A checkpoint from before Shield was cast in the command has it up already.
+    return !detail::has_effect(target.effects, detail::EffectKind::shield);
+}
+
+void Session::cast_shield(Actor &caster, bool protective)
+{
+    caster.reaction = false;
+    const auto &shield = *detail::find_spell("shield");
+    log(caster.source.name + " casts Shield.",
+        {"{name} casts {spell}.", {{"name", caster.source.name}, {"spell", "Shield", true}}});
+    end_sanctuary(caster);
+    end_invisibility(caster.source.id);
+    end_hiding(caster.source.id);
+    if (protective)
+    {
+        spend_trait_use(caster);
+    }
+    // Counterspell: a stopped spell keeps its slot.
+    if (countered(caster, shield))
+    {
+        return;
+    }
+    if (!protective)
+    {
+        // Magic Initiate's free cast first: it can pay for nothing else, while
+        // a slot could.
+        const bool free = (caster.initiate_casts & initiate_bit(def(caster), "shield")) != 0;
+        pay_for_spell(caster,
+                      free ? "shield" + std::string(detail::initiate_suffix)
+                           : "shield_" + std::to_string(lowest_slot(caster, 1)),
+                      shield);
+    }
+    detail::apply_poisoned(caster.effects, effect_source(caster), caster.source.name,
+                           next_turn_ms(caster), detail::EffectKind::shield);
+}
+
 int Session::dodged(Actor &target, int amount)
 {
     const auto found = std::find_if(reaction_answers_.begin(), reaction_answers_.end(),
@@ -390,13 +440,14 @@ void Session::rebuke(const Actor &attacker, Actor &warlock)
         return;
     }
     warlock.reaction = false;
-    end_sanctuary(warlock);
-    end_hiding(warlock.source.id);
     auto &foe = actor(attacker.source.id);
     const auto &spell = *detail::find_spell("hellish_rebuke");
     log(warlock.source.name + " casts Hellish Rebuke at " + foe.source.name + ".",
         {"{name} casts Hellish Rebuke at {target}.",
          {{"name", warlock.source.name}, {"target", foe.source.name}}});
+    end_sanctuary(warlock);
+    end_invisibility(warlock.source.id);
+    end_hiding(warlock.source.id);
     // Counterspell: a stopped spell keeps its slot.
     if (countered(warlock, spell))
     {
@@ -639,25 +690,9 @@ void Session::answer_reaction(const Command &command)
     reaction_answers_ = std::move(prompt.answers);
     reaction_answers_.push_back({prompt.question.target, prompt.question.asked, command.verb});
     auto &defender = actor(prompt.question.target);
-    if (command.verb == "shield")
-    {
-        defender.reaction = false;
-        // Magic Initiate's free cast first: it can pay for nothing else, while
-        // a slot could.
-        const auto &shield = *detail::find_spell("shield");
-        const bool free = (defender.initiate_casts & initiate_bit(def(defender), "shield")) != 0;
-        pay_for_spell(defender,
-                      free ? "shield" + std::string(detail::initiate_suffix)
-                           : "shield_" + std::to_string(lowest_slot(defender, 1)),
-                      shield);
-        detail::apply_poisoned(defender.effects, effect_source(defender), defender.source.name,
-                               next_turn_ms(defender), detail::EffectKind::shield);
-        end_hiding(defender.source.id);
-        log(defender.source.name + " casts Shield.",
-            {"{name} casts {spell}.", {{"name", defender.source.name}, {"spell", "Shield", true}}});
-    }
-    else if (command.verb == "deflect" || command.verb == "uncanny_dodge" ||
-             command.verb == "superior_defense")
+    // Shield is cast as the command is replayed: Counterspell may answer it.
+    if (command.verb == "deflect" || command.verb == "uncanny_dodge" ||
+        command.verb == "superior_defense")
     {
         defender.reaction = false;
     }
