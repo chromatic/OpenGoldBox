@@ -823,7 +823,9 @@ void a_native_move_can_be_undone()
     for (const auto game : gold_box_games)
     {
         if (is_buck_rogers(game))
+        {
             continue;
+        }
         auto walker = creature(50);
         walker.movement = 4;
         auto fight = arrange({{"Walker", rules::Side::party, {4, 2}, walker},
@@ -852,7 +854,9 @@ void a_native_move_can_be_undone()
         auto blocked = mid_move;
         auto pos = blocked.size() - 1;
         for (int n = 0; n < 5; ++n)
+        {
             pos = blocked.rfind(' ', pos - 1);
+        }
         auto historical = mid_move.substr(0, pos + 1);
         const auto tag = historical.find("OGORIGINALCOMBAT ");
         historical.replace(tag + std::string_view("OGORIGINALCOMBAT ").size(), 2,
@@ -1146,7 +1150,9 @@ void the_native_elf_weapon_bonus_changes_accuracy_only()
     for (auto game : gold_box_games)
     {
         if (is_buck_rogers(game))
+        {
             continue;
+        }
         const bool early = game == GoldBoxGame::pool_of_radiance ||
                            game == GoldBoxGame::curse_of_the_azure_bonds ||
                            game == GoldBoxGame::gateway_to_the_savage_frontier;
@@ -1264,7 +1270,9 @@ void later_thieves_backstab_with_native_weapons()
                   "A thief in mail retains the DOS empty-hand and weapon eligibility on a reload");
             if (!allowed || (type != 4 && type != 63) ||
                 (!vga_engine(game) && game != GoldBoxGame::unlimited_adventures))
+            {
                 continue;
+            }
             profile.thac0 = -20;
             profile.initiative_bonus = -4;
             auto ally = creature(100);
@@ -1506,6 +1514,7 @@ void a_drained_ranger_loses_the_arcane_scroll_menu()
 {
     for (const auto game : {GoldBoxGame::secret_of_the_silver_blades,
                             GoldBoxGame::dark_queen_of_krynn, GoldBoxGame::unlimited_adventures})
+    {
         for (const int live : {8, 9})
         {
             por::CharacterRecord record;
@@ -1531,6 +1540,7 @@ void a_drained_ranger_loses_the_arcane_scroll_menu()
                     use_command(*restored, 0, 15).has_value() == (live == 9),
                 "The live ranger level determines combat scroll admission before and after reload");
         }
+    }
 }
 
 void native_scrolls_after_class_changes()
@@ -1807,18 +1817,23 @@ void pools_and_treasures_keep_ordinary_melee_targets()
                 {
                     if (entry.message.source != "{attacker} hits {name} for {damage}." &&
                         entry.message.source != "{attacker} misses {name}.")
+                    {
                         continue;
+                    }
                     const auto &args = entry.message.arguments;
                     const auto by =
                         std::ranges::find(args, "attacker", &rules::MessageArgument::name);
                     const auto target =
                         std::ranges::find(args, "name", &rules::MessageArgument::name);
                     if (by != args.end() && by->value == "Fighter" && target != args.end())
+                    {
                         targets.push_back(target->value);
+                    }
                 }
                 check(targets.size() == static_cast<std::size_t>(swept ? 3 : swings),
                       "The fighter keeps the native sweep or ordinary multiattack count");
                 if (!swept)
+                {
                     check(std::ranges::all_of(targets,
                                               [&](const auto &name)
                                               {
@@ -1826,6 +1841,7 @@ void pools_and_treasures_keep_ordinary_melee_targets()
                                                          (quick ? targets.front() : "First");
                                               }),
                           "Ordinary melee keeps its defender for every attack");
+                }
             }
         }
     }
@@ -1850,11 +1866,15 @@ void guards_and_sweeps_use_the_native_target_order()
                                        {"East", rules::Side::opposition, {4, 3}, mover},
                                        {"West", rules::Side::opposition, {2, 3}, mover}};
             if (reverse)
+            {
                 std::swap(actors[0], actors[1]);
+            }
             auto fight = arrange(actors, 61, {}, 100, game);
             auto &session = *fight.session;
             for (int n = 0; n != 2; ++n)
+            {
                 session.submit(order(session, "guard"));
+            }
             session.submit(order(session, "move", {}, rules::Cell{3, 3}));
             check(logged(session, "{attacker} strikes from guard.", "North") == 1 &&
                       logged(session, "{attacker} strikes from guard.", "South") == 0,
@@ -2120,7 +2140,9 @@ void installed_launchers_use_their_titles_ammunition(GoldBoxGame game)
     namespace bit = por::item_property;
     const auto folder = test::installed_game_folder(game);
     if (folder.empty())
+    {
         return;
+    }
     const auto content = load_original_content(folder, game);
     // Use actual shop, treasure and monster item records, with each game's
     // native item templates and its independently numbered ammunition slots.
@@ -2129,20 +2151,28 @@ void installed_launchers_use_their_titles_ammunition(GoldBoxGame game)
     {
         const auto name = file.path().filename().string();
         if (!name.ends_with(".DAX") || !(name.starts_with("ITEM") || name.ends_with("ITM.DAX")))
+        {
             continue;
+        }
         std::ifstream stream(file.path(), std::ios::binary);
         const std::vector<std::uint8_t> bytes{std::istreambuf_iterator<char>(stream), {}};
         for (const auto &record : decode_dax_archive(bytes).records)
         {
             if (const auto decoded = por::decode_items(record.bytes, game))
+            {
                 for (const auto &item : *decoded)
+                {
                     items.try_emplace(item.type, item);
+                }
+            }
         }
     }
     if (game == GoldBoxGame::death_knights_of_krynn || game == GoldBoxGame::dark_queen_of_krynn)
     {
         for (const auto &[id, equipment] : load_item_definitions(folder, game))
+        {
             items.try_emplace(equipment.stored.type, equipment.stored);
+        }
     }
     if (game == GoldBoxGame::champions_of_krynn || game == GoldBoxGame::death_knights_of_krynn)
     {
@@ -2162,7 +2192,9 @@ void installed_launchers_use_their_titles_ammunition(GoldBoxGame game)
     std::vector<unsigned> missiles{arrows, bolts};
     if (game == GoldBoxGame::treasures_of_the_savage_frontier ||
         (game == GoldBoxGame::dark_queen_of_krynn && items.contains(74)))
+    {
         missiles.push_back(74);
+    }
     for (const auto kind : missiles)
     {
         const auto matches = [&](const auto &entry)
@@ -2630,7 +2662,9 @@ void dark_queen_yell_leaves_quick_a_choice_of_two_targets()
         check(session.submit(order(session, "yell")), "The Dark Queen kender can Yell in combat");
         const auto log = session.snapshot().log();
         if (std::ranges::find(log, "Monster wants to kill Kender.") == log.end())
+        {
             continue;
+        }
         until_turn_of(session, "Monster");
         check(session.submit(order(session, "quick")), "The taunted enemy can acquire a target on Quick");
         const auto state = session.snapshot();
@@ -3484,7 +3518,9 @@ void magic_missiles()
     for (const auto game : gold_box_games)
     {
         if (is_buck_rogers(game))
+        {
             continue;
+        }
         const bool pool = game == GoldBoxGame::pool_of_radiance;
         for (const int level : {1, 2, 3, 4, 5})
         {
@@ -3588,7 +3624,9 @@ void sleep_follows_the_native_budget_and_target_order()
     for (const auto game : gold_box_games)
     {
         if (is_buck_rogers(game))
+        {
             continue;
+        }
         for (const bool two_fours : {false, true})
         {
             std::set<int> covered;
@@ -3636,7 +3674,9 @@ void sleep_follows_the_native_budget_and_target_order()
                     pool += rolls[i].result;
                 }
                 if (pool >= 9 && pool <= 12)
+                {
                     covered.insert(pool);
+                }
                 const auto state = session.snapshot();
                 const auto slept = [&](std::string_view name)
                 {
@@ -3646,7 +3686,9 @@ void sleep_follows_the_native_budget_and_target_order()
                 const auto takes = [&](int cost)
                 {
                     if (left < cost)
+                    {
                         return false;
+                    }
                     left -= cost;
                     return true;
                 };
@@ -5522,7 +5564,9 @@ void native_death_and_animal_target_flags()
                 auto subject = victim(100);
                 subject.traits = native_traits(game, 0, immune ? 8 : 0);
                 if (saves)
+                {
                     subject.saving_throws.fill(-20);
+                }
                 auto fight = arrange(
                     {{"Priest", rules::Side::party, {1, 3}, caster(ClassSlot::cleric, 12, {slay})},
                      {"Target", rules::Side::opposition, {2, 3}, subject},
@@ -5559,11 +5603,13 @@ void native_death_and_animal_target_flags()
                      return aim_at_cell(*fight.session, {4, 3});
                  });
         if (game == death_knights_of_krynn)
+        {
             cast_now(*fight.session, "Mage", death,
                      [&]
                      {
                          return aim_at(*fight.session, "Living");
                      });
+        }
         const auto state = fight.session->snapshot();
         check(!view_of(state, "Immune").dead && view_of(state, "Living").dead,
               "Death Spell passes over the immune creature in " +
@@ -5596,7 +5642,9 @@ void native_death_and_animal_target_flags()
                                                       : aim_at(*charm.session, "Target");
                              });
                     if (const auto done = offered(*charm.session, "aim_done"))
+                    {
                         charm.session->submit(*done);
+                    }
                     const auto result = charm.session->snapshot();
                     const bool expected =
                         number == 320 ? immunity == 2
@@ -5610,7 +5658,9 @@ void native_death_and_animal_target_flags()
             }
         }
         if (game == death_knights_of_krynn)
+        {
             continue;
+        }
         const int hold = original::canonical_spell(108, game);
         for (const auto &[type, immunity] :
              {std::pair{0, 2}, std::pair{0x40, 2}, std::pair{0x40, 0}})
@@ -5627,7 +5677,9 @@ void native_death_and_animal_target_flags()
                          return aim_at(*hold_fight.session, "Target");
                      });
             if (const auto done = offered(*hold_fight.session, "aim_done"))
+            {
                 hold_fight.session->submit(*done);
+            }
             const auto held = hold_fight.session->snapshot();
             const auto target =
                 *original::Combatant::decode(view_of(held, "Target").persistent.resources);
@@ -6696,10 +6748,14 @@ bool first_enemy_spell(GoldBoxGame game, std::uint64_t seed, std::vector<int> sp
     shaman.morale = 0x80 + 50;
     shaman.hit_points = 2; // Cure Light Wounds has a qualifying wounded patient.
     if (adjust)
+    {
         adjust(shaman);
+    }
     auto target = creature(60);
     if (adjust_target)
+    {
         adjust_target(target);
+    }
     auto battle = arrange({{"Fighter", rules::Side::party, {0, 3}, target},
                            {"Shaman", rules::Side::opposition, {5, 3}, shaman}},
                           seed, {}, encounter_morale, game);
@@ -6714,7 +6770,9 @@ bool first_enemy_spell(GoldBoxGame game, std::uint64_t seed, std::vector<int> sp
         if ((entry.english.starts_with("Shaman casts ") ||
              entry.english.starts_with("Shaman begins casting ")) &&
             entry.english.find(expected) != std::string::npos)
+        {
             return true;
+        }
     }
     return false;
 }
@@ -7348,7 +7406,9 @@ void later_stinking_cloud_exposure(GoldBoxGame game)
         auto target = original::combatant_from_record(record, {});
         target.saving_throws.fill(19);
         if (kind == 4)
+        {
             target.effects.push_back({original::canonical_effect(0x8F, game), 0, 255, false});
+        }
         const bool eligible = kind == 0 || (kind == 4 && !c_engine);
         auto fight = cloud(target, 137);
         auto &session = *fight.session;
@@ -7377,7 +7437,9 @@ void later_stinking_cloud_exposure(GoldBoxGame game)
             const auto hit =
                 std::ranges::find(left.effects, save ? 30 : 31, &original::Effect::code);
             if (hit != left.effects.end())
+            {
                 durations.insert(hit->minutes);
+            }
         }
         check(durations == std::set<int>{2, 3, 4, 5},
               "Native 1d4+1 duration for game " + std::to_string(static_cast<int>(game)) +
@@ -7438,27 +7500,37 @@ void coughing_interrupts_only_a_susceptible_caster(GoldBoxGame game)
                                  seed, {}, 100, game);
             auto &session = *fight.session;
             if (actor_name(session) != "Priest")
+            {
                 continue;
+            }
             check(session.submit(*cast_command(session, 1)), "The priest begins casting Bless");
             if (actor_name(session) != "Mage")
+            {
                 continue;
+            }
             check(session.submit(*cast_command(session, 34)),
                   "The intervening mage starts the cloud");
             const auto aim = aim_at_cell(session, {4, 3});
             if (!aim || actor_name(session) != "Mage")
+            {
                 continue;
+            }
             check(session.submit(*aim), "Place the cloud before the priest finishes");
             const auto left = left_by_fight(session, "Priest");
             if (!resist &&
                 std::ranges::find(left.effects, 30, &original::Effect::code) == left.effects.end())
+            {
                 continue;
+            }
             check((logged(session, "{name} loses a spell.") == 1) == !resist &&
                       (std::ranges::find(left.spells, 1) != left.spells.end()) == resist,
                   "Only an applied cough consumes the pending memorized copy");
             if (!resist)
+            {
                 check(view_of(session.snapshot(), "Priest").initiative == 0 ||
                           session.snapshot().round > 1,
                       "Applied coughing ends the disrupted caster's actions");
+            }
             verified = true;
         }
         check(verified, "Exercise a cloud during a pending native spell");
@@ -8128,22 +8200,30 @@ void animal_invisibility_observes_native_targeting()
         attacker.creature_type = attacker_type;
         attacker.thac0 = 14;
         if (attacker_sees)
+        {
             attacker.effects.push_back({24, 20, 1, false});
+        }
         auto record = kobold_record();
         record.game = game;
         record.creature_type_flags = static_cast<std::uint8_t>(subject_flags);
         auto defender = original::combatant_from_record(record);
         if (ward)
+        {
             defender.effects.push_back({269, 20, 1, false});
+        }
         if (subject_sees)
+        {
             defender.effects.push_back({24, 20, 1, false});
+        }
         auto fight = arrange({{"Attacker", rules::Side::party, {2, 3}, attacker},
                               {"Target", rules::Side::opposition, {3, 3}, defender}},
                              seed, {}, 100, game);
         until_turn_of(*fight.session, "Attacker");
         const auto swing = offered(*fight.session, "melee", "Target");
         if (!swing)
+        {
             return -1;
+        }
         fight.session->submit(*swing);
         return logged(*fight.session, "{attacker} hits {name} for {damage}.", "Attacker") ? 1 : 0;
     };
@@ -8806,7 +8886,9 @@ void disintegrate_destroys_equipment_in_the_later_games()
         const bool destroys = vga_engine(game) || game == GoldBoxGame::unlimited_adventures;
         const auto folder = test::installed_game_folder(game);
         if (folder.empty())
+        {
             continue;
+        }
         const auto item_types = game == GoldBoxGame::unlimited_adventures
                                     ? ua::load_design_items(ua::DesignFiles(folder, folder)).types
                                     : load_original_content(folder, game).item_types;
@@ -8835,7 +8917,10 @@ void disintegrate_destroys_equipment_in_the_later_games()
                             (game == GoldBoxGame::pools_of_darkness ||
                              game == GoldBoxGame::dark_queen_of_krynn ||
                              game == GoldBoxGame::unlimited_adventures))
-                            encounter.summoning_ground.assign(encounter.battlefield.terrain.size(), true);
+                        {
+                            encounter.summoning_ground.assign(encounter.battlefield.terrain.size(),
+                                                              true);
+                        }
                         auto record = kobold_record();
                         record.game = game;
                         auto &unit = encounter.participants.at(1);
@@ -8886,9 +8971,11 @@ void disintegrate_destroys_equipment_in_the_later_games()
                 if (dead && target_side == rules::Side::party &&
                     (game == GoldBoxGame::dark_queen_of_krynn ||
                      game == GoldBoxGame::unlimited_adventures))
+                {
                     check(bytes.find("OGORIGINALCOMBAT 40") != std::string::npos &&
                               bytes.find("OGORIGINALCOMBAT 39") != std::string::npos,
                           "A linked-scroll fight retains its Disintegrate checkpoint");
+                }
                 fight.session = fight.module->restore(bytes);
                 const auto after = view_of(fight.session->snapshot(), "Target");
                 check(before.equipment_destroyed == (dead && destroys) &&
@@ -8899,15 +8986,19 @@ void disintegrate_destroys_equipment_in_the_later_games()
                 if (dead && destroys)
                 {
                     for (unsigned id : {11, 12})
+                    {
                         check(std::ranges::find(after.item_uses_left,
                                                 std::pair<std::uint64_t, unsigned>{id, 0}) !=
                                   after.item_uses_left.end(),
                               "Both the readied and packed physical record are gone");
+                    }
                 }
                 else
+                {
                     check(after.item_uses_left == initial_uses,
                           std::string(game_title(game)) +
                               " keeps its weapon quantities on a save or a kill-only result");
+                }
                 saved |= !dead;
                 failed |= dead;
             }
@@ -9257,7 +9348,9 @@ void late_power_words_and_harm()
             check((node != numbers->effects.end()) == (hp <= 100),
                   "Power Word Blind honors its HP limit");
             if (hp <= 100)
+            {
                 check(node->minutes == 0, "Both HP bands store lasting blindness");
+            }
         }
         int minimum_at_four = 4;
         for (const int hp : {1, 2, 3, 4, 5})
@@ -9289,12 +9382,16 @@ void late_power_words_and_harm()
                 check(foe.hit_points >= 1 && foe.hit_points <= std::min(hp, 4),
                       "Harm leaves the target alive");
                 if (hp == 4)
+                {
                     minimum_at_four = std::min(minimum_at_four, foe.hit_points);
+                }
             }
         }
         if (game == GoldBoxGame::pools_of_darkness ||
             game == GoldBoxGame::treasures_of_the_savage_frontier)
+        {
             check(minimum_at_four < 4, "VGA Harm still rolls damage at four HP");
+        }
     }
 }
 
@@ -9404,24 +9501,34 @@ void native_summoning_reserves()
                             [&](rules::Encounter &encounter)
                             {
                                 if (blocked)
+                                {
                                     encounter.battlefield = {
                                         2, 2, std::vector<rules::Terrain>(4, rules::Terrain::open)};
+                                }
                                 encounter.summoning_ground.assign(
                                     encounter.battlefield.terrain.size(), blocked);
                                 // Raw tile eligibility leaves just east, southeast and south of the
                                 // head.
                                 if (!blocked)
+                                {
                                     for (const unsigned at : {1U, 9U, 8U})
+                                    {
                                         encounter.summoning_ground[at] = true;
+                                    }
+                                }
                                 for (std::size_t at = first_reserve;
                                      at < encounter.participants.size(); ++at)
+                                {
                                     encounter.participants[at].summoning_reserve = true;
+                                }
                             });
                 auto &session = *fight.session;
                 for (unsigned n = 0; n < count; ++n)
+                {
                     check(view_of(session.snapshot(), "Reserve" + std::to_string(n)).status ==
                               "waiting",
                           "The native reserve starts off the board, outside initiative");
+                }
                 until_turn_of(session, "Conjurer");
                 for (unsigned cast = 0; cast < 2; ++cast)
                 {
@@ -10006,7 +10113,9 @@ void dark_queen_stone_to_flesh_checks_the_targets_live_equipment()
     const auto game = GoldBoxGame::dark_queen_of_krynn;
     const auto folder = test::installed_game_folder(game);
     if (folder.empty())
+    {
         return;
+    }
     std::ifstream file(folder / "DISK1/ITEM.DAT", std::ios::binary);
     const std::vector<std::uint8_t> data{std::istreambuf_iterator<char>(file), {}};
     const auto item = dark_queen::decode_items(data)->at(218);
@@ -10164,8 +10273,10 @@ void gateway_turning_uses_the_active_cleric_or_paladin()
         return fight;
     };
     for (const auto &pc : {victim(), paladin(2)})
+    {
         check(!offered(*encounter(pc, 42, gateway).session, "turn"),
               "Gateway requires an active cleric or at least a third-level paladin");
+    }
     check(!offered(*encounter(paladin(10), 42, GoldBoxGame::pool_of_radiance).session, "turn"),
           "Pool keeps its cleric-only Turn");
     for (int level : {1, 8})
@@ -11066,13 +11177,19 @@ void later_cloudkill_uses_each_occupant_once()
                   "Native poison immunity applies before hit dice or saving throws");
             std::vector<int> save_rolls;
             for (const auto &roll : rolls)
+            {
                 if (roll.sides == 20)
+                {
                     save_rolls.push_back(roll.result);
+                }
+            }
             check(save_rolls.size() >= 2 && view_of(state, "Six").dead == (save_rolls[0] < 10) &&
                       view_of(state, "Five").dead == (save_rolls[1] < 14),
                   "Clockwise first exposure gives the southwest six-HD target the first save");
             for (const auto &[name, hd] : {std::pair{"Five", 5}, std::pair{"Six", 6}})
+            {
                 saves.emplace(hd, view_of(state, name).dead);
+            }
             auto restored = fight.module->restore(session.save());
             const auto wait = session.legal_commands().front();
             check(restored->submit(wait) == session.submit(wait) &&
@@ -13455,8 +13572,12 @@ void barkskin_resolves_in_combat_and_survives_reloading()
             [&](const auto &actor)
             {
                 if (actor == "Ranger")
+                {
                     if (const auto target = aim_at(session, "Ranger"))
+                    {
                         return *target;
+                    }
+                }
                 return order(session, "end");
             },
             [&]
@@ -13499,9 +13620,13 @@ void dark_queen_underwater_context_changes_combat()
                  [&]() -> std::optional<rules::Command>
                  {
                      for (const auto &choice : session.legal_commands())
+                     {
                          if (choice.verb == "flames" &&
                              choice.label == (hot ? "Hot flames" : "Cold flames"))
+                         {
                              return choice;
+                         }
+                     }
                      return std::nullopt;
                  });
         const auto mage =
@@ -13868,7 +13993,9 @@ int main()
              {GoldBoxGame::champions_of_krynn, GoldBoxGame::death_knights_of_krynn,
               GoldBoxGame::treasures_of_the_savage_frontier, GoldBoxGame::pool_of_radiance,
               GoldBoxGame::gateway_to_the_savage_frontier, GoldBoxGame::dark_queen_of_krynn})
+        {
             installed_launchers_use_their_titles_ammunition(title);
+        }
         missiles_shoot_what_they_see();
         shots_spend_ammunition();
         a_thrown_weapon_leaves_the_hand();
