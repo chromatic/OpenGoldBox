@@ -46,7 +46,8 @@ std::unique_ptr<RulesModule> rules(const std::string &extra = {})
 // level-two ones from level three), all prepared.
 Character wizard(unsigned level, std::vector<std::string> spells,
                  std::vector<std::string> second = {},
-                 std::vector<std::string> cantrips = {"fire_bolt", "ray_of_frost", "chill_touch"})
+                 std::vector<std::string> cantrips = {"fire_bolt", "ray_of_frost", "chill_touch"},
+                 std::vector<std::string> third = {})
 {
     CharacterDraft d;
     d.race = "human";
@@ -69,11 +70,19 @@ Character wizard(unsigned level, std::vector<std::string> spells,
     for (unsigned n = 1; n < level; ++n)
     {
         auto choice = party.default_advancement(id);
+        const auto learn = [&](const std::vector<std::string> &learned)
+        {
+            (*choice.spell_learning)["spellbook:" + std::to_string(n + 1)] = learned;
+            choice.spells = party.member(id).character.sheet().prepared_spells;
+            choice.spells.insert(choice.spells.end(), learned.begin(), learned.end());
+        };
         if (n + 1 == 3 && !second.empty())
         {
-            (*choice.spell_learning)["spellbook:3"] = second;
-            choice.spells = party.member(id).character.sheet().prepared_spells;
-            choice.spells.insert(choice.spells.end(), second.begin(), second.end());
+            learn(second);
+        }
+        if (n + 1 == 5 && !third.empty())
+        {
+            learn(third);
         }
         party.advance(id, choice);
     }
@@ -1594,6 +1603,34 @@ void representative_encounter_checks()
     throw std::runtime_error("No seed plays the encounter through");
 }
 
+// tests/counterspell_view_tests.gd answers a foe's Fire Bolt through the combat
+// view: the Wizard is asked about Counterspell.
+void write_counterspell_fixture()
+{
+    const auto module = srd5::load(root / "data/rules/srd-5.2.1/combat.rules");
+    const auto hero =
+        wizard(5, {"magic_missile"}, {"shatter", "blindness"},
+               {"fire_bolt", "ray_of_frost", "chill_touch"}, {"counterspell", "fireball"});
+    const auto foe = wizard(1, {"magic_missile"});
+    const auto profile = [&](const Character &who)
+    {
+        return module->character_profile(who.sheet(), std::vector<std::string>{}).data;
+    };
+    auto c = module->create(
+        {{12, 6, std::vector<Terrain>(72)},
+         {{1, "campaign-character", "Wizard", Side::party, {1, 1}, profile(hero)},
+          {98, "campaign-character", "Rival", Side::opposition, {6, 1}, profile(foe)}}},
+        5);
+    reach(*c, 98);
+    check(submit(*c, "fire_bolt", 1) && c->snapshot().reaction_pending && c->snapshot().actor == 1,
+          "The Wizard is asked about Counterspell");
+    const auto path = std::filesystem::path(OPENGOLD_BINARY_DIR) / "wizard-fixtures";
+    std::filesystem::create_directories(path);
+    std::ofstream out(path / "counterspell.save", std::ios::binary);
+    out << c->save();
+    check(bool(out), "Write the Counterspell UI fixture");
+}
+
 } // namespace
 
 int main()
@@ -1648,6 +1685,7 @@ int main()
         dragons_breath_checks();
         charm_person_checks();
         gust_of_wind_checks();
+        write_counterspell_fixture();
         std::cout << "Wizard spell tests passed\n";
     }
     catch (const std::exception &e)

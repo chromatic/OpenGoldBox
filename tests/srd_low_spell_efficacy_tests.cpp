@@ -1761,6 +1761,179 @@ void hellish_rebuke_ends_its_casters_sanctuary()
     }
 }
 
+// Shield, Hellish Rebuke and Counterspell are spells the creature casts, so each
+// ends its Sanctuary and its Invisibility; declining to cast ends neither.
+void reaction_spells_end_sanctuary_and_invisibility()
+{
+    const auto module = rules("creature warden 1 1000 20 30 1 1 4 0 0 0 0 0 0 0 0 0 5 1 0\n"
+                              "innate warden A 15 action sanctuary invisibility\n"
+                              "creature conjurer 1 1000 -10 30 1 1 4 0 0 0 0 0 0 0 0 0 5 1 0\n"
+                              "innate conjurer A 15 action false_life\n");
+    const auto mage = with_spells(
+        caster("wizard", 5, {"fire_bolt", "ray_of_frost", "chill_touch"}, {"magic_missile"}),
+        {"counterspell", "shield"});
+
+    struct Case
+    {
+        std::string reaction;
+        CharacterSheet sheet;
+    };
+
+    for (const auto &[reaction, sheet] :
+         {Case{"shield", mage}, Case{"rebuke", warlock().sheet()}, Case{"counterspell", mage}})
+    {
+        for (const auto &[ward, shown] :
+             {std::pair{"sanctuary_innate", "Sanctuary"}, {"invisibility_innate", "Invisible"}})
+        {
+            for (const bool casts : {false, true})
+            {
+                auto c = meet(*module, {{1, sheet, {3, 2}}},
+                              {{2, "warden", {3, 3}, Side::party},
+                               {97, "conjurer", {8, 2}},
+                               {98, "acrobat", {4, 2}}});
+                to_turn(*c, 2);
+                cast(*c, ward, 1);
+                if (c->snapshot().spell_targeting)
+                {
+                    cast(*c, "spell_cast");
+                }
+                check(shows_effect(*c, 1, shown), "The warden wards its ally");
+                if (reaction == "counterspell")
+                {
+                    to_turn(*c, 97);
+                    cast(*c, "false_life_innate");
+                }
+                else
+                {
+                    to_turn(*c, 98);
+                    cast(*c, "melee", 1);
+                }
+                check(offered(*c, reaction), "The creature is asked about its " + reaction);
+                cast(*c, casts ? reaction : "decline");
+                check(shows_effect(*c, 1, shown) == !casts,
+                      "Only casting it ends " + std::string(shown) + ": " + reaction);
+            }
+        }
+    }
+}
+
+// Counterspell can stop Shield, against an attack and against Magic Missile: the
+// Reaction is spent, the slot is not, and nothing protects the wizard. A
+// checkpoint taken while the counter is asked about resumes the same.
+void shield_can_be_countered()
+{
+    const auto module = rules("creature darter 1 1000 -10 30 1 1 4 0 0 0 0 0 0 0 0 0 5 1 0\n"
+                              "innate darter A 15 action magic_missile\n");
+    const Character apprentice =
+        caster("wizard", 5, {"fire_bolt", "ray_of_frost", "chill_touch"}, {"magic_missile"});
+    const auto shielded = with_spells(apprentice, {"shield"});
+    const auto mage = with_spells(apprentice, {"counterspell"});
+    for (const bool missiles : {false, true})
+    {
+        unsigned stopped = 0, stood = 0;
+        for (std::uint64_t seed = 1; seed <= 40; ++seed)
+        {
+            auto c = meet(*module, {{1, shielded, {3, 2}}, {98, mage, {9, 2}, Side::opposition}},
+                          {{97, missiles ? "darter" : "brute", {4, 2}}}, seed);
+            to_turn(*c, 97);
+            if (missiles)
+            {
+                cast_all_at(*c, "magic_missile_innate", 1);
+            }
+            else
+            {
+                cast(*c, "melee", 1);
+            }
+            if (!offered(*c, "shield"))
+            {
+                continue; // The brute missed, or dealt a Critical Hit.
+            }
+            const int unhurt = lost(*c, 1);
+            cast(*c, "shield");
+            check(c->snapshot().actor == 98 && offered(*c, "counterspell"),
+                  "The mage is asked about Counterspell");
+            c = module->restore(c->save());
+            cast(*c, "counterspell");
+            const bool countered = opengold::test::logged(*c, "Hero1's spell dissipates.");
+            ++(countered ? stopped : stood);
+            check(shows_effect(*c, 1, "Shield") == !countered, "Only a Shield that stands lasts");
+            check(!missiles || (lost(*c, 1) > unhurt) == countered,
+                  "Only a Shield that stands blocks the missiles");
+            check(!unit(*c, 1).reaction && !unit(*c, 98).reaction, "Both Reactions are spent");
+            check(unit(*c, 1).status.find(countered ? "| slots 4" : "| slots 3") !=
+                      std::string::npos,
+                  "A countered Shield keeps its slot: " + unit(*c, 1).status);
+        }
+        check(stopped && stood, "The wizard fails some saves and makes others");
+    }
+}
+
+// Counterspell has a Somatic component, so another Counterspell can stop it: the
+// first spell then goes ahead, and the stopped counter keeps its slot.
+void counterspell_can_be_countered()
+{
+    const auto module = rules();
+    const auto mage = with_spells(
+        caster("wizard", 5, {"fire_bolt", "ray_of_frost", "chill_touch"}, {"magic_missile"}),
+        {"counterspell"});
+    unsigned stopped = 0, stood = 0;
+    for (std::uint64_t seed = 1; seed <= 40; ++seed)
+    {
+        auto c = meet(*module,
+                      {{1, mage, {3, 2}},
+                       {97, mage, {8, 2}, Side::opposition},
+                       {98, mage, {9, 3}, Side::opposition}},
+                      {{2, "dummy", {4, 4}, Side::party}}, seed);
+        to_turn(*c, 97);
+        cast(*c, "fire_bolt", 2);
+        cast(*c, "counterspell");
+        // The caster itself may be asked too, before its friend or after.
+        bool answered = false;
+        while (c->snapshot().reaction_pending)
+        {
+            const bool friend_asked = c->snapshot().actor == 98;
+            answered = answered || friend_asked;
+            cast(*c, friend_asked ? "counterspell" : "decline");
+        }
+        check(answered, "The caster's friend may counter the counter");
+        const bool countered = opengold::test::logged(*c, "Hero1's spell dissipates.");
+        ++(countered ? stopped : stood);
+        check(!countered || opengold::test::logged(*c, "Hero97 -> Foe2"),
+              "The Fire Bolt goes ahead once its counter is stopped");
+        to_turn(*c, 1);
+        check(unit(*c, 1).status.find(countered ? "L3 slots 2" : "L3 slots 1") != std::string::npos,
+              "A countered Counterspell keeps its slot: " + unit(*c, 1).status);
+    }
+    check(stopped && stood, "The first mage fails some saves and makes others");
+}
+
+// A checkpoint taken while a second mage decides on Counterspell, the first
+// one's having failed, loads again.
+void two_counters_survive_a_checkpoint()
+{
+    const auto module = rules("creature conjurer 1 1000 -10 30 1 1 4 0 0 0 0 0 0 0 0 0 5 1 0\n"
+                              "innate conjurer A 15 action false_life\n");
+    const auto mage = with_spells(
+        caster("wizard", 5, {"fire_bolt", "ray_of_frost", "chill_touch"}, {"magic_missile"}),
+        {"counterspell"});
+    for (std::uint64_t seed = 1; seed <= 40; ++seed)
+    {
+        auto c =
+            meet(*module, {{1, mage, {3, 2}}, {2, mage, {3, 4}}}, {{98, "conjurer", {8, 2}}}, seed);
+        to_turn(*c, 98);
+        cast(*c, "false_life_innate");
+        cast(*c, "counterspell");
+        if (!c->snapshot().reaction_pending)
+        {
+            continue; // The first counter stopped the spell.
+        }
+        const auto saved = c->save();
+        check(module->restore(saved)->save() == saved, "The second mage's question is kept");
+        return;
+    }
+    throw std::runtime_error("No seed lets the caster past the first Counterspell");
+}
+
 // A damaging spell aimed at the warded creature is lost when its caster fails
 // a Wisdom save.
 void sanctuary_stops_spells()
@@ -1846,6 +2019,10 @@ int main()
         sleep_leaves_the_undead_awake();
         sanctuary_ends_when_the_warded_creature_acts();
         hellish_rebuke_ends_its_casters_sanctuary();
+        reaction_spells_end_sanctuary_and_invisibility();
+        shield_can_be_countered();
+        counterspell_can_be_countered();
+        two_counters_survive_a_checkpoint();
         sanctuary_stops_spells();
         sanctuary_lasts_a_minute();
         std::cout << "SRD cantrip and level-one spell efficacy checks passed\n";

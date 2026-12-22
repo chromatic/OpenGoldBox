@@ -529,7 +529,7 @@ bool Session::begin_turn()
     squeeze_ensnared(a);
     guardian_tests(a);
     // Wild Shape ends when it lapses or its Druid is Incapacitated.
-    if (a.form && detail::incapacitated(a.effects))
+    if (detail::incapacitated(a.effects))
     {
         end_wild_shape(a);
     }

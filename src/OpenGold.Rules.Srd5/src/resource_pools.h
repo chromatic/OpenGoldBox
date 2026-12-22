@@ -198,6 +198,12 @@ void read_pool(std::istream &in, ClassCounts &counts, const ClassCounts &capacit
 
 [[nodiscard]] Definition strengthened(Definition d, int giant);
 
+// The damage left of `total` after a saving throw, a made one halving it. Evasion
+// (Monk 7, Rogue 7) takes none on a made Dexterity save and half on a failed one
+// where a save `halves` the damage, unless the creature is Incapacitated.
+[[nodiscard]] int damage_after_save(const Definition &d, const EffectState &effects, Ability save,
+                                    bool halves, bool saved, int total);
+
 // Wild Shape: the Beast's AC, Speed, size, Strength, Dexterity, physical saves
 // and attack replace the Druid's; Hit Points, mental scores, proficiencies
 // and features stay. Equipment merges into the form, and no spells are cast.

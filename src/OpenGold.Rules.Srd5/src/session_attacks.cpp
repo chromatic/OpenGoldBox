@@ -1360,7 +1360,7 @@ Dice Session::weapon_dice(const Actor &a, AttackRange range) const
         static constexpr std::array<Dice, 4> dice{Dice{1, 8, 0}, Dice{1, 10, 0}, Dice{1, 12, 0},
                                                   Dice{2, 6, 0}};
         result = dice[static_cast<std::size_t>(cantrip_tier(d) - 1)];
-        result.bonus = casting_modifier(d, "shillelagh");
+        result.bonus = std::max(casting_modifier(d, "shillelagh"), d.melee_ability);
     }
     if (a.cleave_damage || (a.light_damage && !d.two_weapon_fighting))
     {
@@ -1714,13 +1714,14 @@ bool Session::attack(Actor &a, Actor &target, AttackRange range,
     }
     // A scroll's spell attack has the scroll's bonus, its DC less 8 (MAGIC-6).
     const bool item_attack = item_caster_ && item_caster_ == a.source.id;
-    int bonus = (spell && item_attack       ? item_dc_ - 8
-                 : spell                    ? casting_bonus(d, spell_attack->spell)
-                 : !ranged && shillelagh(a) ? casting_bonus(d, "shillelagh")
-                 : ranged                   ? d.ranged_bonus
-                                            : d.melee_bonus) +
-                blessing_die(a) + (spell || ranged ? 0 : sacred_weapon_bonus(a)) + weapon_magic -
-                return_penalty(a);
+    int bonus =
+        (spell && item_attack       ? item_dc_ - 8
+         : spell                    ? casting_bonus(d, spell_attack->spell)
+         : !ranged && shillelagh(a) ? std::max(casting_bonus(d, "shillelagh"), d.melee_bonus)
+         : ranged                   ? d.ranged_bonus
+                                    : d.melee_bonus) +
+        blessing_die(a) + (spell || ranged ? 0 : sacred_weapon_bonus(a)) + weapon_magic -
+        return_penalty(a);
     // Sundering Blow: +5 to the next attack roll another creature makes against it.
     if (detail::spend_sundering(target.effects, effect_source(a)))
     {
@@ -1796,12 +1797,7 @@ bool Session::attack(Actor &a, Actor &target, AttackRange range,
         !detail::has_effect(target.effects, detail::EffectKind::shield) &&
         !attack_hits(natural, bonus, armor_class(target) + 5))
     {
-        target.reaction = false;
-        spend_trait_use(target);
-        detail::apply_poisoned(target.effects, effect_source(target), target.source.name,
-                               next_turn_ms(target), detail::EffectKind::shield);
-        log(target.source.name + " casts Shield.",
-            {"{name} casts {spell}.", {{"name", target.source.name}, {"spell", "Shield", true}}});
+        cast_shield(target, true);
         hit = attack_hits(natural, bonus, armor_class(target));
     }
     // Parry: a monster hit by a melee attack roll uses its Reaction when the
@@ -1840,6 +1836,11 @@ bool Session::attack(Actor &a, Actor &target, AttackRange range,
                          damage_type == detail::DamageType::piercing ||
                          damage_type == detail::DamageType::slashing,
                      automatic, natural + bonus, armor_class(target));
+        if (takes_shield(target, Asked::hit))
+        {
+            cast_shield(target, false);
+            hit = automatic || attack_hits(natural, bonus, armor_class(target));
+        }
     }
     if (hit && strikes_duplicate(a, target))
     {
@@ -2327,6 +2328,14 @@ bool Session::mark_can_move(const Actor &caster) const
 
 bool Session::attack_as(Actor &a, Loadout loadout, Actor &target, AttackRange range)
 {
+    // The form a Potion of Giant Strength gives follows the weapon in hand.
+    const auto follow_weapon = [&]
+    {
+        if (detail::has_effect(a.effects, detail::EffectKind::giant_strength))
+        {
+            refresh_form(a);
+        }
+    };
     // Given back however the attack ends, a reaction prompt unwinding it too.
     struct Lent
     {
@@ -2346,19 +2355,26 @@ bool Session::attack_as(Actor &a, Loadout loadout, Actor &target, AttackRange ra
             a.selected_weapon = own.selected_weapon;
             a.light_damage = own.light_damage;
         }
-    } lent{a,
-           {std::exchange(a.definition, std::move(loadout.definition)),
-            std::exchange(a.selected_weapon, loadout.selected_weapon),
-            std::exchange(a.light_damage, loadout.light_damage)}};
+    };
 
-    return attack(a, target, range);
+    bool hit = false;
+    {
+        const Lent lent{a,
+                        {std::exchange(a.definition, std::move(loadout.definition)),
+                         std::exchange(a.selected_weapon, loadout.selected_weapon),
+                         std::exchange(a.light_damage, loadout.light_damage)}};
+        follow_weapon();
+        hit = attack(a, target, range);
+    }
+    follow_weapon();
+    return hit;
 }
 
 void Session::strike_true(Actor &a, Actor &target, TrueStrikeDamage choice)
 {
     // The attack uses the spellcasting modifier for its attack and damage
     // rolls; `casting` is that modifier plus the +2 Proficiency Bonus.
-    Loadout striker{a.definition, a.selected_weapon, a.light_damage};
+    Loadout striker{with_giant_strength(a, a.definition), a.selected_weapon, a.light_damage};
     auto &d = striker.definition;
     const int modifier = casting_modifier(d, "true_strike");
     d.melee_bonus += modifier - d.melee_ability;
@@ -2864,12 +2880,7 @@ int Session::reliable(const Actor &a, std::string_view skill, int natural)
 int Session::evaded(const Actor &target, detail::Ability save, bool halves, bool saved,
                     int total) const
 {
-    if (def(target).evasion && save == detail::Ability::dexterity && halves &&
-        !detail::incapacitated(target.effects))
-    {
-        return saved ? 0 : total / 2;
-    }
-    return saved ? total / 2 : total;
+    return damage_after_save(def(target), target.effects, save, halves, saved, total);
 }
 
 bool Session::mindless(const Actor &a) const
@@ -2949,7 +2960,7 @@ int Session::expected_damage(const Actor &a, const Actor &target, AttackRange ra
     const auto &d = def(a);
     const int magic = weapon_magic_against(a, target, range);
     const int bonus = (ranged          ? d.ranged_bonus
-                       : shillelagh(a) ? casting_bonus(d, "shillelagh")
+                       : shillelagh(a) ? std::max(casting_bonus(d, "shillelagh"), d.melee_bonus)
                                        : d.melee_bonus + sacred_weapon_bonus(a)) +
                       magic - return_penalty(a);
     const int armor = armor_class(target);
@@ -2991,6 +3002,7 @@ int Session::expected_damage(const Actor &a, const Command &command) const
                               ? carried_ranged_weapon(a)
                               : std::string_view(items_.at(command.item - 1).definition))
             .definition;
+    refresh_form(armed);
     return expected_damage(armed, target, AttackRange::ranged);
 }
 

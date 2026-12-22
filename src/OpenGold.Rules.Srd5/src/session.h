@@ -494,7 +494,8 @@ class Session final : public CombatSession
 
     // A creature's answer during the command being replayed: "shield",
     // "deflect", "redirect", "rebuke", "giant_boon", "stones_endurance",
-    // "storms_thunder" or "decline".
+    // "storms_thunder", "retaliate", "uncanny_dodge", "superior_defense",
+    // "counterspell" or "decline".
     struct ReactionAnswer
     {
         EntityId target{};
@@ -537,6 +538,11 @@ class Session final : public CombatSession
     [[nodiscard]] bool can_deflect(const Actor &target, bool deflectable) const;
     [[nodiscard]] bool can_dodge(const Actor &target) const;
     [[nodiscard]] bool can_defend(const Actor &target) const;
+    // Whether the creature answered with a Shield it has yet to cast.
+    [[nodiscard]] bool takes_shield(const Actor &target, Asked asked);
+    // Shield as a Reaction, paid with a use of a monster's Protective Magic or a
+    // slot, unless Counterspell stops it.
+    void cast_shield(Actor &caster, bool protective);
     // Uncanny Dodge (Rogue 5): the hit's damage halved, when the Rogue chose it.
     int dodged(Actor &target, int amount);
     void ask_reaction(const Actor &target, Asked asked, bool deflectable = false,
@@ -632,6 +638,8 @@ class Session final : public CombatSession
     [[nodiscard]] bool nick_weapon(const Actor &, unsigned token) const;
     void qualify_light(Actor &, unsigned token);
     [[nodiscard]] Loadout item_loadout(const Actor &, unsigned token) const;
+    // The character's statistics holding `weapon` alone, or none.
+    [[nodiscard]] Definition definition_holding(const Actor &a, std::string_view weapon) const;
     [[nodiscard]] Loadout unarmed_loadout(const Actor &a) const;
     void use_focus_movement(Actor &a, std::string_view verb, EntityId carried = 0);
     void use_font_of_magic(Actor &a, std::string_view verb);
@@ -1712,11 +1720,18 @@ class Session final : public CombatSession
     void jaunt_away(Actor &spider);
     bool jaunt_back(Actor &spider);
 
+    // Whether the creature has another body, whose form holds no equipment. A
+    // Potion of Giant Strength changes the form's numbers but not the body.
+    [[nodiscard]] static bool transformed(const Actor &a) noexcept;
+    // The statistics with a Potion of Giant Strength's Strength 21, if drunk.
+    static constexpr int giant_strength_modifier = 5;
+    [[nodiscard]] static Definition with_giant_strength(const Actor &a, Definition d);
+
     // The statistics an attack with the loadout uses: a Wild Shape form's
     // still, as def() gives.
     static const Definition &def(const Actor &a, const Loadout &loadout)
     {
-        return a.form ? *a.form : loadout.definition;
+        return transformed(a) ? *a.form : loadout.definition;
     }
 
     static const Definition &def(const Actor &a, Loadout &&loadout) = delete;

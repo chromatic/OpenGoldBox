@@ -526,6 +526,16 @@ void read_pool(std::istream &in, ClassCounts &counts, const ClassCounts &capacit
     }
 }
 
+int damage_after_save(const Definition &d, const EffectState &effects, Ability save, bool halves,
+                      bool saved, int total)
+{
+    if (d.evasion && save == Ability::dexterity && halves && !incapacitated(effects))
+    {
+        return saved ? 0 : total / 2;
+    }
+    return saved ? total / 2 : total;
+}
+
 Definition strengthened(Definition d, int giant)
 {
     const int gain = giant - d.strength;
@@ -533,16 +543,33 @@ Definition strengthened(Definition d, int giant)
     {
         return d;
     }
-    // Martial Arts uses the better of Strength and Dexterity.
-    const bool martial = d.martial_arts && d.melee_ability == d.martial_modifier;
-    if (d.melee_ability == d.strength || (martial && giant > d.martial_modifier))
+    // Finesse, Martial Arts and a pact weapon let the attacker choose Strength,
+    // so it does when that is the better ability.
+    const bool chooses = d.finesse || d.martial_arts || d.pact_of_the_blade;
+    if (d.melee_ability == d.strength || (chooses && giant > d.melee_ability))
     {
         const int added = giant - d.melee_ability;
         d.melee_bonus += added;
-        // An Unarmed Strike without a die deals 1 + Strength, never below 0, so a
-        // Strength modifier under -1 took nothing from it.
-        d.melee.bonus += d.melee.count ? added : 1 + giant - std::max(0, 1 + d.strength);
+        if (d.melee.count)
+        {
+            d.melee.bonus += added;
+        }
+        else if (d.weapon_label.empty())
+        {
+            // An Unarmed Strike without a die deals 1 + Strength, never below 0.
+            d.melee.bonus = std::max(0, 1 + giant);
+        }
         d.melee_ability = giant;
+    }
+    // A thrown weapon uses the ability it would in melee; a bow keeps to
+    // Dexterity.
+    const bool throws = d.ranged_missile && (!d.ranged_weapon || d.finesse);
+    if (throws && (d.ranged_ability == d.strength || (chooses && giant > d.ranged_ability)))
+    {
+        const int added = giant - d.ranged_ability;
+        d.ranged_bonus += added;
+        d.ranged.bonus += d.ranged.count ? added : 0;
+        d.ranged_ability = giant;
     }
     if (d.martial_arts)
     {

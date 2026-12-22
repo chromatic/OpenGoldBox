@@ -1,6 +1,7 @@
 #include "combat_fixture.h"
 #include "opengold/campaign_party.h"
 #include "opengold/character.h"
+#include "opengold/dice.h"
 #include "opengold/ecl_party_host.h"
 #include "opengold/scroll_key.h"
 #include "opengold/srd5.h"
@@ -55,7 +56,8 @@ constexpr std::string_view innate_spells =
     "innate {} B 15 action insect_plague cone_of_cold cloudkill blade_barrier harm sunbeam "
     "chain_lightning circle_of_death freezing_sphere wall_of_ice wall_of_thorns invisibility\n"
     "innate {} C 15 action fire_storm finger_of_death conjure_celestial sunburst incendiary_cloud "
-    "tsunami befuddlement mind_spike conjure_woodland_beings phantasmal_killer disintegrate\n"
+    "tsunami befuddlement mind_spike conjure_woodland_beings phantasmal_killer disintegrate "
+    "guardian_of_faith\n"
     "innate {} D 15 action banishment sleet_storm charm_monster flesh_to_stone fear "
     "ray_of_sickness hold_monster\n";
 
@@ -1886,6 +1888,115 @@ void thorns_scratch_on_entry()
           "Entering another square of the wall on a later turn scratches again");
 }
 
+// The dice rolled while an action runs, by their sides.
+std::vector<RolledDie> observed_dice;
+
+template <class Action> int dice_total(int sides, Action &&act)
+{
+    observed_dice.clear();
+    dice_observer.store(
+        [](int die, int result)
+        {
+            observed_dice.push_back({die, result});
+        });
+    act();
+    dice_observer.store(nullptr);
+    int total = 0;
+    for (const auto &die : observed_dice)
+    {
+        total += die.sides == sides ? die.result : 0;
+    }
+    return total;
+}
+
+// Evasion (Monk 7): each Dexterity save for half damage that a lasting spell
+// asks for costs nothing when made and half when failed.
+void evasion_against_lasting_spells()
+{
+    struct Case
+    {
+        std::string spell;
+        Cell center;
+        int sides; // of its dice; 0 for the Guardian of Faith's flat 20
+    };
+
+    static const std::array cases{Case{"flaming_sphere_innate", {7, 4}, 6},
+                                  Case{"wall_of_thorns_vertical_innate", {6, 4}, 8},
+                                  Case{"blade_barrier_vertical_innate", {6, 4}, 10},
+                                  Case{"conjure_celestial_innate", {6, 4}, 12},
+                                  Case{"incendiary_cloud_innate", {6, 4}, 8},
+                                  Case{"guardian_of_faith_innate", {6, 5}, 0}};
+    static const auto monk = []
+    {
+        auto d = draft("paladin");
+        d.character_class = "monk";
+        d.background = "soldier";
+        d.spells = {};
+        d.rolls[1] = {{6, 6, 6, 1}, 3};
+        Character made(*srd5::character_rules(), d, {});
+        VitalState life{made.sheet().hit_points, false, {}};
+        while (made.sheet().level < 7)
+        {
+            check(made.advance(test_rules(), life, test_rules().default_advancement(made.sheet())),
+                  "An ordinary level-up");
+        }
+        return made.sheet();
+    }();
+    for (const auto &[spell, center, sides] : cases)
+    {
+        unsigned made = 0, failed = 0;
+        for (std::uint64_t seed = 1; seed <= 40; ++seed)
+        {
+            auto evader = party_member(2, monk, target_cell);
+            evader.name = "Evader";
+            evader.side = Side::opposition;
+            auto c = fight({ally(1, "caster", {0, 4}), std::move(evader)}, seed);
+            // Asked for one save at most in each step: as the spell is cast, as
+            // the monk's turn begins or, in the area still, as it ends.
+            const auto step = [&](auto &&act)
+            {
+                const int before = hit_points(*c, 2);
+                const auto since = c->snapshot().log().size();
+                const int total = sides ? dice_total(sides, act) : (act(), 20);
+                const auto log = c->snapshot().log();
+                const auto save =
+                    std::find_if(log.begin() + static_cast<std::ptrdiff_t>(since), log.end(),
+                                 [](const auto &line)
+                                 {
+                                     return line.starts_with("Evader Dexterity save");
+                                 });
+                if (save == log.end())
+                {
+                    return;
+                }
+                const bool saved = save->find("(success)") != std::string::npos;
+                ++(saved ? made : failed);
+                check(before - hit_points(*c, 2) == std::min(before, saved ? 0 : total / 2),
+                      "Evasion answers " + spell + (saved ? " on a save" : " on a failure"));
+            };
+            step(
+                [&]
+                {
+                    check(cast_at(*c, spell, center), "Cast " + spell);
+                });
+            step(
+                [&]
+                {
+                    to_turn(*c, 2);
+                });
+            if (hit_points(*c, 2) > 0)
+            {
+                step(
+                    [&]
+                    {
+                        check(submit(*c, "end"), "End the monk's turn");
+                    });
+            }
+        }
+        check(made && failed, "The monk makes some saves and fails others: " + spell);
+    }
+}
+
 // Prismatic Spray: one ray for each creature, or two on an 8. Five deal 12d6
 // of their own type, half on a successful save.
 void prismatic_spray_damage()
@@ -2168,6 +2279,7 @@ int main()
         conjure_fey();
         wall_of_thorns();
         thorns_scratch_on_entry();
+        evasion_against_lasting_spells();
         prismatic_spray_damage();
         prismatic_spray_afflictions();
         mind_blank();

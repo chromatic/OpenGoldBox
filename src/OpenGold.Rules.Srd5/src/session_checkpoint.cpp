@@ -1477,7 +1477,8 @@ std::unique_ptr<Session> Session::restore(std::shared_ptr<const Content> content
                  answer.verb != "rebuke" && answer.verb != "giant_boon" &&
                  answer.verb != "stones_endurance" && answer.verb != "storms_thunder" &&
                  answer.verb != "retaliate" && answer.verb != "uncanny_dodge" &&
-                 answer.verb != "superior_defense" && answer.verb != "decline"))
+                 answer.verb != "superior_defense" && answer.verb != "counterspell" &&
+                 answer.verb != "decline"))
             {
                 throw std::runtime_error("Invalid reaction prompt");
             }

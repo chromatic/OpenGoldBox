@@ -1380,7 +1380,8 @@ Rest) and
   an attack roll against the warded creature, or harms it with a spell, first
   makes a Wisdom save; on a failure the attack or spell is lost
   ([CLASS-9](SRD-CONTENT-REFERENCE.md#docs-srd-decisions-class-9-2026-10-05-sanctuary)). Areas are not
-  stopped. It ends when the warded creature attacks or casts a spell.
+  stopped. It ends when the warded creature attacks or casts a spell, Shield,
+  Counterspell and Hellish Rebuke included; the same end Invisibility.
 - **Warding Bond** (level 2, Action, touch, 1 hour; another creature): +1 AC
   and saves and Resistance to all damage; the Cleric takes the same damage the
   creature takes. It ends when the Cleric drops to 0 Hit Points or is more than
@@ -1541,8 +1542,8 @@ ability.
   feet, 2d8 from level 5 and 3d8 from 11, with Potent Spellcasting's Wisdom
   modifier; the flame stays. Casting it again replaces it.
 - **Shillelagh** (cantrip, Bonus Action, 1 minute): offered only while holding
-  a Club or Quarterstaff. Melee attacks with it use the spellcasting ability
-  for the attack and damage rolls and a d8. "Melee attack (Force)" deals Force
+  a Club or Quarterstaff. Melee attacks with it use the spellcasting ability,
+  or Strength if that is better, for the attack and damage rolls and a d8. "Melee attack (Force)" deals Force
   damage instead of the weapon's Bludgeoning
   ([CLOSE-1](SRD-CONTENT-REFERENCE.md#docs-srd-decisions-close-1-2026-10-29-the-last-srd-choices)).
 - **Barkskin** (level 2, Bonus Action, touch, 1 hour): the creature's AC is 17
@@ -2620,8 +2621,10 @@ records the decisions.
   - The Cloak of Displacement adds 2 to Armor Class, and the first attack
     roll against its wearer in each fight misses.
   - Gauntlets of Ogre Power make Strength 19. It counts on an Unarmed Strike
-    too, as a Potion of Giant Strength's 21 does; a Monk's uses it when it beats
-    Dexterity.
+    too, as a Potion of Giant Strength's 21 does. A Finesse weapon, in melee or
+    thrown, a Monk's attacks and a pact weapon use it when it beats the ability
+    they use. The potion's counts as well on the off hand's attack, a thrown
+    weapon and an Unarmed Strike made while holding a weapon.
   - The Ring of Fire Resistance stops ordinary fire (a Torch, Alchemist's
     Fire, burning oil) and takes 2 per die from magical fire, at least 1 per
     die; saves against magical fire gain +4.
@@ -3592,7 +3595,9 @@ every class ([LEVELS-2](SRD-CONTENT-REFERENCE.md#docs-srd-decisions-levels-2-202
   with the Reaction; a Blinded Rogue cannot use it.
 - **Expertise (6):** a Training page choice of two proficient skills.
 - **Evasion:** against a Dexterity save for half damage, a success takes none
-  and a failure half, unless Incapacitated.
+  and a failure half, unless Incapacitated. It counts against spells that last
+  (Flaming Sphere, Wall of Thorns, Blade Barrier, Conjure Celestial, Incendiary
+  Cloud, Guardian of Faith) and a script's trap too.
 - **Reliable Talent:** a d20 below 10 on a check with a proficient skill counts
   as 10: Stealth to hide, Athletics to break free, Medicine to stabilize, and
   the campaign's skill checks. The log says when it applies.
@@ -4244,8 +4249,8 @@ ability; the earlier cantrip work is in [Eldritch Blast](SPELLCASTING-GUIDE.md#e
   the Warlock sees damages it, play stops: "You are hurt. Cast Hellish Rebuke
   at the attacker, or decline." (React/Decline). The creature makes a
   Dexterity save against 2d10 Fire (3d10 from a level-2 slot), half on a
-  success; Evasion helps against it. It is a casting: it ends a Sanctuary on the
-  Warlock, and Counterspell can stop it, which spends the Reaction and not the
+  success; Evasion helps against it. It is a casting: it ends a Sanctuary or
+  Invisibility on the Warlock, and Counterspell can stop it, which spends the Reaction and not the
   slot. An attack asks right after it; a spell or other damage, once the
   command is done ([Reactions to damage](RECOVERY-GUIDE.md#docs-reactions)). Only one spell slot
   may be spent per turn: a Warlock who spent one on its own turn is not asked
@@ -4593,11 +4598,12 @@ The Wizard advances to level 15, the cap
 - **Lightning Bolt** (Action): a 100-foot, 5-foot-wide Line from the Wizard;
   Dexterity save, 8d6 Lightning, half on a success; 1d6 more per slot level.
 - **Counterspell** (Reaction, 60 feet): when a foe the Wizard can see within
-  60 feet casts a spell, the Wizard is asked (React/Decline, "Cast
-  Counterspell"); it spends a level-3 slot or higher and the Reaction, and
+  60 feet casts a spell, the Wizard is asked "A spell is being cast. Cast
+  Counterspell or decline." (React/Decline); it spends a level-3 slot or higher and the Reaction, and
   the caster makes a Constitution save against the Wizard's spell DC. On a
   failure the spell dissipates: the caster's action or Bonus Action is spent,
-  its slot is not. Sunbeam's later Lines and Dragon's Breath are not castings.
+  its slot is not. Shield, Hellish Rebuke and Counterspell itself are castings
+  and can be stopped the same way. Sunbeam's later Lines and Dragon's Breath are not castings.
 - **Haste** (Action, 30 feet, Concentration up to 1 minute): a willing ally
   the Wizard can see doubles its Speed, gains +2 AC and Advantage on
   Dexterity saves, and on each of its turns a second action for one weapon

@@ -195,19 +195,12 @@ void Session::use_focus_movement(Actor &a, std::string_view verb, EntityId carri
 
 Loadout Session::unarmed_loadout(const Actor &a) const
 {
-    // A Monk's Unarmed Strike: the Martial Arts die plus its modifier, with no
-    // weapon's mastery, grip or feat riders.
-    Loadout result{a.definition, a.selected_weapon, a.light_damage};
-    auto &d = result.definition;
-    d.melee = {1, d.martial_die, d.martial_modifier};
-    d.melee_bonus = 2 + (d.level - 1) / 4 + d.martial_modifier;
-    d.melee_ability = d.martial_modifier;
-    d.melee_type =
-        d.empowered_strikes ? detail::DamageType::force : detail::DamageType::bludgeoning;
-    d.reach = 5;
-    d.versatile_sides = 0;
-    d.masteries.clear();
-    d.savage = d.great_weapon_fighting = false;
+    // A Monk's Unarmed Strike: what it strikes with when it holds no weapon,
+    // without a weapon's mastery or feat riders.
+    Loadout result{with_giant_strength(a, definition_holding(a, {})), a.selected_weapon,
+                   a.light_damage};
+    result.definition.masteries.clear();
+    result.definition.savage = false;
     return result;
 }
 
@@ -218,7 +211,7 @@ Loadout Session::item_loadout(const Actor &a, unsigned token) const
     {
         throw std::runtime_error("Weapon is not held");
     }
-    return {equipped_definition(a, items_, token), token, a.light_damage};
+    return {with_giant_strength(a, equipped_definition(a, items_, token)), token, a.light_damage};
 }
 
 bool Session::has_nick(const Actor &a) const
@@ -496,7 +489,7 @@ Definition Session::equipped_definition(const Actor &a, const std::vector<HeldIt
     return profiles_->of(a.source.character_profile, std::span<const std::string>(keys));
 }
 
-Loadout Session::thrown_loadout(const Actor &a, std::string_view weapon) const
+Definition Session::definition_holding(const Actor &a, std::string_view weapon) const
 {
     std::vector<std::string> keys;
     for (const auto &key : a.definition.equipment_keys)
@@ -506,9 +499,17 @@ Loadout Session::thrown_loadout(const Actor &a, std::string_view weapon) const
             keys.push_back(key);
         }
     }
-    keys.emplace_back(weapon);
-    return {profiles_->of(a.source.character_profile, std::span<const std::string>(keys)),
-            a.selected_weapon, a.light_damage};
+    if (!weapon.empty())
+    {
+        keys.emplace_back(weapon);
+    }
+    return profiles_->of(a.source.character_profile, std::span<const std::string>(keys));
+}
+
+Loadout Session::thrown_loadout(const Actor &a, std::string_view weapon) const
+{
+    return {with_giant_strength(a, definition_holding(a, weapon)), a.selected_weapon,
+            a.light_damage};
 }
 
 bool Session::carries(const Actor &a, std::string_view key) const

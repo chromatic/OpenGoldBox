@@ -60,7 +60,7 @@ std::unique_ptr<RulesModule> rules(const std::string &extra = {})
                                extra);
 }
 
-Character made(const std::string &character_class, int level = 1, const std::string &race = "human")
+CharacterDraft drafted(const std::string &character_class, const std::string &race = "human")
 {
     CharacterDraft d;
     d.race = race;
@@ -76,6 +76,11 @@ Character made(const std::string &character_class, int level = 1, const std::str
     {
         r = {{6, 5, 4, 1}, 3};
     }
+    return d;
+}
+
+Character raised(const CharacterDraft &d, int level)
+{
     Character character(*srd5::character_rules(), d, {});
     const auto module = rules();
     VitalState life;
@@ -84,6 +89,11 @@ Character made(const std::string &character_class, int level = 1, const std::str
         check(character.advance(*module, life), "An ordinary level-up");
     }
     return character;
+}
+
+Character made(const std::string &character_class, int level = 1, const std::string &race = "human")
+{
+    return raised(drafted(character_class, race), level);
 }
 
 // A fighter whose Strength modifier is 3, wearing no armor.
@@ -744,6 +754,182 @@ void great_strength_barehanded()
     }
     const auto brawler = fighter().sheet();
     check(blow(brawler, "melee", {}, true).damage == 1 + 5, "An Unarmed Strike deals 1 + Strength");
+}
+
+// A creature's sheet with the ability scores' modifiers its weapons use.
+int modifier_of(const CharacterSheet &sheet, Ability ability)
+{
+    return sheet.modifiers[ability];
+}
+
+// The hero in the fight's first turn, or its second after a Potion of Giant
+// Strength.
+std::unique_ptr<CombatSession> armed_hero(const RulesModule &module, const CharacterSheet &sheet,
+                                          const std::vector<std::string> &readied, bool drinks,
+                                          std::vector<Carried> carried = {}, Cell foe = {2, 1})
+{
+    carried.push_back({"potion_of_giant_strength"});
+    auto c = begin(module, {member(module, hero_id, sheet, {1, 1}, readied, carried),
+                            {foe_id, "dummy", "Foe", Side::opposition, foe}});
+    turn_of(*c, hero_id);
+    if (drinks)
+    {
+        check(submit(*c, "potion_of_giant_strength_item", hero_id), "Drink the potion");
+        next_turn_of(*c, hero_id);
+    }
+    return c;
+}
+
+// The attack bonus and the damage bonus: the least damage of many hits, less the
+// least the weapon's die rolls.
+struct Accuracy
+{
+    int attack{}, damage{};
+};
+
+// A Finesse or thrown weapon, an off-hand attack and a Monk's Unarmed Strike with
+// a weapon in hand each use great Strength when it beats the ability they had.
+void great_strength_with_weapons()
+{
+    const auto module = rules();
+    auto weak = drafted("rogue");
+    weak.rolls[0] = {{4, 4, 2, 1}, 3}; // Strength 10 before the background's
+    const auto rogue = raised(weak, 1).sheet(), monk = made("monk").sheet();
+    const int usual =
+        std::max(modifier_of(rogue, Ability::strength), modifier_of(rogue, Ability::dexterity));
+    check(modifier_of(rogue, Ability::dexterity) > modifier_of(rogue, Ability::strength) &&
+              usual < 4,
+          "The rogue's Dexterity is its better ability");
+
+    // The least damage a plain hit deals over many fights: 1 on the die and the bonus.
+    const auto measure = [&](const CharacterSheet &sheet, const std::vector<std::string> &readied,
+                             std::string_view verb, bool drinks, Cell foe)
+    {
+        Accuracy result{0, 99};
+        for (std::uint64_t seed = 1; seed <= 60; ++seed)
+        {
+            auto worn = readied;
+            auto c = begin(
+                *module,
+                {member(*module, hero_id, sheet, {1, 1}, worn, {{"potion_of_giant_strength"}}),
+                 {foe_id, "dummy", "Foe", Side::opposition, foe}},
+                seed);
+            turn_of(*c, hero_id);
+            if (drinks)
+            {
+                check(submit(*c, "potion_of_giant_strength_item", hero_id), "Drink the potion");
+                next_turn_of(*c, hero_id);
+            }
+            if (verb == "light_melee")
+            {
+                (void)strike(*c, "melee", foe_id);
+            }
+            const auto blow = strike(*c, verb, foe_id);
+            result.attack = blow.attack.bonus;
+            if (blow.damage > 0 && blow.attack.natural < 20)
+            {
+                result.damage = std::min(result.damage, blow.damage - 1);
+            }
+        }
+        return result;
+    };
+    const std::string gauntlets = "gauntlets_of_ogre_power";
+    const auto compare = [&](const CharacterSheet &sheet, std::vector<std::string> readied,
+                             std::string_view verb, int before, bool adds_damage, Cell foe)
+    {
+        const auto what = std::string(verb) + " with a " + readied.front();
+        const auto plain = measure(sheet, readied, verb, false, foe);
+        const auto giant = measure(sheet, readied, verb, true, foe);
+        readied.push_back(gauntlets);
+        const auto ogre = measure(sheet, readied, verb, false, foe);
+        check(giant.attack == plain.attack + 5 - before && ogre.attack == plain.attack + 4 - before,
+              "Great Strength adds to the attack roll of a " + what);
+        check(giant.damage == plain.damage + (adds_damage ? 5 - before : 0) &&
+                  ogre.damage == plain.damage + (adds_damage ? 4 - before : 0),
+              "And to its damage, where its ability counts: " + what);
+    };
+    compare(rogue, {"rapier"}, "melee", usual, true, {2, 1});
+    compare(rogue, {"dagger"}, "ranged", usual, true, {4, 1});
+    // The extra attack of the Light property adds no ability modifier to damage.
+    compare(rogue, {"dagger", "dagger"}, "light_melee", usual, false, {2, 1});
+    const auto brawn = fighter().sheet();
+    compare(brawn, {"javelin"}, "ranged", modifier_of(brawn, Ability::strength), true, {4, 1});
+    const int nimble =
+        std::max(modifier_of(monk, Ability::strength), modifier_of(monk, Ability::dexterity));
+    compare(monk, {"quarterstaff"}, "martial_arts", nimble, true, {2, 1});
+    check(measure(rogue, {"shortbow"}, "ranged", true, {4, 1}).attack ==
+              measure(rogue, {"shortbow"}, "ranged", false, {4, 1}).attack,
+          "A bow keeps to Dexterity");
+
+    // The staff's enchantment is the staff's alone.
+    check(measure(monk, {"quarterstaff+2"}, "martial_arts", false, {2, 1}).attack ==
+              measure(monk, {"quarterstaff"}, "martial_arts", false, {2, 1}).attack,
+          "An Unarmed Strike has no bonus from the magic staff in hand");
+}
+
+// Shillelagh may use the spellcasting ability in place of Strength, so a Druid
+// with great Strength keeps the better of the two.
+void great_strength_with_shillelagh()
+{
+    const auto module = rules();
+    auto d = drafted("druid");
+    d.cantrips = std::vector<std::string>{"shillelagh", "produce_flame"};
+    const auto druid = raised(d, 1).sheet();
+    const auto blow = [&](std::vector<std::string> readied)
+    {
+        auto c = armed_hero(*module, druid, readied, false);
+        check(submit(*c, "shillelagh"), "Cast Shillelagh");
+        return strike(*c, "melee", foe_id);
+    };
+    const auto wise = blow({"quarterstaff"});
+    const auto strong = blow({"quarterstaff", "gauntlets_of_ogre_power"});
+    const int gain =
+        4 - std::max(modifier_of(druid, Ability::wisdom), modifier_of(druid, Ability::strength));
+    check(gain > 0 && strong.attack.bonus == wise.attack.bonus + gain &&
+              strong.damage == wise.damage + gain,
+          "The gauntlets' Strength counts where it is the better ability");
+}
+
+// A Potion of Giant Strength changes no shape: its drinker still draws a bow and
+// a Torch and throws a javelin, has no Wild Shape to leave, and keeps the
+// Strength while Incapacitated.
+void giant_strength_is_no_shape()
+{
+    const auto module = rules();
+    auto c = armed_hero(*module, fighter().sheet(), {"longsword"}, true,
+                        {{"torch"}, {"longbow"}, {"javelin", 2}});
+    check(offered(*c, "torch") && offered(*c, "shoot") && offered(*c, "throw"),
+          "The drinker still uses what it carries");
+    const auto druid = armed_hero(*module, made("druid", 2).sheet(), {"quarterstaff"}, true);
+    check(offered(*druid, "wild_shape_wolf") && !offered(*druid, "leave_wild_shape"),
+          "The drinker has no shape to leave");
+
+    auto stunned = begin(
+        *module,
+        {afflicted(*module, member(*module, hero_id, fighter().sheet(), {1, 1}, {"longsword"}),
+                   {{fx::EffectKind::giant_strength, hero_id, 0, 60 * minute_ms},
+                    {fx::EffectKind::stunned, hero_id, 0, 6000}}),
+         {foe_id, "dummy", "Foe", Side::opposition, {2, 1}}});
+    turn_of(*stunned, hero_id);
+    check(!logged(*stunned, "leaves Wild Shape"), "The drinker leaves no Wild Shape");
+}
+
+// True Strike uses the spellcasting ability whatever the Strength, and keeps its
+// own Radiant die beside a giant's Strength.
+void true_strike_with_giant_strength()
+{
+    const auto module = rules();
+    auto d = drafted("wizard");
+    d.cantrips = std::vector<std::string>{"true_strike", "fire_bolt", "ray_of_frost"};
+    const auto mage = raised(d, 5).sheet();
+    const auto blow = [&](bool drinks)
+    {
+        auto c = armed_hero(*module, mage, {"dagger"}, drinks);
+        const auto line = strike(*c, "true_strike", foe_id);
+        check(line.damage == 0 || logged(*c, "Radiant"), "The strike has its Radiant die");
+        return line.attack.bonus;
+    };
+    check(blow(true) == blow(false), "True Strike keeps to the spellcasting ability");
 }
 
 // Dust of Disappearance turns its user and the allies within 10 feet Invisible:
@@ -1664,6 +1850,34 @@ void scripted_traps()
     check(suffered(human) == 9 && suffered(made("fighter", 1, "dwarf").sheet()) == 4,
           "A Dwarf's Resistance halves a trap's poison");
 }
+
+// A script's trap whose save halves its damage: a made save still takes half,
+// and Evasion turns that into nothing, and a failure into half.
+void scripted_traps_halved_by_a_save()
+{
+    const auto module = rules();
+    HazardAttack trap{0, 6, 6, 0, "fire"};
+    trap.automatic = true;
+    trap.save_ability = Ability::dexterity;
+    trap.save_dc = 13;
+    trap.half_on_save = true;
+    for (const bool evades : {false, true})
+    {
+        const auto sheet = made(evades ? "monk" : "fighter", 7).sheet();
+        unsigned saved = 0, failed = 0;
+        for (std::uint64_t seed = 1; seed <= 60; ++seed)
+        {
+            VitalState life{sheet.hit_points, false, {}};
+            RandomState dice{seed};
+            const auto hit = module->hazard_attack(life, sheet, {}, trap, dice);
+            ++(hit.saved ? saved : failed);
+            const int shares = (hit.saved ? 0 : 1) + (evades ? 0 : 1);
+            check(hit.damage_rolled >= 6 && hit.damage == hit.damage_rolled * shares / 2,
+                  evades ? "Evasion answers the trap" : "A made save takes half the trap's harm");
+        }
+        check(saved && failed, "Some saves are made and some fail");
+    }
+}
 } // namespace
 
 int main()
@@ -1680,6 +1894,10 @@ int main()
         speed_ends_without_lethargy();
         potion_of_giant_strength();
         great_strength_barehanded();
+        great_strength_with_weapons();
+        great_strength_with_shillelagh();
+        giant_strength_is_no_shape();
+        true_strike_with_giant_strength();
         dust_of_disappearance();
         dust_lasts_minutes();
         worn_save_bonuses();
@@ -1708,6 +1926,7 @@ int main()
         divine_aid();
         yarash_spells();
         scripted_traps();
+        scripted_traps_halved_by_a_save();
         std::cout << "SRD item, condition and monster efficacy tests passed\n";
     }
     catch (const std::exception &error)
