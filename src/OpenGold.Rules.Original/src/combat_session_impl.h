@@ -1665,6 +1665,10 @@ class Session final : public rules::CombatSession
     void ground_scan_blast(Cell aim, int radius);
     void ground_inflict(Fighter &target, int damage);
     void ground_monster_specials(Fighter &attacker);
+    // The locked enemy a special reaches: able, and no farther than the range.
+    [[nodiscard]] Fighter *ground_special_target(const Fighter &attacker, int range);
+    void ground_spit_acid(Fighter &attacker);
+    void ground_strike_adjacent(const Fighter &attacker);
     void ground_down(Fighter &f);
     void ground_end_round();
     [[nodiscard]] bool ground_cloud_at(Cell cell, CloudMatter matter) const;

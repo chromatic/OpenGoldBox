@@ -891,7 +891,9 @@ std::optional<AmmunitionNeed> ammunition_need(const Campaign &campaign)
         for (const unsigned type : preference)
         {
             if (type == 17 && !campaign.carries_comatose)
+            {
                 continue;
+            }
             const auto item = std::ranges::find(record->items, type, &br::Item::type);
             if (item == record->items.end())
             {
@@ -2671,7 +2673,12 @@ bool settle_route(Campaign &campaign, const std::filesystem::path &folder, unsig
                                                !opengold::is_ally(unit.id) &&
                                                unit.hit_points * 3 < unit.max_hit_points;
                                     });
-            if (outcome.outcome == opengold::rules::Outcome::defeat ||
+            // The prison's script plays on from a lost solo bout, and its dog
+            // is 2 worse to hit in the next (ECL1:80 904Ah-90B3h): a player
+            // reloads that one only for a volunteer it leaves comatose or dead.
+            const bool script_plays_on = campaign.session.pending_encounter()->champion != 0 &&
+                                         s.script_id == 80 && !lost_member;
+            if ((outcome.outcome == opengold::rules::Outcome::defeat && !script_plays_on) ||
                 (outcome.outcome == opengold::rules::Outcome::victory && wounded_before_refuge &&
                  fight_reloads < 50) ||
                 (outcome.outcome == opengold::rules::Outcome::victory && lost_member &&
@@ -6889,6 +6896,11 @@ void authored_solo_loss_preserves_the_rest_of_the_team(const std::filesystem::pa
               "The actual installed script opens the requested native fight");
         const auto champion = campaign.session.pending_encounter()->champion;
         check((champion != 0) == solo, "Only the actual SOLO COMBAT chooses one champion");
+        const auto enemy_to_hit = [&campaign]
+        {
+            return campaign.session.pending_encounter()->enemies.at(0).original_strength.to_hit;
+        };
+        const int first_to_hit = enemy_to_hit();
         const auto roster = campaign.party->state().roster.size();
         std::map<opengold::MemberId, std::pair<unsigned, unsigned>> waiting;
         if (solo)
@@ -6984,6 +6996,16 @@ void authored_solo_loss_preserves_the_rest_of_the_team(const std::filesystem::pa
                       record->creature.experience == values.second,
                   "Waiting PCs retain their actual health and earned experience");
         }
+
+        // Each loss takes 2 from 4C1Eh, which the script puts in the monsters'
+        // to-hit cell before the next bout (9093h, 902Dh; fxengine.pas
+        // AttackRoll).
+        read_to_boundary();
+        check(campaign.session.snapshot().phase == TourPhase::combat &&
+                  campaign.session.pending_encounter()->champion != 0,
+              "Another volunteer climbs up to the dog");
+        check(enemy_to_hit() == first_to_hit - 2,
+              "The dog that dropped a climber is 2 worse to hit in the next bout");
     }
     std::cout << "Installed solo-loss and full-team-defeat protocols passed (diagnostic only).\n";
 }

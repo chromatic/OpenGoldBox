@@ -715,7 +715,10 @@ bool roll_ground_save(const Creature &creature, int category, int modifier, bool
                       RandomState &random)
 {
     const int natural = roll_die(random, 20);
-    return ground_save_made(natural, modifier - (blind ? 4 : 0),
+    // An effect's strength comes as a record's byte, which the games read
+    // here as signed: the shipped poisons' 255 is -1.
+    const int signed_modifier = static_cast<std::int8_t>(modifier);
+    return ground_save_made(natural, signed_modifier - (blind ? 4 : 0),
                             creature.saves[static_cast<std::size_t>(category)]);
 }
 
