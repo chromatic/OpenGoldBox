@@ -871,10 +871,10 @@ int rounds_while(rules::CombatSession &session, const std::function<bool()> &con
 
 // The effects' numbers as the fights hold them (magic.pas and effhndlr.pas,
 // Pool of Radiance's).
-constexpr int slow_poison_effect = 22, see_invisible_effect = 24, invisible_effect = 25,
-              disease_effect = 34, bestow_curse_effect = 36, haste_effect = 39, slow_effect = 42,
-              paralysis_effect = 52, poison_effect = 55, renew_invisibility_effect = 56,
-              dust_effect = 71;
+constexpr int strength_effect = 38, slow_poison_effect = 22, see_invisible_effect = 24,
+              invisible_effect = 25, disease_effect = 34, bestow_curse_effect = 36,
+              haste_effect = 39, slow_effect = 42, paralysis_effect = 52, poison_effect = 55,
+              renew_invisibility_effect = 56, dust_effect = 71;
 
 // A Potion of Speed (57; magic.pas, SpellPotionOfSpeed) hastes its drinker for
 // 5d4 rounds: it moves twice as far until they have passed.
@@ -1100,6 +1100,148 @@ void keoghtums_ointment_works_in_camp()
     module->drink_potion(sheet, treated, ointment, random);
     check(!carries(sheet, treated, disease_effect) && treated.hit_points == 5,
           "The next use cures the disease and heals nothing");
+}
+
+// Its time over, a Potion of Giant Strength leaves its drinker as it was,
+// drunk in a fight or in camp (magic.pas, SpellGiantStrength: 1d4 x 10 + 40
+// minutes in every game).
+void a_potion_of_giant_strength_wears_off()
+{
+    struct Power
+    {
+        GoldBoxGame game;
+        int stored;
+    };
+
+    for (const auto &[game, stored] : {Power{pool, 82},
+                                       {curse, 59},
+                                       {GoldBoxGame::secret_of_the_silver_blades, 59},
+                                       {gateway, 59},
+                                       {champions, 59},
+                                       {GoldBoxGame::death_knights_of_krynn, 59},
+                                       {GoldBoxGame::pools_of_darkness, 59},
+                                       {treasures, 59}})
+    {
+        const auto module = module_for(game);
+        const auto sheet = fighter_sheet(game);
+        const auto potion = item_key(power_item(stored));
+        auto fight = arrange(
+            {member("User", {3, 3}, {{potion}}, sheet), foe("Monster", {6, 3}, creature(30))}, 31,
+            game);
+        use_item(*fight.session, "User");
+        const auto fought = view_of(fight.session->snapshot(), "User").persistent;
+
+        check(module->usable_outside_combat(potion), "The potion may be drunk in camp");
+        rules::VitalState rested{10, false, {}, {}};
+        RandomState random{31};
+        module->drink_potion(sheet, rested, potion, random);
+
+        for (auto state : {fought, rested})
+        {
+            module->pass_time(state, sheet, 0, 40);
+            check(carries(sheet, state, strength_effect), "Its Strength lasts 40 minutes");
+            module->pass_time(state, sheet, 40, 81);
+            check(!carries(sheet, state, strength_effect), "It is gone after 81");
+        }
+    }
+}
+
+// The other potions a member drinks in camp work there as in a fight.
+void potions_of_speed_and_invisibility_work_in_camp()
+{
+    for (const auto game : {pool, curse, champions})
+    {
+        const auto module = module_for(game);
+        const auto sheet = fighter_sheet(game);
+        const auto speed = item_key(power_item(game == pool ? 80 : 57));
+        check(module->usable_outside_combat(speed), "A Potion of Speed may be drunk in camp");
+        RandomState random{31};
+        rules::VitalState hasted{10, false, {}, {}};
+        module->drink_potion(sheet, hasted, speed, random);
+        module->pass_time(hasted, sheet, 0, 4);
+        check(carries(sheet, hasted, haste_effect), "It hastes for 5 minutes or more");
+        module->pass_time(hasted, sheet, 4, 20);
+        check(!carries(sheet, hasted, haste_effect), "It hastes for 20 minutes at most");
+
+        auto slowed = left_with(10, {{slow_effect, 30, 5, false}});
+        module->drink_potion(sheet, slowed, speed, random);
+        check(!carries(sheet, slowed, slow_effect) && !carries(sheet, slowed, haste_effect),
+              "On one slowed it only ends the Slow");
+    }
+
+    const auto module = module_for(curse);
+    const auto sheet = fighter_sheet(curse);
+    RandomState random{31};
+    rules::VitalState hidden{10, false, {}, {}};
+    module->drink_potion(sheet, hidden, item_key(power_item(97)), random);
+    check(carries(sheet, hidden, invisible_effect), "A Potion of Invisibility hides its drinker");
+}
+
+// Death Knights' charged items (magic.pas: the handlers of spells 57, 59, 61,
+// 62, 64, 65, 95 to 97 and 99).
+void death_knights_items_have_their_powers()
+{
+    constexpr auto death_knights = GoldBoxGame::death_knights_of_krynn;
+    constexpr int breath_protection_effect = 273;
+    const auto fight_after_using = [&](int stored)
+    {
+        auto user =
+            member("User", {3, 3}, {{item_key(power_item(stored))}}, fighter_sheet(death_knights));
+        user.numbers.max_hit_points = 100;
+        user.numbers.hit_points = 10;
+        auto fight = arrange({user, foe("Monster", {6, 3}, creature(30))}, 31, death_knights);
+        use_item(*fight.session, "User");
+        return fight;
+    };
+    const auto user_after = [&](int stored)
+    {
+        return left_by_fight(*fight_after_using(stored).session, "User");
+    };
+    check(has_effect(user_after(57), haste_effect), "57 hastes");
+    check(has_effect(user_after(59), strength_effect), "59 gives giant strength");
+    for (const int healing : {62, 99})
+    {
+        const int healed = hit_points_of(*fight_after_using(healing).session, "User") - 10;
+        check(healed >= 4 && healed <= 10, "62 and 99 heal 2d4 + 2: " + std::to_string(healed));
+    }
+    check(has_effect(user_after(95), breath_protection_effect), "95 protects from dragon breath");
+    const auto unseen = user_after(97);
+    const auto *invisible = effect_of(unseen, invisible_effect);
+    check(invisible && invisible->minutes > 0 && invisible->minutes <= 6,
+          "97 hides its user for 6 rounds");
+
+    const auto fight_after_aiming = [&](int stored)
+    {
+        auto fight = arrange(
+            {member("User", {0, 3}, {{item_key(power_item(stored))}}, fighter_sheet(death_knights)),
+             foe("Target", {5, 3}, victim())},
+            31, death_knights);
+        use_item(*fight.session, "User", stored == 64 ? "" : "Target",
+                 stored == 64 ? std::optional{rules::Cell{5, 3}} : std::nullopt);
+        return fight;
+    };
+    check(has_effect(left_by_fight(*fight_after_aiming(61).session, "Target"), paralysis_effect),
+          "61 paralyzes");
+    const int fire = 500 - hit_points_of(*fight_after_aiming(64).session, "Target");
+    check(fire >= 3 && fire <= 42, "64 is a fireball of 3, 5 or 7 dice: " + std::to_string(fire));
+    const int missiles = 500 - hit_points_of(*fight_after_aiming(65).session, "Target");
+    check(missiles >= 4 && missiles <= 10,
+          "65 is magic missiles of 2d4 + 2: " + std::to_string(missiles));
+
+    const auto module = module_for(death_knights);
+    const auto sheet = fighter_sheet(death_knights);
+    RandomState random{31};
+    rules::VitalState aged{10, false, {}, {}};
+    const auto youth = item_key(power_item(96));
+    check(module->usable_outside_combat(youth), "96 may be used in camp");
+    auto old_sheet = sheet;
+    old_sheet.original->age = 40;
+    module->drink_potion(old_sheet, aged, youth, random);
+    const auto carried = original::carried_state(aged.resources, death_knights);
+    const auto age =
+        std::ranges::find(carried.conditions, original::age_in_years, &original::Effect::code);
+    check(age != carried.conditions.end() && age->strength >= 35 && age->strength <= 38,
+          "96 makes its user 1d4 + 1 years younger");
 }
 
 // A creature that makes every saving throw but on a natural 1.
@@ -1526,6 +1668,68 @@ void a_curse_laying_item_worsens_attacks_and_saves()
           "It hits about 4 in 20 less often");
 }
 
+// A Fireball of 6 dice, on a wearer who fails its saving throw, bare of any
+// protection and with `item` readied.
+std::pair<int, int> fireball_bare_and_warded(const ItemBytes &item, GoldBoxGame game)
+{
+    constexpr int fireball = 47;
+    const auto harm = [&](const std::vector<Carried> &items)
+    {
+        auto mage = creature(50, 6);
+        mage.class_levels[static_cast<std::size_t>(original::ClassSlot::magic_user)] = 6;
+        mage.spells = {fireball};
+        auto wearer = member("Wearer", {1, 3}, items, fighter_sheet(game));
+        wearer.numbers.hit_points = wearer.numbers.max_hit_points = 500;
+        wearer.numbers.saving_throws = victim().saving_throws;
+        auto fight = arrange({wearer, foe("Mage", {7, 3}, mage)}, 31, game);
+        auto &session = *fight.session;
+        until_turn_of(session, "Mage");
+        check(session.submit(order(session, "cast")), "The fireball is begun");
+        until_turn_of(session, "Mage");
+        const auto aim = offered(session, "aim", {}, rules::Cell{1, 3});
+        check(aim && session.submit(*aim), "The fireball is aimed");
+        return 500 - hit_points_of(session, "Wearer");
+    };
+    return {harm({}), harm({{item_key(item)}})};
+}
+
+// A Ring of Fire Resistance (61; effhndlr.pas: EffRingFireRes in Pool and
+// Champions, EffNormalFireImmunity in Curse) takes 2 off each die of magical
+// fire, but leaves 1 a die.
+void a_ring_of_fire_resistance_takes_2_off_each_die()
+{
+    struct Ring
+    {
+        GoldBoxGame game;
+        std::uint8_t special;
+    };
+
+    for (const auto &[game, special] : {Ring{pool, 129}, {curse, 0x80}, {champions, 0x80}})
+    {
+        const auto [bare, warded] =
+            fireball_bare_and_warded({.type = ring_type, .effect_codes = {0, 61, special}}, game);
+        check(bare >= 6 && warded == std::max(bare - 12, 6),
+              "The ring takes 12 off a fireball of 6 dice: " + std::to_string(bare) + " and " +
+                  std::to_string(warded));
+    }
+}
+
+// Pool's and Curse's effect 113 (effhndlr.pas, EffEfreetiFire and
+// EffFireDamageReduction) takes 1 off each die of fire, but leaves 1 a die.
+void the_efreetis_effect_takes_1_off_each_die_of_fire()
+{
+    for (const auto game : {pool, curse})
+    {
+        const auto [bare, warded] = fireball_bare_and_warded(
+            {.type = ring_type,
+             .effect_codes = {0, 113, static_cast<std::uint8_t>(game == pool ? 129 : 0x80)}},
+            game);
+        check(bare > 6 && warded == std::max(bare - 6, 6),
+              "The effect takes 6 off a fireball of 6 dice: " + std::to_string(bare) + " and " +
+                  std::to_string(warded));
+    }
+}
+
 // A dragon of Dark Queen of Krynn's: its record's immunity byte has bit 80h.
 original::Combatant dark_queen_dragon()
 {
@@ -1731,7 +1935,8 @@ struct Adventurer
 MemberId add_member(CampaignParty &party, std::string profession, std::string name)
 {
     CharacterCreator creator(party.character_rules(), 31);
-    creator.select(rules::CreationField::race, "human");
+    const bool krynn = krynn_game(original::game_of(party.character_rules()->identity()));
+    creator.select(rules::CreationField::race, krynn ? "krynn_human" : "human");
     creator.select(rules::CreationField::character_class, std::move(profession));
     creator.name(std::move(name));
     test::walk_original_creation(creator);
@@ -1766,52 +1971,220 @@ int campaign_thac0(const CampaignParty &party, MemberId id)
     return original::Combatant::decode(found->character_profile)->thac0;
 }
 
+constexpr int bestowed_curse_effect = 36;
 const ItemBytes cursed_sword{.type = long_sword_type, .plus = -2, .cursed = true};
 
-// Remove Curse frees the wearer, bought at a temple (temple.pas, RemoveCurse)
-// or cast in camp: the sword's minus is gone from its attacks, and it may
-// ready another sword. The temple offers it to one that holds a cursed item.
-void remove_curse_frees_the_wearer_of_a_cursed_item()
+// Casts Remove Curse on the member: bought at a temple (temple.pas,
+// RemoveCurse), cast in camp and read from a scroll there.
+void temple_removes_curse(Adventurer &hero)
 {
-    const auto cast_in_camp = [](Adventurer &hero)
+    using rules::TempleService;
+    check(hero.party->temple_service_helps(hero.id, TempleService::remove_curse),
+          "The temple's Remove Curse helps one with a cursed item");
+    hero.party->temple_service(hero.id, TempleService::remove_curse, 0);
+}
+
+void cleric_removes_curse_in_camp(Adventurer &hero)
+{
+    auto &party = *hero.party;
+    const auto cleric = add_member(party, "cleric", "Elena");
+    party.add_coins(Coin::gold, 100000);
+    for (int level = 1; level < 5; ++level)
     {
-        auto &party = *hero.party;
-        const auto cleric = add_member(party, "cleric", "Elena");
-        party.add_coins(Coin::gold, 100000);
-        for (int level = 1; level < 5; ++level)
-        {
-            party.award_experience(100000, "test:cleric-" + std::to_string(level), cleric);
-            party.train_at_hall_level(cleric, 127U, {});
-        }
-        check(party.rest(), "The party rests");
-        party.choose_spells(cleric, {{}, std::vector<std::string>{"cleric:remove_curse"}});
-        party.use_camp_action(cleric, hero.id, "cast:cleric:remove_curse");
-    };
-    const auto bought = [](Adventurer &hero)
-    {
-        using rules::TempleService;
-        check(hero.party->temple_service_helps(hero.id, TempleService::remove_curse),
-              "The temple's Remove Curse helps the sword's wielder");
-        hero.party->temple_service(hero.id, TempleService::remove_curse, 0);
-        check(!hero.party->temple_service_helps(hero.id, TempleService::remove_curse),
-              "Freed, it needs no other");
-    };
-    const auto frees = [](const std::function<void(Adventurer &)> &remove_curse)
+        party.award_experience(100000, "test:cleric-" + std::to_string(level), cleric);
+        party.train_at_hall_level(cleric, 127U, {});
+    }
+    check(party.rest(), "The party rests");
+    party.choose_spells(cleric, {{}, std::vector<std::string>{"cleric:remove_curse"}});
+    party.use_camp_action(cleric, hero.id, "cast:cleric:remove_curse");
+}
+
+bool in_pack(const Adventurer &hero, std::uint64_t item)
+{
+    return hero.party->member(hero.id).character.inventory().find(item).has_value();
+}
+
+bool worn(const Adventurer &hero, std::uint64_t item)
+{
+    const auto &equipped = hero.party->member(hero.id).equipped;
+    return std::ranges::find(equipped, item) != equipped.end();
+}
+
+bool still_cursed(const Adventurer &hero, std::uint64_t item)
+{
+    const auto &carried = hero.party->member(hero.id).character.inventory().find(item)->get();
+    return hero.party->rule_module().cursed_item(carried.definition_id);
+}
+
+// Pool of Radiance's Remove Curse lifts the curse off the first cursed item
+// carried (magic.pas, SpellRemoveCurse): it stays in hand, its minus with it,
+// and may now be put away.
+void pools_remove_curse_lifts_the_curse_off_the_item()
+{
+    for (const auto remove_curse : {temple_removes_curse, cleric_removes_curse_in_camp})
     {
         auto hero = adventurer();
         auto &party = *hero.party;
         const int bare = campaign_thac0(party, hero.id);
-        party.equip(hero.id, given(party, hero.id, cursed_sword), rules::EquipmentOperation::equip);
+        const auto sword = given(party, hero.id, cursed_sword);
+        party.equip(hero.id, sword, rules::EquipmentOperation::equip);
         check(campaign_thac0(party, hero.id) == bare + 2, "The sword -2 makes its THAC0 2 worse");
         remove_curse(hero);
-        check(party.member(hero.id).equipped.empty() && campaign_thac0(party, hero.id) == bare,
-              "Remove Curse frees it of the sword and its minus");
+        check(worn(hero, sword) && !still_cursed(hero, sword) &&
+                  campaign_thac0(party, hero.id) == bare + 2,
+              "The sword stays in hand, no longer cursed");
+        check(!party.temple_service_helps(hero.id, rules::TempleService::remove_curse),
+              "Freed, its wielder needs no other");
+        party.unequip(hero.id, sword);
+        check(in_pack(hero, sword) && campaign_thac0(party, hero.id) == bare,
+              "Put away, the sword is still its owner's");
         const auto better = given(party, hero.id, {.type = long_sword_type, .plus = 1});
         party.equip(hero.id, better, rules::EquipmentOperation::equip);
         check(campaign_thac0(party, hero.id) == bare - 1, "It readies a sword +1 instead");
+    }
+}
+
+// The later games' puts one cursed item away, cursed as it was: the first
+// carried, worn or not (Curse's magic.pas, SpellRemoveCurse, and those after
+// it), or in Dark Queen and the kit the first worn (spellfx.c).
+void the_later_games_remove_curse_puts_one_item_away()
+{
+    struct Row
+    {
+        GoldBoxGame game;
+        bool passes_over_packed;
     };
-    frees(bought);
-    frees(cast_in_camp);
+
+    for (const auto &[game, passes_over_packed] :
+         {Row{curse, false},
+          {GoldBoxGame::secret_of_the_silver_blades, false},
+          {gateway, false},
+          {champions, false},
+          {GoldBoxGame::death_knights_of_krynn, false},
+          {GoldBoxGame::pools_of_darkness, false},
+          {treasures, false},
+          {dark_queen, true},
+          {GoldBoxGame::unlimited_adventures, true}})
+    {
+        auto hero = adventurer(game);
+        auto &party = *hero.party;
+        const auto packed = given(party, hero.id, {.type = cloak_type, .cursed = true});
+        const auto sword = given(party, hero.id, cursed_sword);
+        party.equip(hero.id, sword, rules::EquipmentOperation::equip);
+        temple_removes_curse(hero);
+        check(worn(hero, sword) != passes_over_packed && in_pack(hero, packed),
+              "A packed cursed item before the sword takes the spell but where it is passed over");
+        if (!passes_over_packed)
+        {
+            party.drop(hero.id, packed);
+            temple_removes_curse(hero);
+        }
+        check(!worn(hero, sword) && in_pack(hero, sword) && still_cursed(hero, sword),
+              "The sword is put away, not lost, and still cursed");
+        party.drop(hero.id, sword);
+        check(!in_pack(hero, sword), "In the pack it may be given up");
+    }
+}
+
+// One item a spell, and none when there was a Bestow Curse to lift.
+void remove_curse_lifts_one_curse_at_a_time()
+{
+    for (const auto game : {pool, curse})
+    {
+        auto hero = adventurer(game);
+        auto &party = *hero.party;
+        const auto sword = given(party, hero.id, cursed_sword);
+        const auto necklace = given(party, hero.id, {.type = necklace_type, .cursed = true});
+        party.equip(hero.id, sword, rules::EquipmentOperation::equip);
+        party.equip(hero.id, necklace, rules::EquipmentOperation::equip);
+        auto state = party.checkpoint();
+        state.roster.front().vitals = left_with(5, {{bestowed_curse_effect, 50, 5, false}});
+        party.restore(std::move(state));
+
+        const auto bound = [&](std::uint64_t item)
+        {
+            return worn(hero, item) && still_cursed(hero, item);
+        };
+        temple_removes_curse(hero);
+        check(!carries(party.member(hero.id).character.sheet(), party.member(hero.id).vitals,
+                       bestowed_curse_effect) &&
+                  bound(sword) && bound(necklace),
+              "The first lifts the bestowed curse alone");
+        temple_removes_curse(hero);
+        check(!bound(sword) && bound(necklace), "The second frees the first item alone");
+        temple_removes_curse(hero);
+        check(!bound(necklace) == (game == pool), "Curse's third finds the packed sword again");
+    }
+}
+
+// Cast in a fight it does the same, and the campaign keeps what it did.
+void remove_curse_in_a_fight_frees_a_cursed_item()
+{
+    constexpr int remove_curse = 43;
+    for (const auto game : {pool, curse})
+    {
+        auto hero = adventurer(game);
+        auto &party = *hero.party;
+        const auto sword = given(party, hero.id, cursed_sword);
+        party.equip(hero.id, sword, rules::EquipmentOperation::equip);
+
+        rules::Encounter encounter;
+        encounter.battlefield = {8, 8, std::vector<rules::Terrain>(64, rules::Terrain::open)};
+        encounter.participants = party.participants();
+        auto &fighter = encounter.participants.front();
+        fighter.cell = {3, 3};
+        auto numbers = *original::Combatant::decode(fighter.character_profile);
+        numbers.class_levels[static_cast<std::size_t>(original::ClassSlot::cleric)] = 6;
+        numbers.spells = {remove_curse};
+        fighter.character_profile = numbers.encode();
+        rules::Participant monster;
+        monster.id = 99;
+        monster.name = "Monster";
+        monster.definition = "monster";
+        monster.side = rules::Side::opposition;
+        monster.cell = {7, 7};
+        monster.character_profile = creature(30).encode();
+        encounter.participants.push_back(monster);
+
+        const auto module = module_for(game);
+        party.begin_combat();
+        auto session = module->create(std::move(encounter), 31);
+        cast_at(*session, "Brand", "Brand");
+        // A fight saved and loaded keeps it too.
+        session = module->restore(session->save());
+        party.apply_combat(session->snapshot());
+        check(in_pack(hero, sword) && worn(hero, sword) == (game == pool) &&
+                  still_cursed(hero, sword) == (game == curse),
+              "Pool's sword is cursed no more, and Curse's is put away");
+    }
+}
+
+// Sold, dropped or traded, a readied item is refused: "Must be unreadied",
+// which a cursed one cannot be (viewchar.pas, CheckItemAvail, every game).
+void a_readied_cursed_item_cannot_be_dropped()
+{
+    auto hero = adventurer();
+    auto &party = *hero.party;
+    const auto sword = given(party, hero.id, cursed_sword);
+    party.equip(hero.id, sword, rules::EquipmentOperation::equip);
+    test::rejects(
+        [&]
+        {
+            party.drop(hero.id, sword);
+        },
+        "A cursed sword in hand cannot be dropped");
+    check(worn(hero, sword), "It stays in hand");
+}
+
+// Auto-equip leaves an item known to be cursed in the pack (EQUIP-1).
+void auto_equip_leaves_a_known_cursed_item_packed()
+{
+    auto hero = adventurer();
+    auto &party = *hero.party;
+    const auto sword = given(party, hero.id, {.type = long_sword_type, .plus = 1, .cursed = true});
+    const auto change = party.auto_equip(hero.id, sword, UnidentifiedMagic::skip);
+    check(!change && party.member(hero.id).equipped.empty(),
+          "A sword known to be cursed stays in the pack");
 }
 
 // A cursed item in the pack binds no one: like any item that is not readied
@@ -1864,6 +2237,9 @@ int main()
         keoghtums_ointment_heals_in_a_fight();
         keoghtums_ointment_cures_before_it_heals();
         keoghtums_ointment_works_in_camp();
+        a_potion_of_giant_strength_wears_off();
+        potions_of_speed_and_invisibility_work_in_camp();
+        death_knights_items_have_their_powers();
         a_javelin_of_lightning_strikes_and_runs_on();
         a_wand_of_paralyzation_holds_for_its_rounds();
         worn_save_bonuses_count_in_a_fight();
@@ -1878,10 +2254,17 @@ int main()
         a_curse_laying_item_worsens_attacks_and_saves();
         a_weapon_of_disruption_destroys_the_undead();
         a_dark_queen_dragon_slayer_strikes_dragons();
+        a_ring_of_fire_resistance_takes_2_off_each_die();
+        the_efreetis_effect_takes_1_off_each_die_of_fire();
         a_cursed_weapon_stays_in_hand_in_a_fight();
         the_computer_neither_readies_nor_swaps_a_cursed_weapon();
         a_cursed_weapon_is_not_torn_away();
-        remove_curse_frees_the_wearer_of_a_cursed_item();
+        pools_remove_curse_lifts_the_curse_off_the_item();
+        the_later_games_remove_curse_puts_one_item_away();
+        remove_curse_lifts_one_curse_at_a_time();
+        remove_curse_in_a_fight_frees_a_cursed_item();
+        a_readied_cursed_item_cannot_be_dropped();
+        auto_equip_leaves_a_known_cursed_item_packed();
         a_packed_cursed_item_can_be_dropped();
         a_cursed_item_outlasts_a_change_of_class();
     }

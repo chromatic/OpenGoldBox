@@ -410,6 +410,21 @@ void keep_item_plus(PartyMember &member, std::uint64_t id, int plus)
     member.character.replace_inventory(std::move(inventory));
 }
 
+// Lifts the curse on one of the member's items, for good.
+void lift_item_curse(PartyMember &member, std::uint64_t id)
+{
+    const auto source = member.item_sources.find(id);
+    if (source == member.item_sources.end() || source->second.stored.cursed_raw == 0)
+    {
+        return;
+    }
+    auto &stored = source->second.stored;
+    stored.cursed_raw = stored.raw[54] = 0;
+    auto inventory = member.character.inventory();
+    inventory.redefine(id, por::original_item_key(stored));
+    member.character.replace_inventory(std::move(inventory));
+}
+
 // Experience belongs to the campaign. Give a rules query its live value
 // without changing the character's replayable creation and level history.
 rules::CharacterSheet sheet_with_current_experience(const PartyMember &member)
@@ -537,14 +552,18 @@ void remove_item(PartyMember &member, std::uint64_t id)
     member.character.replace_inventory(std::move(inventory));
 }
 
-void give_up_item(PartyMember &member, std::uint64_t id)
+// The original rules let a cursed item go from the pack, as they do any item
+// that is not readied (viewchar.pas, CheckItemAvail).
+void give_up_item(const rules::EquipmentRules &rules, PartyMember &member, std::uint64_t id)
 {
     const auto carried = member.character.inventory().find(id);
     if (!carried)
     {
         throw std::runtime_error("Unknown item");
     }
-    if (rules::parse_item_key(carried->get().definition_id).power == rules::ItemPower::cursed)
+    const bool held = !rules.plays_original_records() ||
+                      std::ranges::find(member.equipped, id) != member.equipped.end();
+    if (held && rules.cursed_item(carried->get().definition_id))
     {
         throw std::runtime_error("This item is cursed. It cannot be sold or dropped.");
     }
@@ -566,10 +585,20 @@ bool refuses_wielder(const PartyMember &member, std::uint64_t item)
            (power == rules::ItemPower::evil && !alignment.ends_with("evil"));
 }
 
-// Whether the member holds a cursed item it cannot put down.
-bool holds_cursed_item(const rules::EquipmentRules &rules, const PartyMember &member)
+// Whether Remove Curse is for the member's items: it holds a cursed one it
+// cannot put down or, under the original rules, carries one at all
+// (temple.pas, RemoveCurse).
+bool needs_item_uncursed(const rules::EquipmentRules &rules, const PartyMember &member)
 {
     const auto &inventory = member.character.inventory();
+    if (rules.plays_original_records())
+    {
+        return std::ranges::any_of(inventory.items(),
+                                   [&rules](const InventoryItem &item)
+                                   {
+                                       return rules.cursed_item(item.definition_id);
+                                   });
+    }
     return std::any_of(member.equipped.begin(), member.equipped.end(),
                        [&](std::uint64_t worn)
                        {
@@ -1910,7 +1939,7 @@ CampaignParty::equipment_plans(const PartyMember &m, std::uint64_t item,
                           info.slot == EquipmentSlot::worn;
         const bool refused =
             known.unidentified ? unidentified == UnidentifiedMagic::skip
-                               : known.power == rules::ItemPower::cursed || refuses_wielder(m, id);
+                               : rules_->cursed_item(entry.definition_id) || refuses_wielder(m, id);
         return gear && !refused && rules_->suits(m.character.sheet(), entry.definition_id);
     };
     if (!m.character.inventory().find(item) || !may_equip(item) ||
@@ -2667,7 +2696,7 @@ void CampaignParty::drop(MemberId id, std::uint64_t item)
     editable();
     auto holder = member(id);
     const auto gear_before = equipped_definitions(holder);
-    give_up_item(holder, item);
+    give_up_item(*rules_, holder, item);
     forget_spells_lost_with_gear(holder, gear_before);
     edit(id) = std::move(holder);
 }
@@ -4463,7 +4492,56 @@ bool CampaignParty::temple_service_helps(MemberId target, rules::TempleService s
     const auto &current = member(target);
     return rules_->temple_service_helps(current.character.sheet(), current.vitals, service) ||
            (service == rules::TempleService::remove_curse && !current.vitals.dead &&
-            holds_cursed_item(*rules_, current));
+            needs_item_uncursed(*rules_, current));
+}
+
+bool CampaignParty::under_bestowed_curse(const PartyMember &member) const
+{
+    // A temple refuses the dead, whom the spell still helps.
+    auto state = member.vitals;
+    state.dead = false;
+    return rules_->temple_service_helps(member.character.sheet(), state,
+                                        rules::TempleService::remove_curse);
+}
+
+void CampaignParty::relieve_of_cursed_items(PartyMember &member, bool curse_lifted) const
+{
+    using Relief = rules::CursedItemRelief;
+    const auto relief = rules_->cursed_item_relief();
+    if (relief == Relief::all_worn_lost)
+    {
+        put_down_cursed_items(*rules_, member);
+        return;
+    }
+    if (curse_lifted)
+    {
+        return;
+    }
+    const auto worn = [&member](std::uint64_t id)
+    {
+        return std::ranges::find(member.equipped, id) != member.equipped.end();
+    };
+    const auto items = member.character.inventory().items();
+    const auto cursed =
+        std::ranges::find_if(items,
+                             [&](const InventoryItem &item)
+                             {
+                                 return rules_->cursed_item(item.definition_id) &&
+                                        (worn(item.id) || relief != Relief::first_worn_put_away);
+                             });
+    if (cursed == items.end())
+    {
+        return;
+    }
+    const auto id = cursed->id;
+    if (relief == Relief::first_uncursed)
+    {
+        lift_item_curse(member, id);
+        return;
+    }
+    const auto gear_before = equipped_definitions(member);
+    std::erase(member.equipped, id);
+    forget_spells_lost_with_gear(member, gear_before);
 }
 
 bool CampaignParty::stone_to_flesh_blocked(MemberId target) const
@@ -4510,6 +4588,7 @@ void CampaignParty::temple_service(MemberId target, rules::TempleService service
     next.wealth = pay_gold(next.wealth, price_gp, coin_rates()).purse;
     reconcile_wealth(next);
     const auto sheet = spell_target_as_worn(patient);
+    const bool cursed = under_bestowed_curse(patient);
     if (rules_->temple_service_helps(sheet, patient.vitals, service))
     {
         const bool was_dead = patient.vitals.dead;
@@ -4525,7 +4604,7 @@ void CampaignParty::temple_service(MemberId target, rules::TempleService service
     }
     if (service == rules::TempleService::remove_curse)
     {
-        put_down_cursed_items(*rules_, patient);
+        relieve_of_cursed_items(patient, cursed);
     }
     state_ = std::move(next);
 }
@@ -5071,6 +5150,7 @@ bool CampaignParty::read_original_scroll(MemberId user, std::uint64_t item, Memb
     {
         auto &patient = member_in(next, target);
         const bool was_dead = patient.vitals.dead;
+        const bool cursed = under_bestowed_curse(patient);
         cast = rules_->use_original_scroll(reader.character.sheet(), reader.vitals,
                                            spell_target_as_worn(patient), patient.vitals, key,
                                            chosen.id, next.random_state, underwater);
@@ -5080,6 +5160,10 @@ bool CampaignParty::read_original_scroll(MemberId user, std::uint64_t item, Memb
         }
         keep_lasting_changes(*rules_, patient);
         remove_ended_items(*rules_, patient);
+        if (cast && chosen.id.ends_with(":remove_curse"))
+        {
+            relieve_of_cursed_items(patient, cursed);
+        }
     }
     if (cast)
     {
@@ -5459,6 +5543,7 @@ void CampaignParty::use_camp_action(MemberId user, MemberId target, std::string_
             throw std::runtime_error("The party purse cannot pay the offering");
         }
         const bool was_dead = patient.vitals.dead;
+        const bool cursed = under_bestowed_curse(patient);
         rules_->use_camp_action(caster.character.sheet(), caster.vitals,
                                 spell_target_as_worn(patient), patient.vitals, action,
                                 next.random_state);
@@ -5474,7 +5559,7 @@ void CampaignParty::use_camp_action(MemberId user, MemberId target, std::string_
         reconcile_wealth(next);
         if (action.starts_with("remove_curse") || action.ends_with(":remove_curse"))
         {
-            put_down_cursed_items(*rules_, patient);
+            relieve_of_cursed_items(patient, cursed);
         }
     }
     state_ = std::move(next);
@@ -6050,12 +6135,11 @@ void CampaignParty::apply_combat(const rules::Snapshot &snapshot)
                 }
             }
             vitals.emplace_back(actor.id, lasting);
-            const bool items_changed = actor.equipment_destroyed ||
-                                       !actor.thrown_gear_left.empty() || actor.curse_lifted ||
-                                       !actor.item_uses_left.empty() ||
-                                       !actor.bundle_uses.empty() ||
-                                       actor.readied_items.has_value() ||
-                                       !actor.item_pluses.empty() || !actor.items_gained.empty();
+            const bool items_changed =
+                actor.equipment_destroyed || !actor.thrown_gear_left.empty() ||
+                actor.curse_lifted || !actor.item_uses_left.empty() || !actor.bundle_uses.empty() ||
+                actor.readied_items.has_value() || !actor.item_pluses.empty() ||
+                !actor.uncursed_items.empty() || !actor.items_gained.empty();
             if (changed && !items_changed)
             {
                 thrown.push_back(std::move(*changed));
@@ -6096,6 +6180,10 @@ void CampaignParty::apply_combat(const rules::Snapshot &snapshot)
                 for (const auto &[item, plus] : actor.item_pluses)
                 {
                     keep_item_plus(member, item, plus);
+                }
+                for (const auto item : actor.uncursed_items)
+                {
+                    lift_item_curse(member, item);
                 }
                 if (actor.equipment_destroyed)
                 {

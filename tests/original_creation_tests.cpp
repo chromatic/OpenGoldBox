@@ -1353,8 +1353,8 @@ void characters_ready_original_gear()
               party.can_use(cleric, original_item(types, chain_mail, 300)),
           "A cleric may wear chain mail but not ready a dagger");
 
-    // A cursed item, once readied, stays on until Remove Curse lets its
-    // wearer put it down (temple.pas, RemoveCurse).
+    // A cursed item, once readied, stays on until Remove Curse lifts its
+    // curse, so its wearer may put it down (magic.pas, SpellRemoveCurse).
     auto cursed_sword = original_item(types, long_sword, 60);
     std::array<std::uint8_t, 63> raw{};
     raw[46] = long_sword;
@@ -1382,6 +1382,7 @@ void characters_ready_original_gear()
               party.member(warrior).equipped == std::vector{stuck},
           "A cursed sword readied is not swapped for another: " + refusal(warrior, plain));
     party.temple_service(warrior, rules::TempleService::remove_curse, 0);
+    party.unequip(warrior, stuck);
     check(party.member(warrior).equipped.empty(), "Remove Curse lets its wearer put it down");
 
     // Nothing cursed is put away for a two-handed weapon or a shield: where
@@ -5423,7 +5424,8 @@ void items_are_readied_mid_fight()
     quiver.stored.stack_size = 5;
     quiver.stored.raw[57] = 5;
     const auto shafts = carried(party, archer, quiver);
-    // A Ring of Fire Resistance: its special byte's handler 129 lays effect 61.
+    // A Ring of Fire Resistance: its special byte's handler 129 lays effect
+    // 61, the fight's 661.
     auto fire_ring = original_item(types, ring, 1);
     fire_ring.stored.effect_codes = {0, 61, 0x81};
     fire_ring.stored.raw[61] = 61;
@@ -5477,7 +5479,7 @@ void items_are_readied_mid_fight()
             const auto &view =
                 *std::ranges::find(now.combatants, archer, &rules::CombatantView::id);
             const auto numbers = original::Combatant::decode(view.persistent.resources);
-            return numbers && std::ranges::find(numbers->effects, 61, &original::Effect::code) !=
+            return numbers && std::ranges::find(numbers->effects, 661, &original::Effect::code) !=
                                   numbers->effects.end();
         };
         check(!fire_resistant() && session->submit(*offered_for(*session, "ready", ring_name)) &&

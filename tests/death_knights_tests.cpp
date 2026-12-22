@@ -368,9 +368,11 @@ void native_spell_numbers_reuse_existing_mechanics()
         const int canonical = canonical_spell(raw, game);
         if (canonical > 0)
         {
-            check(spell(canonical, game) &&
-                      canonical_spell(native_spell(canonical, game), game) == canonical &&
-                      std::ranges::find(offered, canonical) != offered.end(),
+            // The powers of charged items are no one's to cast.
+            const auto *known = spell(canonical, game);
+            const bool castable = known && known->caster_class != SpellClass::item;
+            check(known && canonical_spell(native_spell(canonical, game), game) == canonical &&
+                      (std::ranges::find(offered, canonical) != offered.end()) == castable,
                   "Every nonempty native spell maps to a supported reversible canonical spell");
         }
     }
@@ -500,9 +502,13 @@ void ega_constitution_saves_follow_the_class_tables()
             {
                 con = score;
                 if (title == game)
+                {
                     recalculate_death_knights_numbers(n, hero.scores);
+                }
                 else
+                {
                     recalculate_champions_numbers(n, hero.scores);
+                }
                 const auto fighter = character_combatant(hero, {});
                 const int bonus = anyone + (race == Race::krynn_human ? 0 : short_folk);
                 check(n.saving_throws == base && fighter.saving_throws == base &&
@@ -599,9 +605,13 @@ void champions_moon_calendar_and_prepared_spells()
             selected.prepared =
                 std::vector<std::string>{"magic_user:magic_missile", "magic_user:stinking_cloud"};
             if (bonus >= 1)
+            {
                 selected.prepared->push_back("magic_user:magic_missile#2");
+            }
             if (bonus >= 2)
+            {
                 selected.prepared->push_back("magic_user:stinking_cloud#2");
+            }
             module.validate_rest_preparations(hero, selected, context);
             auto overspent = selected;
             overspent.prepared->push_back("magic_user:fireball");
@@ -616,6 +626,7 @@ void champions_moon_calendar_and_prepared_spells()
             }
             check(refused, "Bonus slots spent at one level leave fewer at every other level");
             for (int intelligence : {14, 15})
+            {
                 for (int mage_level : {5, 6})
                 {
                     n.class_levels[5] = mage_level;
@@ -626,6 +637,7 @@ void champions_moon_calendar_and_prepared_spells()
                                                                            : 0),
                           "The same moon determines spell strength at either Intelligence score");
                 }
+            }
         }
     }
     n.robe_order = 1;
@@ -1057,9 +1069,13 @@ void death_knights_petitions_offer_change_after_native_advice()
             hero.original->class_levels[7] = cause == 0 ? 2 : 6;
             hero.original->experience = cause == 1 ? 0 : 100000;
             for (const auto stat : rules::all_abilities)
+            {
                 hero.base[stat] = 18;
+            }
             if (cause == 2)
+            {
                 hero.base[rules::Ability::wisdom] = 8;
+            }
             const auto grants = module.hall_training_options(hero, mask).options;
             check(grants.size() == 1 &&
                       grants[0].description.find(cause <= 1 ? "too inexperienced" : cause == 2 ? "does not qualify" : "may become") != std::string::npos,
@@ -1080,7 +1096,9 @@ void death_knights_petitions_offer_change_after_native_advice()
     const auto cell = por::game_address(por::ecl_training_class_mask, game).location;
     std::vector<std::uint8_t> bytes(por::ecl_memory(game).record_header_size);
     for (unsigned entry = 0; entry < 5; ++entry)
+    {
         bytes.insert(bytes.end(), {1, 1, 0x14, 0x80});
+    }
     bytes.insert(bytes.end(), {9, 0, 4, 1, static_cast<std::uint8_t>(cell), static_cast<std::uint8_t>(cell >> 8), 56, 0, 0, 0});
     auto program = std::make_shared<const por::EclProgram>(por::EclProgram::decode(bytes, "Petition", game));
     auto resources = std::make_shared<por::PhlanResources>();
@@ -1230,7 +1248,9 @@ void krynn_scripts_count_undead_loads_before_multiplying_creatures()
     {
         const auto folder = test::installed_game_folder(title);
         if (folder.empty())
+        {
             continue;
+        }
         const auto world = load_campaign(folder, title);
         auto resources = std::make_shared<por::PhlanResources>(*world.resources());
         auto monster = std::ranges::find_if(resources->encounter_creatures,
@@ -1245,7 +1265,9 @@ void krynn_scripts_count_undead_loads_before_multiplying_creatures()
         unsigned icon = 0;
         while (icon < 128 &&
                !por::creature_art(resources->combat_archive, icon, nullptr, false, title))
+        {
             ++icon;
+        }
         check(icon < 128, "The installed Krynn bank has a battle icon");
         std::shared_ptr<const rules::CharacterRules> creation =
             original::character_rules(original::default_aging, title);
@@ -1259,7 +1281,9 @@ void krynn_scripts_count_undead_loads_before_multiplying_creatures()
         (void)party->add_pc(creator.create_character());
         Bytes fixture{0, 0};
         for (int i = 0; i < 5; ++i)
+        {
             fixture.insert(fixture.end(), {1, 1, 0x14, 0x80});
+        }
         const auto art = static_cast<std::uint8_t>(icon);
         fixture.insert(fixture.end(), {0x09, 0, 3, 1, 0xff, 0x4c});
         fixture.insert(fixture.end(), {0x0b, 0, record, 0, 3, 0, art, 0x0b, 0, record, 0, 4, 0, art,
@@ -1274,8 +1298,10 @@ void krynn_scripts_count_undead_loads_before_multiplying_creatures()
             check(town.snapshot().diagnostic.empty(),
                   "Load actual Krynn undead: " + town.snapshot().diagnostic);
             if (town.snapshot().phase == por::TourPhase::awaiting_continue)
+            {
                 check(town.choose(town.snapshot().continue_ticket, 0),
                       "Continue to the staged battle");
+            }
         }
         check(
             town.pending_encounter() && town.pending_encounter()->turning_tries == 2 &&

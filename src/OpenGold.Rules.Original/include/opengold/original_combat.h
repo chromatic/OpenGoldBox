@@ -195,6 +195,22 @@ inline constexpr std::string_view gone_description = "Gone.";
            game == GoldBoxGame::dark_queen_of_krynn || game == GoldBoxGame::unlimited_adventures;
 }
 
+// What a game's Remove Curse does for one with no Bestow Curse to lift
+// (magic.pas, SpellRemoveCurse; spellfx.c, spell_remove_curse).
+[[nodiscard]] constexpr rules::CursedItemRelief cursed_item_relief(GoldBoxGame game) noexcept
+{
+    switch (game)
+    {
+    case GoldBoxGame::pool_of_radiance:
+        return rules::CursedItemRelief::first_uncursed;
+    case GoldBoxGame::dark_queen_of_krynn:
+    case GoldBoxGame::unlimited_adventures:
+        return rules::CursedItemRelief::first_worn_put_away;
+    default:
+        return rules::CursedItemRelief::first_put_away;
+    }
+}
+
 // Native level drain keeps its exact rolls and XP transition in the fight's
 // continuation. These values are progression receipts, never timed effects.
 struct NativeDrainReceipt
@@ -498,12 +514,13 @@ void end_pool_animation(Combatant &target);
 [[nodiscard]] bool lasting_condition(const Effect &effect, GoldBoxGame game) noexcept;
 
 // Whether the game lets its Scroll of Protection from Dragon Breath be read
-// outside a fight, its protection (273) lasting into the next: Secret's, the
-// 256-color games' and Dark Queen's (viewchar.pas, UseItem; their spell may be
-// cast anywhere).
+// outside a fight, its protection (273) lasting into the next: Secret's, Death
+// Knights', the 256-color games' and Dark Queen's (viewchar.pas, UseItem;
+// their spell may be cast anywhere).
 [[nodiscard]] constexpr bool breath_scroll_before_fights(GoldBoxGame game) noexcept
 {
-    return game == GoldBoxGame::secret_of_the_silver_blades || vga_engine(game) ||
+    return game == GoldBoxGame::secret_of_the_silver_blades ||
+           game == GoldBoxGame::death_knights_of_krynn || vga_engine(game) ||
            game == GoldBoxGame::dark_queen_of_krynn;
 }
 

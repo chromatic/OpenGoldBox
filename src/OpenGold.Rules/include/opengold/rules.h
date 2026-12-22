@@ -362,6 +362,15 @@ struct WeaponAttackView
     bool trained{}, disadvantage{};
 };
 
+// What Remove Curse does about its target's cursed items.
+enum class CursedItemRelief
+{
+    all_worn_lost,      // Every one worn comes off and is lost (MAGIC-1).
+    first_uncursed,     // The first one carried is cursed no more.
+    first_put_away,     // The first one carried, worn or not, is put away, still cursed.
+    first_worn_put_away // The first one worn is put away, still cursed.
+};
+
 // How long a status effect lasts, as the sheet and the combat panel show it.
 enum class EffectEnd
 {
@@ -1029,6 +1038,9 @@ struct CombatantView
     // Items whose magic the fight changed, by inventory ID: their plus now
     // (a black pudding eats into armor); the campaign keeps it.
     std::vector<std::pair<std::uint64_t, int>> item_pluses;
+    // Items under no curse once the fight has lifted one's (Pool of Radiance's
+    // Remove Curse), by inventory ID; the campaign clears theirs.
+    std::vector<std::uint64_t> uncursed_items;
     // Items the fight made that outlast it (the original's Spiritual Hammer):
     // the campaign adds them to the inventory, readied as the fight left them.
     std::vector<GainedItem> items_gained;
@@ -1654,6 +1666,11 @@ class EquipmentRules
     // Curse lets its wearer put it down (MAGIC-1): by its key's power, or the
     // original's record's flag.
     [[nodiscard]] virtual bool cursed_item(std::string_view item) const;
+
+    [[nodiscard]] virtual CursedItemRelief cursed_item_relief() const
+    {
+        return CursedItemRelief::all_worn_lost;
+    }
 
     // Whether the rules play the original's records as they are, as the
     // original rules do: items keyed by their records (por::original_item_key)

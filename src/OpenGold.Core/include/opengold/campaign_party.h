@@ -540,11 +540,12 @@ class CampaignParty
                                       const SaleMarket &market) const;
     // The shop's Sell: the whole entry goes, taken off first when equipped,
     // and the party receives the quoted amount in shop currency.
-    // Throws, changing nothing, for a cursed item, worn or packed (SELL-1).
+    // Throws, changing nothing, for a cursed item, worn or packed (SELL-1),
+    // under the original rules only for a worn one.
     [[nodiscard]] unsigned sell(MemberId id, std::uint64_t item, const SaleMarket &market);
     void sell_for(MemberId id, std::uint64_t item, Coin coin, unsigned offer);
     // Drop: the whole entry is gone for good, taken off first when equipped.
-    // Throws, changing nothing, for a cursed item, worn or packed (SELL-1).
+    // Throws, changing nothing, for a cursed item as sell() does.
     void drop(MemberId id, std::uint64_t item);
     // The original's JOIN (viewchar.pas, JoinItem): every other stack of the
     // member's like the item (the same record and name, a stack in the
@@ -741,7 +742,8 @@ class CampaignParty
                                                      std::string_view choice);
     void finish_short_rest(RestTicket ticket);
     // Whether a temple's service would help an active member (TEMPLE-1);
-    // Remove Curse also frees one from its cursed items.
+    // Remove Curse also helps one bound to a cursed item or, under the original
+    // rules, carrying one.
     [[nodiscard]] bool temple_service_helps(MemberId target, rules::TempleService service) const;
     // A statue can be selected for Stone to Flesh even when its worn gear prevents the cure.
     [[nodiscard]] bool stone_to_flesh_blocked(MemberId target) const;
@@ -936,6 +938,11 @@ class CampaignParty
     // has it (a Ring of Wizardry taken off, sold, dropped or taken).
     void forget_spells_lost_with_gear(PartyMember &member,
                                       const std::vector<std::string> &gear_before) const;
+    [[nodiscard]] bool under_bestowed_curse(const PartyMember &member) const;
+    // Remove Curse on `member`'s cursed items, as the rules have it
+    // (rules::CursedItemRelief). The original rules' touches none when the
+    // spell had a bestowed curse to lift.
+    void relieve_of_cursed_items(PartyMember &member, bool curse_lifted) const;
     // Another game's member made again under this party's rules, with its
     // converted items: bring_across's and bring_npc_across's work. `npc_source`
     // empty takes it as a player character.

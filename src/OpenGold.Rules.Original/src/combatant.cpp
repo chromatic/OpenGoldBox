@@ -911,7 +911,7 @@ std::optional<Effect> granted_effect(const CarriedItem &carried, GoldBoxGame gam
         {
             return std::nullopt;
         }
-        return Effect{code, 0, strength, false};
+        return Effect{canonical_effect(code, game), 0, strength, false};
     }
     constexpr int strength = 255, spiritual_hammer = 23;
     const bool grants =
@@ -1135,27 +1135,17 @@ int kit_canonical_effect(int code) noexcept
 // Gateway's effects by the fight's numbers (effhndlr.pas in its
 // reconstruction, judged by what each does): Curse's, code for code, but for
 // its own new ones (126, 148 to 159 and 161), which no earlier game's effect
-// does, 160, which ends Spiritual Hammer as Pool of Radiance's 137 does, and
-// its ring of fire resistance (61, EffStrongFireResistance), the kit's 661.
+// does, and 160, which ends Spiritual Hammer as Pool of Radiance's 137 does.
 // Three that Curse's table moves keep Pool of Radiance's numbers, as
 // Gateway's handlers for them are Pool of Radiance's: fighting on while down (99, EffCanFightOn),
 // proof against paralysis and poison (111, EffImmuneParalysisPoison) and harm from holy water (117,
-// EffHolyWater). The efreeti's 1 less fire a die (113,
-// EffWeakFireResistance) is the kit's 219.
+// EffHolyWater).
 int gateway_canonical_effect(int code) noexcept
 {
-    constexpr int hammer_gone = 160, fire_resistance_ring = 61, fire_less_by_the_die = 113;
+    constexpr int hammer_gone = 160;
     if (code == hammer_gone)
     {
         return 137;
-    }
-    if (code == fire_resistance_ring)
-    {
-        return 661;
-    }
-    if (code == fire_less_by_the_die)
-    {
-        return 219 + kit_effect_offset;
     }
     if (code == 99 || code == 111 || code == 117)
     {
@@ -1322,7 +1312,7 @@ int canonical_effect(int code, GoldBoxGame game) noexcept
     if (game == GoldBoxGame::champions_of_krynn)
     {
         static constexpr std::array<std::pair<int, int>, 27> shared{
-            {{18, 124},  {61, 61},   {63, 263},  {64, 64},   {65, 65},   {73, 273}, {77, 277},
+            {{18, 124},  {61, 661},  {63, 263},  {64, 64},   {65, 65},   {73, 273}, {77, 277},
              {83, 483},  {84, 690},  {85, 561},  {86, 486},  {89, 89},   {90, 566}, {92, 492},
              {93, 94},   {94, 494},  {95, 107},  {96, 108},  {97, 109},  {98, 310}, {99, 111},
              {100, 115}, {101, 117}, {103, 119}, {104, 504}, {105, 334}, {106, 506}}};
@@ -1378,16 +1368,30 @@ int canonical_effect(int code, GoldBoxGame game) noexcept
     {
         return darkness_canonical_effect(code);
     }
+    if (game == GoldBoxGame::pool_of_radiance || game == GoldBoxGame::curse_of_the_azure_bonds)
+    {
+        // The ring of fire resistance (61: effhndlr.pas, EffRingFireRes,
+        // EffNormalFireImmunity) is the kit's, and the efreeti's 1 less fire a
+        // die (113: EffEfreetiFire, EffFireDamageReduction) the kit's 219.
+        if (code == 61)
+        {
+            return 61 + kit_effect_offset;
+        }
+        if (code == 113)
+        {
+            return 219 + kit_effect_offset;
+        }
+    }
     if (game != GoldBoxGame::curse_of_the_azure_bonds || code == 0)
     {
         return code;
     }
     // Curse's codes that do what Pool of Radiance's of the same number do.
-    static constexpr std::array<int, 74> same{
-        1,  2,  5,  6,  8,  9,  10, 11,  12,  13,  14,  15,  16,  17,  18,  19,  20, 21, 22,
-        23, 24, 25, 26, 28, 29, 30, 31,  32,  33,  34,  36,  38,  39,  40,  41,  42, 43, 44,
-        45, 46, 47, 48, 49, 51, 52, 53,  55,  56,  58,  59,  61,  64,  65,  66,  67, 70, 71,
-        72, 79, 80, 83, 88, 89, 98, 100, 101, 102, 104, 107, 108, 109, 112, 113, 119};
+    static constexpr std::array<int, 72> same{
+        1,  2,  5,  6,  8,  9,  10, 11, 12, 13,  14,  15,  16,  17,  18,  19,  20,  21,
+        22, 23, 24, 25, 26, 28, 29, 30, 31, 32,  33,  34,  36,  38,  39,  40,  41,  42,
+        43, 44, 45, 46, 47, 48, 49, 51, 52, 53,  55,  56,  58,  59,  64,  65,  66,  67,
+        70, 71, 72, 79, 80, 83, 88, 89, 98, 100, 101, 102, 104, 107, 108, 109, 112, 119};
     static constexpr std::array<int, 11> also_same{121, 124, 125, 127, 114, 115,
                                                    116, 93,  94,  118, 120};
     if (std::ranges::find(same, code) != same.end() ||

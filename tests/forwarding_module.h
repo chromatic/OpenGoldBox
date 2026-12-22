@@ -518,6 +518,11 @@ class ForwardingModule : public rules::RulesModule, public rules::RestResourceRu
         return rules_->cursed_item(item);
     }
 
+    rules::CursedItemRelief cursed_item_relief() const override
+    {
+        return rules_->cursed_item_relief();
+    }
+
     bool shoots(std::string_view weapon, std::string_view ammunition) const override
     {
         return rules_->shoots(weapon, ammunition);
