@@ -2724,7 +2724,8 @@ gear.
      tongue's blow is fire); plain regeneration heals 3 a
      round. One that fights while down stands again with 6 less its wounds
      and falls dead 1d4+1 rounds later. Displacement turns aside the first
-     attack each round, blinking every attack until the blinker has acted.
+     attack each round, blinking every attack until the blinker has acted (in
+     every game after Pool of Radiance, once it has: `EffBlinking`).
      An invisible (camouflaged) creature cannot be singled out but by one
      that sees the invisible, and is 4 harder to hit; attacking makes it
      visible. A gazing monster cannot single out one holding up a mirror or
@@ -3082,7 +3083,8 @@ gear.
      goblins and hobgoblins (and GAGOOL and MACE) 1 better and a gnome
      kobolds and goblins; giants (ogres, trolls, fire and hill giants) strike
      both 4 worse, and bugbears and gnolls a gnome, by the monster's record
-     name (`kin_of`).
+     name (`kin_of`). Cast in camp, Detect Magic marks magic items in every
+     game while it lasts (`charhlp.pas`, the item label).
    - 8b-1. *Done 2026-11-12:* the second- and third-level spells that work
      through the resolver and effects: Hold Person (the fewer held, the
      harder to save; not a creature of type above 1 or a large one), Resist
@@ -3111,7 +3113,10 @@ gear.
      Animate Dead (the human dead rise whole for the caster, and collapse at
      0), Slow Poison (one killed by poison stands with 1 Hit Point, and dies
      if the poison outlasts the spell) and Snake Charm. Enlarge, Reduce and
-     Strength came with magic (plan step 5).
+     Strength came with magic (plan step 5). Restoration, in the fights of
+     *Pool of Radiance*, *Curse* and *Gateway* as in camp, gives a drained
+     level and its share of the Hit Points back at once (`SpellRestoration`;
+     `drained_level` marks what it would give).
    - 8b-3. *Done 2026-11-14:* Spiritual Hammer (`SpellSpiritualHammer`,
      `EffSpiritualHammer`) gives its caster the spell's effect (23) for a
      round a level and a hammer +1 named "Spiritual Hammer" while it lasts,
@@ -3658,6 +3663,7 @@ scales Hit Points takes only the table's to-hit and Armor Class.
 | *Curse:* a giant slug's acid sets no damage type, so it takes the last attack's (`ovr023`, `AffectSpitAcid`) | Acid |
 | *Curse:* Faerie Fire improves its target's Armor Class by 2, and sets any of 2 or better to 0, instead of making it easier to hit (`ovr013`, `FaerieFire`) | 2 worse |
 | *Curse:* Charm Monsters, like Hold Monster, takes only what Charm Person can (`ovr023`, `MultiTargetedSpell`) | Any creature |
+| *Secret:* Feeblemind makes a cleric's save 1 better, but never sets whether it then takes the cleric at all (`magic.pas`, `SpellFeeblemind`) | It takes a cleric who fails the save |
 | *Curse:* the dracolich's shield against fear, enfeeblement and feeblemind is looked at only once those have landed, so it does almost nothing (`ovr013`, `AffectDracolichA`) | It is immune to them |
 | *Pools of Darkness* and *Treasures:* a new character's count of items is set to three whatever its starting equipment gave, so a fighter's five items and a cleric's six count as three (`chargen.pas`, `CreateStartingItems`) | Counts what it carries |
 | *Pools of Darkness:* the clerics in Manshoon's tower ask how many times the party has entered Zhentil Keep and add 2 to the answer's place (0 for "1") before comparing it with the count, so no true answer passes and the party fights their elementals (ECL1:49, 816Ah) | The script adds 1: "1", "2" and "MANY" mean 1, 2 and 3 |

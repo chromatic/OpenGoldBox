@@ -2036,6 +2036,153 @@ void restoration_does_nothing_for_the_undrained()
           "The fighter's level, Hit Points and experience stay as they were");
 }
 
+// Detect Magic (5) cast in camp marks magic items in every game (charhlp.pas:
+// a member with effect 5 stars them; magic.pas, SpellDetection).
+void detect_magic_in_camp_marks_magic_items()
+{
+    constexpr int detect_magic = 5;
+    for (const auto game :
+         {pool, curse, GoldBoxGame::secret_of_the_silver_blades,
+          GoldBoxGame::gateway_to_the_savage_frontier, GoldBoxGame::pools_of_darkness,
+          GoldBoxGame::treasures_of_the_savage_frontier})
+    {
+        auto camp = make_camp(game);
+        prepare(camp, detect_magic);
+        check(!camp.party.detecting_magic(), "Nothing is marked before the spell");
+        camp.party.use_camp_action(camp.cleric, camp.cleric, cast_action(detect_magic));
+        check(camp.party.detecting_magic(), "Detect Magic cast in camp marks magic items");
+    }
+}
+
+// A fighter of level 3 joins the camp, and the cleric readies a scroll of
+// Restoration.
+constexpr int restoration_spell = 56;
+
+MemberId ready_for_restoration(Camp &camp)
+{
+    test::SheetCharacter veteran;
+    veteran.name = "Brand";
+    veteran.levels[static_cast<std::size_t>(ClassSlot::fighter)] = 3;
+    veteran.hit_points = 24;
+    veteran.experience = 4001;
+    const auto id = camp.party.add_pc(test::sheet_character(camp.party, veteran));
+    const auto scroll =
+        test::give(camp.party, camp.cleric,
+                   item_of(cleric_scroll_type, false, {restoration_spell, restoration_spell, 0}));
+    camp.party.equip(camp.cleric, scroll, rules::EquipmentOperation::equip);
+    return id;
+}
+
+// The party's fight with a foe beside Brand, whose blows drain a level when it
+// is a wight.
+std::unique_ptr<rules::CombatSession> fight_of(CampaignParty &party, bool wight)
+{
+    constexpr int drains_a_level = 85;
+    auto foe = creature(50);
+    foe.thac0 = -20;
+    foe.attacks[0] = {2, 1, 1, 0};
+    foe.initiative_bonus = -10;
+    if (wight)
+    {
+        foe.effects = {{drains_a_level, 0, 255, false}};
+    }
+    rules::Encounter encounter;
+    encounter.battlefield = {8, 8, std::vector<rules::Terrain>(64, rules::Terrain::open)};
+    encounter.participants = party.participants();
+    encounter.participants[0].cell = {3, 3};
+    encounter.participants[1].cell = {1, 1};
+    encounter.participants[2].cell = {4, 3};
+    rules::Participant participant;
+    participant.id = 99;
+    participant.name = "Foe";
+    participant.definition = "monster";
+    participant.side = Side::opposition;
+    participant.cell = {5, 3};
+    participant.character_profile = foe.encode();
+    encounter.participants.push_back(participant);
+    return party.rule_module().create(std::move(encounter), 239);
+}
+
+void read_restoration(rules::CombatSession &session, std::string_view target)
+{
+    until_turn_of(session, "Tobin");
+    submit(session, order(session, "use"));
+    until_turn_of(session, "Tobin");
+    submit(session, order(session, "aim", target));
+}
+
+// Restoration (56) can be cast in a fight in Pool of Radiance, Curse and
+// Gateway (their gdconsts.pas, row 56: whenCast 2): a level drained in an
+// earlier fight comes back with its Hit Points at once, and is the member's
+// after the fight; one a foe drains in this fight comes back too; and one
+// with every level gains nothing (magic.pas, SpellRestoration).
+void restoration_in_a_fight_gives_a_level_back()
+{
+    constexpr auto fighter = static_cast<std::size_t>(ClassSlot::fighter);
+    constexpr int share = 8;
+    for (const auto game : {pool, curse, GoldBoxGame::gateway_to_the_savage_frontier})
+    {
+        auto camp = make_camp(game);
+        const auto id = ready_for_restoration(camp);
+        const auto whole = camp.party.member(id).character.sheet();
+
+        const auto level_and_most_hit_points = [&camp, id]
+        {
+            const auto &sheet = camp.party.member(id).character.sheet();
+            return std::pair{sheet.original->class_levels[fighter], sheet.hit_points};
+        };
+        const auto undrained = std::pair{whole.original->class_levels[fighter], whole.hit_points};
+
+        camp.party.begin_combat();
+        auto session = fight_of(camp.party, true);
+        camp.party.apply_combat(session->snapshot());
+        until_turn_of(*session, "Foe");
+        submit(*session, order(*session, "melee", "Brand"));
+        camp.party.apply_combat(session->snapshot());
+        check(level_and_most_hit_points() == std::pair{2, whole.hit_points - share},
+              "The wight drains a level and its Hit Points");
+        camp.party.end_combat();
+
+        const int hurt = camp.party.member(id).vitals.hit_points;
+        camp.party.begin_combat();
+        session = fight_of(camp.party, true);
+        camp.party.apply_combat(session->snapshot());
+        read_restoration(*session, "Brand");
+        camp.party.apply_combat(session->snapshot());
+        check(level_and_most_hit_points() == undrained, "Restoration gives the drained level back");
+        check(view_of(*session, "Brand").hit_points == hurt + share &&
+                  camp.party.member(id).vitals.hit_points == hurt + share,
+              "and its share of the Hit Points");
+        camp.party.apply_combat(session->snapshot());
+        check(level_and_most_hit_points() == undrained, "The level is given back once");
+
+        until_turn_of(*session, "Foe");
+        submit(*session, order(*session, "melee", "Brand"));
+        camp.party.apply_combat(session->snapshot());
+        check(level_and_most_hit_points().first == 2, "The wight drains it again");
+        read_restoration(*session, "Brand");
+        camp.party.apply_combat(session->snapshot());
+        check(level_and_most_hit_points() == undrained,
+              "Restoration gives back a level drained in the same fight");
+        camp.party.end_combat();
+
+        camp = make_camp(game);
+        const auto well = ready_for_restoration(camp);
+        const auto before = camp.party.member(well);
+        camp.party.begin_combat();
+        session = fight_of(camp.party, false);
+        camp.party.apply_combat(session->snapshot());
+        read_restoration(*session, "Brand");
+        camp.party.apply_combat(session->snapshot());
+        const auto &after = camp.party.member(well);
+        check(after.character.sheet().original->class_levels ==
+                      before.character.sheet().original->class_levels &&
+                  after.character.sheet().hit_points == before.character.sheet().hit_points,
+              "One never drained gains nothing");
+        camp.party.end_combat();
+    }
+}
+
 } // namespace
 
 int main()
@@ -2082,6 +2229,8 @@ int main()
         reduce_in_camp_takes_an_enlarge_on_a_failed_save();
         remove_curse_frees_from_a_cursed_item_in_camp();
         restoration_does_nothing_for_the_undrained();
+        detect_magic_in_camp_marks_magic_items();
+        restoration_in_a_fight_gives_a_level_back();
         std::cout << "Original spell efficacy tests passed\n";
         return 0;
     }

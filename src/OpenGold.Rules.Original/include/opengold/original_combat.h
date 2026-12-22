@@ -569,6 +569,40 @@ inline constexpr int age_in_years = 602;
 // game gives the level back in the member's level history
 // (RulesModule::lasting_changes), which takes the marker away.
 inline constexpr int restoring = 603;
+// A level a drain took that Restoration cast in a fight would give back,
+// OpenGoldBox's own marker, which only a fight's numbers carry: its strength is
+// the Hit Points that come with the level, by 8s, and the class's slot.
+inline constexpr int drained_level = 605;
+
+// What a fight's "use" command names (rules::Command::item): one of the powers
+// of an item, by its ordinal (UsableItem::ordinal). The power's low byte comes
+// first, then the ordinal, and above both the rest of a power past 255.
+struct ItemUse
+{
+    unsigned ordinal{}, power{};
+};
+
+inline constexpr unsigned item_use_byte = 256, item_use_past_a_byte = 1U << 20;
+
+[[nodiscard]] constexpr unsigned encode_item_use(ItemUse use) noexcept
+{
+    return use.power / item_use_byte * item_use_past_a_byte + use.ordinal * item_use_byte +
+           use.power % item_use_byte;
+}
+
+[[nodiscard]] constexpr ItemUse decode_item_use(unsigned item) noexcept
+{
+    return {item % item_use_past_a_byte / item_use_byte,
+            item / item_use_past_a_byte * item_use_byte + item % item_use_byte};
+}
+
+// Whether Restoration can be cast in a game's fights and does something there
+// (the row's whenCast, and magic.pas, SpellRestoration, empty in Champions).
+[[nodiscard]] constexpr bool restoration_cast_in_fights(GoldBoxGame game) noexcept
+{
+    return game == GoldBoxGame::pool_of_radiance || game == GoldBoxGame::curse_of_the_azure_bonds ||
+           game == GoldBoxGame::gateway_to_the_savage_frontier;
+}
 
 // What a party member's state carries between fights
 // (rules::VitalState::resources): the numbers its last fight left it, its

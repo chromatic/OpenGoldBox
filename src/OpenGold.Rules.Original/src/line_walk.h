@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cstdlib>
+#include <optional>
 
 // The original's lines across the battlefield (pathing.pas): a line walked a
 // square at a time, whether it is clear, and its eight directions.
@@ -59,6 +60,10 @@ struct LineWalk
     }
 };
 
+// The first square that blocks the line from one square to another, both ends
+// included, or nothing when it is clear.
+[[nodiscard]] std::optional<rules::Cell> first_blocked(const rules::Battlefield &board,
+                                                       rules::Cell from, rules::Cell to);
 // Whether the line from one square to another is clear of the ground's
 // obstacles, both ends included.
 [[nodiscard]] bool clear_line(const rules::Battlefield &board, rules::Cell from, rules::Cell to);

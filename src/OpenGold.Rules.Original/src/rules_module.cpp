@@ -661,6 +661,30 @@ bool stands_two_squares_tall(Race race, GoldBoxGame game)
     return !short_folk;
 }
 
+namespace
+{
+// The levels Restoration cast in the coming fight would give back, in the
+// order it would (drained_level).
+void mark_drained_levels(const CharacterSheet &sheet, Combatant &numbers)
+{
+    auto drained = sheet;
+    for (int level = 0; level < original_numbers(sheet).drained_levels; ++level)
+    {
+        const auto given_back = restoration_of(drained);
+        if (!given_back)
+        {
+            return;
+        }
+        numbers.effects.push_back({drained_level, 0,
+                                   given_back->hit_points * static_cast<int>(class_slot_count) +
+                                       static_cast<int>(given_back->slot),
+                                   false});
+        ++level_in(drained.original->class_levels, given_back->slot);
+        drained.original->drained_hit_points -= given_back->hit_points;
+    }
+}
+} // namespace
+
 Combatant character_combatant(const CharacterSheet &sheet, std::span<const CarriedItem> carried,
                               CombatantBreakdown *breakdown)
 {
@@ -716,6 +740,10 @@ Combatant character_combatant(const CharacterSheet &sheet, std::span<const Carri
     }
     // Its age, which Haste and Youth change in a fight (age_in_years).
     c.effects.push_back({age_in_years, 0, original_numbers(sheet).age, false});
+    if (restoration_cast_in_fights(game_of(sheet.identity)))
+    {
+        mark_drained_levels(sheet, c);
+    }
     return c;
 }
 
@@ -2608,12 +2636,29 @@ void OriginalModule::change_class(CharacterSheet &sheet, ClassSlot slot)
     sheet = std::move(next);
 }
 
+namespace
+{
+// Whether the member's last fight gave this class a level back that its sheet
+// has yet to: Restoration cast in it (the fight's restore_level). A class the
+// sheet has no level of is a human's earlier one, which a fight's numbers may
+// count.
+bool fight_gave_back(const CharacterSheet &sheet, const CarriedState &carried, ClassSlot slot)
+{
+    const int level = level_in(sheet.original->class_levels, slot);
+    return restoration_cast_in_fights(game_of(sheet.identity)) && carried.last_fight && level > 0 &&
+           level_in(carried.last_fight->class_levels, slot) > level;
+}
+} // namespace
+
 // Restoration gives a drained level back: the class rises a level, and the
-// Hit Points come back on the maximum and the current ones; the level is no
-// longer counted drained, and the member is no longer marked for it.
+// Hit Points come back on the maximum and the current ones, which a fight has
+// raised itself; the level is no longer counted drained, and the member is no
+// longer marked for it.
 void OriginalModule::restore_character(CharacterSheet &sheet, VitalState &state,
                                        const Restoration &given_back) const
 {
+    const bool in_a_fight = fight_gave_back(
+        sheet, carried_state(state.resources, game_of(sheet.identity)), given_back.slot);
     auto next = sheet;
     auto &numbers = *next.original;
     ++level_in(numbers.class_levels, given_back.slot);
@@ -2625,7 +2670,7 @@ void OriginalModule::restore_character(CharacterSheet &sheet, VitalState &state,
     numbers.drained_levels = std::max(0, numbers.drained_levels - 1);
     numbers.drained_hit_points = std::max(0, numbers.drained_hit_points - given_back.hit_points);
     (void)cure(next, state, std::array{restoring});
-    if (!state.dead)
+    if (!state.dead && !in_a_fight)
     {
         state.hit_points += given_back.hit_points;
     }
@@ -2942,6 +2987,23 @@ std::vector<AdvancementChoice> OriginalModule::lasting_changes(const CharacterSh
             drain.hit_points = std::max(0, sheet.hit_points - last->max_hit_points);
             AdvancementChoice change;
             change.rules_data = encode_drain(drain);
+            changes.push_back(std::move(change));
+        }
+        // A level Restoration gave back in the fight, with the Hit Points the
+        // fight gave.
+        for (std::size_t at = 0; at < class_slot_count; ++at)
+        {
+            auto given_back = restoration_of(sheet);
+            if (!given_back || !fight_gave_back(sheet, carried, static_cast<ClassSlot>(at)))
+            {
+                continue;
+            }
+            const int gained = last->max_hit_points - (sheet.hit_points - drain.hit_points);
+            given_back->slot = static_cast<ClassSlot>(at);
+            given_back->rolled_hit_points += gained - given_back->hit_points;
+            given_back->hit_points = gained;
+            AdvancementChoice change;
+            change.rules_data = encode_restoration(*given_back);
             changes.push_back(std::move(change));
         }
     }
@@ -4852,7 +4914,7 @@ int OriginalModule::friends_bonus(const CharacterSheet &sheet, const VitalState 
                : active->strength;
 }
 
-// What Pool of Radiance's spells cast or read in camp leave the campaign
+// What spells cast or read in camp leave the campaign
 // (magic.pas, their spells; charhlp.pas, the item label): magic items marked
 // while Detect Magic lasts, a cleric's 10 minutes or a magic-user's 2 a
 // level; Friends' Charisma for a minute a level; Find Traps' 30 minutes;
@@ -4867,8 +4929,12 @@ CampSpellOutcome OriginalModule::camp_spell_outcome(const CharacterSheet &caster
     const bool from_scroll = separator != std::string_view::npos && separator > 0 &&
                              std::isdigit(static_cast<unsigned char>(action.front()));
     const auto number = cast_number(from_scroll ? action.substr(separator + 1) : action, game);
+    // Every game marks magic items while a member has Detect Magic's effect;
+    // Unlimited Adventures' is laid on the member itself (lay_camp_effect).
+    const bool detects =
+        number && sight_spell(*number) && game != GoldBoxGame::unlimited_adventures;
     if (!number || !caster.original ||
-        (game != GoldBoxGame::pool_of_radiance && *number != friends_spell &&
+        (game != GoldBoxGame::pool_of_radiance && !detects && *number != friends_spell &&
          *number != find_traps_spell && *number != spiritual_hammer_spell))
     {
         return {};
@@ -4878,7 +4944,7 @@ CampSpellOutcome OriginalModule::camp_spell_outcome(const CharacterSheet &caster
         from_scroll ? camp_scroll_level(caster, state) : camp_caster_level(caster, known);
     const std::chrono::minutes lasting{known.minutes_fixed + known.minutes_per_level * level};
     CampSpellOutcome outcome;
-    if (sight_spell(*number))
+    if (detects)
     {
         outcome.detect_magic = lasting;
     }
