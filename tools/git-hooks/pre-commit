@@ -70,6 +70,19 @@ if [ -z "$build" ] || ! command -v clang-tidy >/dev/null 2>&1; then
     exit 0
 fi
 
+# A universal macOS build compiles each file for two architectures in one
+# command, which clang-tidy refuses ("expected exactly one compiler job"), so
+# every file would go unchecked. It reads a copy that keeps the first.
+commands=$build
+single_architecture=""
+if grep -q -e ' -arch [A-Za-z0-9_]* -arch ' "$build/compile_commands.json"; then
+    single_architecture=$(mktemp -d)
+    trap 'rm -rf "$single_architecture"' EXIT
+    sed -E 's/( -arch [A-Za-z0-9_]+)( -arch [A-Za-z0-9_]+)+/\1/g' \
+        "$build/compile_commands.json" > "$single_architecture/compile_commands.json"
+    commands=$single_architecture
+fi
+
 # Homebrew's clang-tidy does not find Apple's SDK headers by itself.
 sysroot=""
 if command -v xcrun >/dev/null 2>&1; then
@@ -79,7 +92,7 @@ fi
 missing_braces=0
 unchecked=""
 for file in $cpp_files; do
-    output=$(clang-tidy -p "$build" --quiet $sysroot "$file" 2>&1)
+    output=$(clang-tidy -p "$commands" --quiet $sysroot "$file" 2>&1)
     if printf '%s\n' "$output" | grep -q "readability-braces-around-statements"; then
         printf '%s\n' "$output" | grep -A3 "readability-braces-around-statements" >&2
         missing_braces=1
