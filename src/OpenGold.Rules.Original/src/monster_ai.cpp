@@ -31,7 +31,9 @@ void Session::ai_turn(Fighter &f, bool magic)
     // Buck's CombatAiControl checks morale after the approach roll. A led
     // companion can instead take a manual turn without making that check.
     if (f.ground && check_morale(f))
+    {
         return;
+    }
     if (f.aiming)
     {
         if (!ai_aim(f))
@@ -129,14 +131,18 @@ std::vector<EntityId> krynn_target_order(const rules::Battlefield &board,
         auto cells = squares_of(f);
         // combtab.c visits the 2x2 part of a large icon before its last column.
         if (f.footprint.width == 3 && f.footprint.height == 2)
+        {
             std::rotate(cells.begin() + 2, cells.begin() + 3, cells.begin() + 5);
+        }
         return cells;
     };
     const auto origin = footprint(actor);
     for (const auto &other : fighters)
     {
         if (!other.able())
+        {
             continue;
+        }
         int best = 256;
         int direction{};
         for (const auto to : footprint(other))
@@ -152,21 +158,31 @@ std::vector<EntityId> krynn_target_order(const rules::Battlefield &board,
             }
         }
         if (best < 256)
+        {
             steps.push_back({other.id, other.side, best, direction});
+        }
     }
     for (std::size_t i = 0; i < steps.size(); ++i)
+    {
         for (auto j = i + 1; j < steps.size(); ++j)
         {
             const auto &a = steps[i];
             const auto &b = steps[j];
             if (b.cost < a.cost || (b.cost == a.cost && b.direction < a.direction &&
                                     b.direction % 2 <= a.direction % 2))
+            {
                 std::swap(steps[i], steps[j]);
+            }
         }
+    }
     std::vector<EntityId> enemies;
     for (const auto &step : steps)
+    {
         if (step.side != actor.side)
+        {
             enemies.push_back(step.id);
+        }
+    }
     return enemies;
 }
 
@@ -217,10 +233,14 @@ bool acquire_combat_target(const rules::Battlefield &board, std::span<const Figh
             std::iter_swap(candidates.begin(), target);
         }
         if (candidates.empty())
+        {
             continue;
+        }
         const int count = static_cast<int>(candidates.size());
         if (dark_queen)
+        {
             (void)roll_die(random, count); // cbaction.c rolls once before entering the loop.
+        }
         for (int tries = dark_queen ? count : 20; tries > 0; --tries)
         {
             auto &pick = candidates[tries - 1 == 19 && yeller != 0 && candidates.front() == yeller
@@ -785,7 +805,9 @@ bool Session::treasures_ai_cast(Fighter &f, bool magic)
     for (auto copy = f.numbers.spells.rbegin(); copy != f.numbers.spells.rend(); ++copy)
     {
         if (kit() && native_spell(*copy, GoldBoxGame::unlimited_adventures) >= 128)
+        {
             continue;
+        }
         const auto *known = game_spell(*copy);
         if (known && known->when != 0 && spell_built(*copy))
         {

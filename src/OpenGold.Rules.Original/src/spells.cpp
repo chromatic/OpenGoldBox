@@ -345,12 +345,18 @@ int canonical_spell(int number, GoldBoxGame game) noexcept
     {
         if (const auto gift = std::ranges::find(kit_gift_codes, number);
             gift != kit_gift_codes.end())
+        {
             return 501 + static_cast<int>(gift - kit_gift_codes.begin());
+        }
         if (number >= 127 && number <= 137)
+        {
             return kit_item_spells[static_cast<std::size_t>(number - 127)];
+        }
         if (number < 1 || number > 137 || number == 65 || number == 95 || number == 97 ||
             number == 99)
+        {
             return 0; // No spell function is installed for these positions.
+        }
     }
     if (game == GoldBoxGame::dark_queen_of_krynn)
     {
@@ -421,10 +427,14 @@ int native_spell(int number, GoldBoxGame game) noexcept
     if (game == GoldBoxGame::unlimited_adventures)
     {
         if (number >= 501 && number <= 507)
+        {
             return kit_gift_codes[static_cast<std::size_t>(number - 501)];
+        }
         const auto power = std::ranges::find(kit_item_spells, number);
         if (power != kit_item_spells.end())
+        {
             return 127 + static_cast<int>(power - kit_item_spells.begin());
+        }
     }
     if (game == GoldBoxGame::dark_queen_of_krynn)
     {
@@ -464,7 +474,9 @@ int native_spell(int number, GoldBoxGame game) noexcept
 int kit_saved_spell(int number, bool charged_item, bool writing) noexcept
 {
     if (!number)
+    {
         return 0;
+    }
     // The save field already distinguishes a memorized spell or scroll from a
     // charged item. Preserve its original integer encoding in every version.
     constexpr auto old_table = GoldBoxGame::pools_of_darkness;
@@ -901,9 +913,13 @@ const Spell *title_spell(int number, GoldBoxGame game) noexcept
             return row;
         }();
         if (number == 25)
+        {
             return &silence;
+        }
         if (number == 26)
+        {
             return &slow_poison;
+        }
     }
     if (vga_engine(game) || (game == GoldBoxGame::unlimited_adventures &&
                              std::ranges::find(kit_shared_rows, number) != kit_shared_rows.end()))

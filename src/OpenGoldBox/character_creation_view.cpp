@@ -569,7 +569,9 @@ void CharacterCreationView::refresh()
                             (rolls_in_place() || adjusting_assigned_);
     auto &attributes = required_node<Control>(*this, "Attributes");
     if (!point_page && attributes.is_visible())
+    {
         attributes.call("leave");
+    }
     // The D&D games' sheet is a classic character sheet; Buck Rogers keeps
     // its text sheet.
     // The original D&D games' is the character sheet the party's members have.
@@ -578,10 +580,14 @@ void CharacterCreationView::refresh()
     const bool classic_sheet = shows_sheet && !original_sheet;
     auto &sheet_page = required_node<Control>(*this, "Sheet");
     if (!classic_sheet && sheet_page.is_visible())
+    {
         sheet_page.call("leave");
+    }
     auto &original_sheet_page = required_node<Control>(*this, "OriginalSheet");
     if (!original_sheet && original_sheet_page.is_visible())
+    {
         original_sheet_page.call("leave");
+    }
     const auto &d = creator_->draft();
     const auto &a = creator_->appearance();
     const auto show = [&](const String &node, bool visible)
@@ -1173,7 +1179,9 @@ void CharacterCreationView::refresh()
     if (point_page)
     {
         if (!d.rolled)
+        {
             creation_difficulty_ = settings::difficulty();
+        }
         required_node<Button>(*this, "Next").set_disabled(!creator_->allocation_complete());
         show_attributes(s);
     }
@@ -2356,9 +2364,13 @@ void CharacterCreationView::check_run()
     if (check_stage_ == 9 && adjusting_assigned_)
     {
         if (!creator_->allocation_complete())
+        {
             adjust_attribute(0, true);
+        }
         else
+        {
             press("Next");
+        }
         return;
     }
     switch (check_stage_++)

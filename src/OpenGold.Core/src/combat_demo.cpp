@@ -670,8 +670,12 @@ void CombatDemo::encounter(CampaignEncounter encounter, std::uint64_t seed)
         const auto floor = encounter.outdoors ? 37U : 22U;
         summoning_ground = std::move(encounter.field.summoning_ground);
         if (summoning_ground.empty())
+        {
             for (const auto tile : encounter.field.tiles)
+            {
                 summoning_ground.push_back(tile == floor);
+            }
+        }
         for (auto &reserve : encounter.summoning_reserves)
         {
             reserve.summoning_reserve = true;

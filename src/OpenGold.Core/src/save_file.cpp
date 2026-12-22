@@ -180,12 +180,16 @@ void write_save_file(const std::filesystem::path &path, std::string_view bytes, 
     require(read_save_file(file.path(), limit) == bytes, "Save verification failed");
 #ifdef _WIN32
     if (std::filesystem::exists(path))
+    {
         require(
             ReplaceFileW(path.c_str(), file.path().c_str(), backup.c_str(), 0, nullptr, nullptr),
             "Cannot replace save; previous file retained");
+    }
     else
+    {
         require(MoveFileExW(file.path().c_str(), path.c_str(), MOVEFILE_WRITE_THROUGH),
                 "Cannot install save");
+    }
     file.installed();
 #else
     if (std::filesystem::exists(path))

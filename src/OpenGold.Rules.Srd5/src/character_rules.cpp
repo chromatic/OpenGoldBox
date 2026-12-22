@@ -167,11 +167,15 @@ class CreatorRules final : public CharacterRules
         {
             const auto score = ability_score(draft, ability);
             if (!score || !created_score_in_range(*score, points[ability]))
+            {
                 return std::nullopt;
+            }
             out << ' ' << points[ability];
         }
         if (points != AbilityArray<int>{})
+        {
             draft.rules_data = out.str();
+        }
         return draft;
     }
 
@@ -502,18 +506,24 @@ std::optional<int> CreatorRules::ability_score(const CharacterDraft &d, Ability 
     // Optional creation points change the starting score after background
     // selection. Leave the six dice and their one-to-one assignment intact.
     if (d.rules_data.empty())
+    {
         return score;
+    }
     std::istringstream in(d.rules_data);
     std::string tag, extra;
     AbilityArray<int> points;
     in >> tag;
     for (int &change : points)
+    {
         in >> change;
+    }
     // Characters saved before the 3 to 20 limit could have points taking a
     // score from 1 to 30; they still load as they were saved.
     if (!in || tag != "attributes-v1" || (in >> extra) || points[ability] < 1 - score ||
         points[ability] > 30 - score)
+    {
         throw std::runtime_error("Invalid creation points");
+    }
     return score + points[ability];
 }
 

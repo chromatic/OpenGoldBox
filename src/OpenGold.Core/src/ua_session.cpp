@@ -640,7 +640,9 @@ void UaSession::load_area(unsigned number)
 void UaSession::join_scrolls(MemberId member, std::uint64_t item)
 {
     if (!party_ || items_.types.size() <= 73)
+    {
         throw std::runtime_error("Scroll bundle template unavailable");
+    }
     party_->join_scrolls(member, item, items_.types[73]);
 }
 
@@ -1320,7 +1322,9 @@ void UaSession::begin_combat(const EventRecord &event, bool pick_one)
         const bool ally = group.slot >= 3 && (event[0xA] & (0x20U << (group.slot - 3))) != 0;
         const auto monster = read_monster(files_, group.number);
         if (fielded < most_monsters && monster.raw[0x5A] != 0)
+        {
             ++encounter.turning_tries;
+        }
         const auto icon = icons_.icon(group.number, field.palette);
         for (unsigned n = 0; n < group.count && fielded < most_monsters; ++n, ++fielded)
         {
@@ -1570,7 +1574,9 @@ void UaSession::take_loot(const rules::Snapshot &outcome)
                 word_at(monster.raw, 0x4C + 2 * coin);
         }
         if (unit.equipment_destroyed)
+        {
             continue;
+        }
         auto gear = monster_items(monster, items_);
         if (!gear.empty() && gear.front().stored.type == keeps_its_items)
         {

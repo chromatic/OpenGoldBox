@@ -1085,14 +1085,20 @@ class OriginalCharacterRules final : public rules::CharacterRules
                     const rules::AbilityArray<int> &points) const override
     {
         if (is_buck_rogers(game_) || !roll.rolled)
+        {
             return std::nullopt;
+        }
         if (points == rules::AbilityArray<int>{})
+        {
             return roll;
+        }
         const auto sheet = evaluate(roll, rules::NameRequirement::optional);
         const auto rolled = decode(roll.rules_data, game_);
         const auto stepped = stepped_scores(roll, sheet, points);
         if (!stepped)
+        {
             return std::nullopt;
+        }
         auto values = stepped->values;
         if (points[Ability::constitution] != 0)
         {
@@ -1122,7 +1128,9 @@ class OriginalCharacterRules final : public rules::CharacterRules
     {
         // Only Strength's steps can cost more than a point each.
         if (is_buck_rogers(game_) || !roll.rolled || steps[Ability::strength] == 0)
+        {
             return steps;
+        }
         const auto stepped =
             stepped_scores(roll, evaluate(roll, rules::NameRequirement::optional), steps);
         return stepped ? stepped->costs : steps;
@@ -1617,7 +1625,9 @@ class OriginalCharacterRules final : public rules::CharacterRules
                 if (next.exceptional_strength == values.exceptional_strength &&
                     (change > 0 ? next.scores[ability] <= values.scores[ability]
                                 : next.scores[ability] >= values.scores[ability]))
+                {
                     return std::nullopt;
+                }
                 if (ability == Ability::strength)
                 {
                     if (next.exceptional_strength != values.exceptional_strength)
@@ -1629,14 +1639,18 @@ class OriginalCharacterRules final : public rules::CharacterRules
                             values.exceptional_strength + (change > 0 ? 20 : -20), 0, max);
                     }
                     else if (next.scores[ability] == 18)
+                    {
                         next.exceptional_strength =
                             exceptional_strength(character.race, character.gender,
                                                  character.profession, rolled, 18, game_);
+                    }
                     stepped.costs[ability] += change > 0 ? strength_step_cost(next)
                                                          : -strength_step_cost(values);
                 }
                 else
+                {
                     stepped.costs[ability] += change > 0 ? 1 : -1;
+                }
                 values = next;
             }
         }

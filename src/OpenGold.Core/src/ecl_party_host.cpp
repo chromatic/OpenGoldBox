@@ -349,7 +349,9 @@ unsigned member_movement(const CampaignParty &party, MemberId id)
     const auto &sheet = m.character.sheet();
     if (pool_original(sheet) && !m.vitals.dead &&
         m.vitals.description == original::animated_description)
+    {
         return 6;
+    }
     const bool original_figure =
         sheet.original || original::game_of(sheet.identity) == GoldBoxGame::death_knights_of_krynn;
     return m.vitals.dead || m.vitals.hit_points == 0
@@ -592,7 +594,9 @@ EclHostReply party_character_reply(const CampaignParty &party, PartySlot slot)
         {
             const auto profile = original::Combatant::decode(m.vitals.resources);
             if (profile)
+            {
                 fields[0xB8] = static_cast<std::uint16_t>(profile->morale);
+            }
             fields[0x10C] = 0x80; // Pool SpecialReadZ1: an allied computer-controlled member.
         }
         fields[0x100] = m.vitals.dead ? 0 : 1;

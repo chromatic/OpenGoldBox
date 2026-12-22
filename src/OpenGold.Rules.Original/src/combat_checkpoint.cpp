@@ -28,10 +28,14 @@ std::string Session::save() const
                      : (dark_queen ? dark_queen_checkpoint_format : checkpoint_format);
     const auto destroyed = std::ranges::count(fighters_, true, &Fighter::equipment_destroyed);
     if (destroyed)
+    {
         out(std::string(destroyed_equipment_checkpoint_format));
+    }
     if (!summoning_ground_.empty())
+    {
         out(std::string(dark_queen ? summoning_dark_queen_checkpoint_format
                                    : summoning_checkpoint_format));
+    }
     out(std::string(format), board_.width, board_.height);
     if (native_calendar)
     {
@@ -161,35 +165,48 @@ std::string Session::save() const
         }
     }
     if (move_origin_)
+    {
         out(move_origin_->cell.x, move_origin_->cell.y, move_origin_->half_moves,
             move_origin_->direction, move_origin_->facing_left);
+    }
     if (!summoning_ground_.empty())
     {
         std::string mask;
         for (const bool eligible : summoning_ground_)
+        {
             mask.push_back(eligible ? '1' : '0');
+        }
         out(mask);
     }
     if (destroyed)
     {
         out(destroyed);
         for (const auto &fighter : fighters_)
+        {
             if (fighter.equipment_destroyed)
+            {
                 out(fighter.id);
+            }
+        }
     }
     unsigned bundles = 0;
     for (const auto &f : fighters_)
+    {
         bundles += static_cast<unsigned>(std::ranges::count_if(f.held, &Held::was_bundle));
+    }
     if (bundles)
     {
         Writer linked;
         linked(std::string(linked_scroll_checkpoint_format), out.text(), bundles);
         for (const auto &f : fighters_)
+        {
             for (std::size_t n = 0; n < f.held.size(); ++n)
             {
                 const auto &held = f.held[n];
                 if (!held.was_bundle())
+                {
                     continue;
+                }
                 linked(f.id, n, held.reveals_all, held.reveals_cleric, held.linked_scrolls.size());
                 for (const auto &child : held.linked_scrolls)
                 {
@@ -199,8 +216,11 @@ std::string Session::save() const
                 }
                 linked(held.spells_read.size());
                 for (auto spell : held.spells_read)
+                {
                     linked(spell);
+                }
             }
+        }
         return linked.text();
     }
     return out.text();
@@ -273,51 +293,69 @@ std::unique_ptr<Session> Session::restored(rules::Identity identity, std::string
         if (Reader(base).text() == linked_scroll_checkpoint_format ||
             (game != GoldBoxGame::secret_of_the_silver_blades &&
              game != GoldBoxGame::dark_queen_of_krynn && game != GoldBoxGame::unlimited_adventures))
+        {
             invalid();
+        }
         auto session = restored(identity, base, content);
         const auto count = in.as<std::size_t>();
         if (!count || count > 255 * session->fighters_.size())
+        {
             invalid();
+        }
         for (std::size_t i = 0; i < count; ++i)
         {
             auto *f = session->find(in.as<EntityId>());
             const auto n = in.as<std::size_t>();
             if (!f || n >= f->held.size() || f->held[n].was_bundle())
+            {
                 invalid();
+            }
             auto &held = f->held[n];
             held.reveals_all = in.as<bool>();
             held.reveals_cleric = in.as<bool>();
             const auto children = in.as<std::size_t>();
             if (children > 255 || (children > 1 && held.carried.item.type != 73))
+            {
                 invalid();
+            }
             for (std::size_t child = 0; child < children; ++child)
             {
                 auto raw = por::item_of_original_key(in.text());
                 if (!raw || (raw->type != 39 && raw->type != 40) ||
                     raw->type >= content.item_types.size())
+                {
                     invalid();
+                }
                 raw->raw[52] = raw->readied_raw = in.as<std::uint8_t>();
                 raw->raw[57] = raw->stack_size = in.as<std::uint8_t>();
                 held.linked_scrolls.push_back({{*raw, content.item_types[raw->type]}, in.text()});
             }
             const auto uses = in.as<std::size_t>();
             if (uses > 3 * 255 || (!uses && !children))
+            {
                 invalid();
+            }
             for (std::size_t j = 0; j < uses; ++j)
             {
                 const auto spell = in.as<unsigned>();
                 if (spell == 0 || spell > 127)
+                {
                     invalid();
+                }
                 held.spells_read.push_back(spell);
             }
         }
         if (!in.finished())
+        {
             invalid();
+        }
         return session;
     }
     const bool lost_gear = format == destroyed_equipment_checkpoint_format;
     if (lost_gear)
+    {
         format = in.text();
+    }
     const bool summoning =
         format == summoning_checkpoint_format || format == summoning_dark_queen_checkpoint_format;
     if (summoning)
@@ -327,7 +365,9 @@ std::unique_ptr<Session> Session::restored(rules::Identity identity, std::string
                 (game == GoldBoxGame::dark_queen_of_krynn) ||
             (game != GoldBoxGame::dark_queen_of_krynn &&
              game != GoldBoxGame::unlimited_adventures && game != GoldBoxGame::pools_of_darkness))
+        {
             throw std::runtime_error("Invalid summoning checkpoint title");
+        }
         format = in.text();
         const bool compatible =
             game == GoldBoxGame::dark_queen_of_krynn
@@ -335,7 +375,9 @@ std::unique_ptr<Session> Session::restored(rules::Identity identity, std::string
                       format == dark_queen_checkpoint_format
                 : format == moving_checkpoint_format || format == checkpoint_format;
         if (!compatible)
+        {
             throw std::runtime_error("Invalid wrapped summoning checkpoint");
+        }
     }
     const bool buck_terrain =
         format == buck_terrain_checkpoint_format && is_buck_rogers(game_of(identity));
@@ -669,7 +711,9 @@ std::unique_ptr<Session> Session::restored(rules::Identity identity, std::string
             !board.contains(origin.cell) || origin.cell.x > board.width - actor->footprint.width ||
             origin.cell.y > board.height - actor->footprint.height || origin.half_moves <= 0 ||
             origin.direction < 0 || origin.direction > 7)
+        {
             throw std::runtime_error("Invalid original-rules combat checkpoint");
+        }
         session->move_origin_ = origin;
     }
     if (summoning)
@@ -677,9 +721,13 @@ std::unique_ptr<Session> Session::restored(rules::Identity identity, std::string
         const auto mask = in.text();
         if (mask.size() != board.terrain.size() ||
             mask.find_first_not_of("01") != std::string::npos)
+        {
             throw std::runtime_error("Invalid summoning terrain in combat checkpoint");
+        }
         for (const char bit : mask)
+        {
             session->summoning_ground_.push_back(bit == '1');
+        }
     }
     if (lost_gear)
     {
@@ -687,12 +735,16 @@ std::unique_ptr<Session> Session::restored(rules::Identity identity, std::string
         const auto lost_count = in.as<std::size_t>();
         if ((!vga_engine(game) && game != GoldBoxGame::unlimited_adventures) || !lost_count ||
             lost_count > session->fighters_.size())
+        {
             throw std::runtime_error("Invalid original-rules combat checkpoint");
+        }
         for (std::size_t i = 0; i < lost_count; ++i)
         {
             auto *fighter = session->find(in.as<EntityId>());
             if (!fighter || fighter->equipment_destroyed)
+            {
                 throw std::runtime_error("Invalid original-rules combat checkpoint");
+            }
             fighter->equipment_destroyed = true;
         }
     }
@@ -713,7 +765,9 @@ std::unique_ptr<Session> Session::restored(rules::Identity identity, std::string
         for (const auto &fighter : session->fighters_)
         {
             if (fighter.id != session->actor_ && fighter.able() && fighter.initiative > 0)
+            {
                 session->turn_order_.push_back(fighter.id);
+            }
         }
         std::ranges::stable_sort(session->turn_order_, std::greater{}, [&](EntityId id)
                                  { return session->find(id)->initiative; });

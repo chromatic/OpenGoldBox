@@ -32,7 +32,9 @@ const AppraisalText &appraisal_text(GoldBoxGame game)
         "The gem is valued at {value} steel.", "The jewelry is valued at {value} steel.",
         "Sell for {platinum} steel", "Sold for {platinum} steel.", " steel"};
     if (krynn_game(game))
+    {
         return steel;
+    }
     return vga_engine(game) ? platinum : gold;
 }
 

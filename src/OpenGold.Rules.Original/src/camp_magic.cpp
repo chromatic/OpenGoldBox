@@ -413,7 +413,9 @@ void dispel_in_camp(int caster_level, const CharacterSheet &target, VitalState &
                                                     dispel_percent(game, caster_level, e.strength);
                                             if (removed && game == GoldBoxGame::pool_of_radiance &&
                                                 e.code == pool_animation)
+                                            {
                                                 collapsed = true;
+                                            }
                                             return removed;
                                         });
                       });
@@ -422,7 +424,9 @@ void dispel_in_camp(int caster_level, const CharacterSheet &target, VitalState &
         auto carried = carried_state(state.resources, game);
         auto target_numbers = carried.last_fight.value_or(character_combatant(target));
         if (!carried.last_fight)
+        {
             target_numbers.effects = std::move(carried.conditions);
+        }
         end_pool_animation(target_numbers);
         target_numbers.spells.clear();
         target_numbers.hit_points = 0;

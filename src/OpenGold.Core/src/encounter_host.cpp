@@ -1636,9 +1636,11 @@ bool EncounterHost::fight(TourHost &tour, const EclRequest &request)
                                       : rules::Side::opposition;
                 std::optional<std::array<VgaColor, 256>> palette;
                 if (area.dark_queen)
+                {
                     palette =
                         ua::combat_palette(area.dark_queen->files, tour.dark_queen_combat_set(),
                                            !encounter_->outdoors);
+                }
                 auto template_creature = stage_area_creature(
                     area, id, id, exported, 1000, creature_name(area, id, exported), side,
                     tour.played_difficulty(), true, tour.game(), palette);
@@ -1688,8 +1690,10 @@ bool EncounterHost::fight(TourHost &tour, const EclRequest &request)
         {
             encounter_->turning_tries = static_cast<int>(staged_undead_loads_);
             if (tour.game() == GoldBoxGame::death_knights_of_krynn)
+            {
                 encounter_->turning_penalty =
                     static_cast<int>(tour.script_machine().variable(EclAddress{0x4CFF}) & 0xFF);
+            }
         }
         // Pools of Darkness's turning: a try for each LOAD MONSTER of
         // undead, and the penalty its scripts set in cell Fh
