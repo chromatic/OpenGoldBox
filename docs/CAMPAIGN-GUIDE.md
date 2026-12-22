@@ -1870,6 +1870,8 @@ each game's folder once and remembers it.
 <a id="docs-keyboard"></a>
 ## Keyboard shortcuts
 
+For a quick reference by screen, see [Key bindings](KEY-BINDINGS.md).
+
 Every key OpenGoldBox answers to, by screen. Where a screen has no key of its
 own, Godot's usual focus keys apply: Tab moves between controls, Enter or
 Space presses the focused button, and the arrow keys move in a list.
