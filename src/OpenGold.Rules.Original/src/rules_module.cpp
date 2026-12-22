@@ -2221,10 +2221,10 @@ void synchronize_native_progression(const CharacterSheet &sheet, VitalState &sta
     }
 }
 
-// The class levels the member's last fight left follow its sheet's: the
-// fight's drain was kept as it ended, and lasting_changes counts the levels
-// those numbers lack against the sheet's as a drain, which a training or a
-// level given back since is not.
+// The class levels and the most Hit Points the member's last fight left follow
+// its sheet's: the fight's drain was kept as it ended, and lasting_changes
+// counts what those numbers lack against the sheet's as a drain, which a
+// training or a level given back since is not.
 void follow_class_levels(const CharacterSheet &sheet, VitalState &state)
 {
     auto carried = carried_state(state.resources, game_of(sheet.identity));
@@ -2233,6 +2233,7 @@ void follow_class_levels(const CharacterSheet &sheet, VitalState &state)
         return;
     }
     carried.last_fight->class_levels = sheet.original->class_levels;
+    carried.last_fight->max_hit_points = sheet.hit_points;
     state.resources = carried.last_fight->encode();
 }
 } // namespace
@@ -2644,15 +2645,83 @@ void OriginalModule::change_class(CharacterSheet &sheet, ClassSlot slot)
 
 namespace
 {
-// Whether the member's last fight gave this class a level back that its sheet
-// has yet to: Restoration cast in it (the fight's restore_level). A class the
-// sheet has no level of is a human's earlier one, which a fight's numbers may
-// count.
-bool fight_gave_back(const CharacterSheet &sheet, const CarriedState &carried, ClassSlot slot)
+// The levels of this class Restoration cast in the member's last fight gave
+// back that its sheet has yet to (the fight's restore_level). A class the sheet
+// has no level of is a human's earlier one, which a fight's numbers may count.
+int levels_given_back(const CharacterSheet &sheet, const Combatant &last_fight, ClassSlot slot)
 {
     const int level = level_in(sheet.original->class_levels, slot);
-    return restoration_cast_in_fights(game_of(sheet.identity)) && carried.last_fight && level > 0 &&
-           level_in(carried.last_fight->class_levels, slot) > level;
+    return restoration_cast_in_fights(game_of(sheet.identity)) && level > 0
+               ? std::max(0, level_in(last_fight.class_levels, slot) - level)
+               : 0;
+}
+
+// Whether a fight has given the member Hit Points its sheet has yet to: those
+// of a level given back in it.
+bool fight_gave_hit_points(const CharacterSheet &sheet, const CarriedState &carried)
+{
+    return restoration_cast_in_fights(game_of(sheet.identity)) && carried.last_fight &&
+           carried.last_fight->max_hit_points > sheet.hit_points;
+}
+
+// What a fight whose drains keep no receipts of their own did to the member's
+// levels: those Restoration gave back in it, then those drained in it, with the
+// Hit Points between the sheet's and the fight's.
+std::vector<AdvancementChoice> fought_level_changes(const CharacterSheet &sheet,
+                                                    const Combatant &last_fight, Drain drain)
+{
+    const int hit_points_lost = sheet.hit_points - last_fight.max_hit_points;
+    ClassLevels given_back{};
+    bool any_given_back = false;
+    for (std::size_t at = 0; at < class_slot_count; ++at)
+    {
+        given_back[at] = levels_given_back(sheet, last_fight, static_cast<ClassSlot>(at));
+        any_given_back = any_given_back || given_back[at] > 0;
+    }
+    const bool any_drained = drain.levels != ClassLevels{};
+    auto restoration = restoration_of(sheet);
+
+    // A level given back and drained again at once leaves the class levels as
+    // they were, or lower: only the Hit Points tell, for the two need not take
+    // the same. The fight's last drain names the class.
+    const auto last_drained = std::ranges::find(last_fight.effects, drained_level, &Effect::code);
+    const bool given_back_and_drained =
+        restoration && !any_given_back && last_drained != last_fight.effects.end() &&
+        (hit_points_lost < 0 || (!any_drained && hit_points_lost > 0));
+    if (given_back_and_drained)
+    {
+        const auto slot = static_cast<std::size_t>(last_drained->strength) % class_slot_count;
+        ++given_back[slot];
+        ++drain.levels[slot];
+    }
+
+    std::vector<AdvancementChoice> changes;
+    drain.hit_points = std::max(0, hit_points_lost);
+    int gained = std::max(0, -hit_points_lost);
+    if (restoration)
+    {
+        const int rolled_less = restoration->hit_points - restoration->rolled_hit_points;
+        for (std::size_t at = 0; at < class_slot_count; ++at)
+        {
+            for (int level = 0; level < given_back[at]; ++level)
+            {
+                restoration->slot = static_cast<ClassSlot>(at);
+                restoration->hit_points = gained;
+                restoration->rolled_hit_points = std::max(0, gained - rolled_less);
+                gained = 0;
+                AdvancementChoice change;
+                change.rules_data = encode_restoration(*restoration);
+                changes.push_back(std::move(change));
+            }
+        }
+    }
+    if (any_drained || given_back_and_drained)
+    {
+        AdvancementChoice change;
+        change.rules_data = encode_drain(drain);
+        changes.push_back(std::move(change));
+    }
+    return changes;
 }
 } // namespace
 
@@ -2663,8 +2732,8 @@ bool fight_gave_back(const CharacterSheet &sheet, const CarriedState &carried, C
 void OriginalModule::restore_character(CharacterSheet &sheet, VitalState &state,
                                        const Restoration &given_back) const
 {
-    const bool in_a_fight = fight_gave_back(
-        sheet, carried_state(state.resources, game_of(sheet.identity)), given_back.slot);
+    const bool in_a_fight =
+        fight_gave_hit_points(sheet, carried_state(state.resources, game_of(sheet.identity)));
     auto next = sheet;
     auto &numbers = *next.original;
     ++level_in(numbers.class_levels, given_back.slot);
@@ -2986,31 +3055,11 @@ std::vector<AdvancementChoice> OriginalModule::lasting_changes(const CharacterSh
                 throw std::invalid_argument("Native combat drain receipts do not match its levels");
             }
         }
-        else if (drained)
+        else
         {
             // Old combatant14 continuations retain their original aggregate
             // history. Exact native receipts never reinterpret old saves.
-            drain.hit_points = std::max(0, sheet.hit_points - last->max_hit_points);
-            AdvancementChoice change;
-            change.rules_data = encode_drain(drain);
-            changes.push_back(std::move(change));
-        }
-        // A level Restoration gave back in the fight, with the Hit Points the
-        // fight gave.
-        for (std::size_t at = 0; at < class_slot_count; ++at)
-        {
-            auto given_back = restoration_of(sheet);
-            if (!given_back || !fight_gave_back(sheet, carried, static_cast<ClassSlot>(at)))
-            {
-                continue;
-            }
-            const int gained = last->max_hit_points - (sheet.hit_points - drain.hit_points);
-            given_back->slot = static_cast<ClassSlot>(at);
-            given_back->rolled_hit_points += gained - given_back->hit_points;
-            given_back->hit_points = gained;
-            AdvancementChoice change;
-            change.rules_data = encode_restoration(*given_back);
-            changes.push_back(std::move(change));
+            changes = fought_level_changes(sheet, *last, drain);
         }
     }
     const auto &effects = carried.last_fight ? carried.last_fight->effects : carried.conditions;
@@ -4307,6 +4356,10 @@ void cast_on_one(const CharacterSheet &user, VitalState &user_state, const Chara
                  VitalState &target_state, int number, int level, RandomState &random_state)
 {
     const auto game = game_of(user.identity);
+    if (empty_spell(number, game))
+    {
+        return;
+    }
     if (number == cleric_dispel_magic || number == magic_user_dispel_magic)
     {
         dispel_in_camp(level, target, target_state, random_state);

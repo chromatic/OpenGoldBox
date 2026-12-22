@@ -277,6 +277,7 @@ constexpr int aurak_energy = champions_effect_offset + 4, maya_breath = champion
               champions_dragon_fear = champions_effect_offset + 82,
               slight_poison = champions_effect_offset + 87,
               champions_ghoul_touch = champions_effect_offset + 88,
+              champions_poison_resistance = champions_effect_offset + 116,
               champions_sickened = champions_effect_offset + 118,
               champions_afraid = champions_effect_offset + 119,
               kender_taunted = champions_effect_offset + 91,
@@ -1520,7 +1521,6 @@ class Session final : public rules::CombatSession
                                                       const Most &most_hit_points) const;
     void cut_by_blades(Fighter &f, bool may_save);
     [[nodiscard]] bool turns_aside_slaying(Fighter &target, bool bypass_images = false);
-    void secret_poison(Fighter &victim, int modifier);
     void swallow_whole(Fighter &swallower, Fighter &victim);
     void iron_golem_absorbs(Fighter &golem, int damage, int element);
     void dragon_fear(const Fighter &dragon);

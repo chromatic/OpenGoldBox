@@ -13,7 +13,7 @@ inline constexpr int stunning_hit = offset + 2, dispel_evil_ward = offset + 4,
                      fire_heals = offset + 76, confusion_proof = offset + 80,
                      cold_electricity_resistance = offset + 83, regenerate_three = offset + 84,
                      death_breath = offset + 100, flesh_golem = offset + 101, smoke = offset + 106,
-                     smoked = offset + 108;
+                     smoked = offset + 108, poison_resistance = offset + 116;
 // Derived robe/phase context, carried by the existing combat profile codec.
 // Four times the robe plus its phase; this does not change actual class levels.
 inline constexpr int casting_moon = offset + 250;

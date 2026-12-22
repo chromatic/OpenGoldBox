@@ -2070,20 +2070,147 @@ void dispel_evil_ends_after_a_round_a_level()
     }
 }
 
-// Champions' Dispel Evil (173) and Feeblemind (193) are empty procedures (its
-// magic.pas, SpellDispelEvil and SpellFeeblemind): the spell is spent.
-void champions_dispel_evil_and_feeblemind_do_nothing()
+// The spells whose procedures are empty in Champions (its magic.pas, spells 72 to
+// 74, 76, 78 to 80, 91 to 93 and 98): each is spent and nothing comes of it.
+void champions_empty_spells_do_nothing()
 {
-    constexpr int dispel_evil = 173, feeblemind = 193, ward = 204, feebleminded = 268;
-    auto fight =
-        arrange({{"Priest", Side::party, {1, 3}, caster(ClassSlot::cleric, 9, {dispel_evil})},
-                 {"Mage", Side::party, {1, 5}, caster(ClassSlot::magic_user, 9, {feeblemind})},
-                 {"Orc", Side::opposition, {6, 3}, victim()}},
-                champions, 1);
-    cast_unaimed(*fight.session, "Priest", dispel_evil);
-    check(!has_effect(*fight.session, "Priest", ward), "Champions' Dispel Evil does nothing");
-    cast_at(*fight.session, "Mage", feeblemind, {"Orc"});
-    check(!has_effect(*fight.session, "Orc", feebleminded), "Champions' Feeblemind does nothing");
+    constexpr int cloudkill = 191;
+    constexpr rules::Cell orcs_cell{4, 3};
+    for (const int spell : {172, 173, 174, 176, 178, 179, 180, cloudkill, 192, 193, 198})
+    {
+        const auto named = "Champions' spell " + std::to_string(spell);
+        auto priest = caster(ClassSlot::cleric, 9, {spell});
+        priest.thac0 = -20;
+        auto fight = arrange({{"Caster", Side::party, {3, 3}, priest},
+                              {"Orc", Side::opposition, orcs_cell, victim()}},
+                             champions, 1);
+        auto &session = *fight.session;
+        start_spell(session, "Caster", spell);
+        auto aim = offered(session, "aim", "Orc");
+        if (!aim)
+        {
+            aim = offered(session, "aim", {}, orcs_cell);
+        }
+        if (aim)
+        {
+            check(session.submit(*aim), named + " is aimed");
+        }
+        if (const auto done = offered(session, "aim_done"))
+        {
+            check(session.submit(*done), named + "'s aim is closed");
+        }
+        until_turn_of(session, "Orc");
+        check(logged(session, "{name} casts {spell}.", "Caster") == 1 &&
+                  numbers_of(session, "Caster").spells.empty(),
+              named + " is spent");
+        check(hit_points_of(session, "Orc") == 100 && numbers_of(session, "Orc").effects.empty() &&
+                  numbers_of(session, "Caster").effects.empty(),
+              named + " does nothing");
+    }
+}
+
+// Invisibility to Animals (180) cast in a fight lays the effect its table names
+// in the other two Krynn games (Death Knights' magic.pas,
+// SpellInvisibilityToAnimals; Dark Queen's spellfx.c, spell_invis_animals): 69,
+// which in Death Knights is a paralysing touch.
+void krynns_later_games_cast_invisibility_to_animals()
+{
+    constexpr int spell = 180, unseen = 269, paralyzing_touch = 1469;
+    for (const auto &[game, effect] :
+         {std::pair{death_knights, paralyzing_touch}, std::pair{dark_queen, unseen}})
+    {
+        auto fight =
+            arrange({{"Druid", Side::party, {2, 3}, caster(ClassSlot::ranger, 12, {spell})},
+                     {"Friend", Side::party, {3, 3}, creature(100)},
+                     {"Orc", Side::opposition, {7, 7}, creature(100)}},
+                    game, 543);
+        cast_at(*fight.session, "Druid", spell, {"Friend"});
+        check(has_effect(*fight.session, "Friend", effect), "The spell lays its table's effect");
+    }
+}
+
+// Raise Dead (175) cast in Champions' camp is spent and raises nobody: its
+// procedure is empty (magic.pas, SpellRaiseDead).
+void champions_raise_dead_raises_nobody()
+{
+    constexpr int raise_dead = 175;
+    const auto priest = camp_caster(champions, "cleric", ClassSlot::cleric, 9, raise_dead);
+    auto fallen = left_with(priest, {}, true);
+    auto own = whole(priest);
+    cast_in_camp(champions, priest, own, raise_dead, priest, fallen);
+    check(fallen.dead, "Champions' Raise Dead raises nobody");
+}
+
+// The Krynn games' poison resistance (Champions' and Death Knights' effect 116,
+// Dark Queen's 146) adds its strength to the save against a poisoned touch, and
+// takes away a strong poison's penalty (their PoisonTarget; Dark Queen's
+// fxcombat.c, fx_poison_attack).
+void poison_resistance_helps_krynns_saves()
+{
+    constexpr int poison = 168, strong_poison = 486, strength = 3;
+    for (const auto &[game, resistance] :
+         {std::pair{champions, 1516}, std::pair{death_knights, 1816}, std::pair{dark_queen, 2146}})
+    {
+        const auto save_against = [game = game](const original::Effect &held, bool strong)
+        {
+            return save_modifier(
+                [&](int save_number, std::vector<RolledDie> &rolled)
+                {
+                    auto target = creature(100);
+                    target.saving_throws.fill(save_number);
+                    target.effects = {held};
+                    auto snake = sure_striker();
+                    snake.effects = {{strong_poison, 0, 255, false}};
+                    auto fight = arrange({{"Striker",
+                                           Side::party,
+                                           {3, 3},
+                                           strong ? snake : caster(ClassSlot::cleric, 9, {poison})},
+                                          {"Target", Side::opposition, {4, 3}, target}},
+                                         game, 1);
+                    auto &session = *fight.session;
+                    if (strong)
+                    {
+                        until_turn_of(session, "Striker");
+                        std::vector<RolledDie> dice;
+                        {
+                            const DiceTally tally{dice};
+                            (void)blow_takes(session, "Striker", "Target");
+                        }
+                        // The blow's own attack roll is the first d20.
+                        const auto to_hit = std::ranges::find(dice, 20, &RolledDie::sides);
+                        rolled.assign(std::next(to_hit), dice.end());
+                    }
+                    else
+                    {
+                        rolled = cast_at(session, "Striker", poison, {"Target"});
+                    }
+                    return !view_of(session, "Target").dead;
+                });
+        };
+        constexpr original::Effect nothing_much{1, 0, 0, false};
+        const original::Effect resists{resistance, 0, strength, false};
+        const int plain = save_against(nothing_much, false);
+        check_equal(save_against(resists, false) - plain, strength,
+                    "What poison resistance adds to the save");
+        check_equal(save_against(nothing_much, true) - plain, -2, "A strong poison's penalty");
+        check_equal(save_against(resists, true) - plain, 0,
+                    "A strong poison's penalty on one who resists poison");
+    }
+}
+
+// A Periapt of Proof against Poison gives Champions' effect 116 at strength 255
+// (effhndlr.pas, EffGrantItemEffect), which the original's signed byte wrapped
+// to -1; it counts in full, so only a natural 1 fails.
+void a_periapt_is_proof_against_poison()
+{
+    constexpr int poison = 168, resistance = 1516, items_strength = 255;
+    auto wearer = victim();
+    wearer.effects = {{resistance, 0, items_strength, true}};
+    auto fight = arrange({{"Priest", Side::party, {3, 3}, caster(ClassSlot::cleric, 9, {poison})},
+                          {"Wearer", Side::opposition, {4, 3}, wearer}},
+                         champions, 1);
+    cast_at(*fight.session, "Priest", poison, {"Wearer"});
+    check(!view_of(*fight.session, "Wearer").dead, "The periapt's wearer lives");
 }
 
 // The Elixir of Youth (263) can be drunk in a fight in Secret, Pools of
@@ -2396,7 +2523,11 @@ int main()
         poison_slays_its_target();
         poison_spares_the_immune();
         dispel_evil_ends_after_a_round_a_level();
-        champions_dispel_evil_and_feeblemind_do_nothing();
+        champions_empty_spells_do_nothing();
+        krynns_later_games_cast_invisibility_to_animals();
+        champions_raise_dead_raises_nobody();
+        poison_resistance_helps_krynns_saves();
+        a_periapt_is_proof_against_poison();
         youth_is_drunk_in_a_fight();
         an_items_later_spell_is_the_one_cast();
         destruction_spares_one_immune_to_death_magic();

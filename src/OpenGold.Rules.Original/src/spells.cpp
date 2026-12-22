@@ -390,6 +390,18 @@ int canonical_spell(int number, GoldBoxGame game) noexcept
                                                                : number;
 }
 
+bool empty_spell(int number, GoldBoxGame game) noexcept
+{
+    // Champions' magic.pas: Animate Dead (its 36 and 90), Restoration (56), its
+    // 71 to 76 and 78 to 80, Cloudkill, Cone of Cold and Feeblemind (91 to 93)
+    // and Defoliation's blast (98). No spell list, monster or item of its data
+    // holds one; the source is the game's own, byte for byte, not a gap.
+    static constexpr std::array champions_empty{36,  56,  171, 172, 173, 174, 175, 176,
+                                                178, 179, 180, 190, 191, 192, 193, 198};
+    return game == GoldBoxGame::champions_of_krynn &&
+           std::ranges::find(champions_empty, number) != champions_empty.end();
+}
+
 int canonical_item_power(int number, GoldBoxGame game) noexcept
 {
     if (game == GoldBoxGame::unlimited_adventures)
