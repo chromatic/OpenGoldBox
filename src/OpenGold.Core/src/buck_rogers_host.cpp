@@ -1425,6 +1425,7 @@ void EncounterHost::buck_rogers_combat(TourHost &tour, const EclRequest &request
     encounter_->morale =
         std::min<unsigned>(tour.script_machine().variable(morale_cell) & 0xFF, 100);
     apply_original_difficulty(*encounter_, tour.difficulty_setting(), tour.game());
+    add_script_to_hit(tour);
     combat_request_ = request.id;
     showing_monster_picture_ =
         monster_picture_id_ && tour.area_resources().animations.contains(*monster_picture_id_);

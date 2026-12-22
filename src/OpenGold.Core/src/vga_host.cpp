@@ -987,11 +987,12 @@ bool RolfTourSession::camp_fix()
 
 void EncounterHost::add_script_to_hit(TourHost &tour)
 {
-    // Pool of Radiance and Curse keep theirs in PARTY_THAC0_MODIFIER and
-    // MONSTER_THAC0_MODIFIER (fxengine.pas, AttackRoll), the cells their
-    // fight's end clears.
+    // Pool of Radiance, Curse and the Buck Rogers games keep theirs in
+    // PARTY_THAC0_MODIFIER and MONSTER_THAC0_MODIFIER (fxengine.pas,
+    // AttackRoll), the cells their fight's end clears.
     const bool pool_cells = tour.game() == GoldBoxGame::pool_of_radiance ||
-                            tour.game() == GoldBoxGame::curse_of_the_azure_bonds;
+                            tour.game() == GoldBoxGame::curse_of_the_azure_bonds ||
+                            is_buck_rogers(tour.game());
     if ((!pool_cells && tour.game() != GoldBoxGame::pools_of_darkness &&
          tour.game() != GoldBoxGame::dark_queen_of_krynn) ||
         !encounter_)

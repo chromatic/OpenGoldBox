@@ -2518,7 +2518,8 @@ original does, from *Pool of Radiance*'s combat units (`combat.pas`,
   damage: x2 at thief levels 1-4, x3 at 5-8, x4 from 9 ((level - 1) div 4 +
   2, as *Curse* and the later games reckon it; *Pool*'s own level div 4 + 2
   is a bug, fixed: Bugs). Missiles lose accuracy with distance in bands.
-- **A script's to-hit cells.** In *Pool* and *Curse* a script may set
+- **A script's to-hit cells.** In *Pool*, *Curse* and the Buck Rogers games a
+  script may set
   PARTY_THAC0_MODIFIER (*Pool*'s 6E71h) and MONSTER_THAC0_MODIFIER (6E70h)
   before a fight, signed bytes added to the attack rolls of the party's side
   and of the monsters' (`fxengine.pas`, AttackRoll); the fight's end clears
@@ -2526,7 +2527,9 @@ original does, from *Pool of Radiance*'s combat units (`combat.pas`,
   passages (monsters 2 better, the party 2 worse), the nomads' camp, the
   Lizard Keep's catacombs and ambush, Valjevo Castle and the three
   wilderness windows. Played since 2026-11-30 (`add_script_to_hit`); before,
-  the game only cleared them.
+  the game only cleared them. *Matrix Cubed* sets the monsters' (7F70h) for
+  the prison's guard dog, 2 worse for each volunteer it has dropped back down
+  the hole (ECL1:80, 9093h); played since 2026-12-22.
 - **Attacks** are rates per two rounds; a monster has two attacks with their
   own dice; a readied weapon replaces the first, with Strength and its magic.
   A fighter sweeps through level-0 enemies around it, one attack each up to
