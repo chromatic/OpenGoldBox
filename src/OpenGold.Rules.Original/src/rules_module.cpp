@@ -3990,6 +3990,11 @@ HazardAttackResult OriginalModule::hazard_attack(VitalState &state, const Charac
     const int left = state.hit_points - result.damage;
     state.dead = state.dead || left <= -10;
     state.hit_points = std::max(left, 0);
+    if (result.damage > 0 && state.description == stoned_description)
+    {
+        // A harmed statue's status becomes dying or dead (InflictDamage).
+        state.description.clear();
+    }
     return result;
 }
 

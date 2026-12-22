@@ -750,10 +750,12 @@ class CampaignParty
     void temple_service(MemberId target, rules::TempleService service, std::uint32_t price_gp);
     void repair_at_temple();
     // An attack from outside combat, such as an arrow trap, on a random active
-    // conscious member; nothing when none is conscious.
+    // conscious member, or on anyone when the attack picks so; nothing when
+    // none is conscious or the one picked cannot be harmed.
     [[nodiscard]] std::optional<HazardHit> hazard_attack(const rules::HazardAttack &attack);
     // The same on an active member a script chose, such as a fall down a well;
-    // nothing when that member is already down.
+    // nothing when that member is already down, unless the attack harms the
+    // fallen, or dead.
     [[nodiscard]] std::optional<rules::HazardAttackResult>
     hazard_attack(MemberId target, const rules::HazardAttack &attack);
     // The chance in percent that the member climbs a sheer wall (CADORNA-1).
@@ -783,12 +785,15 @@ class CampaignParty
     // Publish the two prepared records of a native crew trade together.
     void keep_game_record_pair(MemberId first, std::string first_record, MemberId second,
                                std::string second_record);
-    // Every living member's Hit Points to its maximum (Gateway's PROGRAM 12h);
-    // true when any member was below it.
-    [[nodiscard]] bool heal_living_members();
+    // Every living member's Hit Points to its maximum.
+    void heal_living_members();
     // Every member alive and well at its Hit Point maximum: the dead raised
-    // and statues freed, at no cost (Curse's win, eclvm.pas EclProgram 8).
-    void restore_every_member();
+    // and statues freed, at no cost (Curse's win, eclvm.pas EclProgram 8, and
+    // Gateway's PROGRAM 12h); true when any member was not.
+    bool restore_every_member();
+    // The effects of the game record an NPC joined from (LoadCreatureData),
+    // but those its race, classes and worn gear already give it.
+    void keep_record_effects(MemberId id, std::span<const por::EffectRecord> effects);
     // Up to `amount` Hit Points back to a living member, short of its
     // maximum (Treasures' Fix); the Hit Points given.
     [[nodiscard]] int restore_hit_points(MemberId id, int amount);
@@ -1034,6 +1039,7 @@ class CampaignParty
     [[nodiscard]] static PartyMember &member_in(PartyState &state, MemberId id);
     void editable() const;
     void outside_combat() const;
+    [[nodiscard]] bool can_be_harmed(MemberId id, const rules::HazardAttack &attack) const;
     // Throws unless each of `ids` holds a party position.
     void require_active(std::initializer_list<MemberId> ids) const;
     // The members in `state`'s positions, in party order, as a whole-party

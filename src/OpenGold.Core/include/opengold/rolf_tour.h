@@ -700,6 +700,9 @@ class RolfTourSession final : private TourHost
     // Waits for Continue on what the snapshot shows, then answers the script's
     // `request` (a DAMAGE or a program's report).
     void await_continue(std::uint64_t request) override;
+    // After a DAMAGE: the party is defeated when no one is left standing (every
+    // game's EclDamage, partyDefeated), else its report waits for Continue.
+    void finish_damage(std::uint64_t request);
     // The game won: `dialogue` shown, its Continue answering the script's
     // `request` (PROGRAM 8, and Pools of Darkness's and Dark Queen's 1).
     void announce_win(std::uint64_t request, std::string dialogue);

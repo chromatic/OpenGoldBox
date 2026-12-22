@@ -342,17 +342,8 @@ std::vector<por::Equipment> monster_items(const Monster &monster, const DesignIt
     return carried;
 }
 
-original::Combatant monster_combatant(const Monster &monster, const DesignItems &items,
-                                      rules::Footprint icon)
+std::vector<por::EffectRecord> monster_effects(const Monster &monster)
 {
-    std::vector<original::CarriedItem> carried;
-    for (const auto &item : monster_items(monster, items))
-    {
-        carried.push_back({item.stored, item.base});
-    }
-    // Its ten effects (+1AEh), held for good at strength FFh as the kit
-    // loads them (saveload.c, mon_load), by the fight's numbers
-    // (original::canonical_effect).
     constexpr std::size_t tail_effects = 0x1AE, tail_effect_count = 10;
     std::vector<por::EffectRecord> effects;
     for (std::size_t n = 0; n < tail_effect_count; ++n)
@@ -366,8 +357,19 @@ original::Combatant monster_combatant(const Monster &monster, const DesignItems 
             effects.push_back(effect);
         }
     }
+    return effects;
+}
+
+original::Combatant monster_combatant(const Monster &monster, const DesignItems &items,
+                                      rules::Footprint icon)
+{
+    std::vector<original::CarriedItem> carried;
+    for (const auto &item : monster_items(monster, items))
+    {
+        carried.push_back({item.stored, item.base});
+    }
     const auto record = monster_record(monster, icon);
-    auto numbers = original::combatant_from_record(record, carried, effects);
+    auto numbers = original::combatant_from_record(record, carried, monster_effects(monster));
     // The kit keeps the character's progression in the same MONST record as
     // its attacks. A drain on a leveled NPC follows the hero's HP/XP rules.
     if (std::ranges::any_of(monster.levels,
@@ -1151,9 +1153,10 @@ void UaSession::damage_member(const EventRecord &event, MemberId member)
     }
     else if (defence == 3)
     {
-        // An attack roll with the figure byte 12 gives, as THAC0.
+        // An attack roll with the figure byte 12 gives. The editor stores a
+        // THAC0 as 60 less it (evedit.c, field_load), what the roll adds.
         attack.automatic = false;
-        attack.original_attack = 60 - event[12];
+        attack.original_attack = event[12];
     }
     (void)party_->hazard_attack(member, attack);
 }

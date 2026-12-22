@@ -2969,7 +2969,8 @@ std::string RolfTourSession::shoot_arrows(unsigned arrows, std::string_view miss
         const auto hit = campaign_->hazard_attack(arrow);
         if (!hit)
         {
-            break;
+            // Spent on a member who is dead: the next may find another.
+            continue;
         }
         const auto &result = hit->result;
         const auto &member = campaign_->member(hit->target);
@@ -2997,6 +2998,22 @@ std::string RolfTourSession::shoot_arrows(unsigned arrows, std::string_view miss
         }
     }
     return report;
+}
+
+void RolfTourSession::finish_damage(std::uint64_t request)
+{
+    if (campaign_->spokesman())
+    {
+        await_continue(request);
+        return;
+    }
+    // The script stops here: its following COMBAT must never start an empty
+    // fight.
+    snapshot_.phase = TourPhase::defeated;
+    snapshot_.dialogue += "\nThe party is defeated.";
+    snapshot_.choices.clear();
+    snapshot_.continue_ticket = 0;
+    ++snapshot_.revision;
 }
 
 // A DAMAGE call's harm to one member: the saving throw that avoided it, or
@@ -3661,6 +3678,14 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
             {
             }
         }
+        // What it wears is on, so an effect its gear gives is not kept twice.
+        if (original && first_join)
+        {
+            std::vector<EffectRecord> effects;
+            std::ranges::transform(original->effects, std::back_inserter(effects),
+                                   &SpecialEffect::stored);
+            campaign_->keep_record_effects(joined, effects);
+        }
         // The newcomer is the current character (AddCharToParty), whose
         // record the script holds: reading it back must find the new member,
         // or it would find one with no money and charge the party the
@@ -4198,7 +4223,7 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         {
             read_character();
             vga_.vga_damage(*this, request);
-            await_continue(request.id);
+            finish_damage(request.id);
             return true;
         }
         // Arrow volleys: arg(0) arrows of arg(1)d arg(2) + arg(3). A high bit
@@ -4239,25 +4264,58 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
             throw EclError("Unsupported DAMAGE form");
         }
         read_character();
+        // Gateway's dice with 80h strike the current character in a random
+        // member's place (EclDamage, fromCur): the fall into its pit.
+        const bool gateway = game() == GoldBoxGame::gateway_to_the_savage_frontier;
+        const bool from_current = gateway && (arg(1) & 0x80) != 0;
+        const unsigned dice = gateway ? arg(1) & 0x7F : arg(1);
+        const bool original_records = plays_original_records();
+        const auto strike_current = [&](const rules::HazardAttack &attack)
+        {
+            const auto id = campaign_->state().slots.at(selected_character_.index);
+            if (!id)
+            {
+                throw EclError("DAMAGE needs a chosen member");
+            }
+            const auto result = campaign_->hazard_attack(id, attack);
+            return result ? std::optional<HazardHit>{{id, *result}} : std::nullopt;
+        };
         if (volley)
         {
             // Arrows unless the call names another missile (Kovel Mansion's
             // sling bullets, the lizard men's javelins).
             const auto damage =
                 listed_damage(current_script_, address).value_or(ScriptDamage{0, 0, "piercing"});
-            rules::HazardAttack volley_attack{hidden_archer_attack_bonus, arg(1), arg(2),
+            rules::HazardAttack volley_attack{hidden_archer_attack_bonus, dice, arg(2),
                                               static_cast<int>(arg(3)), std::string(damage.type)};
             volley_attack.original_attack = static_cast<int>(arg(4));
-            snapshot_.dialogue += shoot_arrows(arg(0), damage.missile, volley_attack);
+            volley_attack.original_picks_anyone = original_records;
+            volley_attack.original_harms_fallen = original_records;
+            if (from_current)
+            {
+                for (unsigned blow = 0; blow < arg(0); ++blow)
+                {
+                    const auto hit = strike_current(volley_attack);
+                    if (hit && hit->result.hit)
+                    {
+                        snapshot_.dialogue += hurt(hit, volley_attack.save_dc, arg(2));
+                    }
+                }
+            }
+            else
+            {
+                snapshot_.dialogue += shoot_arrows(arg(0), damage.missile, volley_attack);
+            }
         }
         else
         {
             // Only the SRD's resistances need a damage type.
-            rules::HazardAttack harm{0, arg(1), arg(2), static_cast<int>(arg(3)),
-                                     plays_original_records()
-                                         ? std::string()
-                                         : script_damage_type(current_script_, address)};
+            rules::HazardAttack harm{
+                0, dice, arg(2), static_cast<int>(arg(3)),
+                original_records ? std::string() : script_damage_type(current_script_, address)};
             harm.automatic = true;
+            harm.original_picks_anyone = original_records;
+            harm.original_harms_fallen = original_records;
             harm.half_on_save = death_knights && (arg(0) & 0x10) != 0;
             if (whole_party)
             {
@@ -4268,16 +4326,18 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
                     harm.original_save = static_cast<int>(arg(4) & 7);
                     harm.original_save_modifier = save_modifier;
                 }
-                // One roll for the whole party, made before the saves, as
-                // Pool of Radiance's and Curse's EclDamage roll it: every
-                // member who takes it takes the same.
+                // One roll for the whole party, made before the saves: every
+                // member who takes it takes the same. Secret's EclDamage
+                // rolls anew before each member's save.
                 harm.original_roll_damage_first = true;
+                const bool each_rolls =
+                    original_records && game() == GoldBoxGame::secret_of_the_silver_blades;
                 for (const auto id : campaign_->state().slots)
                 {
                     if (id)
                     {
                         const auto result = campaign_->hazard_attack(id, harm);
-                        if (result && !result->damage_dice.empty())
+                        if (!each_rolls && result && !result->damage_dice.empty())
                         {
                             harm.dice = 0;
                             harm.damage_bonus = result->damage_rolled;
@@ -4295,7 +4355,8 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
                 harm.original_save = static_cast<int>(arg(4) & 7);
                 harm.original_save_modifier = save_modifier;
                 snapshot_.dialogue +=
-                    hurt(campaign_->hazard_attack(harm), harm.save_dc, harm.sides);
+                    hurt(from_current ? strike_current(harm) : campaign_->hazard_attack(harm),
+                         harm.save_dc, harm.sides);
             }
             else
             {
@@ -4307,29 +4368,10 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
                     harm.original_save = static_cast<int>(save);
                     harm.original_save_modifier = save_modifier;
                 }
-                const auto id = campaign_->state().slots.at(selected_character_.index);
-                if (!id)
-                {
-                    throw EclError("DAMAGE needs a chosen member");
-                }
-                const auto result = campaign_->hazard_attack(id, harm);
-                snapshot_.dialogue +=
-                    hurt(result ? std::optional<HazardHit>{{id, *result}} : std::nullopt,
-                         harm.save_dc, harm.sides);
+                snapshot_.dialogue += hurt(strike_current(harm), harm.save_dc, harm.sides);
             }
         }
-        if (death_knights && !campaign_->spokesman())
-        {
-            // EclDamage stops the native event when no enabled character
-            // remains. Its following COMBAT must never start an empty fight.
-            snapshot_.phase = TourPhase::defeated;
-            snapshot_.dialogue += "\nThe party is defeated.";
-            snapshot_.choices.clear();
-            snapshot_.continue_ticket = 0;
-            ++snapshot_.revision;
-            return true;
-        }
-        await_continue(request.id);
+        finish_damage(request.id);
         return true;
     }
     case 40:
@@ -4446,13 +4488,14 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
             ++snapshot_.revision;
             return true;
         }
-        // Gateway's PROGRAM 12h brings every member to full Hit Points (the
-        // wish Krevish saved for Ascore) and compares equal when it healed
-        // anyone, else not equal, which its script tests (ECL6:28 0x8907).
+        // Gateway's PROGRAM 12h has every member up at full Hit Points, the
+        // dead too (HealPartyForProgram: the wish Krevish saved for Ascore),
+        // and compares equal when it helped anyone, else not equal, which its
+        // script tests (ECL6:28 0x8907).
         if (arg(0) == 0x12 && campaign_ && game() == GoldBoxGame::gateway_to_the_savage_frontier)
         {
             read_character();
-            const bool healed = campaign_->heal_living_members();
+            const bool healed = campaign_->restore_every_member();
             reply = character_reply(selected_character_);
             reply.conditions = EclConditions{healed, !healed, false, false, false, false};
             break;
