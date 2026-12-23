@@ -294,15 +294,25 @@ bool HallService::choose_at_hall(TownServiceHost &host, std::size_t choice)
 
 namespace
 {
+// Treasures' price for the classes it would train: "Pay 400 platinum for
+// training?" (chargen.pas, TrainingMenu), five gold to the platinum.
+Message treasures_fee(std::uint32_t gold)
+{
+    constexpr std::uint32_t gold_a_platinum = 5;
+    return {"Training costs {fee} platinum.", {{"fee", std::to_string(gold / gold_a_platinum)}}};
+}
+
 // What the original's hall says when it turns a member away (chargen.pas,
-// TrainingMenu).
-Message original_refusal(opengold::TrainingDenial denial)
+// TrainingMenu). Treasures asks platinum, for each class it trains.
+Message original_refusal(opengold::TrainingDenial denial, GoldBoxGame game, std::uint32_t fee)
 {
     using opengold::TrainingDenial;
     switch (denial)
     {
     case TrainingDenial::gold:
-        return {"Training costs 1000 gp.", {}};
+        return game == GoldBoxGame::treasures_of_the_savage_frontier
+                   ? treasures_fee(fee)
+                   : Message{"Training costs 1000 gp.", {}};
     case TrainingDenial::other_hall:
         return {"We don't train that class here.", {}};
     case TrainingDenial::experience:
@@ -343,8 +353,10 @@ void HallService::show_original_hall(TownServiceHost &host, std::vector<Message>
     else
     {
         // Secret, Pools of Darkness and the Krynn games train for nothing,
-        // and their halls name no price (chargen.pas, TrainingMenu).
-        if (dialogue.empty() && opengold::original_training_fee(host.game()) == 0)
+        // and their halls name no price (chargen.pas, TrainingMenu). Treasures
+        // names it once it knows how many classes the member trains.
+        if (dialogue.empty() && (opengold::original_training_fee(host.game()) == 0 ||
+                                 host.game() == GoldBoxGame::treasures_of_the_savage_frontier))
         {
             dialogue.push_back({"Who will train?", {}});
         }
@@ -410,7 +422,7 @@ bool HallService::choose_at_original_hall(TownServiceHost &host, const HallChoic
         // Only STING's training finds no class to raise.
         show_hall(host, {offer.denial == TrainingDenial::highest_level
                              ? refusal(offer.denial, name, 0)
-                             : original_refusal(offer.denial)});
+                             : original_refusal(offer.denial, host.game(), offer.fee)});
         return true;
     }
     if (picked.kind == HallChoice::Kind::train)
@@ -429,12 +441,21 @@ bool HallService::choose_at_original_hall(TownServiceHost &host, const HallChoic
                                {{"level", amount(static_cast<unsigned>(levels.at(slot) + 1))},
                                 {"class", std::string(label), true}}});
         }
+        if (host.game() == GoldBoxGame::treasures_of_the_savage_frontier)
+        {
+            becomes.push_back(treasures_fee(offer.fee));
+        }
         visit.member = picked.member;
         show_hall(host, std::move(becomes));
         return true;
     }
-    // A magic-user's level learns a spell (chargen.pas, TrainingMenu).
-    const bool learns = std::ranges::find(offer.classes, "magic_user") != offer.classes.end();
+    // A magic-user's level learns a spell, and so does a ranger's past 8 in
+    // the games whose rules offer it one (chargen.pas, TrainingMenu).
+    const bool learns = std::ranges::any_of(offer.classes,
+                                            [](const std::string &klass)
+                                            {
+                                                return klass == "magic_user" || klass == "ranger";
+                                            });
     const auto options =
         learns ? host.campaign()
                      ->advancement_options(picked.member,

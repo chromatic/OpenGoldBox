@@ -52,8 +52,7 @@ std::vector<std::string> deities_for(const rules::CharacterRules &rules,
 bool trains_one_class_a_visit(GoldBoxGame game) noexcept
 {
     return game == GoldBoxGame::curse_of_the_azure_bonds ||
-           game == GoldBoxGame::gateway_to_the_savage_frontier ||
-           game == GoldBoxGame::treasures_of_the_savage_frontier;
+           game == GoldBoxGame::gateway_to_the_savage_frontier;
 }
 
 bool armor_bars_human_magic(GoldBoxGame game) noexcept

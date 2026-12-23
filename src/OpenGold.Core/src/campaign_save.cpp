@@ -761,9 +761,11 @@ template <bool Reading> struct SaveCodec
                 por::CharacterAppearance appearance;
                 int level{};
                 fields(draft, appearance, level);
-                // The rules module bounds each class's level; this bounds the format:
-                // Pools of Darkness's tables run to level 40.
-                constexpr unsigned highest_level = 40;
+                // The rules module bounds each class's level; this bounds the format.
+                // A character's level counts its trainings, and one of three
+                // classes may train each apart up to the 40 levels of Pools of
+                // Darkness's tables (its chargen.pas, TrainingMenu).
+                constexpr unsigned highest_level = 3 * 40;
                 require(level >= 1 && level <= static_cast<int>(highest_level),
                         "Unsupported saved character level");
                 std::vector<rules::AdvancementChoice> history;

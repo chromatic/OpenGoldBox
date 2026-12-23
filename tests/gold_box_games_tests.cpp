@@ -1528,12 +1528,26 @@ const std::vector<RouteBeat> &curse_route()
          false,
          true},
         // In the ruins, the head Rakshasa, answered haughtily, helps against
-        // Tyranthraxus; a sewer grate leads into the ruined temple.
-        {66, 9, 6, D::north, {"Parley", "HAUGHTY"}},
+        // Tyranthraxus; a sewer grate leads into the ruined temple. The
+        // clerics' cures mend what the glen's patrol did: waiting there to
+        // heal draws patrol after patrol.
+        []
+        {
+            RouteBeat rakshasa{66, 9, 6, D::north, {"Parley", "HAUGHTY"}};
+            rakshasa.cure_first = true;
+            rakshasa.cure_to_full = true;
+            return rakshasa;
+        }(),
         // Rested in the ruins first (the parley keeps the rakshasas' patrols
         // away, as the cluebook says): no camp rests in the temple ("YOUR
-        // BANDS WILL NOT LET YOU REST", ECL6.DAX 67).
-        {66, 5, 6, D::north, {"YES", "YES"}, true},
+        // BANDS WILL NOT LET YOU REST", ECL6.DAX 67). So from here on the
+        // spells wait for the final battle's priests and margoyles.
+        []
+        {
+            RouteBeat grate{66, 5, 6, D::north, {"YES", "YES"}, true};
+            grate.sparing_spells_for = "TYRANTHRAXUS";
+            return grate;
+        }(),
         // In the temple's chapel Tyranthraxus takes the bonded party, Nameless
         // frees it and dies, and Tyranthraxus leaves his minions to it; then
         // up the main hall's stairs to the second floor. The party takes the
@@ -1542,9 +1556,15 @@ const std::vector<RouteBeat> &curse_route()
         {
             RouteBeat chapel{67, 5, 11, D::north, {}};
             chapel.take_items = {{"PLATE", "paladin 2"}, {"PLATE", "ranger 3"}};
+            chapel.sparing_spells_for = "TYRANTHRAXUS";
             return chapel;
         }(),
-        {67, 10, 7, D::north, {"YES"}},
+        []
+        {
+            RouteBeat stairs{67, 10, 7, D::north, {"YES"}};
+            stairs.sparing_spells_for = "TYRANTHRAXUS";
+            return stairs;
+        }(),
         // Tyranthraxus, with high priests and margoyles, on the second floor:
         // the final battle, the clerics' cures cast first on the hurt.
         []
@@ -1553,6 +1573,7 @@ const std::vector<RouteBeat> &curse_route()
             finale.cure_first = true;
             finale.cure_to_full = true;
             finale.reloads_until_won = 240;
+            finale.sparing_spells_for = "TYRANTHRAXUS";
             return finale;
         }(),
     };
@@ -12553,7 +12574,9 @@ void walk_earned_campaign(opengold::por::RolfTourSession &session, unsigned tx, 
         if (session.game() == opengold::GoldBoxGame::champions_of_krynn &&
             after_step.phase != opengold::por::TourPhase::defeated &&
             after_step.script_id == script && after_step.pose == stood &&
-            session.map().at(stood.x, stood.y).doors[facing] == wizard_locked_door)
+            (session.map().at(stood.x, stood.y).doors[facing] == wizard_locked_door ||
+             session.map().at(next % columns, next / columns).doors[(facing + 2) % 4] ==
+                 wizard_locked_door))
         {
             // A member too weak to force a wizard lock takes Bash away until
             // the party steps again (explore.pas, BashDoor and

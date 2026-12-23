@@ -844,8 +844,10 @@ int melee_attack_rate(const ClassLevels &l, GoldBoxGame game)
                                        krynn_game(game) ? level_in(l, ClassSlot::monk) : 0}) > 6;
         attacks = warrior || level_in(l, ClassSlot::ranger) > 7 ? 3 : 2;
     }
-    // Pools of Darkness's are Secret's.
-    if (game == GoldBoxGame::secret_of_the_silver_blades || vga_engine(game))
+    // Pools of Darkness's are Secret's, and so are the kit's (its herostat.c,
+    // class_update).
+    if (game == GoldBoxGame::secret_of_the_silver_blades || vga_engine(game) ||
+        game == GoldBoxGame::unlimited_adventures)
     {
         const auto warrior = std::max(fighter, level_in(l, ClassSlot::paladin));
         const auto ranger = level_in(l, ClassSlot::ranger);
@@ -2094,6 +2096,16 @@ int thief_skill(Race race, int thief_level, int dexterity, GoldBoxGame game, std
     {
         base[7] += 5;
     }
+    else if (game == GoldBoxGame::death_knights_of_krynn && level >= 11)
+    {
+        // Its thiefSkillBase (gdconsts.pas) departs from Secret's from here on.
+        static constexpr std::array read_languages{60, 65, 70, 75, 80, 80, 80, 80};
+        constexpr int highest_pick_pockets = 125;
+        constexpr int climb_walls = 99;
+        base[0] = std::min(base[0], highest_pick_pockets);
+        base[6] = climb_walls;
+        base[7] = read_languages.at(static_cast<std::size_t>(level) - 11);
+    }
     const auto racial = thief_race_adjustments_of(race);
     const auto &nimble =
         thief_dexterity_adjustments[static_cast<std::size_t>(std::clamp(dexterity, 9, 19) - 9)];
@@ -2145,17 +2157,16 @@ namespace
 int realms_thac0(const ClassLevels &levels, GoldBoxGame game)
 {
     const bool curse = curse_tables(game);
-    // Only the classes held count; with none, 20.
+    // RecalcClassStats (classcal.pas) keeps the best over every class, and
+    // one the character has no level in counts 20: a new magic-user has that,
+    // not its own row's 21.
     int best = 40;
-    bool held = false;
     for (std::size_t slot = 0; slot < class_slot_count; ++slot)
     {
         if (levels[slot] <= 0)
         {
             continue;
         }
-        best = held ? best : 0;
-        held = true;
         if (game == GoldBoxGame::secret_of_the_silver_blades)
         {
             best = std::max(
@@ -2381,20 +2392,48 @@ std::vector<ClassSlot> classes_ready_to_train(Race race, const ClassLevels &leve
     return ready;
 }
 
-int experience_after_training(const ClassLevels &levels, std::span<const ClassSlot> trained,
+int experience_after_training(const ClassLevels &levels, std::span<const ClassSlot> ready,
                               int experience, GoldBoxGame game)
 {
-    // The original keeps the most of what the trained classes allow.
-    int cap = 0;
-    for (const auto slot : trained)
+    // Past its table's end no experience is enough (XpForLevel's $7FFFFFFF).
+    constexpr int never = std::numeric_limits<int>::max();
+    const auto needed = [&](ClassSlot slot, int more_levels)
     {
-        const auto after_next = experience_for_level(slot, level_in(levels, slot) + 2, game);
-        if (after_next && experience >= *after_next)
+        return experience_for_level(slot, level_in(levels, slot) + more_levels, game)
+            .value_or(never);
+    };
+    // Pools of Darkness and Treasures cut nothing below what the next level of
+    // any class held needs (chargen.pas, TrainingMenu).
+    int held_need = 0;
+    for (std::size_t at = 0; vga_engine(game) && at < levels.size(); ++at)
+    {
+        if (levels[at] > 0)
         {
-            cap = std::max(cap, *after_next - 1);
+            held_need = std::max(held_need, needed(static_cast<ClassSlot>(at), 1));
         }
     }
-    return cap > 0 ? cap : experience;
+    // The original keeps the most of what the ready classes allow.
+    int cap = 0;
+    for (const auto slot : ready)
+    {
+        const int enough = std::max(needed(slot, 2), held_need);
+        if (enough != never && experience >= enough)
+        {
+            cap = std::max(cap, enough - 1);
+        }
+    }
+    // The kit keeps as much as the ready class whose next level needs the
+    // most allows, whether or not it has that much (train.c, train_hero).
+    if (game == GoldBoxGame::unlimited_adventures && !ready.empty())
+    {
+        const auto most = *std::ranges::max_element(ready, {},
+                                                    [&](ClassSlot slot)
+                                                    {
+                                                        return needed(slot, 1);
+                                                    });
+        cap = std::max(cap, needed(most, 2) - 1);
+    }
+    return cap > 0 ? std::min(cap, experience) : experience;
 }
 
 int roll_training_hit_dice(const ClassLevels &trained_levels, std::span<const ClassSlot> trained,

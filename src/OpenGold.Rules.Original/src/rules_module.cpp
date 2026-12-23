@@ -128,10 +128,8 @@ std::optional<int> class_experience(const CharacterSheet &sheet, ClassSlot slot,
 }
 
 // The classes the character would train in at a hall with this much
-// experience. Curse, Gateway and Treasures train one a visit: the ready class whose next
-// level needs the most experience (their TrainingMenu, which read every class
-// at the last one's level; each is read at its own here, docs/CAMPAIGN-GUIDE.md, Bugs).
-std::vector<ClassSlot> ready_classes(const CharacterSheet &sheet, unsigned experience)
+// experience, before Curse and Gateway pick one of them (ready_classes).
+std::vector<ClassSlot> classes_with_experience(const CharacterSheet &sheet, unsigned experience)
 {
     const auto &numbers = original_numbers(sheet);
     const auto capped = std::min<unsigned>(experience, std::numeric_limits<int>::max());
@@ -158,8 +156,20 @@ std::vector<ClassSlot> ready_classes(const CharacterSheet &sheet, unsigned exper
             }
         }
     }
+    return ready;
+}
+
+// The classes the character trains at one visit to a hall. Curse and Gateway
+// train one: the ready class whose next level needs the most experience (their
+// TrainingMenu, which read every class at the last one's level; each is read
+// at its own here, docs/CAMPAIGN-GUIDE.md, Bugs).
+std::vector<ClassSlot> ready_classes(const CharacterSheet &sheet, unsigned experience)
+{
+    auto ready = classes_with_experience(sheet, experience);
+    const auto game = game_of(sheet.identity);
     if (ready.size() > 1 && trains_one_class_a_visit(game))
     {
+        const auto &numbers = original_numbers(sheet);
         const auto needed = [&](ClassSlot slot)
         {
             return experience_for_level(slot, level_in(numbers.class_levels, slot) + 1, game)
@@ -173,8 +183,8 @@ std::vector<ClassSlot> ready_classes(const CharacterSheet &sheet, unsigned exper
 
 // Each class the character has levels in and why it gains none now, for its
 // sheet: the tests ready_classes makes, one class at a time, so a class reads
-// "ready" here exactly when a hall could train it. Curse, Gateway and
-// Treasures train one ready class a visit; the others stay ready.
+// "ready" here exactly when a hall could train it. Curse and Gateway
+// train one ready class a visit; the others stay ready.
 std::vector<AdvancementRow> advancement_rows(const CharacterSheet &sheet, unsigned experience)
 {
     const auto &numbers = original_numbers(sheet);
@@ -1940,6 +1950,24 @@ void OriginalModule::train_at_hall(CharacterSheet &sheet, std::string_view grant
     sheet = std::move(next);
 }
 
+namespace
+{
+// The ranger level whose training is the last to teach no spell.
+constexpr int last_level_without_spell = 8;
+
+// The games whose ranger above that level picks a magic-user spell in
+// training: Curse (chargen.pas, TrainingMenu), Death Knights (chargen.pas) and
+// Unlimited Adventures (train.c). In the other games it stops before, or knows
+// every spell of the levels it casts, so their menu is empty. Curse and the kit
+// asked at every training of such a character, and Death Knights only as its
+// ranger level rises, as every game does here (docs/CAMPAIGN-GUIDE.md, Bugs).
+[[nodiscard]] bool rangers_learn_in_training(GoldBoxGame game) noexcept
+{
+    return game == GoldBoxGame::curse_of_the_azure_bonds ||
+           game == GoldBoxGame::death_knights_of_krynn || game == GoldBoxGame::unlimited_adventures;
+}
+} // namespace
+
 // Training is the original's level-up: every class with the experience rises
 // at once, so a sheet's level counts its trainings, while its class levels
 // say what it is. Nothing is chosen; a magic-user's new spell comes with
@@ -1958,20 +1986,18 @@ AdvancementOptions OriginalModule::advancement_options(const CharacterSheet &she
     const int magic_user = level_in(numbers.class_levels, ClassSlot::magic_user);
     const auto game = game_of(sheet.identity);
     const int ranger = level_in(numbers.class_levels, ClassSlot::ranger);
-    // Unlimited Adventures' ranger learns one too as its ranger level rises
-    // past 8, of a level its next ranger level casts (train.c); its training
-    // offers the spell only when the ranger level rises (docs/CAMPAIGN-GUIDE.md,
-    // Bugs).
-    const bool kit_ranger =
-        magic_user == 0 && game == GoldBoxGame::unlimited_adventures && ranger >= 8;
-    if (magic_user == 0 && !kit_ranger)
+    // A ranger learns one too as its ranger level rises past 8, of a level its
+    // next ranger level casts.
+    const bool ranger_learns =
+        magic_user == 0 && rangers_learn_in_training(game) && ranger >= last_level_without_spell;
+    if (magic_user == 0 && !ranger_learns)
     {
         return options;
     }
     ClassLevels next_ranger{};
     level_in(next_ranger, ClassSlot::ranger) = ranger + 1;
     auto slots =
-        kit_ranger
+        ranger_learns
             ? caster_slots(next_ranger, sheet.scores[Ability::wisdom], 9, game).magic_user
             : spell_slots(ClassSlot::magic_user, magic_user + 1, sheet.scores[Ability::wisdom],
                           sheet.scores[Ability::intelligence], game);
@@ -1991,7 +2017,7 @@ AdvancementOptions OriginalModule::advancement_options(const CharacterSheet &she
         else if (game == GoldBoxGame::death_knights_of_krynn)
         {
             auto next = numbers.class_levels;
-            level_in(next, ClassSlot::magic_user) = magic_user + 1;
+            ++level_in(next, ranger_learns ? ClassSlot::ranger : ClassSlot::magic_user);
             slots = death_knights_base_slots(next, sheet.scores[Ability::wisdom],
                                              krynn_orders(sheet))[3];
         }
@@ -2515,18 +2541,18 @@ void OriginalModule::take_advancement(CharacterSheet &sheet, VitalState &state,
         return;
     }
     const auto training = decode_training(choice.rules_data);
-    // The spell a magic-user learns, when the level is one of its own; and
-    // Unlimited Adventures' ranger past level 8, when its ranger level rises.
+    // The spell a magic-user learns, when the level is one of its own; and a
+    // ranger's past level 8, when its ranger level rises.
     const auto trains = [&training](ClassSlot slot)
     {
         return (training.classes & (1U << static_cast<unsigned>(slot))) != 0;
     };
-    const bool magic_user_trained =
+    const bool spell_learned =
         trains(ClassSlot::magic_user) ||
-        (game_of(sheet.identity) == GoldBoxGame::unlimited_adventures &&
-         trains(ClassSlot::ranger) &&
-         level_in(original_numbers(sheet).class_levels, ClassSlot::ranger) >= 8);
-    if (choice.spells.size() > 1 || (!choice.spells.empty() && !magic_user_trained))
+        (rangers_learn_in_training(game_of(sheet.identity)) && trains(ClassSlot::ranger) &&
+         level_in(original_numbers(sheet).class_levels, ClassSlot::ranger) >=
+             last_level_without_spell);
+    if (choice.spells.size() > 1 || (!choice.spells.empty() && !spell_learned))
     {
         throw std::invalid_argument("Only a magic-user's training learns a spell");
     }
@@ -3117,12 +3143,14 @@ std::vector<AdvancementChoice> OriginalModule::lasting_changes(const CharacterSh
 unsigned OriginalModule::experience_after_advance(const CharacterSheet &before,
                                                   unsigned experience) const
 {
-    const auto trained = ready_classes(before, experience);
+    // Every class with the experience counts, though Curse and Gateway train
+    // only one of them (chargen.pas, TrainingMenu's bestXp).
+    const auto ready = classes_with_experience(before, experience);
     const auto capped = std::min<unsigned>(experience, std::numeric_limits<int>::max());
     if (krynn_game(game_of(before.identity)))
     {
         int cap = 0;
-        for (const auto slot : trained)
+        for (const auto slot : ready)
         {
             const auto needed = class_experience(
                 before, slot, level_in(original_numbers(before).class_levels, slot) + 2);
@@ -3134,7 +3162,7 @@ unsigned OriginalModule::experience_after_advance(const CharacterSheet &before,
         return cap > 0 ? static_cast<unsigned>(cap) : capped;
     }
     return static_cast<unsigned>(experience_after_training(original_numbers(before).class_levels,
-                                                           trained, static_cast<int>(capped),
+                                                           ready, static_cast<int>(capped),
                                                            game_of(before.identity)));
 }
 

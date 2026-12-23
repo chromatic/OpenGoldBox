@@ -35,13 +35,14 @@ void favor_thac0_by_deity(rules::CharacterSheet::Original &numbers);
 // The three Krynn games lay out their thac0, spell and profession tables
 // differently but read them the same way; each passes its table as a reader.
 
-// The thac0 of the best attack score among the classes the character has,
-// never below floor; score(slot, level) reads the game's table for a class
-// with a level above 0. Under a floor of 0, a character with no class gets 20.
+// The thac0 of the best attack score among the character's classes;
+// score(slot, level) reads the game's table for a class with a level above 0.
+// The originals read every class (classcal.pas, RecalcClassStats), and one
+// without a level scores 40, so no thac0 is worse than 20.
 template <typename AttackScore>
-[[nodiscard]] int best_thac0(const ClassLevels &levels, AttackScore score, int floor)
+[[nodiscard]] int best_thac0(const ClassLevels &levels, AttackScore score)
 {
-    int best = floor;
+    int best = 40;
     for (std::size_t at = 0; at < levels.size(); ++at)
     {
         if (levels[at] > 0)
@@ -49,7 +50,7 @@ template <typename AttackScore>
             best = std::max(best, score(static_cast<ClassSlot>(at), levels[at]));
         }
     }
-    return best ? 60 - best : 20;
+    return 60 - best;
 }
 
 // The spells of the first highest spell levels (at most level_count) in table

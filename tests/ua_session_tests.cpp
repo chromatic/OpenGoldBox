@@ -832,8 +832,8 @@ void the_kits_tables_rule_its_characters()
     };
     check(original::thac0(levels(ClassSlot::magic_user, 3), kit) == 20 &&
               original::thac0(levels(ClassSlot::magic_user, 3),
-                              GoldBoxGame::curse_of_the_azure_bonds) == 21,
-          "A magic-user's THAC0 is 20 at level 3 (Curse's 21)");
+                              GoldBoxGame::curse_of_the_azure_bonds) == 20,
+          "A magic-user's THAC0 is 20 at level 3, as in Curse");
     check(original::thac0(levels(ClassSlot::fighter, 13), kit) == 8 &&
               original::thac0(levels(ClassSlot::fighter, 30), kit) == 4,
           "A fighter's THAC0 goes on past level 12, to 4 from level 17");

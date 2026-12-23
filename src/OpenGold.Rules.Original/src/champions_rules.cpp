@@ -299,15 +299,13 @@ int champions_thac0(const ClassLevels &levels)
          {39, 39, 39, 39, 39, 39, 41, 41, 41, 41, 41, 43, 43},
          {40, 40, 40, 40, 40, 41, 41, 41, 41, 44, 44, 44, 44},
          {40, 40, 40, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51}}};
-    // Its magic-user row starts at 39, so the best starts at 0 here, not 40.
     return best_thac0(
         levels,
         [](C slot, int level)
         {
             return stored[static_cast<std::size_t>(slot)]
                          [static_cast<std::size_t>(std::min(level, 12))];
-        },
-        0);
+        });
 }
 
 std::array<int, 5> champions_saving_throws(const ClassLevels &levels)
