@@ -1228,6 +1228,91 @@ void checkpoint_validation_tests()
         corrupt_actor.replace(movement_start, movement_end - movement_start, std::to_string(extra));
         reject_changes({{4, corrupt_actor}});
     }
+    // Preserve the quoted fields when replacing single serialized actor values.
+    const auto with_actor_field = [&](std::size_t field, std::string_view replacement)
+    {
+        std::istringstream fields(actor_line);
+        std::string token;
+        for (std::size_t index = 0; index < field; ++index)
+        {
+            fields >> std::quoted(token);
+        }
+        fields >> std::ws;
+        const auto start = static_cast<std::size_t>(fields.tellg());
+        fields >> std::quoted(token);
+        const auto end = static_cast<std::size_t>(fields.tellg());
+        check(fields.good() && start < end && end <= actor_line.size(),
+              "The actor field exists in the checkpoint");
+        auto changed = actor_line;
+        changed.replace(start, end - start, replacement);
+        return changed;
+    };
+    const auto rejects_actor = [&](std::string changed, std::string_view expected)
+    {
+        auto candidate = lines;
+        candidate[4] = std::move(changed);
+        try
+        {
+            (void)module->restore(encode(candidate));
+        }
+        catch (const std::runtime_error &error)
+        {
+            check(error.what() == expected,
+                  "Expected " + std::string(expected) + ", got " + error.what());
+            check(session->save() == checkpoint, "A rejected actor leaves the live fight intact");
+            return;
+        }
+        throw std::runtime_error("Accepted malformed actor: " + std::string(expected));
+    };
+    // The actor row ends with the charge, weapon flags, item-use count and
+    // concentration. The fixture has zero Light origins and charged items.
+    std::istringstream fields(actor_line);
+    std::size_t field_count = 0;
+    for (std::string token; fields >> std::quoted(token);)
+    {
+        ++field_count;
+    }
+    const auto run_feet = field_count - 8;
+
+    struct InvalidActorField
+    {
+        std::size_t field;
+        const char *value;
+        const char *error;
+    };
+
+    // The Extra Attack count follows the twelve class-specific surge pools
+    // and the two flags for a spent surge and its available action.
+    constexpr std::size_t extra_attacks = 57;
+    const std::array invalid_fields{
+        InvalidActorField{3, "2", "Invalid checkpoint side"},
+        InvalidActorField{extra_attacks, "99", "Invalid Extra Attack count"},
+        InvalidActorField{extra_attacks + 1, "1", "Invalid Loading shot or exhalation"},
+        InvalidActorField{extra_attacks + 2, "1", "Invalid Loading shot or exhalation"},
+        InvalidActorField{extra_attacks + 3, "-1", "Invalid Dash allowance count"},
+        InvalidActorField{extra_attacks + 3, "1", "Invalid Dash allowance count"},
+        InvalidActorField{run_feet, "-5", "Invalid checkpoint charge run"},
+        InvalidActorField{run_feet, "1", "Invalid checkpoint charge run"},
+        InvalidActorField{run_feet, "20485", "Invalid checkpoint charge run"},
+        InvalidActorField{run_feet - 1, "2", "Invalid checkpoint charge run"},
+        InvalidActorField{run_feet - 2, "-2", "Invalid checkpoint charge run"},
+    };
+    for (const auto &[field, value, error] : invalid_fields)
+    {
+        rejects_actor(with_actor_field(field, value), error);
+    }
+    check(actor_line.ends_with("CN1 0"), "The actor is not concentrating");
+    for (const auto *held : {"CN1 1 1 1 2 1000", "CN1 1 1 1 1 3600001"})
+    {
+        rejects_actor(actor_line.substr(0, actor_line.size() - 5) + held,
+                      "Invalid checkpoint concentration");
+    }
+    auto at_run_limit = lines;
+    at_run_limit[4] = with_actor_field(run_feet, "20480");
+    const auto at_run_limit_bytes = encode(at_run_limit);
+    check(module->restore(at_run_limit_bytes)->save() == at_run_limit_bytes,
+          "The exact serialized charge limit round trips");
+
     auto dashed = hero_first(*module);
     check(dashed->submit(command(*dashed, "dash")),
           "Dash is accepted from the normal movement boundary");

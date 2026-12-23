@@ -2531,6 +2531,53 @@ void fleeing_off_the_field()
     check(!offered(*fight.session, "flee"), "Away from the edge there is no fleeing");
 }
 
+void gateway_escape_records_the_exit()
+{
+    const std::array edges{rules::Cell{3, 0}, rules::Cell{7, 3}, rules::Cell{3, 7},
+                           rules::Cell{0, 3}};
+    for (unsigned side = 0; side < edges.size(); ++side)
+    {
+        auto runner = creature(30);
+        runner.movement = 12;
+        auto sentry = creature(100, 0);
+        sentry.movement = 0;
+        auto fight = arrange({{"Runner", rules::Side::party, edges[side], runner},
+                              {"Sentry", rules::Side::opposition, {4, 4}, sentry}},
+                             37, {}, 100, GoldBoxGame::gateway_to_the_savage_frontier, false, false,
+                             [](rules::Encounter &encounter)
+                             {
+                                 encounter.escape_ends_fight = true;
+                             });
+        auto &session = *fight.session;
+        until_turn_of(session, "Runner");
+        const auto leave = offered(session, "flee");
+        check(leave && session.submit(*leave), "Gateway offers escape from this edge");
+        const auto result = session.snapshot();
+        check(result.outcome == rules::Outcome::fled && result.escape_side == side &&
+                  view_of(result, "Sentry").fled && view_of(result, "Sentry").hit_points == 100,
+              "Escape records the actual exit and leaves the living sentry behind");
+    }
+}
+
+void movement_previews_use_actual_attack_offers()
+{
+    auto fight = arrange({{"Walker", rules::Side::party, {1, 3}, creature(30)},
+                          {"Sentry", rules::Side::opposition, {3, 3}, creature(100, 0)}},
+                         37);
+    auto &session = *fight.session;
+    until_turn_of(session, "Walker");
+    const auto saved = session.save();
+    const auto moves = session.move_previews();
+    const auto near = std::ranges::find(moves, rules::Cell{2, 3}, &rules::MovePreview::destination);
+    const auto far = std::ranges::find(moves, rules::Cell{0, 3}, &rules::MovePreview::destination);
+    check(near != moves.end() && far != moves.end() && near->can_attack && !far->can_attack,
+          "A preview predicts the melee offer from the adjacent square only");
+    check(session.save() == saved, "Previewing does not move the fighter or spend an action");
+    const auto step = offered(session, "move", {}, near->destination);
+    check(step && session.submit(*step) && offered(session, "melee", "Sentry").has_value(),
+          "Taking the previewed move offers melee against the sentry");
+}
+
 // A fight saved with a monster in panic goes on as it would have.
 void a_panic_survives_a_save()
 {
@@ -4179,7 +4226,21 @@ void fireball_burns_all_around()
     cast_now(session, "Mage", 47,
              [&]
              {
-                 return aim_at_cell(session, {6, 5});
+                 const rules::Cell center{6, 5};
+                 const auto aim = aim_at_cell(session, center);
+                 check(aim.has_value(), "Fireball offers its center square");
+                 const auto before = session.save();
+                 const auto preview = session.preview_area(*aim, center);
+                 check(preview && std::ranges::find(*preview, center) != preview->end() &&
+                           std::ranges::find(*preview, rules::Cell{5, 4}) != preview->end() &&
+                           std::ranges::find(*preview, rules::Cell{0, 0}) == preview->end(),
+                       "The fireball preview includes both victims and excludes the distant mage");
+                 auto stale = *aim;
+                 --stale.revision;
+                 check(!session.preview_area(stale, center) &&
+                           !session.preview_area(*aim, {0, 0}) && session.save() == before,
+                       "Invalid area requests have no preview and previewing preserves combat");
+                 return aim;
              });
     const auto state = session.snapshot();
     const int friend_lost = 100 - view_of(state, "Friend").hit_points;
@@ -6953,6 +7014,32 @@ void treasures_ai_casts_its_weightiest_spell(GoldBoxGame game)
         10);
     check(first_spell().find("Lightning Bolt") != std::string::npos,
           "The sorceress casts Lightning Bolt first: " + first_spell());
+}
+
+void treasures_monster_aims_away_from_its_ally()
+{
+    auto mage = caster(original::ClassSlot::magic_user, 5, {47});
+    mage.morale = 0x80 + 50;
+    mage.movement = 0;
+    auto stationary = victim(100);
+    stationary.movement = 0;
+    auto fight = arrange({{"First target", rules::Side::party, {5, 4}, stationary},
+                          {"Second target", rules::Side::party, {6, 5}, stationary},
+                          {"Mage", rules::Side::opposition, {1, 1}, mage},
+                          {"Guard", rules::Side::opposition, {1, 2}, stationary}},
+                         181, {}, 100, GoldBoxGame::treasures_of_the_savage_frontier);
+    auto &session = *fight.session;
+    all_quick(
+        session,
+        [&]
+        {
+            return view_of(session.snapshot(), "First target").hit_points < 100;
+        },
+        5);
+    const auto result = session.snapshot();
+    check(view_of(result, "Second target").hit_points < 100 &&
+              view_of(result, "Guard").hit_points == 100,
+          "The monster aims its fireball to hit both opponents and spare its ally");
 }
 
 // How many spells a Dark Queen sorceress (magic-user 5, Magic Missile only,
@@ -14013,6 +14100,8 @@ int main()
         a_thrown_weapon_leaves_the_hand();
         morale_breaks();
         fleeing_off_the_field();
+        gateway_escape_records_the_exit();
+        movement_previews_use_actual_attack_offers();
         a_panic_survives_a_save();
         effects_come_from_the_record();
         the_helpless_are_slain();
@@ -14143,6 +14232,7 @@ int main()
         ua_spell_choice();
         early_spell_priorities();
         a_monster_casts();
+        treasures_monster_aims_away_from_its_ally();
         a_fireball_outlook_weighs_each_save();
         cone_and_bolt_outlooks_reach_friends();
         a_quick_mage_keeps_its_cone_off_a_friend();
