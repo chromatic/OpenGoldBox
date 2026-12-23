@@ -369,17 +369,12 @@ std::uint16_t EclMachine::variable(EclAddress cell) const
     {
         const auto offset =
             address.location - program_->memory().origin + program_->memory().record_header_size;
-        // The Buck Rogers games clear their whole script zone before a script
-        // loads (eclmenu.pas LoadEclScript), so past its end it reads 0.
-        if (offset >= image_.size() && is_buck_rogers(program_->game()))
-        {
-            return 0;
-        }
-        if (offset >= image_.size())
-        {
-            throw EclError("Read beyond loaded script image");
-        }
-        return image_[offset];
+        // The originals clear the whole script zone before a script loads
+        // (eclmenu.pas LoadEclScript), so past its end it reads 0: an ambush
+        // of Pools of Darkness (ECL1:74 91B3h) looks a west-facing party up
+        // one past its table. Secret and Dark Queen (eclcmds.c ecl_load) do
+        // not clear theirs and would read what a longer script left there.
+        return offset < image_.size() ? image_[offset] : std::uint16_t{0};
     }
     const auto ignored = [&](const auto &range)
     {
