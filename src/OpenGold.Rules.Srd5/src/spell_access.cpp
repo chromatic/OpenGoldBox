@@ -951,9 +951,9 @@ SpellChoiceOptions prepared_choice_options(const PreparedCaster &caster,
         return std::any_of(access.cantrips.begin(), access.cantrips.end(), named) ||
                std::any_of(access.initiate.begin(), access.initiate.end(), named);
     };
-    const unsigned capacity = level > 1 ? cantrips_at(caster, sheet.grants, level) -
-                                              cantrips_at(caster, sheet.grants, level - 1)
-                                        : 0;
+    // A class taken as a later one learns its first cantrips at its level one.
+    const unsigned capacity = cantrips_at(caster, sheet.grants, level) -
+                              (level > 1 ? cantrips_at(caster, sheet.grants, level - 1) : 0);
     if (context == SpellChoiceContext::advancement && capacity)
     {
         const auto used =

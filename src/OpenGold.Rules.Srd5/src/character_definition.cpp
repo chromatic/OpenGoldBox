@@ -1029,8 +1029,13 @@ Definition character_definition(std::string_view bytes,
         const auto monk = at(CharacterClass::monk);
         d.speed += monk >= 14 ? 25 : monk >= 10 ? 20 : monk >= 6 ? 15 : 10;
     }
-    // Fast Movement and Roving: 10 feet more without Heavy armor.
-    if ((at(CharacterClass::barbarian) >= 5 || at(CharacterClass::ranger) >= 6) && !d.heavy_armor)
+    // Fast Movement and Roving, two features: 10 feet more each without Heavy
+    // armor.
+    if (at(CharacterClass::barbarian) >= 5 && !d.heavy_armor)
+    {
+        d.speed += 10;
+    }
+    if (at(CharacterClass::ranger) >= 6 && !d.heavy_armor)
     {
         d.speed += 10;
     }

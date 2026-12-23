@@ -1534,8 +1534,9 @@ ability.
   implemented Druid spells through level 2 are on the list. A cantrip may be
   replaced on gaining a level ([Replacing choices](FEATS-GUIDE.md#docs-level-swaps)).
 - **Primal Order** (level 1), chosen with the Training controls:
-  **Magician** learns one more Druid cantrip; **Warden** trains Martial
-  weapons and Medium armor.
+  **Magician** learns one more Druid cantrip and adds the Wisdom modifier
+  (minimum +1) to Intelligence (Arcana or Nature) checks; **Warden** trains
+  Martial weapons and Medium armor.
 - **Produce Flame** (cantrip, Bonus Action, 10 minutes): a flame in hand,
   shown as a condition. While it lasts, "Hurl flame" is an Action (a Magic
   action, not a casting) making a ranged spell attack for 1d8 Fire within 60

@@ -195,6 +195,11 @@ void all_class_skills()
             {
                 d.training["class:cleric:divine_order"] = {"protector"};
             }
+            // Not the Magician, whose Wisdom adds to Arcana and Nature.
+            if (klass.id == "druid")
+            {
+                d.training["class:druid:primal_order"] = {"warden"};
+            }
             const auto groups = creation->training_options(d);
             const auto found = std::find_if(groups.begin(), groups.end(),
                                             [&](const auto &g)
