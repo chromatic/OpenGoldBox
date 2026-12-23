@@ -894,6 +894,54 @@ void migrate_original_friends()
           "A legacy SRD party retains its own Friends fields");
 }
 
+// Curse of the Azure Bonds once let a cleric memorize Animate Dead, which its
+// table gives no class: a save that holds it loads without that spell alone.
+void forgotten_animate_dead()
+{
+    constexpr auto game = GoldBoxGame::curse_of_the_azure_bonds;
+    original::Content content;
+    content.game = game;
+    const std::shared_ptr<const rules::CharacterRules> creation =
+        original::character_rules(original::default_aging, game);
+    const auto module = original::rules_module(content);
+    rules::CharacterDraft draft;
+    draft.name = "Cleric";
+    draft.race = "human";
+    draft.gender = "male";
+    draft.character_class = "cleric";
+    draft.alignment = "lawful_good";
+    RandomState random{7};
+    creation->roll_in_place(draft, random);
+    const Character fresh(*creation, draft, {});
+    const auto level = static_cast<unsigned>(fresh.sheet().level);
+    const std::string cure = "cleric:cure_light_wounds", raising = "cleric:animate_dead";
+    const std::vector<SpellChoiceEdit> edits{
+        {level, 1, {{}, std::vector<std::string>{cure, raising}, {}, {}}}};
+    Character old(*creation, draft, {});
+    old.replay(*module, {}, edits, {}, {});
+    check(old.sheet().prepared_spells == std::vector<std::string>{cure},
+          "Only the spell no class has is forgotten");
+
+    CampaignParty party(original::rules_module(content), creation);
+    const auto id = party.add_pc(std::move(old));
+    auto rested = party.state();
+    rested.next_rest_session = 2;
+    party.restore(rested);
+    CampaignParty restored(original::rules_module(content), creation);
+    restored.restore(decode_campaign(encode_campaign(party, nullptr, "animate", game), *creation,
+                                     *module, "animate", nullptr)
+                         .party);
+    check(restored.member(id).character.sheet().prepared_spells == std::vector<std::string>{cure},
+          "A save that holds it loads");
+    rejects(
+        [&]
+        {
+            Character now = fresh;
+            now.choose_spells(*module, edits.front().choices, 1);
+        },
+        "Animate Dead cannot be memorized anew");
+}
+
 // A later Sword petition can return an imported Crown knight to its starting
 // level. Its first divine preparation belongs after that chronological grant.
 void original_knight_petition_preparation_roundtrips()
@@ -994,6 +1042,7 @@ int main()
     {
         original_rules_saves_keep_their_aging();
         original_knight_petition_preparation_roundtrips();
+        forgotten_animate_dead();
         TestDirectory directory;
         schema_matches_its_version();
         migrate_frozen_buck_save_and_vault();

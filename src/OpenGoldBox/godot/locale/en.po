@@ -491,7 +491,7 @@ msgstr "A disciplined martial artist. Primary abilities: Dexterity and Wisdom. H
 msgid "A divine scroll: a Cleric, Druid, Paladin or Ranger reads its spells. A level-13 Thief reads any scroll."
 msgstr "A divine scroll: a Cleric, Druid, Paladin or Ranger reads its spells. A level-13 Thief reads any scroll."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:2595
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:2610
 msgid "A drain takes more levels than the character has"
 msgstr "A drain takes more levels than the character has"
 
@@ -985,7 +985,7 @@ msgstr "Action Surge ({remaining}/{maximum})"
 msgid "Action Surge action ready (no Magic)."
 msgstr "Action Surge action ready (no Magic)."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:2122 src/OpenGoldBox/godot/scenes/combat_demo.tscn:619
+#: src/OpenGold.Rules.Srd5/src/module.cpp:2136 src/OpenGoldBox/godot/scenes/combat_demo.tscn:619
 msgid "Action Surge: one additional action, except Magic, on your turn. One use per Short or Long Rest."
 msgstr "Action Surge: one additional action, except Magic, on your turn. One use per Short or Long Rest."
 
@@ -1033,7 +1033,7 @@ msgstr "Action; touch; heals 2d8 + Charisma modifier."
 msgid "Action; touch; heals 2d8 + Wisdom modifier."
 msgstr "Action; touch; heals 2d8 + Wisdom modifier."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4936
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4950
 msgid "Active conditions are shown in the character status."
 msgstr "Active conditions are shown in the character status."
 
@@ -1367,7 +1367,7 @@ msgstr "Alchemist's Fire"
 msgid "Alert"
 msgstr "Alert"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4792
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4806
 msgid "Alert: add proficiency to Initiative; optionally swap Initiative with an eligible ally before the first turn."
 msgstr "Alert: add proficiency to Initiative; optionally swap Initiative with an eligible ally before the first turn."
 
@@ -1607,12 +1607,12 @@ msgstr "Arcane Hand: Forceful Hand"
 msgid "Arcane Recovery"
 msgstr "Arcane Recovery"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:2514
+#: src/OpenGold.Rules.Srd5/src/module.cpp:2528
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Arcane Recovery restored spell slots of levels {levels}."
 msgstr "Arcane Recovery restored spell slots of levels {levels}."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:2508
+#: src/OpenGold.Rules.Srd5/src/module.cpp:2522
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Arcane Recovery restored {first} level-one and {second} level-two spell slots."
 msgstr "Arcane Recovery restored {first} level-one and {second} level-two spell slots."
@@ -2794,7 +2794,7 @@ msgstr "Cannot capture the current game frame."
 msgid "Cannot cast spells or take the Magic action."
 msgstr "Cannot cast spells or take the Magic action."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4810
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4824
 msgid "Cannot cast spells while wearing untrained armor."
 msgstr "Cannot cast spells while wearing untrained armor."
 
@@ -2984,12 +2984,12 @@ msgstr "Cast a spell or use a feature outside combat."
 msgid "Cast spell"
 msgstr "Cast spell"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4555 src/OpenGold.Rules.Original/src/rules_module.cpp:4573 src/OpenGold.Rules.Original/src/rules_module.cpp:4585 src/OpenGold.Rules.Original/src/rules_module.cpp:4939 src/OpenGoldBox/combat_view.cpp:123
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4570 src/OpenGold.Rules.Original/src/rules_module.cpp:4588 src/OpenGold.Rules.Original/src/rules_module.cpp:4600 src/OpenGold.Rules.Original/src/rules_module.cpp:4954 src/OpenGoldBox/combat_view.cpp:123
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Cast {spell}"
 msgstr "Cast {spell}"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4470
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4485
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Cast {spell} ({choice})"
 msgstr "Cast {spell} ({choice})"
@@ -3921,7 +3921,7 @@ msgstr "Club"
 msgid "Cold"
 msgstr "Cold"
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:2345 src/OpenGold.Rules.Original/src/rules_module.cpp:4467
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:2345 src/OpenGold.Rules.Original/src/rules_module.cpp:4482
 msgid "Cold flames"
 msgstr "Cold flames"
 
@@ -4223,7 +4223,7 @@ msgstr "Contagion: Wisdom"
 msgid "Contingency"
 msgstr "Contingency"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:2996 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Srd5/src/module.cpp:3010 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Contingency: {spell} ({trigger})"
 msgstr "Contingency: {spell} ({trigger})"
@@ -4379,7 +4379,7 @@ msgstr "Cunning Action"
 msgid "Cunning Action: Dash"
 msgstr "Cunning Action: Dash"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:2074 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Srd5/src/module.cpp:2088 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Cunning Action: Dash, Disengage or Hide as a Bonus Action on your turn."
 msgstr "Cunning Action: Dash, Disengage or Hide as a Bonus Action on your turn."
 
@@ -4431,7 +4431,7 @@ msgstr "Cure Wounds (Magic Initiate)"
 msgid "Cure Wounds (level 2 slot)"
 msgstr "Cure Wounds (level 2 slot)"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4547
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4562
 msgid "Cure disease"
 msgstr "Cure disease"
 
@@ -4682,7 +4682,7 @@ msgstr "Defeat test"
 msgid "Defense"
 msgstr "Defense"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4781
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4795
 msgid "Defense feat: +1 AC while wearing armor."
 msgstr "Defense feat: +1 AC while wearing armor."
 
@@ -5334,7 +5334,7 @@ msgstr "Dwarven Resilience"
 msgid "Dwarven Toughness"
 msgstr "Dwarven Toughness"
 
-#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:653 src/OpenGold.Rules.Srd5/src/module.cpp:2055 src/OpenGold.Rules.Srd5/src/session_movement.cpp:1018 src/OpenGoldBox/level_up_view.cpp:429
+#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:653 src/OpenGold.Rules.Srd5/src/module.cpp:2069 src/OpenGold.Rules.Srd5/src/session_movement.cpp:1018 src/OpenGoldBox/level_up_view.cpp:429
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Dwarven Toughness: +{hp} maximum HP."
 msgstr "Dwarven Toughness: +{hp} maximum HP."
@@ -5743,7 +5743,7 @@ msgstr "Equip it to paralyze a creature within 60 feet with the Magic action, a 
 msgid "Equip selected"
 msgstr "Equip selected"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4058
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4072
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Equip {item} in this hand; replace its current weapon."
 msgstr "Equip {item} in this hand; replace its current weapon."
@@ -6303,7 +6303,7 @@ msgstr "Fire Bolt"
 msgid "Fire Knife Hideout"
 msgstr "Fire Knife Hideout"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4471 src/OpenGold.Rules.Original/src/spells.cpp:144 src/OpenGold.Rules.Srd5/src/effect_labels.h:287 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4486 src/OpenGold.Rules.Original/src/spells.cpp:144 src/OpenGold.Rules.Srd5/src/effect_labels.h:287 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Fire Shield"
 msgstr "Fire Shield"
 
@@ -7083,7 +7083,7 @@ msgstr "Grease (level 2 slot)"
 msgid "Great Weapon Fighting"
 msgstr "Great Weapon Fighting"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4786 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4800 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Great Weapon Fighting: eligible Melee weapon damage dice showing 1 or 2 count as 3 while held in two hands."
 msgstr "Great Weapon Fighting: eligible Melee weapon damage dice showing 1 or 2 count as 3 while held in two hands."
 
@@ -7667,7 +7667,7 @@ msgstr "Horde Breaker"
 msgid "Hosttower of the Arcane"
 msgstr "Hosttower of the Arcane"
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:2345 src/OpenGold.Rules.Original/src/rules_module.cpp:4467
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:2345 src/OpenGold.Rules.Original/src/rules_module.cpp:4482
 msgid "Hot flames"
 msgstr "Hot flames"
 
@@ -8101,7 +8101,7 @@ msgstr "Invalid Buck Rogers battlefield terrain"
 msgid "Invalid Buck Rogers combat terrain"
 msgstr "Invalid Buck Rogers combat terrain"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:2298
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:2313
 msgid "Invalid Krynn calendar change"
 msgstr "Invalid Krynn calendar change"
 
@@ -8125,15 +8125,15 @@ msgstr "Invalid artwork"
 msgid "Invalid artwork credit."
 msgstr "Invalid artwork credit."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:2081
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:2096
 msgid "Invalid hall petition"
 msgstr "Invalid hall petition"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1850
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1865
 msgid "Invalid knight petition"
 msgstr "Invalid knight petition"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:2353
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:2368
 msgid "Invalid native scripted drain"
 msgstr "Invalid native scripted drain"
 
@@ -8153,7 +8153,7 @@ msgstr "Invalid original-rules profile"
 msgid "Invalid pack or incompatible game."
 msgstr "Invalid pack or incompatible game."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:2282
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:2297
 msgid "Invalid recorded hall petition"
 msgstr "Invalid recorded hall petition"
 
@@ -8513,7 +8513,7 @@ msgstr "Knight of Solamnia"
 msgid "Knight order"
 msgstr "Knight order"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1825
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1840
 msgid "Knightly order"
 msgstr "Knightly order"
 
@@ -8529,7 +8529,7 @@ msgstr "Knock-down bites"
 msgid "Knock-down blows on Large foes"
 msgstr "Knock-down blows on Large foes"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4833
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4847
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Known cantrip: {spell}."
 msgstr "Known cantrip: {spell}."
@@ -8651,7 +8651,7 @@ msgstr "Lay On Hands: cure Poisoned"
 msgid "Lay On Hands: cure Poisoned (5)"
 msgstr "Lay On Hands: cure Poisoned (5)"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4543
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4558
 msgid "Lay on hands"
 msgstr "Lay on hands"
 
@@ -8816,17 +8816,17 @@ msgstr "Level {level} / Age {age}"
 msgid "Level {level} / {alignment} / {background}"
 msgstr "Level {level} / {alignment} / {background}"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:2009 src/OpenGoldBox/level_up_view.cpp:420
+#: src/OpenGold.Rules.Srd5/src/module.cpp:2023 src/OpenGoldBox/level_up_view.cpp:420
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Level {level} Ability Score Improvement"
 msgstr "Level {level} Ability Score Improvement"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:2114
+#: src/OpenGold.Rules.Srd5/src/module.cpp:2128
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Level {level}: HP and spell-slot advancement applied. Additional class and subclass features remain unavailable."
 msgstr "Level {level}: HP and spell-slot advancement applied. Additional class and subclass features remain unavailable."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:2065
+#: src/OpenGold.Rules.Srd5/src/module.cpp:2079
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Level {level}: {hp} maximum HP; gain {growth}."
 msgstr "Level {level}: {hp} maximum HP; gain {growth}."
@@ -9415,7 +9415,7 @@ msgstr "Magician"
 msgid "Main hand"
 msgstr "Main hand"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4054
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4068
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Main hand — {item}"
 msgstr "Main hand — {item}"
@@ -10191,7 +10191,7 @@ msgstr "Name your character (up to 40 characters), then choose a race and gender
 msgid "Name, Race & Gender"
 msgstr "Name, Race & Gender"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:3071
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:3086
 msgid "Native combat drain receipts do not match its levels"
 msgstr "Native combat drain receipts do not match its levels"
 
@@ -10199,12 +10199,12 @@ msgstr "Native combat drain receipts do not match its levels"
 msgid "Natural Recovery"
 msgstr "Natural Recovery"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:2513
+#: src/OpenGold.Rules.Srd5/src/module.cpp:2527
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Natural Recovery restored spell slots of levels {levels}."
 msgstr "Natural Recovery restored spell slots of levels {levels}."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:2507
+#: src/OpenGold.Rules.Srd5/src/module.cpp:2521
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Natural Recovery restored {first} level-one and {second} level-two spell slots."
 msgstr "Natural Recovery restored {first} level-one and {second} level-two spell slots."
@@ -10490,7 +10490,7 @@ msgstr "No delay"
 msgid "No enemy is left standing. Continue the battle to tend the wounded, pick up what lies on the field or move, or end it now?"
 msgstr "No enemy is left standing. Continue the battle to tend the wounded, pick up what lies on the field or move, or end it now?"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4804
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4818
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "No equipment modifiers. Source: unarmed strike rules and Strength score {score}. Attack uses Strength modifier +{bonus} proficiency; damage is 1 + Strength modifier (minimum 0)."
 msgstr "No equipment modifiers. Source: unarmed strike rules and Strength score {score}. Attack uses Strength modifier +{bonus} proficiency; damage is 1 + Strength modifier (minimum 0)."
@@ -10913,7 +10913,7 @@ msgstr "Only a foe that fills one square can be backstabbed."
 msgid "Only a knight, fighter, paladin or ranger rolls a Strength above 18."
 msgstr "Only a knight, fighter, paladin or ranger rolls a Strength above 18."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:2515
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:2530
 msgid "Only a magic-user's training learns a spell"
 msgstr "Only a magic-user's training learns a spell"
 
@@ -11079,7 +11079,7 @@ msgstr "Other classes: of the classes open to your race, these cannot be {alignm
 msgid "Other hand"
 msgstr "Other hand"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4054
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4068
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Other hand — {item}"
 msgstr "Other hand — {item}"
@@ -11184,7 +11184,7 @@ msgstr "Pack Tactics"
 msgid "Pact Magic"
 msgstr "Pact Magic"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4857 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4871 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Pact Magic cantrips: Charisma score {score}; spell attack bonus {attack}; pending choices {cantrips}."
 msgstr "Pact Magic cantrips: Charisma score {score}; spell attack bonus {attack}; pending choices {cantrips}."
@@ -11233,7 +11233,7 @@ msgstr "Paladin features"
 msgid "Paladin skills"
 msgstr "Paladin skills"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4892
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4906
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Paladin spellcasting: Charisma score {score}; pending prepared spells: {prepared}."
 msgstr "Paladin spellcasting: Charisma score {score}; pending prepared spells: {prepared}."
@@ -11360,12 +11360,12 @@ msgstr "Peerless Skill"
 msgid "Peerless Skill: when your own ability check or attack roll fails, the Bardic Inspiration die is added when it could fix the roll, spending a use only if it does."
 msgstr "Peerless Skill: when your own ability check or attack roll fails, the Bardic Inspiration die is added when it could fix the roll, spending a use only if it does."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4870
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4884
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Pending Cleric choices: {cantrips} cantrips, {prepared} prepared spells."
 msgstr "Pending Cleric choices: {cantrips} cantrips, {prepared} prepared spells."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4916
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4930
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Pending Wizard choices: {cantrips} cantrips, {book} spellbook spells, {prepared} prepared spells."
 msgstr "Pending Wizard choices: {cantrips} cantrips, {book} spellbook spells, {prepared} prepared spells."
@@ -11411,11 +11411,11 @@ msgstr "Personal money"
 msgid "Persuasion"
 msgstr "Persuasion"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1829
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1844
 msgid "Petition for the Order of the Rose"
 msgstr "Petition for the Order of the Rose"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1829
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1844
 msgid "Petition for the Order of the Sword"
 msgstr "Petition for the Order of the Sword"
 
@@ -12167,7 +12167,7 @@ msgstr "Raise Dead can bring it back within ten days of its death."
 msgid "Raise Dead cannot bring back {name}, who has been dead too long or is dust."
 msgstr "Raise Dead cannot bring back {name}, who has been dead too long or is dust."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4265
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4280
 msgid "Raise Dead cannot bring this member back"
 msgstr "Raise Dead cannot bring this member back"
 
@@ -12394,7 +12394,7 @@ msgstr "Ranger features"
 msgid "Ranger skills"
 msgstr "Ranger skills"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4881
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4895
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Ranger spellcasting: Wisdom score {score}; pending prepared spells: {prepared}."
 msgstr "Ranger spellcasting: Wisdom score {score}; pending prepared spells: {prepared}."
@@ -13447,7 +13447,7 @@ msgstr "Sap ({source}): next attack roll has Disadvantage."
 msgid "Savage Attacker"
 msgstr "Savage Attacker"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4798
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4812
 msgid "Savage Attacker: once per turn on a weapon hit, weapon damage is rolled twice and the higher result is kept automatically."
 msgstr "Savage Attacker: once per turn on a weapon hit, weapon damage is rolled twice and the higher result is kept automatically."
 
@@ -14273,7 +14273,7 @@ msgstr "Snake Charm"
 msgid "Sneak Attack"
 msgstr "Sneak Attack"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:2081
+#: src/OpenGold.Rules.Srd5/src/module.cpp:2095
 msgid "Sneak Attack: 2d6. Steady Aim: Bonus Action; next attack roll has Advantage, Speed becomes 0."
 msgstr "Sneak Attack: 2d6. Steady Aim: Bonus Action; next attack roll has Advantage, Speed becomes 0."
 
@@ -14346,7 +14346,7 @@ msgstr "Sorcerer"
 msgid "Sorcerer cantrips"
 msgstr "Sorcerer cantrips"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4844 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4858 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Sorcerer cantrips: Charisma score {score}; spell attack bonus {attack}; pending choices {cantrips}."
 msgstr "Sorcerer cantrips: Charisma score {score}; spell attack bonus {attack}; pending choices {cantrips}."
@@ -14399,7 +14399,7 @@ msgstr "Sorcerous Burst: Thunder"
 msgid "Sorcerous Restoration"
 msgstr "Sorcerous Restoration"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:2477
+#: src/OpenGold.Rules.Srd5/src/module.cpp:2491
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Sorcerous Restoration restored {points} Sorcery Points."
 msgstr "Sorcerous Restoration restored {points} Sorcery Points."
@@ -14408,7 +14408,7 @@ msgstr "Sorcerous Restoration restored {points} Sorcery Points."
 msgid "Sorcerous Restoration: after a Short Rest, regain Sorcery Points up to half your Sorcerer level, once per Long Rest.\nLevel 3 spell slots and Sorcerer spells: Blink, Counterspell, Dispel Magic, Fear, Fireball, Haste, Hypnotic Pattern, Lightning Bolt, Protection from Energy, Sleet Storm, Slow, Stinking Cloud and Vampiric Touch; Draconic Spells: Fear is always prepared. Font of Magic creates level-3 slots.\nProficiency Bonus +3."
 msgstr "Sorcerous Restoration: after a Short Rest, regain Sorcery Points up to half your Sorcerer level, once per Long Rest.\nLevel 3 spell slots and Sorcerer spells: Blink, Counterspell, Dispel Magic, Fear, Fireball, Haste, Hypnotic Pattern, Lightning Bolt, Protection from Energy, Sleet Storm, Slow, Stinking Cloud and Vampiric Touch; Draconic Spells: Fear is always prepared. Font of Magic creates level-3 slots.\nProficiency Bonus +3."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:2393
+#: src/OpenGold.Rules.Srd5/src/module.cpp:2407
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Sorcerous Restoration: regain {points} Sorcery Points"
 msgstr "Sorcerous Restoration: regain {points} Sorcery Points"
@@ -14433,7 +14433,7 @@ msgstr "Sound effects"
 msgid "Source"
 msgstr "Source"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4823
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4837
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Source: Cure Wounds and Cleric spellcasting, Wisdom score {score}. Healing: 2d8 + Wisdom modifier ({modifier})."
 msgstr "Source: Cure Wounds and Cleric spellcasting, Wisdom score {score}. Healing: 2d8 + Wisdom modifier ({modifier})."
@@ -14442,7 +14442,7 @@ msgstr "Source: Cure Wounds and Cleric spellcasting, Wisdom score {score}. Heali
 msgid "Source: Dwarf / Dwarven Resilience. Resistance to Poison damage (half, rounded down)."
 msgstr "Source: Dwarf / Dwarven Resilience. Resistance to Poison damage (half, rounded down)."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4815
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4829
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Source: Fire Bolt and Wizard spellcasting, Intelligence score {score}. Attack: Intelligence modifier +{bonus} proficiency = {attack}. Magic Missile has no ability modifier to damage."
 msgstr "Source: Fire Bolt and Wizard spellcasting, Intelligence score {score}. Attack: Intelligence modifier +{bonus} proficiency = {attack}. Magic Missile has no ability modifier to damage."
@@ -14451,12 +14451,12 @@ msgstr "Source: Fire Bolt and Wizard spellcasting, Intelligence score {score}. A
 msgid "Source: Goliath / Speed trait. Speed is 35 feet (5 feet above the default)."
 msgstr "Source: Goliath / Speed trait. Speed is 35 feet (5 feet above the default)."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4672
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4686
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Source: equipped Chain mail. AC becomes 16; speed -10 feet below Strength 13 (current Strength {score})."
 msgstr "Source: equipped Chain mail. AC becomes 16; speed -10 feet below Strength 13 (current Strength {score})."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4665
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4679
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Source: equipped Leather armor and Dexterity score {score}. AC becomes 11 + Dexterity modifier ({modifier})."
 msgstr "Source: equipped Leather armor and Dexterity score {score}. AC becomes 11 + Dexterity modifier ({modifier})."
@@ -14469,31 +14469,31 @@ msgstr "Source: equipped Shield: +0 AC (untrained)."
 msgid "Source: equipped Shield: +2 AC."
 msgstr "Source: equipped Shield: +2 AC."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4691
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4705
 msgid "Source: equipped Wand. Held focus; melee uses unarmed strike."
 msgstr "Source: equipped Wand. Held focus; melee uses unarmed strike."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4772
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4786
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Source: equipped {item} (Heavy). Requires {ability} 13; current score {score}. Attacks with this weapon have Disadvantage."
 msgstr "Source: equipped {item} (Heavy). Requires {ability} 13; current score {score}. Attacks with this weapon have Disadvantage."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4773
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4787
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Source: equipped {item} (Heavy). Requires {ability} 13; current score {score}. Requirement met."
 msgstr "Source: equipped {item} (Heavy). Requires {ability} 13; current score {score}. Requirement met."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4678 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4692 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Source: equipped {item} ({category}). Base AC {base}; applied Dexterity modifier {dexterity}; armor AC {ac}."
 msgstr "Source: equipped {item} ({category}). Base AC {base}; applied Dexterity modifier {dexterity}; armor AC {ac}."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4709
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4723
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Source: equipped {item} and {class} weapon proficiency. Weapon attack uses {ability} modifier +{bonus} class proficiency; damage adds that ability modifier."
 msgstr "Source: equipped {item} and {class} weapon proficiency. Weapon attack uses {ability} modifier +{bonus} class proficiency; damage adds that ability modifier."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4710
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4724
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Source: equipped {item} and {class} weapon proficiency. Weapon attack uses {ability} modifier without proficiency; damage adds that ability modifier."
 msgstr "Source: equipped {item} and {class} weapon proficiency. Weapon attack uses {ability} modifier without proficiency; damage adds that ability modifier."
@@ -14508,12 +14508,12 @@ msgstr "Source: equipped {item}, a Flame Tongue. A Bonus Action lights the blade
 msgid "Source: equipped {item}. Against Undead it adds 2 more."
 msgstr "Source: equipped {item}. Against Undead it adds 2 more."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4698
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4712
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Source: equipped {item}. Attack uses {ability} modifier +{bonus} class proficiency; damage is fixed at {damage} without an ability modifier."
 msgstr "Source: equipped {item}. Attack uses {ability} modifier +{bonus} class proficiency; damage is fixed at {damage} without an ability modifier."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4699
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4713
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Source: equipped {item}. Attack uses {ability} modifier without proficiency; damage is fixed at {damage} without an ability modifier."
 msgstr "Source: equipped {item}. Attack uses {ability} modifier without proficiency; damage is fixed at {damage} without an ability modifier."
@@ -14533,12 +14533,12 @@ msgstr "Source: equipped {item}. Its magic adds {bonus} to Armor Class."
 msgid "Source: equipped {item}. Its magic adds {bonus} to attack and damage rolls."
 msgstr "Source: equipped {item}. Its magic adds {bonus} to attack and damage rolls."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4753 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4767 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Source: equipped {item}. Requires Strength {required}; current score {score}. Requirement met."
 msgstr "Source: equipped {item}. Requires Strength {required}; current score {score}. Requirement met."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4752 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4766 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Source: equipped {item}. Requires Strength {required}; current score {score}. Speed reduced by 10 feet."
 msgstr "Source: equipped {item}. Requires Strength {required}; current score {score}. Speed reduced by 10 feet."
@@ -14681,7 +14681,7 @@ msgstr "Spell slots: {count}"
 msgid "Spellbook"
 msgstr "Spellbook"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4904
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4918
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Spellbook: {spell} (learned at Wizard level {level})."
 msgstr "Spellbook: {spell} (learned at Wizard level {level})."
@@ -14744,7 +14744,7 @@ msgstr "Spirit Guardians"
 msgid "Spirit guardians flit around {name}."
 msgstr "Spirit guardians flit around {name}."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:3697 src/OpenGold.Rules.Original/src/rules_module.cpp:5078 src/OpenGold.Rules.Original/src/spells.cpp:49
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:3697 src/OpenGold.Rules.Original/src/rules_module.cpp:5093 src/OpenGold.Rules.Original/src/spells.cpp:49
 msgid "Spiritual Hammer"
 msgstr "Spiritual Hammer"
 
@@ -15363,11 +15363,11 @@ msgstr "Thank you for your generous donation."
 msgid "That attempt did not succeed."
 msgstr "That attempt did not succeed."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4626
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4641
 msgid "That cannot be done now"
 msgstr "That cannot be done now"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4753
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4768
 msgid "That cannot be used now"
 msgstr "That cannot be used now"
 
@@ -15387,7 +15387,7 @@ msgstr "That is not a Manual of Bodily Health"
 msgid "That potion works only in combat"
 msgstr "That potion works only in combat"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4247 src/OpenGold.Rules.Original/src/rules_module.cpp:4612 src/OpenGold.Rules.Original/src/rules_module.cpp:4665 src/OpenGold.Rules.Original/src/rules_module.cpp:4860 src/OpenGold.Rules.Original/src/rules_module.cpp:5296
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4262 src/OpenGold.Rules.Original/src/rules_module.cpp:4627 src/OpenGold.Rules.Original/src/rules_module.cpp:4680 src/OpenGold.Rules.Original/src/rules_module.cpp:4875 src/OpenGold.Rules.Original/src/rules_module.cpp:5311
 msgid "That spell cannot be cast now"
 msgstr "That spell cannot be cast now"
 
@@ -15395,19 +15395,19 @@ msgstr "That spell cannot be cast now"
 msgid "That spell cannot be copied into the spellbook"
 msgstr "That spell cannot be copied into the spellbook"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:2526
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:2541
 msgid "That spell cannot be learned"
 msgstr "That spell cannot be learned"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1660
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1675
 msgid "That spell cannot be memorized"
 msgstr "That spell cannot be memorized"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4956 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4971 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "That spell cannot be read from the scroll now"
 msgstr "That spell cannot be read from the scroll now"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1915
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1930
 msgid "That spell cannot be scribed"
 msgstr "That spell cannot be scribed"
 
@@ -15419,11 +15419,11 @@ msgstr "That spell cannot be written on a scroll"
 msgid "That spell is not on a scroll"
 msgstr "That spell is not on a scroll"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:5004
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:5019
 msgid "That spell is read on one member"
 msgstr "That spell is read on one member"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4971
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4986
 msgid "That spell is read on the party"
 msgstr "That spell is read on the party"
 
@@ -15598,11 +15598,11 @@ msgstr "The casters heal and cure the party as it rests"
 msgid "The chances are this race's, for a Dexterity of {dexterity}; Dexterity changes them."
 msgstr "The chances are this race's, for a Dexterity of {dexterity}; Dexterity changes them."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:2634
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:2649
 msgid "The character cannot change to that class"
 msgstr "The character cannot change to that class"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:2545
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:2560
 msgid "The character has no levels in a class it trained in"
 msgstr "The character has no levels in a class it trained in"
 
@@ -15650,7 +15650,7 @@ msgstr "The creature that hit it this turn attacks it with Disadvantage."
 msgid "The days of the adventure do not age the character."
 msgstr "The days of the adventure do not age the character."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4271
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4286
 msgid "The dead cannot be healed"
 msgstr "The dead cannot be healed"
 
@@ -16076,7 +16076,7 @@ msgstr "The team rests a day."
 msgid "The team's ship: its systems as they are now and whole."
 msgstr "The team's ship: its systems as they are now and whole."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:3944
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:3959
 msgid "The temple cannot help with that"
 msgstr "The temple cannot help with that"
 
@@ -16277,7 +16277,7 @@ msgstr "This armor imposes Disadvantage on Dexterity (Stealth) checks."
 msgid "This character carries no items."
 msgstr "This character carries no items."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:2110
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:2125
 msgid "This character is not ready to train"
 msgstr "This character is not ready to train"
 
@@ -16309,7 +16309,7 @@ msgstr "This item is cursed. It cannot be sold or dropped."
 msgid "This item is cursed. It cannot be unequipped until Remove Curse is cast on its wielder."
 msgstr "This item is cursed. It cannot be unequipped until Remove Curse is cast on its wielder."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1861
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1876
 msgid "This knight does not qualify for the next order"
 msgstr "This knight does not qualify for the next order"
 
@@ -16325,7 +16325,7 @@ msgstr "This pack differs from the catalog."
 msgid "This part is not present in either pose. Choose another head or body to use it."
 msgstr "This part is not present in either pose. Choose another head or body to use it."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:2092
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:2107
 msgid "This petition is unavailable"
 msgstr "This petition is unavailable"
 
@@ -16507,7 +16507,7 @@ msgstr "Too many bundles"
 msgid "Too many rangers in party."
 msgstr "Too many rangers in party."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1669
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1684
 msgid "Too many spells of that level"
 msgstr "Too many spells of that level"
 
@@ -17541,7 +17541,7 @@ msgstr "Weapon Mastery"
 msgid "Weapon and attack"
 msgstr "Weapon and attack"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4529
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4543
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Weapon grip: {hands} hands; melee damage 1d{sides} + ability modifier."
 msgstr "Weapon grip: {hands} hands; melee damage 1d{sides} + ability modifier."
@@ -19066,7 +19066,7 @@ msgstr "{experience} XP"
 msgid "{experience} XP per class"
 msgstr "{experience} XP per class"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4932
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4946
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{feat}: {spell}; spell attack bonus {attack}."
 msgstr "{feat}: {spell}; spell attack bonus {attack}."
@@ -19925,7 +19925,7 @@ msgstr "{name} dissolves {target}'s armor!"
 msgid "{name} dodges."
 msgstr "{name} dodges."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1810
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1825
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} does not qualify."
 msgstr "{name} does not qualify."
@@ -21025,7 +21025,7 @@ msgstr "{name} is swallowed whole."
 msgid "{name} is terrified."
 msgstr "{name} is terrified."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1802
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1817
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is too inexperienced."
 msgstr "{name} is too inexperienced."
@@ -21205,12 +21205,12 @@ msgstr "{name} makes the Zero-G roll."
 msgid "{name} makes the tactics roll."
 msgstr "{name} makes the tactics roll."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1822
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1837
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} may become a Knight of the Rose."
 msgstr "{name} may become a Knight of the Rose."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:1821
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:1836
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} may become a Knight of the Sword."
 msgstr "{name} may become a Knight of the Sword."

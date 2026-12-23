@@ -114,10 +114,11 @@ void Character::replay(const rules::RulesModule &rules,
     at_level();
     for (const auto &choice : history)
     {
-        if (!advance(rules, scratch, choice))
+        if (!rules.replay_advancement(sheet_, scratch, choice))
         {
             throw std::runtime_error("Unsupported saved advancement choice");
         }
+        advancements_.push_back(choice);
         if (remaining_petitions > 0 && is_petition(choice))
         {
             --remaining_petitions;

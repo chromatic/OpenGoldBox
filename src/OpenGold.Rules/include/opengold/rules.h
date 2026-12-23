@@ -1982,6 +1982,15 @@ class AdvancementRules
     virtual bool advance_character(CharacterSheet &sheet, VitalState &state,
                                    const AdvancementChoice &) const = 0;
 
+    // Takes a level a saved character already gained. A module whose rules have
+    // since come to ask for more at that level leaves the new choice open
+    // instead of refusing the save.
+    virtual bool replay_advancement(CharacterSheet &sheet, VitalState &state,
+                                    const AdvancementChoice &choice) const
+    {
+        return advance_character(sheet, state, choice);
+    }
+
   protected:
     // Implementations may copy themselves (a session's rollback does), but an
     // interface reference must not copy or assign only its empty base part

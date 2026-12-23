@@ -644,6 +644,50 @@ void ranger_initiate()
     party.advance(id, choice);
 }
 
+// A Wizard's level as a Cleric, saved before a later class's starting cantrips
+// were offered: the save still loads, without them, while a new level needs them.
+void saved_without_cantrips()
+{
+    CampaignParty party(module());
+    const auto id = party.add_pc(starting("wizard"));
+    party.award_experience(300, "cantrip-xp");
+    const auto before = party.member(id).character;
+    party.advance(id, take_level(party, id, "cleric"));
+    auto history = party.member(id).character.advancements();
+    const auto learned = std::erase_if(*history.back().spell_learning,
+                                       [](const auto &group)
+                                       {
+                                           return group.first.find("cantrip") != std::string::npos;
+                                       });
+    check(learned == 1, "A new Cleric level learns its cantrips");
+    auto refused = before;
+    VitalState vitals;
+    bool rejected = false;
+    try
+    {
+        (void)refused.advance(party.rule_module(), vitals, history.back());
+    }
+    catch (const std::exception &)
+    {
+        rejected = true;
+    }
+    check(rejected, "A new level without its cantrips is refused");
+
+    Character old(*srd5::character_rules(), before.creation_data(), {});
+    old.replay(party.rule_module(), history, {}, {}, {});
+    CampaignParty earlier(module());
+    const auto old_id = earlier.add_pc(std::move(old));
+    const auto rules = module();
+    CampaignParty restored(module());
+    restored.restore(decode_campaign(encode_campaign(earlier, nullptr, "cantrips"),
+                                     *srd5::character_rules(), *rules, "cantrips", nullptr)
+                         .party);
+    check(restored.member(old_id).character.sheet().level_classes ==
+                  std::vector<std::string>{"wizard", "cleric"} &&
+              restored.member(old_id).character.advancements() == history,
+          "A save whose Cleric level lacks its cantrips loads as it was");
+}
+
 // A save keeps the class of each level.
 void saved()
 {
@@ -679,6 +723,7 @@ int main()
         skilled_after_level_four();
         hit_dice_by_class();
         ranger_initiate();
+        saved_without_cantrips();
         saved();
         std::cout << "Multiclass tests passed\n";
         return 0;

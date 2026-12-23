@@ -3463,14 +3463,14 @@ std::vector<Found> random_items()
 // Every game the SRD rules can play.
 void original_items()
 {
-    constexpr std::array games{GoldBoxGame::pool_of_radiance,
-                               GoldBoxGame::curse_of_the_azure_bonds,
-                               GoldBoxGame::gateway_to_the_savage_frontier,
-                               GoldBoxGame::secret_of_the_silver_blades,
-                               GoldBoxGame::champions_of_krynn,
-                               GoldBoxGame::death_knights_of_krynn,
-                               GoldBoxGame::pools_of_darkness,
-                               GoldBoxGame::treasures_of_the_savage_frontier};
+    static constexpr std::array games{GoldBoxGame::pool_of_radiance,
+                                      GoldBoxGame::curse_of_the_azure_bonds,
+                                      GoldBoxGame::gateway_to_the_savage_frontier,
+                                      GoldBoxGame::secret_of_the_silver_blades,
+                                      GoldBoxGame::champions_of_krynn,
+                                      GoldBoxGame::death_knights_of_krynn,
+                                      GoldBoxGame::pools_of_darkness,
+                                      GoldBoxGame::treasures_of_the_savage_frontier};
     WrongSeen wrong_seen;
     std::string absent;
     for (const auto game : games)

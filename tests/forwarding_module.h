@@ -237,6 +237,12 @@ class ForwardingModule : public rules::RulesModule, public rules::RestResourceRu
         return rules_->advance_character(sheet, state, choice);
     }
 
+    bool replay_advancement(rules::CharacterSheet &sheet, rules::VitalState &state,
+                            const rules::AdvancementChoice &choice) const override
+    {
+        return rules_->replay_advancement(sheet, state, choice);
+    }
+
     void recover(rules::VitalState &state, const rules::CharacterSheet &sheet) const override
     {
         rules_->recover(state, sheet);

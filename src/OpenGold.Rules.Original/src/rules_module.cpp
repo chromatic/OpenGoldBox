@@ -1609,12 +1609,27 @@ SpellChoiceOptions OriginalModule::spell_choice_options(const CharacterSheet &sh
 // give, a Ring of Wizardry on each hand, since its sheet does not hold the
 // items it has readied: the rest offers it what its readied rings allow
 // (sheet_as_worn), and a fight casts no more than those (worn_sheet).
-void OriginalModule::apply_spell_choices(CharacterSheet &sheet, const SpellChoices &choices,
-                                         SpellChoiceContext context, ChoiceCompleteness) const
+void OriginalModule::apply_spell_choices(CharacterSheet &sheet, const SpellChoices &asked,
+                                         SpellChoiceContext context,
+                                         ChoiceCompleteness completeness) const
 {
-    if (!choices.prepared)
+    if (!asked.prepared)
     {
         return;
+    }
+    auto choices = asked;
+    if (completeness == ChoiceCompleteness::partial)
+    {
+        // A save may hold a spell its game no longer gives any class, such as
+        // Animate Dead in Curse of the Azure Bonds: that one is forgotten.
+        const auto game = game_of(sheet.identity);
+        const auto castable = castable_spells(game);
+        std::erase_if(*choices.prepared,
+                      [&](const std::string &id)
+                      {
+                          const auto number = spell_number(id, game);
+                          return number && std::ranges::find(castable, *number) == castable.end();
+                      });
     }
     CarriedItem ring;
     ring.item.readied_raw = 1;

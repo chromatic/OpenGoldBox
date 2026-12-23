@@ -1772,6 +1772,20 @@ class Module final : public RulesModule, public RestResourceRules
     bool advance_character(CharacterSheet &sheet, VitalState &state,
                            const AdvancementChoice &choice) const override
     {
+        return take_level(sheet, state, choice, ChoiceCompleteness::complete);
+    }
+
+    // Levels saved before a multiclass character was offered its new class's
+    // cantrips lack them.
+    bool replay_advancement(CharacterSheet &sheet, VitalState &state,
+                            const AdvancementChoice &choice) const override
+    {
+        return take_level(sheet, state, choice, ChoiceCompleteness::partial);
+    }
+
+    bool take_level(CharacterSheet &sheet, VitalState &state, const AdvancementChoice &choice,
+                    ChoiceCompleteness completeness) const
+    {
         const auto klass = advancing_class(sheet, choice);
         const auto options = advancement_options(sheet, choice);
         if (!options.level)
@@ -2029,9 +2043,9 @@ class Module final : public RulesModule, public RestResourceRules
             // A class without spells of its own learns only Magic Initiate's.
             const auto prepared =
                 detail::prepares_spells(klass) ? std::optional(choice.spells) : std::nullopt;
-            detail::apply_spell_choices(
-                next, SpellChoices{*choice.spell_learning, prepared, {}, {}},
-                SpellChoiceContext::advancement, ChoiceCompleteness::complete);
+            detail::apply_spell_choices(next,
+                                        SpellChoices{*choice.spell_learning, prepared, {}, {}},
+                                        SpellChoiceContext::advancement, completeness);
         }
         else if (detail::prepares_spells(klass) ||
                  !detail::spell_choice_options(next, SpellChoiceContext::advancement)
