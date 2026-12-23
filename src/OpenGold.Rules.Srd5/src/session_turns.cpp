@@ -1033,7 +1033,7 @@ bool Session::rolled_save_succeeds(const Actor &target, detail::Ability ability,
     // Magic Resistance: Advantage on saves against a spell being cast.
     modifiers.advantage |= against_magic_ && def(target).magic_resistance;
     // Dwarven Resilience: Advantage on saves to avoid or end Poisoned.
-    modifiers.advantage |= against_poisoned_ && def(target).dwarf;
+    modifiers.advantage |= against_poisoned_ && def(target).poison_resilient;
     // Holy Aura: Advantage on every save.
     modifiers.advantage |= holy_aura(target) != nullptr;
     // Beacon of Hope: Advantage on Wisdom saves.
@@ -1292,7 +1292,7 @@ void Session::advance_turn_time()
         }
         subjects.push_back(
             {{a.source.id, a.effects, saves, a.life.dead, def(a).str_dex_disadvantage, a.dodge,
-              def(a).gnomish_cunning, def(a).lucky, def(a).brave, def(a).dwarf},
+              def(a).gnomish_cunning, def(a).lucky, def(a).brave, def(a).poison_resilient},
              a.life});
         if (a.life.hp == 0)
         {

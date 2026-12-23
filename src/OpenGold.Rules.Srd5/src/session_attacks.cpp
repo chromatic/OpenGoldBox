@@ -495,6 +495,16 @@ Session::affinities(const Actor &target, std::vector<detail::DamageAffinity> &ad
         result.push_back({detail::AffinityKind::resistance, detail::DamageType::poison,
                           "spell:protection_from_poison"});
     }
+    if (detail::has_effect(target.effects, detail::EffectKind::breath_warded))
+    {
+        for (const auto type :
+             {detail::DamageType::acid, detail::DamageType::cold, detail::DamageType::fire,
+              detail::DamageType::lightning, detail::DamageType::poison})
+        {
+            result.push_back(
+                {detail::AffinityKind::resistance, type, "item:protection_from_dragon_breath"});
+        }
+    }
     for (const auto &e : target.effects.active)
     {
         if (e.kind == detail::EffectKind::energy_ward)
@@ -1335,7 +1345,8 @@ detail::RollModifiers Session::attack_modifiers(const Actor &a, const Actor &tar
     }
     // Protection from Evil and Good guards against these creature types.
     const auto &type = def(a).creature_type;
-    if (detail::has_effect(target.effects, detail::EffectKind::protection_from_evil_and_good) &&
+    if ((def(target).evil_ward ||
+         detail::has_effect(target.effects, detail::EffectKind::protection_from_evil_and_good)) &&
         (type == "aberration" || type == "celestial" || type == "elemental" || type == "fey" ||
          type == "fiend" || type == "undead"))
     {
@@ -2196,6 +2207,21 @@ bool Session::attack(Actor &a, Actor &target, AttackRange range,
              {{"name", target.source.name}, {"damage", std::to_string(extra)}}});
         damage(target, extra, false);
     }
+    // A dragonlance, as a Dragon Slayer: 3d6 more of its own damage to a Dragon.
+    if (hit && !spell && !ranged && def(a).bane_dragons && def(target).creature_type == "dragon" &&
+        !target.life.dead)
+    {
+        const int extra = resolved_damage(target, def(a).melee_type,
+                                          dice({3, 6, 0}, critical_hit(a, target, natural)));
+        const auto type = std::string(detail::damage_name(def(a).melee_type));
+        log(target.source.name + " takes " + std::to_string(extra) + " more " + type +
+                " damage, as a Dragon.",
+            {"{name} takes {damage} more {type} damage, as a Dragon.",
+             {{"name", target.source.name},
+              {"damage", std::to_string(extra)},
+              {"type", type, true}}});
+        damage(target, extra, false);
+    }
     // Radiant Strikes (Paladin 11): a Melee weapon or Unarmed Strike hit deals
     // an extra 1d8 Radiant damage.
     if (hit && !spell && !ranged && def(a).radiant_strikes && !target.life.dead)
@@ -2357,6 +2383,7 @@ bool Session::attack_as(Actor &a, Loadout loadout, Actor &target, AttackRange ra
             refresh_form(a);
         }
     };
+
     // Given back however the attack ends, a reaction prompt unwinding it too.
     struct Lent
     {
@@ -2769,8 +2796,8 @@ void Session::cunning_effect(Actor &rogue, Actor &target, CunningStrike kind)
     }
     if (kind == CunningStrike::poison)
     {
-        if (!standing ||
-            saving_throw_succeeds(target, detail::Ability::constitution, dc, def(target).dwarf))
+        if (!standing || saving_throw_succeeds(target, detail::Ability::constitution, dc,
+                                               def(target).poison_resilient))
         {
             return;
         }

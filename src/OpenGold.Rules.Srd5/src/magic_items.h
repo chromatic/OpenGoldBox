@@ -12,9 +12,11 @@ enum class ItemUse
     drink,  // a potion: a Bonus Action, from the inventory
     wand,   // held: the Magic action spends a charge
     missile, // the Necklace of Missiles: a Magic action throws a missile
-    dust,   // the Utilize action throws it into the air
-    read,   // the Manual of Bodily Health, read in camp
-    point   // the Wand of Secrets, pointed while exploring (SECRET-1)
+    salve,   // the ointment: a Magic action applies a dose
+    dust,    // the Utilize action throws it into the air
+    scroll,  // a scroll of protection: anyone reads it with the Magic action
+    read,    // the Manual of Bodily Health, read in camp
+    point    // the Wand of Secrets, pointed while exploring (SECRET-1)
 };
 
 // The original's charged and single-use items as their SRD 5.2.1 counterparts,
@@ -45,15 +47,29 @@ struct MagicItem
 
 inline constexpr std::array magic_items{
     MagicItem{"wand:magic_missiles", "Wand of Magic Missiles", ItemUse::wand, "magic_missile",
-              "charges", "Equip it to cast Magic Missile with the Magic action, a charge each time."},
-    MagicItem{"wand:lightning_bolts", "Wand of Lightning Bolts", ItemUse::wand,
-              "lightning_bolt", "charges",
+              "charges",
+              "Equip it to cast Magic Missile with the Magic action, a charge each time."},
+    MagicItem{"wand:lightning_bolts", "Wand of Lightning Bolts", ItemUse::wand, "lightning_bolt",
+              "charges",
               "Equip it to cast Lightning Bolt (save DC 15) with the Magic action, a charge each "
               "time."},
-    MagicItem{"wand:paralysis", "Wand of Paralysis", ItemUse::wand, "wand_of_paralysis",
-              "charges",
+    MagicItem{"wand:paralysis", "Wand of Paralysis", ItemUse::wand, "wand_of_paralysis", "charges",
               "Equip it to paralyze a creature within 60 feet with the Magic action, a charge each "
               "time: a Constitution save DC 15 or Paralyzed for up to a minute."},
+    MagicItem{"wand:fireballs", "Wand of Fireballs", ItemUse::wand, "fireball", "charges",
+              "Equip it to cast Fireball (save DC 15) with the Magic action, a charge each time."},
+    MagicItem{"wand:ice_storm", "Wand of Ice Storm", ItemUse::wand, "ice_storm", "charges",
+              "Equip it to cast Ice Storm (save DC 15) with the Magic action, a charge each time."},
+    MagicItem{"wand:cold", "Rod of Cold", ItemUse::wand, "cone_of_cold", "charges",
+              "Equip it to cast Cone of Cold (save DC 15) with the Magic action, a charge each "
+              "time."},
+    MagicItem{"wand:defoliation", "Wand of Defoliation", ItemUse::wand, "blight", "charges",
+              "Equip it to cast Blight (save DC 15) with the Magic action, a charge each time."},
+    MagicItem{
+        "wand:stone_to_flesh", "Rod of Stone to Flesh", ItemUse::wand, "greater_restoration",
+        "charges",
+        "Equip it to turn a Petrified creature you touch back to flesh with the Magic action, "
+        "a charge each time."},
     MagicItem{"potion_of_healing", "Potion of Healing", ItemUse::drink, "potion_of_healing", "",
               "Drink it as a Bonus Action to regain 2d4 + 2 Hit Points."},
     MagicItem{"potion_of_greater_healing", "Potion of Greater Healing", ItemUse::drink,
@@ -64,6 +80,21 @@ inline constexpr std::array magic_items{
     MagicItem{"potion_of_giant_strength", "Potion of Giant Strength", ItemUse::drink,
               "potion_of_giant_strength", "",
               "Drink it as a Bonus Action: your Strength becomes 21 for an hour."},
+    MagicItem{"potion_of_invisibility", "Potion of Invisibility", ItemUse::drink,
+              "potion_of_invisibility", "",
+              "Drink it as a Bonus Action to be Invisible for an hour, or until you attack, deal "
+              "damage or cast a spell."},
+    MagicItem{"restorative_ointment", "Restorative Ointment", ItemUse::salve,
+              "restorative_ointment", "doses",
+              "Apply a dose with the Magic action: 2d8 + 2 Hit Points, and Poisoned ends."},
+    MagicItem{"scroll_of_protection_from_dragon_breath", "Scroll of Protection from Dragon Breath",
+              ItemUse::scroll, "scroll_of_protection_from_dragon_breath", "",
+              "Anyone can read it with the Magic action: for an hour a creature you touch has "
+              "Resistance to Acid, Cold, Fire, Lightning and Poison damage."},
+    MagicItem{"scroll_of_protection_from_paralyzation", "Scroll of Protection from Paralyzation",
+              ItemUse::scroll, "freedom_of_movement", "",
+              "Anyone can read it with the Magic action to cast Freedom of Movement: for an hour "
+              "magic cannot Paralyze, Restrain or slow a creature you touch."},
     MagicItem{"dust_of_disappearance", "Dust of Disappearance", ItemUse::dust,
               "dust_of_disappearance", "",
               "Throw it into the air with the Utilize action: you and allies within 10 feet are "

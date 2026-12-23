@@ -237,6 +237,8 @@ enum class Rider : unsigned
     paralysis_ray,
     giant_strength,
     disappearance,
+    breath_ward,
+    ointment,
     // Spells found on the original's scrolls (MAGIC-6).
     enhance_ability,
     snake_charm,

@@ -388,6 +388,8 @@ inline constexpr std::array effect_labels{
                 "Its bolt returns with a Long Rest."},
     EffectLabel{EffectKind::enhance_ability, "Enhance Ability (Strength)",
                 "Advantage on Strength checks."},
+    EffectLabel{EffectKind::breath_warded, "Protection from Dragon Breath",
+                "Resistance to Acid, Cold, Fire, Lightning and Poison damage."},
     EffectLabel{EffectKind::missile_ward, "Protection From Normal Missiles",
                 "Missiles without magic from more than 5 feet away miss it."},
     EffectLabel{EffectKind::snake_charmed, "Incapacitated (Snake Charm)",

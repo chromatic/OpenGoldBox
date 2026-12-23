@@ -3945,6 +3945,53 @@ magic damage. The user decided on 2026-10-22 (#267):
 - **Good or evil only**: the Lawful Good sword serves any Good member, the
   Lawful Evil swords any Evil member; a member Neutral on that half is burned.
 - **Its note says so once identified**; until then it reads as its plain +N.
+<a id="docs-srd-decisions-magic-8-2026-12-23-the-later-games-items"></a>
+### MAGIC-8 (2026-12-23): the later games' items
+
+The items of the games after Pool of Radiance that did nothing under the SRD
+rules (#1085). These choices were made in the code from the original's effects
+and SRD 5.2.1, and not yet by the user:
+
+- **Arms**: a Staff Sling is a Sling, the Dart of the Hornet's Nest a Dart, drow
+  arms a Mace or a Longsword, a hoopak a Quarterstaff, Solamnic Plate a Plate
+  Armor, each with its enchantment. The Vorpal Sword, the Maces of Disruption
+  and the Staff of Striking are the weapon beneath their power.
+- **Elfin and drow chain mail** is Elven Chain: Chain Mail, at least +1, that
+  whoever wears it is trained with.
+- **A Dragonlance** is a Pike whose hits deal a Dragon 3d6 more, as the SRD's
+  Dragon Slayer.
+- **Wands and rods** cast Fireball, Ice Storm, Cone of Cold (the Rod of Cold) and
+  Blight (Defoliation) at DC 15; the Rod of Stone to Flesh undoes Petrified, in a
+  fight, and nothing else Greater Restoration ends.
+- **Used up**: the Potion of Invisibility (an hour, no Concentration), Keoghtum's
+  as the SRD's Restorative Ointment (2d8 + 2 and the end of Poisoned, five
+  doses), and the scrolls of protection, which anyone reads with the Magic
+  action: Paralyzation casts Freedom of Movement, Dragon Breath gives an hour's
+  Resistance to Acid, Cold, Fire, Lightning and Poison. A scroll whose record
+  holds no charge, which the original never used up, is read once.
+- **Armor Class and saves**: the Cloak and the Belt of Protection add their
+  bonus, beside a ring's; the Ring of Vulnerability subtracts 3. The Helm of
+  Cold Resistance (Northhelm) adds to Armor Class alone.
+- **Scores**: a Girdle of Giant Strength gives 18 and its bonus; Gauntlets of
+  Dexterity add the original's 4, 2 or 1; Ioun Stones add 2, to at most 20, and
+  three may be worn. The cursed gauntlets take 2 from Dexterity, the Hat of
+  Stupidity leaves Intelligence 7, and the Robe of Powerlessness leaves Strength
+  and Intelligence 3. The uses a rest gives back keep to the character's own
+  scores.
+- **Spells and powers**: the Ring of Invisibility, up to 15 times in a fight; once in
+  each fight, Blink, the Eyes of Charming's Charm Person (DC 13) and the Periapt
+  of Health's 2d4 + 2. The Ring of Wizardry, which doubled the spells of its
+  levels, casts one prepared Wizard spell of them (1 to 3, or 5) in each fight
+  without a slot. The Robe of Vermin's wearer casts nothing.
+- **Wards**: cold, lightning, poison (the Girdle of the Dwarves' Resistance and
+  Advantage, the Periapt of Proof's Immunity), Protection from Evil's
+  Disadvantage, and a readied mirror against a petrifying gaze. Boots of Speed
+  double Speed, and Gloves of Thievery add 5 to Sleight of Hand.
+- **Nothing on purpose**: Blessed Bolts, which are ammunition, a plain helm, and
+  Elixirs of Youth, since no rule ages anyone.
+
+Smites, Ensnaring Strike and Revivify, which are offered apart from the other
+spells, are now read from a scroll in a fight too.
 <a id="docs-srd-decisions-ai-1-2026-10-21-computer-play-as-the-original-game-had-it"></a>
 ### AI-1 (2026-10-21): computer play, as the original game had it
 

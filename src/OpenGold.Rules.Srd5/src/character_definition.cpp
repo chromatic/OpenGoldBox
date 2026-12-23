@@ -71,6 +71,187 @@ int maximum_hit_points(const detail::ClassHistory &history, bool dwarf,
     return hp;
 }
 
+namespace
+{
+// The most worn items one character has on.
+constexpr unsigned most_worn_items = []
+{
+    unsigned total = 0;
+    for (unsigned kind = 0; kind < static_cast<unsigned>(detail::WornKind::count); ++kind)
+    {
+        total += detail::most_worn(static_cast<detail::WornKind>(kind));
+    }
+    return total;
+}();
+
+AbilityArray<int> ability_modifiers(const AbilityArray<int> &scores)
+{
+    AbilityArray<int> modifiers;
+    for (const auto ability : all_abilities)
+    {
+        modifiers[ability] = ability_modifier(scores[ability]);
+    }
+    return modifiers;
+}
+
+bool wears(std::span<const std::string> gear, std::string_view base)
+{
+    return std::ranges::any_of(gear,
+                               [&](const auto &key)
+                               {
+                                   return rules::base_item_key(key) == base;
+                               });
+}
+
+// The scores the worn items leave (MAGIC-8): the SRD's Ioun Stones, and the
+// original's gauntlets and curses. A giant's Strength is giants_strength()'s.
+AbilityArray<int> with_worn_items(AbilityArray<int> scores, std::span<const std::string> gear)
+{
+    const auto raise = [&scores](Ability ability, int amount)
+    {
+        constexpr int highest = 20;
+        scores[ability] = std::max(scores[ability], std::min(highest, scores[ability] + amount));
+    };
+    static constexpr std::array<std::pair<std::string_view, Ability>, 4> stones{
+        {{"ioun_stone_of_agility", Ability::dexterity},
+         {"ioun_stone_of_insight", Ability::wisdom},
+         {"ioun_stone_of_intellect", Ability::intelligence},
+         {"ioun_stone_of_leadership", Ability::charisma}}};
+    for (const auto &[stone, ability] : stones)
+    {
+        if (wears(gear, stone))
+        {
+            raise(ability, 2);
+        }
+    }
+    if (wears(gear, "gauntlets_of_dexterity"))
+    {
+        const int dexterity = scores[Ability::dexterity];
+        raise(Ability::dexterity, dexterity <= 6 ? 4 : dexterity <= 13 ? 2 : 1);
+    }
+    if (wears(gear, "gauntlets_of_fumbling"))
+    {
+        scores[Ability::dexterity] = std::max(1, scores[Ability::dexterity] - 2);
+    }
+    if (wears(gear, "hat_of_stupidity"))
+    {
+        scores[Ability::intelligence] = std::min(7, scores[Ability::intelligence]);
+    }
+    if (wears(gear, "robe_of_powerlessness"))
+    {
+        scores[Ability::strength] = std::min(3, scores[Ability::strength]);
+        scores[Ability::intelligence] = std::min(3, scores[Ability::intelligence]);
+    }
+    return scores;
+}
+
+// The Strength score Gauntlets of Ogre Power (19) or a Girdle of Giant Strength
+// (18 and its bonus) gives; 0 without either.
+int giants_strength(std::span<const std::string> gear)
+{
+    int score = 0;
+    for (const auto &key : gear)
+    {
+        const auto item = rules::parse_item_key(key);
+        if (item.base == "gauntlets_of_ogre_power")
+        {
+            score = std::max(score, 19);
+        }
+        else if (item.base == "girdle_of_giant_strength")
+        {
+            score = std::max(score, 18 + item.bonus);
+        }
+    }
+    return score;
+}
+
+// What the other worn items of the games after Pool of Radiance do (MAGIC-8).
+// Their spells are pools of innate ones, as a monster's, full in each fight.
+void wear_later_item(Definition &d, const rules::ItemKey &item,
+                     const std::vector<std::string> &stored_spells)
+{
+    const auto base = item.base;
+    const auto ward = [&d, base](detail::AffinityKind kind, detail::DamageType type)
+    {
+        d.affinities.push_back({kind, type, "item:" + std::string(base)});
+    };
+    const auto casts = [&d](std::string label, int uses, std::vector<std::string> spells,
+                            bool bonus_action = false)
+    {
+        d.innate.push_back({.label = std::move(label),
+                            .uses = uses,
+                            .bonus_action = bonus_action,
+                            .spells = std::move(spells)});
+    };
+    d.poison_resilient |= base == "girdle_of_the_dwarves" || base == "periapt_of_health";
+    d.evil_ward |= base == "ring_of_protection_from_evil";
+    d.gaze_ward |= base == "mirror";
+    d.thieving_gloves |= base == "gloves_of_thievery";
+    if (base == "girdle_of_the_dwarves")
+    {
+        ward(detail::AffinityKind::resistance, detail::DamageType::poison);
+    }
+    else if (base == "ring_of_cold_resistance" || base == "helm_of_cold_resistance")
+    {
+        ward(detail::AffinityKind::resistance, detail::DamageType::cold);
+    }
+    else if (base == "ring_of_electrical_immunity")
+    {
+        ward(detail::AffinityKind::immunity, detail::DamageType::lightning);
+    }
+    else if (base == "periapt_of_proof_against_poison")
+    {
+        ward(detail::AffinityKind::immunity, detail::DamageType::poison);
+        d.condition_immunities.emplace_back("Poisoned");
+    }
+    else if (base == "robe_of_vermin")
+    {
+        d.spells.clear();
+    }
+    else if (base == "ring_of_invisibility")
+    {
+        constexpr int most_uses = 15; // as many as a pool counts
+        casts("Ring of Invisibility", most_uses, {"ring_of_invisibility"});
+    }
+    else if (base == "ring_of_blinking")
+    {
+        casts("Ring of Blinking", 1, {"blink"});
+    }
+    else if (base == "periapt_of_health")
+    {
+        casts("Periapt of Health", 1, {"potion_of_healing"}, true);
+    }
+    else if (base == "eyes_of_charming")
+    {
+        casts("Eyes of Charming", 1, {"charm_person"});
+        // DC 13, but one who knows the spell casts it no worse.
+        if (!detail::knows_spell(stored_spells, "charm_person"))
+        {
+            d.initiate_casting.emplace("charm_person", 5);
+        }
+    }
+    else if (base == "ring_of_wizardry")
+    {
+        std::vector<std::string> doubled;
+        for (const auto &id : stored_spells)
+        {
+            const auto &spell = *detail::find_spell(id);
+            const bool level =
+                item.bonus == 5 ? spell.level == 5 : spell.level >= 1 && spell.level <= 3;
+            if (level && !spell.bonus_action && d.class_levels[CharacterClass::wizard] &&
+                detail::on_class_list(CharacterClass::wizard, id))
+            {
+                doubled.push_back(id);
+            }
+        }
+        if (!doubled.empty())
+        {
+            casts("Ring of Wizardry", 1, std::move(doubled));
+        }
+    }
+}
+} // namespace
+
 Definition character_definition(std::string_view bytes,
                                 std::optional<std::span<const std::string>> equipment_override)
 {
@@ -133,9 +314,8 @@ Definition character_definition(std::string_view bytes,
     {
         throw std::runtime_error("Unknown species");
     }
-    const int str = ability_modifier(scores[Ability::strength]),
-              dex = ability_modifier(scores[Ability::dexterity]),
-              con = ability_modifier(scores[Ability::constitution]);
+    // No worn item changes Constitution, so its history below is the sheet's.
+    const int con = ability_modifier(scores[Ability::constitution]);
     // The Proficiency Bonus: +2 through level 4, +3 from 5, +4 from 9.
     const int proficiency = proficiency_bonus(static_cast<int>(level));
     std::vector<int> hp_modifiers(level, con);
@@ -173,16 +353,33 @@ Definition character_definition(std::string_view bytes,
         return static_cast<unsigned>(levels[held]);
     };
     in >> count;
-    // A weapon, armor and a shield, and two rings, bracers, a cloak, gauntlets
-    // and a necklace (MAGIC-4).
-    if (!in || count > 9 || hp_modifiers.back() != con)
+    // Two weapons, or a weapon and a shield; armor; Magic Lock Picks and a Stone
+    // of Good Luck; and the worn items (MAGIC-4, MAGIC-8).
+    constexpr unsigned most_gear = 5 + most_worn_items;
+    if (!in || count > most_gear || hp_modifiers.back() != con)
     {
         throw std::runtime_error("Invalid character HP history or equipment count");
     }
     Definition d;
+    for (unsigned i = 0; i < count; ++i)
+    {
+        std::string key;
+        in >> std::quoted(key);
+        d.equipment_keys.push_back(std::move(key));
+    }
+    if (equipment_override)
+    {
+        d.equipment_keys.assign(equipment_override->begin(), equipment_override->end());
+    }
+    // What a rest gives back counts by the sheet's own scores, which worn items
+    // do not change: camp reads the character without them.
+    const auto own_modifiers = ability_modifiers(scores);
+    scores = with_worn_items(scores, d.equipment_keys);
+    const int str = ability_modifier(scores[Ability::strength]),
+              dex = ability_modifier(scores[Ability::dexterity]);
     d.hit_die = class_hit_die(klass);
     d.constitution = con;
-    d.dwarf = race == "Dwarf";
+    d.dwarf = d.poison_resilient = race == "Dwarf";
     d.gnomish_cunning = race == "Gnome";
     d.relentless = race == "Orc";
     d.resourceful = race == "Human";
@@ -226,12 +423,11 @@ Definition character_definition(std::string_view bytes,
     d.reads_arcane_scrolls = reads_arcane_scrolls(klass);
     d.reads_divine_scrolls = reads_divine_scrolls(klass);
     d.magical_cunning = at(CharacterClass::warlock) >= 2 ? 1 : 0;
-    d.dark_luck = at(CharacterClass::warlock) >= 6
-                      ? std::max(1, ability_modifier(scores[Ability::charisma]))
-                      : 0;
+    d.dark_luck =
+        at(CharacterClass::warlock) >= 6 ? std::max(1, own_modifiers[Ability::charisma]) : 0;
     d.hurl_through_hell = at(CharacterClass::warlock) >= 14;
     d.bardic_inspiration =
-        at(CharacterClass::bard) > 0 ? std::max(1, ability_modifier(scores[Ability::charisma])) : 0;
+        at(CharacterClass::bard) > 0 ? std::max(1, own_modifiers[Ability::charisma]) : 0;
     d.cutting_words = at(CharacterClass::bard) >= 3;
     d.bardic_die = at(CharacterClass::bard) == 0    ? 6
                    : at(CharacterClass::bard) >= 15 ? 12
@@ -321,15 +517,13 @@ Definition character_definition(std::string_view bytes,
                                ? std::max(1, ability_modifier(scores[Ability::charisma]))
                                : 0;
     d.aura_of_devotion = at(CharacterClass::paladin) >= 7;
-    d.abjure_foes = at(CharacterClass::paladin) >= 9
-                        ? std::max(1, ability_modifier(scores[Ability::charisma]))
-                        : 0;
+    d.abjure_foes =
+        at(CharacterClass::paladin) >= 9 ? std::max(1, own_modifiers[Ability::charisma]) : 0;
     d.aura_of_courage = at(CharacterClass::paladin) >= 10;
     d.radiant_strikes = at(CharacterClass::paladin) >= 11;
     d.restoring_touch = at(CharacterClass::paladin) >= 14;
     d.smite_of_protection = at(CharacterClass::paladin) >= 15;
-    d.wholeness =
-        at(CharacterClass::monk) >= 6 ? std::max(1, ability_modifier(scores[Ability::wisdom])) : 0;
+    d.wholeness = at(CharacterClass::monk) >= 6 ? std::max(1, own_modifiers[Ability::wisdom]) : 0;
     d.supreme_sneak = rogue >= 9;
     d.improved_cunning = rogue >= 11;
     d.devious_strikes = rogue >= 14;
@@ -365,7 +559,7 @@ Definition character_definition(std::string_view bytes,
                       : at(CharacterClass::ranger) >= 5  ? 3
                                                          : 2;
     const unsigned ranger = at(CharacterClass::ranger);
-    const int wisdom_uses = std::max(1, ability_modifier(scores[Ability::wisdom]));
+    const int wisdom_uses = std::max(1, own_modifiers[Ability::wisdom]);
     d.tireless = ranger >= 10 ? wisdom_uses : 0;
     d.superior_prey = ranger >= 11;
     d.relentless_hunter = ranger >= 13;
@@ -440,30 +634,12 @@ Definition character_definition(std::string_view bytes,
     bool weapon = false, armor = false, shield = false;
     bool monk_weapons = true; // every wielded weapon is a Simple Melee or Light Martial one
     unsigned hands = 0;
-    for (unsigned i = 0; i < count; ++i)
-    {
-        std::string key;
-        in >> std::quoted(key);
-        d.equipment_keys.push_back(std::move(key));
-    }
-    if (equipment_override)
-    {
-        d.equipment_keys.assign(equipment_override->begin(), equipment_override->end());
-    }
-    // Gauntlets of Ogre Power: Strength 19 unless it is higher (MAGIC-4). The
+    // A giant's Strength, unless the wearer's is higher (MAGIC-4, MAGIC-8). The
     // modifier follows after the gear; the score counts for armor and Heavy
     // weapons here.
-    const bool ogre_power =
-        std::any_of(d.equipment_keys.begin(), d.equipment_keys.end(),
-                    [](const auto &key)
-                    {
-                        return rules::base_item_key(key) == "gauntlets_of_ogre_power";
-                    });
+    const int giant_score = giants_strength(d.equipment_keys);
     auto worn_scores = scores;
-    if (ogre_power)
-    {
-        worn_scores[Ability::strength] = std::max(worn_scores[Ability::strength], 19);
-    }
+    worn_scores[Ability::strength] = std::max(worn_scores[Ability::strength], giant_score);
     // Grants come before equipment because a Divine Order can add training.
     std::string background;
     in >> std::quoted(background);
@@ -666,7 +842,7 @@ Definition character_definition(std::string_view bytes,
     // Worn items (MAGIC-4): the better Ring of Protection, the better bracers'
     // Armor Class, and flat Armor Class and save changes.
     int ring_bonus = 0, bracers_ac = 0, worn_ac = 0, worn_saves = 0;
-    std::array<unsigned, 6> worn_count{};
+    std::array<unsigned, static_cast<std::size_t>(detail::WornKind::count)> worn_count{};
     for (const auto &key : d.equipment_keys)
     {
         const auto enchantment = rules::parse_item_key(key);
@@ -710,6 +886,7 @@ Definition character_definition(std::string_view bytes,
                 d.melee_type = item->type;
                 d.melee_magic = enchantment.bonus;
                 d.bane_undead = enchantment.power == rules::ItemPower::bane_undead;
+                d.bane_dragons = enchantment.power == rules::ItemPower::bane_dragons;
                 d.flame_tongue = enchantment.power == rules::ItemPower::flame_tongue;
                 d.reach = melee_reach;
                 d.melee_heavy_disadvantage = item->heavy_disadvantage(worn_scores);
@@ -772,10 +949,12 @@ Definition character_definition(std::string_view bytes,
         else if (const auto *worn = detail::worn_item(key))
         {
             auto &worn_of_kind = worn_count[static_cast<std::size_t>(worn->kind)];
-            if (++worn_of_kind > (worn->kind == detail::WornKind::ring ? 2U : 1U))
+            if (++worn_of_kind > detail::most_worn(worn->kind))
             {
                 throw std::runtime_error(worn->kind == detail::WornKind::ring
                                              ? "Only two rings may be worn"
+                                         : worn->kind == detail::WornKind::ioun_stone
+                                             ? "Only three Ioun Stones may be worn"
                                              : "Only one of each worn item may be worn");
             }
             const auto base = enchantment.base;
@@ -792,7 +971,12 @@ Definition character_definition(std::string_view bytes,
                 worn_ac += 2;
                 d.displacement = true;
             }
-            else if (base == "necklace")
+            else if (base == "helm_of_cold_resistance")
+            {
+                worn_ac += enchantment.bonus;
+            }
+            else if (base == "necklace" || base == "cloak_of_protection" ||
+                     base == "belt_of_protection" || base == "ring_of_vulnerability")
             {
                 worn_ac += enchantment.bonus;
                 worn_saves += enchantment.bonus;
@@ -800,6 +984,7 @@ Definition character_definition(std::string_view bytes,
             d.stealth_advantage |= base == "boots_of_elvenkind" || base == "cloak_of_elvenkind";
             d.hard_to_perceive |= base == "cloak_of_elvenkind";
             d.fire_ward |= base == "ring_of_fire_resistance";
+            wear_later_item(d, enchantment, stored_spells);
         }
         else
         {
@@ -1039,6 +1224,10 @@ Definition character_definition(std::string_view bytes,
     {
         d.speed += 10;
     }
+    if (wears(d.equipment_keys, "boots_of_speed"))
+    {
+        d.speed *= 2;
+    }
     if (d.martial_arts)
     {
         d.martial_modifier = std::max(str, dex);
@@ -1087,11 +1276,15 @@ Definition character_definition(std::string_view bytes,
     {
         throw std::runtime_error("Invalid character profile fields");
     }
-    // Gauntlets of Ogre Power: Strength 19, a +4 modifier.
-    if (ogre_power)
+    if (giant_score)
     {
-        return strengthened(std::move(d), 4);
+        d = strengthened(std::move(d), ability_modifier(giant_score));
     }
+    for (const auto ability : all_abilities)
+    {
+        d.item_modifiers[ability] = ability_modifier(scores[ability]) - own_modifiers[ability];
+    }
+    d.item_modifiers[Ability::strength] = d.strength - own_modifiers[Ability::strength];
     return d;
 }
 } // namespace opengold::srd5::detail

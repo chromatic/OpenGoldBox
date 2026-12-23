@@ -95,11 +95,19 @@ struct Definition
     // damage modifier, still adds it. bane_undead adds 2 more against Undead.
     int melee_magic{}, ranged_magic{};
     bool bane_undead{};
+    bool bane_dragons{}; // The wielded weapon deals a Dragon 3d6 more.
     bool flame_tongue{}; // The wielded weapon is a Flame Tongue.
     // The original's worn items (MAGIC-4): a Ring of Fire Resistance, and a
     // Cloak of Displacement, whose first attack roll against the wearer in a
     // fight misses.
     bool fire_ward{}, displacement{};
+    // The later games' (MAGIC-8): a Ring of Protection from Evil, a mirror
+    // held against gazes, and Gloves of Thievery.
+    bool evil_ward{}, gaze_ward{}, thieving_gloves{};
+    // Advantage on saves to avoid or end Poisoned: a Dwarf's, or an item's.
+    bool poison_resilient{};
+    // What worn items add to each ability's modifier.
+    rules::AbilityArray<int> item_modifiers{};
     int item_saves{}; // What worn items add to every saving throw.
     // The Rogue's Shop's gear (SECRET-1): Boots or a Cloak of Elvenkind give
     // Stealth checks Advantage, and the cloak gives checks to find its hidden

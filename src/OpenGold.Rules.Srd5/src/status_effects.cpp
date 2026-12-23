@@ -794,6 +794,7 @@ unsigned benefit_duration_ms(EffectKind kind)
     case EffectKind::giant_strength:
     case EffectKind::enhance_ability:
     case EffectKind::missile_ward:
+    case EffectKind::breath_warded:
         return 3600000; // 1 hour
     case EffectKind::snake_charmed:
         return 3600000; // the fight; its effects end with it

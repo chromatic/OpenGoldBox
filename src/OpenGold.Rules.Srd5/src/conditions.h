@@ -57,6 +57,8 @@ struct ArcaneAllocation
 
 [[nodiscard]] bool has_condition(const Actor &a, std::string_view condition);
 
+void end_poisoned(Actor &a);
+
 // Poisoned: Disadvantage on attack rolls and ability checks. Heroes' Feast
 // makes a creature immune.
 [[nodiscard]] bool suffers_poisoned(const Actor &a);

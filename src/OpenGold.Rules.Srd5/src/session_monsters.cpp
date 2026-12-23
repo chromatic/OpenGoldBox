@@ -679,7 +679,7 @@ void Session::petrifying_gaze(Actor &basilisk, const PendingArea &aimed)
     for (auto &other : actors_)
     {
         if (other.life.dead || other.source.id == basilisk.source.id || absent(other) ||
-            !touches(cells, other) || !detail::can_apply(other.effects) ||
+            !touches(cells, other) || !detail::can_apply(other.effects) || def(other).gaze_ward ||
             saving_throw_succeeds(other, detail::Ability::constitution, dc))
         {
             continue;

@@ -152,11 +152,11 @@ void cleric_advancement_checks()
     const auto sheet = party.member(id).character.sheet();
     const auto access = rules->spell_access(sheet);
     // Aid, Bless, Cure Wounds and Lesser Restoration are Life Domain spells from
-    // level three; seven others fill the places. Of four cantrips only Sacred
-    // Flame and Spare the Dying exist, so two stay pending.
+    // level three; seven others fill the places. The cantrip creation left
+    // unlearned came with the next level, and the fourth with level four.
     check(sheet.level == 4 && access.prepared_choices == 7 && access.prepared.size() == 7 &&
-              access.cantrip_choices == 4 && access.cantrips.size() == 2,
-          "Level four keeps unfilled Cleric choices pending");
+              access.cantrip_choices == 4 && access.cantrips.size() == 4,
+          "Levels fill the Cleric's cantrips and preparations");
     const auto pending = rules->spell_choice_options(sheet, SpellChoiceContext::advancement);
     check(!pending.may_replace && pending.replaceable.empty(),
           "Cantrip replacement waits for a second implemented Cleric cantrip");

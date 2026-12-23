@@ -69,6 +69,11 @@ struct ScrollEntry
 [[nodiscard]] std::optional<ScrollEntry>
 readable_scroll(const Actor &a, const detail::SpellDef &spell, unsigned level = 0);
 
+// The command verb and label that read `spell` from a carried scroll, for the
+// spells offered apart from the others; none while the actor cannot cast.
+[[nodiscard]] std::optional<std::pair<std::string, std::string>>
+cast_from_scroll(const Actor &a, const detail::SpellDef &spell);
+
 // Use Magic Device (MAGIC-6, SRD 5.2.1): a Thief who reads scrolls only
 // through it first makes an Intelligence (Arcana) check, DC 10 + the level,
 // for a spell above level 1. A failure loses the spell.
@@ -80,7 +85,8 @@ readable_scroll(const Actor &a, const detail::SpellDef &spell, unsigned level = 
 
 // Whether a verb uses a carried item, and the use is not the casting of a
 // spell: a potion, a missile or dust. A wand casts its spell.
-[[nodiscard]] bool item_effect(std::string_view verb);
+[[nodiscard]] bool item_effect(const Actor &a, std::string_view verb,
+                               const detail::SpellDef &spell);
 
 // The creature a Stirge clings to, if it clings to one.
 [[nodiscard]] std::optional<EntityId> attached_host(const Actor &a);

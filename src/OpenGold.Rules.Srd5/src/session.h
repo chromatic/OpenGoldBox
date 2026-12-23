@@ -1401,6 +1401,9 @@ class Session final : public CombatSession
     // Use Magic Device's d6 for a charge.
     void log_item_use(Actor &a, const detail::SpellDef &spell);
     void log_scroll_use(const Actor &a, const detail::SpellDef &spell);
+    // Reads `verb`'s spell when it is a scroll's: whether the reader's check
+    // failed, which loses the spell from the scroll.
+    bool scroll_spell_lost(Actor &a, const detail::SpellDef &spell, std::string_view verb);
     // Use Magic Device's Arcana check for a scroll's spell: true when it fails.
     bool scroll_check_fails(const Actor &a, const detail::SpellDef &spell, std::string_view verb);
     // Snake Charm (MAGIC-6): the snakes and scorpions it charms.

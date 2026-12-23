@@ -2245,7 +2245,9 @@ std::optional<Command> choose_item(const rules::Snapshot &state, const Combatant
             }
             continue;
         }
-        if (verb.starts_with("potion_of_healing") || verb.starts_with("potion_of_greater_healing"))
+        if (verb.starts_with("potion_of_healing") ||
+            verb.starts_with("potion_of_greater_healing") ||
+            verb.starts_with("restorative_ointment"))
         {
             if (target && is_hurt(*target))
             {
@@ -2271,7 +2273,7 @@ std::optional<Command> choose_item(const rules::Snapshot &state, const Combatant
                 return command;
             }
         }
-        else if (verb.starts_with("magic_missile"))
+        else if (verb.starts_with("magic_missile") || verb.starts_with("blight"))
         {
             if (target && target->side != active.side)
             {

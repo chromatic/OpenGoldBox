@@ -543,9 +543,12 @@ enum class EffectKind : unsigned
     // On the Ethereal Plane by a Phase Spider's Ethereal Jaunt, until its next
     // turn starts.
     jaunted = 216,
+    // A Scroll of Protection from Dragon Breath: Resistance to the damage types
+    // dragons breathe (MAGIC-8).
+    breath_warded = 217,
     // The last kind: a new one goes after it and updates saved_effect_kind().
     // Plant Growth's Overgrowth has no effect kind; it is a zone.
-    last = jaunted
+    last = breath_warded
 };
 
 // Magic Circle's creature types, by `dc`.

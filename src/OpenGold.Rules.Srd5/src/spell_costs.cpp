@@ -206,6 +206,20 @@ std::optional<ScrollEntry> readable_scroll(const Actor &a, const detail::SpellDe
     return std::nullopt;
 }
 
+std::optional<std::pair<std::string, std::string>> cast_from_scroll(const Actor &a,
+                                                                    const detail::SpellDef &spell)
+{
+    const auto scroll = readable_scroll(a, spell);
+    if (!scroll || detail::has_effect(a.effects, detail::EffectKind::raging) ||
+        detail::has_effect(a.effects, detail::EffectKind::befuddled))
+    {
+        return std::nullopt;
+    }
+    return std::pair{std::string(spell.id) + std::string(detail::scroll_suffix) +
+                         (scroll->level > spell.level ? "_" + std::to_string(scroll->level) : ""),
+                     std::string(spell.label) + " (scroll)"};
+}
+
 bool needs_arcana_check(const Definition &d, unsigned level)
 {
     return d.use_magic_device && !d.reads_arcane_scrolls && !d.reads_divine_scrolls && level > 1;
@@ -216,18 +230,11 @@ int scroll_dc(unsigned level)
     return level <= 2 ? 13 : level <= 4 ? 15 : level <= 6 ? 17 : level <= 8 ? 18 : 19;
 }
 
-bool item_effect(std::string_view verb)
+bool item_effect(const Actor &a, std::string_view verb, const detail::SpellDef &spell)
 {
-    if (!detail::item_verb(verb))
-    {
-        return false;
-    }
-    const auto id = detail::without_cast_suffix(verb);
-    return std::none_of(detail::magic_items.begin(), detail::magic_items.end(),
-                        [&](const auto &item)
-                        {
-                            return item.spell == id && item.use == detail::ItemUse::wand;
-                        });
+    // By the item it uses: a wand casts Fireball, a missile only explodes as one.
+    const auto *item = detail::item_verb(verb) ? usable_item(a, spell) : nullptr;
+    return item && item->use != detail::ItemUse::wand;
 }
 
 std::optional<EntityId> attached_host(const Actor &a)

@@ -602,7 +602,7 @@ Definition shaped(Definition d, const detail::BeastForm &form)
     d.weapon_hands = 0;
     d.versatile_sides = 0;
     d.melee_magic = d.ranged_magic = 0;
-    d.bane_undead = d.flame_tongue = false;
+    d.bane_undead = d.bane_dragons = d.flame_tongue = false;
     d.ranged = {};
     d.ranged_bonus = d.range = d.long_range = 0;
     d.masteries.clear();
@@ -833,6 +833,7 @@ Definition wielding(Definition d, std::string_view melee_key, std::string_view r
         d.melee_type = melee->type;
         d.melee_magic = enchantment.bonus;
         d.bane_undead = enchantment.power == rules::ItemPower::bane_undead;
+        d.bane_dragons = enchantment.power == rules::ItemPower::bane_dragons;
     }
     if (shoots)
     {

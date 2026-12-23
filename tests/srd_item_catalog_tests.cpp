@@ -2,7 +2,7 @@
 // readied, worn, thrown, drunk, read or used. The catalog comes from the rules
 // and from the installed games' own files, so an item without a case here fails
 // by name; what each item should do comes from SRD 5.2.1 (tests/fixtures) and
-// from the decisions in docs/SRD-CONTENT-REFERENCE.md (MAGIC-1 to MAGIC-7,
+// from the decisions in docs/SRD-CONTENT-REFERENCE.md (MAGIC-1 to MAGIC-8,
 // GEAR-1, SECRET-1).
 #include "area_loading.h"
 #include "armor.h"
@@ -92,7 +92,7 @@ std::unique_ptr<RulesModule> rules()
     // Every attack but a natural 1 hits the dummy, and only a natural 20 hits
     // the armored one. The frail one fails every save and the stout one makes
     // every save.
-    for (const auto *name : {"dummy", "frail", "stout", "corpse"})
+    for (const auto *name : {"dummy", "frail", "stout", "corpse", "wyrm"})
     {
         creature(name, 1);
     }
@@ -104,6 +104,7 @@ std::unique_ptr<RulesModule> rules()
     text += "saves frail -10 -10 -10 -10 -10 -10\n"
             "saves stout 30 30 30 30 30 30\n"
             "type corpse undead\n"
+            "type wyrm dragon\n"
             "perception keen 10\n"
             "perception unaware 0\n";
     for (const std::string type : {"bludgeoning", "piercing", "slashing", "fire"})
@@ -111,6 +112,19 @@ std::unique_ptr<RulesModule> rules()
         creature("proof-" + type, 1);
         text += "affinity proof-" + type + " ward immunity " + type + "\n";
     }
+    for (const std::string type : {"cold", "lightning", "poison"})
+    {
+        creature("strike-" + type, 1);
+        text += "damage_types strike-" + type + " " + type + " " + type + "\n";
+    }
+    // Its hit poisons without a save.
+    creature("venomous", 1);
+    text += "poisoning venomous melee\n";
+    creature("gazer", 1);
+    text += "petrifying_gaze gazer 30 2\n";
+    creature("person", 1);
+    text += "saves person -10 -10 -10 -10 -10 -10\n"
+            "type person humanoid\n";
     return srd5::parse_content(text);
 }
 
@@ -1191,9 +1205,10 @@ class Camp
 };
 
 // A cursed item stays on until Remove Curse, and is then lost.
-void cursed_item(const por::Equipment &item, const std::string &definition)
+void cursed_item(const por::Equipment &item, const std::string &definition,
+                 GoldBoxGame game = GoldBoxGame::pool_of_radiance)
 {
-    Camp camp(strong());
+    Camp camp(strong(), game);
     const auto cursed = camp.collect(item);
     check(camp.definition(cursed) == definition, "The item converts to " + definition);
     camp.party.equip(camp.id, cursed);
@@ -1337,6 +1352,125 @@ void magic_missiles_case()
           "Three darts deal 1d4 + 1 each");
 }
 
+// A wand's spell in an area around its target: dice of damage, half on a DC 15
+// save, and nothing past the area.
+void wand_area(const std::string &wand, const std::string &verb, const std::string &save, int least,
+               int most, Cell outside)
+{
+    Spread damage;
+    for (std::uint64_t seed = 1; seed <= 40; ++seed)
+    {
+        auto c =
+            begin({member(hero_id, strong(), {1, 1}, {wand}, {{wand, 3}}), foe("frail", {6, 1}),
+                   foe("stout", {7, 1}, other_id), foe("frail", outside, 4)},
+                  seed);
+        aim_and_cast(*c, verb, {6, 1});
+        damage.add(lost(*c, foe_id));
+        check(lost(*c, other_id) > 0 && lost(*c, other_id) < lost(*c, foe_id) && lost(*c, 4) == 0 &&
+                  last_roll(*c, "Foe " + save + " save").against == 15,
+              wand + ": a DC 15 " + save + " save halves it, and only in its area");
+        check(uses_left(*c, hero_id) == 2 && !unit(*c, hero_id).action,
+              wand + " spends a charge and the action");
+    }
+    check(damage.least >= least && damage.most <= most &&
+              3 * (damage.most - damage.least) >= most - least,
+          wand + " deals " + std::to_string(damage.least) + " to " + std::to_string(damage.most));
+}
+
+// SRD Blight: 8d8 Necrotic to one creature, half on a Constitution save.
+void defoliation_case()
+{
+    Spread damage;
+    for (std::uint64_t seed = 1; seed <= 40; ++seed)
+    {
+        auto c = wand_fight("wand:defoliation", "frail", seed);
+        auto resisted = wand_fight("wand:defoliation", "stout", seed);
+        check(submit(*c, "blight_item", foe_id) && submit(*resisted, "blight_item", foe_id),
+              "Wither a creature");
+        damage.add(lost(*c, foe_id));
+        check(last_roll(*c, "Foe Constitution save").against == 15 &&
+                  lost(*resisted, foe_id) == lost(*c, foe_id) / 2 && uses_left(*c, hero_id) == 2,
+              "The wand withers at DC 15, half on a save, for a charge");
+    }
+    check(damage.averages(8, 8, 0), "The wand deals 8d8");
+}
+
+// Gives a camp's first member an effect.
+void afflict(Camp &camp, const std::function<void(catalog::EffectState &)> &change)
+{
+    auto state = camp.party.checkpoint();
+    auto &member = state.roster.front();
+    test::set_condition(shared_rules(), member, member.character.sheet().hit_points, false, change);
+    camp.party.restore(std::move(state));
+}
+
+// The Rod of Stone to Flesh frees a Petrified creature, and does nothing else
+// Greater Restoration does.
+void stone_to_flesh_case()
+{
+    const std::string rod = "wand:stone_to_flesh";
+    Camp camp(strong());
+    auto state = camp.party.checkpoint();
+    auto &member_state = state.roster.front();
+    shared_rules().turn_to_stone(member_state.vitals, member_state.character.sheet());
+    camp.party.restore(std::move(state));
+    auto statue = camp.party.participants().front();
+    statue.id = 4;
+    statue.cell = {2, 1};
+    auto c = begin({member(hero_id, strong(), {1, 1}, {rod}, {{rod, 3}}), std::move(statue),
+                    foe("dummy", {8, 1})});
+    check(shows(*c, 4, "Petrified") && submit(*c, "greater_restoration_petrified_item", 4) &&
+              !shows(*c, 4, "Petrified") && uses_left(*c, hero_id) == 2 &&
+              !unit(*c, hero_id).action,
+          "The rod turns stone to flesh for a charge");
+    auto idle = begin({member(hero_id, strong(), {1, 1}, {rod}, {{rod, 3}}),
+                       member(4, strong(), {2, 1}, {}), foe("dummy", {8, 1})});
+    check(!offered(*idle, "greater_restoration_petrified_item") &&
+              !offered(*idle, "greater_restoration_item"),
+          "There is no stone to turn");
+}
+
+// The Wizard's own spells, that the fight offers without an item.
+bool casts_magic_missile(const Character &caster, const std::vector<std::string> &gear)
+{
+    auto c = begin({member(hero_id, caster, {1, 1}, gear), foe("dummy", {3, 1})});
+    return offered(*c, "magic_missile", foe_id);
+}
+
+// SRD Elven Chain: +1 Armor Class, and nobody is untrained with it.
+void elven_power()
+{
+    const auto &module = shared_rules();
+    check(armor_class_with(wizard(), {"chain_mail+1:elven"}) == 17 &&
+              module.equipment_note(wizard().sheet(), "chain_mail+1:elven") !=
+                  module.equipment_note(wizard().sheet(), "chain_mail+1"),
+          "Elven Chain is chain mail +1");
+    check(casts_magic_missile(wizard(), {"chain_mail+1:elven"}) &&
+              !casts_magic_missile(wizard(), {"chain_mail+1"}),
+          "A Wizard casts in Elven Chain, and not in other chain mail");
+}
+
+// SRD Dragon Slayer: 3d6 more of the weapon's damage to a Dragon alone.
+void bane_dragons_power()
+{
+    Spread more;
+    for (std::uint64_t seed = 1; seed <= 60; ++seed)
+    {
+        const auto fought = [seed](const std::string &key, const std::string &enemy)
+        {
+            return strike(*armed_fight(strong(), {key}, enemy, {2, 1}, seed), "melee");
+        };
+        const auto plain = fought("pike+5", "wyrm"), lance = fought("pike+5:dragons", "wyrm");
+        check(fought("pike+5", "dummy").damage == fought("pike+5:dragons", "dummy").damage,
+              "A dragonlance is a pike to all but Dragons");
+        if (plain.attack.natural > 1 && plain.attack.natural < 20)
+        {
+            more.add(lance.damage - plain.damage);
+        }
+    }
+    check(more.averages(3, 6, 0) && more.least >= 3, "A dragonlance deals a Dragon 3d6 more");
+}
+
 // Eight dice of d6, half on a Dexterity save against DC 15.
 void eight_dice(const std::string &item, bool held, std::string_view verb, Cell outside)
 {
@@ -1360,6 +1494,23 @@ void eight_dice(const std::string &item, bool held, std::string_view verb, Cell 
     }
     check(damage.least >= 8 && damage.most <= 48 && damage.most - damage.least >= 15,
           item + " deals 8d6");
+}
+
+void fireballs_case()
+{
+    eight_dice("wand:fireballs", true, "fireball_item", {13, 1});
+}
+
+// Ice Storm: 2d10 Bludgeoning and 4d6 Cold.
+void ice_storm_case()
+{
+    wand_area("wand:ice_storm", "ice_storm_item", "Dexterity", 6, 44, {13, 1});
+}
+
+// Cone of Cold: 8d8 Cold.
+void cold_case()
+{
+    wand_area("wand:cold", "cone_of_cold_item", "Constitution", 8, 64, {1, 5});
 }
 
 void lightning_bolts_case()
@@ -1422,6 +1573,13 @@ void powers()
                {"magic_missiles", magic_missiles_case},
                {"lightning_bolts", lightning_bolts_case},
                {"paralysis", paralysis_case},
+               {"elven", elven_power},
+               {"dragons", bane_dragons_power},
+               {"fireballs", fireballs_case},
+               {"ice_storm", ice_storm_case},
+               {"cold", cold_case},
+               {"stone_to_flesh", stone_to_flesh_case},
+               {"defoliation", defoliation_case},
                {"good",
                 []
                 {
@@ -1612,12 +1770,158 @@ void wand_of_secrets_case()
     check(regained == std::set<unsigned>{1, 2, 3}, "A Long Rest gives back 1d3 charges");
 }
 
+// Whether the camp's first member shows an effect.
+bool camp_shows(const Camp &camp, std::string_view name)
+{
+    const auto effects = camp.party.status_effects(camp.id);
+    return std::ranges::any_of(effects,
+                               [&](const auto &effect)
+                               {
+                                   return effect.name.source == name;
+                               });
+}
+
+// An item's hour in camp: used once, it lasts nearly the hour and no longer.
+void camp_hour(const por::Equipment &record, const std::string &definition, GoldBoxGame game,
+               std::string_view effect)
+{
+    Camp camp(strong(), game);
+    const auto item = camp.collect(record);
+    check(camp.definition(item) == definition, "The item is a " + definition);
+    check(shared_rules().usable_outside_combat(definition), definition + " can be used in camp");
+    camp.party.drink_potion(camp.id, item);
+    check(!camp.holds(item) && camp_shows(camp, effect), definition + " works in camp");
+    camp.party.advance_time(std::chrono::minutes{57});
+    check(camp_shows(camp, effect), definition + " lasts nearly an hour");
+    camp.party.advance_time(std::chrono::minutes{4});
+    check(!camp_shows(camp, effect), definition + " lasts no longer than an hour");
+}
+
+// Invisible for an hour without Concentration, until the drinker attacks.
+void potion_of_invisibility_case()
+{
+    camp_hour(original_item(71, {1, 97, 0}), "potion_of_invisibility",
+              GoldBoxGame::curse_of_the_azure_bonds, "Invisible");
+    auto c = begin({member(hero_id, strong(), {1, 1}, {}, {{"potion_of_invisibility"}}),
+                    foe("dummy", {2, 1})});
+    check(submit(*c, "potion_of_invisibility_item", hero_id) && shows(*c, hero_id, "Invisible") &&
+              !shows(*c, hero_id, "Concentrat") && !unit(*c, hero_id).bonus_action &&
+              unit(*c, hero_id).action && uses_left(*c, hero_id) == 0,
+          "The potion hides its drinker as a Bonus Action, without Concentration");
+    check(submit(*c, "melee", foe_id) && !shows(*c, hero_id, "Invisible"),
+          "An attack ends the invisibility");
+}
+
+// 2d8 + 2 Hit Points as an action, and the Poisoned condition ends.
+void ointment_case()
+{
+    const std::string ointment = "restorative_ointment";
+    Spread healed;
+    for (std::uint64_t seed = 1; seed <= 60; ++seed)
+    {
+        auto c = begin({wounded(member(hero_id, veteran(), {1, 1}, {}, {{ointment, 5}}), 1),
+                        foe("dummy", {8, 1})},
+                       seed);
+        check(submit(*c, ointment + "_item", hero_id), "Apply the ointment");
+        healed.add(unit(*c, hero_id).hit_points - 1);
+        check(uses_left(*c, hero_id) == 4 && !unit(*c, hero_id).action &&
+                  unit(*c, hero_id).bonus_action,
+              "The ointment takes an action and a dose");
+    }
+    check(healed.averages(2, 8, 2), "The ointment heals 2d8 + 2");
+
+    Camp camp(strong());
+    const auto jar = camp.collect(original_item(71, {5, 81, 0}));
+    afflict(camp,
+            [](catalog::EffectState &effects)
+            {
+                catalog::apply_spell_benefit(effects, {.scope = 9, .actor = 99}, "Foe",
+                                             catalog::EffectKind::contagion, 0);
+            });
+    check(camp_shows(camp, "Poisoned (Contagion)"), "Begin Poisoned");
+    camp.party.drink_potion(camp.id, jar);
+    check(!camp_shows(camp, "Poisoned (Contagion)") && camp.holds(jar) &&
+              camp.party.member(camp.id).character.inventory().find(jar)->get().quantity == 4,
+          "A dose cures poison in camp");
+    check(test::throws(
+              [&]
+              {
+                  camp.party.drink_potion(camp.id, jar);
+              }) &&
+              camp.party.member(camp.id).character.inventory().find(jar)->get().quantity == 4,
+          "A healthy member wastes no dose");
+}
+
+// Anyone reads a scroll of protection, on a creature in reach: Resistance to
+// what dragons breathe.
+void dragon_breath_scroll_case()
+{
+    const std::string scroll = "scroll_of_protection_from_dragon_breath";
+    camp_hour(original_item(60, {1, 95, 0}), scroll, GoldBoxGame::curse_of_the_azure_bonds,
+              "Protection from Dragon Breath");
+    for (const bool warded : {false, true})
+    {
+        auto c = begin({member(hero_id, veteran(), {7, 1}, {}, {{scroll}}),
+                        member(foe_id, strong(), {1, 1}, {}, {{"necklace_of_missiles", 1}},
+                               Side::opposition)});
+        static int unwarded = 0;
+        if (warded)
+        {
+            check(submit(*c, scroll + "_item", hero_id) && !unit(*c, hero_id).action &&
+                      unit(*c, hero_id).bonus_action && uses_left(*c, hero_id) == 0 &&
+                      shows(*c, hero_id, "Protection from Dragon Breath"),
+                  "A Fighter reads the scroll as an action");
+        }
+        turn_of(*c, foe_id);
+        aim_and_cast(*c, "fireball_item", {7, 1});
+        const int burned = lost(*c, hero_id);
+        check(warded ? burned == unwarded / 2 : burned > 1, "Fire deals half its damage");
+        unwarded = burned;
+    }
+}
+
+// Freedom of Movement: no magic paralyzes its reader.
+void paralyzation_scroll_case()
+{
+    const std::string scroll = "scroll_of_protection_from_paralyzation", wand = "wand:paralysis";
+    camp_hour(original_item(60, {1, 96, 0}), scroll, GoldBoxGame::curse_of_the_azure_bonds,
+              "Freedom of Movement");
+    for (const bool warded : {false, true})
+    {
+        bool paralyzed = false;
+        for (std::uint64_t seed = 1; seed <= 12; ++seed)
+        {
+            auto c =
+                begin({member(hero_id, strong(), {4, 1}, {}, {{scroll}}),
+                       member(foe_id, strong(), {1, 1}, {wand}, {{wand, 3}}, Side::opposition)},
+                      seed);
+            check(!warded || submit(*c, "freedom_of_movement_item", hero_id), "Read the scroll");
+            turn_of(*c, foe_id);
+            check(submit(*c, "wand_of_paralysis_item", hero_id), "Point the wand");
+            // The effect lands, and cannot Paralyze: the reader still acts.
+            const bool struck = shows(*c, hero_id, "Paralyzed");
+            turn_of(*c, hero_id);
+            paralyzed = paralyzed || (struck && !offered(*c, "dash"));
+        }
+        check(paralyzed == !warded, "The scroll keeps paralysis off");
+    }
+}
+
 void magic_items()
 {
     run_cases("Magic items", keys_of(catalog::magic_items),
               {{"wand:magic_missiles", magic_missiles_case},
                {"wand:lightning_bolts", lightning_bolts_case},
                {"wand:paralysis", paralysis_case},
+               {"wand:fireballs", fireballs_case},
+               {"wand:ice_storm", ice_storm_case},
+               {"wand:cold", cold_case},
+               {"wand:defoliation", defoliation_case},
+               {"wand:stone_to_flesh", stone_to_flesh_case},
+               {"potion_of_invisibility", potion_of_invisibility_case},
+               {"restorative_ointment", ointment_case},
+               {"scroll_of_protection_from_dragon_breath", dragon_breath_scroll_case},
+               {"scroll_of_protection_from_paralyzation", paralyzation_scroll_case},
                {"potion_of_healing",
                 []
                 {
@@ -1928,6 +2232,355 @@ void cloak_of_elvenkind_case()
     elvenkind_hides();
 }
 
+// --- The later games' worn items (MAGIC-8) ----------------------------------------------
+
+// A character's Hit Points, saves and checks under gear.
+int save_with(const Character &wearer, const std::vector<std::string> &gear, Ability ability)
+{
+    return *shared_rules().saving_throw_bonus(wearer.sheet(), gear, ability);
+}
+
+int check_with(const Character &wearer, const std::vector<std::string> &gear, Ability ability,
+               std::string_view skill = {})
+{
+    return shared_rules().ability_check(wearer.sheet(), gear, ability, skill).total;
+}
+
+// Adds its bonus, or its curse's penalty, to Armor Class and saves.
+void guard_case(const std::string &key)
+{
+    const auto bare = worn_numbers({});
+    for (int bonus = 1; bonus <= 5; ++bonus)
+    {
+        check(worn_numbers({item_key(key, bonus)}) == changed(bare, bonus, bonus),
+              key + " adds its bonus to Armor Class and saves");
+    }
+    check(worn_numbers({item_key(key, 2), "ring_of_protection+1"}) == changed(bare, 3, 3),
+          key + " counts beside a Ring of Protection");
+}
+
+void ring_of_vulnerability_case()
+{
+    check(worn_numbers({"ring_of_vulnerability-3:cursed"}) == changed(worn_numbers({}), -3, -3),
+          "The ring takes 3 from Armor Class and saves");
+}
+
+// An item that moves one ability score, by what it does to its save and check.
+void score_case(const std::string &item, const Character &wearer, Ability ability, int score)
+{
+    const int natural = wearer.sheet().scores[ability];
+    const int change = (score - 10 - ((score - 10) % 2 != 0 && score < 10 ? 1 : 0)) / 2 -
+                       modifier(wearer, ability);
+    check(score != natural, item + " moves the score");
+    check(save_with(wearer, {item}, ability) == save_with(wearer, {}, ability) + change &&
+              check_with(wearer, {item}, ability) == check_with(wearer, {}, ability) + change,
+          item + " makes the score " + std::to_string(score));
+}
+
+void girdle_of_giant_strength_case()
+{
+    const auto bare = worn_numbers({"longsword"});
+    for (const int bonus : {1, 3, 5, 6})
+    {
+        const auto girdle = item_key("girdle_of_giant_strength", bonus);
+        const int gain = (18 + bonus - 10) / 2 - modifier(strong(), Ability::strength);
+        const auto profile = shared_rules().character_profile(
+            strong().sheet(), std::vector<std::string>{"longsword", girdle});
+        check(profile.melee_attack_bonus == bare.attack + gain,
+              girdle + " adds its Strength to attacks");
+        score_case(girdle, strong(), Ability::strength, 18 + bonus);
+    }
+    check(save_with(strong(), {"girdle_of_giant_strength+3", "gauntlets_of_ogre_power"},
+                    Ability::strength) ==
+              save_with(strong(), {"girdle_of_giant_strength+3"}, Ability::strength),
+          "The better Strength counts");
+}
+
+// A creature's hit of one damage type on the wearer.
+int struck_by_type(const std::string &type, const std::vector<std::string> &gear,
+                   std::uint64_t seed)
+{
+    auto c = begin({member(hero_id, veteran(), {2, 1}, gear), foe("strike-" + type, {1, 1})}, seed);
+    turn_of(*c, foe_id);
+    check(submit(*c, "melee", hero_id), "Strike the wearer");
+    return lost(*c, hero_id);
+}
+
+void ward_case(const std::string &item, const std::string &type, bool immune)
+{
+    int hits = 0;
+    for (std::uint64_t seed = 1; seed <= 12; ++seed)
+    {
+        const int full = struck_by_type(type, {}, seed), taken = struck_by_type(type, {item}, seed);
+        check(taken == (immune ? 0 : full / 2), item + " against " + type);
+        hits += full > 1 ? 1 : 0;
+    }
+    check(hits > 0, "Some blow of " + type + " lands");
+}
+
+// The d20 of a save against a Stinking Cloud, which leaves one Poisoned.
+int cloud_save(const std::vector<std::string> &gear, std::uint64_t seed)
+{
+    auto c = begin({member(hero_id, veteran(), {7, 1}, gear),
+                    member(foe_id, wizard(), {1, 1}, {}, {{"scroll:arcane:stinking_cloud"}},
+                           Side::opposition)},
+                   seed);
+    turn_of(*c, foe_id);
+    aim_and_cast(*c, "stinking_cloud_scroll", {7, 1});
+    turn_of(*c, hero_id);
+    return last_roll(*c, "Hero1 Constitution save").natural;
+}
+
+// Advantage on that save: the better of the first die and another.
+void resilience_case(const std::string &item)
+{
+    int better = 0;
+    for (std::uint64_t seed = 1; seed <= 20; ++seed)
+    {
+        const int one = cloud_save({}, seed), best = cloud_save({item}, seed);
+        check(best >= one, item + " never lowers a save");
+        better += best > one ? 1 : 0;
+    }
+    check(better >= 4, item + " gives Advantage on saves against the Poisoned condition");
+}
+
+void periapt_of_proof_case()
+{
+    const std::string periapt = "periapt_of_proof_against_poison";
+    ward_case(periapt, "poison", true);
+    for (const bool worn : {false, true})
+    {
+        bool poisoned = false;
+        for (std::uint64_t seed = 1; seed <= 12; ++seed)
+        {
+            auto c = begin(
+                {member(hero_id, veteran(), {2, 1},
+                        worn ? std::vector<std::string>{periapt} : std::vector<std::string>{}),
+                 foe("venomous", {1, 1})},
+                seed);
+            turn_of(*c, foe_id);
+            check(submit(*c, "melee", hero_id), "Sting the wearer");
+            poisoned = poisoned || shows(*c, hero_id, "Poisoned");
+        }
+        check(poisoned == !worn, "The periapt's wearer is never Poisoned");
+    }
+}
+
+void gauntlets_of_dexterity_case()
+{
+    // The original's steps: 4 up to 6, 2 up to 13 and 1 above.
+    score_case("gauntlets_of_dexterity", strong(), Ability::dexterity,
+               strong().sheet().scores[Ability::dexterity] + 2);
+    const int quick = nimble().sheet().scores[Ability::dexterity];
+    check(quick > 13, "The nimble one has a high Dexterity");
+    score_case("gauntlets_of_dexterity", nimble(), Ability::dexterity, quick + 1);
+    check(armor_class_with(nimble(), {"gauntlets_of_dexterity"}) ==
+              armor_class_with(nimble(), {}) + (quick % 2),
+          "Armor Class follows Dexterity");
+}
+
+void gauntlets_of_fumbling_case()
+{
+    const int quick = nimble().sheet().scores[Ability::dexterity];
+    score_case("gauntlets_of_fumbling:cursed", nimble(), Ability::dexterity, quick - 2);
+    check(armor_class_with(nimble(), {"gauntlets_of_fumbling:cursed"}) ==
+              armor_class_with(nimble(), {}) - 1,
+          "Armor Class follows Dexterity down");
+}
+
+void gloves_of_thievery_case()
+{
+    const std::vector<std::string> gloves{"gloves_of_thievery"};
+    check(check_with(nimble(), gloves, Ability::dexterity, "sleight_of_hand") ==
+                  check_with(nimble(), {}, Ability::dexterity, "sleight_of_hand") + 5 &&
+              check_with(nimble(), gloves, Ability::dexterity, "stealth") ==
+                  check_with(nimble(), {}, Ability::dexterity, "stealth") &&
+              worn_numbers(gloves) == worn_numbers({}),
+          "The gloves add 5 to Sleight of Hand checks alone");
+}
+
+void robe_of_powerlessness_case()
+{
+    const std::string robe = "robe_of_powerlessness:cursed";
+    score_case(robe, strong(), Ability::strength, 3);
+    score_case(robe, wizard(), Ability::intelligence, 3);
+}
+
+void robe_of_vermin_case()
+{
+    check(casts_magic_missile(wizard(), {}) &&
+              !casts_magic_missile(wizard(), {"robe_of_vermin:cursed"}),
+          "The robe's wearer cannot cast a spell");
+}
+
+void ioun_stone_case(const std::string &stone, Ability ability)
+{
+    score_case(stone, strong(), ability, strong().sheet().scores[ability] + 2);
+    const std::vector<std::string> three{"ioun_stone_of_agility", "ioun_stone_of_insight",
+                                         "ioun_stone_of_intellect"};
+    auto four = three;
+    four.emplace_back("ioun_stone_of_leadership");
+    check(!refused(three) && refused(four), "Three Ioun Stones orbit one head");
+}
+
+void boots_of_speed_case()
+{
+    const auto bare = worn_numbers({});
+    auto fast = bare;
+    fast.speed *= 2;
+    check(worn_numbers({"boots_of_speed"}) == fast, "The boots double Speed");
+}
+
+// Adds its enchantment to Armor Class alone.
+void helm_case()
+{
+    ward_case("helm_of_cold_resistance", "cold", false);
+    check(worn_numbers({"helm_of_cold_resistance+2"}) == changed(worn_numbers({}), 2, 0),
+          "The helm adds its bonus to Armor Class");
+}
+
+void eyes_of_charming_case()
+{
+    const std::vector<std::string> eyes{"eyes_of_charming"};
+    auto c = begin({member(hero_id, strong(), {1, 1}, eyes), foe("person", {3, 1})});
+    check(submit(*c, "charm_person_innate", foe_id) &&
+              last_roll(*c, "Foe Wisdom save").against == 13 && shows(*c, foe_id, "Charmed") &&
+              !unit(*c, hero_id).action,
+          "The lenses charm a creature that fails a DC 13 save");
+    next_turn_of(*c, hero_id);
+    check(!offered(*c, "charm_person_innate"), "The lenses work once in a fight");
+}
+
+void periapt_of_health_case()
+{
+    resilience_case("periapt_of_health");
+    Spread healed;
+    for (std::uint64_t seed = 1; seed <= 60; ++seed)
+    {
+        auto c = begin({wounded(member(hero_id, veteran(), {1, 1}, {"periapt_of_health"}), 1),
+                        foe("dummy", {8, 1})},
+                       seed);
+        check(submit(*c, "potion_of_healing_innate_bonus", hero_id), "Heal with the periapt");
+        healed.add(unit(*c, hero_id).hit_points - 1);
+        check(unit(*c, hero_id).action && !unit(*c, hero_id).bonus_action &&
+                  !offered(*c, "potion_of_healing_innate_bonus"),
+              "The periapt heals once, as a Bonus Action");
+    }
+    check(healed.fits(2, 4, 2), "The periapt heals 2d4 + 2");
+}
+
+void mirror_case()
+{
+    for (const bool ready : {false, true})
+    {
+        int turned = 0;
+        for (std::uint64_t seed = 1; seed <= 12; ++seed)
+        {
+            auto c = begin(
+                {member(hero_id, strong(), {2, 1},
+                        ready ? std::vector<std::string>{"mirror"} : std::vector<std::string>{}),
+                 foe("gazer", {1, 1})},
+                seed);
+            turn_of(*c, foe_id);
+            aim_and_cast(*c, "petrifying_gaze", {2, 1});
+            turned += shows(*c, hero_id, "Restrained") || shows(*c, hero_id, "Petrif") ? 1 : 0;
+        }
+        check((turned > 0) == !ready, "A readied mirror guards against the gaze");
+    }
+}
+
+// Invisible by a Magic action, again and again; an attack ends it.
+void ring_of_invisibility_case()
+{
+    auto c =
+        begin({member(hero_id, strong(), {1, 1}, {"ring_of_invisibility"}), foe("dummy", {2, 1})});
+    for (int turn = 0; turn < 2; ++turn)
+    {
+        check(submit(*c, "ring_of_invisibility_innate", hero_id) &&
+                  shows(*c, hero_id, "Invisible") && !unit(*c, hero_id).action,
+              "The ring hides its wearer");
+        next_turn_of(*c, hero_id);
+        check(shows(*c, hero_id, "Invisible") && submit(*c, "melee", foe_id) &&
+                  !shows(*c, hero_id, "Invisible"),
+              "It lasts until the wearer attacks");
+        next_turn_of(*c, hero_id);
+    }
+}
+
+void ring_of_blinking_case()
+{
+    auto c = begin({member(hero_id, strong(), {1, 1}, {"ring_of_blinking"}), foe("dummy", {2, 1})});
+    check(submit(*c, "blink_innate", hero_id) && shows(*c, hero_id, "Blink") &&
+              !offered(*c, "blink_innate"),
+          "The ring casts Blink once");
+}
+
+void ring_of_protection_from_evil_case()
+{
+    for (const auto &[enemy, warded] : {std::pair{"corpse", true}, {"dummy", false}})
+    {
+        auto c = begin({member(hero_id, strong(), {1, 1}, {"ring_of_protection_from_evil"}),
+                        foe(enemy, {2, 1})});
+        turn_of(*c, foe_id);
+        check(submit(*c, "melee", hero_id) && logged(*c, "(disadvantage)") == warded,
+              "The ring wards against the " + std::string(enemy));
+    }
+}
+
+// One prepared spell of the ring's levels each fight, without its slot.
+void ring_of_wizardry_case()
+{
+    const auto fight = [](const std::string &ring, const Character &wearer)
+    {
+        return begin({member(hero_id, wearer, {1, 1}, {ring}), foe("dummy", {3, 1})});
+    };
+    auto c = fight("ring_of_wizardry+3", wizard());
+    const auto cast = [&c](const std::string &verb)
+    {
+        const int before = lost(*c, foe_id);
+        while (submit(*c, verb, foe_id))
+        {
+        }
+        check(lost(*c, foe_id) > before, "Cast " + verb);
+        next_turn_of(*c, hero_id);
+    };
+    cast("magic_missile_innate");
+    check(!offered(*c, "magic_missile_innate"), "The ring works once in a fight");
+    // Both slots of a first-level Wizard are left.
+    cast("magic_missile");
+    cast("magic_missile");
+    check(!offered(*c, "magic_missile"), "The ring's spell spends no slot of the Wizard's two");
+    check(!offered(*fight("ring_of_wizardry+5", wizard()), "magic_missile_innate") &&
+              !offered(*fight("ring_of_wizardry+3", strong()), "magic_missile_innate") &&
+              !offered(*fight("ring_of_wizardry+3", cleric()), "cure_wounds_innate"),
+          "The ring holds a Wizard's spells of its own levels");
+}
+
+// The original's curses bind these as they bind its weapons.
+void cursed_worn_items()
+{
+    constexpr auto curse = GoldBoxGame::curse_of_the_azure_bonds;
+    cursed_item(original_item(63, {0, 0, 0x8A}, 0, true), "gauntlets_of_fumbling:cursed", curse);
+    cursed_item(original_item(64, {0, 0, 0x8C}, 0, true), "hat_of_stupidity:cursed", curse);
+    cursed_item(original_item(65, {0, 0, 0x8D}, 0, true), "robe_of_powerlessness:cursed", curse);
+    cursed_item(original_item(66, {0, 74, 0x80}, 0, true), "robe_of_vermin:cursed", curse);
+    cursed_item(original_item(46, {0, 36, 0x80}, -3, true), "ring_of_vulnerability-3:cursed",
+                GoldBoxGame::secret_of_the_silver_blades);
+}
+
+// What a rest gives back is the character's own: a fight fought in gear that
+// raises Charisma or Wisdom leaves a state the camp accepts.
+void worn_scores_and_camp()
+{
+    auto draft = drafted("bard");
+    const auto bard = raised(draft);
+    const std::vector<std::string> stones{"ioun_stone_of_leadership", "ioun_stone_of_insight"};
+    auto c = begin({member(hero_id, bard, {1, 1}, stones), foe("dummy", {3, 1})});
+    const auto state = unit(*c, hero_id).persistent;
+    check(!shared_rules().status_effects(bard.sheet(), state).size(),
+          "Camp reads the state of one who fought in Ioun Stones");
+}
+
 void worn_items()
 {
     for (const auto &item : catalog::worn_items)
@@ -1945,7 +2598,77 @@ void worn_items()
                {"gauntlets_of_ogre_power", gauntlets_case},
                {"necklace", necklace_case},
                {"boots_of_elvenkind", boots_of_elvenkind_case},
-               {"cloak_of_elvenkind", cloak_of_elvenkind_case}});
+               {"cloak_of_elvenkind", cloak_of_elvenkind_case},
+               {"cloak_of_protection",
+                []
+                {
+                    guard_case("cloak_of_protection");
+                }},
+               {"belt_of_protection",
+                []
+                {
+                    guard_case("belt_of_protection");
+                }},
+               {"girdle_of_giant_strength", girdle_of_giant_strength_case},
+               {"girdle_of_the_dwarves",
+                []
+                {
+                    ward_case("girdle_of_the_dwarves", "poison", false);
+                    resilience_case("girdle_of_the_dwarves");
+                }},
+               {"gauntlets_of_dexterity", gauntlets_of_dexterity_case},
+               {"gauntlets_of_fumbling", gauntlets_of_fumbling_case},
+               {"gloves_of_thievery", gloves_of_thievery_case},
+               {"hat_of_stupidity",
+                []
+                {
+                    score_case("hat_of_stupidity:cursed", wizard(), Ability::intelligence, 7);
+                }},
+               {"helm_of_cold_resistance", helm_case},
+               {"robe_of_powerlessness", robe_of_powerlessness_case},
+               {"robe_of_vermin", robe_of_vermin_case},
+               {"ioun_stone_of_agility",
+                []
+                {
+                    ioun_stone_case("ioun_stone_of_agility", Ability::dexterity);
+                }},
+               {"ioun_stone_of_insight",
+                []
+                {
+                    ioun_stone_case("ioun_stone_of_insight", Ability::wisdom);
+                }},
+               {"ioun_stone_of_intellect",
+                []
+                {
+                    ioun_stone_case("ioun_stone_of_intellect", Ability::intelligence);
+                }},
+               {"ioun_stone_of_leadership",
+                []
+                {
+                    ioun_stone_case("ioun_stone_of_leadership", Ability::charisma);
+                }},
+               {"boots_of_speed", boots_of_speed_case},
+               {"eyes_of_charming", eyes_of_charming_case},
+               {"periapt_of_health", periapt_of_health_case},
+               {"periapt_of_proof_against_poison", periapt_of_proof_case},
+               {"mirror", mirror_case},
+               {"ring_of_invisibility", ring_of_invisibility_case},
+               {"ring_of_blinking", ring_of_blinking_case},
+               {"ring_of_cold_resistance",
+                []
+                {
+                    ward_case("ring_of_cold_resistance", "cold", false);
+                }},
+               {"ring_of_electrical_immunity",
+                []
+                {
+                    ward_case("ring_of_electrical_immunity", "lightning", true);
+                }},
+               {"ring_of_protection_from_evil", ring_of_protection_from_evil_case},
+               {"ring_of_vulnerability", ring_of_vulnerability_case},
+               {"ring_of_wizardry", ring_of_wizardry_case}});
+    cursed_worn_items();
+    worn_scores_and_camp();
 }
 
 // --- Thrown gear (GEAR-1) ---------------------------------------------------------------
@@ -3223,9 +3946,6 @@ struct ItemRow
 // rules do nothing with them on purpose (docs/CAMPAIGN-GUIDE.md, the shops' stock
 // with no conversion).
 constexpr std::string_view trade = "";
-// Magic of the original that no SRD definition in the game stands for, so its
-// owner cannot use it.
-constexpr std::string_view unmade = "?";
 constexpr std::string_view scroll_row = "scroll";
 
 // Types 1 to 59 of Pool's numbering without a power. SRD 5.2.1 lacks most of the
@@ -3299,7 +4019,7 @@ constexpr std::array<std::string_view, 38> later_types{
     "warhammer", "javelin",    "mace",       "morningstar",    "war_pick",   "pike",
     trade,       "scimitar",   "spear",      "quarterstaff",   "longsword",  "longsword",
     "longsword", "shortsword", "greatsword", "trident",        "longbow",    "shortbow",
-    "longbow",   "shortbow",   "longbow",    "light_crossbow", "sling",      unmade,
+    "longbow",   "shortbow",   "longbow",    "light_crossbow", "sling",      "sling",
     trade,       "leather",    "ring_mail",  "scale_mail",     "chain_mail", "splint",
     "plate",     "shield"};
 
@@ -3332,7 +4052,7 @@ constexpr std::array pool_rows{
     ItemRow{68, 0, trade}, // Clothes, jewelry, art and other treasure.
     ItemRow{69, 0, trade},
     ItemRow{69, 27, "ring_of_feather_falling"},
-    ItemRow{69, 56, unmade}, // Invisibility.
+    ItemRow{69, 56, "ring_of_invisibility"},
     ItemRow{69, 61, "ring_of_fire_resistance"},
     ItemRow{70, 0, trade}, // And a Bag of Holding.
     ItemRow{70, 3, "potion_of_greater_healing"},
@@ -3344,14 +4064,14 @@ constexpr std::array pool_rows{
     ItemRow{70, 90, "manual_of_bodily_health"},
     ItemRow{71, 3, "potion_of_greater_healing"},
     ItemRow{71, 80, "potion_of_speed"},
-    ItemRow{71, 81, unmade}, // Keoghtum's ointment.
+    ItemRow{71, 81, "restorative_ointment"}, // Keoghtum's.
     ItemRow{71, 83, "javelin:lightning"},
     ItemRow{71, 85, "potion_of_healing"},
     ItemRow{72, 0, trade},
     ItemRow{74, 0, trade},
     ItemRow{75, 0, trade}, // A key.
     ItemRow{76, 0, "necklace"},
-    ItemRow{78, 47, unmade}, // Fireballs.
+    ItemRow{78, 47, "wand:fireballs"},
     ItemRow{78, 84, "wand:paralysis"},
     ItemRow{79, 88, "wand:magic_missiles"},
     ItemRow{82, 0, trade}, // The Efreeti Bottle: its script opens it.
@@ -3367,44 +4087,35 @@ constexpr std::array curse_rows{
     ItemRow{36, 75, "longsword"}, // Bane of dragons, frost brand and berserker:
     ItemRow{36, 76, "longsword"}, // only their enchantment is converted.
     ItemRow{36, 77, "longsword"},
-    ItemRow{60, 95, unmade}, // Protection scrolls.
-    ItemRow{60, 96, unmade},
-    ItemRow{63, 0, unmade}, // Gauntlets of Dexterity, Fumbling and Thievery.
-    ItemRow{64, 0, unmade}, // Hats, girdles, robes and cloaks.
-    ItemRow{65, 0, unmade},
-    ItemRow{65, 6, unmade},
-    ItemRow{66, 0, unmade},
-    ItemRow{66, 74, unmade},
-    ItemRow{67, 0, unmade},
+    ItemRow{60, 95, "scroll_of_protection_from_dragon_breath"},
+    ItemRow{60, 96, "scroll_of_protection_from_paralyzation"},
+    ItemRow{64, 0, trade}, // A plain helm.
+    ItemRow{66, 74, "robe_of_vermin"},
+    ItemRow{67, 0, "cloak_of_protection"},
     ItemRow{69, 0, "ring_of_protection"},
-    ItemRow{69, 56, unmade}, // Invisibility.
-    ItemRow{70, 0, trade},   // An ore; and the ioun stones, by their number.
-    ItemRow{70, 1, unmade},
-    ItemRow{70, 2, unmade},
-    ItemRow{70, 3, unmade},
-    ItemRow{70, 5, unmade},
+    ItemRow{69, 56, "ring_of_invisibility"},
+    ItemRow{70, 0, trade}, // An ore.
     ItemRow{70, 47, "necklace_of_missiles"},
     ItemRow{70, 63, "dust_of_disappearance"},
     ItemRow{70, 64, "necklace_of_missiles"},
     ItemRow{71, 3, "potion_of_healing"},
     ItemRow{71, 57, "potion_of_speed"},
-    ItemRow{71, 97, unmade}, // Invisibility.
+    ItemRow{71, 97, "potion_of_invisibility"},
     ItemRow{71, 99, "potion_of_greater_healing"},
     ItemRow{78, 61, "wand:paralysis"},
     ItemRow{79, 15, "wand:magic_missiles"},
-    ItemRow{79, 47, unmade}, // Fireballs, Ice Storm and Defoliation.
-    ItemRow{79, 87, unmade},
-    ItemRow{79, 98, unmade},
+    ItemRow{79, 47, "wand:fireballs"},
+    ItemRow{79, 87, "wand:ice_storm"},
+    ItemRow{79, 98, "wand:defoliation"},
     ItemRow{79, 65, "wand:magic_missiles"},
     ItemRow{84, 0, trade}, // Random treasure's potion without a power.
     ItemRow{84, 59, "potion_of_giant_strength"},
-    ItemRow{94, 0, unmade}, // Drow and elfin arms, and a Staff Sling.
-    ItemRow{95, 0, unmade},
-    ItemRow{96, 0, unmade},
-    ItemRow{97, 0, unmade},
-    ItemRow{99, 0, unmade}, // Wizardry.
-    ItemRow{100, 0, unmade},
-    ItemRow{101, 0, unmade},
+    ItemRow{94, 0, "mace"}, // Drow and elfin arms.
+    ItemRow{95, 0, "chain_mail:elven"},
+    ItemRow{96, 0, "chain_mail:elven"},
+    ItemRow{97, 0, "longsword"},
+    ItemRow{100, 0, "dart"},  // Of the Hornet's Nest.
+    ItemRow{101, 0, "sling"}, // The Staff Sling.
 };
 
 constexpr std::array later_rows{
@@ -3419,7 +4130,7 @@ constexpr std::array later_rows{
     ItemRow{20, 77, "greatsword"},
     ItemRow{36, 61, "plate"},
     ItemRow{37, 72, "shield"},
-    ItemRow{38, 95, unmade}, // A protection scroll.
+    ItemRow{38, 95, "scroll_of_protection_from_dragon_breath"},
     ItemRow{39, 0, scroll_row},
     ItemRow{40, 0, scroll_row},
     ItemRow{41, 0, trade}, // Helm, belt, robe, cloak, boots and ring.
@@ -3429,45 +4140,42 @@ constexpr std::array later_rows{
     ItemRow{45, 0, trade},
     ItemRow{46, 0, trade},
     ItemRow{47, 0, trade}, // Gems and papers.
-    ItemRow{41, 10, unmade},
-    ItemRow{42, 3, unmade}, // Giant Strength.
-    ItemRow{42, 5, unmade},
-    ItemRow{45, 9, unmade}, // Speed.
-    ItemRow{45, 74, unmade},
-    ItemRow{46, 6, unmade},
-    ItemRow{46, 10, unmade},
-    ItemRow{46, 36, unmade},
-    ItemRow{46, 37, unmade},
-    ItemRow{46, 45, unmade},
-    ItemRow{46, 56, unmade},
+    ItemRow{41, 10, "helm_of_cold_resistance"},
+    ItemRow{45, 9, "boots_of_speed"},
+    ItemRow{45, 74, "boots_of_speed"},
+    ItemRow{46, 6, "ring_of_electrical_immunity"},
+    ItemRow{46, 10, "ring_of_cold_resistance"},
+    ItemRow{46, 36, "ring_of_vulnerability"},
+    ItemRow{46, 37, "ring_of_blinking"},
+    ItemRow{46, 45, "ring_of_protection_from_evil"},
+    ItemRow{46, 56, "ring_of_invisibility"},
     ItemRow{46, 61, "ring_of_fire_resistance"},
-    ItemRow{47, 5, unmade},
-    ItemRow{47, 10, unmade},
+    ItemRow{47, 10, "eyes_of_charming"},
     ItemRow{47, 57, "potion_of_speed"},
     ItemRow{47, 62, "potion_of_healing"},
-    ItemRow{47, 63, unmade}, // Youth.
+    ItemRow{47, 63, trade}, // An Elixir of Youth: no rule ages anyone.
     ItemRow{47, 64, "necklace_of_missiles"},
-    ItemRow{47, 76, unmade},
+    ItemRow{47, 76, "periapt_of_health"},
     ItemRow{47, 78, "stone_of_good_luck"},
-    ItemRow{47, 96, unmade},
-    ItemRow{47, 97, unmade}, // Invisibility.
+    ItemRow{47, 96, trade}, // Death Knights' has no use of its own.
+    ItemRow{47, 97, "potion_of_invisibility"},
     ItemRow{47, 99, "potion_of_greater_healing"},
-    ItemRow{47, 116, unmade},
+    ItemRow{47, 116, "periapt_of_proof_against_poison"},
     ItemRow{48, 3, "potion_of_healing"},
-    ItemRow{48, 72, unmade}, // A mirror against gazes.
+    ItemRow{48, 72, "mirror"},
     ItemRow{48, 99, "potion_of_greater_healing"},
     ItemRow{50, 0, "bracers"},
-    ItemRow{51, 47, unmade},
+    ItemRow{51, 47, "wand:fireballs"},
     ItemRow{51, 51, "wand:lightning_bolts"},
     ItemRow{51, 61, "wand:paralysis"},
     ItemRow{51, 65, "wand:magic_missiles"},
-    ItemRow{51, 87, unmade},
-    ItemRow{51, 92, unmade},
-    ItemRow{51, 113, unmade},
-    ItemRow{52, 47, unmade},
+    ItemRow{51, 87, "wand:ice_storm"},
+    ItemRow{51, 92, "wand:cold"},
+    ItemRow{51, 113, "wand:stone_to_flesh"},
+    ItemRow{52, 47, "wand:fireballs"},
     ItemRow{52, 51, "wand:lightning_bolts"},
     ItemRow{52, 65, "wand:magic_missiles"},
-    ItemRow{52, 87, unmade},
+    ItemRow{52, 87, "wand:ice_storm"},
     ItemRow{53, 59, "potion_of_giant_strength"},
     ItemRow{54, 0, trade}, // A canary and boulders.
     ItemRow{55, 0, trade},
@@ -3475,25 +4183,48 @@ constexpr std::array later_rows{
     ItemRow{57, 0, trade},
     ItemRow{58, 89, "cloak_of_displacement"},
     ItemRow{59, 0, "ring_of_protection"},
-    ItemRow{60, 117, unmade},
-    ItemRow{61, 0, unmade}, // Elfin and drow arms.
-    ItemRow{62, 0, unmade},
-    ItemRow{63, 0, unmade},
-    ItemRow{65, 0, unmade},
-    ItemRow{66, 0, unmade},
-    ItemRow{67, 0, unmade}, // The Krynn games' hoopak, plate and dragonlance.
-    ItemRow{67, 7, unmade},
-    ItemRow{68, 0, unmade},
-    ItemRow{69, 114, unmade},
+    ItemRow{60, 117, "mace"},
+    ItemRow{61, 0, "chain_mail:elven"}, // Elfin and drow arms.
+    ItemRow{62, 0, "chain_mail:elven"},
+    ItemRow{63, 0, "longsword"},
+    ItemRow{66, 0, "dart"},
+    ItemRow{67, 0, "quarterstaff"}, // The Krynn games' hoopak, plate and dragonlance.
+    ItemRow{67, 7, "quarterstaff"},
+    ItemRow{68, 0, "plate"},
+    ItemRow{69, 114, "pike:dragons"},
     ItemRow{70, 0, "flail"},
     ItemRow{71, 0, "halberd"},
     ItemRow{72, 0, "gauntlets_of_ogre_power"},
-    ItemRow{73, 115, unmade},
-    ItemRow{74, 0, unmade},
-    ItemRow{75, 0, unmade}, // A cloak and a belt of protection.
-    ItemRow{77, 0, unmade},
-    ItemRow{87, 0, unmade}, // Treasures' firepot.
-    ItemRow{92, 1, unmade}, // A Staff of Striking.
+    ItemRow{73, 115, "longsword"}, // A vorpal one.
+    ItemRow{74, 0, trade},         // Blessed Bolts: ammunition.
+    ItemRow{75, 0, "cloak_of_protection"},
+    ItemRow{77, 0, "belt_of_protection"},
+    ItemRow{87, 0, "alchemists_fire"}, // Treasures' firepot.
+    ItemRow{92, 1, "quarterstaff"},    // A Staff of Striking.
+};
+
+// The items a power of record byte 62 alone names, whatever their type.
+struct PowerRow
+{
+    std::uint8_t power, argument;
+    std::string_view key;
+};
+
+constexpr std::array power_rows{
+    PowerRow{0x81, 0, "ring_of_wizardry"},
+    PowerRow{0x82, 0, "gauntlets_of_dexterity"},
+    PowerRow{0x85, 3, "girdle_of_giant_strength+3"},
+    PowerRow{0x85, 5, "girdle_of_giant_strength+5"},
+    PowerRow{0x85, 6, "girdle_of_giant_strength+6"},
+    PowerRow{0x86, 0, "girdle_of_the_dwarves"},
+    PowerRow{0x88, 1, "ioun_stone_of_intellect"},
+    PowerRow{0x88, 2, "ioun_stone_of_insight"},
+    PowerRow{0x88, 3, "ioun_stone_of_agility"},
+    PowerRow{0x88, 5, "ioun_stone_of_leadership"},
+    PowerRow{0x8A, 0, "gauntlets_of_fumbling"},
+    PowerRow{0x8B, 0, "gloves_of_thievery"},
+    PowerRow{0x8C, 0, "hat_of_stupidity"},
+    PowerRow{0x8D, 0, "robe_of_powerlessness"},
 };
 
 struct Found
@@ -3547,6 +4278,17 @@ std::optional<std::string_view> expected_item(const Found &found)
     {
         return trade;
     }
+    if (const auto named = std::ranges::find_if(power_rows,
+                                                [&](const PowerRow &row)
+                                                {
+                                                    return row.power ==
+                                                               found.item.stored.effect_codes[2] &&
+                                                           row.argument == power;
+                                                });
+        found.game != GoldBoxGame::pool_of_radiance && named != power_rows.end())
+    {
+        return named->key;
+    }
     // Treasures' flask of oil has its firepot's type; its last word names it.
     constexpr std::uint8_t oil_word = 169;
     if (found.game == GoldBoxGame::treasures_of_the_savage_frontier && type == 87 &&
@@ -3574,7 +4316,7 @@ std::string expected_definition(const Found &found, std::string_view row)
 {
     const auto &raw = found.item.stored;
     const auto nothing = std::string(unsupported) + std::to_string(raw.type);
-    if (row == trade || row == unmade)
+    if (row == trade)
     {
         return nothing;
     }
@@ -3600,13 +4342,32 @@ std::string expected_definition(const Found &found, std::string_view row)
     {
         parsed.power = ItemPower::bane_undead;
     }
+    // Its curse alone is the item's, and a wizardry ring's bonus its levels.
+    const bool curses = row == "gauntlets_of_fumbling" || row == "hat_of_stupidity" ||
+                        row == "robe_of_powerlessness" || row == "robe_of_vermin";
+    if (curses)
+    {
+        return item_key(row, 0, raw.cursed_raw ? ItemPower::cursed : ItemPower::none);
+    }
+    if (row == "ring_of_wizardry")
+    {
+        const bool low_levels =
+            shares_pool_numbers(found.game) || found.game == GoldBoxGame::champions_of_krynn;
+        return item_key(row, low_levels ? 3 : 5);
+    }
+    if (parsed.power == ItemPower::elven)
+    {
+        return item_key(parsed.base, std::max<int>(1, raw.magic_bonus), parsed.power);
+    }
     const bool enchanted =
         !row.starts_with("wand:") && row != "javelin:lightning" &&
-        (row == "bracers" || row == "ring_of_protection" || row == "necklace" ||
+        (row == "bracers" || row == "cloak_of_protection" || row == "belt_of_protection" ||
+         row == "helm_of_cold_resistance" || row == "ring_of_vulnerability" ||
+         row == "ring_of_protection" || row == "necklace" ||
          shared_rules().equipment_info(parsed.base).slot == EquipmentSlot::weapon ||
          shared_rules().equipment_info(parsed.base).slot == EquipmentSlot::armor ||
          shared_rules().equipment_info(parsed.base).slot == EquipmentSlot::shield);
-    return item_key(parsed.base, enchanted ? raw.magic_bonus : 0,
+    return item_key(parsed.base, enchanted ? raw.magic_bonus : parsed.bonus,
                     enchanted && raw.cursed_raw ? ItemPower::cursed : parsed.power);
 }
 
@@ -3621,8 +4382,10 @@ unsigned expected_quantity(const Found &found, std::string_view row)
     }
     const bool charged = row.starts_with("wand:") || row.starts_with("potion_") ||
                          row == "javelin:lightning" || row == "dust_of_disappearance" ||
-                         row == "necklace_of_missiles" || row == "manual_of_bodily_health";
-    return charged ? raw.effect_codes[0] : 1U;
+                         row == "necklace_of_missiles" || row == "manual_of_bodily_health" ||
+                         row == "restorative_ointment" || row.starts_with("scroll_of_");
+    // An original scroll without a charge is read once.
+    return charged ? std::max<unsigned>(1, raw.effect_codes[0]) : 1U;
 }
 
 // Every item of an installed game: its item lists and definitions, what its
@@ -3938,7 +4701,12 @@ void older_saves()
                 {"Extra Healing potion", original_item(47, {3, 99, 0}), "por:unsupported:47",
                  "potion_of_greater_healing", 1, 3, false, false},
                 {"wand of ice", original_item(51, {10, 87, 0}), "necklace_of_missiles",
-                 "por:unsupported:51", 4, 1, false, false},
+                 "wand:ice_storm", 4, 4, false, false},
+                // Until MAGIC-8 the rules had nothing for these.
+                {"Rod of Cold", original_item(51, {10, 92, 0}), "por:unsupported:51", "wand:cold",
+                 1, 10, false, false},
+                {"cloak +1", original_item(75, {}, 1), "por:unsupported:75",
+                 "cloak_of_protection+1", 1, 1, false, false},
                 {"scroll", original_item(39, {47, 114, 0}), "por:unsupported:39",
                  "scroll:arcane:fireball,flesh_to_stone", 1, 1, false, false}});
     // A Shield it held as a sword, and a two-handed sword beside its own shield,

@@ -2884,15 +2884,53 @@ constexpr std::array spell_rows{
              .requires_effect_capacity = true,
              .rider = Rider::missile_ward},
     // SRD 5.2.1 p. 168: outside fights, the party goes to the central spot of
-    // a map it has been on, without mishaps (LEVELS-3, TELEPORT-1). Last in
-    // the table, as effects keep spells by their place in it.
+    // a map it has been on, without mishaps (LEVELS-3, TELEPORT-1).
     SpellDef{.id = "teleport",
              .label = "Teleport",
              .level = 7,
              .pattern = SpellPattern::camp,
              .target = SpellTarget::self,
              .range = 5,
-             .instances = 8}};
+             .instances = 8},
+    // The later games' items (MAGIC-8), after the spells, as effects keep
+    // spells by their place in the table. SRD 5.2.1: Invisible for an hour,
+    // without Concentration.
+    SpellDef{.id = "potion_of_invisibility",
+             .label = "Potion of Invisibility",
+             .level = 1,
+             .pattern = SpellPattern::buff,
+             .target = SpellTarget::ally,
+             .range = 5,
+             .bonus_action = true,
+             .requires_effect_capacity = true,
+             .rider = Rider::invisibility},
+    // The Ring of Invisibility's Magic action, for its wearer alone.
+    SpellDef{.id = "ring_of_invisibility",
+             .label = "Invisibility",
+             .level = 1,
+             .pattern = SpellPattern::buff,
+             .target = SpellTarget::self,
+             .range = 5,
+             .requires_effect_capacity = true,
+             .rider = Rider::invisibility},
+    // SRD 5.2.1 Restorative Ointment: an action, 2d8 + 2 Hit Points, and it
+    // ends Poisoned.
+    SpellDef{.id = "restorative_ointment",
+             .label = "Restorative Ointment",
+             .level = 1,
+             .pattern = SpellPattern::heal,
+             .target = SpellTarget::wounded_ally,
+             .range = 5,
+             .dice = {2, 8, 2},
+             .rider = Rider::ointment},
+    SpellDef{.id = "scroll_of_protection_from_dragon_breath",
+             .label = "Protection from Dragon Breath",
+             .level = 1,
+             .pattern = SpellPattern::buff,
+             .target = SpellTarget::ally,
+             .range = 5,
+             .requires_effect_capacity = true,
+             .rider = Rider::breath_ward}};
 
 // spell_table by id, built once: a lookup runs for every offered command.
 const SpellDef *spell_by_id(std::string_view id)

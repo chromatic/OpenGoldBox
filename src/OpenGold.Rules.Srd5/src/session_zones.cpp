@@ -51,8 +51,17 @@ void Session::resolve_smite(Actor &a, std::string_view verb)
     }
     else
     {
+        if (scroll_spell_lost(a, spell, verb))
+        {
+            return;
+        }
         pay_for_spell(a, verb, spell);
     }
+    // A scroll's spell has the scroll's save DC (MAGIC-6).
+    const bool from_scroll = detail::scroll_verb(verb);
+    item_caster_ = from_scroll ? a.source.id : 0;
+    item_dc_ = from_scroll ? scroll_dc(slot_level_of(verb, spell)) : 15;
+    const detail::ResetAtExit<EntityId> item_caster_reset{item_caster_, 0};
     auto rolled = spell.dice;
     // Each slot level above the spell's adds a die.
     rolled.count += static_cast<int>(upcast_steps(verb, spell) * spell.upcast.extra_dice);
@@ -2468,7 +2477,7 @@ void Session::choke(const Zone &cloud, Actor &creature)
     if (!caster || creature.life.dead || creature.life.hp == 0 || absent(creature) ||
         sealed_off(creature) || !detail::can_apply(creature.effects) ||
         saving_throw_succeeds(creature, detail::Ability::constitution, cloud.save_dc,
-                              def(creature).dwarf,
+                              def(creature).poison_resilient,
                               heightened_against(creature, *caster, "stinking_cloud")))
     {
         return;
@@ -2717,7 +2726,8 @@ void Session::contagion_save(Actor &a)
     }
     const auto *caster = find_actor(found->source_actor);
     const int dc = caster ? spell_dc(*caster, "contagion") : 15;
-    const bool saved = saving_throw_succeeds(a, detail::Ability::constitution, dc, def(a).dwarf);
+    const bool saved =
+        saving_throw_succeeds(a, detail::Ability::constitution, dc, def(a).poison_resilient);
     // Re-found: the save may have changed the effects.
     found = std::find_if(a.effects.active.begin(), a.effects.active.end(),
                          [](const auto &e)

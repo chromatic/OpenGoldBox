@@ -1751,7 +1751,13 @@ void reread_items(PartyMember &member, const rules::RulesModule &module, GoldBox
         {
             continue;
         }
-        const auto earlier = earlier_conversion(source);
+        auto earlier = earlier_conversion(source);
+        // An item saved before the rules had anything for it (MAGIC-8).
+        if (auto nothing = "por:unsupported:" + std::to_string(source.stored.type);
+            item->get().definition_id == nothing)
+        {
+            earlier = {std::move(nothing), std::max<unsigned>(1, source.stored.stack_size)};
+        }
         if (item->get().definition_id != earlier.definition)
         {
             continue; // validate_saved_member refuses it.

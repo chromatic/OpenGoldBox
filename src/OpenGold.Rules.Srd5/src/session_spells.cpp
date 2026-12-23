@@ -47,6 +47,7 @@ void Session::apply_rider(const detail::SpellDef &spell, std::string_view verb, 
     case detail::Rider::guardian_of_faith:
     case detail::Rider::magic_circle:
     case detail::Rider::revivify:
+    case detail::Rider::ointment: // healed with its pattern
     case detail::Rider::mass_healing_word:
     case detail::Rider::contingency:
         return; // Resolved by abjure(), the aimed cast, revivify() or camp, not as a rider.
@@ -168,7 +169,8 @@ void Session::apply_rider(const detail::SpellDef &spell, std::string_view verb, 
         return; // Aimed areas, resolved by cast_area().
     case detail::Rider::invisibility:
         detail::apply_spell_benefit(target.effects, effect_source(a), a.source.name,
-                                    detail::EffectKind::invisible, 0);
+                                    detail::EffectKind::invisible,
+                                    spell.concentration ? 0 : item_effect_value);
         log(target.source.name + " turns Invisible.",
             {"{name} turns Invisible.", {{"name", target.source.name}}});
         return;
@@ -924,6 +926,14 @@ void Session::apply_rider(const detail::SpellDef &spell, std::string_view verb, 
             {"{name} gains {spell}.",
              {{"name", target.source.name}, {"spell", "Enhance Ability (Strength)", true}}});
         return;
+    case detail::Rider::breath_ward:
+        detail::remove_effects(target.effects, detail::EffectKind::breath_warded);
+        detail::apply_spell_benefit(target.effects, effect_source(a), a.source.name,
+                                    detail::EffectKind::breath_warded, 0);
+        log(target.source.name + " gains Protection from Dragon Breath.",
+            {"{name} gains {spell}.",
+             {{"name", target.source.name}, {"spell", "Protection from Dragon Breath", true}}});
+        return;
     case detail::Rider::missile_ward:
         detail::apply_spell_benefit(target.effects, effect_source(a), a.source.name,
                                     detail::EffectKind::missile_ward, 0);
@@ -1048,9 +1058,10 @@ void Session::apply_rider(const detail::SpellDef &spell, std::string_view verb, 
             }
             return nullptr;
         }();
-        const bool holds = contagion && condition == "poisoned" &&
-                           !saving_throw_succeeds(target, detail::Ability::constitution,
-                                                  spell_dc(a, "contagion"), def(target).dwarf);
+        const bool holds =
+            contagion && condition == "poisoned" &&
+            !saving_throw_succeeds(target, detail::Ability::constitution, spell_dc(a, "contagion"),
+                                   def(target).poison_resilient);
         std::erase_if(target.effects.active,
                       [&](const auto &e)
                       {
@@ -1306,7 +1317,7 @@ void Session::cast_resolved_spell(const detail::SpellDef &spell, std::string_vie
         }
     }
     // Counterspell: a stopped spell keeps its slot.
-    if (!item_effect(verb) && (countered(a, spell) || slowed_spell_fails(a, verb, spell)))
+    if (!item_effect(a, verb, spell) && (countered(a, spell) || slowed_spell_fails(a, verb, spell)))
     {
         return;
     }
@@ -1431,6 +1442,10 @@ void Session::cast_resolved_spell(const detail::SpellDef &spell, std::string_vie
                                          gives_condition(e.kind, "poisoned") ||
                                          e.kind == detail::EffectKind::befuddled;
                               });
+            }
+            if (spell.rider == detail::Rider::ointment)
+            {
+                end_poisoned(actor(id));
             }
         }
         if (!from_item)
@@ -2041,9 +2056,15 @@ void Session::offer_spells(std::vector<Command> &commands, const Actor &a, const
         if (item_offered)
         {
             const bool fast = bonus_pass && !drink;
-            offer(std::string(spell.id) +
-                      std::string(fast ? detail::item_bonus_suffix : detail::item_suffix),
-                  std::string(item->label) + (fast ? " (Fast Hands)" : ""));
+            // The Rod of Stone to Flesh undoes only the one harm.
+            constexpr std::size_t petrified = 3;
+            const bool restores = spell.rider == detail::Rider::greater_restoration;
+            if (!restores || has_greater_harm(other, petrified))
+            {
+                offer(std::string(spell.id) + (restores ? "_petrified" : "") +
+                          std::string(fast ? detail::item_bonus_suffix : detail::item_suffix),
+                      std::string(item->label) + (fast ? " (Fast Hands)" : ""));
+            }
         }
         // A scroll's spell takes its options, as a cast one does: Contagion's
         // ability, Magic Circle's creature type.
@@ -2511,6 +2532,21 @@ void Session::log_scroll_use(const Actor &a, const detail::SpellDef &spell)
          {{"name", a.source.name}, {"spell", std::string(spell.label), true}}});
 }
 
+bool Session::scroll_spell_lost(Actor &a, const detail::SpellDef &spell, std::string_view verb)
+{
+    if (!detail::scroll_verb(verb))
+    {
+        return false;
+    }
+    log_scroll_use(a, spell);
+    if (!scroll_check_fails(a, spell, verb))
+    {
+        return false;
+    }
+    pay_for_spell(a, verb, spell);
+    return true;
+}
+
 bool Session::scroll_check_fails(const Actor &a, const detail::SpellDef &spell,
                                  std::string_view verb)
 {
@@ -2761,7 +2797,7 @@ void Session::cast_aimed_area(Actor &a, const PendingArea &aimed)
             return;
         }
     }
-    if (!again && spell.id != "dragons_breath_exhale" && !item_effect(aimed.verb) &&
+    if (!again && spell.id != "dragons_breath_exhale" && !item_effect(a, aimed.verb, spell) &&
         (countered(a, spell) || slowed_spell_fails(a, aimed.verb, spell)))
     {
         return;
@@ -3795,11 +3831,16 @@ void Session::resolve_ensnaring_strike(Actor &a, std::string_view verb)
     auto &target = actor(a.smite_target);
     a.smite_target = 0;
     a.bonus = false;
+    if (scroll_spell_lost(a, spell, verb))
+    {
+        return;
+    }
     pay_for_spell(a, verb, spell);
     log(a.source.name + " casts Ensnaring Strike on " + target.source.name + ".",
         {"{name} casts Ensnaring Strike on {target}.",
          {{"name", a.source.name}, {"target", target.source.name}}});
-    const int dc = spell_dc(a);
+    // A scroll's spell has the scroll's save DC (MAGIC-6).
+    const int dc = detail::scroll_verb(verb) ? scroll_dc(slot_level_of(verb, spell)) : spell_dc(a);
     if (target.life.hp == 0 || !detail::can_apply(target.effects) ||
         saving_throw_succeeds(target, detail::Ability::strength, dc, def(target).size >= 3))
     {
@@ -4278,6 +4319,10 @@ void Session::revivify(Actor &cleric, const Command &command)
     auto &target = actor(command.target);
     cleric.nick_origin = 0;
     (void)cleric.actions.spend(true);
+    if (scroll_spell_lost(cleric, spell, command.verb))
+    {
+        return;
+    }
     pay_for_spell(cleric, command.verb, spell);
     const auto offering = static_cast<unsigned>(300 * def(target).level);
     offerings_gold_ += offering;

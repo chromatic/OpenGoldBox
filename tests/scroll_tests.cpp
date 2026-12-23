@@ -609,6 +609,117 @@ void use_magic_device()
     check(cast && lost, "The check casts the spell or loses it");
 }
 
+// A fight at the turn of a reader armed with a mace beside `foe`, holding `scroll`.
+std::unique_ptr<CombatSession> armed_reader(const RulesModule &rules, const std::string &scroll,
+                                            std::uint64_t seed)
+{
+    Participant p{
+        1,        "campaign-character",
+        "Reader", Side::party,
+        {1, 1},   rules.character_profile(cleric().sheet(), std::vector<std::string>{"mace"}).data};
+    p.inventory.push_back({7, scroll, 1});
+    auto c = rules.create(
+        {{12, 6, std::vector<Terrain>(72)}, {p, {2, "vanguard", "Foe", Side::opposition, {2, 1}}}},
+        seed);
+    test::keep_initiative(*c);
+    for (unsigned turns = 0; c->snapshot().actor != 1 && turns < 4; ++turns)
+    {
+        check(submit(*c, "end"), "End the foe's turn");
+    }
+    return c;
+}
+
+// The spells cast right after a hit are read from a scroll there too (#1085),
+// by one who knows none of them.
+void after_a_hit()
+{
+    struct Smite
+    {
+        std::string spell, suffix, said;
+    };
+
+    const auto rules = module();
+    for (const auto &e :
+         std::vector<Smite>{{"divine_smite", "", "Reader casts Divine Smite: Foe takes "},
+                            {"searing_smite", "_2", "Reader casts Searing Smite: Foe takes "},
+                            {"shining_smite", "", "Foe shines."},
+                            {"ensnaring_strike", "", "vs DC 13"}})
+    {
+        const auto scroll =
+            "scroll:divine:" + e.spell + (e.suffix.empty() ? "" : "@" + e.suffix.substr(1));
+        const auto verb = e.spell + "_scroll" + e.suffix;
+        bool read = false;
+        for (std::uint64_t seed = 1; seed < 60 && !read; ++seed)
+        {
+            auto c = armed_reader(*rules, scroll, seed);
+            check(!offered(*c, verb), verb + " needs a hit first");
+            check(submit(*c, "melee", 2), "Strike the foe");
+            if (!offered(*c, verb))
+            {
+                continue; // A miss, or a hit that felled it.
+            }
+            read = true;
+            check(rules->restore(c->save())->save() == c->save(), "A checkpoint before " + verb);
+            check(submit(*c, verb, 2) && test::logged(*c, "from a scroll.") &&
+                      test::logged(*c, e.said) && uses_left(*c, 7) == 0 && !offered(*c, verb),
+                  verb + " is read as the hit lands, and leaves the scroll");
+        }
+        check(read, "Some hit offers " + verb);
+    }
+}
+
+// Revivify read in a fight on an ally who just died (#1085), for its offering.
+void raising()
+{
+    const auto rules = module();
+    bool raised = false;
+    for (std::uint64_t seed = 1; seed < 60 && !raised; ++seed)
+    {
+        // Two death saves failed.
+        const VitalState dying{
+            0, false, "SRD13 0 0 0 0 0 0 0 0 0 0 0 2 0 0 0 0 0 \"\" 0 0 0 0 0 0 0 FX9 1 0 0", {}};
+        Participant reader{1,        "campaign-character",
+                           "Reader", Side::party,
+                           {1, 1},   rules->character_profile(cleric().sheet(), {}).data};
+        reader.inventory.push_back({7, "scroll:divine:revivify", 1});
+        const Participant ally{2,      "campaign-character",
+                               "Ally", Side::party,
+                               {2, 1}, rules->character_profile(fighter().sheet(), {}).data,
+                               dying};
+        auto c = rules->create({{12, 6, std::vector<Terrain>(72)},
+                                {reader, ally, {3, "vanguard", "Foe", Side::opposition, {9, 1}}},
+                                1,
+                                100,
+                                300},
+                               seed);
+        const auto dead = [&c]
+        {
+            for (const auto &combatant : c->snapshot().combatants)
+            {
+                if (combatant.id == 2)
+                {
+                    return combatant.dead;
+                }
+            }
+            return false;
+        };
+        for (unsigned turns = 0; turns < 6 && !(dead() && c->snapshot().actor == 1); ++turns)
+        {
+            check(submit(*c, "end"), "Turns pass");
+        }
+        if (!dead() || c->snapshot().actor != 1)
+        {
+            continue;
+        }
+        raised = true;
+        check(submit(*c, "revivify_scroll", 2) &&
+                  test::logged(*c, "Reader reads Revivify from a scroll.") && !dead() &&
+                  uses_left(*c, 7) == 0 && c->snapshot().offerings_gold == 300,
+              "A Cleric who cannot cast Revivify reads it, for 300 gp");
+    }
+    check(raised, "Some death save kills the ally");
+}
+
 // Quick members read scrolls, whether or not Quick magic is on, as they use
 // other magic items: here a scroll's Magic Missile at the foe.
 void quick()
@@ -635,6 +746,8 @@ int main()
         writing();
         monster_items();
         use_magic_device();
+        after_a_hit();
+        raising();
         quick();
         std::cout << "Scroll tests passed\n";
         return 0;

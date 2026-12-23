@@ -569,9 +569,20 @@ std::vector<Command> Session::offered_commands() const
     }
     // Revivify: an adjacent ally dead no more than a minute, while the purse
     // holds its offering.
-    if (const auto &raise = *detail::find_spell("revivify");
-        a.actions.available(true) && !a.spent_slot && detail::knows_spell(d.spells, raise.id))
+    if (const auto &raise = *detail::find_spell("revivify"); a.actions.available(true))
     {
+        std::vector<std::pair<std::string, std::string>> castings;
+        if (!a.spent_slot && detail::knows_spell(d.spells, raise.id))
+        {
+            for (const unsigned level : cast_levels(a, raise))
+            {
+                castings.push_back(cast_at(raise, level, "revivify", "Revivify"));
+            }
+        }
+        if (auto read = cast_from_scroll(a, raise))
+        {
+            castings.push_back(std::move(*read));
+        }
         for (const auto &other : actors_)
         {
             if (other.source.side == a.source.side && other.life.dead &&
@@ -580,10 +591,9 @@ std::vector<Command> Session::offered_commands() const
                 !detail::has_effect(other.effects, detail::EffectKind::dust) &&
                 std::cmp_less_equal(300 * def(other).level, gold_ - offerings_gold_))
             {
-                for (const unsigned level : cast_levels(a, raise))
+                for (const auto &[verb, label] : castings)
                 {
-                    auto [verb, label] = cast_at(raise, level, "revivify", "Revivify");
-                    add(id, std::move(verb), std::move(label), other.source.id);
+                    add(id, verb, label, other.source.id);
                 }
             }
         }
@@ -609,13 +619,9 @@ std::vector<Command> Session::offered_commands() const
             }
         }
         // Read from a scroll (MAGIC-6), which spends no slot.
-        if (const auto scroll = readable_scroll(a, animate);
-            scroll && !rage_of(a) && !detail::has_effect(a.effects, detail::EffectKind::befuddled))
+        if (auto read = cast_from_scroll(a, animate))
         {
-            castings.emplace_back(
-                std::string(animate.id) + std::string(detail::scroll_suffix) +
-                    (scroll->level > animate.level ? "_" + std::to_string(scroll->level) : ""),
-                std::string(animate.label) + " (scroll)");
+            castings.push_back(std::move(*read));
         }
         for (const auto &other : actors_)
         {
@@ -1649,14 +1655,25 @@ std::vector<Command> Session::offered_commands() const
         }
     }
     // Smites, right after this actor's own melee hit on a creature still standing.
-    if (a.bonus && a.smite_target && actor(a.smite_target).life.hp > 0 && !d.spells.empty())
+    if (a.bonus && a.smite_target && actor(a.smite_target).life.hp > 0)
     {
         const bool melee = a.smite_melee;
         // A smite from each slot level cast_levels() offers.
         const auto add_smite = [&](std::string_view id_of_spell)
         {
             const auto &spell = *detail::find_spell(id_of_spell);
-            if (!melee || a.spent_slot || !detail::knows_spell(d.spells, spell.id))
+            // Ensnaring Strike follows a Ranged hit too.
+            if (!melee && spell.id != "ensnaring_strike")
+            {
+                return;
+            }
+            // Read from a scroll (MAGIC-6), which spends no slot.
+            if (auto read = cast_from_scroll(a, spell))
+            {
+                add(id, std::move(read->first), std::move(read->second), a.smite_target);
+                commands.back().spell = spell_facts(a, spell);
+            }
+            if (a.spent_slot || !detail::knows_spell(d.spells, spell.id))
             {
                 return;
             }
@@ -1676,18 +1693,7 @@ std::vector<Command> Session::offered_commands() const
         add_smite("divine_smite");
         add_smite("searing_smite");
         add_smite("shining_smite");
-        // Ensnaring Strike follows a Ranged hit too.
-        if (detail::knows_spell(d.spells, "ensnaring_strike") && !a.spent_slot)
-        {
-            const auto &spell = *detail::find_spell("ensnaring_strike");
-            for (const unsigned level : cast_levels(a, spell))
-            {
-                auto [verb, label] =
-                    cast_at(spell, level, std::string(spell.id), std::string(spell.label));
-                add(id, std::move(verb), std::move(label), a.smite_target);
-                commands.back().spell = spell_facts(a, spell);
-            }
-        }
+        add_smite("ensnaring_strike");
     }
     for (const auto &other : actors_)
     {

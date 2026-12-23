@@ -95,7 +95,9 @@ bool usable_outside_combat(std::string_view item) noexcept
 {
     return item == "manual_of_bodily_health" || item == "potion_of_healing" ||
            item == "potion_of_greater_healing" || item == "potion_of_giant_strength" ||
-           item == "wand_of_secrets";
+           item == "potion_of_invisibility" || item == "restorative_ointment" ||
+           item == "scroll_of_protection_from_dragon_breath" ||
+           item == "scroll_of_protection_from_paralyzation" || item == "wand_of_secrets";
 }
 
 std::string_view spell_label(std::string_view spell) noexcept

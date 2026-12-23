@@ -6228,6 +6228,79 @@ void dust_of_disappearance()
           "It lasts as many minutes as the dice show");
 }
 
+// Whether an effect taken in camp is still on `minutes` later, and gone at the
+// hour.
+void check_camp_hour(const std::string &item, const std::string &shown)
+{
+    const auto sheet = hero('P', 1);
+    auto state = unhurt(sheet);
+    RandomState random{1};
+    test_rules().drink_potion(sheet, state, item, random);
+    const auto lasting = [&](int minutes)
+    {
+        const auto c = fight({character(caster, sheet, {8, 5}, {"quarterstaff"},
+                                        after(sheet, state, std::chrono::minutes{minutes})),
+                              creature(target, "weak", {9, 5})});
+        return shows(*c, caster, shown);
+    };
+    check(lasting(59) && !lasting(60), "Used in camp it lasts an hour");
+}
+
+// A Potion of Invisibility: a Bonus Action, without Concentration.
+void potion_of_invisibility()
+{
+    const auto c = holding("potion_of_invisibility");
+    cast(*c, "potion_of_invisibility_item", caster);
+    check(shows(*c, caster, "Invisible") && !concentrating(*c, caster) && unit(*c, caster).action &&
+              !unit(*c, caster).bonus_action,
+          "The drinker vanishes as a Bonus Action");
+    check_camp_hour("potion_of_invisibility", "Invisible");
+}
+
+// The ring's Magic action hides its wearer alone.
+void ring_of_invisibility()
+{
+    const auto c =
+        fight({character(caster, hero('P', 1), {8, 5}, {"ring_of_invisibility"}),
+               creature(target, "weak", {9, 5}), creature(ally, "friend", {8, 6}, Side::party)});
+    cast(*c, "ring_of_invisibility_innate", caster);
+    check(shows(*c, caster, "Invisible") && !shows(*c, ally, "Invisible") &&
+              !concentrating(*c, caster) && !unit(*c, caster).action,
+          "The wearer vanishes for an action");
+}
+
+// Restorative Ointment: 2d8 + 2 Hit Points for an action.
+void restorative_ointment()
+{
+    for (std::uint64_t seed = 1; seed <= 4; ++seed)
+    {
+        const auto c = holding("restorative_ointment", seed);
+        const auto dice = dice_of(
+            [&]
+            {
+                cast(*c, "restorative_ointment_item", caster);
+            });
+        check(count_of(dice, 8) == 2 &&
+                  hit_points(*c, caster) ==
+                      std::min(hero('P', 1).hit_points, 1 + sum_of(dice, 8) + 2) &&
+                  !unit(*c, caster).action,
+              "It restores 2d8 + 2 for an action");
+    }
+}
+
+// The scroll's ward, which anyone reads on a creature within reach.
+void scroll_of_protection_from_dragon_breath()
+{
+    const std::string scroll = "scroll_of_protection_from_dragon_breath",
+                      shown = "Protection from Dragon Breath";
+    const auto c = holding(scroll);
+    cast(*c, scroll + "_item", caster);
+    check(shows(*c, caster, shown) && !shows(*c, target, shown) && !concentrating(*c, caster) &&
+              !unit(*c, caster).action,
+          "The ward is read for an action");
+    check_camp_hour(scroll, shown);
+}
+
 // ---------------------------------------------------------------------------
 // The breaths, gazes and other powers of monsters, species and classes.
 // ---------------------------------------------------------------------------
@@ -6933,6 +7006,10 @@ constexpr std::array own_cases{
     OwnCase{"potion_of_greater_healing", &potion_of_greater_healing},
     OwnCase{"potion_of_giant_strength", &potion_of_giant_strength},
     OwnCase{"dust_of_disappearance", &dust_of_disappearance},
+    OwnCase{"potion_of_invisibility", &potion_of_invisibility},
+    OwnCase{"ring_of_invisibility", &ring_of_invisibility},
+    OwnCase{"restorative_ointment", &restorative_ointment},
+    OwnCase{"scroll_of_protection_from_dragon_breath", &scroll_of_protection_from_dragon_breath},
     OwnCase{"breath_weapon_cone", &breath_weapon_cone},
     OwnCase{"breath_weapon_line", &breath_weapon_line},
     OwnCase{"petrifying_gaze", &petrifying_gaze},

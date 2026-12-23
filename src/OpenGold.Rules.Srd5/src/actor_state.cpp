@@ -143,6 +143,15 @@ bool gives_condition(detail::EffectKind kind, std::string_view condition)
            kind == detail::EffectKind::envenomed || kind == detail::EffectKind::envenomed_paralyzed;
 }
 
+void end_poisoned(Actor &a)
+{
+    std::erase_if(a.effects.active,
+                  [](const auto &e)
+                  {
+                      return gives_condition(e.kind, "poisoned");
+                  });
+}
+
 std::string condition_name(std::string_view condition)
 {
     return condition == "blinded" ? "Blinded" : condition == "paralyzed" ? "Paralyzed" : "Poisoned";

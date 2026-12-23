@@ -2230,7 +2230,7 @@ class Module final : public RulesModule, public RestResourceRules
             subjects.push_back(
                 {{a.source.id, a.effects, a.definition.saves, a.life.dead,
                   a.definition.str_dex_disadvantage, false, a.definition.gnomish_cunning,
-                  a.definition.lucky, a.definition.brave, a.definition.dwarf},
+                  a.definition.lucky, a.definition.brave, a.definition.poison_resilient},
                  a.life});
         }
         auto rng = random_state.value;
@@ -3537,11 +3537,28 @@ class Module final : public RulesModule, public RestResourceRules
         return srd5::equipment_note(sheet, item);
     }
 
+    // The hour's effect, and its value, that an item's `rider` gives in camp.
+    static std::optional<std::pair<detail::EffectKind, int>>
+    lasting_item_benefit(detail::Rider rider)
+    {
+        switch (rider)
+        {
+        case detail::Rider::invisibility:
+            return std::pair{detail::EffectKind::invisible, item_effect_value};
+        case detail::Rider::breath_ward:
+            return std::pair{detail::EffectKind::breath_warded, 0};
+        case detail::Rider::freedom_of_movement:
+            return std::pair{detail::EffectKind::free_moving, 0};
+        default:
+            return std::nullopt;
+        }
+    }
+
     void drink_potion(const CharacterSheet &sheet, VitalState &state, std::string_view item,
                       RandomState &random_state) const override
     {
         const auto *potion = detail::magic_item(item);
-        if (!potion || potion->use != detail::ItemUse::drink)
+        if (!potion || !usable_outside_combat(item) || potion->spell.empty())
         {
             throw std::runtime_error("Only a potion is drunk");
         }
@@ -3554,7 +3571,9 @@ class Module final : public RulesModule, public RestResourceRules
         if (spell.pattern == detail::SpellPattern::heal)
         {
             const int maximum = max_hp(drinker);
-            if (drinker.life.hp >= maximum)
+            const bool cures =
+                spell.rider == detail::Rider::ointment && has_condition(drinker, "poisoned");
+            if (drinker.life.hp >= maximum && !cures)
             {
                 throw std::runtime_error("Healing requires a wounded living member");
             }
@@ -3567,6 +3586,10 @@ class Module final : public RulesModule, public RestResourceRules
             (void)detail::heal_life(drinker.life, amount, maximum,
                                     !detail::healing_blocked(drinker.effects));
             random_state.value = rng;
+            if (spell.rider == detail::Rider::ointment)
+            {
+                end_poisoned(drinker);
+            }
         }
         else if (spell.rider == detail::Rider::giant_strength)
         {
@@ -3578,6 +3601,17 @@ class Module final : public RulesModule, public RestResourceRules
             detail::apply_spell_benefit(drinker.effects,
                                         detail::EffectSource{.scope = 1, .actor = 1}, sheet.name,
                                         detail::EffectKind::giant_strength, 0);
+        }
+        else if (const auto benefit = lasting_item_benefit(spell.rider))
+        {
+            if (detail::has_effect(drinker.effects, benefit->first) ||
+                !detail::can_apply(drinker.effects))
+            {
+                throw std::runtime_error("It would add nothing now");
+            }
+            detail::apply_spell_benefit(drinker.effects,
+                                        detail::EffectSource{.scope = 1, .actor = 1}, sheet.name,
+                                        benefit->first, benefit->second);
         }
         else
         {
@@ -4278,7 +4312,12 @@ class Module final : public RulesModule, public RestResourceRules
             (ability == Ability::dexterity && skill == "stealth" && d.stealth_disadvantage);
         result.advantage |= (skill == "stealth" && d.stealth_advantage) ||
                             (skill == "sleight_of_hand" && d.pick_advantage);
-        result.total += d.check_bonus;
+        result.total += d.check_bonus + d.item_modifiers[ability];
+        if (skill == "sleight_of_hand" && d.thieving_gloves)
+        {
+            constexpr int gloves_bonus = 5; // SRD 5.2.1 Gloves of Thievery
+            result.total += gloves_bonus;
+        }
         return result;
     }
 

@@ -1160,6 +1160,7 @@ Snapshot Session::snapshot() const
               std::pair{detail::EffectKind::giant_strength, "Giant Strength"},
               std::pair{detail::EffectKind::enhance_ability, "Enhance Ability (Strength)"},
               std::pair{detail::EffectKind::missile_ward, "Protection From Normal Missiles"},
+              std::pair{detail::EffectKind::breath_warded, "Protection from Dragon Breath"},
               std::pair{detail::EffectKind::snake_charmed, "Incapacitated (Snake Charm)"},
               std::pair{detail::EffectKind::envenomed, "Poisoned (Cunning Strike)"},
               std::pair{detail::EffectKind::enthralled, "Charmed (Enthralling Panache)"},

@@ -8,7 +8,7 @@
 #include "opengold/srd5.h"
 
 // An inventory line's name and count: "Dagger x2", or for one item holding
-// several charges or missiles, "Wand of Magic Missiles (23 charges)" (MAGIC-3).
+// several charges, missiles or doses, "Wand of Magic Missiles (23 charges)" (MAGIC-3).
 inline godot::String inventory_label(const opengold::InventoryItem &item)
 {
     const auto noun = opengold::srd5::charge_noun(item.definition_id);
@@ -22,6 +22,11 @@ inline godot::String inventory_label(const opengold::InventoryItem &item)
     if (noun == "missiles")
     {
         return i18n::plural("{item} ({count} missile)", "{item} ({count} missiles)", count,
+                            {{"item", name}});
+    }
+    if (noun == "doses")
+    {
+        return i18n::plural("{item} ({count} dose)", "{item} ({count} doses)", count,
                             {{"item", name}});
     }
     return i18n::format(N_("{item} x{quantity}"), {{"item", name}, {"quantity", count}});

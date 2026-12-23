@@ -77,6 +77,16 @@ std::vector<Message> enchantment_messages(std::string_view key)
         messages.push_back({"Source: equipped {item}. Against Undead it adds 2 more.",
                             {{"item", weapon_label(key), true}}});
     }
+    if (item && enchantment.power == rules::ItemPower::bane_dragons)
+    {
+        messages.push_back({"Source: equipped {item}. Its hits deal 3d6 more damage to a Dragon.",
+                            {{"item", weapon_label(key), true}}});
+    }
+    if (enchantment.power == rules::ItemPower::elven)
+    {
+        messages.push_back({"Source: equipped {item}. Whoever wears it is trained with it.",
+                            {{"item", weapon_label(key), true}}});
+    }
     if (enchantment.power == rules::ItemPower::cursed)
     {
         messages.push_back(
@@ -163,7 +173,8 @@ bool trained(CharacterClass klass, std::span<const FeatureGrant> grants, std::st
     }
     if (const auto *armor = detail::armor(key))
     {
-        return detail::armor_trained(klass, armor->category) ||
+        return rules::parse_item_key(key).power == rules::ItemPower::elven ||
+               detail::armor_trained(klass, armor->category) ||
                (protector && armor->category == detail::ArmorCategory::heavy) ||
                ((warden || later.medium_armor) &&
                 armor->category == detail::ArmorCategory::medium) ||

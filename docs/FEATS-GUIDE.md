@@ -2629,8 +2629,8 @@ with each item as its own game has it
     Efreeti Bottle stays the original's scripted quest item.
 - **Rings, bracers, the cloak, gauntlets and necklaces** (#264,
   [MAGIC-5](SRD-CONTENT-REFERENCE.md#docs-srd-decisions-magic-5-2026-10-20-rings-bracers-and-other-worn-items))
-  are worn from the inventory: two rings and one of each other kind, needing
-  no hand. The character sheet lists them as "Worn" and adds their saving
+  are worn from the inventory: two rings, three Ioun Stones and one of each
+  other kind, needing no hand. The character sheet lists them as "Worn" and adds their saving
   throw change to its saving throws. Each converts by its item type, or by the
   effect byte 62 applies when it is readied: `ring_of_protection+2`,
   `ring_of_fire_resistance`, `ring_of_feather_falling`, `bracers+4` (the
@@ -2659,6 +2659,13 @@ with each item as its own game has it
     and scrolls into the fight and use them, and what they use is gone from
     the loot
     ([DIFF-1](SRD-CONTENT-REFERENCE.md#docs-srd-decisions-diff-1-2026-10-21-difficulty-and-monsters-that-use-their-items)).
+- **The later games' items** (#1085, [MAGIC-8](SRD-CONTENT-REFERENCE.md#docs-srd-decisions-magic-8-2026-12-23-the-later-games-items)):
+  the elfin and drow arms, girdles, gauntlets, cloaks, belts, robes, hats, Ioun
+  Stones, periapts, rings, boots, wands, rods, protection scrolls and
+  dragonlances of the games after Pool of Radiance convert too, such as
+  `chain_mail+3:elven`, `pike+5:dragons`, `girdle_of_giant_strength+3`,
+  `cloak_of_protection+2` or `wand:ice_storm`. MAGIC-8 lists what each does. A
+  save made while one did nothing loads with the item it now is.
 - **Scrolls** (#265,
   [MAGIC-6](SRD-CONTENT-REFERENCE.md#docs-srd-decisions-magic-6-2026-10-20-spell-scrolls)) convert with
   the spells their bytes 60-62 name, mapped to SRD 5.2.1 spells or stand-ins:

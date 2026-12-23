@@ -32,7 +32,15 @@ enum class ItemPower : std::uint8_t
     // The original's alignment-bound swords (#267): only a Good, or an Evil,
     // wielder keeps one in hand; it wounds anyone else who readies it.
     good,
-    evil
+    evil,
+    elven,        // SRD Elven Chain: whoever wears it is trained with it.
+    bane_dragons, // SRD Dragon Slayer: a hit on a Dragon deals 3d6 more.
+    // The later games' charged wands and rods (MAGIC-8).
+    fireballs,
+    ice_storm,
+    cold,
+    stone_to_flesh,
+    defoliation
 };
 
 struct ItemKey
@@ -45,9 +53,23 @@ struct ItemKey
 
 namespace detail
 {
-inline constexpr std::array<std::string_view, 10> item_power_names{
-    "", "flame_tongue", "undead", "cursed", "lightning", "magic_missiles", "lightning_bolts",
-    "paralysis", "good", "evil"};
+inline constexpr std::array<std::string_view, 17> item_power_names{"",
+                                                                   "flame_tongue",
+                                                                   "undead",
+                                                                   "cursed",
+                                                                   "lightning",
+                                                                   "magic_missiles",
+                                                                   "lightning_bolts",
+                                                                   "paralysis",
+                                                                   "good",
+                                                                   "evil",
+                                                                   "elven",
+                                                                   "dragons",
+                                                                   "fireballs",
+                                                                   "ice_storm",
+                                                                   "cold",
+                                                                   "stone_to_flesh",
+                                                                   "defoliation"};
 } // namespace detail
 
 // A key without a recognized enchantment or flag, such as "por:unsupported:36",

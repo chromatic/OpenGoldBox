@@ -1700,7 +1700,7 @@ void Session::dispatch(const Command &command)
              {{"name", a.source.name}, {"target", target.source.name}}});
         // Dwarven Resilience helps against the sickness, which Poisons.
         if (!saving_throw_succeeds(target, spell.save, spell_dc(a, spell.id),
-                                   effect == "eyebite_sickened" && def(target).dwarf))
+                                   effect == "eyebite_sickened" && def(target).poison_resilient))
         {
             apply_rider(spell, effect, a, target, spell_dc(a, spell.id));
         }
