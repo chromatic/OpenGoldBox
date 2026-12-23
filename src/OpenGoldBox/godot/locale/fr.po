@@ -3889,7 +3889,7 @@ msgstr "Cape elfique"
 msgid "Cloaks"
 msgstr "Capes"
 
-#: src/OpenGoldBox/godot/scenes/character_creation.tscn:1336 src/OpenGoldBox/godot/scenes/character_creation.tscn:1421 src/OpenGoldBox/godot/scenes/character_creation.tscn:1466 src/OpenGoldBox/godot/scenes/character_creation.tscn:1521 src/OpenGoldBox/godot/scenes/character_creation.tscn:1779 src/OpenGoldBox/godot/scenes/game_menu.tscn:1091 src/OpenGoldBox/godot/scenes/level_up_lab.tscn:181 src/OpenGoldBox/godot/scenes/party_inventory.tscn:54 src/OpenGoldBox/godot/scenes/portrait_dialog.tscn:80 src/OpenGoldBox/godot/scenes/tour_cast_panel.tscn:46 src/OpenGoldBox/godot/scenes/tour_member_sheet.tscn:39
+#: src/OpenGoldBox/godot/scenes/character_creation.tscn:1336 src/OpenGoldBox/godot/scenes/character_creation.tscn:1421 src/OpenGoldBox/godot/scenes/character_creation.tscn:1466 src/OpenGoldBox/godot/scenes/character_creation.tscn:1521 src/OpenGoldBox/godot/scenes/character_creation.tscn:1779 src/OpenGoldBox/godot/scenes/game_menu.tscn:1091 src/OpenGoldBox/godot/scenes/level_up_lab.tscn:181 src/OpenGoldBox/godot/scenes/party_inventory.tscn:60 src/OpenGoldBox/godot/scenes/portrait_dialog.tscn:80 src/OpenGoldBox/godot/scenes/tour_cast_panel.tscn:46 src/OpenGoldBox/godot/scenes/tour_member_sheet.tscn:39
 msgid "Close"
 msgstr "Fermer"
 
@@ -4670,11 +4670,11 @@ msgid_plural "Deduct the remaining {count} points to continue."
 msgstr[0] "Retirez le point restant pour continuer."
 msgstr[1] "Retirez les {count} points restants pour continuer."
 
-#: src/OpenGoldBox/party_preview.cpp:2354
+#: src/OpenGoldBox/party_preview.cpp:2355
 msgid "Defeat"
 msgstr "Défaite"
 
-#: src/OpenGoldBox/party_preview.cpp:2439
+#: src/OpenGoldBox/party_preview.cpp:2440
 msgid "Defeat test"
 msgstr "Test de défaite"
 
@@ -5739,7 +5739,7 @@ msgstr "Équipez-le pour lancer Projectile magique avec l’action Magie, une ch
 msgid "Equip it to paralyze a creature within 60 feet with the Magic action, a charge each time: a Constitution save DC 15 or Paralyzed for up to a minute."
 msgstr "Une fois cet objet équipé, dépensez une action Magie et une charge pour viser une créature dans un rayon de 60 pieds. Si elle rate un jet de sauvegarde de Constitution DD 15, elle est paralysée pendant 1 minute au maximum."
 
-#: src/OpenGoldBox/godot/scenes/party_inventory.gd:116 src/OpenGoldBox/godot/scenes/party_inventory.gd:126 src/OpenGoldBox/godot/scenes/party_inventory.tscn:49
+#: src/OpenGoldBox/godot/scenes/party_inventory.gd:131 src/OpenGoldBox/godot/scenes/party_inventory.gd:141 src/OpenGoldBox/godot/scenes/party_inventory.tscn:55
 msgid "Equip selected"
 msgstr "Équiper l’objet sélectionné"
 
@@ -5880,7 +5880,7 @@ msgstr "Souffler (Souffle du dragon)"
 msgid "Exit"
 msgstr "Quitter"
 
-#: src/OpenGoldBox/party_preview.cpp:2362
+#: src/OpenGoldBox/party_preview.cpp:2363
 msgid "Exit to OS"
 msgstr "Quitter le jeu"
 
@@ -6267,7 +6267,7 @@ msgstr "Terminer les choix de sorts lors d’un repos long avant de changer le g
 msgid "Finish Long Rest spell choices before combat"
 msgstr "Terminer les choix de sorts lors d’un repos long avant le combat"
 
-#: src/OpenGoldBox/party_preview.cpp:2131
+#: src/OpenGoldBox/party_preview.cpp:2132
 msgid "Finish combat, dialogue or shopping before returning to the party."
 msgstr "Terminez le combat, la conversation ou vos achats avant de revenir au groupe."
 
@@ -8045,7 +8045,7 @@ msgstr "Fléau d’insectes"
 msgid "Insight"
 msgstr "Intuition"
 
-#: src/OpenGoldBox/party_preview.cpp:2130
+#: src/OpenGoldBox/party_preview.cpp:2131
 msgid "Inspect your party and equipment."
 msgstr "Consultez les fiches et l’équipement du groupe."
 
@@ -8270,7 +8270,7 @@ msgstr "Il faut un flacon d’encre magique d’un niveau au moins égal à celu
 msgid "It's cursed"
 msgstr "Cet objet est maudit."
 
-#: src/OpenGoldBox/godot/scenes/party_inventory.gd:34
+#: src/OpenGoldBox/godot/scenes/party_inventory.gd:35
 msgid "Item"
 msgstr "Objet"
 
@@ -9059,7 +9059,7 @@ msgstr "Charger"
 msgid "Load Character"
 msgstr "Charger un personnage"
 
-#: src/OpenGoldBox/party_preview.cpp:2358
+#: src/OpenGoldBox/party_preview.cpp:2359
 msgid "Load a saved game to continue."
 msgstr "Charger une sauvegarde pour continuer."
 
@@ -12624,7 +12624,7 @@ msgstr "Savoir-faire : {name} a obtenu {roll} au d20. Ce résultat compte comme 
 msgid "Religion"
 msgstr "Religion"
 
-#: src/OpenGoldBox/party_preview.cpp:2362
+#: src/OpenGoldBox/party_preview.cpp:2363
 msgid "Reload a Saved Game"
 msgstr "Recharger une sauvegarde"
 
@@ -14851,7 +14851,7 @@ msgstr "Commence avec {amount} pièces de platine."
 msgid "Starts with {amount} steel."
 msgstr "Commence avec {amount} pièces d’acier."
 
-#: src/OpenGoldBox/character_sheet_data.cpp:212 src/OpenGoldBox/godot/scenes/party_inventory.gd:35
+#: src/OpenGoldBox/character_sheet_data.cpp:212 src/OpenGoldBox/godot/scenes/party_inventory.gd:36
 msgid "Status"
 msgstr "État"
 
@@ -15658,7 +15658,7 @@ msgstr "Les morts ne peuvent pas lire."
 msgid "The dead rise when the minute of casting ends."
 msgstr "Les morts se relèvent au terme de la minute d’incantation."
 
-#: src/OpenGoldBox/party_preview.cpp:2187
+#: src/OpenGoldBox/party_preview.cpp:2188
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "The default party could not be made: {problem}"
 msgstr "Impossible de créer le groupe par défaut : {problem}"
@@ -16265,7 +16265,7 @@ msgstr "Cette sauvegarde DOS ne contient aucun membre transférable."
 msgid "This armor imposes Disadvantage on Dexterity (Stealth) checks."
 msgstr "Cette armure impose un désavantage aux tests de Dextérité (Discrétion)."
 
-#: src/OpenGoldBox/godot/scenes/party_inventory.tscn:87
+#: src/OpenGoldBox/godot/scenes/party_inventory.tscn:94
 msgid "This character carries no items."
 msgstr "Ce personnage ne porte aucun objet."
 
@@ -16938,7 +16938,7 @@ msgstr "Annuler le déplacement"
 msgid "Unequip"
 msgstr "Déséquiper"
 
-#: src/OpenGoldBox/godot/scenes/party_inventory.gd:118 src/OpenGoldBox/godot/scenes/party_inventory.gd:126
+#: src/OpenGoldBox/godot/scenes/party_inventory.gd:133 src/OpenGoldBox/godot/scenes/party_inventory.gd:141
 msgid "Unequip selected"
 msgstr "Retirer l’objet sélectionné"
 
@@ -18069,7 +18069,7 @@ msgstr "Votre arme de mêlée est votre arme de pacte : maîtrise, Charisme pour
 msgid "Your party flees the battle."
 msgstr "Votre groupe fuit le combat."
 
-#: src/OpenGoldBox/party_preview.cpp:2356
+#: src/OpenGoldBox/party_preview.cpp:2357
 msgid "Your party has been defeated."
 msgstr "Votre groupe est vaincu."
 

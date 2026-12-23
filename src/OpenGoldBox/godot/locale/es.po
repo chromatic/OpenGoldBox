@@ -3889,7 +3889,7 @@ msgstr "Capa élfica"
 msgid "Cloaks"
 msgstr "Capas"
 
-#: src/OpenGoldBox/godot/scenes/character_creation.tscn:1336 src/OpenGoldBox/godot/scenes/character_creation.tscn:1421 src/OpenGoldBox/godot/scenes/character_creation.tscn:1466 src/OpenGoldBox/godot/scenes/character_creation.tscn:1521 src/OpenGoldBox/godot/scenes/character_creation.tscn:1779 src/OpenGoldBox/godot/scenes/game_menu.tscn:1091 src/OpenGoldBox/godot/scenes/level_up_lab.tscn:181 src/OpenGoldBox/godot/scenes/party_inventory.tscn:54 src/OpenGoldBox/godot/scenes/portrait_dialog.tscn:80 src/OpenGoldBox/godot/scenes/tour_cast_panel.tscn:46 src/OpenGoldBox/godot/scenes/tour_member_sheet.tscn:39
+#: src/OpenGoldBox/godot/scenes/character_creation.tscn:1336 src/OpenGoldBox/godot/scenes/character_creation.tscn:1421 src/OpenGoldBox/godot/scenes/character_creation.tscn:1466 src/OpenGoldBox/godot/scenes/character_creation.tscn:1521 src/OpenGoldBox/godot/scenes/character_creation.tscn:1779 src/OpenGoldBox/godot/scenes/game_menu.tscn:1091 src/OpenGoldBox/godot/scenes/level_up_lab.tscn:181 src/OpenGoldBox/godot/scenes/party_inventory.tscn:60 src/OpenGoldBox/godot/scenes/portrait_dialog.tscn:80 src/OpenGoldBox/godot/scenes/tour_cast_panel.tscn:46 src/OpenGoldBox/godot/scenes/tour_member_sheet.tscn:39
 msgid "Close"
 msgstr "Cerrar"
 
@@ -4670,11 +4670,11 @@ msgid_plural "Deduct the remaining {count} points to continue."
 msgstr[0] "Resta el punto restante para continuar."
 msgstr[1] "Resta los {count} puntos restantes para continuar."
 
-#: src/OpenGoldBox/party_preview.cpp:2354
+#: src/OpenGoldBox/party_preview.cpp:2355
 msgid "Defeat"
 msgstr "Derrota"
 
-#: src/OpenGoldBox/party_preview.cpp:2439
+#: src/OpenGoldBox/party_preview.cpp:2440
 msgid "Defeat test"
 msgstr "Prueba de derrota"
 
@@ -5739,7 +5739,7 @@ msgstr "Una vez equipada, puedes gastar una carga y usar una acción mágica par
 msgid "Equip it to paralyze a creature within 60 feet with the Magic action, a charge each time: a Constitution save DC 15 or Paralyzed for up to a minute."
 msgstr "Una vez equipada, puedes gastar una carga y usar una acción mágica contra una criatura a 60 pies o menos. Si falla una salvación de Constitución (CD 15), queda paralizada hasta un minuto."
 
-#: src/OpenGoldBox/godot/scenes/party_inventory.gd:116 src/OpenGoldBox/godot/scenes/party_inventory.gd:126 src/OpenGoldBox/godot/scenes/party_inventory.tscn:49
+#: src/OpenGoldBox/godot/scenes/party_inventory.gd:131 src/OpenGoldBox/godot/scenes/party_inventory.gd:141 src/OpenGoldBox/godot/scenes/party_inventory.tscn:55
 msgid "Equip selected"
 msgstr "Equipar selección"
 
@@ -5880,7 +5880,7 @@ msgstr "Exhalar (Aliento de dragón)"
 msgid "Exit"
 msgstr "Salir"
 
-#: src/OpenGoldBox/party_preview.cpp:2362
+#: src/OpenGoldBox/party_preview.cpp:2363
 msgid "Exit to OS"
 msgstr "Salir del juego"
 
@@ -6267,7 +6267,7 @@ msgstr "Termina las elecciones de conjuros del descanso largo antes de modificar
 msgid "Finish Long Rest spell choices before combat"
 msgstr "Termina las elecciones de conjuros del descanso largo antes del combate"
 
-#: src/OpenGoldBox/party_preview.cpp:2131
+#: src/OpenGoldBox/party_preview.cpp:2132
 msgid "Finish combat, dialogue or shopping before returning to the party."
 msgstr "Termina el combate, el diálogo o las compras antes de volver al grupo."
 
@@ -8045,7 +8045,7 @@ msgstr "Plaga de insectos"
 msgid "Insight"
 msgstr "Perspicacia"
 
-#: src/OpenGoldBox/party_preview.cpp:2130
+#: src/OpenGoldBox/party_preview.cpp:2131
 msgid "Inspect your party and equipment."
 msgstr "Examina tu grupo y su equipo."
 
@@ -8270,7 +8270,7 @@ msgstr "Hace falta un frasco de tinta mágica del nivel del conjuro o superior"
 msgid "It's cursed"
 msgstr "Está maldito"
 
-#: src/OpenGoldBox/godot/scenes/party_inventory.gd:34
+#: src/OpenGoldBox/godot/scenes/party_inventory.gd:35
 msgid "Item"
 msgstr "Objeto"
 
@@ -9059,7 +9059,7 @@ msgstr "Cargar"
 msgid "Load Character"
 msgstr "Cargar personaje"
 
-#: src/OpenGoldBox/party_preview.cpp:2358
+#: src/OpenGoldBox/party_preview.cpp:2359
 msgid "Load a saved game to continue."
 msgstr "Carga una partida guardada para continuar."
 
@@ -12624,7 +12624,7 @@ msgstr "Talento fiable: el d20 de {roll} de {name} cuenta como 10."
 msgid "Religion"
 msgstr "Religión"
 
-#: src/OpenGoldBox/party_preview.cpp:2362
+#: src/OpenGoldBox/party_preview.cpp:2363
 msgid "Reload a Saved Game"
 msgstr "Cargar una partida"
 
@@ -14851,7 +14851,7 @@ msgstr "Empieza con {amount} piezas de platino."
 msgid "Starts with {amount} steel."
 msgstr "Empieza con {amount} piezas de acero."
 
-#: src/OpenGoldBox/character_sheet_data.cpp:212 src/OpenGoldBox/godot/scenes/party_inventory.gd:35
+#: src/OpenGoldBox/character_sheet_data.cpp:212 src/OpenGoldBox/godot/scenes/party_inventory.gd:36
 msgid "Status"
 msgstr "Estado"
 
@@ -15658,7 +15658,7 @@ msgstr "Los muertos no pueden leer"
 msgid "The dead rise when the minute of casting ends."
 msgstr "Los muertos se alzan cuando termina el minuto de lanzamiento."
 
-#: src/OpenGoldBox/party_preview.cpp:2187
+#: src/OpenGoldBox/party_preview.cpp:2188
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "The default party could not be made: {problem}"
 msgstr "No se pudo crear el grupo predeterminado: {problem}"
@@ -16265,7 +16265,7 @@ msgstr "Esta partida de DOS no contiene miembros que se puedan transferir."
 msgid "This armor imposes Disadvantage on Dexterity (Stealth) checks."
 msgstr "Esta armadura impone desventaja en las pruebas de Destreza (Sigilo)."
 
-#: src/OpenGoldBox/godot/scenes/party_inventory.tscn:87
+#: src/OpenGoldBox/godot/scenes/party_inventory.tscn:94
 msgid "This character carries no items."
 msgstr "Este personaje no lleva ningún objeto."
 
@@ -16938,7 +16938,7 @@ msgstr "Deshacer el movimiento"
 msgid "Unequip"
 msgstr "Desequipar"
 
-#: src/OpenGoldBox/godot/scenes/party_inventory.gd:118 src/OpenGoldBox/godot/scenes/party_inventory.gd:126
+#: src/OpenGoldBox/godot/scenes/party_inventory.gd:133 src/OpenGoldBox/godot/scenes/party_inventory.gd:141
 msgid "Unequip selected"
 msgstr "Desequipar selección"
 
@@ -18069,7 +18069,7 @@ msgstr "Tu arma cuerpo a cuerpo es tu arma de pacto: competencia, Carisma para s
 msgid "Your party flees the battle."
 msgstr "Tu grupo huye de la batalla."
 
-#: src/OpenGoldBox/party_preview.cpp:2356
+#: src/OpenGoldBox/party_preview.cpp:2357
 msgid "Your party has been defeated."
 msgstr "Tu grupo ha sido derrotado."
 

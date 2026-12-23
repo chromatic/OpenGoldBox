@@ -20,6 +20,7 @@ func _ready() -> void:
     _action.theme_changed.connect(_fit_action, CONNECT_DEFERRED)
     _action.pressed.connect(_apply)
     get_parent().visibility_changed.connect(_close_if_roster_hidden)
+    get_tree().root.size_changed.connect(_resize_if_visible, CONNECT_DEFERRED)
 
 
 func show_inventory(member: int, heading: String, entries: Array, strategy: Dictionary) -> void:
@@ -63,11 +64,25 @@ func show_inventory(member: int, heading: String, entries: Array, strategy: Dict
 
 
 func open_inventory() -> void:
-    var available := Vector2i(get_parent().get_viewport_rect().size) - Vector2i(48, 80)
-    size = Vector2i(960, 620).min(available)
-    move_to_center()
+    _fit_window()
     popup()
     focus_selection()
+
+
+func _resize_if_visible() -> void:
+    if visible:
+        _fit_window()
+
+
+func _fit_window() -> void:
+    var available := Vector2i(get_parent().get_viewport_rect().size) - Vector2i(48, 80)
+    var scale: float = get_node("/root/DisplayLayout").percent / 100.0
+    size = Vector2i(Vector2(960, 620) * scale).min(available)
+    var heading: Label = %Heading
+    var text_width := heading.get_theme_font("font").get_string_size(heading.text,
+        HORIZONTAL_ALIGNMENT_LEFT, -1, heading.get_theme_font_size("font_size")).x
+    heading.custom_minimum_size.x = ceilf(minf(text_width, (size.x - 40) * 0.55))
+    move_to_center()
 
 
 func focus_selection() -> void:

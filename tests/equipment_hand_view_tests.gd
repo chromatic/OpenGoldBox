@@ -45,7 +45,7 @@ func run_checks() -> void:
             roster.select(member); roster.item_selected.emit(member); await settle()
             var inventory := preload("party_inventory_helpers.gd").open(current_scene)
             await settle()
-            var action_path := "PartyPanel/InventoryModal/Margin/Rows/Header/Action"
+            var action_path := "PartyPanel/InventoryModal/Margin/Rows/Header/Buttons/Action"
             var choice_path := "PartyPanel/InventoryModal/EquipmentChoice"
             var before: String = current_scene.get_node("PartyPanel/Sheet").get_parsed_text()
             preload("party_inventory_helpers.gd").select(inventory, 1); await press(action_path)

@@ -63,7 +63,7 @@ func run_checks() -> void:
             "reason": "This character cannot equip that item" if index == 2 else "",
         })
     records[23].name = "An unusually long magic item name with several words and a rule-specific qualifier"
-    dialog.show_inventory(1, "Aelar · Inventory", records, {})
+    dialog.show_inventory(1, "Bartholomew Ironhand of Phlan · Inventory", records, {})
     dialog.open_inventory()
     await settle()
 
@@ -72,12 +72,18 @@ func run_checks() -> void:
     var close_button: Button = dialog.get_node("%Close")
     require(items.has_focus() and action.text == "Unequip selected" and items.get_selected().get_metadata(0) == 1,
         "The item list has focus, and the equipped item offers Unequip")
-    var fixed := action.position
-    var close_position := close_button.position
+    var first_row_height := items.get_item_area_rect(items.get_selected(), 0).size.y
+    require(first_row_height > 0 and items.size.y >= first_row_height * 4,
+        "At 200% text size the inventory displays several rows below the heading")
+    require(action.get_global_rect().end.x <= close_button.get_global_rect().position.x
+        and close_button.get_global_rect().end.x <= dialog.size.x,
+        "The header actions remain together inside the modal")
+    var fixed := action.global_position
+    var close_position := close_button.global_position
     await key(KEY_DOWN)
     require(items.get_selected().get_metadata(0) == 2 and action.text == "Equip selected" and requested.is_empty(),
         "Down selects a carried item without applying it")
-    require(action.position == fixed and close_button.position == close_position,
+    require(action.global_position == fixed and close_button.global_position == close_position,
         "Changing the contextual label leaves the header actions fixed")
     await key(KEY_DOWN)
     require(items.get_selected().get_metadata(0) == 3 and action.disabled
@@ -87,7 +93,7 @@ func run_checks() -> void:
     action.pressed.emit()
     require(requested == [2], "Activation applies only to the selected item")
     records[1].readied = true
-    dialog.show_inventory(1, "Aelar · Inventory", records, {})
+    dialog.show_inventory(1, "Bartholomew Ironhand of Phlan · Inventory", records, {})
     await settle()
     require(items.get_selected().get_metadata(0) == 2 and action.text == "Unequip selected",
         "Refreshing the inventory retains the item and updates its action")
@@ -102,7 +108,7 @@ func run_checks() -> void:
     require(items.get_item_area_rect(items.get_selected(), 0).size.y
         > items.get_item_area_rect(items.get_root().get_child(0), 0).size.y,
         "A long item name wraps inside its column")
-    require(action.position == fixed and close_button.position == close_position,
+    require(action.global_position == fixed and close_button.global_position == close_position,
         "Scrolling and changing the selected item leave the header actions fixed")
     await key(KEY_ESCAPE)
     require(not dialog.visible, "Escape closes the inventory")

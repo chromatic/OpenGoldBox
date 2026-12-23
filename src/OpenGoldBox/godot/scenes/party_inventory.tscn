@@ -7,6 +7,7 @@ title = "Inventory"
 size = Vector2i(960, 620)
 min_size = Vector2i(340, 280)
 visible = false
+borderless = true
 transient = true
 exclusive = true
 script = ExtResource("1")
@@ -43,12 +44,17 @@ size_flags_horizontal = 3
 theme_type_variation = &"LabelGoldText19"
 autowrap_mode = 3
 
-[node name="Action" type="Button" parent="Margin/Rows/Header"]
+[node name="Buttons" type="HBoxContainer" parent="Margin/Rows/Header"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_constants/separation = 8
+
+[node name="Action" type="Button" parent="Margin/Rows/Header/Buttons"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Equip selected"
 
-[node name="Close" type="Button" parent="Margin/Rows/Header"]
+[node name="Close" type="Button" parent="Margin/Rows/Header/Buttons"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Close"
@@ -74,6 +80,7 @@ size_flags_horizontal = 3
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
+theme_type_variation = &"PartyInventoryTree"
 columns = 2
 column_titles_visible = true
 hide_root = true

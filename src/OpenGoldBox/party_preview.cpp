@@ -1856,7 +1856,8 @@ void CharacterCreationView::party_check()
         press("PartyPanel/InventoryAction");
         if (campaign_->member(campaign_->selected()).equipped.empty())
         {
-            required_node<Button>(*this, "PartyPanel/InventoryModal/Margin/Rows/Header/Action")
+            required_node<Button>(*this,
+                                  "PartyPanel/InventoryModal/Margin/Rows/Header/Buttons/Action")
                 .emit_signal("pressed");
         }
         required_node<Window>(*this, "PartyPanel/InventoryModal").call("close");
