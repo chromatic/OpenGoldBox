@@ -110,7 +110,10 @@ func check_weapon_sets() -> bool:
     var sets := enemy_sets(combat)
     require(not sets.is_empty() and sets.values().all(func(s): return s == "staged"), "Every orc stands in its staged set before it attacks: " + str(sets))
     combat.set_process(true)
-    for step in range(3000):
+    # Timed, as the wait for the fight is: long fights outlast a count of frames
+    # in a window that draws far faster than a sixtieth.
+    var give_up := Time.get_ticks_msec() + 90000
+    while Time.get_ticks_msec() < give_up:
         await settle(2)
         sets = enemy_sets(combat)
         check_missiles(combat)
