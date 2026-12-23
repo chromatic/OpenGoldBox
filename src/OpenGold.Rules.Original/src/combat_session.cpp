@@ -3144,7 +3144,10 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
         // Mishakal's clerics wound for 2 more in Champions (magic.pas,
         // SpellCauseSeriousWounds).
         constexpr int mishakal = 4;
-        const int more = champions() && caster.record && caster.record->deity == mishakal ? 2 : 0;
+        const int more = game_ == GoldBoxGame::champions_of_krynn && caster.record &&
+                                 caster.record->deity == mishakal
+                             ? 2
+                             : 0;
         cast_generic(caster, number, level, targets, roll_dice(2, 8) + 1 + more, 8);
         break;
     }
